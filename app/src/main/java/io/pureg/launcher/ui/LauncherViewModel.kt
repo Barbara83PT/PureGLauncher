@@ -1,0 +1,1274 @@
+package io.pureg.launcher.ui
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.os.Build
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import io.pureg.launcher.AppContainer
+import io.pureg.launcher.R
+import io.pureg.launcher.core.device.DeviceDetectionSignals
+import io.pureg.launcher.core.device.DeviceFormFactor
+import io.pureg.launcher.core.device.DeviceFormFactorState
+import io.pureg.launcher.core.device.DeviceModeOverride
+import io.pureg.launcher.core.performance.DeviceMemoryMonitor
+import io.pureg.launcher.core.performance.DeviceMemoryProfile
+import io.pureg.launcher.core.preferences.LauncherPreferences
+import io.pureg.launcher.core.system.LocaleHelper
+import io.pureg.launcher.core.wallpaper.WallpaperSpec
+import io.pureg.launcher.feature.apps.AppCategory
+import io.pureg.launcher.feature.apps.AppFolder
+import io.pureg.launcher.feature.apps.AppIconMetrics
+import io.pureg.launcher.feature.apps.AppIconShape
+import io.pureg.launcher.feature.apps.AppIconSize
+import io.pureg.launcher.feature.apps.AppIconStyleResolver
+import io.pureg.launcher.feature.apps.AppOrganizer
+import io.pureg.launcher.feature.apps.AppSourceClassifier
+import io.pureg.launcher.feature.apps.AppsFilterOption
+import io.pureg.launcher.feature.apps.AppsSortOrder
+import io.pureg.launcher.feature.apps.AppsViewMode
+import io.pureg.launcher.feature.apps.InstalledApp
+import io.pureg.launcher.feature.apps.RawInstalledApp
+import io.pureg.launcher.feature.debloat.DebloatCapability
+import io.pureg.launcher.feature.dns.ApplyDnsResult
+import io.pureg.launcher.feature.dns.PrivateDnsMode
+import io.pureg.launcher.feature.dns.PrivateDnsState
+import io.pureg.launcher.feature.dns.PrivateDnsValidator
+import io.pureg.launcher.feature.dns.PureGLocalDnsVpnService
+import io.pureg.launcher.feature.homebutton.HomeButtonConfig
+import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
+import io.pureg.launcher.feature.media.NowPlayingState
+import io.pureg.launcher.feature.personalmessage.ParsedPersonalMessageFeed
+import io.pureg.launcher.feature.personalmessage.PersonalMessageParser
+import io.pureg.launcher.feature.personalmessage.PersonalMessageSyncStatus
+import io.pureg.launcher.feature.personalmessage.PersonalMessageUiState
+import io.pureg.launcher.feature.screensaver.ScreensaverConfig
+import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
+import io.pureg.launcher.feature.wallpaper.data.WeatherSyncWorker
+import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
+import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperUiState
+import io.pureg.launcher.feature.watchnext.WatchNextMapper
+import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
+import io.pureg.launcher.feature.watchnext.WatchNextServiceCandidate
+import io.pureg.launcher.feature.watchnext.WatchNextServiceSettingItem
+import io.pureg.launcher.feature.watchnext.WatchNextServiceShelf
+import io.pureg.launcher.feature.watchnext.WatchNextUiData
+import io.pureg.launcher.feature.weather.WeatherState
+import io.pureg.launcher.feature.widgets.VerifiedWidgetCardData
+import io.pureg.launcher.feature.widgets.WidgetHostState
+import io.pureg.launcher.ui.navigation.LauncherDestination
+import io.pureg.launcher.ui.navigation.SettingsSection
+import io.pureg.launcher.ui.theme.ExpressiveVisualConfig
+import io.pureg.launcher.ui.theme.MenuThemeMode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.LocalDate
+
+enum class AppTileSource {
+    HOME_FAVORITES,
+    APPS_GRID,
+}
+
+@Immutable
+data class SettingsNavigationTarget(
+    val section: SettingsSection,
+    val focusDetailPanel: Boolean = false,
+    val nonce: Long = 0L,
+)
+
+@Immutable
+data class AppContextMenuTarget(
+    val app: InstalledApp,
+    val source: AppTileSource,
+)
+
+@Immutable
+data class AppMoveModeState(
+    val packageName: String,
+    val label: String,
+    val source: AppTileSource,
+)
+
+@Immutable
+data class AppInteractionState(
+    val contextMenuTarget: AppContextMenuTarget? = null,
+    val moveFolderTarget: InstalledApp? = null,
+    val moveModeState: AppMoveModeState? = null,
+    val settingsNavigationTarget: SettingsNavigationTarget? = null,
+)
+
+@Immutable
+data class LauncherUiState(
+    val currentDestination: LauncherDestination,
+    val memoryProfile: DeviceMemoryProfile,
+    val visualConfig: ExpressiveVisualConfig,
+    val formFactorState: DeviceFormFactorState,
+    val wallpaperSpec: WallpaperSpec,
+    val dynamicWallpaperUiState: DynamicWallpaperUiState = DynamicWallpaperUiState(),
+    val selectedLanguageTag: String,
+    val menuThemeMode: MenuThemeMode,
+    val appIconShape: AppIconShape,
+    val appIconSize: AppIconSize,
+    val appIconMetrics: AppIconMetrics,
+    val debloatCapability: DebloatCapability,
+    val favoriteApps: List<InstalledApp>,
+    val allVisibleApps: List<InstalledApp>,
+    val appsByCategory: Map<AppCategory, List<InstalledApp>>,
+    val customAppOrder: List<String>,
+    val appsViewMode: AppsViewMode,
+    val appsSortOrder: AppsSortOrder,
+    val appLaunchCounts: Map<String, Int>,
+    val appFolders: List<AppFolder>,
+    val isLoadingApps: Boolean,
+    val contextMenuTarget: AppContextMenuTarget?,
+    val moveFolderTarget: InstalledApp?,
+    val moveModeState: AppMoveModeState?,
+    val settingsNavigationTarget: SettingsNavigationTarget?,
+    val weatherState: WeatherState,
+    val personalMessageState: PersonalMessageUiState,
+    val nowPlaying: NowPlayingState?,
+    val isMediaListenerEnabled: Boolean,
+    val watchNextData: WatchNextUiData,
+    val watchNextShelves: List<WatchNextServiceShelf>,
+    val watchNextServices: List<WatchNextServiceSettingItem>,
+    val watchNextDiagnosticText: String?,
+    val watchNextIncludeAppChannels: Boolean,
+    val showWatchNextDiagnostics: Boolean,
+    val privateDnsState: PrivateDnsState,
+    val screensaverConfig: ScreensaverConfig,
+    val homeButtonConfig: HomeButtonConfig,
+    val widgetHostState: WidgetHostState,
+    val onboardingCompleted: Boolean = true,
+    val clockTickMillis: Long = System.currentTimeMillis(),
+)
+
+class LauncherViewModel(
+    private val container: AppContainer,
+) : ViewModel() {
+
+    private val currentDestination = MutableStateFlow(LauncherDestination.HOME)
+    val activeDestinationFlow: StateFlow<LauncherDestination> = currentDestination.asStateFlow()
+    private val activeDateFlow = MutableStateFlow(LocalDate.now())
+    private val interactionState = MutableStateFlow(AppInteractionState())
+    private val systemStatusTick = MutableStateFlow(0L)
+    private val wallpaperClockTickMillis = MutableStateFlow(System.currentTimeMillis())
+    private val wallpaperPreviewOverride = MutableStateFlow(WallpaperPreviewOverride())
+    private val isWallpaperFullScreenPreview = MutableStateFlow(false)
+    private val moveMutex = Mutex()
+    private val hardwareStateFlow = MutableStateFlow(
+        DeviceFormFactor.BOX to DeviceDetectionSignals(
+            hasLiveTvFeature = false,
+            hasHardwareTvInputs = false,
+            hardwareInputCount = 0,
+            hasOemTvSystemPackage = false,
+            matchedKnownBoxDevice = false,
+            manufacturer = Build.MANUFACTURER.orEmpty(),
+            model = Build.MODEL.orEmpty(),
+            device = Build.DEVICE.orEmpty(),
+        ),
+    )
+    private val memorySnapshotFlow = MutableStateFlow(
+        DeviceMemoryMonitor.MemorySnapshot(
+            isSystemLowRam = false,
+            totalRamBytes = 0L,
+        ),
+    )
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            memorySnapshotFlow.value = container.memoryMonitor.readSnapshot()
+            hardwareStateFlow.value = container.formFactorDetector.detectFormFactor()
+            container.wallpaperPackRepository.warmUpIndex()
+        }
+    }
+
+    private val runtimeEnvFlow = combine(
+        hardwareStateFlow,
+        memorySnapshotFlow,
+    ) { hardware, snapshot ->
+        hardware to snapshot
+    }
+
+    private val appsSnapshotFlow = combine(
+        container.installedAppsRepository.rawApps,
+        container.installedAppsRepository.isLoading,
+    ) { rawApps, isLoading ->
+        AppsSnapshot(rawApps = rawApps, isLoading = isLoading)
+    }
+
+    private val coreStateFlow = combine(
+        currentDestination,
+        container.preferencesRepository.preferences,
+        appsSnapshotFlow,
+        interactionState,
+    ) { destination, prefs, appsSnapshot, interaction ->
+        CoreSnapshot(
+            destination = destination,
+            prefs = prefs,
+            wallpaperSpec = WallpaperSpec.DEFAULT_STATIC_GRADIENT,
+            appsSnapshot = appsSnapshot,
+            interaction = interaction,
+        )
+    }
+
+    private val personalMessageSnapshotFlow = combine(
+        container.personalMessageRepository.parsedFeed,
+        container.personalMessageRepository.syncStatus,
+        activeDateFlow,
+    ) { feed, syncStatus, activeDate ->
+        PersonalMessageSnapshot(
+            feed = feed,
+            syncStatus = syncStatus,
+            activeDate = activeDate,
+        )
+    }
+
+    private val mediaAndContentFlow = combine(
+        personalMessageSnapshotFlow,
+        container.nowPlayingRepository.nowPlaying,
+        container.nowPlayingRepository.isListenerPermissionGranted,
+        container.watchNextRepository.data,
+    ) { personalMessage, nowPlaying, listenerEnabled, watchNext ->
+        MediaContentSnapshot(
+            personalMessage = personalMessage,
+            nowPlaying = nowPlaying,
+            isMediaListenerEnabled = listenerEnabled,
+            watchNextData = watchNext,
+        )
+    }
+
+    private val systemModulesFlow = combine(
+        PureGLocalDnsVpnService.isRunning,
+        PureGLocalDnsVpnService.activeHostname,
+        container.widgetPluginHostRepository.widgetHostState,
+        PureGHomeAccessibilityService.isConnected,
+        systemStatusTick,
+    ) { isVpnRunning, activeVpnHost, widgetHostState, isAccessibilityConnected, _ ->
+        val (sysMode, sysSpec) = container.privateDnsManager.readSystemPrivateDns()
+        val isHomeServiceEnabled = isAccessibilityConnected ||
+            container.homeButtonManager.isServiceEnabledInSystem()
+        val resolvedHomePkg = container.homeButtonManager.resolveDefaultHomePackage()
+        SystemModulesSnapshot(
+            hasWriteSecureSettings = container.privateDnsManager.hasWriteSecureSettings(),
+            systemDnsMode = sysMode,
+            systemDnsSpecifier = sysSpec,
+            isLocalDnsVpnActive = isVpnRunning,
+            activeLocalVpnHostname = activeVpnHost,
+            isDreamSelected = container.screensaverManager.isSelectedAsSystemDream(),
+            isHomeServiceEnabled = isHomeServiceEnabled,
+            resolvedHomePackage = resolvedHomePkg,
+            widgetHostState = widgetHostState,
+        )
+    }.flowOn(Dispatchers.IO)
+
+    private val wallpaperControlFlow = combine(
+        wallpaperClockTickMillis,
+        wallpaperPreviewOverride,
+        isWallpaperFullScreenPreview,
+        container.dynamicWallpaperRepository.isSyncing,
+        container.dynamicWallpaperRepository.isSearchingCities,
+    ) { clockMillis, previewOverride, isFullScreen, isSyncing, isSearching ->
+        WallpaperControlSnapshot(
+            clockMillis = clockMillis,
+            previewOverride = previewOverride,
+            isFullScreenPreview = isFullScreen,
+            isSyncing = isSyncing,
+            isSearchingCities = isSearching,
+        )
+    }
+
+    private val wallpaperStateFlow = combine(
+        wallpaperControlFlow,
+        container.dynamicWallpaperRepository.lastSyncError,
+        container.dynamicWallpaperRepository.citySearchResults,
+        container.wallpaperPackRepository.indexVersion,
+    ) { ctrl, lastError, cityResults, _ ->
+        WallpaperRepoSnapshot(
+            control = ctrl,
+            lastSyncError = lastError,
+            citySearchResults = cityResults,
+        )
+    }
+
+    val uiState: StateFlow<LauncherUiState> = combine(
+        coreStateFlow,
+        mediaAndContentFlow,
+        systemModulesFlow,
+        wallpaperStateFlow,
+        runtimeEnvFlow,
+    ) { core, mediaContent, systemModules, wallpaperSnapshot, (detectedHardware, memorySnapshot) ->
+        val prefs = core.prefs
+        val memoryProfile = DeviceMemoryProfile.evaluate(
+            isSystemLowRam = memorySnapshot.isSystemLowRam,
+            totalRamBytes = memorySnapshot.totalRamBytes,
+            forceUltraLight = prefs.forceUltraLightMode,
+        )
+        val visualConfig = ExpressiveVisualConfig.evaluate(
+            memoryProfile = memoryProfile,
+            liquidGlassEnabled = prefs.liquidGlassEnabled,
+            liquidClockEnabled = prefs.liquidClockEnabled,
+        )
+        val formFactorState = DeviceFormFactorState(
+            detected = detectedHardware.first,
+            overrideMode = prefs.deviceModeOverride,
+            tvShortcutsEnabled = prefs.tvShortcutsEnabled,
+            signals = detectedHardware.second,
+        )
+
+        val favoriteSet = prefs.favoritePackages.toHashSet()
+        val classifiedApps = core.appsSnapshot.rawApps.map { raw ->
+            val isHidden = raw.packageName in prefs.hiddenPackages
+            val category = AppSourceClassifier.classify(
+                isHidden = isHidden,
+                hasLeanbackLauncher = raw.hasLeanbackLauncher,
+                installerPackageName = raw.installerPackageName,
+                isSystemApp = raw.isSystemApp,
+            )
+            val functionalCategory = AppOrganizer.classifyFunctionalCategory(
+                sourceCategory = category,
+                packageName = raw.packageName,
+                label = raw.label,
+                appCategoryHint = raw.appCategoryHint,
+            )
+            InstalledApp(
+                packageName = raw.packageName,
+                activityName = raw.activityName,
+                label = raw.label,
+                installerPackageName = raw.installerPackageName,
+                hasLeanbackLauncher = raw.hasLeanbackLauncher,
+                hasTvBanner = raw.hasTvBanner,
+                isSystemApp = raw.isSystemApp,
+                category = category,
+                isFavorite = raw.packageName in favoriteSet && !isHidden,
+                isHidden = isHidden,
+                functionalCategory = functionalCategory,
+                launchCount = prefs.appLaunchCounts[raw.packageName] ?: 0,
+                appCategoryHint = raw.appCategoryHint,
+                requestsWriteEpgData = raw.requestsWriteEpgData,
+            )
+        }
+
+        val appsByPackage = classifiedApps.associateBy { it.packageName }
+        val favoriteApps = prefs.favoritePackages.mapNotNull { pkg ->
+            appsByPackage[pkg]?.takeIf { !it.isHidden }
+        }
+        val allVisibleApps = AppOrganizer.sortApps(
+            apps = classifiedApps.filterNot { it.isHidden },
+            sortOrder = prefs.appsSortOrder,
+            customOrder = prefs.customAppOrder,
+            launchCounts = prefs.appLaunchCounts,
+        )
+
+        val grouped = classifiedApps.groupBy { it.category }
+        val appsByCategory = AppCategory.entries.associateWith { category ->
+            AppOrganizer.sortApps(
+                apps = grouped[category].orEmpty(),
+                sortOrder = prefs.appsSortOrder,
+                customOrder = prefs.customAppOrder,
+                launchCounts = prefs.appLaunchCounts,
+            )
+        }
+
+        val selfPkg = container.applicationContext.packageName
+        val serviceCandidates = classifiedApps.map { app ->
+            WatchNextServiceCandidate(
+                packageName = app.packageName,
+                appLabel = app.label,
+                activityName = app.activityName,
+                hasTvBanner = app.hasTvBanner,
+                requestsWriteEpgData = app.requestsWriteEpgData,
+                isVideoCategory = app.appCategoryHint == ApplicationInfo.CATEGORY_VIDEO,
+            )
+        }
+        val serviceCandidatesByPackage = serviceCandidates.associateBy { it.packageName }
+        val watchNextServices = WatchNextMapper.buildDetectedServices(
+            installedCandidates = serviceCandidates,
+            providerMetaByPackage = mediaContent.watchNextData.providerServiceMeta,
+            disabledPackages = prefs.disabledWatchNextPackages,
+            selfPackageName = selfPkg,
+        )
+        val watchNextShelves = WatchNextMapper.buildServiceShelves(
+            watchNextItems = mediaContent.watchNextData.watchNextItems,
+            previewChannelItems = mediaContent.watchNextData.previewItems,
+            includePreviewFallback = prefs.watchNextIncludeAppChannels,
+            disabledPackages = prefs.disabledWatchNextPackages,
+            serviceCandidatesByPackage = serviceCandidatesByPackage,
+            providerMetaByPackage = mediaContent.watchNextData.providerServiceMeta,
+            selfPackageName = selfPkg,
+        )
+        val watchNextDiagnosticText = if (prefs.showWatchNextDiagnostics) {
+            val perService = WatchNextMapper.formatPerServiceDiagnosticCounts(watchNextServices)
+            val baseDiag = mediaContent.watchNextData.diagnosticSummary.orEmpty()
+            when {
+                baseDiag.isNotBlank() && perService.isNotBlank() -> "$baseDiag · $perService"
+                perService.isNotBlank() -> perService
+                else -> baseDiag.ifBlank { null }
+            }
+        } else {
+            null
+        }
+
+        val dnsMode = runCatching { PrivateDnsMode.valueOf(prefs.privateDnsMode) }
+            .getOrDefault(PrivateDnsMode.ADGUARD_DEFAULT)
+        val effectiveDnsHost = PrivateDnsValidator.resolveTargetHostname(
+            mode = dnsMode,
+            customHost = prefs.privateDnsCustomHost,
+        )
+
+        val refreshedContextMenu = core.interaction.contextMenuTarget?.let { target ->
+            val updatedApp = appsByPackage[target.app.packageName]
+            if (updatedApp != null) target.copy(app = updatedApp) else null
+        }
+        val refreshedMoveFolderTarget = core.interaction.moveFolderTarget?.let { target ->
+            appsByPackage[target.packageName]
+        }
+
+        val activeMoveMode = core.interaction.moveModeState?.takeIf { move ->
+            val exists = appsByPackage.containsKey(move.packageName)
+            when (move.source) {
+                AppTileSource.HOME_FAVORITES -> exists && move.packageName in favoriteSet
+                AppTileSource.APPS_GRID -> exists
+            }
+        }
+
+        val personalMessageSnapshot = mediaContent.personalMessage
+        val resolvedPersonalMessage = if (prefs.personalMessageEnabled) {
+            val fallbackPrompt = if (personalMessageSnapshot.feed.prompts.isEmpty()) {
+                LocaleHelper
+                    .wrapContextIfNeeded(container.applicationContext, prefs.preferredLanguageTag)
+                    .getString(R.string.personal_message_default_prompt)
+            } else {
+                ""
+            }
+            PersonalMessageParser.resolveForDate(
+                feed = personalMessageSnapshot.feed,
+                date = personalMessageSnapshot.activeDate,
+                fallbackPrompt = fallbackPrompt,
+            )
+        } else {
+            null
+        }
+
+        val resolvedWallpaperScene = if (prefs.dynamicWallpaperEnabled) {
+            container.dynamicWallpaperRepository.resolveCurrentScene(
+                prefs = prefs,
+                nowInstant = Instant.ofEpochMilli(wallpaperSnapshot.control.clockMillis),
+                previewOverride = wallpaperSnapshot.control.previewOverride,
+            )
+        } else {
+            null
+        }
+        val dynamicWallpaperUiState = DynamicWallpaperUiState(
+            isEnabled = prefs.dynamicWallpaperEnabled,
+            skyOnlyHomeEnabled = prefs.dynamicWallpaperSkyOnlyHome,
+            scene = resolvedWallpaperScene,
+            cityName = prefs.weatherCity,
+            latitude = prefs.weatherLatitude,
+            longitude = prefs.weatherLongitude,
+            lastSyncMillis = prefs.cachedWeatherUpdatedAtMillis,
+            isSyncing = wallpaperSnapshot.control.isSyncing,
+            lastSyncError = wallpaperSnapshot.lastSyncError,
+            citySearchResults = wallpaperSnapshot.citySearchResults,
+            isSearchingCities = wallpaperSnapshot.control.isSearchingCities,
+            previewOverride = wallpaperSnapshot.control.previewOverride,
+            isFullScreenPreview = wallpaperSnapshot.control.isFullScreenPreview,
+        )
+
+        LauncherUiState(
+            currentDestination = core.destination,
+            memoryProfile = memoryProfile,
+            visualConfig = visualConfig,
+            formFactorState = formFactorState,
+            wallpaperSpec = core.wallpaperSpec,
+            dynamicWallpaperUiState = dynamicWallpaperUiState,
+            selectedLanguageTag = prefs.preferredLanguageTag,
+            menuThemeMode = prefs.menuThemeMode,
+            appIconShape = prefs.appIconShape,
+            appIconSize = prefs.appIconSize,
+            appIconMetrics = AppIconStyleResolver.metricsFor(prefs.appIconShape, prefs.appIconSize),
+            debloatCapability = container.debloatFeatureProvider.capability,
+            favoriteApps = favoriteApps,
+            allVisibleApps = allVisibleApps,
+            appsByCategory = appsByCategory,
+            customAppOrder = prefs.customAppOrder,
+            appsViewMode = prefs.appsViewMode,
+            appsSortOrder = prefs.appsSortOrder,
+            appLaunchCounts = prefs.appLaunchCounts,
+            appFolders = prefs.appFolders,
+            isLoadingApps = core.appsSnapshot.isLoading,
+            contextMenuTarget = refreshedContextMenu,
+            moveFolderTarget = refreshedMoveFolderTarget,
+            moveModeState = activeMoveMode,
+            settingsNavigationTarget = core.interaction.settingsNavigationTarget,
+            weatherState = container.dynamicWallpaperRepository.buildWeatherState(
+                prefs = prefs,
+                isSyncing = wallpaperSnapshot.control.isSyncing,
+                hasError = wallpaperSnapshot.lastSyncError != null &&
+                    prefs.cachedTemperatureCelsius == null,
+            ),
+            personalMessageState = PersonalMessageUiState(
+                isEnabled = prefs.personalMessageEnabled,
+                feedUrl = prefs.personalMessageFeedUrl,
+                activeMessage = resolvedPersonalMessage,
+                isRevealed = resolvedPersonalMessage != null &&
+                    resolvedPersonalMessage.signature == prefs.personalMessageOpenedSignature,
+                lastSyncMillis = prefs.personalMessageLastSyncMillis,
+                stats = personalMessageSnapshot.feed.stats,
+                syncStatus = personalMessageSnapshot.syncStatus,
+            ),
+            nowPlaying = mediaContent.nowPlaying,
+            isMediaListenerEnabled = mediaContent.isMediaListenerEnabled,
+            watchNextData = mediaContent.watchNextData,
+            watchNextShelves = watchNextShelves,
+            watchNextServices = watchNextServices,
+            watchNextDiagnosticText = watchNextDiagnosticText,
+            watchNextIncludeAppChannels = prefs.watchNextIncludeAppChannels,
+            showWatchNextDiagnostics = prefs.showWatchNextDiagnostics,
+            privateDnsState = PrivateDnsState(
+                configuredMode = dnsMode,
+                customHostname = prefs.privateDnsCustomHost,
+                effectiveHostname = effectiveDnsHost,
+                hasWriteSecureSettings = systemModules.hasWriteSecureSettings,
+                systemMode = systemModules.systemDnsMode,
+                systemSpecifier = systemModules.systemDnsSpecifier,
+                isLocalVpnActive = systemModules.isLocalDnsVpnActive,
+                activeLocalVpnHostname = systemModules.activeLocalVpnHostname,
+            ),
+            screensaverConfig = ScreensaverConfig(
+                showClock = prefs.dreamShowClock,
+                showWeather = prefs.dreamShowWeather,
+                showWeekday = prefs.dreamShowWeekday,
+                showNowPlaying = prefs.dreamShowNowPlaying,
+                isSelectedInSystem = systemModules.isDreamSelected,
+            ),
+            homeButtonConfig = HomeButtonConfig(
+                isServiceEnabledInSystem = systemModules.isHomeServiceEnabled,
+                isInterceptEnabled = prefs.homeButtonInterceptEnabled,
+                isResolvedAsDefaultHome = systemModules.resolvedHomePackage ==
+                    container.homeButtonManager.serviceComponent().packageName,
+                currentResolvedHomePackage = systemModules.resolvedHomePackage,
+            ),
+            widgetHostState = systemModules.widgetHostState,
+            onboardingCompleted = prefs.onboardingCompleted,
+            clockTickMillis = wallpaperSnapshot.control.clockMillis,
+        )
+    }.flowOn(Dispatchers.Default).stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = buildInitialState(),
+    )
+
+    private fun buildInitialState(): LauncherUiState {
+        val defaultPrefs = LauncherPreferences()
+        val memorySnapshot = memorySnapshotFlow.value
+        val detectedHardware = hardwareStateFlow.value
+        val initialProfile = DeviceMemoryProfile.evaluate(
+            isSystemLowRam = memorySnapshot.isSystemLowRam,
+            totalRamBytes = memorySnapshot.totalRamBytes,
+            forceUltraLight = defaultPrefs.forceUltraLightMode,
+        )
+        val initialVisualConfig = ExpressiveVisualConfig.evaluate(
+            memoryProfile = initialProfile,
+            liquidGlassEnabled = defaultPrefs.liquidGlassEnabled,
+            liquidClockEnabled = defaultPrefs.liquidClockEnabled,
+        )
+        return LauncherUiState(
+            currentDestination = LauncherDestination.HOME,
+            memoryProfile = initialProfile,
+            visualConfig = initialVisualConfig,
+            formFactorState = DeviceFormFactorState(
+                detected = detectedHardware.first,
+                overrideMode = defaultPrefs.deviceModeOverride,
+                tvShortcutsEnabled = defaultPrefs.tvShortcutsEnabled,
+                signals = detectedHardware.second,
+            ),
+            clockTickMillis = wallpaperClockTickMillis.value,
+            wallpaperSpec = WallpaperSpec.DEFAULT_STATIC_GRADIENT,
+            selectedLanguageTag = defaultPrefs.preferredLanguageTag,
+            menuThemeMode = defaultPrefs.menuThemeMode,
+            appIconShape = defaultPrefs.appIconShape,
+            appIconSize = defaultPrefs.appIconSize,
+            appIconMetrics = AppIconStyleResolver.metricsFor(
+                defaultPrefs.appIconShape,
+                defaultPrefs.appIconSize,
+            ),
+            debloatCapability = container.debloatFeatureProvider.capability,
+            favoriteApps = emptyList(),
+            allVisibleApps = emptyList(),
+            appsByCategory = AppCategory.entries.associateWith { emptyList() },
+            customAppOrder = emptyList(),
+            appsViewMode = defaultPrefs.appsViewMode,
+            appsSortOrder = defaultPrefs.appsSortOrder,
+            appLaunchCounts = emptyMap(),
+            appFolders = emptyList(),
+            isLoadingApps = true,
+            contextMenuTarget = null,
+            moveFolderTarget = null,
+            moveModeState = null,
+            settingsNavigationTarget = null,
+            weatherState = WeatherState(),
+            personalMessageState = PersonalMessageUiState(),
+            nowPlaying = null,
+            isMediaListenerEnabled = false,
+            watchNextData = WatchNextUiData(),
+            watchNextShelves = emptyList(),
+            watchNextServices = emptyList(),
+            watchNextDiagnosticText = null,
+            watchNextIncludeAppChannels = defaultPrefs.watchNextIncludeAppChannels,
+            showWatchNextDiagnostics = defaultPrefs.showWatchNextDiagnostics,
+            privateDnsState = PrivateDnsState(),
+            screensaverConfig = ScreensaverConfig(),
+            homeButtonConfig = HomeButtonConfig(
+                isInterceptEnabled = defaultPrefs.homeButtonInterceptEnabled,
+            ),
+            widgetHostState = WidgetHostState(),
+        )
+    }
+
+    fun selectDestination(destination: LauncherDestination) {
+        interactionState.update { AppInteractionState() }
+        currentDestination.value = destination
+        activeDateFlow.value = LocalDate.now()
+        when (destination) {
+            LauncherDestination.HOME -> container.personalMessageRepository.syncIfNeeded(force = false)
+            LauncherDestination.WATCH_NEXT -> container.watchNextRepository.refreshIfStale()
+            LauncherDestination.WIDGETS -> container.widgetPluginHostRepository.refreshIfStale()
+            LauncherDestination.APPS,
+            LauncherDestination.SETTINGS -> Unit
+        }
+    }
+
+    private var firstResumeCompleted = false
+
+    fun onActivityResumed() {
+        activeDateFlow.value = LocalDate.now()
+        wallpaperClockTickMillis.value = System.currentTimeMillis()
+        val isColdStart = !firstResumeCompleted
+        firstResumeCompleted = true
+
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            if (isColdStart) {
+                kotlinx.coroutines.delay(250L)
+            }
+            container.installedAppsRepository.refreshIfNeeded()
+            refreshSystemModules()
+            container.nowPlayingRepository.syncPermissionAndSessions()
+
+            if (isColdStart) {
+                kotlinx.coroutines.delay(450L)
+            }
+            container.watchNextRepository.refresh()
+            container.dynamicWallpaperRepository.syncWeatherIfConfigured()
+            if (currentDestination.value == LauncherDestination.HOME) {
+                container.personalMessageRepository.syncIfNeeded(force = false)
+            }
+            if (container.debloatFeatureProvider.repairCompetingRecoveryHomeIfNeeded()) {
+                refreshSystemModules()
+            }
+        }
+    }
+
+    fun refreshSystemModules() {
+        container.widgetPluginHostRepository.refresh()
+        systemStatusTick.update { it + 1L }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            container.debloatFeatureProvider.refreshBridgeStatus()
+            systemStatusTick.update { it + 1L }
+        }
+    }
+
+    fun setDeviceModeOverride(mode: DeviceModeOverride) {
+        viewModelScope.launch {
+            container.preferencesRepository.setDeviceModeOverride(mode)
+        }
+    }
+
+    fun setTvShortcutsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setTvShortcutsEnabled(enabled)
+        }
+    }
+
+    fun setForceUltraLightMode(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setForceUltraLightMode(enabled)
+        }
+    }
+
+    fun setLiquidGlassEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setLiquidGlassEnabled(enabled)
+        }
+    }
+
+    fun setLiquidClockEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setLiquidClockEnabled(enabled)
+        }
+    }
+
+    fun setPreferredLanguageTag(languageTag: String) {
+        container.preferencesRepository.cacheLanguageTagSync(languageTag)
+        viewModelScope.launch {
+            container.preferencesRepository.setPreferredLanguageTag(languageTag)
+        }
+    }
+
+    fun setMenuThemeMode(mode: MenuThemeMode) {
+        viewModelScope.launch {
+            container.preferencesRepository.setMenuThemeMode(mode)
+        }
+    }
+
+    fun setAppIconShape(shape: AppIconShape) {
+        viewModelScope.launch {
+            container.preferencesRepository.setAppIconShape(shape)
+        }
+    }
+
+    fun setAppIconSize(size: AppIconSize) {
+        viewModelScope.launch {
+            container.preferencesRepository.setAppIconSize(size)
+        }
+    }
+
+    fun setWeatherCity(city: String) {
+        val cleaned = city.trim()
+        viewModelScope.launch {
+            if (cleaned.isEmpty()) {
+                container.preferencesRepository.setWeatherCity("")
+            } else {
+                container.dynamicWallpaperRepository.selectQuickCity(cleaned)
+            }
+        }
+    }
+
+    fun refreshWeather() {
+        viewModelScope.launch {
+            val prefs = container.preferencesRepository.preferences.first()
+            if (prefs.dynamicWallpaperEnabled || prefs.weatherCity.isNotBlank()) {
+                container.dynamicWallpaperRepository.syncNow(
+                    allowAutoLocation = prefs.dynamicWallpaperEnabled,
+                )
+            }
+        }
+    }
+
+    fun tickWallpaperClock() {
+        wallpaperClockTickMillis.value = System.currentTimeMillis()
+        viewModelScope.launch {
+            container.dynamicWallpaperRepository.syncWeatherIfConfigured()
+        }
+    }
+
+    fun setDynamicWallpaperEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setDynamicWallpaperEnabled(enabled)
+            WeatherSyncWorker.syncScheduling(container.applicationContext, enabled)
+            if (enabled) {
+                container.dynamicWallpaperRepository.syncIfNeeded()
+            }
+        }
+    }
+
+    fun setDynamicWallpaperSkyOnlyHome(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setDynamicWallpaperSkyOnlyHome(enabled)
+        }
+    }
+
+    fun setOnboardingCompleted(completed: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setOnboardingCompleted(completed)
+        }
+    }
+
+    fun refreshDynamicWallpaperNow() {
+        viewModelScope.launch {
+            container.dynamicWallpaperRepository.syncNow(allowAutoLocation = true)
+        }
+    }
+
+    fun searchWallpaperCities(query: String) {
+        viewModelScope.launch {
+            container.dynamicWallpaperRepository.searchCities(query)
+        }
+    }
+
+    fun clearWallpaperCitySearch() {
+        container.dynamicWallpaperRepository.clearCitySearchResults()
+    }
+
+    fun selectWallpaperCity(city: OpenMeteoClient.GeocodingCity) {
+        viewModelScope.launch {
+            container.dynamicWallpaperRepository.selectCity(city)
+        }
+    }
+
+    fun selectQuickWallpaperCity(cityName: String) {
+        viewModelScope.launch {
+            container.dynamicWallpaperRepository.selectQuickCity(cityName)
+        }
+    }
+
+    fun autoDetectWallpaperLocation() {
+        viewModelScope.launch {
+            container.dynamicWallpaperRepository.autoDetectLocationAndSync()
+        }
+    }
+
+    fun updateWallpaperPreviewOverride(override: WallpaperPreviewOverride) {
+        wallpaperPreviewOverride.value = override
+    }
+
+    fun resetWallpaperPreview() {
+        wallpaperPreviewOverride.value = WallpaperPreviewOverride(enabled = false)
+        isWallpaperFullScreenPreview.value = false
+    }
+
+    fun setWallpaperFullScreenPreview(fullScreen: Boolean) {
+        isWallpaperFullScreenPreview.value = fullScreen
+    }
+
+    fun setPersonalMessageEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setPersonalMessageEnabled(enabled)
+            if (enabled) {
+                container.personalMessageRepository.syncIfNeeded(force = false)
+            }
+        }
+    }
+
+    fun savePersonalMessageFeedUrl(rawUrl: String) {
+        viewModelScope.launch {
+            val trimmed = rawUrl.trim()
+            if (trimmed.isEmpty()) {
+                container.preferencesRepository.setPersonalMessageFeedUrl("")
+                container.personalMessageRepository.resetSyncStatus()
+            } else {
+                val normalized = PersonalMessageParser.normalizeFeedUrl(trimmed)
+                if (normalized != null) {
+                    container.preferencesRepository.setPersonalMessageFeedUrl(normalized)
+                    container.personalMessageRepository.testAndSyncNow(normalized)
+                }
+            }
+        }
+    }
+
+    fun testAndSyncPersonalMessage() {
+        viewModelScope.launch {
+            container.personalMessageRepository.testAndSyncNow()
+        }
+    }
+
+    fun revealPersonalMessage(signature: String) {
+        viewModelScope.launch {
+            container.preferencesRepository.setPersonalMessageOpenedSignature(signature)
+        }
+    }
+
+    fun refreshPersonalMessageIfNeeded() {
+        activeDateFlow.value = LocalDate.now()
+        container.personalMessageRepository.syncIfNeeded(force = false)
+    }
+
+    fun onCalendarDateChanged(date: LocalDate) {
+        if (activeDateFlow.value != date) {
+            activeDateFlow.value = date
+            container.personalMessageRepository.syncIfNeeded(force = false)
+        }
+    }
+
+    fun mediaPlayPause() {
+        container.nowPlayingRepository.playPause()
+    }
+
+    fun mediaSkipPrevious() {
+        container.nowPlayingRepository.skipToPrevious()
+    }
+
+    fun mediaSkipNext() {
+        container.nowPlayingRepository.skipToNext()
+    }
+
+    fun openNowPlayingApp(context: Context): Boolean {
+        return container.nowPlayingRepository.openSourceApp(context)
+    }
+
+    fun refreshWatchNext() {
+        container.watchNextRepository.refresh(forceAdbRetry = true)
+    }
+
+    fun setWatchNextIncludeAppChannels(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setWatchNextIncludeAppChannels(enabled)
+            container.watchNextRepository.refresh()
+        }
+    }
+
+    fun setShowWatchNextDiagnostics(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setShowWatchNextDiagnostics(enabled)
+        }
+    }
+
+    fun setWatchNextPackageEnabled(packageName: String, enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setWatchNextPackageEnabled(packageName, enabled)
+        }
+    }
+
+    fun openWatchNextSettings() {
+        interactionState.update {
+            AppInteractionState(
+                settingsNavigationTarget = SettingsNavigationTarget(
+                    section = SettingsSection.WATCH_NEXT,
+                    focusDetailPanel = true,
+                    nonce = System.nanoTime(),
+                ),
+            )
+        }
+        currentDestination.value = LauncherDestination.SETTINGS
+    }
+
+    fun consumeSettingsNavigationTarget() {
+        interactionState.update { it.copy(settingsNavigationTarget = null) }
+    }
+
+    fun openWatchNextProgram(context: Context, item: WatchNextProgramItem): Boolean {
+        return container.watchNextRepository.openProgram(context, item)
+    }
+
+    fun applyPrivateDns(mode: PrivateDnsMode, customHost: String): ApplyDnsResult {
+        val normalizedHost = PrivateDnsValidator.normalizeHostname(customHost)
+        if (mode == PrivateDnsMode.CUSTOM && !PrivateDnsValidator.isValidHostname(normalizedHost)) {
+            return ApplyDnsResult.InvalidHostname
+        }
+
+        viewModelScope.launch {
+            container.preferencesRepository.setPrivateDnsConfig(
+                modeName = mode.name,
+                customHost = normalizedHost,
+            )
+        }
+
+        val result = container.privateDnsManager.applyToSystemGlobal(mode, normalizedHost)
+        systemStatusTick.update { it + 1L }
+        return result
+    }
+
+    fun setDreamShowClock(enabled: Boolean) {
+        viewModelScope.launch { container.preferencesRepository.setDreamShowClock(enabled) }
+    }
+
+    fun setDreamShowWeather(enabled: Boolean) {
+        viewModelScope.launch { container.preferencesRepository.setDreamShowWeather(enabled) }
+    }
+
+    fun setDreamShowWeekday(enabled: Boolean) {
+        viewModelScope.launch { container.preferencesRepository.setDreamShowWeekday(enabled) }
+    }
+
+    fun setDreamShowNowPlaying(enabled: Boolean) {
+        viewModelScope.launch { container.preferencesRepository.setDreamShowNowPlaying(enabled) }
+    }
+
+    fun applySystemDream(): Boolean {
+        val applied = container.screensaverManager.applyAsSystemDream()
+        systemStatusTick.update { it + 1L }
+        return applied
+    }
+
+    fun onHomeButtonPressed() {
+        interactionState.update { AppInteractionState() }
+        currentDestination.value = LauncherDestination.HOME
+        activeDateFlow.value = LocalDate.now()
+        container.personalMessageRepository.syncIfNeeded(force = false)
+    }
+
+    fun setHomeButtonInterceptEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setHomeButtonInterceptEnabled(enabled)
+        }
+    }
+
+    fun openWidgetAction(context: Context, widget: VerifiedWidgetCardData): Boolean {
+        return container.widgetPluginHostRepository.openWidget(context, widget)
+    }
+
+    fun refreshWidgets() {
+        container.widgetPluginHostRepository.refresh()
+    }
+
+    fun setAppsViewMode(viewMode: AppsViewMode) {
+        viewModelScope.launch {
+            container.preferencesRepository.setAppsViewMode(viewMode)
+        }
+    }
+
+    fun cycleAppsViewMode() {
+        val next = uiState.value.appsViewMode.next()
+        setAppsViewMode(next)
+    }
+
+    fun setAppsSortOrder(sortOrder: AppsSortOrder) {
+        viewModelScope.launch {
+            container.preferencesRepository.setAppsSortOrder(sortOrder)
+        }
+    }
+
+    fun cycleAppsSortOrder() {
+        val next = uiState.value.appsSortOrder.next()
+        setAppsSortOrder(next)
+    }
+
+    fun recordAppLaunch(packageName: String) {
+        viewModelScope.launch {
+            container.preferencesRepository.recordAppLaunch(packageName)
+        }
+    }
+
+    fun openContextMenu(app: InstalledApp, source: AppTileSource) {
+        interactionState.update {
+            AppInteractionState(
+                contextMenuTarget = AppContextMenuTarget(app = app, source = source),
+                moveFolderTarget = null,
+                moveModeState = null,
+            )
+        }
+    }
+
+    fun dismissContextMenu() {
+        interactionState.update { it.copy(contextMenuTarget = null) }
+    }
+
+    fun openMoveToFolderDialog(app: InstalledApp) {
+        interactionState.update {
+            it.copy(
+                contextMenuTarget = null,
+                moveFolderTarget = app,
+                moveModeState = null,
+            )
+        }
+    }
+
+    fun dismissMoveToFolderDialog() {
+        interactionState.update { it.copy(moveFolderTarget = null) }
+    }
+
+    fun moveAppToFolder(packageName: String, folderId: String, folderName: String) {
+        dismissMoveToFolderDialog()
+        viewModelScope.launch {
+            container.preferencesRepository.moveAppToFolder(
+                packageName = packageName,
+                folderId = folderId,
+                folderName = folderName,
+            )
+        }
+    }
+
+    fun removeAppFromFolders(packageName: String) {
+        dismissMoveToFolderDialog()
+        viewModelScope.launch {
+            container.preferencesRepository.removeAppFromFolders(packageName)
+        }
+    }
+
+    fun deleteAppFolder(folderId: String) {
+        viewModelScope.launch {
+            container.preferencesRepository.deleteAppFolder(folderId)
+        }
+    }
+
+    fun toggleFavorite(packageName: String) {
+        dismissContextMenu()
+        viewModelScope.launch {
+            container.preferencesRepository.toggleFavorite(packageName)
+        }
+    }
+
+    fun setAppHidden(packageName: String, hidden: Boolean) {
+        dismissContextMenu()
+        viewModelScope.launch {
+            container.preferencesRepository.setHidden(packageName, hidden)
+        }
+    }
+
+    fun startMoveMode(app: InstalledApp, source: AppTileSource) {
+        if (source == AppTileSource.APPS_GRID && uiState.value.appsSortOrder != AppsSortOrder.MANUAL) {
+            setAppsSortOrder(AppsSortOrder.MANUAL)
+        }
+        interactionState.update {
+            AppInteractionState(
+                contextMenuTarget = null,
+                moveFolderTarget = null,
+                moveModeState = AppMoveModeState(
+                    packageName = app.packageName,
+                    label = app.label,
+                    source = source,
+                ),
+            )
+        }
+    }
+
+    fun finishMoveMode() {
+        interactionState.update { it.copy(moveModeState = null) }
+    }
+
+    fun moveActiveApp(delta: Int, activeFilter: AppsFilterOption?) {
+        val activeMove = uiState.value.moveModeState ?: return
+
+        viewModelScope.launch {
+            moveMutex.withLock {
+                val prefs = container.preferencesRepository.preferences.first()
+                val rawApps = container.installedAppsRepository.rawApps.value
+                when (activeMove.source) {
+                    AppTileSource.HOME_FAVORITES -> {
+                        val hiddenSet = prefs.hiddenPackages
+                        val available = rawApps.map { it.packageName }.toHashSet()
+                        val visibleFavorites = prefs.favoritePackages.filter {
+                            it in available && it !in hiddenSet
+                        }
+                        val updated = AppSourceClassifier.movePackageInOrder(
+                            currentVisibleOrder = visibleFavorites,
+                            existingFullOrder = visibleFavorites,
+                            packageName = activeMove.packageName,
+                            delta = delta,
+                        )
+                        container.preferencesRepository.saveFavoriteOrder(updated)
+                    }
+
+                    AppTileSource.APPS_GRID -> {
+                        val favoriteSet = prefs.favoritePackages.toHashSet()
+                        val visibleApps = rawApps.mapNotNull { raw ->
+                            val isHidden = raw.packageName in prefs.hiddenPackages
+                            if (isHidden) {
+                                null
+                            } else {
+                                val classifiedCategory = AppSourceClassifier.classify(
+                                    isHidden = false,
+                                    hasLeanbackLauncher = raw.hasLeanbackLauncher,
+                                    installerPackageName = raw.installerPackageName,
+                                    isSystemApp = raw.isSystemApp,
+                                )
+                                InstalledApp(
+                                    packageName = raw.packageName,
+                                    activityName = raw.activityName,
+                                    label = raw.label,
+                                    installerPackageName = raw.installerPackageName,
+                                    hasLeanbackLauncher = raw.hasLeanbackLauncher,
+                                    hasTvBanner = raw.hasTvBanner,
+                                    isSystemApp = raw.isSystemApp,
+                                    category = classifiedCategory,
+                                    isFavorite = raw.packageName in favoriteSet,
+                                    isHidden = false,
+                                    functionalCategory = AppOrganizer.classifyFunctionalCategory(
+                                        sourceCategory = classifiedCategory,
+                                        packageName = raw.packageName,
+                                        label = raw.label,
+                                        appCategoryHint = raw.appCategoryHint,
+                                    ),
+                                    launchCount = prefs.appLaunchCounts[raw.packageName] ?: 0,
+                                )
+                            }
+                        }
+                        val visibleKeys = AppOrganizer.buildGridEntries(
+                            visibleApps = visibleApps,
+                            folders = prefs.appFolders,
+                            activeFilter = activeFilter ?: AppsFilterOption.All,
+                            sortOrder = AppsSortOrder.MANUAL,
+                            customOrder = prefs.customAppOrder,
+                            launchCounts = prefs.appLaunchCounts,
+                        ).map { it.stableKey }
+
+                        val updated = AppSourceClassifier.movePackageInOrder(
+                            currentVisibleOrder = visibleKeys,
+                            existingFullOrder = prefs.customAppOrder,
+                            packageName = activeMove.packageName,
+                            delta = delta,
+                        )
+                        container.preferencesRepository.saveCustomAppOrder(updated)
+                    }
+                }
+            }
+        }
+    }
+
+    private data class AppsSnapshot(
+        val rawApps: List<RawInstalledApp>,
+        val isLoading: Boolean,
+    )
+
+    private data class CoreSnapshot(
+        val destination: LauncherDestination,
+        val prefs: LauncherPreferences,
+        val wallpaperSpec: WallpaperSpec,
+        val appsSnapshot: AppsSnapshot,
+        val interaction: AppInteractionState,
+    )
+
+    private data class PersonalMessageSnapshot(
+        val feed: ParsedPersonalMessageFeed,
+        val syncStatus: PersonalMessageSyncStatus,
+        val activeDate: LocalDate,
+    )
+
+    private data class MediaContentSnapshot(
+        val personalMessage: PersonalMessageSnapshot,
+        val nowPlaying: NowPlayingState?,
+        val isMediaListenerEnabled: Boolean,
+        val watchNextData: WatchNextUiData,
+    )
+
+    private data class SystemModulesSnapshot(
+        val hasWriteSecureSettings: Boolean,
+        val systemDnsMode: String?,
+        val systemDnsSpecifier: String?,
+        val isLocalDnsVpnActive: Boolean,
+        val activeLocalVpnHostname: String?,
+        val isDreamSelected: Boolean,
+        val isHomeServiceEnabled: Boolean,
+        val resolvedHomePackage: String?,
+        val widgetHostState: WidgetHostState,
+    )
+
+    private data class WallpaperControlSnapshot(
+        val clockMillis: Long,
+        val previewOverride: WallpaperPreviewOverride,
+        val isFullScreenPreview: Boolean,
+        val isSyncing: Boolean,
+        val isSearchingCities: Boolean,
+    )
+
+    private data class WallpaperRepoSnapshot(
+        val control: WallpaperControlSnapshot,
+        val lastSyncError: String?,
+        val citySearchResults: List<OpenMeteoClient.GeocodingCity>,
+    )
+
+    companion object {
+        fun factory(container: AppContainer): ViewModelProvider.Factory {
+            return object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return LauncherViewModel(container) as T
+                }
+            }
+        }
+    }
+}

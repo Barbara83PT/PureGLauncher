@@ -1,0 +1,1506 @@
+package io.pureg.launcher.ui.screens
+
+import android.os.Build
+import android.widget.Toast
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Glow
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.SelectableSurfaceDefaults
+import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
+import androidx.tv.material3.Text
+import coil3.compose.AsyncImage
+import io.pureg.launcher.BuildConfig
+import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.core.preferences.LauncherPreferences
+import io.pureg.launcher.core.system.LocaleHelper
+import io.pureg.launcher.core.system.SystemIntentHelper
+import io.pureg.launcher.feature.apps.AppIconRequest
+import io.pureg.launcher.feature.apps.AppIconShape
+import io.pureg.launcher.feature.apps.AppIconSize
+import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
+import io.pureg.launcher.feature.dns.PrivateDnsMode
+import io.pureg.launcher.feature.personalmessage.PersonalMessageSyncStatus
+import io.pureg.launcher.feature.updater.GitHubUpdaterController
+import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
+import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
+import io.pureg.launcher.feature.wallpaper.ui.WallpaperSettingsScreen
+import io.pureg.launcher.feature.watchnext.WatchNextPermissionSource
+import io.pureg.launcher.feature.watchnext.WatchNextServiceSettingItem
+import io.pureg.launcher.ui.LauncherUiState
+import io.pureg.launcher.ui.about.AboutSettingsPane
+import io.pureg.launcher.ui.components.FocusSelectionDebouncer
+import io.pureg.launcher.ui.components.GitHubUpdaterDialog
+import io.pureg.launcher.ui.components.LanguageSelectorDialog
+import io.pureg.launcher.ui.components.PersonalMessageUrlDialog
+import io.pureg.launcher.ui.components.PrivateDnsDialog
+import io.pureg.launcher.ui.components.PureGFilterChip
+import io.pureg.launcher.ui.components.PureGScreensaverOverlay
+import io.pureg.launcher.ui.components.PureGStatusPill
+import io.pureg.launcher.ui.components.PureGSwitch
+import io.pureg.launcher.ui.components.WeatherCityDialog
+import io.pureg.launcher.ui.components.autoSelectOnFocus
+import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
+import io.pureg.launcher.ui.navigation.SettingsSection
+import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.TvFocusDefaults
+
+private data class SettingsCategoryMeta(
+    @StringRes val labelRes: Int,
+    @DrawableRes val iconRes: Int? = null,
+    val iconVector: ImageVector? = null,
+    val debloatOnly: Boolean = false,
+)
+
+private fun SettingsSection.meta(): SettingsCategoryMeta = when (this) {
+    SettingsSection.APPEARANCE -> SettingsCategoryMeta(
+        labelRes = R.string.settings_nav_appearance,
+        iconRes = R.drawable.ic_apps_grid,
+    )
+    SettingsSection.DYNAMIC_WALLPAPER -> SettingsCategoryMeta(
+        labelRes = R.string.settings_nav_dynamic_wallpaper,
+        iconRes = R.drawable.ic_wallpaper,
+    )
+    SettingsSection.SCREENSAVER -> SettingsCategoryMeta(
+        labelRes = R.string.settings_nav_screensaver,
+        iconRes = R.drawable.ic_screensaver,
+    )
+    SettingsSection.WATCH_NEXT -> SettingsCategoryMeta(
+        labelRes = R.string.settings_nav_watch_next,
+        iconRes = R.drawable.ic_play_tv,
+    )
+    SettingsSection.CLEANYOURTV -> SettingsCategoryMeta(
+        labelRes = R.string.settings_nav_cleanyourtv,
+        iconRes = R.drawable.ic_shield_clean,
+    )
+    SettingsSection.SYSTEM -> SettingsCategoryMeta(
+        labelRes = R.string.settings_nav_system,
+        iconVector = Icons.Rounded.Settings,
+    )
+    SettingsSection.ABOUT -> SettingsCategoryMeta(
+        labelRes = R.string.settings_nav_about,
+        iconVector = Icons.Rounded.Info,
+    )
+}
+
+private const val SETTINGS_CATEGORY_FOCUS_DEBOUNCE_MS = 45L
+
+@Composable
+fun SettingsScreen(
+    uiState: LauncherUiState,
+    debloatFeatureProvider: DebloatFeatureProvider,
+    onUltraLightToggle: (Boolean) -> Unit,
+    onLiquidGlassToggle: (Boolean) -> Unit,
+    onLiquidClockToggle: (Boolean) -> Unit,
+    onMenuThemeModeChange: (MenuThemeMode) -> Unit,
+    onAppIconShapeChange: (AppIconShape) -> Unit,
+    onAppIconSizeChange: (AppIconSize) -> Unit,
+    onWatchNextRequestPermission: () -> Unit,
+    onWatchNextIncludeAppChannelsToggle: (Boolean) -> Unit,
+    onShowWatchNextDiagnosticsToggle: (Boolean) -> Unit,
+    onWatchNextServiceToggle: (String, Boolean) -> Unit,
+    onConsumeSettingsNavigationTarget: () -> Unit,
+    onLanguageChange: (String) -> Unit,
+    onWeatherCityChange: (String) -> Unit,
+    onDynamicWallpaperEnabledToggle: (Boolean) -> Unit,
+    onDynamicWallpaperSkyOnlyHomeToggle: (Boolean) -> Unit,
+    onDynamicWallpaperRefreshNow: () -> Unit,
+    onDynamicWallpaperSearchCities: (String) -> Unit,
+    onDynamicWallpaperSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit,
+    onDynamicWallpaperSelectQuickCity: (String) -> Unit,
+    onDynamicWallpaperClearCitySearch: () -> Unit,
+    onDynamicWallpaperAutoDetectLocation: () -> Unit,
+    onDynamicWallpaperPreviewChange: (WallpaperPreviewOverride) -> Unit,
+    onDynamicWallpaperResetPreview: () -> Unit,
+    onDynamicWallpaperEnterFullScreen: () -> Unit,
+    onPersonalMessageEnabledToggle: (Boolean) -> Unit,
+    onPersonalMessageUrlSave: (String) -> Unit,
+    onPersonalMessageTestSync: () -> Unit,
+    onApplyPrivateDns: (PrivateDnsMode, String) -> Unit,
+    onToggleLocalDnsVpn: (String) -> Unit,
+    onDreamClockToggle: (Boolean) -> Unit,
+    onDreamWeekdayToggle: (Boolean) -> Unit,
+    onDreamWeatherToggle: (Boolean) -> Unit,
+    onDreamNowPlayingToggle: (Boolean) -> Unit,
+    onSetAsSystemDream: () -> Unit,
+    onHomeButtonInterceptToggle: (Boolean) -> Unit,
+    onRestoreStockLauncher: () -> Unit,
+    onRefreshSystemModules: () -> Unit,
+    onActionUnavailable: () -> Unit,
+    modifier: Modifier = Modifier,
+    menuEntryFocusRequester: FocusRequester? = null,
+    topBarSettingsFocusRequester: FocusRequester? = null,
+) {
+    val context = LocalContext.current
+    var showWeatherDialog by remember { mutableStateOf(false) }
+    var showPersonalMessageUrlDialog by remember { mutableStateOf(false) }
+    var awaitingManualSyncToast by remember { mutableStateOf(false) }
+    var sawManualSyncRunning by remember { mutableStateOf(false) }
+    var showPrivateDnsDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    var showScreensaverPreviewOverlay by remember { mutableStateOf(false) }
+    var showHomeButtonDialog by remember { mutableStateOf(false) }
+    var showCleanYourTvOverlay by remember { mutableStateOf(false) }
+    var showRestoreStockDialog by remember { mutableStateOf(false) }
+    var showUpdaterDialog by remember { mutableStateOf(false) }
+    val updaterController = remember(context) { GitHubUpdaterController(context.applicationContext) }
+
+    val personalMessageState = uiState.personalMessageState
+    LaunchedEffect(awaitingManualSyncToast, personalMessageState.syncStatus) {
+        if (!awaitingManualSyncToast) {
+            sawManualSyncRunning = false
+            return@LaunchedEffect
+        }
+        val status = personalMessageState.syncStatus
+        if (status is PersonalMessageSyncStatus.Syncing) {
+            sawManualSyncRunning = true
+            return@LaunchedEffect
+        }
+        if (!sawManualSyncRunning && status !is PersonalMessageSyncStatus.InvalidUrl) {
+            return@LaunchedEffect
+        }
+
+        val toastText = when (status) {
+            is PersonalMessageSyncStatus.Success -> context.getString(
+                R.string.settings_personal_message_sync_success,
+                status.promptsCount,
+                status.messagesCount,
+            )
+            PersonalMessageSyncStatus.EmptyContent ->
+                context.getString(R.string.settings_personal_message_sync_empty)
+            PersonalMessageSyncStatus.InvalidUrl ->
+                context.getString(R.string.settings_personal_message_sync_invalid_url)
+            is PersonalMessageSyncStatus.NetworkFailure -> if (status.httpStatusCode != null) {
+                context.getString(
+                    R.string.settings_personal_message_sync_http_error,
+                    status.httpStatusCode,
+                )
+            } else {
+                context.getString(R.string.settings_personal_message_sync_network_error)
+            }
+            PersonalMessageSyncStatus.Idle,
+            PersonalMessageSyncStatus.Syncing -> null
+        }
+        if (toastText != null) {
+            Toast.makeText(context, toastText, Toast.LENGTH_SHORT).show()
+        }
+        awaitingManualSyncToast = false
+        sawManualSyncRunning = false
+    }
+
+    var selectedCategory by remember {
+        mutableStateOf(uiState.settingsNavigationTarget?.section ?: SettingsSection.APPEARANCE)
+    }
+    var pendingMoveRightToPanel by remember {
+        mutableStateOf(uiState.settingsNavigationTarget?.focusDetailPanel == true)
+    }
+    var firstDetailItemPlaced by remember(selectedCategory) { mutableStateOf(false) }
+
+    val visibleCategories = remember {
+        SettingsSection.entries
+    }
+
+    if (selectedCategory !in visibleCategories) {
+        selectedCategory = visibleCategories.first()
+    }
+
+    val categoryFocusRequesters = remember(menuEntryFocusRequester) {
+        SettingsSection.entries.associateWith { category ->
+            if (category == SettingsSection.APPEARANCE && menuEntryFocusRequester != null) {
+                menuEntryFocusRequester
+            } else {
+                FocusRequester()
+            }
+        }
+    }
+    val activeCategoryRequester = categoryFocusRequesters.getValue(selectedCategory)
+    val rightPanelFirstItemRequester = remember { FocusRequester() }
+    val detailListState = rememberLazyListState()
+    val categoryDebouncer = rememberFocusSelectionDebouncer(
+        debounceMillis = SETTINGS_CATEGORY_FOCUS_DEBOUNCE_MS,
+    )
+
+    LaunchedEffect(Unit) {
+        if (uiState.settingsNavigationTarget == null) {
+            runCatching { categoryFocusRequesters.getValue(selectedCategory).requestFocus() }
+        }
+    }
+
+    LaunchedEffect(uiState.settingsNavigationTarget?.nonce) {
+        val target = uiState.settingsNavigationTarget ?: return@LaunchedEffect
+        if (target.section in visibleCategories) {
+            selectedCategory = target.section
+            pendingMoveRightToPanel = target.focusDetailPanel
+            runCatching { categoryFocusRequesters.getValue(target.section).requestFocus() }
+        }
+        onConsumeSettingsNavigationTarget()
+    }
+
+    LaunchedEffect(selectedCategory) {
+        detailListState.scrollToItem(0)
+    }
+
+    LaunchedEffect(selectedCategory, pendingMoveRightToPanel, firstDetailItemPlaced) {
+        if (pendingMoveRightToPanel && firstDetailItemPlaced) {
+            if (runCatching { rightPanelFirstItemRequester.requestFocus() }.isSuccess) {
+                pendingMoveRightToPanel = false
+            }
+        }
+    }
+
+    val editionLabel = if (uiState.debloatCapability.isCompanionTrusted) {
+        stringResource(R.string.edition_debloat)
+    } else {
+        stringResource(R.string.edition_standard)
+    }
+    val versionBadgeText = "$editionLabel · v${BuildConfig.VERSION_NAME}"
+
+    val dnsState = uiState.privateDnsState
+    val dnsSubtitle = when {
+        dnsState.isLocalVpnActive -> stringResource(
+            R.string.dns_status_vpn_active,
+            dnsState.activeLocalVpnHostname
+                ?: dnsState.effectiveHostname
+                ?: io.pureg.launcher.feature.dns.DEFAULT_PRIVATE_DNS_HOST,
+        )
+        dnsState.isSystemHostnameActive -> stringResource(
+            R.string.dns_status_system_active,
+            dnsState.systemSpecifier.orEmpty(),
+        )
+        dnsState.configuredMode == PrivateDnsMode.OFF ->
+            stringResource(R.string.dns_status_disabled)
+        else -> stringResource(
+            R.string.dns_status_permission_needed,
+            dnsState.effectiveHostname ?: io.pureg.launcher.feature.dns.DEFAULT_PRIVATE_DNS_HOST,
+        )
+    }
+
+    val dreamConfig = uiState.screensaverConfig
+    val dreamSubtitle = if (dreamConfig.isSelectedInSystem) {
+        stringResource(R.string.screensaver_status_selected, dreamConfig.enabledElementCount)
+    } else {
+        stringResource(R.string.screensaver_status_not_selected, dreamConfig.enabledElementCount)
+    }
+
+    CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester) {
+    Row(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 48.dp, vertical = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(28.dp),
+    ) {
+        // Coluna Esquerda (~32% largura) - Navegação por categorias sem corte em rótulos longos
+        Surface(
+            modifier = Modifier
+                .weight(0.32f)
+                .fillMaxHeight()
+                .padding(bottom = 12.dp),
+            shape = RoundedCornerShape(22.dp),
+            colors = SurfaceDefaults.colors(
+                containerColor = PureGTokens.SurfacePanelScrim,
+                contentColor = PureGTokens.OnSurface,
+            ),
+            border = Border(BorderStroke(1.dp, PureGTokens.BorderSubtle)),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(14.dp)
+                    .focusGroup(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    visibleCategories.forEachIndexed { index, category ->
+                        val isFirst = index == 0
+                        val isLast = index == visibleCategories.lastIndex
+                        val prevRequester = if (!isFirst) {
+                            categoryFocusRequesters.getValue(visibleCategories[index - 1])
+                        } else {
+                            topBarSettingsFocusRequester
+                        }
+                        val nextRequester = if (!isLast) {
+                            categoryFocusRequesters.getValue(visibleCategories[index + 1])
+                        } else {
+                            FocusRequester.Cancel
+                        }
+
+                        SettingsMasterItem(
+                            category = category,
+                            isSelected = selectedCategory == category,
+                            debouncer = categoryDebouncer,
+                            onSelect = { selectedCategory = category },
+                            onMoveRightBeforeSettled = {
+                                pendingMoveRightToPanel = true
+                                categoryDebouncer.confirmNow { selectedCategory = category }
+                            },
+                            modifier = Modifier
+                                .focusRequester(categoryFocusRequesters.getValue(category))
+                                .focusProperties {
+                                    right = rightPanelFirstItemRequester
+                                    if (prevRequester != null) {
+                                        up = prevRequester
+                                    }
+                                    down = nextRequester
+                                },
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Badge da edição e versão com gradiente oficial PureG
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(PureGTokens.ActionGradient, RoundedCornerShape(999.dp))
+                        .border(1.5.dp, PureGTokens.BrandGradient, RoundedCornerShape(999.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = versionBadgeText,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        // Coluna Direita (~68% largura) - Conteúdo da categoria selecionada
+        Column(
+            modifier = Modifier
+                .weight(0.68f)
+                .fillMaxHeight()
+                .focusGroup(),
+        ) {
+            Text(
+                text = stringResource(selectedCategory.meta().labelRes),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 22.sp,
+                    shadow = PureGTokens.TextShadow,
+                ),
+                color = PureGTokens.WallpaperText,
+                modifier = Modifier.padding(bottom = 14.dp, start = 4.dp),
+            )
+
+            if (selectedCategory == SettingsSection.CLEANYOURTV) {
+                debloatFeatureProvider.SettingsSectionEntry(
+                    modifier = Modifier.fillMaxSize(),
+                    firstItemFocusRequester = rightPanelFirstItemRequester,
+                    backToLeftFocusRequester = activeCategoryRequester,
+                    onOpenCleanYourTv = { showCleanYourTvOverlay = true },
+                    onSystemPermissionUpdated = onRefreshSystemModules,
+                    onFirstItemPlaced = { firstDetailItemPlaced = true },
+                    themeModeName = uiState.menuThemeMode.name,
+                    languageTag = uiState.selectedLanguageTag,
+                    ultraLight = uiState.visualConfig.ultraLightActive,
+                )
+            } else if (selectedCategory == SettingsSection.DYNAMIC_WALLPAPER) {
+                WallpaperSettingsScreen(
+                    uiState = uiState.dynamicWallpaperUiState,
+                    firstItemFocusRequester = rightPanelFirstItemRequester,
+                    backToLeftFocusRequester = activeCategoryRequester,
+                    onToggleEnabled = onDynamicWallpaperEnabledToggle,
+                    onToggleSkyOnlyHome = onDynamicWallpaperSkyOnlyHomeToggle,
+                    onOpenCityPicker = { showWeatherDialog = true },
+                    onRefreshNow = onDynamicWallpaperRefreshNow,
+                    onUpdatePreviewOverride = onDynamicWallpaperPreviewChange,
+                    onResetPreviewOverride = onDynamicWallpaperResetPreview,
+                    onEnterFullScreenPreview = onDynamicWallpaperEnterFullScreen,
+                    modifier = Modifier.fillMaxSize(),
+                    onFirstItemPlaced = { firstDetailItemPlaced = true },
+                )
+            } else if (selectedCategory == SettingsSection.ABOUT) {
+                AboutSettingsPane(
+                    editionLabel = editionLabel,
+                    firstItemFocusRequester = rightPanelFirstItemRequester,
+                    backToLeftFocusRequester = activeCategoryRequester,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onGloballyPositioned { firstDetailItemPlaced = true },
+                )
+            } else {
+                LazyColumn(
+                    state = detailListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 10.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                when (selectedCategory) {
+                    SettingsSection.DYNAMIC_WALLPAPER, SettingsSection.ABOUT -> Unit
+
+                    SettingsSection.APPEARANCE -> {
+                        item(key = "menu_theme_mode") {
+                            SettingsChipSelectorRow(
+                                title = stringResource(R.string.settings_menu_theme_title),
+                                options = MenuThemeMode.entries,
+                                selectedOption = uiState.menuThemeMode,
+                                keySelector = { it.storedValue },
+                                labelProvider = { mode ->
+                                    when (mode) {
+                                        MenuThemeMode.GOOGLE_TV -> stringResource(R.string.settings_menu_theme_google_tv)
+                                        MenuThemeMode.LIQUID_GLASS -> stringResource(R.string.settings_menu_theme_liquid_glass)
+                                        MenuThemeMode.NOTHING_OS -> stringResource(R.string.settings_menu_theme_nothing_os)
+                                    }
+                                },
+                                onSelect = onMenuThemeModeChange,
+                                isFirstRow = true,
+                                isLastRow = false,
+                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                activeCategoryRequester = activeCategoryRequester,
+                                onFirstItemPlaced = { firstDetailItemPlaced = true },
+                            )
+                        }
+                        item(key = "app_icon_shape") {
+                            SettingsChipSelectorRow(
+                                title = stringResource(R.string.settings_icon_shape_title),
+                                options = AppIconShape.entries,
+                                selectedOption = uiState.appIconShape,
+                                keySelector = { it.name },
+                                labelProvider = { stringResource(it.labelRes) },
+                                onSelect = onAppIconShapeChange,
+                                isFirstRow = false,
+                                isLastRow = false,
+                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                activeCategoryRequester = activeCategoryRequester,
+                            )
+                        }
+                        item(key = "app_icon_size") {
+                            SettingsChipSelectorRow(
+                                title = stringResource(R.string.settings_icon_size_title),
+                                options = AppIconSize.entries,
+                                selectedOption = uiState.appIconSize,
+                                keySelector = { it.name },
+                                labelProvider = { stringResource(it.labelRes) },
+                                onSelect = onAppIconSizeChange,
+                                isFirstRow = false,
+                                isLastRow = false,
+                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                activeCategoryRequester = activeCategoryRequester,
+                            )
+                        }
+                        item(key = "app_personal_message_header") {
+                            SettingsSubsectionHeader(
+                                title = stringResource(R.string.settings_section_personal_message),
+                            )
+                        }
+                        item(key = "app_personal_message_toggle") {
+                            val pmSubtitle = when {
+                                !personalMessageState.isEnabled ->
+                                    stringResource(R.string.settings_personal_message_desc_disabled)
+                                personalMessageState.feedUrl.isBlank() ->
+                                    stringResource(R.string.settings_personal_message_desc_unset)
+                                else ->
+                                    stringResource(
+                                        R.string.settings_personal_message_desc_configured,
+                                        personalMessageState.stats.promptsCount,
+                                        personalMessageState.stats.totalMessagesCount,
+                                    )
+                            }
+                            SettingsToggleCard(
+                                title = stringResource(R.string.settings_personal_message_title),
+                                subtitle = pmSubtitle,
+                                checked = personalMessageState.isEnabled,
+                                onCheckedChange = onPersonalMessageEnabledToggle,
+                                iconRes = R.drawable.ic_message_envelope,
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = !personalMessageState.isEnabled,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                        if (personalMessageState.isEnabled) {
+                            item(key = "app_personal_message_url") {
+                                val hasUrl = personalMessageState.feedUrl.isNotBlank()
+                                SettingsActionCard(
+                                    title = stringResource(R.string.settings_personal_message_url_title),
+                                    subtitle = if (hasUrl) {
+                                        stringResource(R.string.settings_personal_message_url_desc_set)
+                                    } else {
+                                        stringResource(R.string.settings_personal_message_url_desc_unset)
+                                    },
+                                    iconRes = R.drawable.ic_message_envelope,
+                                    accentColor = if (hasUrl) PureGColors.Secondary else PureGColors.Primary,
+                                    trailingBadge = if (hasUrl) stringResource(R.string.common_active) else null,
+                                    onClick = { showPersonalMessageUrlDialog = true },
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = false,
+                                        isLastItem = false,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                    ),
+                                )
+                            }
+                            item(key = "app_personal_message_test_sync") {
+                                val syncStatus = personalMessageState.syncStatus
+                                val syncSubtitle = when (syncStatus) {
+                                    PersonalMessageSyncStatus.Syncing ->
+                                        stringResource(R.string.settings_personal_message_test_sync_syncing)
+                                    is PersonalMessageSyncStatus.Success -> stringResource(
+                                        R.string.settings_personal_message_sync_success,
+                                        syncStatus.promptsCount,
+                                        syncStatus.messagesCount,
+                                    )
+                                    PersonalMessageSyncStatus.EmptyContent ->
+                                        stringResource(R.string.settings_personal_message_sync_empty)
+                                    PersonalMessageSyncStatus.InvalidUrl ->
+                                        stringResource(R.string.settings_personal_message_sync_invalid_url)
+                                    is PersonalMessageSyncStatus.NetworkFailure ->
+                                        if (syncStatus.httpStatusCode != null) {
+                                            stringResource(
+                                                R.string.settings_personal_message_sync_http_error,
+                                                syncStatus.httpStatusCode,
+                                            )
+                                        } else {
+                                            stringResource(R.string.settings_personal_message_sync_network_error)
+                                        }
+                                    PersonalMessageSyncStatus.Idle ->
+                                        if (personalMessageState.lastSyncMillis > 0L &&
+                                            personalMessageState.stats.totalMessagesCount > 0
+                                        ) {
+                                            stringResource(
+                                                R.string.settings_personal_message_sync_success,
+                                                personalMessageState.stats.promptsCount,
+                                                personalMessageState.stats.totalMessagesCount,
+                                            )
+                                        } else {
+                                            stringResource(R.string.settings_personal_message_test_sync_desc_idle)
+                                        }
+                                }
+                                val syncAccent = when (syncStatus) {
+                                    is PersonalMessageSyncStatus.Success -> PureGColors.Secondary
+                                    PersonalMessageSyncStatus.EmptyContent,
+                                    PersonalMessageSyncStatus.InvalidUrl,
+                                    is PersonalMessageSyncStatus.NetworkFailure -> PureGColors.Error
+                                    else -> PureGColors.Primary
+                                }
+                                val syncBadge = when (syncStatus) {
+                                    is PersonalMessageSyncStatus.Success ->
+                                        "${syncStatus.promptsCount}/${syncStatus.messagesCount}"
+                                    else -> null
+                                }
+                                SettingsActionCard(
+                                    title = stringResource(R.string.settings_personal_message_test_sync_title),
+                                    subtitle = syncSubtitle,
+                                    iconRes = R.drawable.ic_refresh,
+                                    accentColor = syncAccent,
+                                    trailingBadge = syncBadge,
+                                    onClick = {
+                                        if (syncStatus !is PersonalMessageSyncStatus.Syncing) {
+                                            if (personalMessageState.feedUrl.isBlank()) {
+                                                Toast.makeText(
+                                                    context,
+                                                    context.getString(R.string.settings_personal_message_sync_invalid_url),
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
+                                                onPersonalMessageTestSync()
+                                            } else {
+                                                sawManualSyncRunning = false
+                                                awaitingManualSyncToast = true
+                                                onPersonalMessageTestSync()
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = false,
+                                        isLastItem = true,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+
+                    SettingsSection.SCREENSAVER -> {
+                        val showSetDefaultDream = uiState.privateDnsState.hasWriteSecureSettings &&
+                            !dreamConfig.isSelectedInSystem
+                        item(key = "sc_actions_header") {
+                            SettingsSubsectionHeader(
+                                title = stringResource(R.string.settings_section_screensaver_actions),
+                            )
+                        }
+                        if (showSetDefaultDream) {
+                            item(key = "screensaver_set_default") {
+                                SettingsActionCard(
+                                    title = stringResource(R.string.screensaver_set_default_now),
+                                    subtitle = dreamSubtitle,
+                                    iconRes = R.drawable.ic_screensaver,
+                                    accentColor = PureGColors.Secondary,
+                                    onClick = onSetAsSystemDream,
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = true,
+                                        isLastItem = false,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                        onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                    ),
+                                )
+                            }
+                        }
+                        item(key = "screensaver_system_settings") {
+                            SettingsActionCard(
+                                title = stringResource(R.string.screensaver_open_system_dream),
+                                subtitle = if (showSetDefaultDream) {
+                                    stringResource(R.string.settings_system_settings_desc)
+                                } else {
+                                    dreamSubtitle
+                                },
+                                iconRes = R.drawable.ic_screensaver,
+                                accentColor = if (dreamConfig.isSelectedInSystem) {
+                                    PureGColors.Secondary
+                                } else {
+                                    PureGColors.Primary
+                                },
+                                trailingBadge = if (dreamConfig.isSelectedInSystem) {
+                                    stringResource(R.string.common_active)
+                                } else {
+                                    null
+                                },
+                                onClick = {
+                                    if (!SystemIntentHelper.openDreamSettings(context)) {
+                                        onActionUnavailable()
+                                    }
+                                },
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = !showSetDefaultDream,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                    onFirstItemPlaced = if (!showSetDefaultDream) {
+                                        { firstDetailItemPlaced = true }
+                                    } else {
+                                        null
+                                    },
+                                ),
+                            )
+                        }
+                        item(key = "screensaver_preview") {
+                            SettingsActionCard(
+                                title = stringResource(R.string.screensaver_preview),
+                                subtitle = stringResource(R.string.settings_screensaver_title),
+                                iconRes = R.drawable.ic_tv,
+                                onClick = { showScreensaverPreviewOverlay = true },
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                        item(key = "sc_elements_header") {
+                            SettingsSubsectionHeader(
+                                title = stringResource(R.string.settings_section_screensaver_elements),
+                            )
+                        }
+                        item(key = "dream_clock_toggle") {
+                            SettingsToggleCard(
+                                title = stringResource(R.string.screensaver_toggle_clock),
+                                subtitle = stringResource(R.string.screensaver_toggle_clock_desc),
+                                checked = dreamConfig.showClock,
+                                onCheckedChange = onDreamClockToggle,
+                                iconRes = R.drawable.ic_screensaver,
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                        item(key = "dream_weekday_toggle") {
+                            SettingsToggleCard(
+                                title = stringResource(R.string.screensaver_toggle_weekday),
+                                subtitle = stringResource(R.string.screensaver_toggle_weekday_desc),
+                                checked = dreamConfig.showWeekday,
+                                onCheckedChange = onDreamWeekdayToggle,
+                                iconRes = R.drawable.ic_screensaver,
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                        item(key = "dream_weather_toggle") {
+                            SettingsToggleCard(
+                                title = stringResource(R.string.screensaver_toggle_weather),
+                                subtitle = stringResource(R.string.screensaver_toggle_weather_desc),
+                                checked = dreamConfig.showWeather,
+                                onCheckedChange = onDreamWeatherToggle,
+                                iconRes = R.drawable.ic_weather,
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                        item(key = "dream_weather_city") {
+                            SettingsActionCard(
+                                title = stringResource(R.string.settings_weather_title),
+                                subtitle = if (uiState.weatherState.isConfigured) {
+                                    stringResource(
+                                        R.string.settings_weather_desc_configured,
+                                        uiState.weatherState.cityName,
+                                    )
+                                } else {
+                                    stringResource(R.string.settings_weather_desc_unset)
+                                },
+                                iconRes = R.drawable.ic_weather,
+                                trailingBadge = uiState.weatherState.cityName.takeIf { it.isNotBlank() },
+                                onClick = { showWeatherDialog = true },
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                        item(key = "dream_now_playing_toggle") {
+                            SettingsToggleCard(
+                                title = stringResource(R.string.screensaver_toggle_now_playing),
+                                subtitle = stringResource(R.string.screensaver_toggle_now_playing_desc),
+                                checked = dreamConfig.showNowPlaying,
+                                onCheckedChange = onDreamNowPlayingToggle,
+                                iconRes = R.drawable.ic_music_note,
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = true,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                    }
+
+                    SettingsSection.WATCH_NEXT -> {
+                        item(key = "wn_access") {
+                            val watchNext = uiState.watchNextData
+                            val isStandardOemRestricted = !watchNext.hasListingPermission &&
+                                watchNext.isOemPermissionRestricted &&
+                                !uiState.debloatCapability.isCompanionReady
+                            val watchNextSubtitle = when {
+                                watchNext.permissionSource == WatchNextPermissionSource.ADB ->
+                                    stringResource(R.string.settings_watch_next_access_desc_adb)
+                                watchNext.hasListingPermission ->
+                                    stringResource(R.string.settings_watch_next_access_desc_system)
+                                isStandardOemRestricted ->
+                                    stringResource(R.string.settings_watch_next_access_desc_oem_restricted)
+                                else ->
+                                    stringResource(R.string.settings_watch_next_access_desc_disabled)
+                            }
+                            SettingsActionCard(
+                                title = stringResource(R.string.settings_watch_next_access_title),
+                                subtitle = watchNextSubtitle,
+                                iconRes = R.drawable.ic_play_tv,
+                                accentColor = if (watchNext.hasListingPermission) {
+                                    PureGColors.Secondary
+                                } else {
+                                    PureGColors.Primary
+                                },
+                                trailingBadge = when {
+                                    watchNext.hasListingPermission ->
+                                        stringResource(R.string.common_active)
+                                    isStandardOemRestricted ->
+                                        stringResource(R.string.settings_watch_next_status_restricted)
+                                    else ->
+                                        stringResource(R.string.settings_watch_next_status_pending)
+                                },
+                                onClick = onWatchNextRequestPermission,
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = true,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                    onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                ),
+                            )
+                        }
+                        item(key = "wn_channels") {
+                            SettingsToggleCard(
+                                title = stringResource(R.string.settings_watch_next_channels_title),
+                                subtitle = stringResource(R.string.settings_watch_next_channels_desc),
+                                checked = uiState.watchNextIncludeAppChannels,
+                                onCheckedChange = onWatchNextIncludeAppChannelsToggle,
+                                iconRes = R.drawable.ic_tv,
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                        item(key = "wn_diagnostics") {
+                            SettingsToggleCard(
+                                title = stringResource(R.string.settings_watch_next_diagnostics_title),
+                                subtitle = stringResource(R.string.settings_watch_next_diagnostics_desc),
+                                checked = uiState.showWatchNextDiagnostics,
+                                onCheckedChange = onShowWatchNextDiagnosticsToggle,
+                                iconRes = R.drawable.ic_shield_clean,
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = uiState.watchNextServices.isEmpty(),
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                        item(key = "wn_services_header") {
+                            SettingsSubsectionHeader(
+                                title = stringResource(R.string.settings_watch_next_services_title),
+                            )
+                        }
+                        item(key = "wn_services_desc") {
+                            Text(
+                                text = stringResource(R.string.settings_watch_next_services_desc),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 12.sp,
+                                    shadow = PureGTokens.TextShadow,
+                                ),
+                                color = PureGTokens.WallpaperTextMuted,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        }
+                        if (uiState.watchNextServices.isEmpty()) {
+                            item(key = "wn_services_empty") {
+                                SettingsInfoCard(
+                                    title = stringResource(R.string.settings_watch_next_services_title),
+                                    description = stringResource(R.string.watch_next_services_empty),
+                                    iconRes = R.drawable.ic_tv,
+                                )
+                            }
+                        } else {
+                            itemsIndexed(
+                                items = uiState.watchNextServices,
+                                key = { _, service -> "wn_service_${service.packageName}" },
+                            ) { index, service ->
+                                SettingsServiceToggleCard(
+                                    service = service,
+                                    onCheckedChange = { enabled ->
+                                        onWatchNextServiceToggle(service.packageName, enabled)
+                                    },
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = false,
+                                        isLastItem = index == uiState.watchNextServices.lastIndex,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+
+                    SettingsSection.CLEANYOURTV -> Unit
+
+                    SettingsSection.SYSTEM -> {
+                        // 1. Desempenho e Efeitos Visuais
+                        item(key = "sys_perf_effects_header") {
+                            SettingsSubsectionHeader(
+                                title = stringResource(R.string.settings_section_appearance_performance),
+                            )
+                        }
+                        item(key = "sys_ultra_light") {
+                            val profile = uiState.memoryProfile
+                            val ultraLightSubtitle = if (profile.isLowRamHardware && !profile.forceUltraLightMode) {
+                                stringResource(
+                                    R.string.settings_ultra_light_low_ram_tip_desc,
+                                    profile.totalRamMb,
+                                )
+                            } else {
+                                stringResource(
+                                    R.string.settings_ultra_light_ram_desc,
+                                    profile.totalRamMb,
+                                )
+                            }
+                            SettingsToggleCard(
+                                title = stringResource(R.string.settings_ultra_light_title),
+                                subtitle = ultraLightSubtitle,
+                                checked = profile.forceUltraLightMode,
+                                onCheckedChange = onUltraLightToggle,
+                                iconRes = R.drawable.ic_memory,
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = true,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                    onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                ),
+                            )
+                        }
+                        item(key = "sys_liquid_glass") {
+                            val visualConfig = uiState.visualConfig
+                            val glassSubtitle = when {
+                                visualConfig.ultraLightActive ->
+                                    stringResource(R.string.settings_liquid_glass_desc_ultra_light)
+                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+                                    stringResource(R.string.settings_liquid_glass_desc_agsl)
+                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+                                    stringResource(R.string.settings_liquid_glass_desc_blur_only)
+                                else ->
+                                    stringResource(R.string.settings_liquid_glass_desc_basic)
+                            }
+                            SettingsToggleCard(
+                                title = stringResource(R.string.settings_liquid_glass_title),
+                                subtitle = glassSubtitle,
+                                checked = visualConfig.liquidGlassPreferenceEnabled && !visualConfig.ultraLightActive,
+                                onCheckedChange = onLiquidGlassToggle,
+                                iconRes = R.drawable.ic_wallpaper,
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                        item(key = "sys_liquid_clock") {
+                            val visualConfig = uiState.visualConfig
+                            val clockSubtitle = when {
+                                visualConfig.ultraLightActive ->
+                                    stringResource(R.string.settings_liquid_clock_desc_ultra_light)
+                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+                                    stringResource(R.string.settings_liquid_clock_desc_active)
+                                else ->
+                                    stringResource(R.string.settings_liquid_clock_desc_fallback)
+                            }
+                            SettingsToggleCard(
+                                title = stringResource(R.string.settings_liquid_clock_title),
+                                subtitle = clockSubtitle,
+                                checked = visualConfig.liquidClockPreferenceEnabled && !visualConfig.ultraLightActive,
+                                onCheckedChange = onLiquidClockToggle,
+                                iconRes = R.drawable.ic_screensaver,
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+
+                        // 2. Idioma
+                        item(key = "sys_language_header") {
+                            SettingsSubsectionHeader(
+                                title = stringResource(R.string.settings_language_title),
+                            )
+                        }
+                        item(key = "sys_language") {
+                            val normalizedLanguageTag = LocaleHelper.normalizeSupportedLanguageTag(
+                                uiState.selectedLanguageTag,
+                            )
+                            val automaticLabel = stringResource(R.string.device_mode_auto)
+                            val systemDefaultLabel = stringResource(R.string.settings_language_system)
+                            val languageSummary = remember(
+                                normalizedLanguageTag,
+                                automaticLabel,
+                                systemDefaultLabel,
+                            ) {
+                                LocaleHelper.formatSelectedLanguageSummary(
+                                    languageTag = normalizedLanguageTag,
+                                    automaticLabel = automaticLabel,
+                                    systemDefaultLabel = systemDefaultLabel,
+                                )
+                            }
+                            SettingsActionCard(
+                                title = stringResource(R.string.settings_language_title),
+                                subtitle = languageSummary,
+                                iconRes = R.drawable.ic_language,
+                                onClick = { showLanguageDialog = true },
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+
+                        // 3. Rede e Dispositivo
+                        item(key = "sys_perf_network_header") {
+                            SettingsSubsectionHeader(
+                                title = stringResource(R.string.settings_section_performance_network),
+                            )
+                        }
+                        item(key = "sys_private_dns") {
+                            SettingsActionCard(
+                                title = stringResource(R.string.settings_private_dns_title),
+                                subtitle = dnsSubtitle,
+                                iconRes = R.drawable.ic_dns,
+                                accentColor = if (dnsState.isSystemHostnameActive || dnsState.isLocalVpnActive) {
+                                    PureGColors.Secondary
+                                } else {
+                                    PureGColors.Primary
+                                },
+                                onClick = { showPrivateDnsDialog = true },
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                        item(key = "sys_settings") {
+                            SettingsActionCard(
+                                title = stringResource(R.string.settings_system_settings_title),
+                                subtitle = stringResource(R.string.settings_system_settings_desc),
+                                iconVector = Icons.Rounded.Settings,
+                                onClick = {
+                                    if (!SystemIntentHelper.openSystemSettings(context)) {
+                                        onActionUnavailable()
+                                    }
+                                },
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                        item(key = "sys_media_access") {
+                            SettingsActionCard(
+                                title = stringResource(R.string.settings_media_access_title),
+                                subtitle = if (uiState.isMediaListenerEnabled) {
+                                    stringResource(R.string.settings_media_access_desc_enabled)
+                                } else {
+                                    stringResource(R.string.settings_media_access_desc_disabled)
+                                },
+                                iconRes = R.drawable.ic_music_note,
+                                accentColor = if (uiState.isMediaListenerEnabled) {
+                                    PureGColors.Secondary
+                                } else {
+                                    PureGColors.Primary
+                                },
+                                trailingBadge = if (uiState.isMediaListenerEnabled) {
+                                    stringResource(R.string.common_active)
+                                } else {
+                                    null
+                                },
+                                onClick = {
+                                    if (!SystemIntentHelper.openNotificationListenerSettings(context)) {
+                                        onActionUnavailable()
+                                    }
+                                },
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                        item(key = "sys_github_updater") {
+                            SettingsActionCard(
+                                title = stringResource(R.string.settings_updater_title),
+                                subtitle = stringResource(R.string.settings_updater_desc),
+                                iconVector = Icons.Rounded.Refresh,
+                                accentColor = PureGColors.Primary,
+                                trailingBadge = "v${BuildConfig.VERSION_NAME}",
+                                onClick = { showUpdaterDialog = true },
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+
+                        // 3. Launcher Original
+                        item(key = "sys_stock_header") {
+                            SettingsSubsectionHeader(
+                                title = stringResource(R.string.settings_section_stock_launcher),
+                            )
+                        }
+                        item(key = "sys_home_button") {
+                            val homeConfig = uiState.homeButtonConfig
+                            val hasCompanionAdb = uiState.debloatCapability.isCompanionReady
+                            val homeActive = homeConfig.isResolvedAsDefaultHome || homeConfig.isEffectivelyActive
+                            val homeSubtitle = when {
+                                hasCompanionAdb && homeConfig.isResolvedAsDefaultHome ->
+                                    stringResource(R.string.settings_home_button_adb_active)
+                                homeConfig.isEffectivelyActive ->
+                                    stringResource(R.string.home_button_status_active_title)
+                                homeConfig.isServiceEnabledInSystem && !homeConfig.isInterceptEnabled ->
+                                    stringResource(R.string.home_button_status_paused_title)
+                                hasCompanionAdb ->
+                                    stringResource(R.string.settings_home_button_adb_inactive)
+                                homeConfig.isResolvedAsDefaultHome ->
+                                    stringResource(R.string.common_active)
+                                else ->
+                                    stringResource(R.string.home_button_status_inactive_title)
+                            }
+                            SettingsActionCard(
+                                title = stringResource(R.string.settings_home_button_title),
+                                subtitle = homeSubtitle,
+                                iconRes = R.drawable.ic_remote,
+                                accentColor = if (homeActive) {
+                                    PureGColors.Secondary
+                                } else {
+                                    PureGColors.Primary
+                                },
+                                trailingBadge = if (homeActive) {
+                                    stringResource(R.string.common_active)
+                                } else {
+                                    null
+                                },
+                                onClick = { showHomeButtonDialog = true },
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                        item(key = "sys_restore_stock") {
+                            SettingsActionCard(
+                                title = stringResource(R.string.settings_restore_stock_title),
+                                subtitle = stringResource(R.string.settings_restore_stock_open_picker),
+                                iconRes = R.drawable.ic_restore,
+                                onClick = { showRestoreStockDialog = true },
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = true,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+            }
+        }
+    }
+    }
+
+    if (showWeatherDialog) {
+        val dynamicWallpaper = uiState.dynamicWallpaperUiState
+        WeatherCityDialog(
+            currentCity = dynamicWallpaper.cityName.ifBlank { uiState.weatherState.cityName },
+            searchResults = dynamicWallpaper.citySearchResults,
+            isSearching = dynamicWallpaper.isSearchingCities,
+            onSearch = onDynamicWallpaperSearchCities,
+            onSelectCity = { city ->
+                onDynamicWallpaperSelectCity(city)
+                onDynamicWallpaperClearCitySearch()
+                showWeatherDialog = false
+            },
+            onSelectQuickCity = { cityName ->
+                onDynamicWallpaperSelectQuickCity(cityName)
+                onDynamicWallpaperClearCitySearch()
+                showWeatherDialog = false
+            },
+            onAutoDetect = {
+                onDynamicWallpaperAutoDetectLocation()
+                onDynamicWallpaperClearCitySearch()
+                showWeatherDialog = false
+            },
+            onClearCity = { onWeatherCityChange("") },
+            onDismiss = {
+                onDynamicWallpaperClearCitySearch()
+                showWeatherDialog = false
+            },
+        )
+    }
+
+    if (showPersonalMessageUrlDialog) {
+        PersonalMessageUrlDialog(
+            currentUrl = personalMessageState.feedUrl,
+            onDismiss = { showPersonalMessageUrlDialog = false },
+            onSaveUrl = { normalizedUrl ->
+                if (normalizedUrl.isNotBlank()) {
+                    sawManualSyncRunning = false
+                    awaitingManualSyncToast = true
+                }
+                onPersonalMessageUrlSave(normalizedUrl)
+            },
+        )
+    }
+
+    if (showPrivateDnsDialog) {
+        PrivateDnsDialog(
+            state = uiState.privateDnsState,
+            onDismiss = { showPrivateDnsDialog = false },
+            onApplyDns = onApplyPrivateDns,
+            onToggleLocalDnsVpn = onToggleLocalDnsVpn,
+        )
+    }
+
+    if (showLanguageDialog) {
+        LanguageSelectorDialog(
+            selectedLanguageTag = uiState.selectedLanguageTag,
+            onSelectLanguage = { tag ->
+                onLanguageChange(tag)
+                showLanguageDialog = false
+            },
+            onDismiss = { showLanguageDialog = false },
+        )
+    }
+
+    if (showScreensaverPreviewOverlay) {
+        PureGScreensaverOverlay(
+            config = uiState.screensaverConfig,
+            weatherState = uiState.weatherState,
+            nowPlaying = uiState.nowPlaying,
+            onDismiss = { showScreensaverPreviewOverlay = false },
+        )
+    }
+
+    if (showHomeButtonDialog) {
+        debloatFeatureProvider.HomeButtonSettingsDialog(
+            config = uiState.homeButtonConfig,
+            onToggleIntercept = onHomeButtonInterceptToggle,
+            onSystemModulesChanged = onRefreshSystemModules,
+            onOpenAccessibilitySettings = {
+                if (!SystemIntentHelper.openAccessibilitySettings(context)) {
+                    onActionUnavailable()
+                }
+            },
+            onOpenAppDetailsSettings = {
+                if (!SystemIntentHelper.openAppDetailsSettings(context)) {
+                    onActionUnavailable()
+                }
+            },
+            onOpenCleanYourTv = { showCleanYourTvOverlay = true },
+            onDismiss = { showHomeButtonDialog = false },
+        )
+    }
+
+    if (showCleanYourTvOverlay) {
+        debloatFeatureProvider.CleanYourTvOverlay(
+            onDismiss = { showCleanYourTvOverlay = false },
+            onSystemPermissionUpdated = onRefreshSystemModules,
+            themeModeName = uiState.menuThemeMode.name,
+            languageTag = uiState.selectedLanguageTag,
+            ultraLight = uiState.visualConfig.ultraLightActive,
+        )
+    }
+
+    if (showRestoreStockDialog) {
+        debloatFeatureProvider.RestoreStockLauncherDialog(
+            onDismiss = { showRestoreStockDialog = false },
+            onFallbackToSystemPicker = onRestoreStockLauncher,
+        )
+    }
+
+    if (showUpdaterDialog) {
+        GitHubUpdaterDialog(
+            controller = updaterController,
+            onDismiss = { showUpdaterDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun SettingsMasterItem(
+    category: SettingsSection,
+    isSelected: Boolean,
+    debouncer: FocusSelectionDebouncer,
+    onSelect: () -> Unit,
+    onMoveRightBeforeSettled: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val categoryMeta = category.meta()
+    var isFocused by remember { mutableStateOf(false) }
+    val visuallySelected = debouncer.isVisuallySelected(
+        key = category,
+        isSelected = isSelected,
+    )
+    val useBrandFill = visuallySelected || isFocused
+    val itemShape = RoundedCornerShape(14.dp)
+
+    Surface(
+        selected = visuallySelected,
+        onClick = { debouncer.confirmNow(onSelect) },
+        modifier = modifier
+            .fillMaxWidth()
+            .height(46.dp)
+            .onPreviewKeyEvent { keyEvent ->
+                if (keyEvent.type == KeyEventType.KeyDown &&
+                    keyEvent.key == Key.DirectionRight &&
+                    !isSelected
+                ) {
+                    onMoveRightBeforeSettled()
+                    true
+                } else {
+                    false
+                }
+            }
+            .autoSelectOnFocus(
+                debouncer = debouncer,
+                key = category,
+                isSelected = isSelected,
+                onFocusStateChange = { isFocused = it },
+                onSelect = onSelect,
+            ),
+        shape = SelectableSurfaceDefaults.shape(shape = itemShape),
+        colors = SelectableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = PureGTokens.OnSurface,
+            focusedContainerColor = Color.Transparent,
+            focusedContentColor = Color.White,
+            pressedContainerColor = Color.Transparent,
+            pressedContentColor = Color.White,
+            selectedContainerColor = Color.Transparent,
+            selectedContentColor = Color.White,
+            focusedSelectedContainerColor = Color.Transparent,
+            focusedSelectedContentColor = Color.White,
+            pressedSelectedContainerColor = Color.Transparent,
+            pressedSelectedContentColor = Color.White,
+        ),
+        border = SelectableSurfaceDefaults.border(
+            border = Border.None,
+            focusedBorder = Border(BorderStroke(2.dp, PureGTokens.BrandGradient), shape = itemShape),
+            selectedBorder = Border(BorderStroke(1.5.dp, PureGTokens.BrandGradient), shape = itemShape),
+            focusedSelectedBorder = Border(BorderStroke(2.dp, PureGTokens.BrandGradient), shape = itemShape),
+        ),
+        scale = SelectableSurfaceDefaults.scale(
+            focusedScale = 1.0f,
+            selectedScale = 1.0f,
+            focusedSelectedScale = 1.0f,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (useBrandFill) {
+                        Modifier.background(PureGTokens.ActionGradient, itemShape)
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val iconBoxShape = RoundedCornerShape(9.dp)
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .then(
+                        if (useBrandFill) {
+                            Modifier
+                                .background(Color.White.copy(alpha = 0.20f), iconBoxShape)
+                                .border(1.dp, Color.White.copy(alpha = 0.45f), iconBoxShape)
+                        } else {
+                            Modifier
+                                .background(PureGTokens.ActionGradient, iconBoxShape)
+                                .border(1.dp, PureGTokens.BrandGradient, iconBoxShape)
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (categoryMeta.iconVector != null) {
+                    Icon(
+                        imageVector = categoryMeta.iconVector,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp),
+                    )
+                } else if (categoryMeta.iconRes != null) {
+                    Icon(
+                        painter = painterResource(categoryMeta.iconRes),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+            Text(
+                text = stringResource(categoryMeta.labelRes),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = if (useBrandFill) FontWeight.SemiBold else FontWeight.Medium,
+                    fontSize = 15.sp,
+                ),
+                color = if (useBrandFill) Color.White else PureGTokens.OnSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+

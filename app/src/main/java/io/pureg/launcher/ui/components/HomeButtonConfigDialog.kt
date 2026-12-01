@@ -1,0 +1,148 @@
+package io.pureg.launcher.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.tv.material3.Border
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
+import androidx.tv.material3.Text
+import io.pureg.launcher.R
+import io.pureg.launcher.feature.homebutton.HomeButtonConfig
+import io.pureg.launcher.ui.theme.PureGColors
+
+/**
+ * Diálogo do flavor `standard` para ativar a captura opcional do botão Home via Acessibilidade
+ * sem desativar a launcher stock.
+ */
+@Composable
+fun HomeButtonConfigDialog(
+    config: HomeButtonConfig,
+    onToggleIntercept: (Boolean) -> Unit,
+    onOpenAccessibilitySettings: () -> Unit,
+    onOpenAppDetailsSettings: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val firstFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        runCatching { firstFocusRequester.requestFocus() }
+    }
+
+    val statusTitleRes = when {
+        config.isEffectivelyActive -> R.string.home_button_status_active_title
+        config.isServiceEnabledInSystem -> R.string.home_button_status_paused_title
+        else -> R.string.home_button_status_inactive_title
+    }
+    val statusDescRes = when {
+        config.isEffectivelyActive -> R.string.home_button_status_active_desc
+        config.isServiceEnabledInSystem -> R.string.home_button_status_paused_desc
+        else -> R.string.home_button_status_inactive_desc
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 48.dp, vertical = 28.dp),
+        ) {
+            io.pureg.launcher.ui.glass.PureGGlassDialogSurface(
+                modifier = Modifier.widthIn(min = 520.dp, max = 760.dp),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(R.string.home_button_dialog_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = PureGColors.OnBackground,
+                        )
+                        Text(
+                            text = stringResource(R.string.home_button_dialog_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PureGColors.OnSurfaceMuted,
+                        )
+                    }
+
+                    PureGSectionCard(
+                        title = stringResource(statusTitleRes),
+                        description = stringResource(statusDescRes),
+                        iconRes = R.drawable.ic_remote,
+                        accentColor = if (config.isEffectivelyActive) {
+                            PureGColors.Secondary
+                        } else {
+                            PureGColors.Primary
+                        },
+                        descriptionMaxLines = Int.MAX_VALUE,
+                    )
+
+                    PureGToggleRowCard(
+                        title = stringResource(R.string.home_button_toggle_redirect),
+                        subtitle = stringResource(R.string.home_button_toggle_redirect_desc),
+                        checked = config.isInterceptEnabled,
+                        onCheckedChange = onToggleIntercept,
+                        iconRes = R.drawable.ic_remote,
+                        modifier = Modifier.focusRequester(firstFocusRequester),
+                    )
+
+                    if (!config.isServiceEnabledInSystem) {
+                        PureGSectionCard(
+                            title = stringResource(R.string.home_button_restricted_tip_title),
+                            description = stringResource(R.string.home_button_restricted_tip_desc),
+                            iconRes = R.drawable.ic_shield_clean,
+                            descriptionMaxLines = Int.MAX_VALUE,
+                        )
+                    }
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        PureGFilterChip(
+                            label = stringResource(R.string.home_button_open_accessibility),
+                            selected = !config.isServiceEnabledInSystem,
+                            onClick = onOpenAccessibilitySettings,
+                        )
+                        if (!config.isServiceEnabledInSystem) {
+                            PureGFilterChip(
+                                label = stringResource(R.string.home_button_open_app_details),
+                                selected = false,
+                                onClick = onOpenAppDetailsSettings,
+                            )
+                        }
+                        PureGFilterChip(
+                            label = stringResource(R.string.app_menu_close),
+                            selected = false,
+                            onClick = onDismiss,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

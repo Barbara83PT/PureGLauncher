@@ -1,0 +1,452 @@
+package io.pureg.launcher.ui.navigation
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Border
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.SelectableSurfaceDefaults
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import io.pureg.launcher.R
+import io.pureg.launcher.feature.media.NowPlayingState
+import io.pureg.launcher.ui.components.DynamicMediaIsland
+import io.pureg.launcher.ui.components.FocusSelectionDebouncer
+import io.pureg.launcher.ui.components.autoSelectOnFocus
+import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
+import io.pureg.launcher.ui.glass.liquidGlassBackground
+import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.TvFocusDefaults
+
+/**
+ * Barra de navegação superior (TopBar) redesenhada estilo tvOS / Expressive:
+ * - Gradiente vertical (#090C12 -> transparente, 88.dp) atrás da barra para o scroll desaparecer suavemente
+ * - Padding horizontal global de 48.dp
+ * - Cápsula flutuante à esquerda (CircleShape, #151B26 a 88%) com Início, Continuar a Ver, Widgets, Aplicações
+ * - 3 estados visuais nítidos por aba e para o botão de Definições:
+ *   1) Normal (sem foco nem seleção): texto/ícone discreto, fundo neutro/transparente
+ *   2) Selecionada sem foco (foco nos conteúdos abaixo): destaque neutro discreto, sem cor gradiente permanente
+ *   3) Focada pelo comando: cápsula com gradiente PureG (`ActionGradient`), texto/ícone branco e contorno nítido (`BorderFocused`)
+ * - À direita isolado: botão circular com ícone de Definições (sem texto)
+ */
+@Composable
+fun TopNavigationBar(
+    currentDestination: LauncherDestination,
+    onSelectDestination: (LauncherDestination) -> Unit,
+    modifier: Modifier = Modifier,
+    settingsIconFocusRequester: FocusRequester? = null,
+    downFocusRequester: FocusRequester? = null,
+    settingsDownFocusRequester: FocusRequester? = downFocusRequester,
+    tabFocusRequesters: Map<LauncherDestination, FocusRequester> = emptyMap(),
+    nowPlaying: NowPlayingState? = null,
+    onMediaPlayPause: () -> Unit = {},
+    onMediaSkipPrevious: () -> Unit = {},
+    onMediaSkipNext: () -> Unit = {},
+    onOpenNowPlayingApp: () -> Unit = {},
+) {
+    val primaryTabs = LauncherDestination.primaryTabs
+    val fallbackHomeFocusRequester = remember { FocusRequester() }
+    val homeFocusRequester = tabFocusRequesters[LauncherDestination.HOME] ?: fallbackHomeFocusRequester
+    val dynamicIslandFocusRequester = remember { FocusRequester() }
+    var initialFocusRequested by remember { mutableStateOf(false) }
+    val navDebouncer = rememberFocusSelectionDebouncer()
+
+    LaunchedEffect(Unit) {
+        if (!initialFocusRequested) {
+            initialFocusRequested = true
+            runCatching { homeFocusRequester.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(currentDestination) {
+        navDebouncer.cancel()
+    }
+
+    Box(
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        // Gradiente vertical escuro subtil (#090C11 -> transparente, 96.dp) atrás da barra em dia ou noite
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(96.dp)
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            PureGTokens.HudScrimTop,
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 48.dp, end = 48.dp, top = 28.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            // Cápsula flutuante à esquerda (Liquid Glass 2.0 em API 33+, tonal leve no fallback)
+            val resolvedSettingsRequester = settingsIconFocusRequester ?: tabFocusRequesters[LauncherDestination.SETTINGS]
+            val lastPrimaryDestination = primaryTabs.lastOrNull()
+            val lastPrimaryTabRequester = if (lastPrimaryDestination == LauncherDestination.HOME) {
+                homeFocusRequester
+            } else if (lastPrimaryDestination != null) {
+                tabFocusRequesters[lastPrimaryDestination]
+            } else {
+                null
+            }
+
+            Row(
+                modifier = Modifier
+                    .liquidGlassBackground(
+                        shape = CircleShape,
+                        cornerRadius = 24.dp,
+                        isCircle = false,
+                        fallbackColor = PureGColors.TopBarFloatingBackground,
+                        baseTintColor = PureGTokens.SurfacePanel,
+                        interiorAlpha = 0.84f,
+                        interiorMix = 0.66f,
+                        bezelDp = 12.dp,
+                        refractDp = 12.dp,
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = PureGTokens.BorderStrong,
+                        shape = CircleShape,
+                    )
+                    .padding(all = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                primaryTabs.forEach { destination ->
+                    val requesterForTab = if (destination == LauncherDestination.HOME) {
+                        homeFocusRequester
+                    } else {
+                        tabFocusRequesters[destination]
+                    }
+                    val targetRightRequester = if (destination == lastPrimaryDestination) {
+                        if (nowPlaying != null) dynamicIslandFocusRequester else resolvedSettingsRequester
+                    } else {
+                        null
+                    }
+                    val tabModifier = (if (requesterForTab != null) {
+                        Modifier.focusRequester(requesterForTab)
+                    } else {
+                        Modifier
+                    }).then(
+                        if (downFocusRequester != null || targetRightRequester != null) {
+                            Modifier.focusProperties {
+                                if (downFocusRequester != null) {
+                                    down = downFocusRequester
+                                }
+                                if (targetRightRequester != null) {
+                                    right = targetRightRequester
+                                }
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
+
+                    TopBarNavigationTab(
+                        destination = destination,
+                        selected = currentDestination == destination,
+                        debouncer = navDebouncer,
+                        onClick = { onSelectDestination(destination) },
+                        modifier = tabModifier,
+                    )
+                }
+            }
+
+            // Ilha Dinâmica global ao centro da barra superior quando houver media ativo
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = nowPlaying != null,
+                    enter = fadeIn() + scaleIn(initialScale = 0.92f),
+                    exit = fadeOut() + scaleOut(targetScale = 0.92f),
+                ) {
+                    val activeMedia = nowPlaying ?: return@AnimatedVisibility
+                    DynamicMediaIsland(
+                        state = activeMedia,
+                        onPlayPause = onMediaPlayPause,
+                        onSkipPrevious = onMediaSkipPrevious,
+                        onSkipNext = onMediaSkipNext,
+                        onOpenApp = onOpenNowPlayingApp,
+                        collapsedFocusRequester = dynamicIslandFocusRequester,
+                        leftFocusRequester = lastPrimaryTabRequester,
+                        rightFocusRequester = resolvedSettingsRequester,
+                        downFocusRequester = downFocusRequester,
+                    )
+                }
+            }
+
+            // À direita isolado: botão circular de Definições (requer confirmação por OK)
+            val leftOfSettingsRequester = if (nowPlaying != null) {
+                dynamicIslandFocusRequester
+            } else {
+                lastPrimaryTabRequester
+            }
+            val settingsModifier = (if (resolvedSettingsRequester != null) {
+                Modifier.focusRequester(resolvedSettingsRequester)
+            } else {
+                Modifier
+            }).then(
+                if (settingsDownFocusRequester != null || leftOfSettingsRequester != null) {
+                    Modifier.focusProperties {
+                        if (settingsDownFocusRequester != null) {
+                            down = settingsDownFocusRequester
+                        }
+                        if (leftOfSettingsRequester != null) {
+                            left = leftOfSettingsRequester
+                        }
+                    }
+                } else {
+                    Modifier
+                },
+            )
+            SettingsIconButton(
+                selected = currentDestination == LauncherDestination.SETTINGS,
+                debouncer = navDebouncer,
+                onClick = { onSelectDestination(LauncherDestination.SETTINGS) },
+                modifier = settingsModifier,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TopBarNavigationTab(
+    destination: LauncherDestination,
+    selected: Boolean,
+    debouncer: FocusSelectionDebouncer,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val visuallySelected = debouncer.isVisuallySelected(
+        key = destination,
+        isSelected = selected,
+    )
+    val showGradientColor = isFocused
+    val isNeutralSelected = visuallySelected && !isFocused
+
+    Surface(
+        selected = visuallySelected,
+        onClick = { debouncer.confirmNow(onClick) },
+        modifier = modifier.autoSelectOnFocus(
+            debouncer = debouncer,
+            key = destination,
+            isSelected = selected,
+            onFocusStateChange = { isFocused = it },
+            onSelect = onClick,
+        ),
+        shape = SelectableSurfaceDefaults.shape(shape = CircleShape),
+        colors = SelectableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = PureGColors.TopBarTabNormalText,
+            selectedContainerColor = Color.Transparent,
+            selectedContentColor = PureGColors.TopBarTabSelectedText,
+            focusedContainerColor = Color.Transparent,
+            focusedContentColor = Color.White,
+            focusedSelectedContainerColor = Color.Transparent,
+            focusedSelectedContentColor = Color.White,
+            pressedContainerColor = Color.Transparent,
+            pressedContentColor = Color.White,
+            pressedSelectedContainerColor = Color.Transparent,
+            pressedSelectedContentColor = Color.White,
+        ),
+        border = SelectableSurfaceDefaults.border(
+            border = Border.None,
+            selectedBorder = Border(
+                border = BorderStroke(1.dp, PureGTokens.BorderStrong),
+                shape = CircleShape,
+            ),
+            focusedBorder = Border(
+                border = BorderStroke(2.5.dp, PureGTokens.BorderFocused),
+                shape = CircleShape,
+            ),
+            focusedSelectedBorder = Border(
+                border = BorderStroke(2.5.dp, PureGTokens.BorderFocused),
+                shape = CircleShape,
+            ),
+        ),
+        scale = SelectableSurfaceDefaults.scale(
+            focusedScale = 1.0f,
+            selectedScale = 1.0f,
+            focusedSelectedScale = 1.0f,
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .then(
+                    when {
+                        showGradientColor -> Modifier.background(PureGTokens.ActionGradient, CircleShape)
+                        isNeutralSelected -> Modifier.background(PureGColors.TopBarTabSelectedBackground, CircleShape)
+                        else -> Modifier
+                    },
+                )
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(destination.labelRes),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                color = when {
+                    showGradientColor -> Color.White
+                    isNeutralSelected -> PureGColors.TopBarTabSelectedText
+                    else -> PureGColors.TopBarTabNormalText
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsIconButton(
+    selected: Boolean,
+    debouncer: FocusSelectionDebouncer,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val visuallySelected = debouncer.isVisuallySelected(
+        key = LauncherDestination.SETTINGS,
+        isSelected = selected,
+    )
+    val showGradientColor = isFocused
+    val isNeutralSelected = visuallySelected && !isFocused
+
+    Surface(
+        selected = visuallySelected,
+        onClick = { debouncer.confirmNow(onClick) },
+        modifier = modifier
+            .size(46.dp)
+            .then(
+                if (!showGradientColor) {
+                    Modifier.liquidGlassBackground(
+                        shape = CircleShape,
+                        isCircle = true,
+                        fallbackColor = if (isNeutralSelected) {
+                            PureGColors.TopBarTabSelectedBackground
+                        } else {
+                            PureGColors.TopBarFloatingBackground
+                        },
+                        baseTintColor = PureGTokens.SurfacePanel,
+                        interiorAlpha = 0.84f,
+                        interiorMix = 0.66f,
+                        bezelDp = 10.dp,
+                        refractDp = 10.dp,
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .onFocusChanged { focusState ->
+                isFocused = focusState.isFocused
+                debouncer.notifyManualItemFocus(
+                    key = LauncherDestination.SETTINGS,
+                    isFocused = focusState.isFocused,
+                )
+            },
+        shape = SelectableSurfaceDefaults.shape(shape = CircleShape),
+        colors = SelectableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = PureGColors.TopBarTabNormalText,
+            selectedContainerColor = Color.Transparent,
+            selectedContentColor = PureGColors.TopBarTabSelectedText,
+            focusedContainerColor = Color.Transparent,
+            focusedContentColor = Color.White,
+            focusedSelectedContainerColor = Color.Transparent,
+            focusedSelectedContentColor = Color.White,
+            pressedContainerColor = Color.Transparent,
+            pressedContentColor = Color.White,
+            pressedSelectedContainerColor = Color.Transparent,
+            pressedSelectedContentColor = Color.White,
+        ),
+        border = SelectableSurfaceDefaults.border(
+            border = Border(BorderStroke(1.dp, PureGTokens.BorderStrong), shape = CircleShape),
+            selectedBorder = Border(BorderStroke(1.5.dp, PureGTokens.BorderStrong), shape = CircleShape),
+            focusedBorder = Border(BorderStroke(3.dp, PureGTokens.BorderFocused), shape = CircleShape),
+            focusedSelectedBorder = Border(BorderStroke(3.dp, PureGTokens.BorderFocused), shape = CircleShape),
+        ),
+        scale = SelectableSurfaceDefaults.scale(
+            focusedScale = 1.0f,
+            selectedScale = 1.0f,
+            focusedSelectedScale = 1.0f,
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    when {
+                        showGradientColor -> Modifier.background(PureGTokens.ActionGradient, CircleShape)
+                        isNeutralSelected -> Modifier.background(
+                            PureGColors.TopBarTabSelectedBackground.copy(alpha = 0.65f),
+                            CircleShape,
+                        )
+                        else -> Modifier
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Settings,
+                contentDescription = stringResource(R.string.nav_settings),
+                tint = when {
+                    showGradientColor -> Color.White
+                    isNeutralSelected -> PureGColors.TopBarTabSelectedText
+                    else -> PureGColors.TopBarTabNormalText
+                },
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}

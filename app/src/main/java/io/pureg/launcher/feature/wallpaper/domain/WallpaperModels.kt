@@ -1,0 +1,179 @@
+package io.pureg.launcher.feature.wallpaper.domain
+
+import androidx.compose.runtime.Immutable
+
+/**
+ * Estações do ano utilizadas na seleção de packs visuais sazonais.
+ */
+enum class Season(val assetKey: String) {
+    SPRING("spring"),
+    SUMMER("summer"),
+    AUTUMN("autumn"),
+    WINTER("winter"),
+}
+
+/**
+ * Período solar diário que determina a iluminação principal da paisagem.
+ */
+enum class DayPeriod(val assetKey: String) {
+    DAY("day"),
+    TWILIGHT("twilight"),
+    NIGHT("night"),
+}
+
+/**
+ * Estados meteorológicos mapeados a partir da API Open-Meteo (WMO + nebulosidade + precipitação).
+ */
+enum class WeatherCondition(val assetKey: String) {
+    CLEAR("clear"),
+    PARTLY_CLOUDY("partly_cloudy"),
+    CLOUDY("cloudy"),
+    FOG("fog"),
+    RAIN("rain"),
+    SNOW("snow"),
+    STORM_DRY("storm_dry"),
+    STORM_WET("storm_wet"),
+    ;
+
+    val isStorm: Boolean
+        get() = this == STORM_DRY || this == STORM_WET
+
+    val isPrecipitation: Boolean
+        get() = this == RAIN || this == SNOW || this == STORM_WET
+
+    val occludesCelestials: Boolean
+        get() = this == FOG ||
+            this == RAIN ||
+            this == SNOW ||
+            this == STORM_DRY ||
+            this == STORM_WET
+}
+
+/**
+ * Informação astronómica sobre a fase lunar atual (idade sinódica, fração iluminada e índice 0..7).
+ */
+@Immutable
+data class MoonPhaseInfo(
+    val moonAgeDays: Double,
+    val illuminationFraction: Float,
+    val moonPhaseIndex: Int,
+)
+
+/**
+ * Posição normalizada, opacidade e temperatura de cor do Sol sobre o arco celeste.
+ */
+@Immutable
+data class SunPosition(
+    val x: Float,
+    val y: Float,
+    val alpha: Float,
+    val colorArgb: Long,
+    val progress: Float,
+    val isVisible: Boolean,
+)
+
+/**
+ * Posição normalizada, rotação paralática, fase e opacidade da Lua.
+ */
+@Immutable
+data class MoonPosition(
+    val x: Float,
+    val y: Float,
+    val rotationDeg: Float,
+    val alpha: Float,
+    val phaseIndex: Int,
+    val illuminationFraction: Float,
+    val progress: Float,
+    val isVisible: Boolean,
+)
+
+/**
+ * Estado combinado do Sol e da Lua no céu atual.
+ */
+@Immutable
+data class CelestialState(
+    val sun: SunPosition,
+    val moon: MoonPosition,
+)
+
+/**
+ * Snapshot meteorológico completo obtido da Open-Meteo e persistido em cache local.
+ */
+@Immutable
+data class WeatherSnapshot(
+    val cityName: String,
+    val latitude: Double,
+    val longitude: Double,
+    val wmoCode: Int,
+    val cloudCoverPercent: Int,
+    val precipitationMm: Double,
+    val isDay: Boolean,
+    val temperatureCelsius: Double,
+    val sunriseEpochMillis: Long,
+    val sunsetEpochMillis: Long,
+    val timezoneId: String,
+    val updatedAtMillis: Long,
+)
+
+/**
+ * Estado do simulador QA para testar estações, clima, hora (0..1439) e fase lunar ao vivo.
+ */
+@Immutable
+data class WallpaperPreviewOverride(
+    val enabled: Boolean = false,
+    val season: Season = Season.SUMMER,
+    val weatherCondition: WeatherCondition = WeatherCondition.CLEAR,
+    val timeOfDayMinutes: Int = 12 * 60,
+    val moonPhaseIndex: Int = 4,
+    val lockMoonVisible: Boolean = true,
+)
+
+/**
+ * Cena imutável consumida diretamente pela camada visual em Compose e pelo DreamService.
+ */
+@Immutable
+data class ResolvedWallpaperScene(
+    val season: Season,
+    val period: DayPeriod,
+    val condition: WeatherCondition,
+    val cloudCoverPercent: Int,
+    val primaryImageUri: String,
+    val flashImageUri: String?,
+    val foregroundMaskUri: String?,
+    val moonSpriteUri: String?,
+    val celestial: CelestialState,
+    val showWaterReflection: Boolean,
+    val reflectionX: Float,
+    val reflectionAlpha: Float,
+    val reflectionColorArgb: Long,
+    val isStormActive: Boolean,
+    val isPreviewMode: Boolean,
+    val skyMaskUri: String? = null,
+    val waterMaskUri: String? = null,
+    val isFallbackAsset: Boolean = false,
+)
+
+/**
+ * Contrato puro para resolução de URIs de assets locais/remotos sem acoplamento ao Context Android.
+ */
+interface WallpaperAssetLookup {
+    fun resolvePrimaryUri(
+        season: Season,
+        period: DayPeriod,
+        condition: WeatherCondition,
+    ): String
+
+    fun resolveFlashUri(
+        season: Season,
+        period: DayPeriod,
+        condition: WeatherCondition,
+    ): String?
+
+    fun resolveForegroundMaskUri(season: Season): String?
+
+    fun resolveMoonSpriteUri(phaseIndex: Int): String?
+
+    fun resolveSkyMaskUri(): String? = null
+
+    fun resolveWaterMaskUri(): String? = null
+}

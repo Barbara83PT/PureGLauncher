@@ -1,0 +1,459 @@
+package io.pureg.launcher.ui.glass
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import android.net.Uri
+import android.os.Build
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import io.pureg.launcher.core.wallpaper.WallpaperSpec
+import io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene
+import io.pureg.launcher.ui.theme.PureGColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * Snapshot leve pré-amostrado do fundo atual para refração Liquid Glass 2.0:
+ * - [sharpBitmap]: `320×180` (~230 KB) para amostragem ótica do menisco e relógio vítreo
+ * - [blurBitmap]: `160×90` (~57 KB) com desfoque separável para o interior fosco e diálogos
+ * - [seedRgb]: cor tonal dominante (`0xRRGGBB`) extraída para harmonizar brilhos e véu dos modais
+ */
+@Immutable
+class GlassBackdropSnapshot(
+    val sharpBitmap: Bitmap,
+    val blurBitmap: Bitmap,
+    val sharpShader: BitmapShader,
+    val blurShader: BitmapShader,
+    val seedRgb: Int,
+    val version: Int,
+)
+
+val LocalGlassBackdropSnapshot = staticCompositionLocalOf<GlassBackdropSnapshot?> { null }
+
+/**
+ * Núcleo puro de processamento de pixéis (testável na JVM) para blur separável leve
+ * e extração de tonalidade dominante do wallpaper.
+ */
+object BackdropPixelProcessor {
+
+    const val DEFAULT_SEED_RGB = 0x223050
+
+    fun boxBlurRgb(
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        radius: Int,
+        passes: Int = 3,
+    ): IntArray {
+        if (pixels.isEmpty() || width <= 0 || height <= 0 || radius <= 0 || passes <= 0) {
+            return pixels.clone()
+        }
+        val expectedSize = width * height
+        if (pixels.size < expectedSize) return pixels.clone()
+
+        var src = pixels.copyOf(expectedSize)
+        var tmp = IntArray(expectedSize)
+
+        repeat(passes) {
+            boxBlurPassHorizontal(src, tmp, width, height, radius)
+            boxBlurPassVertical(tmp, src, width, height, radius)
+        }
+        return src
+    }
+
+    private fun boxBlurPassHorizontal(
+        src: IntArray,
+        dst: IntArray,
+        width: Int,
+        height: Int,
+        radius: Int,
+    ) {
+        val window = radius * 2 + 1
+        for (y in 0 until height) {
+            val rowOffset = y * width
+            var sumR = 0
+            var sumG = 0
+            var sumB = 0
+            for (k in -radius..radius) {
+                val sampleX = k.coerceIn(0, width - 1)
+                val p = src[rowOffset + sampleX]
+                sumR += (p ushr 16) and 0xFF
+                sumG += (p ushr 8) and 0xFF
+                sumB += p and 0xFF
+            }
+            for (x in 0 until width) {
+                dst[rowOffset + x] = (0xFF shl 24) or
+                    ((sumR / window) shl 16) or
+                    ((sumG / window) shl 8) or
+                    (sumB / window)
+
+                val outX = (x - radius).coerceIn(0, width - 1)
+                val inX = (x + radius + 1).coerceIn(0, width - 1)
+                val pOut = src[rowOffset + outX]
+                val pIn = src[rowOffset + inX]
+                sumR += ((pIn ushr 16) and 0xFF) - ((pOut ushr 16) and 0xFF)
+                sumG += ((pIn ushr 8) and 0xFF) - ((pOut ushr 8) and 0xFF)
+                sumB += (pIn and 0xFF) - (pOut and 0xFF)
+            }
+        }
+    }
+
+    private fun boxBlurPassVertical(
+        src: IntArray,
+        dst: IntArray,
+        width: Int,
+        height: Int,
+        radius: Int,
+    ) {
+        val window = radius * 2 + 1
+        for (x in 0 until width) {
+            var sumR = 0
+            var sumG = 0
+            var sumB = 0
+            for (k in -radius..radius) {
+                val sampleY = k.coerceIn(0, height - 1)
+                val p = src[sampleY * width + x]
+                sumR += (p ushr 16) and 0xFF
+                sumG += (p ushr 8) and 0xFF
+                sumB += p and 0xFF
+            }
+            for (y in 0 until height) {
+                dst[y * width + x] = (0xFF shl 24) or
+                    ((sumR / window) shl 16) or
+                    ((sumG / window) shl 8) or
+                    (sumB / window)
+
+                val outY = (y - radius).coerceIn(0, height - 1)
+                val inY = (y + radius + 1).coerceIn(0, height - 1)
+                val pOut = src[outY * width + x]
+                val pIn = src[inY * width + x]
+                sumR += ((pIn ushr 16) and 0xFF) - ((pOut ushr 16) and 0xFF)
+                sumG += ((pIn ushr 8) and 0xFF) - ((pOut ushr 8) and 0xFF)
+                sumB += (pIn and 0xFF) - (pOut and 0xFF)
+            }
+        }
+    }
+
+    fun extractWallpaperSeedRgb(
+        pixels: IntArray,
+        fallbackRgb: Int = DEFAULT_SEED_RGB,
+    ): Int {
+        if (pixels.isEmpty()) return fallbackRgb
+        var wTotal = 0.0
+        var sumR = 0.0
+        var sumG = 0.0
+        var sumB = 0.0
+
+        val step = max(1, pixels.size / 1024)
+        var i = 0
+        while (i < pixels.size) {
+            val p = pixels[i]
+            val r = ((p ushr 16) and 0xFF) / 255.0
+            val g = ((p ushr 8) and 0xFF) / 255.0
+            val b = (p and 0xFF) / 255.0
+            val maxC = max(r, max(g, b))
+            val minC = min(r, min(g, b))
+            val sat = if (maxC > 0.05) (maxC - minC) / maxC else 0.0
+            val weight = 0.25 + (sat * 1.45) + (maxC * 0.35)
+            sumR += r * weight
+            sumG += g * weight
+            sumB += b * weight
+            wTotal += weight
+            i += step
+        }
+
+        if (wTotal <= 0.0) return fallbackRgb
+        val outR = (sumR / wTotal).coerceIn(0.08, 0.92)
+        val outG = (sumG / wTotal).coerceIn(0.10, 0.92)
+        val outB = (sumB / wTotal).coerceIn(0.14, 0.96)
+        return (((outR * 255.0).toInt() and 0xFF) shl 16) or
+            (((outG * 255.0).toInt() and 0xFF) shl 8) or
+            ((outB * 255.0).toInt() and 0xFF)
+    }
+}
+
+private const val SHARP_W = 320
+private const val SHARP_H = 180
+private const val BLUR_W = 160
+private const val BLUR_H = 90
+private const val BLUR_RADIUS = 7
+
+/**
+ * Pré-amostra uma réplica minúscula do wallpaper ativo sempre que o fundo muda,
+ * sem usar `PixelCopy` contínuo e com consumo de memória `< 300 KB`.
+ */
+@Composable
+fun rememberGlassBackdropSnapshot(
+    enabled: Boolean,
+    dynamicScene: ResolvedWallpaperScene?,
+    wallpaperSpec: WallpaperSpec,
+    extraScrimAlpha: Float,
+): GlassBackdropSnapshot? {
+    val context = LocalContext.current
+    var snapshot by remember { mutableStateOf<GlassBackdropSnapshot?>(null) }
+    var versionCounter by remember { mutableIntStateOf(1) }
+
+    val quantizedSunX = dynamicScene?.celestial?.sun?.let { (it.x * 24f).toInt() } ?: -1
+    val quantizedSunY = dynamicScene?.celestial?.sun?.let { (it.y * 24f).toInt() } ?: -1
+    val sunVisible = dynamicScene?.celestial?.sun?.isVisible == true &&
+        (dynamicScene.celestial.sun.alpha > 0.05f)
+    val sunColor = dynamicScene?.celestial?.sun?.colorArgb ?: 0L
+    val quantizedScrim = (extraScrimAlpha * 20f).toInt()
+
+    LaunchedEffect(
+        enabled,
+        dynamicScene?.primaryImageUri,
+        dynamicScene?.condition,
+        quantizedSunX,
+        quantizedSunY,
+        sunVisible,
+        sunColor,
+        wallpaperSpec,
+        quantizedScrim,
+    ) {
+        if (!enabled) {
+            snapshot = null
+            return@LaunchedEffect
+        }
+
+        // Adia ligeiramente o 1.º snapshot no arranque frio para não competir com o frame 0
+        if (snapshot == null) {
+            kotlinx.coroutines.delay(350L)
+        }
+
+        val built = withContext(Dispatchers.IO) {
+            buildBackdropSnapshot(
+                context = context,
+                dynamicScene = dynamicScene,
+                wallpaperSpec = wallpaperSpec,
+                extraScrimAlpha = extraScrimAlpha,
+                version = versionCounter,
+            )
+        }
+        if (built != null) {
+            versionCounter += 1
+            snapshot = built
+        }
+    }
+
+    return snapshot
+}
+
+private fun buildBackdropSnapshot(
+    context: Context,
+    dynamicScene: ResolvedWallpaperScene?,
+    wallpaperSpec: WallpaperSpec,
+    extraScrimAlpha: Float,
+    version: Int,
+): GlassBackdropSnapshot? = runCatching {
+    val sharp = Bitmap.createBitmap(SHARP_W, SHARP_H, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(sharp)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
+
+    if (dynamicScene != null) {
+        drawUriToCanvas(
+            context = context,
+            uri = dynamicScene.primaryImageUri,
+            canvas = canvas,
+            targetW = SHARP_W,
+            targetH = SHARP_H,
+            fallbackColor = PureGColors.Background.toArgb(),
+            paint = paint,
+        )
+        val sun = dynamicScene.celestial.sun
+        if (sun.isVisible && sun.alpha > 0.05f) {
+            val sunArgb = Color(sun.colorArgb)
+            val cx = sun.x * SHARP_W
+            val cy = sun.y * SHARP_H
+            val rad = SHARP_H * 0.42f
+            val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    cx,
+                    cy,
+                    rad,
+                    intArrayOf(
+                        sunArgb.copy(alpha = (0.34f * sun.alpha).coerceIn(0f, 0.55f)).toArgb(),
+                        android.graphics.Color.TRANSPARENT,
+                    ),
+                    floatArrayOf(0f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            canvas.drawCircle(cx, cy, rad, glowPaint)
+        }
+    } else {
+        when (wallpaperSpec) {
+            is WallpaperSpec.StaticGradient -> {
+                canvas.drawColor(wallpaperSpec.middleColorArgb.toInt())
+                val radialPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = RadialGradient(
+                        SHARP_W * 0.5f,
+                        0f,
+                        SHARP_W * 0.85f,
+                        intArrayOf(
+                            Color(wallpaperSpec.accentGlowArgb).copy(alpha = 0.42f).toArgb(),
+                            android.graphics.Color.TRANSPARENT,
+                        ),
+                        floatArrayOf(0f, 1f),
+                        Shader.TileMode.CLAMP,
+                    )
+                }
+                canvas.drawRect(0f, 0f, SHARP_W.toFloat(), SHARP_H.toFloat(), radialPaint)
+            }
+
+            is WallpaperSpec.StaticDrawable -> {
+                canvas.drawColor(wallpaperSpec.fallbackColorArgb.toInt())
+                val bmp = BitmapFactory.decodeResource(context.resources, wallpaperSpec.drawableResId)
+                if (bmp != null) {
+                    drawBitmapCenterCrop(bmp, canvas, SHARP_W, SHARP_H, paint)
+                    bmp.recycle()
+                }
+            }
+
+            is WallpaperSpec.DynamicUri -> {
+                drawUriToCanvas(
+                    context = context,
+                    uri = wallpaperSpec.uri,
+                    canvas = canvas,
+                    targetW = SHARP_W,
+                    targetH = SHARP_H,
+                    fallbackColor = wallpaperSpec.fallbackColorArgb.toInt(),
+                    paint = paint,
+                )
+            }
+        }
+    }
+
+    if (extraScrimAlpha > 0.01f) {
+        val scrimPaint = Paint().apply {
+            color = android.graphics.Color.BLACK
+            alpha = (extraScrimAlpha.coerceIn(0f, 0.85f) * 255f).toInt()
+        }
+        canvas.drawRect(0f, 0f, SHARP_W.toFloat(), SHARP_H.toFloat(), scrimPaint)
+    } else if (dynamicScene != null) {
+        val topScrim = Paint().apply {
+            shader = LinearGradient(
+                0f,
+                0f,
+                0f,
+                SHARP_H * 0.38f,
+                intArrayOf(0x61000000, android.graphics.Color.TRANSPARENT),
+                floatArrayOf(0f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRect(0f, 0f, SHARP_W.toFloat(), SHARP_H * 0.38f, topScrim)
+    }
+
+    val smallSharp = Bitmap.createScaledBitmap(sharp, BLUR_W, BLUR_H, true)
+    val srcPixels = IntArray(BLUR_W * BLUR_H)
+    smallSharp.getPixels(srcPixels, 0, BLUR_W, 0, 0, BLUR_W, BLUR_H)
+    if (smallSharp !== sharp) {
+        smallSharp.recycle()
+    }
+
+    val seedRgb = BackdropPixelProcessor.extractWallpaperSeedRgb(srcPixels)
+    val blurredPixels = BackdropPixelProcessor.boxBlurRgb(
+        pixels = srcPixels,
+        width = BLUR_W,
+        height = BLUR_H,
+        radius = BLUR_RADIUS,
+        passes = 3,
+    )
+    val blur = Bitmap.createBitmap(blurredPixels, BLUR_W, BLUR_H, Bitmap.Config.ARGB_8888)
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        sharp.prepareToDraw()
+        blur.prepareToDraw()
+    }
+
+    val sharpShader = BitmapShader(sharp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setFilterMode(BitmapShader.FILTER_MODE_LINEAR)
+        }
+    }
+    val blurShader = BitmapShader(blur, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setFilterMode(BitmapShader.FILTER_MODE_LINEAR)
+        }
+    }
+
+    GlassBackdropSnapshot(
+        sharpBitmap = sharp,
+        blurBitmap = blur,
+        sharpShader = sharpShader,
+        blurShader = blurShader,
+        seedRgb = seedRgb,
+        version = version,
+    )
+}.getOrNull()
+
+private fun drawUriToCanvas(
+    context: Context,
+    uri: String,
+    canvas: Canvas,
+    targetW: Int,
+    targetH: Int,
+    fallbackColor: Int,
+    paint: Paint,
+) {
+    canvas.drawColor(fallbackColor)
+    if (uri.isBlank()) return
+    val decoded = runCatching {
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = 4
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val stream = when {
+            uri.startsWith("file:///android_asset/") -> {
+                context.assets.open(uri.removePrefix("file:///android_asset/"))
+            }
+            uri.startsWith("file://") -> {
+                Uri.parse(uri).path?.let { File(it).inputStream() }
+            }
+            else -> context.contentResolver.openInputStream(Uri.parse(uri))
+        }
+        stream?.use { BitmapFactory.decodeStream(it, null, opts) }
+    }.getOrNull() ?: return
+
+    drawBitmapCenterCrop(decoded, canvas, targetW, targetH, paint)
+    decoded.recycle()
+}
+
+private fun drawBitmapCenterCrop(
+    source: Bitmap,
+    canvas: Canvas,
+    targetW: Int,
+    targetH: Int,
+    paint: Paint,
+) {
+    val sw = source.width.toFloat().coerceAtLeast(1f)
+    val sh = source.height.toFloat().coerceAtLeast(1f)
+    val scale = max(targetW / sw, targetH / sh)
+    val drawW = sw * scale
+    val drawH = sh * scale
+    val left = (targetW - drawW) * 0.5f
+    val top = (targetH - drawH) * 0.5f
+    val dst = android.graphics.RectF(left, top, left + drawW, top + drawH)
+    canvas.drawBitmap(source, null, dst, paint)
+}

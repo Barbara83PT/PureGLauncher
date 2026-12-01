@@ -1,0 +1,131 @@
+name: Compilação e Testes PureG Launcher
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Validar i18n, testes e compilar APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Obter código-fonte
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Dar permissão de execução ao gradlew
+        run: chmod +x gradlew
+
+      - name: Verificar paridade i18n
+        run: python3 tools/i18n_sync.py --check
+
+      - name: Executar testes unitários
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Compilar APK debug
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Verificar isolamento do APK (sem motor ADB nem debloat embutido)
+        run: |
+          python3 - <<'PY'
+          import zipfile
+
+          apk = "app/build/outputs/apk/debug/app-debug.apk"
+          with zipfile.ZipFile(apk) as zf:
+              names = zf.namelist()
+              assert not any("libconscrypt_jni.so" in n for n in names), "libconscrypt_jni.so encontrada no APK"
+              dex_bytes = b"".join(zf.read(n) for n in names if n.endswith(".dex"))
+              for forbidden in (
+                  b"Spake25519",
+                  b"AdbConnection",
+                  b"LocalAdbEngine",
+                  b"CleanYourTvSyncRepository",
+              ):
+                  assert forbidden not in dex_bytes, f"Símbolo proibido no APK da launcher: {forbidden!r}"
+          print("OK: APK PureG Launcher isolado sem motor ADB nem CleanYourTV embutido.")
+          PY
+
+      - name: Publicar artefacto debug
+        uses: actions/upload-artifact@v4
+        with:
+          name: pureg-launcher-debug-apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+
+      - name: Preparar keystore de release (quando configurada nos secrets)
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.PURE_G_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.PURE_G_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.PURE_G_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ]; then
+            umask 077
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/pureg-launcher.keystore"
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compilar APK release assinado
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          PURE_G_KEYSTORE: ${{ runner.temp }}/pureg-launcher.keystore
+          PURE_G_KEYSTORE_PASS: ${{ secrets.PURE_G_KEYSTORE_PASS }}
+          PURE_G_KEY_ALIAS: ${{ secrets.PURE_G_KEY_ALIAS }}
+          PURE_G_KEY_PASS: ${{ secrets.PURE_G_KEY_PASS }}
+          PUREG_WIDGET_CERT_SHA256: ${{ secrets.PUREG_WIDGET_CERT_SHA256 }}
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Verificar assinatura e isolamento do APK release
+        if: steps.signing.outputs.enabled == 'true'
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner | sort -V | tail -n 1)
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify app/build/outputs/apk/release/app-release.apk
+          python3 - <<'PY'
+          import zipfile
+
+          apk = "app/build/outputs/apk/release/app-release.apk"
+          with zipfile.ZipFile(apk) as zf:
+              names = zf.namelist()
+              assert not any("libconscrypt_jni.so" in n for n in names), "libconscrypt_jni.so encontrada no APK release"
+              dex_bytes = b"".join(zf.read(n) for n in names if n.endswith(".dex"))
+              for forbidden in (
+                  b"Spake25519",
+                  b"AdbConnection",
+                  b"LocalAdbEngine",
+                  b"CleanYourTvSyncRepository",
+              ):
+                  assert forbidden not in dex_bytes, f"Símbolo proibido no APK release: {forbidden!r}"
+          print("OK: APK release verificado.")
+          PY
+
+      - name: Remover keystore temporária
+        if: always()
+        run: rm -f "$RUNNER_TEMP/pureg-launcher.keystore"
+
+      - name: Publicar artefacto release
+        if: steps.signing.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pureg-launcher-release-apk
+          path: |
+            app/build/outputs/apk/release/*.apk

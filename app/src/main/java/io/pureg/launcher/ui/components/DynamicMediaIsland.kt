@@ -1,0 +1,634 @@
+package io.pureg.launcher.ui.components
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
+import androidx.tv.material3.Text
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.feature.media.NowPlayingState
+import io.pureg.launcher.ui.theme.PureGTokens
+import kotlinx.coroutines.delay
+
+/**
+ * Ilha Dinâmica global na barra superior para controlo em tempo real do Spotify
+ * e de outros leitores multimédia ativos em qualquer separador da launcher.
+ */
+@Composable
+fun DynamicMediaIsland(
+    state: NowPlayingState,
+    onPlayPause: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    onSkipNext: () -> Unit,
+    onOpenApp: () -> Unit,
+    collapsedFocusRequester: FocusRequester,
+    modifier: Modifier = Modifier,
+    leftFocusRequester: FocusRequester? = null,
+    rightFocusRequester: FocusRequester? = null,
+    downFocusRequester: FocusRequester? = null,
+) {
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+    var isExpanded by remember { mutableStateOf(false) }
+    var containerHasFocus by remember { mutableStateOf(false) }
+    var collapsedFocused by remember { mutableStateOf(false) }
+
+    val playPauseFocusRequester = remember { FocusRequester() }
+    val previousFocusRequester = remember { FocusRequester() }
+    val nextFocusRequester = remember { FocusRequester() }
+    val openAppFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(isExpanded) {
+        if (isExpanded) {
+            runCatching { playPauseFocusRequester.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(isExpanded, containerHasFocus) {
+        if (isExpanded && !containerHasFocus) {
+            // Aguarda um breve instante para evitar fecho durante a troca de foco para os botões internos
+            delay(120L)
+            if (!containerHasFocus) {
+                isExpanded = false
+            }
+        }
+    }
+
+    BackHandler(enabled = isExpanded) {
+        isExpanded = false
+        runCatching { collapsedFocusRequester.requestFocus() }
+    }
+
+    val subtitle = remember(state.artist, state.appLabel) {
+        if (state.artist.isNotBlank()) {
+            "${state.artist} · ${state.appLabel}"
+        } else {
+            state.appLabel
+        }
+    }
+
+    val outerShape = CircleShape
+    val springSpec = spring<androidx.compose.ui.unit.IntSize>(
+        dampingRatio = 0.82f,
+        stiffness = Spring.StiffnessMediumLow,
+    )
+
+    Box(
+        modifier = modifier
+            .focusGroup()
+            .onFocusChanged { containerHasFocus = it.hasFocus }
+            .animateContentSize(animationSpec = springSpec),
+    ) {
+        if (!isExpanded) {
+            Surface(
+                onClick = { isExpanded = true },
+                modifier = Modifier
+                    .height(44.dp)
+                    .widthIn(min = 190.dp, max = 310.dp)
+                    .focusRequester(collapsedFocusRequester)
+                    .onFocusChanged { collapsedFocused = it.isFocused }
+                    .focusProperties {
+                        if (leftFocusRequester != null) left = leftFocusRequester
+                        if (rightFocusRequester != null) right = rightFocusRequester
+                        if (downFocusRequester != null) down = downFocusRequester
+                    },
+                shape = ClickableSurfaceDefaults.shape(shape = outerShape),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = PureGTokens.HudSurface,
+                    contentColor = Color.White,
+                    focusedContainerColor = PureGTokens.HudSurfaceFocused,
+                    focusedContentColor = Color.White,
+                    pressedContainerColor = PureGTokens.HudSurfaceFocused,
+                    pressedContentColor = Color.White,
+                ),
+                border = ClickableSurfaceDefaults.border(
+                    border = Border(
+                        border = BorderStroke(1.dp, PureGTokens.HudBorder),
+                        shape = outerShape,
+                    ),
+                    focusedBorder = Border(
+                        border = BorderStroke(2.dp, PureGTokens.BrandGradient),
+                        shape = outerShape,
+                    ),
+                    pressedBorder = Border(
+                        border = BorderStroke(2.dp, PureGTokens.BrandGradient),
+                        shape = outerShape,
+                    ),
+                ),
+                scale = ClickableSurfaceDefaults.scale(
+                    focusedScale = if (ultraLight) 1.0f else 1.03f,
+                ),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    IslandArtwork(
+                        artworkUri = state.artworkUri,
+                        artworkBitmap = state.artworkBitmap,
+                        size = 28.dp,
+                        ultraLight = ultraLight,
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f, fill = false),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(
+                            text = state.title,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontSize = 13.sp,
+                                lineHeight = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 11.sp,
+                                lineHeight = 13.sp,
+                            ),
+                            color = PureGTokens.WallpaperTextMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    IslandEqualizerBars(
+                        isPlaying = state.isPlaying,
+                        animate = !ultraLight,
+                    )
+                }
+            }
+        } else {
+            val firstButtonRequester = if (state.canSkipPrevious) {
+                previousFocusRequester
+            } else {
+                playPauseFocusRequester
+            }
+            Row(
+                modifier = Modifier
+                    .height(48.dp)
+                    .widthIn(min = 340.dp, max = 500.dp)
+                    .background(PureGTokens.HudSurfaceFocused, outerShape)
+                    .border(2.dp, PureGTokens.BrandGradient, outerShape)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                IslandArtwork(
+                    artworkUri = state.artworkUri,
+                    artworkBitmap = state.artworkBitmap,
+                    size = 34.dp,
+                    ultraLight = ultraLight,
+                )
+
+                Column(
+                    modifier = Modifier.weight(1f, fill = false),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = state.title,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontSize = 13.sp,
+                            lineHeight = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 11.sp,
+                            lineHeight = 13.sp,
+                        ),
+                        color = PureGTokens.WallpaperTextMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (state.canSkipPrevious) {
+                        IslandControlButton(
+                            iconRes = R.drawable.ic_skip_previous,
+                            contentDescription = stringResource(R.string.now_playing_previous),
+                            ultraLight = ultraLight,
+                            highlighted = false,
+                            onClick = onSkipPrevious,
+                            modifier = Modifier
+                                .focusRequester(previousFocusRequester)
+                                .focusProperties {
+                                    if (leftFocusRequester != null) left = leftFocusRequester
+                                    right = playPauseFocusRequester
+                                    if (downFocusRequester != null) down = downFocusRequester
+                                },
+                        )
+                    }
+
+                    IslandControlButton(
+                        iconRes = if (state.isPlaying) R.drawable.ic_pause else null,
+                        iconVector = if (state.isPlaying) null else Icons.Rounded.PlayArrow,
+                        contentDescription = if (state.isPlaying) {
+                            stringResource(R.string.now_playing_pause)
+                        } else {
+                            stringResource(R.string.now_playing_play)
+                        },
+                        ultraLight = ultraLight,
+                        highlighted = true,
+                        onClick = onPlayPause,
+                        modifier = Modifier
+                            .focusRequester(playPauseFocusRequester)
+                            .focusProperties {
+                                if (state.canSkipPrevious) {
+                                    left = previousFocusRequester
+                                } else if (leftFocusRequester != null) {
+                                    left = leftFocusRequester
+                                }
+                                right = if (state.canSkipNext) {
+                                    nextFocusRequester
+                                } else {
+                                    openAppFocusRequester
+                                }
+                                if (downFocusRequester != null) down = downFocusRequester
+                            },
+                    )
+
+                    if (state.canSkipNext) {
+                        IslandControlButton(
+                            iconRes = R.drawable.ic_skip_next,
+                            contentDescription = stringResource(R.string.now_playing_next),
+                            ultraLight = ultraLight,
+                            highlighted = false,
+                            onClick = onSkipNext,
+                            modifier = Modifier
+                                .focusRequester(nextFocusRequester)
+                                .focusProperties {
+                                    left = playPauseFocusRequester
+                                    right = openAppFocusRequester
+                                    if (downFocusRequester != null) down = downFocusRequester
+                                },
+                        )
+                    }
+
+                    IslandOpenAppButton(
+                        label = stringResource(R.string.now_playing_open_app),
+                        ultraLight = ultraLight,
+                        onClick = {
+                            isExpanded = false
+                            onOpenApp()
+                        },
+                        modifier = Modifier
+                            .focusRequester(openAppFocusRequester)
+                            .focusProperties {
+                                left = if (state.canSkipNext) {
+                                    nextFocusRequester
+                                } else {
+                                    playPauseFocusRequester
+                                }
+                                if (rightFocusRequester != null) right = rightFocusRequester
+                                if (downFocusRequester != null) down = downFocusRequester
+                            },
+                    )
+                }
+
+                // Referência implícita garantida quando canSkipPrevious for usado
+                @Suppress("UNUSED_EXPRESSION")
+                firstButtonRequester
+            }
+        }
+    }
+}
+
+@Composable
+private fun IslandArtwork(
+    artworkUri: String?,
+    artworkBitmap: android.graphics.Bitmap?,
+    size: Dp,
+    ultraLight: Boolean,
+) {
+    val context = LocalContext.current
+    val shape = RoundedCornerShape(8.dp)
+    Surface(
+        modifier = Modifier.size(size),
+        shape = shape,
+        colors = SurfaceDefaults.colors(
+            containerColor = PureGTokens.BrandBlue.copy(alpha = 0.28f),
+            contentColor = PureGTokens.BrandCyan,
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            when {
+                !artworkUri.isNullOrBlank() -> {
+                    val targetPx = if (ultraLight) 64 else 96
+                    val request = remember(artworkUri, targetPx) {
+                        ImageRequest.Builder(context)
+                            .data(artworkUri)
+                            .size(targetPx, targetPx)
+                            .build()
+                    }
+                    AsyncImage(
+                        model = request,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+
+                artworkBitmap != null -> {
+                    val imageBitmap = remember(artworkBitmap) { artworkBitmap.asImageBitmap() }
+                    Image(
+                        bitmap = imageBitmap,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+
+                else -> {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_music_note),
+                        contentDescription = null,
+                        tint = PureGTokens.BrandCyan,
+                        modifier = Modifier.size(size * 0.56f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IslandEqualizerBars(
+    isPlaying: Boolean,
+    animate: Boolean,
+) {
+    val transition = if (isPlaying && animate) {
+        rememberInfiniteTransition(label = "island_eq")
+    } else {
+        null
+    }
+
+    val barFractions = if (transition != null) {
+        listOf(
+            transition.animateFloat(
+                initialValue = 0.30f,
+                targetValue = 0.92f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 480, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "bar0",
+            ).value,
+            transition.animateFloat(
+                initialValue = 0.88f,
+                targetValue = 0.34f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 620, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "bar1",
+            ).value,
+            transition.animateFloat(
+                initialValue = 0.42f,
+                targetValue = 1.0f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 540, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "bar2",
+            ).value,
+            transition.animateFloat(
+                initialValue = 0.78f,
+                targetValue = 0.28f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 430, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "bar3",
+            ).value,
+        )
+    } else if (isPlaying) {
+        listOf(0.55f, 0.90f, 0.65f, 0.80f)
+    } else {
+        listOf(0.28f, 0.28f, 0.28f, 0.28f)
+    }
+
+    val barColors = remember {
+        listOf(
+            PureGTokens.BrandBlue,
+            PureGTokens.BrandCyan,
+            PureGTokens.BrandPink,
+            PureGTokens.BrandCoral,
+        )
+    }
+
+    Row(
+        modifier = Modifier.height(16.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(2.5.dp),
+    ) {
+        barFractions.forEachIndexed { index, fraction ->
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .fillMaxHeight(fraction.coerceIn(0.22f, 1.0f))
+                    .clip(CircleShape)
+                    .background(barColors[index]),
+            )
+        }
+    }
+}
+
+@Composable
+private fun IslandControlButton(
+    contentDescription: String,
+    ultraLight: Boolean,
+    highlighted: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @DrawableRes iconRes: Int? = null,
+    iconVector: ImageVector? = null,
+) {
+    var isFocused by remember { mutableStateOf(false) }
+
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .size(32.dp)
+            .onFocusChanged { isFocused = it.isFocused },
+        shape = ClickableSurfaceDefaults.shape(shape = CircleShape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = Color.White,
+            focusedContainerColor = Color.Transparent,
+            focusedContentColor = Color.White,
+            pressedContainerColor = Color.Transparent,
+            pressedContentColor = Color.White,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border.None,
+            focusedBorder = Border(
+                border = BorderStroke(2.dp, Color.White),
+                shape = CircleShape,
+            ),
+        ),
+        scale = ClickableSurfaceDefaults.scale(
+            focusedScale = if (ultraLight) 1.0f else 1.08f,
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    when {
+                        highlighted -> Modifier.background(PureGTokens.ActionGradient, CircleShape)
+                        isFocused -> Modifier.background(PureGTokens.BrandBlue, CircleShape)
+                        else -> Modifier.background(Color.White.copy(alpha = 0.14f), CircleShape)
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (iconRes != null) {
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(16.dp),
+                )
+            } else if (iconVector != null) {
+                Icon(
+                    imageVector = iconVector,
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun IslandOpenAppButton(
+    label: String,
+    ultraLight: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(32.dp),
+        shape = ClickableSurfaceDefaults.shape(shape = CircleShape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.White.copy(alpha = 0.14f),
+            contentColor = Color.White,
+            focusedContainerColor = PureGTokens.BrandBlue,
+            focusedContentColor = Color.White,
+            pressedContainerColor = PureGTokens.BrandBlue,
+            pressedContentColor = Color.White,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border(
+                border = BorderStroke(1.dp, PureGTokens.HudBorder),
+                shape = CircleShape,
+            ),
+            focusedBorder = Border(
+                border = BorderStroke(2.dp, Color.White),
+                shape = CircleShape,
+            ),
+        ),
+        scale = ClickableSurfaceDefaults.scale(
+            focusedScale = if (ultraLight) 1.0f else 1.04f,
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(horizontal = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}

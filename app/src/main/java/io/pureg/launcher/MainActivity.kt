@@ -1,0 +1,978 @@
+package io.pureg.launcher
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.VpnService
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
+import androidx.tv.material3.Text
+import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
+import io.pureg.launcher.core.system.LocaleHelper
+import io.pureg.launcher.core.system.SystemIntentHelper
+import io.pureg.launcher.feature.apps.AppIconShape
+import io.pureg.launcher.feature.apps.AppIconSize
+import io.pureg.launcher.feature.apps.AppLaunchHelper
+import io.pureg.launcher.feature.apps.AppsFilterOption
+import io.pureg.launcher.feature.apps.InstalledApp
+import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
+import io.pureg.launcher.feature.dns.ApplyDnsResult
+import io.pureg.launcher.feature.dns.DEFAULT_PRIVATE_DNS_HOST
+import io.pureg.launcher.feature.dns.PrivateDnsMode
+import io.pureg.launcher.feature.dns.PureGLocalDnsVpnService
+import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
+import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
+import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
+import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperLayer
+import io.pureg.launcher.feature.wallpaper.ui.formatMinutesOfDay
+import io.pureg.launcher.feature.wallpaper.ui.labelRes
+import io.pureg.launcher.feature.wallpaper.ui.moonPhaseLabelRes
+import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
+import io.pureg.launcher.feature.watchnext.WatchNextRepository
+import io.pureg.launcher.feature.widgets.VerifiedWidgetCardData
+import io.pureg.launcher.ui.AppTileSource
+import io.pureg.launcher.ui.LauncherUiState
+import io.pureg.launcher.ui.LauncherViewModel
+import io.pureg.launcher.ui.components.AppContextMenuDialog
+import io.pureg.launcher.ui.components.LauncherWallpaperLayer
+import io.pureg.launcher.ui.components.MoveAppToFolderDialog
+import io.pureg.launcher.ui.components.PureGStatusPill
+import io.pureg.launcher.ui.components.OnboardingSetupDialog
+import io.pureg.launcher.ui.components.PureGScreensaverOverlay
+import io.pureg.launcher.ui.glass.ExpressiveModalBackdropHost
+import io.pureg.launcher.ui.glass.GlassScreenGeometry
+import io.pureg.launcher.ui.glass.LocalGlassBackdropSnapshot
+import io.pureg.launcher.ui.glass.LocalGlassScreenGeometry
+import io.pureg.launcher.ui.glass.LocalModalBlurController
+import io.pureg.launcher.ui.glass.ModalBlurController
+import io.pureg.launcher.ui.glass.readViewScreenOrigin
+import io.pureg.launcher.ui.glass.rememberGlassBackdropSnapshot
+import io.pureg.launcher.ui.navigation.LauncherDestination
+import io.pureg.launcher.ui.navigation.TopNavigationBar
+import io.pureg.launcher.ui.screens.AppsScreen
+import io.pureg.launcher.ui.screens.HomeScreen
+import io.pureg.launcher.ui.screens.SettingsScreen
+import io.pureg.launcher.ui.screens.WatchNextScreen
+import io.pureg.launcher.ui.screens.WidgetsScreen
+import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.PureGTheme
+import io.pureg.launcher.ui.theme.PureGTokens
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.time.LocalDate
+
+class MainActivity : ComponentActivity() {
+
+    private val appContainer: AppContainer
+        get() = (application as PureGApplication).container
+
+    private val viewModel: LauncherViewModel by viewModels {
+        LauncherViewModel.factory(appContainer)
+    }
+
+    private var pendingVpnHostname: String = DEFAULT_PRIVATE_DNS_HOST
+    private val homePressNonce = MutableStateFlow(0L)
+
+    private val vpnPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            PureGLocalDnsVpnService.start(this, pendingVpnHostname)
+            viewModel.refreshSystemModules()
+        } else {
+            showShortToast(getString(R.string.dns_vpn_permission_denied))
+        }
+    }
+
+    private val watchNextPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(this, false)
+            LauncherPreferencesRepository.setWatchNextGrantedViaAdb(this, false)
+            viewModel.refreshWatchNext()
+        } else if (!WatchNextRepository.isReadTvListingsRuntimeRequestable(this)) {
+            LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(this, false)
+            showShortToast(getString(R.string.watch_next_permission_oem_restricted_toast))
+        } else {
+            val permanentlyDenied = !ActivityCompat.shouldShowRequestPermissionRationale(
+                this,
+                WatchNextRepository.READ_TV_LISTINGS_PERMISSION,
+            )
+            LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(
+                this,
+                permanentlyDenied,
+            )
+            showShortToast(getString(R.string.watch_next_permission_denied))
+        }
+    }
+
+    private fun requestOrOpenWatchNextPermission() {
+        val alreadyGranted = ContextCompat.checkSelfPermission(
+            this,
+            WatchNextRepository.READ_TV_LISTINGS_PERMISSION,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (alreadyGranted) {
+            LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(this, false)
+            viewModel.refreshWatchNext()
+            return
+        }
+
+        if (!WatchNextRepository.isReadTvListingsRuntimeRequestable(this)) {
+            LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(this, false)
+            if (appContainer.debloatFeatureProvider.capability.isCompanionReady) {
+                viewModel.refreshWatchNext()
+            } else {
+                showShortToast(getString(R.string.watch_next_permission_oem_restricted_toast))
+            }
+            return
+        }
+
+        val permanentlyDenied =
+            LauncherPreferencesRepository.isWatchNextPermissionPermanentlyDenied(this)
+        if (permanentlyDenied) {
+            if (!SystemIntentHelper.openAppDetailsSettings(this)) {
+                showShortToast(getString(R.string.settings_action_unavailable))
+            }
+        } else {
+            watchNextPermissionLauncher.launch(WatchNextRepository.READ_TV_LISTINGS_PERMISSION)
+        }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        val savedLanguageTag = LauncherPreferencesRepository.readCachedLanguageTag(newBase)
+        super.attachBaseContext(LocaleHelper.wrapContextIfNeeded(newBase, savedLanguageTag))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (ContextCompat.checkSelfPermission(
+                this,
+                WatchNextRepository.READ_TV_LISTINGS_PERMISSION,
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(this, false)
+        }
+        viewModel.onActivityResumed()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (isHomeRedirectIntent(intent)) {
+            viewModel.onHomeButtonPressed()
+            homePressNonce.value += 1L
+        }
+    }
+
+    private fun isHomeRedirectIntent(intent: Intent?): Boolean {
+        if (intent == null) return false
+        if (intent.getBooleanExtra(PureGHomeAccessibilityService.EXTRA_FROM_HOME_REDIRECT, false)) {
+            return true
+        }
+        return intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(KEY_PENDING_VPN_HOSTNAME, pendingVpnHostname)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            pendingVpnHostname = savedInstanceState.getString(KEY_PENDING_VPN_HOSTNAME)
+                ?: DEFAULT_PRIVATE_DNS_HOST
+        }
+
+        setContent {
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val activeDestination by viewModel.activeDestinationFlow.collectAsStateWithLifecycle()
+            val homePressCount by homePressNonce.collectAsStateWithLifecycle()
+            val lifecycleOwner = LocalLifecycleOwner.current
+
+            LaunchedEffect(lifecycleOwner) {
+                lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    while (true) {
+                        viewModel.tickWallpaperClock()
+                        val nowMs = System.currentTimeMillis()
+                        val delayMs = (60_000L - (nowMs % 60_000L)).coerceIn(1_000L, 60_000L)
+                        delay(delayMs)
+                    }
+                }
+            }
+
+            PureGTheme(
+                performanceProfile = uiState.memoryProfile,
+                menuThemeMode = uiState.menuThemeMode,
+                visualConfig = uiState.visualConfig,
+            ) {
+                var showScreensaverOverlay by remember { mutableStateOf(false) }
+                var homeBackReturnNonce by remember { mutableIntStateOf(0) }
+                val modalBlurController = remember { ModalBlurController() }
+                val dynamicWallpaper = uiState.dynamicWallpaperUiState
+                val activeScene = dynamicWallpaper.scene.takeIf { dynamicWallpaper.isEnabled }
+                val backdropExtraScrim = when {
+                    activeScene == null -> 0f
+                    dynamicWallpaper.isFullScreenPreview -> 0f
+                    activeDestination == LauncherDestination.HOME -> 0f
+                    activeDestination == LauncherDestination.SETTINGS &&
+                        dynamicWallpaper.previewOverride.enabled -> 0.14f
+                    else -> 0.36f
+                }
+                val glassBackdrop = rememberGlassBackdropSnapshot(
+                    enabled = uiState.visualConfig.enableLiquidGlassShader ||
+                        uiState.visualConfig.enableLiquidClock ||
+                        uiState.visualConfig.enableDialogBackdropBlur,
+                    dynamicScene = activeScene,
+                    wallpaperSpec = uiState.wallpaperSpec,
+                    extraScrimAlpha = backdropExtraScrim,
+                )
+                val rootView = LocalView.current
+                var screenGeometry by remember { mutableStateOf(GlassScreenGeometry()) }
+
+                LaunchedEffect(homePressCount) {
+                    if (homePressCount > 0L) {
+                        showScreensaverOverlay = false
+                    }
+                }
+
+                BackHandler(enabled = true) {
+                    when {
+                        uiState.dynamicWallpaperUiState.isFullScreenPreview -> {
+                            viewModel.setWallpaperFullScreenPreview(false)
+                        }
+                        showScreensaverOverlay -> showScreensaverOverlay = false
+                        uiState.moveFolderTarget != null -> viewModel.dismissMoveToFolderDialog()
+                        uiState.contextMenuTarget != null -> viewModel.dismissContextMenu()
+                        uiState.moveModeState != null -> viewModel.finishMoveMode()
+                        activeDestination != LauncherDestination.HOME -> {
+                            viewModel.selectDestination(LauncherDestination.HOME)
+                            homeBackReturnNonce += 1
+                        }
+                        else -> {
+                            // No ecrã de início: passar para o protetor de ecrã
+                            val systemDreamStarted = if (uiState.screensaverConfig.isSelectedInSystem) {
+                                SystemIntentHelper.startSystemScreensaver(this@MainActivity)
+                            } else {
+                                false
+                            }
+                            if (!systemDreamStarted) {
+                                showScreensaverOverlay = true
+                            }
+                        }
+                    }
+                }
+
+                CompositionLocalProvider(
+                    LocalModalBlurController provides modalBlurController,
+                    LocalGlassBackdropSnapshot provides glassBackdrop,
+                    LocalGlassScreenGeometry provides screenGeometry,
+                ) {
+                    ExpressiveModalBackdropHost(
+                        controller = modalBlurController,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .onGloballyPositioned { coords ->
+                                val size = coords.size
+                                val offset = readViewScreenOrigin(rootView)
+                                if (size != IntSize.Zero &&
+                                    (screenGeometry.rootSizePx != size || screenGeometry.rootScreenOffsetPx != offset)
+                                ) {
+                                    screenGeometry = GlassScreenGeometry(
+                                        rootSizePx = size,
+                                        rootScreenOffsetPx = offset,
+                                    )
+                                }
+                            },
+                    ) {
+                        PureGLauncherShell(
+                    uiState = uiState,
+                    activeDestination = activeDestination,
+                    homeBackReturnNonce = homeBackReturnNonce,
+                    debloatFeatureProvider = appContainer.debloatFeatureProvider,
+                    onSelectDestination = viewModel::selectDestination,
+                    onLaunchApp = { app ->
+                        if (AppLaunchHelper.launchApp(this@MainActivity, app)) {
+                            viewModel.recordAppLaunch(app.packageName)
+                        } else {
+                            showShortToast(getString(R.string.apps_launch_error, app.label))
+                        }
+                    },
+                    onOpenAppMenu = viewModel::openContextMenu,
+                    onMoveFavoriteDelta = { delta ->
+                        viewModel.moveActiveApp(delta = delta, activeFilter = null)
+                    },
+                    onMoveAppGridDelta = { delta, filter ->
+                        viewModel.moveActiveApp(delta = delta, activeFilter = filter)
+                    },
+                    onFinishMoveMode = viewModel::finishMoveMode,
+                    onCycleAppsSortOrder = viewModel::cycleAppsSortOrder,
+                    onCycleAppsViewMode = viewModel::cycleAppsViewMode,
+                    onUngroupAppFolder = viewModel::deleteAppFolder,
+                    onMediaPlayPause = viewModel::mediaPlayPause,
+                    onMediaSkipPrevious = viewModel::mediaSkipPrevious,
+                    onMediaSkipNext = viewModel::mediaSkipNext,
+                    onOpenNowPlayingApp = {
+                        if (!viewModel.openNowPlayingApp(this@MainActivity)) {
+                            showShortToast(getString(R.string.settings_action_unavailable))
+                        }
+                    },
+                    onOpenWidget = { widget ->
+                        if (!viewModel.openWidgetAction(this@MainActivity, widget)) {
+                            showShortToast(getString(R.string.widgets_host_open_error, widget.title))
+                        }
+                    },
+                    onRefreshWidgets = viewModel::refreshWidgets,
+                    onRefreshWatchNext = viewModel::refreshWatchNext,
+                    onRequestWatchNextPermission = ::requestOrOpenWatchNextPermission,
+                    onOpenWatchNextPermissionSettings = {
+                        if (!WatchNextRepository.isReadTvListingsRuntimeRequestable(this@MainActivity)) {
+                            showShortToast(getString(R.string.watch_next_permission_oem_restricted_toast))
+                        } else if (!SystemIntentHelper.openAppDetailsSettings(this@MainActivity)) {
+                            showShortToast(getString(R.string.settings_action_unavailable))
+                        }
+                    },
+                    onOpenWatchNextProgram = { item ->
+                        if (!viewModel.openWatchNextProgram(this@MainActivity, item)) {
+                            showShortToast(getString(R.string.watch_next_resume_error, item.title))
+                        }
+                    },
+                    onOpenWatchNextSettings = viewModel::openWatchNextSettings,
+                    onConsumeSettingsNavigationTarget = viewModel::consumeSettingsNavigationTarget,
+                    onUltraLightToggle = viewModel::setForceUltraLightMode,
+                    onLiquidGlassToggle = viewModel::setLiquidGlassEnabled,
+                    onLiquidClockToggle = viewModel::setLiquidClockEnabled,
+                    onMenuThemeModeChange = viewModel::setMenuThemeMode,
+                    onAppIconShapeChange = viewModel::setAppIconShape,
+                    onAppIconSizeChange = viewModel::setAppIconSize,
+                    onWatchNextIncludeAppChannelsToggle = viewModel::setWatchNextIncludeAppChannels,
+                    onShowWatchNextDiagnosticsToggle = viewModel::setShowWatchNextDiagnostics,
+                    onWatchNextServiceToggle = viewModel::setWatchNextPackageEnabled,
+                    onLanguageChange = { languageTag ->
+                        viewModel.setPreferredLanguageTag(languageTag)
+                        val needsRecreate = LocaleHelper.applyLanguage(this@MainActivity, languageTag)
+                        if (needsRecreate) {
+                            recreate()
+                        }
+                    },
+                    onWeatherCityChange = viewModel::setWeatherCity,
+                    onDynamicWallpaperEnabledToggle = viewModel::setDynamicWallpaperEnabled,
+                    onDynamicWallpaperSkyOnlyHomeToggle = viewModel::setDynamicWallpaperSkyOnlyHome,
+                    isScreensaverActive = showScreensaverOverlay,
+                    onDynamicWallpaperRefreshNow = viewModel::refreshDynamicWallpaperNow,
+                    onDynamicWallpaperSearchCities = viewModel::searchWallpaperCities,
+                    onDynamicWallpaperSelectCity = viewModel::selectWallpaperCity,
+                    onDynamicWallpaperSelectQuickCity = viewModel::selectQuickWallpaperCity,
+                    onDynamicWallpaperClearCitySearch = viewModel::clearWallpaperCitySearch,
+                    onDynamicWallpaperAutoDetectLocation = viewModel::autoDetectWallpaperLocation,
+                    onDynamicWallpaperPreviewChange = viewModel::updateWallpaperPreviewOverride,
+                    onDynamicWallpaperResetPreview = viewModel::resetWallpaperPreview,
+                    onDynamicWallpaperEnterFullScreen = { viewModel.setWallpaperFullScreenPreview(true) },
+                    onDynamicWallpaperExitFullScreen = { viewModel.setWallpaperFullScreenPreview(false) },
+                    onRevealPersonalMessage = viewModel::revealPersonalMessage,
+                    onPersonalMessageForeground = viewModel::refreshPersonalMessageIfNeeded,
+                    onPersonalMessageDateChanged = viewModel::onCalendarDateChanged,
+                    onPersonalMessageEnabledToggle = viewModel::setPersonalMessageEnabled,
+                    onPersonalMessageUrlSave = viewModel::savePersonalMessageFeedUrl,
+                    onPersonalMessageTestSync = viewModel::testAndSyncPersonalMessage,
+                    onApplyPrivateDns = { mode, customHost ->
+                        when (val result = viewModel.applyPrivateDns(mode, customHost)) {
+                            is ApplyDnsResult.AppliedViaSystem -> {
+                                val label = result.activeHostname ?: getString(R.string.dns_mode_off)
+                                showShortToast(getString(R.string.dns_apply_success, label))
+                            }
+                            ApplyDnsResult.LocalVpnStopped ->
+                                showShortToast(getString(R.string.dns_vpn_stopped))
+                            ApplyDnsResult.PermissionRequired -> Unit
+                            ApplyDnsResult.InvalidHostname ->
+                                showShortToast(getString(R.string.dns_dialog_invalid_host))
+                            ApplyDnsResult.Failed ->
+                                showShortToast(getString(R.string.dns_apply_error))
+                        }
+                    },
+                    onToggleLocalDnsVpn = { hostname ->
+                        if (PureGLocalDnsVpnService.isRunning.value) {
+                            PureGLocalDnsVpnService.stop(this@MainActivity)
+                            viewModel.refreshSystemModules()
+                        } else {
+                            pendingVpnHostname = hostname
+                            val prepareIntent = VpnService.prepare(this@MainActivity)
+                            if (prepareIntent != null) {
+                                vpnPermissionLauncher.launch(prepareIntent)
+                            } else {
+                                PureGLocalDnsVpnService.start(this@MainActivity, hostname)
+                                viewModel.refreshSystemModules()
+                            }
+                        }
+                    },
+                    onDreamClockToggle = viewModel::setDreamShowClock,
+                    onDreamWeekdayToggle = viewModel::setDreamShowWeekday,
+                    onDreamWeatherToggle = viewModel::setDreamShowWeather,
+                    onDreamNowPlayingToggle = viewModel::setDreamShowNowPlaying,
+                    onSetAsSystemDream = {
+                        if (viewModel.applySystemDream()) {
+                            showShortToast(getString(R.string.screensaver_set_default_success))
+                        } else if (!SystemIntentHelper.openDreamSettings(this@MainActivity)) {
+                            showShortToast(getString(R.string.settings_action_unavailable))
+                        }
+                    },
+                    onHomeButtonInterceptToggle = viewModel::setHomeButtonInterceptEnabled,
+                    onRestoreStockLauncher = {
+                        viewModel.setHomeButtonInterceptEnabled(false)
+                        if (!SystemIntentHelper.openHomeLauncherSettings(this@MainActivity)) {
+                            showShortToast(getString(R.string.settings_action_unavailable))
+                        }
+                    },
+                    onRefreshSystemModules = viewModel::refreshSystemModules,
+                    onActionUnavailable = {
+                        showShortToast(getString(R.string.settings_action_unavailable))
+                    },
+                )
+                    } // fecha ExpressiveModalBackdropHost
+
+                val menuTarget = uiState.contextMenuTarget
+                if (menuTarget != null) {
+                    val currentFolderName = uiState.appFolders
+                        .firstOrNull { menuTarget.app.packageName in it.packageNames }
+                        ?.name
+                    AppContextMenuDialog(
+                        app = menuTarget.app,
+                        currentFolderName = currentFolderName,
+                        onDismiss = viewModel::dismissContextMenu,
+                        onToggleFavorite = { viewModel.toggleFavorite(menuTarget.app.packageName) },
+                        onMove = { viewModel.startMoveMode(menuTarget.app, menuTarget.source) },
+                        onMoveToFolder = { viewModel.openMoveToFolderDialog(menuTarget.app) },
+                        onToggleHidden = {
+                            viewModel.setAppHidden(
+                                packageName = menuTarget.app.packageName,
+                                hidden = !menuTarget.app.isHidden,
+                            )
+                        },
+                        onUninstall = {
+                            viewModel.dismissContextMenu()
+                            if (menuTarget.app.isSystemApp) {
+                                showShortToast(
+                                    getString(
+                                        R.string.apps_uninstall_system_unavailable,
+                                        menuTarget.app.label,
+                                    ),
+                                )
+                            } else if (!AppLaunchHelper.requestUninstall(
+                                    this@MainActivity,
+                                    menuTarget.app.packageName,
+                                )
+                            ) {
+                                showShortToast(
+                                    getString(R.string.apps_uninstall_error, menuTarget.app.label),
+                                )
+                            }
+                        },
+                        showMoveAction = true,
+                    )
+                }
+
+                val moveFolderTarget = uiState.moveFolderTarget
+                if (moveFolderTarget != null) {
+                    MoveAppToFolderDialog(
+                        app = moveFolderTarget,
+                        existingFolders = uiState.appFolders,
+                        onDismiss = viewModel::dismissMoveToFolderDialog,
+                        onMoveToFolder = { folderId, folderName ->
+                            viewModel.moveAppToFolder(
+                                packageName = moveFolderTarget.packageName,
+                                folderId = folderId,
+                                folderName = folderName,
+                            )
+                        },
+                        onRemoveFromFolders = {
+                            viewModel.removeAppFromFolders(moveFolderTarget.packageName)
+                        },
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = showScreensaverOverlay,
+                    enter = fadeIn(animationSpec = tween(durationMillis = 650)),
+                    exit = fadeOut(animationSpec = tween(durationMillis = 350)),
+                ) {
+                    val hasLiveDynamicWallpaper = uiState.dynamicWallpaperUiState.isEnabled &&
+                        uiState.dynamicWallpaperUiState.scene != null
+                    PureGScreensaverOverlay(
+                        config = uiState.screensaverConfig,
+                        weatherState = uiState.weatherState,
+                        nowPlaying = uiState.nowPlaying,
+                        onDismiss = { showScreensaverOverlay = false },
+                        dynamicWallpaperUri = uiState.dynamicWallpaperUiState
+                            .takeIf { it.isEnabled }
+                            ?.scene
+                            ?.primaryImageUri,
+                        useDialog = !hasLiveDynamicWallpaper,
+                        transparentBackground = hasLiveDynamicWallpaper,
+                    )
+                }
+
+                if (!uiState.onboardingCompleted && !showScreensaverOverlay) {
+                    OnboardingSetupDialog(
+                        selectedLanguageTag = uiState.selectedLanguageTag,
+                        selectedMenuThemeMode = uiState.menuThemeMode,
+                        weatherState = uiState.weatherState,
+                        dynamicWallpaper = uiState.dynamicWallpaperUiState,
+                        homeButtonConfig = uiState.homeButtonConfig,
+                        onLanguageChange = { languageTag ->
+                            viewModel.setPreferredLanguageTag(languageTag)
+                            val needsRecreate = LocaleHelper.applyLanguage(this@MainActivity, languageTag)
+                            if (needsRecreate) {
+                                recreate()
+                            }
+                        },
+                        onMenuThemeModeChange = viewModel::setMenuThemeMode,
+                        onDynamicWallpaperSearchCities = viewModel::searchWallpaperCities,
+                        onDynamicWallpaperSelectCity = viewModel::selectWallpaperCity,
+                        onDynamicWallpaperSelectQuickCity = viewModel::selectQuickWallpaperCity,
+                        onDynamicWallpaperClearCitySearch = viewModel::clearWallpaperCitySearch,
+                        onDynamicWallpaperAutoDetectLocation = viewModel::autoDetectWallpaperLocation,
+                        onWeatherCityChange = viewModel::setWeatherCity,
+                        onOpenAccessibilitySettings = {
+                            if (!SystemIntentHelper.openAccessibilitySettings(this@MainActivity)) {
+                                showShortToast(getString(R.string.settings_action_unavailable))
+                            }
+                        },
+                        onOpenHomeLauncherSettings = {
+                            if (!SystemIntentHelper.openHomeLauncherSettings(this@MainActivity)) {
+                                showShortToast(getString(R.string.settings_action_unavailable))
+                            }
+                        },
+                        onRefreshSystemModules = viewModel::refreshSystemModules,
+                        onComplete = { viewModel.setOnboardingCompleted(true) },
+                    )
+                }
+                } // fecha CompositionLocalProvider
+            }
+        }
+    }
+
+    private fun showShortToast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    private companion object {
+        private const val KEY_PENDING_VPN_HOSTNAME = "pending_vpn_hostname"
+    }
+}
+
+@Composable
+private fun PureGLauncherShell(
+    uiState: LauncherUiState,
+    activeDestination: LauncherDestination,
+    homeBackReturnNonce: Int,
+    debloatFeatureProvider: DebloatFeatureProvider,
+    onSelectDestination: (LauncherDestination) -> Unit,
+    onMenuThemeModeChange: (MenuThemeMode) -> Unit,
+    onLaunchApp: (InstalledApp) -> Unit,
+    onOpenAppMenu: (InstalledApp, AppTileSource) -> Unit,
+    onMoveFavoriteDelta: (Int) -> Unit,
+    onMoveAppGridDelta: (Int, AppsFilterOption) -> Unit,
+    onFinishMoveMode: () -> Unit,
+    onCycleAppsSortOrder: () -> Unit,
+    onCycleAppsViewMode: () -> Unit,
+    onUngroupAppFolder: (String) -> Unit,
+    onMediaPlayPause: () -> Unit,
+    onMediaSkipPrevious: () -> Unit,
+    onMediaSkipNext: () -> Unit,
+    onOpenNowPlayingApp: () -> Unit,
+    onOpenWidget: (VerifiedWidgetCardData) -> Unit,
+    onRefreshWidgets: () -> Unit,
+    onRefreshWatchNext: () -> Unit,
+    onRequestWatchNextPermission: () -> Unit,
+    onOpenWatchNextPermissionSettings: () -> Unit,
+    onOpenWatchNextProgram: (WatchNextProgramItem) -> Unit,
+    onOpenWatchNextSettings: () -> Unit,
+    onConsumeSettingsNavigationTarget: () -> Unit,
+    onUltraLightToggle: (Boolean) -> Unit,
+    onLiquidGlassToggle: (Boolean) -> Unit,
+    onLiquidClockToggle: (Boolean) -> Unit,
+    onAppIconShapeChange: (AppIconShape) -> Unit,
+    onAppIconSizeChange: (AppIconSize) -> Unit,
+    onWatchNextIncludeAppChannelsToggle: (Boolean) -> Unit,
+    onShowWatchNextDiagnosticsToggle: (Boolean) -> Unit,
+    onWatchNextServiceToggle: (String, Boolean) -> Unit,
+    onLanguageChange: (String) -> Unit,
+    onWeatherCityChange: (String) -> Unit,
+    onDynamicWallpaperEnabledToggle: (Boolean) -> Unit,
+    onDynamicWallpaperSkyOnlyHomeToggle: (Boolean) -> Unit,
+    isScreensaverActive: Boolean,
+    onDynamicWallpaperRefreshNow: () -> Unit,
+    onDynamicWallpaperSearchCities: (String) -> Unit,
+    onDynamicWallpaperSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit,
+    onDynamicWallpaperSelectQuickCity: (String) -> Unit,
+    onDynamicWallpaperClearCitySearch: () -> Unit,
+    onDynamicWallpaperAutoDetectLocation: () -> Unit,
+    onDynamicWallpaperPreviewChange: (WallpaperPreviewOverride) -> Unit,
+    onDynamicWallpaperResetPreview: () -> Unit,
+    onDynamicWallpaperEnterFullScreen: () -> Unit,
+    onDynamicWallpaperExitFullScreen: () -> Unit,
+    onRevealPersonalMessage: (String) -> Unit,
+    onPersonalMessageForeground: () -> Unit,
+    onPersonalMessageDateChanged: (LocalDate) -> Unit,
+    onPersonalMessageEnabledToggle: (Boolean) -> Unit,
+    onPersonalMessageUrlSave: (String) -> Unit,
+    onPersonalMessageTestSync: () -> Unit,
+    onApplyPrivateDns: (PrivateDnsMode, String) -> Unit,
+    onToggleLocalDnsVpn: (String) -> Unit,
+    onDreamClockToggle: (Boolean) -> Unit,
+    onDreamWeekdayToggle: (Boolean) -> Unit,
+    onDreamWeatherToggle: (Boolean) -> Unit,
+    onDreamNowPlayingToggle: (Boolean) -> Unit,
+    onSetAsSystemDream: () -> Unit,
+    onHomeButtonInterceptToggle: (Boolean) -> Unit,
+    onRestoreStockLauncher: () -> Unit,
+    onRefreshSystemModules: () -> Unit,
+    onActionUnavailable: () -> Unit,
+) {
+    val topBarTabFocusRequesters = remember {
+        LauncherDestination.entries.associateWith { FocusRequester() }
+    }
+    val settingsIconFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.SETTINGS)
+    val settingsMenuFocusRequester = remember { FocusRequester() }
+    val homeContentFocusRequester = remember { FocusRequester() }
+    val homeRightCardFocusRequester = remember { FocusRequester() }
+    val watchNextContentFocusRequester = remember { FocusRequester() }
+    val watchNextActionsFocusRequester = remember { FocusRequester() }
+    val appsFirstFilterFocusRequester = remember { FocusRequester() }
+    val dynamicWallpaper = uiState.dynamicWallpaperUiState
+
+    LaunchedEffect(homeBackReturnNonce) {
+        if (homeBackReturnNonce > 0) {
+            runCatching {
+                topBarTabFocusRequesters.getValue(LauncherDestination.HOME).requestFocus()
+            }
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        val activeScene = dynamicWallpaper.scene
+        if (dynamicWallpaper.isEnabled && activeScene != null) {
+            val extraScrim = when {
+                isScreensaverActive || dynamicWallpaper.isFullScreenPreview -> 0f
+                activeDestination == LauncherDestination.HOME -> 0f
+                activeDestination == LauncherDestination.SETTINGS &&
+                    dynamicWallpaper.previewOverride.enabled -> 0.14f
+                else -> 0.36f
+            }
+            DynamicWallpaperLayer(
+                scene = activeScene,
+                extraScrimAlpha = extraScrim,
+                showReadabilityScrim = !isScreensaverActive && !dynamicWallpaper.isFullScreenPreview,
+                skyOnlyFraming = dynamicWallpaper.skyOnlyHomeEnabled &&
+                    !isScreensaverActive &&
+                    !dynamicWallpaper.isFullScreenPreview,
+            )
+        } else {
+            LauncherWallpaperLayer(spec = uiState.wallpaperSpec)
+        }
+
+        if (dynamicWallpaper.isFullScreenPreview && dynamicWallpaper.isEnabled && activeScene != null) {
+            val fullScreenFocus = remember { FocusRequester() }
+            LaunchedEffect(Unit) {
+                runCatching { fullScreenFocus.requestFocus() }
+            }
+            val preview = dynamicWallpaper.previewOverride
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .focusRequester(fullScreenFocus)
+                    .focusable()
+                    .onPreviewKeyEvent { keyEvent ->
+                        if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when (keyEvent.key) {
+                            Key.DirectionLeft -> {
+                                val nextMin = (preview.timeOfDayMinutes - 15).coerceAtLeast(0)
+                                onDynamicWallpaperPreviewChange(preview.copy(enabled = true, timeOfDayMinutes = nextMin))
+                                true
+                            }
+                            Key.DirectionRight -> {
+                                val nextMin = (preview.timeOfDayMinutes + 15).coerceAtMost(1439)
+                                onDynamicWallpaperPreviewChange(preview.copy(enabled = true, timeOfDayMinutes = nextMin))
+                                true
+                            }
+                            Key.DirectionUp -> {
+                                val nextPhase = (preview.moonPhaseIndex + 1) % 8
+                                val targetMin = if (nextPhase > 0 && preview.timeOfDayMinutes in 451..1109) 22 * 60 + 30 else preview.timeOfDayMinutes
+                                onDynamicWallpaperPreviewChange(
+                                    preview.copy(
+                                        enabled = true,
+                                        moonPhaseIndex = nextPhase,
+                                        timeOfDayMinutes = targetMin,
+                                        lockMoonVisible = true,
+                                    ),
+                                )
+                                true
+                            }
+                            Key.DirectionDown -> {
+                                val nextPhase = (preview.moonPhaseIndex + 7) % 8
+                                val targetMin = if (nextPhase > 0 && preview.timeOfDayMinutes in 451..1109) 22 * 60 + 30 else preview.timeOfDayMinutes
+                                onDynamicWallpaperPreviewChange(
+                                    preview.copy(
+                                        enabled = true,
+                                        moonPhaseIndex = nextPhase,
+                                        timeOfDayMinutes = targetMin,
+                                        lockMoonVisible = true,
+                                    ),
+                                )
+                                true
+                            }
+                            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                                val nextMin = (preview.timeOfDayMinutes + 60) % 1440
+                                onDynamicWallpaperPreviewChange(preview.copy(enabled = true, timeOfDayMinutes = nextMin))
+                                true
+                            }
+                            Key.Back, Key.Escape -> {
+                                onDynamicWallpaperExitFullScreen()
+                                true
+                            }
+                            else -> false
+                        }
+                    },
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 48.dp, vertical = 28.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = SurfaceDefaults.colors(
+                        containerColor = PureGTokens.SurfacePanelScrim,
+                        contentColor = PureGTokens.OnSurface,
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        PureGStatusPill(
+                            text = formatMinutesOfDay(preview.timeOfDayMinutes),
+                            containerColor = PureGColors.PrimaryContainer,
+                            contentColor = PureGColors.PrimaryFixed,
+                        )
+                        Text(
+                            text = "${stringResource(activeScene.season.labelRes())} · ${stringResource(activeScene.condition.labelRes())} · ${stringResource(moonPhaseLabelRes(activeScene.celestial.moon.phaseIndex))}",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                            ),
+                            color = PureGColors.OnBackground,
+                        )
+                        Text(
+                            text = stringResource(R.string.dw_qa_fullscreen_controls),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                            color = PureGColors.OnSurfaceMuted,
+                        )
+                    }
+                }
+            }
+            return@Box
+        }
+
+        val hasHomeRightCard = uiState.personalMessageState.activeMessage != null &&
+            uiState.personalMessageState.isEnabled
+        val watchNextHasShelves = uiState.watchNextShelves.isNotEmpty()
+        val activeDownFocusRequester = when (activeDestination) {
+            LauncherDestination.HOME -> homeContentFocusRequester
+            LauncherDestination.WATCH_NEXT -> if (watchNextHasShelves) {
+                watchNextContentFocusRequester
+            } else {
+                watchNextActionsFocusRequester
+            }
+            LauncherDestination.APPS -> appsFirstFilterFocusRequester
+            LauncherDestination.SETTINGS -> settingsMenuFocusRequester
+            else -> null
+        }
+        val activeSettingsDownRequester = when (activeDestination) {
+            LauncherDestination.HOME -> if (hasHomeRightCard) {
+                homeRightCardFocusRequester
+            } else {
+                homeContentFocusRequester
+            }
+            LauncherDestination.WATCH_NEXT -> watchNextActionsFocusRequester
+            else -> activeDownFocusRequester
+        }
+
+        val shellUiAlpha by animateFloatAsState(
+            targetValue = if (isScreensaverActive) 0f else 1f,
+            animationSpec = tween(durationMillis = 450),
+            label = "shell_screensaver_ui_alpha",
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = shellUiAlpha },
+        ) {
+            TopNavigationBar(
+                currentDestination = activeDestination,
+                onSelectDestination = onSelectDestination,
+                settingsIconFocusRequester = settingsIconFocusRequester,
+                downFocusRequester = activeDownFocusRequester,
+                settingsDownFocusRequester = activeSettingsDownRequester,
+                tabFocusRequesters = topBarTabFocusRequesters,
+                nowPlaying = uiState.nowPlaying,
+                onMediaPlayPause = onMediaPlayPause,
+                onMediaSkipPrevious = onMediaSkipPrevious,
+                onMediaSkipNext = onMediaSkipNext,
+                onOpenNowPlayingApp = onOpenNowPlayingApp,
+            )
+
+            Box(modifier = Modifier.weight(1f)) {
+                when (activeDestination) {
+                    LauncherDestination.HOME -> HomeScreen(
+                        uiState = uiState,
+                        onLaunchApp = onLaunchApp,
+                        onOpenAppMenu = { app -> onOpenAppMenu(app, AppTileSource.HOME_FAVORITES) },
+                        onMoveFavoriteDelta = onMoveFavoriteDelta,
+                        onFinishMoveMode = onFinishMoveMode,
+                        onBrowseApps = { onSelectDestination(LauncherDestination.APPS) },
+                        onRevealPersonalMessage = onRevealPersonalMessage,
+                        onPersonalMessageForeground = onPersonalMessageForeground,
+                        onPersonalMessageDateChanged = onPersonalMessageDateChanged,
+                        onActionUnavailable = onActionUnavailable,
+                        topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.HOME),
+                        firstFavoriteFocusRequester = homeContentFocusRequester,
+                        topRightCardFocusRequester = homeRightCardFocusRequester,
+                    )
+
+                    LauncherDestination.WATCH_NEXT -> WatchNextScreen(
+                        uiState = uiState,
+                        onRefresh = onRefreshWatchNext,
+                        onOpenServicesSettings = onOpenWatchNextSettings,
+                        onRequestListingPermission = onRequestWatchNextPermission,
+                        onOpenAppPermissionSettings = onOpenWatchNextPermissionSettings,
+                        onOpenProgram = onOpenWatchNextProgram,
+                        topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.WATCH_NEXT),
+                        firstContentFocusRequester = watchNextContentFocusRequester,
+                        topActionsFocusRequester = watchNextActionsFocusRequester,
+                    )
+
+                    LauncherDestination.WIDGETS -> WidgetsScreen(
+                        uiState = uiState,
+                        onRefreshWidgets = onRefreshWidgets,
+                        onOpenWidget = onOpenWidget,
+                    )
+
+                    LauncherDestination.APPS -> AppsScreen(
+                        uiState = uiState,
+                        onLaunchApp = onLaunchApp,
+                        onOpenAppMenu = { app -> onOpenAppMenu(app, AppTileSource.APPS_GRID) },
+                        onMoveAppDelta = onMoveAppGridDelta,
+                        onFinishMoveMode = onFinishMoveMode,
+                        onCycleSortOrder = onCycleAppsSortOrder,
+                        onCycleViewMode = onCycleAppsViewMode,
+                        onUngroupFolder = onUngroupAppFolder,
+                        firstFilterFocusRequester = appsFirstFilterFocusRequester,
+                    )
+
+                    LauncherDestination.SETTINGS -> SettingsScreen(
+                        uiState = uiState,
+                        debloatFeatureProvider = debloatFeatureProvider,
+                        onUltraLightToggle = onUltraLightToggle,
+                        onLiquidGlassToggle = onLiquidGlassToggle,
+                        onLiquidClockToggle = onLiquidClockToggle,
+                        onMenuThemeModeChange = onMenuThemeModeChange,
+                        onAppIconShapeChange = onAppIconShapeChange,
+                        onAppIconSizeChange = onAppIconSizeChange,
+                        onWatchNextRequestPermission = onRequestWatchNextPermission,
+                        onWatchNextIncludeAppChannelsToggle = onWatchNextIncludeAppChannelsToggle,
+                        onShowWatchNextDiagnosticsToggle = onShowWatchNextDiagnosticsToggle,
+                        onWatchNextServiceToggle = onWatchNextServiceToggle,
+                        onConsumeSettingsNavigationTarget = onConsumeSettingsNavigationTarget,
+                        onLanguageChange = onLanguageChange,
+                        onWeatherCityChange = onWeatherCityChange,
+                        onDynamicWallpaperEnabledToggle = onDynamicWallpaperEnabledToggle,
+                        onDynamicWallpaperSkyOnlyHomeToggle = onDynamicWallpaperSkyOnlyHomeToggle,
+                        onDynamicWallpaperRefreshNow = onDynamicWallpaperRefreshNow,
+                        onDynamicWallpaperSearchCities = onDynamicWallpaperSearchCities,
+                        onDynamicWallpaperSelectCity = onDynamicWallpaperSelectCity,
+                        onDynamicWallpaperSelectQuickCity = onDynamicWallpaperSelectQuickCity,
+                        onDynamicWallpaperClearCitySearch = onDynamicWallpaperClearCitySearch,
+                        onDynamicWallpaperAutoDetectLocation = onDynamicWallpaperAutoDetectLocation,
+                        onDynamicWallpaperPreviewChange = onDynamicWallpaperPreviewChange,
+                        onDynamicWallpaperResetPreview = onDynamicWallpaperResetPreview,
+                        onDynamicWallpaperEnterFullScreen = onDynamicWallpaperEnterFullScreen,
+                        onPersonalMessageEnabledToggle = onPersonalMessageEnabledToggle,
+                        onPersonalMessageUrlSave = onPersonalMessageUrlSave,
+                        onPersonalMessageTestSync = onPersonalMessageTestSync,
+                        onApplyPrivateDns = onApplyPrivateDns,
+                        onToggleLocalDnsVpn = onToggleLocalDnsVpn,
+                        onDreamClockToggle = onDreamClockToggle,
+                        onDreamWeekdayToggle = onDreamWeekdayToggle,
+                        onDreamWeatherToggle = onDreamWeatherToggle,
+                        onDreamNowPlayingToggle = onDreamNowPlayingToggle,
+                        onSetAsSystemDream = onSetAsSystemDream,
+                        onHomeButtonInterceptToggle = onHomeButtonInterceptToggle,
+                        onRestoreStockLauncher = onRestoreStockLauncher,
+                        onRefreshSystemModules = onRefreshSystemModules,
+                        onActionUnavailable = onActionUnavailable,
+                        menuEntryFocusRequester = settingsMenuFocusRequester,
+                        topBarSettingsFocusRequester = settingsIconFocusRequester,
+                    )
+                }
+            }
+        }
+    }
+}

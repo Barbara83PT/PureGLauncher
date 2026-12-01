@@ -1,0 +1,228 @@
+package io.pureg.launcher.feature.debloat
+
+import android.os.Bundle
+import androidx.compose.runtime.Immutable
+import io.pureg.launcher.feature.watchnext.WatchNextAdbResult
+import io.pureg.launcher.feature.watchnext.WatchNextMapper
+import io.pureg.launcher.feature.watchnext.WatchNextOrigin
+import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
+import io.pureg.launcher.feature.widgets.WidgetSignatureVerifier
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Contrato partilhado entre a **PureG Launcher** e a aplicação companheira **PureG Clean Debloat**.
+ * Mantido em alinhamento exato com `CleanYourTvBridgeContract` em `io.pureg.cleandebloat`.
+ */
+object CleanYourTvBridgeContract {
+    const val PACKAGE_RELEASE = "io.pureg.cleandebloat"
+    const val PACKAGE_DEBUG = "io.pureg.cleandebloat.debug"
+    val COMPANION_PACKAGES = listOf(PACKAGE_RELEASE, PACKAGE_DEBUG)
+
+    const val ACTION_BRIDGE_SERVICE = "io.pureg.cleandebloat.action.BRIDGE_SERVICE"
+    const val ACTION_OPEN_PANEL = "io.pureg.cleandebloat.action.OPEN_PANEL"
+    const val PERMISSION_BRIDGE_SERVICE = "io.pureg.cleandebloat.permission.BRIDGE_SERVICE"
+
+    const val EXTRA_HOST_PACKAGE = "extra_host_package"
+    const val EXTRA_THEME_MODE = "extra_theme_mode"
+    const val EXTRA_LANGUAGE_TAG = "extra_language_tag"
+    const val EXTRA_ULTRA_LIGHT = "extra_ultra_light"
+    const val EXTRA_INITIAL_TAB = "extra_initial_tab"
+
+    const val TAB_OVERVIEW = "overview"
+    const val TAB_PACKAGES = "packages"
+    const val TAB_HOME = "home"
+    const val TAB_ADB = "adb"
+
+    const val KEY_ADB_STATUS = "adb_status"
+    const val KEY_ACTIVE_ENDPOINT = "active_endpoint"
+    const val KEY_HAS_WRITE_SECURE_SETTINGS = "has_write_secure_settings"
+    const val KEY_HAS_READ_TV_LISTINGS = "has_read_tv_listings"
+    const val KEY_IS_PUREG_DEFAULT_HOME = "is_pureg_default_home"
+    const val KEY_COMPANION_VERSION_NAME = "companion_version_name"
+    const val KEY_COMPANION_VERSION_CODE = "companion_version_code"
+
+    const val KEY_WATCH_NEXT_JSON = "watch_next_json"
+    const val KEY_ADB_DIAGNOSTIC_SUMMARY = "diagnostic_summary"
+    const val KEY_ADB_ERROR_DETAILS = "error_details"
+    const val KEY_WATCH_NEXT_RAW_COUNT = "watch_next_raw_count"
+    const val KEY_PREVIEW_RAW_COUNT = "preview_raw_count"
+    const val KEY_CHANNEL_RAW_COUNT = "channel_raw_count"
+}
+
+@Immutable
+data class CleanYourTvBridgeStatus(
+    val isInstalled: Boolean = false,
+    val isTrusted: Boolean = false,
+    val isConnected: Boolean = false,
+    val companionPackage: String? = null,
+    val companionVersionName: String = "",
+    val companionVersionCode: Long = 0L,
+    val adbStatus: String = "DISCONNECTED",
+    val activeEndpoint: String = "",
+    val hasWriteSecureSettings: Boolean = false,
+    val hasReadTvListings: Boolean = false,
+    val isPureGDefaultHome: Boolean = false,
+    val trustError: WidgetSignatureVerifier.WidgetTrustResult? = null,
+    val matchedFingerprint: String? = null,
+) {
+    val isReady: Boolean
+        get() = isInstalled && isTrusted
+}
+
+internal object CleanYourTvBridgeParser {
+
+    fun mergeStatusBundle(
+        base: CleanYourTvBridgeStatus,
+        bundle: Bundle?,
+    ): CleanYourTvBridgeStatus {
+        if (bundle == null) return base
+        return base.copy(
+            isConnected = true,
+            adbStatus = bundle.getString(CleanYourTvBridgeContract.KEY_ADB_STATUS).orEmpty()
+                .ifBlank { base.adbStatus },
+            activeEndpoint = bundle.getString(CleanYourTvBridgeContract.KEY_ACTIVE_ENDPOINT).orEmpty(),
+            hasWriteSecureSettings = bundle.getBoolean(
+                CleanYourTvBridgeContract.KEY_HAS_WRITE_SECURE_SETTINGS,
+                false,
+            ),
+            hasReadTvListings = bundle.getBoolean(
+                CleanYourTvBridgeContract.KEY_HAS_READ_TV_LISTINGS,
+                false,
+            ),
+            isPureGDefaultHome = bundle.getBoolean(
+                CleanYourTvBridgeContract.KEY_IS_PUREG_DEFAULT_HOME,
+                false,
+            ),
+            companionVersionName = bundle.getString(CleanYourTvBridgeContract.KEY_COMPANION_VERSION_NAME)
+                .orEmpty()
+                .ifBlank { base.companionVersionName },
+            companionVersionCode = bundle.getLong(
+                CleanYourTvBridgeContract.KEY_COMPANION_VERSION_CODE,
+                base.companionVersionCode,
+            ),
+        )
+    }
+
+    fun parseWatchNextBundle(bundle: Bundle?): WatchNextAdbResult? {
+        if (bundle == null) return null
+        return parseWatchNextPayload(
+            rawJson = bundle.getString(CleanYourTvBridgeContract.KEY_WATCH_NEXT_JSON).orEmpty(),
+            adbStatus = bundle.getString(CleanYourTvBridgeContract.KEY_ADB_STATUS).orEmpty(),
+            diagnosticSummary = bundle.getString(CleanYourTvBridgeContract.KEY_ADB_DIAGNOSTIC_SUMMARY)
+                .orEmpty(),
+            errorDetails = bundle.getString(CleanYourTvBridgeContract.KEY_ADB_ERROR_DETAILS)
+                ?.takeIf { it.isNotBlank() },
+            watchNextRawCount = bundle.getInt(CleanYourTvBridgeContract.KEY_WATCH_NEXT_RAW_COUNT, 0),
+            previewRawCount = bundle.getInt(CleanYourTvBridgeContract.KEY_PREVIEW_RAW_COUNT, 0),
+            channelRawCount = bundle.getInt(CleanYourTvBridgeContract.KEY_CHANNEL_RAW_COUNT, 0),
+        )
+    }
+
+    fun parseWatchNextPayload(
+        rawJson: String,
+        adbStatus: String,
+        diagnosticSummary: String,
+        errorDetails: String? = null,
+        watchNextRawCount: Int = 0,
+        previewRawCount: Int = 0,
+        channelRawCount: Int = 0,
+    ): WatchNextAdbResult {
+        val parsedItems = parseWatchNextJsonArray(rawJson)
+        val watchNextItems = mutableListOf<WatchNextProgramItem>()
+        val previewItems = mutableListOf<WatchNextProgramItem>()
+        val watchNextCounts = linkedMapOf<String, Int>()
+        val previewCounts = linkedMapOf<String, Int>()
+
+        parsedItems.forEach { item ->
+            if (item.origin == WatchNextOrigin.WATCH_NEXT_PROVIDER) {
+                watchNextItems.add(item)
+                watchNextCounts[item.packageName] = (watchNextCounts[item.packageName] ?: 0) + 1
+            } else {
+                previewItems.add(item)
+                previewCounts[item.packageName] = (previewCounts[item.packageName] ?: 0) + 1
+            }
+        }
+
+        val merged = WatchNextMapper.mergeAndDeduplicate(
+            watchNextItems = watchNextItems,
+            previewChannelItems = previewItems,
+        )
+
+        return WatchNextAdbResult(
+            watchNextItems = watchNextItems,
+            previewItems = previewItems,
+            items = merged,
+            rawWatchNextPackages = watchNextCounts.keys.toList(),
+            rawPreviewPackages = previewCounts.keys.toList(),
+            rawChannelPackages = previewCounts.keys.toList(),
+            watchNextCountsByPackage = watchNextCounts,
+            previewCountsByPackage = previewCounts,
+            channelCountsByPackage = previewCounts,
+            watchNextRawCount = maxOf(watchNextRawCount, watchNextItems.size),
+            previewRawCount = maxOf(previewRawCount, previewItems.size),
+            channelRawCount = maxOf(channelRawCount, previewCounts.size),
+            adbStatus = adbStatus,
+            diagnosticSummary = diagnosticSummary,
+            errorDetails = errorDetails,
+        )
+    }
+
+    fun parseWatchNextJsonArray(rawJson: String): List<WatchNextProgramItem> {
+        if (rawJson.isBlank()) return emptyList()
+        return runCatching {
+            val array = JSONArray(rawJson)
+            buildList(array.length()) {
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    parseWatchNextObject(obj)?.let(::add)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun parseWatchNextObject(obj: JSONObject): WatchNextProgramItem? {
+        val pkg = obj.optNullableString("packageName") ?: return null
+        val title = obj.optNullableString("title") ?: return null
+
+        val originName = obj.optNullableString("origin").orEmpty()
+        val origin = WatchNextOrigin.entries.firstOrNull { it.name == originName }
+            ?: WatchNextOrigin.WATCH_NEXT_PROVIDER
+
+        val progress = if (obj.isNull("progressFraction")) {
+            null
+        } else {
+            obj.optDouble("progressFraction", Double.NaN)
+                .takeIf { !it.isNaN() && !it.isInfinite() }
+                ?.toFloat()
+                ?.coerceIn(0f, 1f)
+        }
+
+        val itemId = obj.optNullableString("id") ?: "$pkg:$title"
+
+        return WatchNextProgramItem(
+            id = itemId,
+            packageName = pkg,
+            appLabel = obj.optNullableString("appLabel") ?: pkg,
+            title = title,
+            episodeTitle = obj.optNullableString("episodeTitle"),
+            seasonNumber = obj.optNullableString("seasonNumber"),
+            episodeNumber = obj.optNullableString("episodeNumber"),
+            posterUri = obj.optNullableString("posterUri"),
+            intentUri = obj.optNullableString("intentUri"),
+            progressFraction = progress,
+            lastEngagementMillis = obj.optLong("lastEngagementMillis", 0L),
+            origin = origin,
+            isPriorityWatchNext = obj.optBoolean(
+                "isPriorityWatchNext",
+                origin == WatchNextOrigin.WATCH_NEXT_PROVIDER,
+            ),
+            isFromContinueChannel = obj.optBoolean("isFromContinueChannel", false),
+        )
+    }
+
+    private fun JSONObject.optNullableString(key: String): String? {
+        if (isNull(key)) return null
+        return optString(key).trim().takeIf { it.isNotEmpty() }
+    }
+}
