@@ -11,26 +11,26 @@ import javax.xml.parsers.DocumentBuilderFactory
 class StringsParityTest {
 
     @Test
-    fun `values e values-pt-rPT possuem exatamente as mesmas chaves sem duplicados`() {
-        assertResourcePair(
-            enRelative = "src/main/res/values/strings.xml",
-            ptRelative = "src/main/res/values-pt-rPT/strings.xml",
-        )
-    }
-
-    private fun assertResourcePair(enRelative: String, ptRelative: String) {
-        val enFile = resolveResourceFile(enRelative)
-        val ptFile = resolveResourceFile(ptRelative)
-
-        assertTrue("Ficheiro base $enRelative não encontrado", enFile.isFile)
-        assertTrue("Ficheiro $ptRelative não encontrado", ptFile.isFile)
-
+    fun `values e todos os 42 values-star possuem exatamente as mesmas chaves sem duplicados`() {
+        val enFile = resolveResourceFile("src/main/res/values/strings.xml")
+        assertTrue("Ficheiro base values/strings.xml não encontrado", enFile.isFile)
         val enKeys = parseStringKeys(enFile)
-        val ptKeys = parseStringKeys(ptFile)
+        assertTrue("values/strings.xml não pode estar vazio", enKeys.isNotEmpty())
 
-        assertTrue("$enRelative não pode estar vazio", enKeys.isNotEmpty())
-        assertEquals("Chaves em falta em PT-PT ($ptRelative): ${enKeys - ptKeys}", emptySet<String>(), enKeys - ptKeys)
-        assertEquals("Chaves extra em PT-PT ($ptRelative): ${ptKeys - enKeys}", emptySet<String>(), ptKeys - enKeys)
+        val resDir = enFile.parentFile?.parentFile
+        assertTrue("Diretório res não encontrado", resDir != null && resDir.isDirectory)
+        val localeFiles = resDir!!.listFiles { f -> f.isDirectory && f.name.startsWith("values-") }
+            ?.mapNotNull { dir -> File(dir, "strings.xml").takeIf { it.isFile } }
+            ?.sortedBy { it.parentFile?.name }
+            .orEmpty()
+
+        assertEquals("Esperados 42 locales além do base", 42, localeFiles.size)
+        localeFiles.forEach { localeFile ->
+            val keys = parseStringKeys(localeFile)
+            val label = localeFile.parentFile?.name ?: localeFile.path
+            assertEquals("Chaves em falta em $label: ${enKeys - keys}", emptySet<String>(), enKeys - keys)
+            assertEquals("Chaves extra em $label: ${keys - enKeys}", emptySet<String>(), keys - enKeys)
+        }
     }
 
     @Test

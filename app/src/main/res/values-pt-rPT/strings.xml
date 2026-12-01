@@ -12,15 +12,12 @@
     <string name="common_enabled">Ativado</string>
     <string name="common_disabled">Desativado</string>
     <string name="common_active">Ativo</string>
-    <string name="common_inactive">Inativo</string>
-    <string name="common_open">Abrir</string>
     <string name="home_tv_shortcuts_title">Atalhos de Hardware da TV</string>
     <string name="home_tv_input_hdmi">Entradas HDMI / TV</string>
     <string name="home_tv_input_hdmi_desc">Acesso rápido às entradas externas e sintonizador da TV</string>
     <string name="home_tv_picture_sound">Imagem e Som</string>
     <string name="home_tv_picture_sound_desc">Acesso direto aos menus de painel e áudio da TV</string>
     <string name="home_now_playing_title">A Tocar Agora</string>
-    <string name="home_widgets_title">Widgets</string>
     <string name="widgets_refresh">Atualizar</string>
     <string name="home_favorites_title">Aplicações Favoritas</string>
     <string name="home_favorites_empty_title">Sem aplicações favoritas fixadas</string>
@@ -40,17 +37,13 @@
     <string name="settings_weather_title">Meteorologia e Localização</string>
     <string name="settings_weather_desc_configured">Cidade configurada: %1$s</string>
     <string name="settings_weather_desc_unset">Defina uma cidade para mostrar a temperatura no Início</string>
-    <string name="weather_dialog_title">Localização da Meteorologia</string>
-    <string name="weather_dialog_subtitle">Introduza o nome de uma cidade ou escolha uma sugestão rápida.</string>
     <string name="weather_dialog_input_placeholder">Nome da cidade (ex.: Lisboa, Porto, Coimbra)</string>
     <string name="weather_dialog_quick_cities">Sugestões rápidas</string>
     <string name="weather_quick_city_lisbon">Lisboa</string>
     <string name="weather_quick_city_porto">Porto</string>
     <string name="weather_quick_city_london">Londres</string>
     <string name="weather_quick_city_madrid">Madrid</string>
-    <string name="weather_dialog_save">Guardar</string>
     <string name="weather_dialog_clear">Limpar</string>
-    <string name="weather_refresh">Atualizar</string>
     <string name="media_listener_service_label">Acesso PureG a A Tocar Agora</string>
     <string name="now_playing_play">Reproduzir</string>
     <string name="now_playing_pause">Pausa</string>
@@ -61,8 +54,6 @@
     <string name="settings_media_access_title">Acesso a A Tocar Agora (Notificações)</string>
     <string name="settings_media_access_desc_enabled">Ativo: controlos universais ativos para Spotify, YouTube, rádio e podcasts</string>
     <string name="settings_media_access_desc_disabled">Permitir leitura de sessões de multimédia para controlos em tempo real</string>
-    <string name="settings_media_access_configure">Configurar</string>
-    <string name="settings_section_watch_next">Continuar a Ver</string>
     <string name="settings_watch_next_access_title">Acesso a Continuar a Ver</string>
     <string name="settings_watch_next_access_desc_system">Concedido pelo sistema para ler filmes e séries em curso</string>
     <string name="settings_watch_next_access_desc_adb">Concedido pelo sistema via ADB local para filmes e séries em curso</string>
@@ -80,7 +71,6 @@
     <string name="settings_watch_next_service_items_count">%1$d itens disponíveis</string>
     <string name="settings_watch_next_service_no_items">Sem itens publicados de momento</string>
     <string name="watch_next_title">Continuar a Ver</string>
-    <string name="watch_next_subtitle">Secção unificada com base na API Android TV Provider</string>
     <string name="watch_next_loading">A carregar Continuar a Ver…</string>
     <string name="watch_next_refresh">Atualizar</string>
     <string name="watch_next_services_button">Serviços</string>
@@ -94,14 +84,11 @@
     <string name="watch_next_services_empty">Não foram detetadas aplicações de streaming ou fornecedores de canais neste equipamento.</string>
     <string name="watch_next_episode_format">T%1$s · E%2$s</string>
     <string name="watch_next_resume_error">Não foi possível retomar %1$s.</string>
-    <string name="watch_next_source_channel">Canal</string>
-    <string name="watch_next_source_watch_next">Continuar</string>
     <string name="watch_next_diag_content_resolver_ok">ContentResolver: %1$d itens (watch_next=%2$d, preview=%3$d)</string>
     <string name="watch_next_diag_content_resolver_restricted">ContentResolver com acesso restrito (SecurityException)</string>
     <string name="watch_next_diag_content_resolver_empty">ContentResolver: 0 registos devolvidos</string>
     <string name="watch_next_diag_permission_ok">READ_TV_LISTINGS concedida</string>
     <string name="watch_next_diag_permission_missing">READ_TV_LISTINGS em falta</string>
-    <string name="watch_next_diag_none">nenhum</string>
     <string name="watch_next_permission_title">Permissão necessária para «Continuar a Ver»</string>
     <string name="watch_next_permission_desc">Autoriza o acesso às listagens do sistema Android TV para mostrar os filmes e séries em curso do Stremio, Nuvio, Prime Video e restantes plataformas.</string>
     <string name="watch_next_permission_grant">Autorizar Acesso</string>
@@ -128,10 +115,8 @@
     <string name="apps_hidden_empty_title">Sem aplicações ocultas</string>
     <string name="apps_hidden_empty_desc">Mantenha premido OK numa aplicação para a ocultar da grelha principal.</string>
     <string name="apps_loading">A carregar aplicações instaladas…</string>
-    <string name="apps_section_empty_desc">Classificação automática por origem via PackageManager e menu de contexto ao manter premido OK (Favoritos, Mover, Esconder, Desinstalar) para: %1$s.</string>
     <string name="apps_category_empty_title">Sem aplicações em %1$s</string>
     <string name="apps_category_empty_desc">As aplicações instaladas a partir desta origem ou movidas para esta secção aparecem aqui automaticamente.</string>
-    <string name="apps_long_press_hint">Mantenha premido OK (ou prima Menu) numa aplicação para Favoritos, Mover, Esconder ou Desinstalar</string>
     <string name="apps_compact_hint">Manter OK para opções</string>
     <string name="apps_badge_mobile">Telemóvel</string>
     <string name="apps_launch_error">Não foi possível abrir %1$s.</string>
@@ -162,37 +147,15 @@
     <string name="apps_move_mode_banner">Modo de movimentação ativo para %1$s: use as setas do D-Pad para reordenar e prima OK ou Voltar para concluir.</string>
     <string name="apps_move_mode_indicator">A mover</string>
     <string name="apps_move_mode_done">Concluir</string>
-    <string name="settings_title">Definições</string>
-    <string name="settings_subtitle">Arquitetura da PureG Launcher, adaptação ao equipamento e preferências</string>
     <string name="settings_nav_system">Sistema e Desempenho</string>
-    <string name="settings_nav_device_tv">Dispositivo &amp; TV</string>
-    <string name="settings_nav_network_dns">Rede &amp; DNS</string>
     <string name="settings_nav_screensaver">Ecrã de Bloqueio</string>
     <string name="settings_nav_watch_next">Continuar a Ver</string>
     <string name="settings_nav_cleanyourtv">PureG Clean Debloat</string>
     <string name="settings_nav_appearance">Aparência</string>
-    <string name="settings_section_system">Sistema</string>
     <string name="settings_system_settings_title">Definições do Sistema</string>
     <string name="settings_system_settings_desc">Abrir as definições nativas do Android TV / Google TV</string>
-    <string name="settings_network_title">Rede e Wi-Fi</string>
-    <string name="settings_network_desc">Abrir definições de Wi-Fi, Ethernet e ligação à rede</string>
-    <string name="settings_bluetooth_title">Bluetooth e Comandos</string>
-    <string name="settings_bluetooth_desc">Gerir comandos remotos, acessórios de áudio e dispositivos emparelhados</string>
-    <string name="settings_manage_apps_title">Aplicações e Armazenamento</string>
-    <string name="settings_manage_apps_desc">Abrir permissões, cache e detalhes das aplicações do sistema</string>
-    <string name="settings_tv_settings_title">Definições da TV e Entradas</string>
-    <string name="settings_tv_settings_desc">Abrir controlos de imagem, som ou entradas HDMI do fabricante da TV</string>
     <string name="settings_action_unavailable">Não foi encontrada nenhuma atividade de definições compatível neste dispositivo.</string>
-    <string name="settings_section_device_mode">Modo de Dispositivo (TV vs Box)</string>
     <string name="device_mode_auto">Automático</string>
-    <string name="device_mode_tv">Modo TV</string>
-    <string name="device_mode_box">Modo Box</string>
-    <string name="device_form_factor_tv">Smart TV</string>
-    <string name="device_form_factor_box">Android TV Box</string>
-    <string name="settings_tv_shortcuts_toggle">Mostrar atalhos de hardware da TV</string>
-    <string name="settings_tv_shortcuts_toggle_desc">Apresentar entradas HDMI e menus da TV quando o Modo TV estiver ativo</string>
-    <string name="settings_device_diagnostics_title">Resumo da Deteção de Hardware</string>
-    <string name="settings_device_diagnostics_body">Detetado: %1$s · Em vigor: %2$s · Live TV: %3$s · Entradas físicas: %4$d (%5$s %6$s)</string>
     <string name="settings_section_appearance_performance">Aparência e Desempenho</string>
     <string name="settings_icon_shape_title">Forma dos Ícones</string>
     <string name="settings_icon_shape_banner">16:9</string>
@@ -203,7 +166,6 @@
     <string name="settings_icon_size_medium">Médio</string>
     <string name="settings_icon_size_large">Grande</string>
     <string name="settings_ultra_light_title">Modo Ultra-Leve Manual</string>
-    <string name="settings_ultra_light_desc">Forçar otimizações para pouca RAM (desativar Liquid Glass, blur, sombras e animações)</string>
     <string name="settings_ultra_light_ram_desc">Forçar otimizações para pouca RAM · Memória RAM: %1$d MB</string>
     <string name="settings_ultra_light_low_ram_tip_desc">Memória RAM: %1$d MB (&lt; 2 GB) · Recomendado ativar se notar lentidão (desativa Liquid Glass, blur e animações)</string>
     <string name="settings_liquid_glass_title">Efeitos Liquid Glass e Blur</string>
@@ -215,24 +177,15 @@
     <string name="settings_liquid_clock_desc_active">Dígitos vítreos com bisel que refratam o wallpaper no Início (calculado 1×/min)</string>
     <string name="settings_liquid_clock_desc_fallback">Tipografia luminosa nítida ativa neste equipamento (efeito ótico de bisel requer Android 13+)</string>
     <string name="settings_liquid_clock_desc_ultra_light">Em pausa enquanto o Modo Ultra-Leve Manual estiver ativo</string>
-    <string name="settings_memory_diagnostics_title">Perfil de Memória</string>
-    <string name="settings_memory_diagnostics_body">RAM: %1$d MB · Sinalizador Low-RAM: %2$s · Ultra-leve: %3$s · Limite cache Coil: %4$d%%</string>
     <string name="settings_language_title">Idioma</string>
     <string name="settings_language_system">Predefinição do sistema</string>
-    <string name="settings_language_pt_pt">Português (Portugal)</string>
-    <string name="settings_language_en">English</string>
-    <string name="settings_wallpaper_title">Fundo de ecrã</string>
-    <string name="settings_wallpaper_desc">Fundo escuro de alto contraste otimizado para ecrãs OLED e TV.</string>
-    <string name="settings_section_permissions">Permissões da Launcher</string>
     <string name="settings_section_performance_network">Desempenho e Rede</string>
     <string name="settings_section_stock_launcher">Launcher Original</string>
     <string name="restore_stock_standard_confirm_desc">Tem a certeza de que pretende abrir o seletor do sistema para regressar à launcher original do fabricante?</string>
     <string name="restore_stock_standard_confirm_btn">Abrir Seletor</string>
-    <string name="settings_section_system_modules">Rede, Ecrã de Bloqueio e Ecrã Inicial</string>
     <string name="settings_private_dns_title">DNS Privado</string>
     <string name="settings_screensaver_title">Protetor de Ecrã / Ecrã de Bloqueio</string>
     <string name="settings_restore_stock_title">Voltar à Launcher Stock</string>
-    <string name="settings_restore_stock_action">Trocar</string>
     <string name="settings_restore_stock_open_picker">Abrir seletor de aplicação inicial do sistema</string>
     <string name="dns_mode_off">Desativado</string>
     <string name="dns_mode_adguard">AdGuard DNS (dns.adguard-dns.com)</string>
@@ -255,8 +208,6 @@
     <string name="dns_apply_success">DNS Privado atualizado: %1$s</string>
     <string name="dns_apply_error">Não foi possível aplicar o DNS Privado neste firmware.</string>
     <string name="screensaver_service_label">Ecrã de Bloqueio PureG</string>
-    <string name="screensaver_dialog_title">Protetor de Ecrã / Ecrã de Bloqueio</string>
-    <string name="screensaver_dialog_subtitle">Ative ou desative individualmente os elementos do widget no ecrã de bloqueio OLED.</string>
     <string name="screensaver_toggle_clock">Horas</string>
     <string name="screensaver_toggle_clock_desc">Mostrar a hora atual em dígitos grandes de alto contraste</string>
     <string name="screensaver_toggle_weekday">Dia da Semana e Data</string>
@@ -269,24 +220,17 @@
     <string name="screensaver_set_default_now">Definir como Predefinido</string>
     <string name="screensaver_set_default_success">Ecrã de Bloqueio PureG definido como protetor de ecrã do sistema.</string>
     <string name="screensaver_preview">Pré-visualizar</string>
-    <string name="screensaver_preview_close">Fechar pré-visualização</string>
     <string name="screensaver_status_selected">Ativo no sistema · %1$d/4 elementos ativos</string>
     <string name="screensaver_status_not_selected">Por selecionar no sistema · %1$d/4 elementos ativos</string>
-    <string name="screensaver_now_playing_idle">Sem reprodução de áudio ativa</string>
     <string name="widgets_host_empty_title">Anfitrião Seguro de Widgets Ativo</string>
     <string name="widgets_host_empty_desc">Sem extensões PureGLauncherWidget assinadas instaladas. Os plugins exigem certificado SHA-256 coincidente e permissão de assinatura.</string>
     <string name="widgets_host_security_badge">SHA-256 Verificado</string>
     <string name="widgets_host_billing_pending">Validação de licença pendente</string>
     <string name="widgets_host_rejected_notice">%1$d plugin(s) não assinado(s) ou inválido(s) bloqueado(s)</string>
     <string name="widgets_host_open_error">Não foi possível abrir o widget %1$s.</string>
-
-    <!-- Botão Home predefinido -->
     <string name="settings_home_button_title">Botão Home predefinido</string>
     <string name="settings_home_button_adb_active">Ativo via ADB: botão Home fixado no PureG Launcher.</string>
     <string name="settings_home_button_adb_inactive">Usa o motor ADB local para fixar o botão Home diretamente no PureG Launcher.</string>
-    <string name="settings_home_button_status_active">Ativo: premir Home abre o PureG Launcher sem desativar a launcher de origem.</string>
-    <string name="settings_home_button_status_paused">Serviço ativo no sistema, redirecionamento pausado pelo utilizador.</string>
-    <string name="settings_home_button_status_inactive">Ativa a Acessibilidade opcional para que o botão Home abra o PureG Launcher.</string>
     <string name="home_button_dialog_title">Redirecionamento do botão Home</string>
     <string name="home_button_dialog_desc">Mantém a launcher de origem ativa para preservar contas e menus do sistema. A Acessibilidade apenas deteta a abertura do ecrã inicial stock para regressar ao PureG Launcher, sem ler conteúdos do ecrã.</string>
     <string name="home_button_status_active_title">Estado: botão Home redirecionado</string>
@@ -301,13 +245,8 @@
     <string name="home_button_restricted_tip_desc">Se surgir «Definição restrita» na Acessibilidade, abre Detalhes da app → Permitir definições restritas.</string>
     <string name="home_button_open_accessibility">Abrir Acessibilidade</string>
     <string name="home_button_open_app_details">Detalhes da app</string>
-    <string name="home_button_accessibility_service_label">PureG Launcher (Botão Home)</string>
-    <string name="home_button_accessibility_service_desc">Atalho opcional que regressa ao PureG Launcher ao premir o botão Home, sem desativar a launcher de origem nem ler conteúdos do ecrã.</string>
-
-    <!-- Mensagem Diária / Surpresa (opcional) -->
     <string name="personal_message_default_prompt">Tens uma nova mensagem hoje</string>
     <string name="personal_message_tap_to_reveal">Prime OK para abrir</string>
-    <string name="personal_message_tap_to_read_full">Prime OK para ler tudo</string>
     <string name="personal_message_badge_surprise">Surpresa</string>
     <string name="personal_message_badge_special_date">Data Especial</string>
     <string name="personal_message_badge_daily">Mensagem do Dia</string>
@@ -332,8 +271,6 @@
     <string name="personal_message_url_invalid">Apenas são permitidos endereços HTTPS (https://...).</string>
     <string name="personal_message_url_save">Guardar e Atualizar</string>
     <string name="personal_message_url_clear">Limpar</string>
-
-    <!-- Wallpaper Dinâmico Fotorrealista -->
     <string name="settings_nav_dynamic_wallpaper">Wallpaper Dinâmico</string>
     <string name="dw_settings_enable_title">Wallpaper Dinâmico</string>
     <string name="dw_settings_enable_desc_on">Paisagem fotorrealista sincronizada com estação, clima, Sol, Lua e trovoada</string>
@@ -428,11 +365,8 @@
     <string name="companion_restore_adb_desc">Reativar pacotes de launcher desativados e limpar Home predefinida com segurança</string>
     <string name="companion_home_adb_title">Home Predefinida via PureG Clean Debloat</string>
     <string name="companion_home_adb_desc">Fixa a PureG Launcher usando o ADB local do PureG Clean Debloat ou abre as definições de Home do Android.</string>
-
-    <!-- Atualizações GitHub OTA -->
     <string name="settings_updater_title">Atualizações (GitHub)</string>
     <string name="settings_updater_desc">Configurar token cifrado do GitHub e instalar novas versões diretamente na TV</string>
-    <string name="settings_updater_badge">OTA GitHub</string>
     <string name="updater_dialog_title">Atualizações da PureG Launcher</string>
     <string name="updater_dialog_subtitle">Atualização direta a partir das Releases do GitHub sem precisar do computador</string>
     <string name="updater_check_button">Procurar Atualizações</string>
@@ -491,7 +425,6 @@
     <string name="dw_settings_sky_only_home_title">Só o céu no Início (transição suave)</string>
     <string name="dw_settings_sky_only_home_desc_on">Mostra apenas o céu dinâmico no ecrã principal e revela suavemente a paisagem completa na proteção de ecrã</string>
     <string name="dw_settings_sky_only_home_desc_off">Mostra sempre a paisagem completa no ecrã principal e na proteção de ecrã</string>
-    <!-- Assistente de Configuração Inicial -->
     <string name="onboarding_title">Bem-vindo à PureG Launcher</string>
     <string name="onboarding_step_badge">Passo %1$d de %2$d</string>
     <string name="onboarding_step1_title">1. Idioma da interface</string>

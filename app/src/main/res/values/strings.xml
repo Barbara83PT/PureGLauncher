@@ -1,40 +1,29 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">PureG Launcher</string>
-
-    <!-- Navegação Principal -->
     <string name="nav_home">Home</string>
     <string name="nav_watch_next">Watch Next</string>
     <string name="nav_widgets">Widgets</string>
     <string name="nav_apps">Apps</string>
     <string name="nav_settings">Settings</string>
-
-    <!-- Edição e Estado -->
     <string name="edition_standard">Standard (Play Store)</string>
     <string name="edition_github">GitHub</string>
     <string name="edition_debloat">Full (PureG Clean Debloat)</string>
     <string name="common_enabled">Enabled</string>
     <string name="common_disabled">Disabled</string>
     <string name="common_active">Active</string>
-    <string name="common_inactive">Inactive</string>
-    <string name="common_open">Open</string>
-
-    <!-- Início (Home) -->
     <string name="home_tv_shortcuts_title">TV Hardware Shortcuts</string>
     <string name="home_tv_input_hdmi">HDMI / TV Inputs</string>
     <string name="home_tv_input_hdmi_desc">Quick access to external TV inputs and tuner</string>
     <string name="home_tv_picture_sound">Picture &amp; Sound</string>
     <string name="home_tv_picture_sound_desc">Direct access to panel display and audio menus</string>
     <string name="home_now_playing_title">Now Playing</string>
-    <string name="home_widgets_title">Widgets</string>
     <string name="widgets_refresh">Refresh</string>
     <string name="home_favorites_title">Favourite Apps</string>
     <string name="home_favorites_empty_title">No favourite apps pinned yet</string>
     <string name="home_favorites_empty_desc">Open Apps and hold OK on any app to add it to your Home shelf.</string>
     <string name="home_favorites_browse_apps">Browse Apps</string>
     <string name="home_favorites_hint">Hold OK on an app for options</string>
-
-    <!-- Meteorologia -->
     <string name="weather_not_configured">Set city in Settings</string>
     <string name="weather_loading">Updating weather…</string>
     <string name="weather_error">Weather unavailable</string>
@@ -48,19 +37,13 @@
     <string name="settings_weather_title">Weather &amp; Location</string>
     <string name="settings_weather_desc_configured">Configured city: %1$s</string>
     <string name="settings_weather_desc_unset">Configure a city to display live temperature on Home</string>
-    <string name="weather_dialog_title">Weather Location</string>
-    <string name="weather_dialog_subtitle">Enter a city name or choose a quick suggestion for live temperature.</string>
     <string name="weather_dialog_input_placeholder">City name (e.g. Lisbon, Porto, London)</string>
     <string name="weather_dialog_quick_cities">Quick suggestions</string>
     <string name="weather_quick_city_lisbon">Lisbon</string>
     <string name="weather_quick_city_porto">Porto</string>
     <string name="weather_quick_city_london">London</string>
     <string name="weather_quick_city_madrid">Madrid</string>
-    <string name="weather_dialog_save">Save</string>
     <string name="weather_dialog_clear">Clear</string>
-    <string name="weather_refresh">Refresh</string>
-
-    <!-- A Tocar Agora (MediaSession) -->
     <string name="media_listener_service_label">PureG Now Playing Media Access</string>
     <string name="now_playing_play">Play</string>
     <string name="now_playing_pause">Pause</string>
@@ -71,8 +54,6 @@
     <string name="settings_media_access_title">Now Playing Access (Notifications)</string>
     <string name="settings_media_access_desc_enabled">Active: universal controls enabled for Spotify, YouTube, radio and podcasts</string>
     <string name="settings_media_access_desc_disabled">Allow notification listener access to detect active media sessions</string>
-    <string name="settings_media_access_configure">Configure</string>
-    <string name="settings_section_watch_next">Continue Watching</string>
     <string name="settings_watch_next_access_title">Continue Watching Access</string>
     <string name="settings_watch_next_access_desc_system">Granted by the system to read in-progress films and series</string>
     <string name="settings_watch_next_access_desc_adb">Granted by the system via local ADB for in-progress films and series</string>
@@ -89,10 +70,7 @@
     <string name="settings_watch_next_service_items_one">1 item available</string>
     <string name="settings_watch_next_service_items_count">%1$d items available</string>
     <string name="settings_watch_next_service_no_items">No items published at the moment</string>
-
-    <!-- Continuar a Ver -->
     <string name="watch_next_title">Continue Watching</string>
-    <string name="watch_next_subtitle">Unified Watch Next shelf powered by Android TV Provider</string>
     <string name="watch_next_loading">Loading Watch Next programmes…</string>
     <string name="watch_next_refresh">Refresh</string>
     <string name="watch_next_services_button">Services</string>
@@ -106,22 +84,17 @@
     <string name="watch_next_services_empty">No streaming applications or channel providers detected on this device.</string>
     <string name="watch_next_episode_format">S%1$s · E%2$s</string>
     <string name="watch_next_resume_error">Unable to resume %1$s.</string>
-    <string name="watch_next_source_channel">Channel</string>
-    <string name="watch_next_source_watch_next">Watch Next</string>
     <string name="watch_next_diag_content_resolver_ok">ContentResolver: %1$d items (watch_next=%2$d, preview=%3$d)</string>
     <string name="watch_next_diag_content_resolver_restricted">ContentResolver access restricted (SecurityException)</string>
     <string name="watch_next_diag_content_resolver_empty">ContentResolver: 0 rows returned</string>
     <string name="watch_next_diag_permission_ok">READ_TV_LISTINGS granted</string>
     <string name="watch_next_diag_permission_missing">READ_TV_LISTINGS missing</string>
-    <string name="watch_next_diag_none">none</string>
     <string name="watch_next_permission_title">Permission needed for Continue Watching</string>
     <string name="watch_next_permission_desc">Allow PureG Launcher to read Android TV programme listings so Stremio, Nuvio, Prime Video and other streaming apps appear here.</string>
     <string name="watch_next_permission_grant">Grant Access</string>
     <string name="watch_next_permission_denied">TV listings permission was not granted. You can grant it in App Settings or via local ADB.</string>
     <string name="watch_next_permission_oem_restricted_toast">Your TV manufacturer restricts READ_TV_LISTINGS to system apps. No runtime toggle is available in the standard edition.</string>
     <string name="watch_next_permission_open_settings">App Settings</string>
-
-    <!-- Aplicações -->
     <string name="apps_title">Applications</string>
     <string name="apps_tab_play_store">Google Play Store</string>
     <string name="apps_tab_other_stores">Other Stores</string>
@@ -142,17 +115,13 @@
     <string name="apps_hidden_empty_title">No hidden applications</string>
     <string name="apps_hidden_empty_desc">Hold OK on any application to hide it from the main grid.</string>
     <string name="apps_loading">Loading installed applications…</string>
-    <string name="apps_section_empty_desc">Automatic source classification via PackageManager and D-Pad long-press context menu (Favourites, Move, Hide, Uninstall) for: %1$s.</string>
     <string name="apps_category_empty_title">No applications in %1$s</string>
     <string name="apps_category_empty_desc">Apps installed from this source or moved into this section will appear here automatically.</string>
-    <string name="apps_long_press_hint">Hold OK (or press Menu) on any app for Favourites, Move, Hide or Uninstall</string>
     <string name="apps_compact_hint">Hold OK for options</string>
     <string name="apps_badge_mobile">Mobile</string>
     <string name="apps_launch_error">Unable to launch %1$s.</string>
     <string name="apps_uninstall_error">Unable to open system uninstaller for %1$s.</string>
     <string name="apps_uninstall_system_unavailable">System package %1$s cannot be uninstalled here.</string>
-
-    <!-- Menu de Contexto e Reordenação -->
     <string name="app_menu_title">App options</string>
     <string name="app_menu_add_favorite">Add to Favourites</string>
     <string name="app_menu_remove_favorite">Remove from Favourites</string>
@@ -178,45 +147,15 @@
     <string name="apps_move_mode_banner">Move mode active for %1$s: use D-Pad arrows to reorder, OK or Back when done.</string>
     <string name="apps_move_mode_indicator">Moving</string>
     <string name="apps_move_mode_done">Done</string>
-
-    <!-- Definições -->
-    <string name="settings_title">Settings</string>
-    <string name="settings_subtitle">PureG Launcher architecture, hardware adaptation and preferences</string>
     <string name="settings_nav_system">System &amp; Performance</string>
-    <string name="settings_nav_device_tv">Device &amp; TV</string>
-    <string name="settings_nav_network_dns">Network &amp; DNS</string>
     <string name="settings_nav_screensaver">Lock Screen</string>
     <string name="settings_nav_watch_next">Continue Watching</string>
     <string name="settings_nav_cleanyourtv">PureG Clean Debloat</string>
     <string name="settings_nav_appearance">Appearance</string>
-
-    <!-- Secção Sistema -->
-    <string name="settings_section_system">System</string>
     <string name="settings_system_settings_title">System Settings</string>
     <string name="settings_system_settings_desc">Open native Android TV / Google TV settings</string>
-    <string name="settings_network_title">Network &amp; Wi-Fi</string>
-    <string name="settings_network_desc">Open Wi-Fi, Ethernet and network connection settings</string>
-    <string name="settings_bluetooth_title">Bluetooth &amp; Remotes</string>
-    <string name="settings_bluetooth_desc">Manage remote controls, audio accessories and paired devices</string>
-    <string name="settings_manage_apps_title">Apps &amp; Storage</string>
-    <string name="settings_manage_apps_desc">Open system application permissions, cache and storage details</string>
-    <string name="settings_tv_settings_title">TV Inputs &amp; Panel Settings</string>
-    <string name="settings_tv_settings_desc">Open manufacturer TV picture, audio or HDMI input controls</string>
     <string name="settings_action_unavailable">No compatible system settings activity found on this device.</string>
-
-    <!-- Secção Modo de Dispositivo -->
-    <string name="settings_section_device_mode">Device Mode (TV vs Box)</string>
     <string name="device_mode_auto">Automatic</string>
-    <string name="device_mode_tv">TV Mode</string>
-    <string name="device_mode_box">Box Mode</string>
-    <string name="device_form_factor_tv">Smart TV</string>
-    <string name="device_form_factor_box">Android TV Box</string>
-    <string name="settings_tv_shortcuts_toggle">Show TV hardware shortcuts</string>
-    <string name="settings_tv_shortcuts_toggle_desc">Display HDMI inputs and TV menus when TV Mode is active</string>
-    <string name="settings_device_diagnostics_title">Hardware Detection Summary</string>
-    <string name="settings_device_diagnostics_body">Detected: %1$s · Effective: %2$s · Live TV feature: %3$s · Hardware inputs: %4$d (%5$s %6$s)</string>
-
-    <!-- Secção Aparência e Desempenho -->
     <string name="settings_section_appearance_performance">Appearance &amp; Performance</string>
     <string name="settings_icon_shape_title">App Icon Shape</string>
     <string name="settings_icon_shape_banner">16:9</string>
@@ -227,7 +166,6 @@
     <string name="settings_icon_size_medium">Medium</string>
     <string name="settings_icon_size_large">Large</string>
     <string name="settings_ultra_light_title">Manual Ultra-Light Mode</string>
-    <string name="settings_ultra_light_desc">Force low-RAM optimisations (disable Liquid Glass, blur, glow and animations)</string>
     <string name="settings_ultra_light_ram_desc">Force low-RAM optimisations · Device RAM: %1$d MB</string>
     <string name="settings_ultra_light_low_ram_tip_desc">Device RAM: %1$d MB (&lt; 2 GB) · Enable if you notice slowdown (disables Liquid Glass, blur &amp; animations)</string>
     <string name="settings_liquid_glass_title">Liquid Glass &amp; Blur Effects</string>
@@ -239,29 +177,16 @@
     <string name="settings_liquid_clock_desc_active">Beveled translucent digits that refract Home wallpaper behind them (updated 1x/min)</string>
     <string name="settings_liquid_clock_desc_fallback">Luminous high-contrast clock active (beveled optical refraction requires Android 13+)</string>
     <string name="settings_liquid_clock_desc_ultra_light">Paused while Manual Ultra-Light Mode is active</string>
-    <string name="settings_memory_diagnostics_title">Memory Profile</string>
-    <string name="settings_memory_diagnostics_body">RAM: %1$d MB · Low-RAM system flag: %2$s · Ultra-light: %3$s · Coil RAM cache cap: %4$d%%</string>
     <string name="settings_language_title">Language</string>
     <string name="settings_language_system">System default</string>
-    <string name="settings_language_pt_pt">Português (Portugal)</string>
-    <string name="settings_language_en">English</string>
-    <string name="settings_wallpaper_title">Wallpaper</string>
-    <string name="settings_wallpaper_desc">High-contrast dark background optimised for TV and OLED displays.</string>
-    <string name="settings_section_permissions">Launcher Permissions</string>
     <string name="settings_section_performance_network">Performance &amp; Network</string>
     <string name="settings_section_stock_launcher">Stock Launcher</string>
     <string name="restore_stock_standard_confirm_desc">Do you want to open the Android TV home selector to switch back to the manufacturer stock launcher?</string>
     <string name="restore_stock_standard_confirm_btn">Open Home Selector</string>
-
-    <!-- Sistema e Módulos -->
-    <string name="settings_section_system_modules">Network, Lock Screen &amp; Home</string>
     <string name="settings_private_dns_title">Private DNS</string>
     <string name="settings_screensaver_title">Screensaver / Lock Screen</string>
     <string name="settings_restore_stock_title">Return to Stock Launcher</string>
-    <string name="settings_restore_stock_action">Switch</string>
     <string name="settings_restore_stock_open_picker">Open default Home launcher selector</string>
-
-    <!-- DNS Privado -->
     <string name="dns_mode_off">Disabled</string>
     <string name="dns_mode_adguard">AdGuard DNS (dns.adguard-dns.com)</string>
     <string name="dns_mode_custom">Custom server</string>
@@ -282,11 +207,7 @@
     <string name="dns_vpn_permission_denied">VPN permission was cancelled.</string>
     <string name="dns_apply_success">Private DNS updated: %1$s</string>
     <string name="dns_apply_error">Unable to apply Private DNS settings on this firmware.</string>
-
-    <!-- Protetor de Ecrã / DreamService -->
     <string name="screensaver_service_label">PureG Lock Screen</string>
-    <string name="screensaver_dialog_title">Screensaver / Lock Screen</string>
-    <string name="screensaver_dialog_subtitle">Choose which widget elements appear on the OLED lock screen.</string>
     <string name="screensaver_toggle_clock">Clock (Hours)</string>
     <string name="screensaver_toggle_clock_desc">Display current time in large high-contrast digits</string>
     <string name="screensaver_toggle_weekday">Weekday &amp; Date</string>
@@ -299,26 +220,17 @@
     <string name="screensaver_set_default_now">Set as System Screensaver</string>
     <string name="screensaver_set_default_success">PureG Lock Screen set as default system screensaver.</string>
     <string name="screensaver_preview">Preview</string>
-    <string name="screensaver_preview_close">Close preview</string>
     <string name="screensaver_status_selected">Active system screensaver · %1$d/4 elements enabled</string>
     <string name="screensaver_status_not_selected">Not selected in system yet · %1$d/4 elements enabled</string>
-    <string name="screensaver_now_playing_idle">No active audio playback</string>
-
-    <!-- Widgets Plugin Host -->
     <string name="widgets_host_empty_title">Signed Widget Plugin Host Active</string>
     <string name="widgets_host_empty_desc">No signed PureGLauncherWidget packages installed yet. Plugins require matching SHA-256 certificate and signature permission.</string>
     <string name="widgets_host_security_badge">SHA-256 Verified</string>
     <string name="widgets_host_billing_pending">Licence validation pending</string>
     <string name="widgets_host_rejected_notice">%1$d unsigned or mismatched widget plugin(s) blocked</string>
     <string name="widgets_host_open_error">Unable to open widget plugin %1$s.</string>
-
-    <!-- Default Home Button Override -->
     <string name="settings_home_button_title">Default Home button</string>
     <string name="settings_home_button_adb_active">Active via ADB: Home button pinned to PureG Launcher.</string>
     <string name="settings_home_button_adb_inactive">Use local ADB to pin the Home button directly to PureG Launcher.</string>
-    <string name="settings_home_button_status_active">Active: pressing Home opens PureG Launcher without disabling the stock launcher.</string>
-    <string name="settings_home_button_status_paused">System service active, redirect paused by user.</string>
-    <string name="settings_home_button_status_inactive">Enable optional Accessibility so the Home button opens PureG Launcher.</string>
     <string name="home_button_dialog_title">Home button redirection</string>
     <string name="home_button_dialog_desc">Keeps the stock launcher enabled to preserve system menus and accounts. Accessibility only observes window transitions when the stock Home appears, without reading screen contents.</string>
     <string name="home_button_status_active_title">Status: Home redirection active</string>
@@ -333,13 +245,8 @@
     <string name="home_button_restricted_tip_desc">If Accessibility shows Restricted setting, open App details → Allow restricted settings.</string>
     <string name="home_button_open_accessibility">Open Accessibility</string>
     <string name="home_button_open_app_details">App details</string>
-    <string name="home_button_accessibility_service_label">PureG Launcher (Home Button)</string>
-    <string name="home_button_accessibility_service_desc">Optional shortcut that returns to PureG Launcher when pressing the Home button, without disabling the stock launcher or reading screen contents.</string>
-
-    <!-- Mensagem Diária / Surpresa (opcional) -->
     <string name="personal_message_default_prompt">You have a new message today</string>
     <string name="personal_message_tap_to_reveal">Press OK to open</string>
-    <string name="personal_message_tap_to_read_full">Press OK to read more</string>
     <string name="personal_message_badge_surprise">Surprise</string>
     <string name="personal_message_badge_special_date">Special Date</string>
     <string name="personal_message_badge_daily">Daily Note</string>
@@ -364,8 +271,6 @@
     <string name="personal_message_url_invalid">Only HTTPS URLs are allowed (https://...).</string>
     <string name="personal_message_url_save">Save &amp; Refresh</string>
     <string name="personal_message_url_clear">Clear</string>
-
-    <!-- Wallpaper Dinâmico Fotorrealista -->
     <string name="settings_nav_dynamic_wallpaper">Dynamic Wallpaper</string>
     <string name="dw_settings_enable_title">Dynamic Wallpaper</string>
     <string name="dw_settings_enable_desc_on">Photorealistic landscape synced with season, weather, sun, moon and lightning</string>
@@ -460,11 +365,8 @@
     <string name="companion_restore_adb_desc">Re-enable disabled launcher packages and clear default Home cleanly</string>
     <string name="companion_home_adb_title">Default Home via PureG Clean Debloat</string>
     <string name="companion_home_adb_desc">Pin PureG Launcher using PureG Clean Debloat local ADB or open Android Home settings.</string>
-
-    <!-- Atualizações GitHub OTA -->
     <string name="settings_updater_title">GitHub Updates</string>
     <string name="settings_updater_desc">Configure encrypted GitHub token and install new releases directly on TV</string>
-    <string name="settings_updater_badge">OTA GitHub</string>
     <string name="updater_dialog_title">PureG Launcher Updates</string>
     <string name="updater_dialog_subtitle">Self-update directly from private or public GitHub Releases without a PC</string>
     <string name="updater_check_button">Check Updates</string>
@@ -523,7 +425,6 @@
     <string name="dw_settings_sky_only_home_title">Sky only on Home (smooth transition)</string>
     <string name="dw_settings_sky_only_home_desc_on">Shows only the dynamic sky on Home and smoothly reveals the full landscape in the screensaver</string>
     <string name="dw_settings_sky_only_home_desc_off">Always shows the full landscape on both Home and screensaver</string>
-    <!-- Assistente de Configuração Inicial -->
     <string name="onboarding_title">Welcome to PureG Launcher</string>
     <string name="onboarding_step_badge">Step %1$d of %2$d</string>
     <string name="onboarding_step1_title">1. Interface language</string>
