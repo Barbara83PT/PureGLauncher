@@ -57,6 +57,17 @@ python3 tools/i18n_sync.py --check
 
 ---
 
+## Edições (`Product Flavors`)
+
+O projeto gera duas edições limpas a partir da mesma base de código:
+
+| Flavor | Destino | Diferenças |
+| :--- | :--- | :--- |
+| **`playStore`** | Google Play Store | Sem `REQUEST_INSTALL_PACKAGES`, sem atualizador OTA externo e sem ponte para APKs externos. |
+| **`github`** | GitHub Releases / instalação direta | Inclui o atualizador OTA integrado via GitHub (com verificação `SHA-256`) e ponte opcional autenticada por assinatura. |
+
+---
+
 ## Compilação Local
 
 ### Requisitos
@@ -67,17 +78,20 @@ python3 tools/i18n_sync.py --check
 ### Testes unitários
 
 ```bash
-./gradlew :app:testDebugUnitTest
+./gradlew :app:testGithubDebugUnitTest :app:testPlayStoreDebugUnitTest
 ```
 
-### Compilar APKs
+### Compilar APKs / AAB
 
 ```bash
-# Versão de depuração
-./gradlew :app:assembleDebug
+# Versões de depuração
+./gradlew :app:assembleGithubDebug :app:assemblePlayStoreDebug
 
-# Versão final (requer configuração de assinatura release)
-./gradlew :app:assembleRelease
+# Versões finais (requer configuração de assinatura release)
+./gradlew :app:assembleGithubRelease :app:assemblePlayStoreRelease
+
+# Android App Bundle para Google Play Store
+./gradlew :app:bundlePlayStoreRelease
 ```
 
 ### Assinatura `release`

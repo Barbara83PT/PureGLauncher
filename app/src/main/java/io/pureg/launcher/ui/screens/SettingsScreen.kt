@@ -208,7 +208,13 @@ fun SettingsScreen(
     var showCleanYourTvOverlay by remember { mutableStateOf(false) }
     var showRestoreStockDialog by remember { mutableStateOf(false) }
     var showUpdaterDialog by remember { mutableStateOf(false) }
-    val updaterController = remember(context) { GitHubUpdaterController(context.applicationContext) }
+    val updaterController = remember(context) {
+        if (BuildConfig.ENABLE_GITHUB_UPDATER) {
+            GitHubUpdaterController(context.applicationContext)
+        } else {
+            null
+        }
+    }
 
     val personalMessageState = uiState.personalMessageState
     LaunchedEffect(awaitingManualSyncToast, personalMessageState.syncStatus) {
@@ -262,7 +268,11 @@ fun SettingsScreen(
     var firstDetailItemPlaced by remember(selectedCategory) { mutableStateOf(false) }
 
     val visibleCategories = remember {
-        SettingsSection.entries
+        if (BuildConfig.ENABLE_COMPANION_BRIDGE) {
+            SettingsSection.entries
+        } else {
+            SettingsSection.entries.filterNot { it == SettingsSection.CLEANYOURTV }
+        }
     }
 
     if (selectedCategory !in visibleCategories) {
@@ -313,10 +323,10 @@ fun SettingsScreen(
         }
     }
 
-    val editionLabel = if (uiState.debloatCapability.isCompanionTrusted) {
-        stringResource(R.string.edition_debloat)
-    } else {
-        stringResource(R.string.edition_standard)
+    val editionLabel = when {
+        !BuildConfig.ENABLE_GITHUB_UPDATER -> stringResource(R.string.edition_standard)
+        uiState.debloatCapability.isCompanionTrusted -> stringResource(R.string.edition_debloat)
+        else -> stringResource(R.string.edition_github)
     }
     val versionBadgeText = "$editionLabel · v${BuildConfig.VERSION_NAME}"
 
@@ -1172,21 +1182,23 @@ fun SettingsScreen(
                                 ),
                             )
                         }
-                        item(key = "sys_github_updater") {
-                            SettingsActionCard(
-                                title = stringResource(R.string.settings_updater_title),
-                                subtitle = stringResource(R.string.settings_updater_desc),
-                                iconVector = Icons.Rounded.Refresh,
-                                accentColor = PureGColors.Primary,
-                                trailingBadge = "v${BuildConfig.VERSION_NAME}",
-                                onClick = { showUpdaterDialog = true },
-                                modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = false,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                ),
-                            )
+                        if (BuildConfig.ENABLE_GITHUB_UPDATER) {
+                            item(key = "sys_github_updater") {
+                                SettingsActionCard(
+                                    title = stringResource(R.string.settings_updater_title),
+                                    subtitle = stringResource(R.string.settings_updater_desc),
+                                    iconVector = Icons.Rounded.Refresh,
+                                    accentColor = PureGColors.Primary,
+                                    trailingBadge = "v${BuildConfig.VERSION_NAME}",
+                                    onClick = { showUpdaterDialog = true },
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = false,
+                                        isLastItem = false,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                    ),
+                                )
+                            }
                         }
 
                         // 3. Launcher Original
@@ -1368,7 +1380,7 @@ fun SettingsScreen(
         )
     }
 
-    if (showUpdaterDialog) {
+    if (BuildConfig.ENABLE_GITHUB_UPDATER && showUpdaterDialog && updaterController != null) {
         GitHubUpdaterDialog(
             controller = updaterController,
             onDismiss = { showUpdaterDialog = false },

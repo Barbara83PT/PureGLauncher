@@ -16,8 +16,8 @@ android {
         applicationId = "io.pureg.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.0.11"
+        versionCode = 12
+        versionName = "0.0.12"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -40,10 +40,25 @@ android {
             "\"https://github.com/$cleanYourTvRepo/releases\"",
         )
         buildConfigField("boolean", "HAS_DEBLOAT_MODULE", "false")
-        buildConfigField("String", "EDITION_NAME", "\"standard\"")
         val updateRepo = (System.getenv("PUREG_UPDATE_REPO") ?: "Barbara83PT/PureGLauncher")
             .replace("\"", "")
         buildConfigField("String", "GITHUB_UPDATE_REPO", "\"$updateRepo\"")
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            buildConfigField("String", "EDITION_NAME", "\"github\"")
+            buildConfigField("boolean", "ENABLE_GITHUB_UPDATER", "true")
+            buildConfigField("boolean", "ENABLE_COMPANION_BRIDGE", "true")
+        }
+        create("playStore") {
+            dimension = "distribution"
+            buildConfigField("String", "EDITION_NAME", "\"playStore\"")
+            buildConfigField("boolean", "ENABLE_GITHUB_UPDATER", "false")
+            buildConfigField("boolean", "ENABLE_COMPANION_BRIDGE", "false")
+        }
     }
 
     val resolvedReleaseSigning: Properties? = run {

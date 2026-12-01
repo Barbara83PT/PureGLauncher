@@ -17,6 +17,7 @@ import io.pureg.launcher.feature.apps.AppIconKeyer
 import io.pureg.launcher.feature.apps.InstalledAppsRepository
 import io.pureg.launcher.feature.debloat.CleanYourTvBridgeCompanionProvider
 import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
+import io.pureg.launcher.feature.debloat.PlayStoreDebloatFeatureProvider
 import io.pureg.launcher.feature.dns.PrivateDnsManager
 import io.pureg.launcher.feature.homebutton.HomeButtonManager
 import io.pureg.launcher.feature.media.NowPlayingRepository
@@ -62,8 +63,12 @@ class AppContainer(application: Application) {
     val screensaverManager = ScreensaverManager(application)
     val homeButtonManager = HomeButtonManager(application)
     val widgetPluginHostRepository = WidgetPluginHostRepository(application)
-    val debloatFeatureProvider: DebloatFeatureProvider = CleanYourTvBridgeCompanionProvider().apply {
-        initialize(application)
+    val debloatFeatureProvider: DebloatFeatureProvider = if (BuildConfig.ENABLE_COMPANION_BRIDGE) {
+        CleanYourTvBridgeCompanionProvider().apply {
+            initialize(application)
+        }
+    } else {
+        PlayStoreDebloatFeatureProvider()
     }
     val watchNextRepository = WatchNextRepository(
         context = application,

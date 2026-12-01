@@ -9,20 +9,35 @@ import org.junit.Test
 class FlavorCapabilitiesTest {
 
     @Test
-    fun `provider unificado nao embute debloat e coincide com BuildConfig`() {
-        val provider = CleanYourTvBridgeCompanionProvider()
+    fun `ambos os flavors nao embutem debloat e respeitam flags de distribuicao`() {
+        assertFalse(BuildConfig.HAS_DEBLOAT_MODULE)
 
-        assertEquals(BuildConfig.HAS_DEBLOAT_MODULE, provider.capability.isIncludedInBuild)
-        assertEquals(BuildConfig.EDITION_NAME, provider.capability.editionName)
-        assertFalse(provider.capability.isIncludedInBuild)
-        assertFalse(provider.capability.isCompanionReady)
+        when (BuildConfig.EDITION_NAME) {
+            "playStore" -> {
+                assertFalse(BuildConfig.ENABLE_GITHUB_UPDATER)
+                assertFalse(BuildConfig.ENABLE_COMPANION_BRIDGE)
+                val provider = PlayStoreDebloatFeatureProvider()
+                assertFalse(provider.capability.isIncludedInBuild)
+                assertFalse(provider.capability.isCompanionReady)
+                assertEquals("playStore", provider.capability.editionName)
+            }
+            "github" -> {
+                assertTrue(BuildConfig.ENABLE_GITHUB_UPDATER)
+                assertTrue(BuildConfig.ENABLE_COMPANION_BRIDGE)
+                val provider = CleanYourTvBridgeCompanionProvider()
+                assertFalse(provider.capability.isIncludedInBuild)
+                assertFalse(provider.capability.isCompanionReady)
+                assertEquals("github", provider.capability.editionName)
+            }
+            else -> throw AssertionError("EDITION_NAME inesperado: ${BuildConfig.EDITION_NAME}")
+        }
     }
 
     @Test
     fun `capacidade torna-se pronta apenas quando companheiro esta autenticado`() {
         val untrusted = DebloatCapability(
             isIncludedInBuild = false,
-            editionName = "standard",
+            editionName = "github",
             isCompanionInstalled = true,
             isCompanionTrusted = false,
         )

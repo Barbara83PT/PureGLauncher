@@ -7,6 +7,7 @@
     <string name="nav_apps">Aplicações</string>
     <string name="nav_settings">Definições</string>
     <string name="edition_standard">Standard (Play Store)</string>
+    <string name="edition_github">GitHub</string>
     <string name="edition_debloat">Completa (PureG Clean Debloat)</string>
     <string name="common_enabled">Ativado</string>
     <string name="common_disabled">Desativado</string>

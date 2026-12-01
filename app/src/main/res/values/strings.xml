@@ -11,6 +11,7 @@
 
     <!-- Edição e Estado -->
     <string name="edition_standard">Standard (Play Store)</string>
+    <string name="edition_github">GitHub</string>
     <string name="edition_debloat">Full (PureG Clean Debloat)</string>
     <string name="common_enabled">Enabled</string>
     <string name="common_disabled">Disabled</string>
