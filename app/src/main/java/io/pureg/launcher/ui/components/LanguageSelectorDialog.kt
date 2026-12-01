@@ -188,7 +188,7 @@ private fun LanguageDialogOptionItem(
                 shape = itemShape,
             ),
             selectedBorder = Border(
-                border = BorderStroke(1.5.dp, PureGTokens.BrandGradient),
+                border = BorderStroke(1.5.dp, PureGTokens.SelectedBorderBrush),
                 shape = itemShape,
             ),
             focusedSelectedBorder = Border(

@@ -68,11 +68,13 @@ import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
-import io.pureg.launcher.ui.theme.PureGCookie9SidedShape
 import io.pureg.launcher.ui.theme.PureGPillShape
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
+import io.pureg.launcher.ui.theme.chipShapeForTheme
+import io.pureg.launcher.ui.theme.iconBadgeShapeForTheme
 
 /**
  * Cartão modular informativo ou reservado para etapas seguintes, mantendo estilo uniforme em toda a UI.
@@ -333,8 +335,8 @@ fun PureGSwitch(
     val alpha = if (enabled) 1f else 0.50f
     val trackModifier = if (checked) {
         Modifier
-            .background(PureGTokens.BrandGradient, CircleShape)
-            .border(1.dp, PureGTokens.BrandGradient, CircleShape)
+            .background(PureGTokens.SwitchOnTrackBrush, CircleShape)
+            .border(1.dp, PureGTokens.SwitchOnBorder, CircleShape)
     } else {
         Modifier
             .background(PureGTokens.SwitchOffTrack, CircleShape)
@@ -371,48 +373,46 @@ fun PureGFilterChip(
     modifier: Modifier = Modifier,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val useBrandGradient = selected || isFocused
+    val chipShape = chipShapeForTheme(PureGTokens.activeTheme)
+    val selectedBg = if (PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS) {
+        PureGTokens.PrimaryContainer
+    } else {
+        PureGTokens.SurfaceSelected
+    }
 
     Surface(
         selected = selected,
         onClick = onClick,
         modifier = modifier.onFocusChanged { isFocused = it.isFocused },
         shape = androidx.tv.material3.SelectableSurfaceDefaults.shape(
-            shape = PureGPillShape,
+            shape = chipShape,
         ),
         colors = androidx.tv.material3.SelectableSurfaceDefaults.colors(
-            containerColor = if (useBrandGradient) Color.Transparent else PureGTokens.SurfaceElevated,
+            containerColor = PureGTokens.SurfaceElevated,
             contentColor = PureGTokens.OnSurface,
-            focusedContainerColor = Color.Transparent,
-            focusedContentColor = Color.White,
-            pressedContainerColor = Color.Transparent,
-            pressedContentColor = Color.White,
-            selectedContainerColor = Color.Transparent,
-            selectedContentColor = Color.White,
-            focusedSelectedContainerColor = Color.Transparent,
-            focusedSelectedContentColor = Color.White,
-            pressedSelectedContainerColor = Color.Transparent,
-            pressedSelectedContentColor = Color.White,
+            focusedContainerColor = PureGTokens.FocusSurface,
+            focusedContentColor = PureGTokens.FocusContent,
+            pressedContainerColor = PureGTokens.FocusSurface,
+            pressedContentColor = PureGTokens.FocusContent,
+            selectedContainerColor = selectedBg,
+            selectedContentColor = PureGTokens.OnSurface,
+            focusedSelectedContainerColor = PureGTokens.FocusSurface,
+            focusedSelectedContentColor = PureGTokens.FocusContent,
+            pressedSelectedContainerColor = PureGTokens.FocusSurface,
+            pressedSelectedContentColor = PureGTokens.FocusContent,
         ),
-        border = TvFocusDefaults.chipBorder(),
+        border = TvFocusDefaults.chipBorder(shape = chipShape),
         scale = TvFocusDefaults.chipScale(),
     ) {
         Box(
             modifier = Modifier
-                .then(
-                    if (useBrandGradient) {
-                        Modifier.background(PureGTokens.ActionGradient, PureGPillShape)
-                    } else {
-                        Modifier
-                    },
-                )
                 .padding(horizontal = 18.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (useBrandGradient) Color.White else PureGTokens.OnSurface,
+                color = if (isFocused) PureGTokens.FocusContent else PureGTokens.OnSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -455,25 +455,26 @@ private fun PureGLeadingIconBadge(
 ) {
     if (iconRes == null && iconVector == null) return
 
+    val badgeShape = iconBadgeShapeForTheme(PureGTokens.activeTheme)
     Box(
         modifier = Modifier
             .size(44.dp)
-            .background(PureGTokens.ActionGradient, PureGCookie9SidedShape)
-            .border(1.5.dp, PureGTokens.BrandGradient, PureGCookie9SidedShape),
+            .background(PureGTokens.IconBadgeContainer, badgeShape)
+            .border(1.dp, PureGTokens.IconBadgeBorder, badgeShape),
         contentAlignment = Alignment.Center,
     ) {
         if (iconRes != null) {
             Icon(
                 painter = painterResource(id = iconRes),
                 contentDescription = null,
-                tint = Color.White,
+                tint = PureGTokens.IconBadgeTint,
                 modifier = Modifier.size(21.dp),
             )
         } else if (iconVector != null) {
             Icon(
                 imageVector = iconVector,
                 contentDescription = null,
-                tint = Color.White,
+                tint = PureGTokens.IconBadgeTint,
                 modifier = Modifier.size(21.dp),
             )
         }

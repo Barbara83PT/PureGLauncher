@@ -107,6 +107,7 @@ import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.chipShapeForTheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 
 private data class SettingsCategoryMeta(
@@ -417,19 +418,20 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Badge da edição e versão com gradiente oficial PureG
+                // Badge da edição e versão adaptado ao tema ativo
+                val versionBadgeShape = chipShapeForTheme(PureGTokens.activeTheme)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(PureGTokens.ActionGradient, RoundedCornerShape(999.dp))
-                        .border(1.5.dp, PureGTokens.BrandGradient, RoundedCornerShape(999.dp))
+                        .background(PureGTokens.SurfaceElevated, versionBadgeShape)
+                        .border(1.dp, PureGTokens.BorderStrong, versionBadgeShape)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = versionBadgeText,
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = Color.White,
+                        color = PureGTokens.OnSurfaceSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1419,23 +1421,27 @@ private fun SettingsMasterItem(
         shape = SelectableSurfaceDefaults.shape(shape = itemShape),
         colors = SelectableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
-            contentColor = PureGTokens.OnSurface,
-            focusedContainerColor = Color.Transparent,
-            focusedContentColor = Color.White,
-            pressedContainerColor = Color.Transparent,
-            pressedContentColor = Color.White,
-            selectedContainerColor = Color.Transparent,
-            selectedContentColor = Color.White,
-            focusedSelectedContainerColor = Color.Transparent,
-            focusedSelectedContentColor = Color.White,
-            pressedSelectedContainerColor = Color.Transparent,
-            pressedSelectedContentColor = Color.White,
+            contentColor = PureGTokens.OnSurfaceSecondary,
+            focusedContainerColor = PureGTokens.FocusSurface,
+            focusedContentColor = PureGTokens.FocusContent,
+            pressedContainerColor = PureGTokens.FocusSurface,
+            pressedContentColor = PureGTokens.FocusContent,
+            selectedContainerColor = if (PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS) {
+                PureGTokens.PrimaryContainer
+            } else {
+                PureGTokens.SurfaceSelected
+            },
+            selectedContentColor = PureGTokens.OnSurface,
+            focusedSelectedContainerColor = PureGTokens.FocusSurface,
+            focusedSelectedContentColor = PureGTokens.FocusContent,
+            pressedSelectedContainerColor = PureGTokens.FocusSurface,
+            pressedSelectedContentColor = PureGTokens.FocusContent,
         ),
         border = SelectableSurfaceDefaults.border(
             border = Border.None,
-            focusedBorder = Border(BorderStroke(2.dp, PureGTokens.BrandGradient), shape = itemShape),
-            selectedBorder = Border(BorderStroke(1.5.dp, PureGTokens.BrandGradient), shape = itemShape),
-            focusedSelectedBorder = Border(BorderStroke(2.dp, PureGTokens.BrandGradient), shape = itemShape),
+            focusedBorder = Border(BorderStroke(2.dp, PureGTokens.FocusBorderBrush), shape = itemShape),
+            selectedBorder = Border(BorderStroke(1.5.dp, PureGTokens.SelectedBorderBrush), shape = itemShape),
+            focusedSelectedBorder = Border(BorderStroke(2.dp, PureGTokens.FocusBorderBrush), shape = itemShape),
         ),
         scale = SelectableSurfaceDefaults.scale(
             focusedScale = 1.0f,
@@ -1446,30 +1452,26 @@ private fun SettingsMasterItem(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .then(
-                    if (useBrandFill) {
-                        Modifier.background(PureGTokens.ActionGradient, itemShape)
-                    } else {
-                        Modifier
-                    },
-                )
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val iconBoxShape = RoundedCornerShape(9.dp)
+            val iconBoxShape = MaterialTheme.shapes.extraSmall
+            val iconTint = when {
+                isFocused -> PureGTokens.FocusContent
+                isSelected -> PureGTokens.Primary
+                else -> PureGTokens.OnSurface
+            }
             Box(
                 modifier = Modifier
                     .size(28.dp)
                     .then(
-                        if (useBrandFill) {
-                            Modifier
-                                .background(Color.White.copy(alpha = 0.20f), iconBoxShape)
-                                .border(1.dp, Color.White.copy(alpha = 0.45f), iconBoxShape)
+                        if (isFocused) {
+                            Modifier.background(PureGTokens.FocusContent.copy(alpha = 0.14f), iconBoxShape)
                         } else {
                             Modifier
-                                .background(PureGTokens.ActionGradient, iconBoxShape)
-                                .border(1.dp, PureGTokens.BrandGradient, iconBoxShape)
+                                .background(PureGTokens.IconBadgeContainer, iconBoxShape)
+                                .border(1.dp, PureGTokens.IconBadgeBorder, iconBoxShape)
                         },
                     ),
                 contentAlignment = Alignment.Center,
@@ -1478,14 +1480,14 @@ private fun SettingsMasterItem(
                     Icon(
                         imageVector = categoryMeta.iconVector,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = iconTint,
                         modifier = Modifier.size(16.dp),
                     )
                 } else if (categoryMeta.iconRes != null) {
                     Icon(
                         painter = painterResource(categoryMeta.iconRes),
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = iconTint,
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -1496,7 +1498,11 @@ private fun SettingsMasterItem(
                     fontWeight = if (useBrandFill) FontWeight.SemiBold else FontWeight.Medium,
                     fontSize = 15.sp,
                 ),
-                color = if (useBrandFill) Color.White else PureGTokens.OnSurface,
+                color = when {
+                    isFocused -> PureGTokens.FocusContent
+                    isSelected -> PureGTokens.OnSurface
+                    else -> PureGTokens.OnSurfaceSecondary
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

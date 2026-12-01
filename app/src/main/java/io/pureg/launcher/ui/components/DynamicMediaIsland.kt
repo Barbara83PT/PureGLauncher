@@ -69,6 +69,7 @@ import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.media.NowPlayingState
 import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.topBarCapsuleShapeForTheme
 import kotlinx.coroutines.delay
 
 /**
@@ -127,7 +128,7 @@ fun DynamicMediaIsland(
         }
     }
 
-    val outerShape = CircleShape
+    val outerShape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)
     val springSpec = spring<androidx.compose.ui.unit.IntSize>(
         dampingRatio = 0.82f,
         stiffness = Spring.StiffnessMediumLow,
@@ -167,11 +168,11 @@ fun DynamicMediaIsland(
                         shape = outerShape,
                     ),
                     focusedBorder = Border(
-                        border = BorderStroke(2.dp, PureGTokens.BrandGradient),
+                        border = BorderStroke(2.dp, PureGTokens.FocusBorderBrush),
                         shape = outerShape,
                     ),
                     pressedBorder = Border(
-                        border = BorderStroke(2.dp, PureGTokens.BrandGradient),
+                        border = BorderStroke(2.dp, PureGTokens.FocusBorderBrush),
                         shape = outerShape,
                     ),
                 ),
@@ -235,7 +236,7 @@ fun DynamicMediaIsland(
                     .height(48.dp)
                     .widthIn(min = 340.dp, max = 500.dp)
                     .background(PureGTokens.HudSurfaceFocused, outerShape)
-                    .border(2.dp, PureGTokens.BrandGradient, outerShape)
+                    .border(2.dp, PureGTokens.FocusBorderBrush, outerShape)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -556,23 +557,26 @@ private fun IslandControlButton(
                 .fillMaxSize()
                 .then(
                     when {
-                        highlighted -> Modifier.background(PureGTokens.ActionGradient, CircleShape)
-                        isFocused -> Modifier.background(PureGTokens.BrandBlue, CircleShape)
+                        highlighted -> Modifier.background(PureGTokens.FocusSurface, CircleShape)
+                        isFocused -> Modifier.background(PureGTokens.FocusSurface, CircleShape)
                         else -> Modifier.background(Color.White.copy(alpha = 0.14f), CircleShape)
                     },
                 ),
             contentAlignment = Alignment.Center,
         ) {
+            val iconTint = if (highlighted || isFocused) PureGTokens.FocusContent else Color.White
             if (iconRes != null) {
                 Icon(
                     painter = painterResource(id = iconRes),
                     contentDescription = contentDescription,
+                    tint = iconTint,
                     modifier = Modifier.size(16.dp),
                 )
             } else if (iconVector != null) {
                 Icon(
                     imageVector = iconVector,
                     contentDescription = contentDescription,
+                    tint = iconTint,
                     modifier = Modifier.size(16.dp),
                 )
             }

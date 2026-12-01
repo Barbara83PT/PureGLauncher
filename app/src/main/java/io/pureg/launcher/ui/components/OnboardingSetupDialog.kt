@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -36,7 +38,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.tv.material3.Border
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.SelectableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
@@ -49,6 +53,7 @@ import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.TvFocusDefaults
 
 /**
  * Assistente de configuração inicial (100% compatível com a Google Play Store):
@@ -128,7 +133,7 @@ fun OnboardingSetupDialog(
                     contentColor = PureGTokens.OnSurface,
                 ),
                 modifier = Modifier
-                    .widthIn(min = 580.dp, max = 760.dp)
+                    .widthIn(min = 640.dp, max = 820.dp)
                     .border(BorderStroke(1.5.dp, PureGTokens.BorderStrong), panelShape),
             ) {
                 Column(
@@ -207,8 +212,9 @@ fun OnboardingSetupDialog(
                                 contentColor = PureGTokens.OnSurface,
                             )
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.Top,
                             ) {
                                 MenuThemeMode.entries.forEachIndexed { index, mode ->
                                     val label = when (mode) {
@@ -216,15 +222,26 @@ fun OnboardingSetupDialog(
                                         MenuThemeMode.LIQUID_GLASS -> stringResource(R.string.settings_menu_theme_liquid_glass)
                                         MenuThemeMode.NOTHING_OS -> stringResource(R.string.settings_menu_theme_nothing_os)
                                     }
-                                    PureGFilterChip(
-                                        label = label,
+                                    val desc = when (mode) {
+                                        MenuThemeMode.GOOGLE_TV -> stringResource(R.string.onboarding_theme_desc_google_tv)
+                                        MenuThemeMode.LIQUID_GLASS -> stringResource(R.string.onboarding_theme_desc_liquid_glass)
+                                        MenuThemeMode.NOTHING_OS -> stringResource(R.string.onboarding_theme_desc_nothing_os)
+                                    }
+                                    OnboardingThemeCard(
+                                        mode = mode,
+                                        title = label,
+                                        description = desc,
                                         selected = selectedMenuThemeMode == mode,
                                         onClick = { onMenuThemeModeChange(mode) },
-                                        modifier = if (index == 0) {
-                                            Modifier.focusRequester(primaryFocusRequester)
-                                        } else {
-                                            Modifier
-                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .then(
+                                                if (index == 0) {
+                                                    Modifier.focusRequester(primaryFocusRequester)
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ),
                                     )
                                 }
                             }
@@ -401,5 +418,105 @@ fun OnboardingSetupDialog(
                 showCityPicker = false
             },
         )
+    }
+}
+
+@Composable
+private fun OnboardingThemeCard(
+    mode: MenuThemeMode,
+    title: String,
+    description: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val cardShape = MaterialTheme.shapes.medium
+    val previewShape = when (mode) {
+        MenuThemeMode.GOOGLE_TV -> RoundedCornerShape(10.dp)
+        MenuThemeMode.LIQUID_GLASS -> RoundedCornerShape(14.dp)
+        MenuThemeMode.NOTHING_OS -> RoundedCornerShape(6.dp)
+    }
+    val previewBg = when (mode) {
+        MenuThemeMode.GOOGLE_TV -> Color(0xFF141C2B)
+        MenuThemeMode.LIQUID_GLASS -> Color(0x991A2B45)
+        MenuThemeMode.NOTHING_OS -> Color(0xFF090B0F)
+    }
+    val previewBorder = when (mode) {
+        MenuThemeMode.GOOGLE_TV -> Color(0x80EDF2FF)
+        MenuThemeMode.LIQUID_GLASS -> Color(0x993BB8CC)
+        MenuThemeMode.NOTHING_OS -> Color(0xB3FFFFFF)
+    }
+    val previewAccent = when (mode) {
+        MenuThemeMode.GOOGLE_TV -> Color(0xFFEDF2FF)
+        MenuThemeMode.LIQUID_GLASS -> PureGTokens.BrandCyan
+        MenuThemeMode.NOTHING_OS -> PureGTokens.BrandPink
+    }
+
+    Surface(
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        shape = SelectableSurfaceDefaults.shape(shape = cardShape),
+        colors = SelectableSurfaceDefaults.colors(
+            containerColor = PureGTokens.SurfaceCard,
+            contentColor = PureGTokens.OnSurface,
+            focusedContainerColor = PureGTokens.SurfaceCardFocused,
+            focusedContentColor = PureGTokens.OnSurface,
+            pressedContainerColor = PureGTokens.SurfaceSelected,
+            pressedContentColor = PureGTokens.OnSurface,
+            selectedContainerColor = PureGTokens.SurfaceSelected,
+            selectedContentColor = PureGTokens.OnSurface,
+            focusedSelectedContainerColor = PureGTokens.SurfaceCardFocused,
+            focusedSelectedContentColor = PureGTokens.OnSurface,
+        ),
+        border = SelectableSurfaceDefaults.border(
+            border = Border(BorderStroke(1.dp, PureGTokens.BorderSubtle), shape = cardShape),
+            selectedBorder = Border(BorderStroke(2.dp, PureGTokens.SelectedBorderBrush), shape = cardShape),
+            focusedBorder = Border(BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush), shape = cardShape),
+            focusedSelectedBorder = Border(BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush), shape = cardShape),
+        ),
+        scale = TvFocusDefaults.chipScale(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            // Mini pré-visualização representativa de cada tema
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(40.dp)
+                    .background(previewBg, previewShape)
+                    .border(1.dp, previewBorder, previewShape)
+                    .padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 44.dp, height = 12.dp)
+                        .background(previewAccent.copy(alpha = 0.85f), previewShape),
+                )
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .background(previewAccent, CircleShape),
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = PureGTokens.OnSurface,
+                maxLines = 2,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 16.sp),
+                color = PureGColors.OnSurfaceMuted,
+                maxLines = 2,
+            )
+        }
     }
 }

@@ -56,11 +56,53 @@ object PureGTokens {
             MenuThemeMode.GOOGLE_TV -> Brush.linearGradient(
                 colors = listOf(Color(0xFFEDF2FF), BrandCyan),
             )
-            MenuThemeMode.LIQUID_GLASS -> BrandGradient
+            MenuThemeMode.LIQUID_GLASS -> Brush.linearGradient(
+                colors = listOf(BrandCyan, Color(0xFFFFFFFF)),
+            )
             MenuThemeMode.NOTHING_OS -> Brush.linearGradient(
                 colors = listOf(BrandPink, BrandPink),
             )
         }
+
+    /** Faixa de destaque decorativa adaptada ao tema escolhido. */
+    val AccentBarBrush: Brush
+        get() = when (activeTheme) {
+            MenuThemeMode.GOOGLE_TV -> Brush.horizontalGradient(listOf(BrandBlue, BrandCyan))
+            MenuThemeMode.LIQUID_GLASS -> BrandGradient
+            MenuThemeMode.NOTHING_OS -> Brush.horizontalGradient(listOf(BrandPink, BrandPink))
+        }
+
+    /** Pista ativa dos interruptores adaptada ao tema escolhido. */
+    val SwitchOnTrackBrush: Brush
+        get() = when (activeTheme) {
+            MenuThemeMode.GOOGLE_TV -> Brush.horizontalGradient(listOf(BrandBlue, BrandBlue))
+            MenuThemeMode.LIQUID_GLASS -> Brush.horizontalGradient(listOf(BrandCyan, BrandBlue))
+            MenuThemeMode.NOTHING_OS -> Brush.horizontalGradient(listOf(BrandPink, BrandPink))
+        }
+
+    /** Contentor de ícones de destaque adaptado ao tema escolhido. */
+    val IconBadgeContainer: Color
+        get() = when (activeTheme) {
+            MenuThemeMode.GOOGLE_TV -> Color(0xFF1D2C4D)
+            MenuThemeMode.LIQUID_GLASS -> Color(0x801D3557)
+            MenuThemeMode.NOTHING_OS -> Color(0xFF141820)
+        }
+
+    val IconBadgeBorder: Color
+        get() = when (activeTheme) {
+            MenuThemeMode.GOOGLE_TV -> Color(0x47EDF2FF)
+            MenuThemeMode.LIQUID_GLASS -> Color(0x733BB8CC)
+            MenuThemeMode.NOTHING_OS -> Color(0x66FFFFFF)
+        }
+
+    val IconBadgeTint: Color
+        get() = when (activeTheme) {
+            MenuThemeMode.GOOGLE_TV -> Color(0xFFEDF2FF)
+            MenuThemeMode.LIQUID_GLASS -> Color(0xFFFFFFFF)
+            MenuThemeMode.NOTHING_OS -> BrandPink
+        }
+
+    val QrDarkColor = Color(0xFF090C11)
 
     // Fundos e superfícies por tema
     val Background: Color

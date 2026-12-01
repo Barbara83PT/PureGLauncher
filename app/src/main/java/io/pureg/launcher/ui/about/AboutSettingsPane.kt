@@ -86,21 +86,21 @@ fun AboutSettingsPane(
                             up = topBarFocusRequester
                         }
                     },
-                shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(20.dp)),
+                shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.medium),
                 colors = TvFocusDefaults.cardColors(
                     containerColor = PureGTokens.SurfaceCard,
                     focusedContainerColor = PureGTokens.SurfaceCardFocused,
                 ),
-                border = TvFocusDefaults.cardBorder(RoundedCornerShape(20.dp)),
+                border = TvFocusDefaults.cardBorder(MaterialTheme.shapes.medium),
                 scale = TvFocusDefaults.cardScale(),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    // Faixa fina com gradiente oficial PureG Dev
+                    // Faixa fina de destaque adaptada ao tema ativo
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(3.dp)
-                            .background(PureGTokens.BrandGradient),
+                            .background(PureGTokens.AccentBarBrush),
                     )
                     Row(
                         modifier = Modifier
@@ -235,7 +235,7 @@ fun AboutSettingsPane(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(3.dp)
-                            .background(PureGTokens.WarmGradient),
+                            .background(PureGTokens.AccentBarBrush),
                     )
                     Column(
                         modifier = Modifier
@@ -313,7 +313,7 @@ private fun QrCodePlaceholderGraphic(
     Canvas(modifier = modifier) {
         val grid = 21
         val cell = size.minDimension / grid.toFloat()
-        val dark = Color(0xFF090C11)
+        val dark = PureGTokens.QrDarkColor
 
         fun drawFinder(startCol: Int, startRow: Int) {
             for (r in 0 until 7) {

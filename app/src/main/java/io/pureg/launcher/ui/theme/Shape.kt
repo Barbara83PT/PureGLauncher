@@ -52,6 +52,22 @@ fun shapesForTheme(mode: MenuThemeMode): Shapes = when (mode) {
     MenuThemeMode.NOTHING_OS -> NothingOsShapes
 }
 
+fun chipShapeForTheme(mode: MenuThemeMode): Shape = when (mode) {
+    MenuThemeMode.GOOGLE_TV, MenuThemeMode.LIQUID_GLASS -> PureGPillShape
+    MenuThemeMode.NOTHING_OS -> RoundedCornerShape(8.dp)
+}
+
+fun topBarCapsuleShapeForTheme(mode: MenuThemeMode): Shape = when (mode) {
+    MenuThemeMode.GOOGLE_TV, MenuThemeMode.LIQUID_GLASS -> PureGPillShape
+    MenuThemeMode.NOTHING_OS -> RoundedCornerShape(12.dp)
+}
+
+fun iconBadgeShapeForTheme(mode: MenuThemeMode): Shape = when (mode) {
+    MenuThemeMode.GOOGLE_TV -> RoundedCornerShape(14.dp)
+    MenuThemeMode.LIQUID_GLASS -> RoundedCornerShape(16.dp)
+    MenuThemeMode.NOTHING_OS -> RoundedCornerShape(8.dp)
+}
+
 /**
  * Recorte festonado de 9 lóbulos (cookie) para emblemas de ícones, sem dependências alpha externas.
  */

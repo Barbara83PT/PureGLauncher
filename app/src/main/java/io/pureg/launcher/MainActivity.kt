@@ -110,6 +110,7 @@ import io.pureg.launcher.ui.screens.HomeScreen
 import io.pureg.launcher.ui.screens.SettingsScreen
 import io.pureg.launcher.ui.screens.WatchNextScreen
 import io.pureg.launcher.ui.screens.WidgetsScreen
+import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTheme
@@ -277,10 +278,11 @@ class MainActivity : ComponentActivity() {
                         dynamicWallpaper.previewOverride.enabled -> 0.14f
                     else -> 0.36f
                 }
+                val effectiveVisualConfig = LocalExpressiveVisualConfig.current
                 val glassBackdrop = rememberGlassBackdropSnapshot(
-                    enabled = uiState.visualConfig.enableLiquidGlassShader ||
-                        uiState.visualConfig.enableLiquidClock ||
-                        uiState.visualConfig.enableDialogBackdropBlur,
+                    enabled = effectiveVisualConfig.enableLiquidGlassShader ||
+                        effectiveVisualConfig.enableLiquidClock ||
+                        effectiveVisualConfig.enableDialogBackdropBlur,
                     dynamicScene = activeScene,
                     wallpaperSpec = uiState.wallpaperSpec,
                     extraScrimAlpha = backdropExtraScrim,

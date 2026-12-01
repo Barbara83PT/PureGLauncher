@@ -493,6 +493,9 @@
     <string name="onboarding_choose_language">Escolher idioma</string>
     <string name="onboarding_step_theme_title">2. Visual style</string>
     <string name="onboarding_step_theme_desc">Choose which of the 3 themes you want to use in the launcher. You can change it later in Settings.</string>
+    <string name="onboarding_theme_desc_google_tv">Clean slate surfaces with crisp white focus for living-room reading.</string>
+    <string name="onboarding_theme_desc_liquid_glass">Translucent glass layers with subtle reflections over the wallpaper.</string>
+    <string name="onboarding_theme_desc_nothing_os">High-contrast monochrome look, monospace type, and a single accent.</string>
     <string name="onboarding_step2_title">3. Localidade e meteorologia</string>
     <string name="onboarding_step2_desc">Defina sua cidade para sincronizar automaticamente o clima, estações, Sol e Lua.</string>
     <string name="onboarding_city_not_set">Cidade ainda não definida</string>

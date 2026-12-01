@@ -340,7 +340,7 @@ private fun HomePersonalMessageCard(
 ) {
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val useGlass = LocalExpressiveVisualConfig.current.enableLiquidGlassShader
-    val cardShape = RoundedCornerShape(18.dp)
+    val cardShape = MaterialTheme.shapes.small
     var isFocused by remember { mutableStateOf(false) }
 
     val containerColor = if (isRevealed) {
@@ -399,7 +399,7 @@ private fun HomePersonalMessageCard(
                 shape = cardShape,
             ),
             pressedBorder = Border(
-                border = BorderStroke(3.dp, PureGTokens.BrandGradient),
+                border = BorderStroke(3.dp, PureGTokens.FocusBorderBrush),
                 shape = cardShape,
             ),
         ),

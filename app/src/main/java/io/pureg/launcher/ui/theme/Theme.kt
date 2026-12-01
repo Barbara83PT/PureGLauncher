@@ -74,12 +74,14 @@ fun PureGTheme(
                 enableAdaptiveFocusGlow = false,
                 enableDialogBackdropBlur = false,
                 enableLiquidGlassShader = false,
+                enableLiquidClock = false,
             )
             MenuThemeMode.NOTHING_OS -> visualConfig.copy(
                 enableSheen = false,
                 enableAdaptiveFocusGlow = false,
                 enableDialogBackdropBlur = false,
                 enableLiquidGlassShader = false,
+                enableLiquidClock = false,
             )
         }
     }

@@ -50,8 +50,10 @@ import io.pureg.launcher.ui.components.FocusSelectionDebouncer
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.glass.liquidGlassBackground
+import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.topBarCapsuleShapeForTheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 
 /**
@@ -134,11 +136,12 @@ fun TopNavigationBar(
                 null
             }
 
+            val capsuleShape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)
             Row(
                 modifier = Modifier
                     .liquidGlassBackground(
-                        shape = CircleShape,
-                        cornerRadius = 24.dp,
+                        shape = capsuleShape,
+                        cornerRadius = if (PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS) 12.dp else 24.dp,
                         isCircle = false,
                         fallbackColor = PureGColors.TopBarFloatingBackground,
                         baseTintColor = PureGTokens.SurfacePanel,
@@ -150,7 +153,7 @@ fun TopNavigationBar(
                     .border(
                         width = 1.dp,
                         color = PureGTokens.BorderStrong,
-                        shape = CircleShape,
+                        shape = capsuleShape,
                     )
                     .padding(all = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -283,34 +286,34 @@ private fun TopBarNavigationTab(
             onFocusStateChange = { isFocused = it },
             onSelect = onClick,
         ),
-        shape = SelectableSurfaceDefaults.shape(shape = CircleShape),
+        shape = SelectableSurfaceDefaults.shape(shape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)),
         colors = SelectableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
             contentColor = PureGColors.TopBarTabNormalText,
             selectedContainerColor = Color.Transparent,
             selectedContentColor = PureGColors.TopBarTabSelectedText,
             focusedContainerColor = Color.Transparent,
-            focusedContentColor = Color.White,
+            focusedContentColor = PureGColors.TopBarTabFocusedText,
             focusedSelectedContainerColor = Color.Transparent,
-            focusedSelectedContentColor = Color.White,
+            focusedSelectedContentColor = PureGColors.TopBarTabFocusedText,
             pressedContainerColor = Color.Transparent,
-            pressedContentColor = Color.White,
+            pressedContentColor = PureGColors.TopBarTabFocusedText,
             pressedSelectedContainerColor = Color.Transparent,
-            pressedSelectedContentColor = Color.White,
+            pressedSelectedContentColor = PureGColors.TopBarTabFocusedText,
         ),
         border = SelectableSurfaceDefaults.border(
             border = Border.None,
             selectedBorder = Border(
-                border = BorderStroke(1.dp, PureGTokens.BorderStrong),
-                shape = CircleShape,
+                border = BorderStroke(1.5.dp, PureGTokens.SelectedBorderBrush),
+                shape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme),
             ),
             focusedBorder = Border(
-                border = BorderStroke(2.5.dp, PureGTokens.BorderFocused),
-                shape = CircleShape,
+                border = BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush),
+                shape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme),
             ),
             focusedSelectedBorder = Border(
-                border = BorderStroke(2.5.dp, PureGTokens.BorderFocused),
-                shape = CircleShape,
+                border = BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush),
+                shape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme),
             ),
         ),
         scale = SelectableSurfaceDefaults.scale(
@@ -319,12 +322,13 @@ private fun TopBarNavigationTab(
             focusedSelectedScale = 1.0f,
         ),
     ) {
+        val tabShape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)
         Box(
             modifier = Modifier
                 .then(
                     when {
-                        showGradientColor -> Modifier.background(PureGTokens.ActionGradient, CircleShape)
-                        isNeutralSelected -> Modifier.background(PureGColors.TopBarTabSelectedBackground, CircleShape)
+                        showGradientColor -> Modifier.background(PureGColors.TopBarTabFocusedBackground, tabShape)
+                        isNeutralSelected -> Modifier.background(PureGColors.TopBarTabSelectedBackground, tabShape)
                         else -> Modifier
                     },
                 )
@@ -337,7 +341,7 @@ private fun TopBarNavigationTab(
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = when {
-                    showGradientColor -> Color.White
+                    showGradientColor -> PureGColors.TopBarTabFocusedText
                     isNeutralSelected -> PureGColors.TopBarTabSelectedText
                     else -> PureGColors.TopBarTabNormalText
                 },
@@ -363,6 +367,9 @@ private fun SettingsIconButton(
     val showGradientColor = isFocused
     val isNeutralSelected = visuallySelected && !isFocused
 
+    val btnShape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)
+    val isCircleBtn = PureGTokens.activeTheme != MenuThemeMode.NOTHING_OS
+
     Surface(
         selected = visuallySelected,
         onClick = { debouncer.confirmNow(onClick) },
@@ -371,8 +378,8 @@ private fun SettingsIconButton(
             .then(
                 if (!showGradientColor) {
                     Modifier.liquidGlassBackground(
-                        shape = CircleShape,
-                        isCircle = true,
+                        shape = btnShape,
+                        isCircle = isCircleBtn,
                         fallbackColor = if (isNeutralSelected) {
                             PureGColors.TopBarTabSelectedBackground
                         } else {
@@ -395,26 +402,26 @@ private fun SettingsIconButton(
                     isFocused = focusState.isFocused,
                 )
             },
-        shape = SelectableSurfaceDefaults.shape(shape = CircleShape),
+        shape = SelectableSurfaceDefaults.shape(shape = btnShape),
         colors = SelectableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
             contentColor = PureGColors.TopBarTabNormalText,
             selectedContainerColor = Color.Transparent,
             selectedContentColor = PureGColors.TopBarTabSelectedText,
             focusedContainerColor = Color.Transparent,
-            focusedContentColor = Color.White,
+            focusedContentColor = PureGColors.TopBarTabFocusedText,
             focusedSelectedContainerColor = Color.Transparent,
-            focusedSelectedContentColor = Color.White,
+            focusedSelectedContentColor = PureGColors.TopBarTabFocusedText,
             pressedContainerColor = Color.Transparent,
-            pressedContentColor = Color.White,
+            pressedContentColor = PureGColors.TopBarTabFocusedText,
             pressedSelectedContainerColor = Color.Transparent,
-            pressedSelectedContentColor = Color.White,
+            pressedSelectedContentColor = PureGColors.TopBarTabFocusedText,
         ),
         border = SelectableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, PureGTokens.BorderStrong), shape = CircleShape),
-            selectedBorder = Border(BorderStroke(1.5.dp, PureGTokens.BorderStrong), shape = CircleShape),
-            focusedBorder = Border(BorderStroke(3.dp, PureGTokens.BorderFocused), shape = CircleShape),
-            focusedSelectedBorder = Border(BorderStroke(3.dp, PureGTokens.BorderFocused), shape = CircleShape),
+            border = Border(BorderStroke(1.dp, PureGTokens.BorderStrong), shape = btnShape),
+            selectedBorder = Border(BorderStroke(1.5.dp, PureGTokens.SelectedBorderBrush), shape = btnShape),
+            focusedBorder = Border(BorderStroke(3.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
+            focusedSelectedBorder = Border(BorderStroke(3.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
         ),
         scale = SelectableSurfaceDefaults.scale(
             focusedScale = 1.0f,
@@ -427,10 +434,10 @@ private fun SettingsIconButton(
                 .fillMaxSize()
                 .then(
                     when {
-                        showGradientColor -> Modifier.background(PureGTokens.ActionGradient, CircleShape)
+                        showGradientColor -> Modifier.background(PureGColors.TopBarTabFocusedBackground, btnShape)
                         isNeutralSelected -> Modifier.background(
                             PureGColors.TopBarTabSelectedBackground.copy(alpha = 0.65f),
-                            CircleShape,
+                            btnShape,
                         )
                         else -> Modifier
                     },
@@ -441,7 +448,7 @@ private fun SettingsIconButton(
                 imageVector = Icons.Rounded.Settings,
                 contentDescription = stringResource(R.string.nav_settings),
                 tint = when {
-                    showGradientColor -> Color.White
+                    showGradientColor -> PureGColors.TopBarTabFocusedText
                     isNeutralSelected -> PureGColors.TopBarTabSelectedText
                     else -> PureGColors.TopBarTabNormalText
                 },
