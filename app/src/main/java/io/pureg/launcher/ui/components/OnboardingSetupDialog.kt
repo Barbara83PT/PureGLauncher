@@ -1,19 +1,28 @@
 package io.pureg.launcher.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -26,11 +35,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -39,13 +59,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.tv.material3.Border
+import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.SelectableSurfaceDefaults
 import androidx.tv.material3.Surface
-import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
+import coil3.compose.AsyncImage
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.core.system.LocaleHelper
+import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.feature.homebutton.HomeButtonConfig
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperUiState
@@ -54,11 +76,14 @@ import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
+import kotlinx.coroutines.delay
 
 /**
- * Assistente de configuração inicial (100% compatível com a Google Play Store):
- * 1) Idioma, 2) Estilo Visual (Google TV, Liquid Glass ou Nothing OS),
- * 3) Localidade/Meteorologia, 4) Botão Home via Acessibilidade oficial do Android TV.
+ * Assistente de configuração inicial da PureG Launcher (100% compatível com a Google Play Store):
+ * - Micro-abertura animada com o logótipo PG (~2,1s, saltável com qualquer tecla)
+ * - Layout PureG Launcher de ecrã inteiro em 2 colunas que reage aos 3 temas ao vivo
+ * - 5 passos: 1) Idioma (com Automático), 2) Estilo Visual, 3) Localidade (escrita + recomendações),
+ *   4) Botão Home via Acessibilidade oficial, 5) Teclas do Comando (Opcional com botão Saltar).
  */
 @Composable
 fun OnboardingSetupDialog(
@@ -79,15 +104,43 @@ fun OnboardingSetupDialog(
     onOpenHomeLauncherSettings: () -> Unit,
     onRefreshSystemModules: () -> Unit,
     onComplete: () -> Unit,
+    installedApps: List<InstalledApp> = emptyList(),
 ) {
+    val perf = LocalPerformanceProfile.current
+    var showMicroIntro by remember { mutableStateOf(true) }
     var step by remember { mutableIntStateOf(0) }
     var showLanguagePicker by remember { mutableStateOf(false) }
     var showCityPicker by remember { mutableStateOf(false) }
+    var showRemoteRemap by remember { mutableStateOf(false) }
+
     val primaryFocusRequester = remember { FocusRequester() }
+    val introFocusRequester = remember { FocusRequester() }
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    LaunchedEffect(step) {
-        runCatching { primaryFocusRequester.requestFocus() }
+    // Micro-abertura GPU leve (mais curta em Modo Ultra-Leve)
+    val logoScale = remember { Animatable(0.82f) }
+    val logoAlpha = remember { Animatable(0f) }
+    val barProgress = remember { Animatable(0f) }
+
+    LaunchedEffect(showMicroIntro) {
+        if (showMicroIntro) {
+            runCatching { introFocusRequester.requestFocus() }
+            val durationIntro = if (perf.isSystemLowRamDevice) 650 else 1750
+            logoAlpha.animateTo(1f, animationSpec = tween(420, easing = FastOutSlowInEasing))
+            logoScale.animateTo(1f, animationSpec = tween(520, easing = FastOutSlowInEasing))
+            barProgress.animateTo(1f, animationSpec = tween(durationIntro, easing = FastOutSlowInEasing))
+            delay(220)
+            showMicroIntro = false
+        } else {
+            delay(80)
+            runCatching { primaryFocusRequester.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(step, showMicroIntro) {
+        if (!showMicroIntro) {
+            runCatching { primaryFocusRequester.requestFocus() }
+        }
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -100,280 +153,544 @@ fun OnboardingSetupDialog(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val normalizedLang = LocaleHelper.normalizeSupportedLanguageTag(selectedLanguageTag)
-    val automaticLabel = stringResource(R.string.device_mode_auto)
-    val systemDefaultLabel = stringResource(R.string.settings_language_system)
-    val languageSummary = remember(normalizedLang, automaticLabel, systemDefaultLabel) {
-        LocaleHelper.formatSelectedLanguageSummary(
-            languageTag = normalizedLang,
-            automaticLabel = automaticLabel,
-            systemDefaultLabel = systemDefaultLabel,
-        )
+    val systemLangLabel = stringResource(R.string.settings_language_system)
+    val currentLanguageLabel = remember(selectedLanguageTag, systemLangLabel) {
+        if (selectedLanguageTag.isBlank()) {
+            systemLangLabel
+        } else {
+            LocaleHelper.formatSelectedLanguageSummary(
+                languageTag = selectedLanguageTag,
+                automaticLabel = systemLangLabel,
+                systemDefaultLabel = systemLangLabel,
+            )
+        }
     }
+    val currentThemeLabel = when (selectedMenuThemeMode) {
+        MenuThemeMode.GOOGLE_TV -> stringResource(R.string.settings_menu_theme_google_tv)
+        MenuThemeMode.LIQUID_GLASS -> stringResource(R.string.settings_menu_theme_liquid_glass)
+        MenuThemeMode.NOTHING_OS -> stringResource(R.string.settings_menu_theme_nothing_os)
+    }
+    val currentCityLabel = weatherState.cityName.ifBlank { stringResource(R.string.dw_settings_city_unset) }
 
-    val currentCity = dynamicWallpaper.cityName.ifBlank { weatherState.cityName }
-    val homeActive = homeButtonConfig.isResolvedAsDefaultHome || homeButtonConfig.isEffectivelyActive
+    val cardShape = when (selectedMenuThemeMode) {
+        MenuThemeMode.GOOGLE_TV -> RoundedCornerShape(26.dp)
+        MenuThemeMode.LIQUID_GLASS -> RoundedCornerShape(30.dp)
+        MenuThemeMode.NOTHING_OS -> RoundedCornerShape(14.dp)
+    }
+    val cardBg = when (selectedMenuThemeMode) {
+        MenuThemeMode.GOOGLE_TV -> Color(0xDB0F141E)
+        MenuThemeMode.LIQUID_GLASS -> Color(0x940F1A2C)
+        MenuThemeMode.NOTHING_OS -> Color(0xEB06080B)
+    }
+    val cardBorder = PureGTokens.HudBorder
+    val fontFamily = if (selectedMenuThemeMode == MenuThemeMode.NOTHING_OS) FontFamily.Monospace else FontFamily.SansSerif
 
     Dialog(
-        onDismissRequest = onComplete,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        onDismissRequest = {},
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+        ),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.78f))
-                .padding(32.dp),
-            contentAlignment = Alignment.Center,
+                .background(Color(0xFF090C11)),
         ) {
-            val panelShape = MaterialTheme.shapes.large
-            Surface(
-                shape = panelShape,
-                colors = SurfaceDefaults.colors(
-                    containerColor = PureGTokens.SurfacePanel,
-                    contentColor = PureGTokens.OnSurface,
-                ),
+            // Fundo vivo com wallpaper dinâmico da PureG
+            val wpUri = dynamicWallpaper.scene?.primaryImageUri
+                ?: "file:///android_asset/wallpapers/packs/default/summer_twilight_clear.webp"
+            AsyncImage(
+                model = wpUri,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .widthIn(min = 640.dp, max = 820.dp)
-                    .border(BorderStroke(1.5.dp, PureGTokens.BorderStrong), panelShape),
+                    .fillMaxSize()
+                    .alpha(0.62f),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            0.0f to Color(0xE6090C11),
+                            0.45f to Color(0xB8090C11),
+                            1.0f to Color(0x99090C11),
+                        ),
+                    ),
+            )
+
+            // Layout PureG Launcher em 2 colunas
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 44.dp, vertical = 34.dp),
+                horizontalArrangement = Arrangement.spacedBy(26.dp),
             ) {
+                // Coluna Esquerda: Marca + Lista dos 5 passos
                 Column(
-                    modifier = Modifier.padding(horizontal = 32.dp, vertical = 28.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier
+                        .weight(0.35f)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(
-                            text = stringResource(R.string.onboarding_title),
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 24.sp,
-                            ),
-                            color = PureGTokens.OnSurface,
+                        Image(
+                            painter = painterResource(R.drawable.img_pureg_pg_symbol),
+                            contentDescription = null,
+                            modifier = Modifier.size(44.dp),
                         )
-                        PureGStatusPill(
-                            text = stringResource(R.string.onboarding_step_badge, step + 1, 4),
-                            containerColor = PureGColors.PrimaryContainer,
-                            contentColor = PureGColors.PrimaryFixed,
-                        )
+                        Column {
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = fontFamily,
+                                ),
+                                color = Color.White,
+                            )
+                            Text(
+                                text = stringResource(R.string.onboarding_setup_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = PureGTokens.BrandCyan,
+                            )
+                        }
                     }
 
-                    when (step) {
-                        0 -> {
-                            Text(
-                                text = stringResource(R.string.onboarding_step1_title),
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = PureGColors.Primary,
-                            )
-                            Text(
-                                text = stringResource(R.string.onboarding_step1_desc),
-                                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
-                                color = PureGColors.OnSurfaceMuted,
-                            )
-                            PureGStatusPill(
-                                text = stringResource(R.string.onboarding_current_value, languageSummary),
-                                containerColor = PureGTokens.SurfaceCard,
-                                contentColor = PureGTokens.OnSurface,
-                            )
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                PureGFilterChip(
-                                    label = stringResource(R.string.onboarding_choose_language),
-                                    selected = true,
-                                    onClick = { showLanguagePicker = true },
-                                    modifier = Modifier.focusRequester(primaryFocusRequester),
-                                )
-                            }
-                        }
+                    val stepSummaries = listOf(
+                        stringResource(R.string.onboarding_step_language_short) to currentLanguageLabel,
+                        stringResource(R.string.onboarding_step_theme_short) to currentThemeLabel,
+                        stringResource(R.string.onboarding_step_city_short) to currentCityLabel,
+                        stringResource(R.string.onboarding_step_home_short) to if (homeButtonConfig.isServiceEnabledInSystem) {
+                            stringResource(R.string.common_active)
+                        } else {
+                            stringResource(R.string.onboarding_step_home_pending)
+                        },
+                        stringResource(R.string.onboarding_step_remote_short) to stringResource(R.string.onboarding_optional_skip),
+                    )
 
-                        1 -> {
-                            val activeThemeLabel = when (selectedMenuThemeMode) {
-                                MenuThemeMode.GOOGLE_TV -> stringResource(R.string.settings_menu_theme_google_tv)
-                                MenuThemeMode.LIQUID_GLASS -> stringResource(R.string.settings_menu_theme_liquid_glass)
-                                MenuThemeMode.NOTHING_OS -> stringResource(R.string.settings_menu_theme_nothing_os)
-                            }
-                            Text(
-                                text = stringResource(R.string.onboarding_step_theme_title),
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = PureGColors.Primary,
-                            )
-                            Text(
-                                text = stringResource(R.string.onboarding_step_theme_desc),
-                                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
-                                color = PureGColors.OnSurfaceMuted,
-                            )
-                            PureGStatusPill(
-                                text = stringResource(R.string.onboarding_current_value, activeThemeLabel),
-                                containerColor = PureGTokens.SurfaceCard,
-                                contentColor = PureGTokens.OnSurface,
-                            )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        stepSummaries.forEachIndexed { idx, (title, sub) ->
+                            val isActive = idx == step
+                            val isDone = idx < step
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        if (isActive) Color(0xD9141C2B) else Color.Transparent,
+                                    )
+                                    .border(
+                                        BorderStroke(
+                                            1.dp,
+                                            if (isActive) Color(0x40FFFFFF) else Color.Transparent,
+                                        ),
+                                        RoundedCornerShape(14.dp),
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.Top,
                             ) {
-                                MenuThemeMode.entries.forEachIndexed { index, mode ->
-                                    val label = when (mode) {
-                                        MenuThemeMode.GOOGLE_TV -> stringResource(R.string.settings_menu_theme_google_tv)
-                                        MenuThemeMode.LIQUID_GLASS -> stringResource(R.string.settings_menu_theme_liquid_glass)
-                                        MenuThemeMode.NOTHING_OS -> stringResource(R.string.settings_menu_theme_nothing_os)
-                                    }
-                                    val desc = when (mode) {
-                                        MenuThemeMode.GOOGLE_TV -> stringResource(R.string.onboarding_theme_desc_google_tv)
-                                        MenuThemeMode.LIQUID_GLASS -> stringResource(R.string.onboarding_theme_desc_liquid_glass)
-                                        MenuThemeMode.NOTHING_OS -> stringResource(R.string.onboarding_theme_desc_nothing_os)
-                                    }
-                                    OnboardingThemeCard(
-                                        mode = mode,
-                                        title = label,
-                                        description = desc,
-                                        selected = selectedMenuThemeMode == mode,
-                                        onClick = { onMenuThemeModeChange(mode) },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .then(
-                                                if (index == 0) {
-                                                    Modifier.focusRequester(primaryFocusRequester)
-                                                } else {
-                                                    Modifier
-                                                },
-                                            ),
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            when {
+                                                isActive -> PureGTokens.BrandPink
+                                                isDone -> PureGTokens.SuccessContainer
+                                                else -> Color(0x1FFFFFFF)
+                                            },
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = if (isDone) "✓" else "${idx + 1}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = if (isDone) PureGTokens.Success else Color.White,
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = title,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                                            fontFamily = fontFamily,
+                                        ),
+                                        color = Color.White.copy(alpha = if (isActive || isDone) 1f else 0.6f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = sub,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                        color = PureGColors.OnSurfaceMuted.copy(alpha = if (isActive) 0.95f else 0.65f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
                         }
+                    }
 
-                        2 -> {
-                            Text(
-                                text = stringResource(R.string.onboarding_step2_title),
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = PureGColors.Primary,
-                            )
-                            Text(
-                                text = stringResource(R.string.onboarding_step2_desc),
-                                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
-                                color = PureGColors.OnSurfaceMuted,
-                            )
-                            PureGStatusPill(
-                                text = if (currentCity.isNotBlank()) {
-                                    stringResource(R.string.onboarding_current_value, currentCity)
-                                } else {
-                                    stringResource(R.string.onboarding_city_not_set)
-                                },
-                                containerColor = if (currentCity.isNotBlank()) {
-                                    PureGColors.Secondary.copy(alpha = 0.22f)
-                                } else {
-                                    PureGTokens.SurfaceCard
-                                },
-                                contentColor = PureGTokens.OnSurface,
-                            )
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                    Box(
+                        modifier = Modifier
+                            .width(56.dp)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(PureGTokens.BrandGradient),
+                    )
+                }
+
+                // Coluna Direita: Cartão do Passo Ativo
+                Column(
+                    modifier = Modifier
+                        .weight(0.65f)
+                        .fillMaxHeight()
+                        .clip(cardShape)
+                        .background(cardBg)
+                        .border(BorderStroke(1.dp, cardBorder), cardShape)
+                        .padding(horizontal = 30.dp, vertical = 26.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    // Cabeçalho do Passo
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(R.string.onboarding_step_counter, step + 1, 5),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.2.sp,
+                                fontFamily = fontFamily,
+                            ),
+                            color = if (selectedMenuThemeMode == MenuThemeMode.NOTHING_OS) {
+                                PureGTokens.BrandPink
+                            } else {
+                                PureGTokens.BrandCyan
+                            },
+                        )
+                        Text(
+                            text = when (step) {
+                                0 -> stringResource(R.string.onboarding_language_title)
+                                1 -> stringResource(R.string.onboarding_theme_title)
+                                2 -> stringResource(R.string.onboarding_city_title)
+                                3 -> stringResource(R.string.onboarding_home_title)
+                                else -> stringResource(R.string.onboarding_remote_title)
+                            },
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = fontFamily,
+                            ),
+                            color = Color.White,
+                        )
+                        Text(
+                            text = when (step) {
+                                0 -> stringResource(R.string.onboarding_language_desc)
+                                1 -> stringResource(R.string.onboarding_theme_desc)
+                                2 -> stringResource(R.string.onboarding_city_desc)
+                                3 -> stringResource(R.string.onboarding_home_desc)
+                                else -> stringResource(R.string.onboarding_remote_desc)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PureGColors.OnSurfaceMuted,
+                        )
+                    }
+
+                    // Corpo do Passo
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        when (step) {
+                            // Passo 1: Idioma (com Automático em 1.º lugar!)
+                            0 -> Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                PureGFilterChip(
-                                    label = stringResource(R.string.onboarding_detect_location),
-                                    selected = true,
-                                    onClick = onDynamicWallpaperAutoDetectLocation,
-                                    modifier = Modifier.focusRequester(primaryFocusRequester),
-                                )
-                                PureGFilterChip(
-                                    label = stringResource(R.string.onboarding_choose_city),
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    OnboardingChoiceTile(
+                                        title = "✨ $systemLangLabel",
+                                        subtitle = stringResource(R.string.onboarding_recommended),
+                                        selected = selectedLanguageTag.isBlank(),
+                                        onClick = { onLanguageChange("") },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .focusRequester(primaryFocusRequester),
+                                    )
+                                    OnboardingChoiceTile(
+                                        title = "Português (PT)",
+                                        subtitle = "pt-PT",
+                                        selected = selectedLanguageTag.equals("pt-PT", ignoreCase = true),
+                                        onClick = { onLanguageChange("pt-PT") },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    OnboardingChoiceTile(
+                                        title = "English",
+                                        subtitle = "en",
+                                        selected = selectedLanguageTag.equals("en", ignoreCase = true),
+                                        onClick = { onLanguageChange("en") },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                OnboardingChoiceTile(
+                                    title = stringResource(R.string.onboarding_all_languages_btn),
+                                    subtitle = currentLanguageLabel,
                                     selected = false,
-                                    onClick = { showCityPicker = true },
+                                    onClick = { showLanguagePicker = true },
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                             }
-                        }
 
-                        else -> {
-                            Text(
-                                text = stringResource(R.string.onboarding_step3_title),
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = PureGColors.Primary,
-                            )
-                            Text(
-                                text = stringResource(R.string.onboarding_step3_desc),
-                                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
-                                color = PureGColors.OnSurfaceMuted,
-                            )
-                            Text(
-                                text = stringResource(R.string.onboarding_step3_disclosure),
-                                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                                color = PureGColors.OnSurfaceMuted.copy(alpha = 0.85f),
-                            )
-                            PureGStatusPill(
-                                text = if (homeActive) {
-                                    stringResource(R.string.home_button_status_active_title)
-                                } else {
-                                    stringResource(R.string.home_button_status_inactive_title)
-                                },
-                                containerColor = if (homeActive) {
-                                    PureGColors.Secondary.copy(alpha = 0.25f)
-                                } else {
-                                    PureGTokens.SurfaceCard
-                                },
-                                contentColor = PureGTokens.OnSurface,
-                            )
-                            Row(
+                            // Passo 2: 3 Temas PureG (com reação ao vivo!)
+                            1 -> Row(
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                PureGFilterChip(
-                                    label = stringResource(R.string.home_button_open_accessibility),
-                                    selected = !homeActive,
+                                OnboardingChoiceTile(
+                                    title = stringResource(R.string.settings_menu_theme_google_tv),
+                                    subtitle = stringResource(R.string.onboarding_theme_google_tv_desc),
+                                    selected = selectedMenuThemeMode == MenuThemeMode.GOOGLE_TV,
+                                    onClick = { onMenuThemeModeChange(MenuThemeMode.GOOGLE_TV) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .focusRequester(primaryFocusRequester),
+                                )
+                                OnboardingChoiceTile(
+                                    title = stringResource(R.string.settings_menu_theme_liquid_glass),
+                                    subtitle = stringResource(R.string.onboarding_theme_liquid_glass_desc),
+                                    selected = selectedMenuThemeMode == MenuThemeMode.LIQUID_GLASS,
+                                    onClick = { onMenuThemeModeChange(MenuThemeMode.LIQUID_GLASS) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                                OnboardingChoiceTile(
+                                    title = stringResource(R.string.settings_menu_theme_nothing_os),
+                                    subtitle = stringResource(R.string.onboarding_theme_nothing_os_desc),
+                                    selected = selectedMenuThemeMode == MenuThemeMode.NOTHING_OS,
+                                    onClick = { onMenuThemeModeChange(MenuThemeMode.NOTHING_OS) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+
+                            // Passo 3: Localidade (Escrever cidade + Auto + Recomendações)
+                            2 -> Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    OnboardingChoiceTile(
+                                        title = stringResource(R.string.onboarding_city_type_btn),
+                                        subtitle = currentCityLabel,
+                                        selected = weatherState.cityName.isNotBlank(),
+                                        onClick = { showCityPicker = true },
+                                        modifier = Modifier
+                                            .weight(1.4f)
+                                            .focusRequester(primaryFocusRequester),
+                                    )
+                                    OnboardingChoiceTile(
+                                        title = stringResource(R.string.onboarding_city_auto_btn),
+                                        subtitle = stringResource(R.string.onboarding_recommended),
+                                        selected = false,
+                                        onClick = onDynamicWallpaperAutoDetectLocation,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    listOf("Lisboa", "Porto", "Faro").forEach { city ->
+                                        OnboardingChoiceTile(
+                                            title = "📍 $city",
+                                            subtitle = "Portugal",
+                                            selected = weatherState.cityName.equals(city, ignoreCase = true),
+                                            onClick = { onDynamicWallpaperSelectQuickCity(city) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Passo 4: Botão Home via Acessibilidade oficial
+                            3 -> Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                OnboardingChoiceTile(
+                                    title = stringResource(R.string.onboarding_home_accessibility_btn),
+                                    subtitle = if (homeButtonConfig.isServiceEnabledInSystem) {
+                                        stringResource(R.string.common_active)
+                                    } else {
+                                        stringResource(R.string.onboarding_home_privacy_hint)
+                                    },
+                                    selected = homeButtonConfig.isServiceEnabledInSystem,
                                     onClick = onOpenAccessibilitySettings,
-                                    modifier = Modifier.focusRequester(primaryFocusRequester),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .focusRequester(primaryFocusRequester),
                                 )
-                                PureGFilterChip(
-                                    label = stringResource(R.string.onboarding_open_home_picker),
-                                    selected = false,
+                                OnboardingChoiceTile(
+                                    title = stringResource(R.string.onboarding_home_default_picker_btn),
+                                    subtitle = stringResource(R.string.onboarding_optional_skip),
+                                    selected = homeButtonConfig.isResolvedAsDefaultHome,
                                     onClick = onOpenHomeLauncherSettings,
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
+                            }
+
+                            // Passo 5: Teclas do Comando (Opcional com Saltar)
+                            else -> Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                            ) {
+                                Image(
+                                    painter = painterResource(R.drawable.img_pureg_remote_real),
+                                    contentDescription = stringResource(R.string.settings_remote_remap_title),
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .height(210.dp)
+                                        .clip(RoundedCornerShape(14.dp)),
+                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    OnboardingChoiceTile(
+                                        title = stringResource(R.string.onboarding_remote_configure_btn),
+                                        subtitle = stringResource(R.string.onboarding_remote_configure_desc),
+                                        selected = false,
+                                        onClick = { showRemoteRemap = true },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .focusRequester(primaryFocusRequester),
+                                    )
+                                    OnboardingChoiceTile(
+                                        title = stringResource(R.string.onboarding_remote_skip_btn),
+                                        subtitle = stringResource(R.string.onboarding_remote_skip_desc),
+                                        selected = false,
+                                        onClick = onComplete,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
-
+                    // Rodapé de navegação
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (step > 0) {
-                                PureGFilterChip(
-                                    label = stringResource(R.string.onboarding_back),
-                                    selected = false,
-                                    onClick = { step -= 1 },
-                                )
-                            }
-                            PureGFilterChip(
-                                label = stringResource(R.string.onboarding_skip),
-                                selected = false,
-                                onClick = onComplete,
+                        if (step > 0) {
+                            OnboardingFooterButton(
+                                label = stringResource(R.string.onboarding_back),
+                                primary = false,
+                                onClick = { step -= 1 },
                             )
+                        } else {
+                            Spacer(modifier = Modifier.width(1.dp))
                         }
 
-                        PureGFilterChip(
-                            label = if (step < 3) {
-                                stringResource(R.string.onboarding_next)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (step == 4) {
+                                OnboardingFooterButton(
+                                    label = stringResource(R.string.onboarding_skip),
+                                    primary = false,
+                                    onClick = onComplete,
+                                )
+                                OnboardingFooterButton(
+                                    label = stringResource(R.string.onboarding_finish),
+                                    primary = true,
+                                    onClick = onComplete,
+                                )
                             } else {
-                                stringResource(R.string.onboarding_finish)
-                            },
-                            selected = true,
-                            onClick = {
-                                if (step < 3) {
-                                    step += 1
-                                } else {
-                                    onComplete()
-                                }
-                            },
+                                OnboardingFooterButton(
+                                    label = stringResource(R.string.onboarding_next),
+                                    primary = true,
+                                    onClick = { step += 1 },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Camada da Micro-Abertura animada com o logótipo PG (saltável com qualquer tecla)
+            AnimatedVisibility(
+                visible = showMicroIntro,
+                enter = fadeIn(tween(220)),
+                exit = fadeOut(tween(420)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.radialGradient(
+                                0.0f to Color(0xFF281247),
+                                0.35f to Color(0xFF121A32),
+                                0.75f to Color(0xFF090C11),
+                            ),
                         )
+                        .focusRequester(introFocusRequester)
+                        .focusable()
+                        .onPreviewKeyEvent { ev ->
+                            if (ev.type == KeyEventType.KeyDown) {
+                                showMicroIntro = false
+                                true
+                            } else {
+                                false
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.img_pureg_pg_symbol),
+                            contentDescription = stringResource(R.string.app_name),
+                            modifier = Modifier
+                                .size(148.dp)
+                                .scale(logoScale.value)
+                                .alpha(logoAlpha.value),
+                        )
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = (-0.5).sp,
+                            ),
+                            color = Color.White,
+                            modifier = Modifier.alpha(logoAlpha.value),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(220.dp)
+                                .height(3.dp)
+                                .clip(CircleShape)
+                                .background(Color(0x22FFFFFF)),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(barProgress.value.coerceIn(0f, 1f))
+                                    .fillMaxHeight()
+                                    .background(PureGTokens.BrandGradient),
+                            )
+                        }
                     }
                 }
             }
@@ -384,8 +701,8 @@ fun OnboardingSetupDialog(
         LanguageSelectorDialog(
             selectedLanguageTag = selectedLanguageTag,
             onSelectLanguage = { tag ->
-                onLanguageChange(tag)
                 showLanguagePicker = false
+                onLanguageChange(tag)
             },
             onDismiss = { showLanguagePicker = false },
         )
@@ -393,130 +710,112 @@ fun OnboardingSetupDialog(
 
     if (showCityPicker) {
         WeatherCityDialog(
-            currentCity = currentCity,
+            currentCity = weatherState.cityName,
             searchResults = dynamicWallpaper.citySearchResults,
             isSearching = dynamicWallpaper.isSearchingCities,
             onSearch = onDynamicWallpaperSearchCities,
             onSelectCity = { city ->
+                showCityPicker = false
                 onDynamicWallpaperSelectCity(city)
-                onDynamicWallpaperClearCitySearch()
-                showCityPicker = false
             },
-            onSelectQuickCity = { cityName ->
-                onDynamicWallpaperSelectQuickCity(cityName)
-                onDynamicWallpaperClearCitySearch()
+            onSelectQuickCity = { name ->
                 showCityPicker = false
+                onDynamicWallpaperSelectQuickCity(name)
             },
             onAutoDetect = {
+                showCityPicker = false
                 onDynamicWallpaperAutoDetectLocation()
-                onDynamicWallpaperClearCitySearch()
-                showCityPicker = false
             },
-            onClearCity = { onWeatherCityChange("") },
-            onDismiss = {
-                onDynamicWallpaperClearCitySearch()
+            onClearCity = {
                 showCityPicker = false
+                onDynamicWallpaperClearCitySearch()
+                onWeatherCityChange("")
             },
+            onDismiss = { showCityPicker = false },
+        )
+    }
+
+    if (showRemoteRemap) {
+        RemoteRemapDialog(
+            installedApps = installedApps,
+            isAccessibilityEnabled = homeButtonConfig.isServiceEnabledInSystem,
+            onOpenAccessibilitySettings = onOpenAccessibilitySettings,
+            onDismiss = { showRemoteRemap = false },
         )
     }
 }
 
 @Composable
-private fun OnboardingThemeCard(
-    mode: MenuThemeMode,
+private fun OnboardingChoiceTile(
     title: String,
-    description: String,
+    subtitle: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val cardShape = MaterialTheme.shapes.medium
-    val previewShape = when (mode) {
-        MenuThemeMode.GOOGLE_TV -> RoundedCornerShape(10.dp)
-        MenuThemeMode.LIQUID_GLASS -> RoundedCornerShape(14.dp)
-        MenuThemeMode.NOTHING_OS -> RoundedCornerShape(6.dp)
-    }
-    val previewBg = when (mode) {
-        MenuThemeMode.GOOGLE_TV -> Color(0xFF141C2B)
-        MenuThemeMode.LIQUID_GLASS -> Color(0x991A2B45)
-        MenuThemeMode.NOTHING_OS -> Color(0xFF090B0F)
-    }
-    val previewBorder = when (mode) {
-        MenuThemeMode.GOOGLE_TV -> Color(0x80EDF2FF)
-        MenuThemeMode.LIQUID_GLASS -> Color(0x993BB8CC)
-        MenuThemeMode.NOTHING_OS -> Color(0xB3FFFFFF)
-    }
-    val previewAccent = when (mode) {
-        MenuThemeMode.GOOGLE_TV -> Color(0xFFEDF2FF)
-        MenuThemeMode.LIQUID_GLASS -> PureGTokens.BrandCyan
-        MenuThemeMode.NOTHING_OS -> PureGTokens.BrandPink
-    }
-
+    val shape = RoundedCornerShape(16.dp)
     Surface(
-        selected = selected,
         onClick = onClick,
+        shape = ClickableSurfaceDefaults.shape(shape = shape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (selected) PureGColors.SurfaceSelected else PureGColors.SurfaceContainer,
+            focusedContainerColor = PureGColors.SurfaceFocused,
+            contentColor = PureGColors.OnSurface,
+            focusedContentColor = PureGColors.OnPrimary,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border(
+                BorderStroke(1.dp, if (selected) PureGColors.BorderSelected else PureGColors.BorderSubtle),
+            ),
+            focusedBorder = Border(BorderStroke(2.dp, PureGColors.BorderFocused), shape = shape),
+        ),
         modifier = modifier,
-        shape = SelectableSurfaceDefaults.shape(shape = cardShape),
-        colors = SelectableSurfaceDefaults.colors(
-            containerColor = PureGTokens.SurfaceCard,
-            contentColor = PureGTokens.OnSurface,
-            focusedContainerColor = PureGTokens.SurfaceCardFocused,
-            focusedContentColor = PureGTokens.OnSurface,
-            pressedContainerColor = PureGTokens.SurfaceSelected,
-            pressedContentColor = PureGTokens.OnSurface,
-            selectedContainerColor = PureGTokens.SurfaceSelected,
-            selectedContentColor = PureGTokens.OnSurface,
-            focusedSelectedContainerColor = PureGTokens.SurfaceCardFocused,
-            focusedSelectedContentColor = PureGTokens.OnSurface,
-        ),
-        border = SelectableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, PureGTokens.BorderSubtle), shape = cardShape),
-            selectedBorder = Border(BorderStroke(2.dp, PureGTokens.SelectedBorderBrush), shape = cardShape),
-            focusedBorder = Border(BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush), shape = cardShape),
-            focusedSelectedBorder = Border(BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush), shape = cardShape),
-        ),
-        scale = TvFocusDefaults.chipScale(),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            // Mini pré-visualização representativa de cada tema
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp)
-                    .background(previewBg, previewShape)
-                    .border(1.dp, previewBorder, previewShape)
-                    .padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 44.dp, height = 12.dp)
-                        .background(previewAccent.copy(alpha = 0.85f), previewShape),
-                )
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .background(previewAccent, CircleShape),
-                )
-            }
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = PureGTokens.OnSurface,
-                maxLines = 2,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 16.sp),
-                color = PureGColors.OnSurfaceMuted,
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                 maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+@Composable
+private fun OnboardingFooterButton(
+    label: String,
+    primary: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(999.dp)
+    Surface(
+        onClick = onClick,
+        shape = ClickableSurfaceDefaults.shape(shape = shape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (primary) PureGColors.SurfaceSelected else PureGColors.SurfaceContainer,
+            focusedContainerColor = PureGColors.SurfaceFocused,
+            contentColor = PureGColors.OnSurface,
+            focusedContentColor = PureGColors.OnPrimary,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border(BorderStroke(1.dp, if (primary) PureGColors.BorderSelected else PureGColors.BorderSubtle)),
+            focusedBorder = Border(BorderStroke(2.dp, PureGColors.BorderFocused), shape = shape),
+        ),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
+        )
     }
 }

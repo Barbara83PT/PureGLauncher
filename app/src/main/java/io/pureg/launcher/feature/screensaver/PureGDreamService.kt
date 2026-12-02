@@ -1,8 +1,12 @@
 package io.pureg.launcher.feature.screensaver
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.service.dreams.DreamService
+import android.util.TypedValue
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -21,6 +25,7 @@ import io.pureg.launcher.core.system.LocaleHelper
 import io.pureg.launcher.feature.media.NowPlayingState
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 import io.pureg.launcher.feature.weather.WeatherState
+import io.pureg.launcher.ui.theme.MenuThemeMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -41,8 +46,9 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 /**
- * Protetor de ecrã / ecrã de bloqueio OLED da PureG Launcher.
- * Apresenta Horas, Dia da Semana, Meteorologia e "A Tocar Agora" configuráveis individualmente.
+ * Protetor de ecrã / ecrã de bloqueio da PureG Launcher (Ideia 5 — Placa Central Ambient).
+ * Mantém o wallpaper a 100% de brilho, texto 100% branco e adapta placas, bordas e tipografia
+ * aos 3 temas oficiais (Google TV, Liquid Glass e Nothing OS).
  */
 class PureGDreamService : DreamService() {
 
@@ -50,13 +56,17 @@ class PureGDreamService : DreamService() {
     private var clockJob: Job? = null
     private val dreamMinuteTick = MutableStateFlow(System.currentTimeMillis())
     private var lastAppliedWallpaperUri: String? = null
+    private var lastAppliedTheme: MenuThemeMode? = null
 
     private var wallpaperImage: ImageView? = null
-    private var widgetContainer: LinearLayout? = null
+    private var clockPlaque: LinearLayout? = null
     private var clockText: TextView? = null
     private var weekdayText: TextView? = null
+    private var weatherPill: LinearLayout? = null
+    private var nothingDot: View? = null
     private var weatherText: TextView? = null
     private var nowPlayingContainer: LinearLayout? = null
+    private var musicBadge: ImageView? = null
     private var nowPlayingTitle: TextView? = null
     private var nowPlayingSubtitle: TextView? = null
 
@@ -71,15 +81,18 @@ class PureGDreamService : DreamService() {
         super.onAttachedToWindow()
         isInteractive = false
         isFullscreen = true
-        isScreenBright = false
+        isScreenBright = true
         setContentView(R.layout.dream_screensaver)
 
         wallpaperImage = findViewById(R.id.dreamWallpaperImage)
-        widgetContainer = findViewById(R.id.dreamWidgetContainer)
+        clockPlaque = findViewById(R.id.dreamClockPlaque)
         clockText = findViewById(R.id.dreamClockText)
         weekdayText = findViewById(R.id.dreamWeekdayText)
+        weatherPill = findViewById(R.id.dreamWeatherPill)
+        nothingDot = findViewById(R.id.dreamNothingDot)
         weatherText = findViewById(R.id.dreamWeatherText)
         nowPlayingContainer = findViewById(R.id.dreamNowPlayingContainer)
+        musicBadge = findViewById(R.id.dreamMusicBadge)
         nowPlayingTitle = findViewById(R.id.dreamNowPlayingTitle)
         nowPlayingSubtitle = findViewById(R.id.dreamNowPlayingSubtitle)
     }
@@ -88,6 +101,7 @@ class PureGDreamService : DreamService() {
         super.onDreamingStarted()
         serviceScope?.cancel()
         lastAppliedWallpaperUri = null
+        lastAppliedTheme = null
         dreamMinuteTick.value = System.currentTimeMillis()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         serviceScope = scope
@@ -221,12 +235,21 @@ class PureGDreamService : DreamService() {
         weather: WeatherState,
         nowPlaying: NowPlayingState?,
     ) {
-        clockText?.visibility = if (prefs.dreamShowClock) View.VISIBLE else View.GONE
-        weekdayText?.visibility = if (prefs.dreamShowWeekday) View.VISIBLE else View.GONE
+        val theme = prefs.menuThemeMode
+        if (theme != lastAppliedTheme) {
+            lastAppliedTheme = theme
+            applyThemeStyling(theme)
+        }
+
+        val showClock = prefs.dreamShowClock
+        val showWeekday = prefs.dreamShowWeekday
+        clockText?.visibility = if (showClock) View.VISIBLE else View.GONE
+        weekdayText?.visibility = if (showWeekday) View.VISIBLE else View.GONE
+        clockPlaque?.visibility = if (showClock || showWeekday) View.VISIBLE else View.GONE
 
         val temp = weather.temperatureCelsius
         if (prefs.dreamShowWeather && weather.isConfigured && temp != null) {
-            weatherText?.visibility = View.VISIBLE
+            weatherPill?.visibility = View.VISIBLE
             weatherText?.text = getString(
                 R.string.weather_temp_format,
                 temp,
@@ -234,7 +257,7 @@ class PureGDreamService : DreamService() {
                 weather.cityName,
             )
         } else {
-            weatherText?.visibility = View.GONE
+            weatherPill?.visibility = View.GONE
         }
 
         if (prefs.dreamShowNowPlaying && nowPlaying != null) {
@@ -252,6 +275,100 @@ class PureGDreamService : DreamService() {
         updateClockAndAntiBurnIn(nowMs = System.currentTimeMillis(), advanceBurnIn = false)
     }
 
+    private fun applyThemeStyling(theme: MenuThemeMode) {
+        val strokePx = dpToPx(1f).toInt().coerceAtLeast(1)
+
+        val surfaceColor: Int
+        val borderColor: Int
+        val plaqueRadiusDp: Float
+        val pillRadiusDp: Float
+        val badgeBgColor: Int
+        val badgeBorderColor: Int
+        val badgeRadiusDp: Float
+
+        when (theme) {
+            MenuThemeMode.GOOGLE_TV -> {
+                surfaceColor = 0xC2090C11.toInt()
+                borderColor = 0x38EDF2FF.toInt()
+                plaqueRadiusDp = 28f
+                pillRadiusDp = 999f
+                badgeBgColor = 0xFF1D2C4D.toInt()
+                badgeBorderColor = 0x47EDF2FF.toInt()
+                badgeRadiusDp = 999f
+            }
+            MenuThemeMode.LIQUID_GLASS -> {
+                surfaceColor = 0x7A0F1A2C.toInt()
+                borderColor = 0x66FFFFFF.toInt()
+                plaqueRadiusDp = 32f
+                pillRadiusDp = 999f
+                badgeBgColor = 0x8C1D3557.toInt()
+                badgeBorderColor = 0x8C3BB8CC.toInt()
+                badgeRadiusDp = 999f
+            }
+            MenuThemeMode.NOTHING_OS -> {
+                surfaceColor = 0xE606080B.toInt()
+                borderColor = 0x66FFFFFF.toInt()
+                plaqueRadiusDp = 14f
+                pillRadiusDp = 10f
+                badgeBgColor = 0xFF141820.toInt()
+                badgeBorderColor = 0x66FFFFFF.toInt()
+                badgeRadiusDp = 8f
+            }
+        }
+
+        clockPlaque?.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dpToPx(plaqueRadiusDp)
+            setColor(surfaceColor)
+            setStroke(strokePx, borderColor)
+        }
+
+        val pillBg = {
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dpToPx(pillRadiusDp)
+                setColor(surfaceColor)
+                setStroke(strokePx, borderColor)
+            }
+        }
+        weatherPill?.background = pillBg()
+        nowPlayingContainer?.background = pillBg()
+
+        musicBadge?.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dpToPx(badgeRadiusDp)
+            setColor(badgeBgColor)
+            setStroke(strokePx, badgeBorderColor)
+        }
+        musicBadge?.imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+
+        if (theme == MenuThemeMode.NOTHING_OS) {
+            nothingDot?.visibility = View.VISIBLE
+            nothingDot?.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(0xFFF420A6.toInt())
+            }
+            clockText?.typeface = Typeface.MONOSPACE
+            weekdayText?.typeface = Typeface.MONOSPACE
+            weatherText?.typeface = Typeface.MONOSPACE
+            nowPlayingTitle?.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            nowPlayingSubtitle?.typeface = Typeface.MONOSPACE
+        } else {
+            nothingDot?.visibility = View.GONE
+            clockText?.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            weekdayText?.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            weatherText?.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            nowPlayingTitle?.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            nowPlayingSubtitle?.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        }
+    }
+
+    private fun dpToPx(dp: Float): Float = TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_DIP,
+        dp,
+        resources.displayMetrics,
+    )
+
     private fun updateClockAndAntiBurnIn(
         nowMs: Long = System.currentTimeMillis(),
         advanceBurnIn: Boolean = true,
@@ -262,23 +379,25 @@ class PureGDreamService : DreamService() {
             DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale),
         )
         weekdayText?.text = now.format(
-            DateTimeFormatter.ofPattern("EEEE, d MMMM", locale),
+            DateTimeFormatter.ofPattern("EEEE · d MMMM", locale),
         ).replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
 
         if (advanceBurnIn) {
             val offset = ANTI_BURN_IN_OFFSETS[burnInStep % ANTI_BURN_IN_OFFSETS.size]
             burnInStep++
-            widgetContainer?.translationX = offset.first
-            widgetContainer?.translationY = offset.second
+            clockPlaque?.translationX = offset.first
+            clockPlaque?.translationY = offset.second
+            weatherPill?.translationX = offset.first * 0.5f
+            nowPlayingContainer?.translationX = -offset.first * 0.5f
         }
     }
 
     companion object {
         private val ANTI_BURN_IN_OFFSETS = listOf(
             0f to 0f,
-            16f to -8f,
-            -12f to -14f,
-            10f to 6f,
+            10f to -6f,
+            -10f to 6f,
+            6f to 8f,
         )
     }
 }

@@ -214,9 +214,16 @@ class MainActivity : ComponentActivity() {
         viewModel.onActivityResumed()
     }
 
+    private val pendingRemapRoute = MutableStateFlow<String?>(null)
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        val remapRoute = intent.getStringExtra(PureGHomeAccessibilityService.EXTRA_REMAP_ROUTE)
+        if (remapRoute != null) {
+            pendingRemapRoute.value = remapRoute
+            return
+        }
         if (isHomeRedirectIntent(intent)) {
             viewModel.onHomeButtonPressed()
             homePressNonce.value += 1L
@@ -266,6 +273,30 @@ class MainActivity : ComponentActivity() {
                 visualConfig = uiState.visualConfig,
             ) {
                 var showScreensaverOverlay by remember { mutableStateOf(false) }
+                var forceShowOnboarding by remember { mutableStateOf(false) }
+                val remapRoute by pendingRemapRoute.collectAsStateWithLifecycle()
+                LaunchedEffect(remapRoute) {
+                    when (remapRoute) {
+                        PureGHomeAccessibilityService.ROUTE_HOME -> {
+                            showScreensaverOverlay = false
+                            viewModel.selectDestination(LauncherDestination.HOME)
+                        }
+                        PureGHomeAccessibilityService.ROUTE_APPS -> {
+                            showScreensaverOverlay = false
+                            viewModel.selectDestination(LauncherDestination.APPS)
+                        }
+                        PureGHomeAccessibilityService.ROUTE_SETTINGS -> {
+                            showScreensaverOverlay = false
+                            viewModel.selectDestination(LauncherDestination.SETTINGS)
+                        }
+                        PureGHomeAccessibilityService.ROUTE_SCREENSAVER -> {
+                            showScreensaverOverlay = true
+                        }
+                    }
+                    if (remapRoute != null) {
+                        pendingRemapRoute.value = null
+                    }
+                }
                 var homeBackReturnNonce by remember { mutableIntStateOf(0) }
                 val modalBlurController = remember { ModalBlurController() }
                 val dynamicWallpaper = uiState.dynamicWallpaperUiState
@@ -487,6 +518,11 @@ class MainActivity : ComponentActivity() {
                     onActionUnavailable = {
                         showShortToast(getString(R.string.settings_action_unavailable))
                     },
+                    onOpenOnboardingNow = { forceShowOnboarding = true },
+                    onResetOnboardingFlag = {
+                        viewModel.setOnboardingCompleted(false)
+                        showShortToast(getString(R.string.settings_dev_lab_reset_onboarding_done))
+                    },
                 )
                     } // fecha ExpressiveModalBackdropHost
 
@@ -571,13 +607,14 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                if (!uiState.onboardingCompleted && !showScreensaverOverlay) {
+                if ((!uiState.onboardingCompleted || forceShowOnboarding) && !showScreensaverOverlay) {
                     OnboardingSetupDialog(
                         selectedLanguageTag = uiState.selectedLanguageTag,
                         selectedMenuThemeMode = uiState.menuThemeMode,
                         weatherState = uiState.weatherState,
                         dynamicWallpaper = uiState.dynamicWallpaperUiState,
                         homeButtonConfig = uiState.homeButtonConfig,
+                        installedApps = uiState.allVisibleApps,
                         onLanguageChange = { languageTag ->
                             viewModel.setPreferredLanguageTag(languageTag)
                             val needsRecreate = LocaleHelper.applyLanguage(this@MainActivity, languageTag)
@@ -603,7 +640,10 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onRefreshSystemModules = viewModel::refreshSystemModules,
-                        onComplete = { viewModel.setOnboardingCompleted(true) },
+                        onComplete = {
+                            forceShowOnboarding = false
+                            viewModel.setOnboardingCompleted(true)
+                        },
                     )
                 }
                 } // fecha CompositionLocalProvider
@@ -688,6 +728,8 @@ private fun PureGLauncherShell(
     onRestoreStockLauncher: () -> Unit,
     onRefreshSystemModules: () -> Unit,
     onActionUnavailable: () -> Unit,
+    onOpenOnboardingNow: () -> Unit = {},
+    onResetOnboardingFlag: () -> Unit = {},
 ) {
     val topBarTabFocusRequesters = remember {
         LauncherDestination.entries.associateWith { FocusRequester() }
@@ -970,6 +1012,8 @@ private fun PureGLauncherShell(
                         onRestoreStockLauncher = onRestoreStockLauncher,
                         onRefreshSystemModules = onRefreshSystemModules,
                         onActionUnavailable = onActionUnavailable,
+                        onOpenOnboardingNow = onOpenOnboardingNow,
+                        onResetOnboardingFlag = onResetOnboardingFlag,
                         menuEntryFocusRequester = settingsMenuFocusRequester,
                         topBarSettingsFocusRequester = settingsIconFocusRequester,
                     )

@@ -16,8 +16,8 @@ android {
         applicationId = "io.pureg.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.0.13"
+        versionCode = 14
+        versionName = "0.0.14"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -52,12 +52,14 @@ android {
             buildConfigField("String", "EDITION_NAME", "\"github\"")
             buildConfigField("boolean", "ENABLE_GITHUB_UPDATER", "true")
             buildConfigField("boolean", "ENABLE_COMPANION_BRIDGE", "true")
+            buildConfigField("boolean", "ENABLE_DEV_LAB", "true")
         }
         create("playStore") {
             dimension = "distribution"
             buildConfigField("String", "EDITION_NAME", "\"playStore\"")
             buildConfigField("boolean", "ENABLE_GITHUB_UPDATER", "false")
             buildConfigField("boolean", "ENABLE_COMPANION_BRIDGE", "false")
+            buildConfigField("boolean", "ENABLE_DEV_LAB", "false")
         }
     }
 

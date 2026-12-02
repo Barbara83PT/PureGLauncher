@@ -25,4 +25,5 @@ enum class SettingsSection {
     CLEANYOURTV,
     SYSTEM,
     ABOUT,
+    DEV_LAB,
 }

@@ -96,6 +96,7 @@ fun WallpaperSettingsScreen(
     onResetPreviewOverride: () -> Unit,
     onEnterFullScreenPreview: () -> Unit,
     modifier: Modifier = Modifier,
+    showQaControls: Boolean = false,
     onFirstItemPlaced: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -237,12 +238,18 @@ fun WallpaperSettingsScreen(
                     stringResource(R.string.dw_settings_sync_now_badge)
                 },
                 onClick = { if (!uiState.isSyncing) onRefreshNow() },
-                modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
+                modifier = Modifier.focusProperties {
+                    left = backToLeftFocusRequester
+                    if (!showQaControls) {
+                        down = FocusRequester.Cancel
+                    }
+                },
             )
         }
 
-        // 4. Simulador QA 24h colapsável
-        item(key = "dw_qa_expander") {
+        // 4. Simulador QA 24h (oculto na UI pública; movido para Laboratório Dev)
+        if (showQaControls) {
+            item(key = "dw_qa_expander") {
             WallpaperActionCard(
                 title = stringResource(R.string.dw_qa_section_title),
                 subtitle = if (preview.enabled) {
@@ -397,6 +404,140 @@ fun WallpaperSettingsScreen(
                     )
                 }
             }
+        }
+        }
+    }
+}
+
+/**
+ * Bloco QA de simulação de Wallpaper (Estação, Clima, Hora 24h, Fase da Lua e Ecrã Inteiro),
+ * movido para o menu privado Laboratório Dev.
+ */
+@Composable
+fun WallpaperQaLabControls(
+    uiState: DynamicWallpaperUiState,
+    backToLeftFocusRequester: FocusRequester,
+    onUpdatePreviewOverride: (WallpaperPreviewOverride) -> Unit,
+    onResetPreviewOverride: () -> Unit,
+    onEnterFullScreenPreview: () -> Unit,
+) {
+    val preview = uiState.previewOverride
+    val activeScene = uiState.scene
+    val activeModeSummary = if (activeScene != null) {
+        stringResource(
+            R.string.dw_qa_active_summary,
+            stringResource(activeScene.season.labelRes()),
+            stringResource(activeScene.condition.labelRes()),
+            formatMinutesOfDay(
+                if (preview.enabled) preview.timeOfDayMinutes else currentMinutesEstimate(activeScene),
+            ),
+        )
+    } else {
+        stringResource(R.string.dw_qa_toggle_desc_off)
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        WallpaperToggleCard(
+            title = stringResource(R.string.dw_qa_toggle_title),
+            subtitle = if (preview.enabled) activeModeSummary else stringResource(R.string.dw_qa_toggle_desc_off),
+            checked = preview.enabled,
+            onCheckedChange = { enabled ->
+                if (enabled) {
+                    onUpdatePreviewOverride(preview.copy(enabled = true))
+                } else {
+                    onResetPreviewOverride()
+                }
+            },
+            iconRes = R.drawable.ic_wallpaper,
+            modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
+        )
+
+        WallpaperChipRow(
+            title = stringResource(R.string.dw_qa_season_title),
+            options = Season.entries,
+            selectedOption = if (preview.enabled) preview.season else activeScene?.season,
+            labelProvider = { stringResource(it.labelRes()) },
+            onSelect = { season ->
+                onUpdatePreviewOverride(preview.copy(enabled = true, season = season))
+            },
+            backToLeftFocusRequester = backToLeftFocusRequester,
+        )
+
+        WallpaperChipRow(
+            title = stringResource(R.string.dw_qa_weather_title),
+            options = WeatherCondition.entries,
+            selectedOption = if (preview.enabled) preview.weatherCondition else activeScene?.condition,
+            labelProvider = { stringResource(it.labelRes()) },
+            onSelect = { cond ->
+                onUpdatePreviewOverride(preview.copy(enabled = true, weatherCondition = cond))
+            },
+            backToLeftFocusRequester = backToLeftFocusRequester,
+        )
+
+        DpadTimeSliderCard(
+            minutesOfDay = preview.timeOfDayMinutes,
+            isPreviewActive = preview.enabled,
+            backToLeftFocusRequester = backToLeftFocusRequester,
+            onTimeChange = { newMinutes ->
+                onUpdatePreviewOverride(
+                    preview.copy(
+                        enabled = true,
+                        timeOfDayMinutes = newMinutes.coerceIn(0, 1439),
+                    ),
+                )
+            },
+        )
+
+        WallpaperChipRow(
+            title = stringResource(R.string.dw_qa_moon_title),
+            options = (0..7).toList(),
+            selectedOption = if (preview.enabled) {
+                preview.moonPhaseIndex
+            } else {
+                activeScene?.celestial?.moon?.phaseIndex
+            },
+            labelProvider = { index -> stringResource(moonPhaseLabelRes(index)) },
+            onSelect = { phaseIdx ->
+                val targetMinutes = if (phaseIdx > 0 && preview.timeOfDayMinutes in 451..1109) {
+                    22 * 60 + 30
+                } else {
+                    preview.timeOfDayMinutes
+                }
+                onUpdatePreviewOverride(
+                    preview.copy(
+                        enabled = true,
+                        moonPhaseIndex = phaseIdx,
+                        timeOfDayMinutes = targetMinutes,
+                        lockMoonVisible = true,
+                    ),
+                )
+            },
+            backToLeftFocusRequester = backToLeftFocusRequester,
+        )
+
+        WallpaperActionCard(
+            title = stringResource(R.string.dw_qa_fullscreen_title),
+            subtitle = stringResource(R.string.dw_qa_fullscreen_desc),
+            iconRes = R.drawable.ic_tv,
+            accentColor = PureGColors.Primary,
+            onClick = {
+                if (!preview.enabled) {
+                    onUpdatePreviewOverride(preview.copy(enabled = true))
+                }
+                onEnterFullScreenPreview()
+            },
+            modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
+        )
+
+        if (preview.enabled) {
+            WallpaperActionCard(
+                title = stringResource(R.string.dw_qa_reset_title),
+                subtitle = stringResource(R.string.dw_qa_reset_desc),
+                iconVector = Icons.Rounded.Refresh,
+                accentColor = PureGColors.Secondary,
+                onClick = onResetPreviewOverride,
+                modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
+            )
         }
     }
 }

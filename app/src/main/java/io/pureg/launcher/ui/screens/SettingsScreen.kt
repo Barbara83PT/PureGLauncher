@@ -100,6 +100,7 @@ import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.PureGScreensaverOverlay
 import io.pureg.launcher.ui.components.PureGStatusPill
 import io.pureg.launcher.ui.components.PureGSwitch
+import io.pureg.launcher.ui.components.RemoteRemapDialog
 import io.pureg.launcher.ui.components.WeatherCityDialog
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
@@ -145,6 +146,10 @@ private fun SettingsSection.meta(): SettingsCategoryMeta = when (this) {
     SettingsSection.ABOUT -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_about,
         iconVector = Icons.Rounded.Info,
+    )
+    SettingsSection.DEV_LAB -> SettingsCategoryMeta(
+        labelRes = R.string.settings_nav_dev_lab,
+        iconRes = R.drawable.ic_tv,
     )
 }
 
@@ -192,6 +197,8 @@ fun SettingsScreen(
     onRestoreStockLauncher: () -> Unit,
     onRefreshSystemModules: () -> Unit,
     onActionUnavailable: () -> Unit,
+    onOpenOnboardingNow: () -> Unit = {},
+    onResetOnboardingFlag: () -> Unit = {},
     modifier: Modifier = Modifier,
     menuEntryFocusRequester: FocusRequester? = null,
     topBarSettingsFocusRequester: FocusRequester? = null,
@@ -205,6 +212,7 @@ fun SettingsScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showScreensaverPreviewOverlay by remember { mutableStateOf(false) }
     var showHomeButtonDialog by remember { mutableStateOf(false) }
+    var showRemoteRemapDialog by remember { mutableStateOf(false) }
     var showCleanYourTvOverlay by remember { mutableStateOf(false) }
     var showRestoreStockDialog by remember { mutableStateOf(false) }
     var showUpdaterDialog by remember { mutableStateOf(false) }
@@ -268,10 +276,12 @@ fun SettingsScreen(
     var firstDetailItemPlaced by remember(selectedCategory) { mutableStateOf(false) }
 
     val visibleCategories = remember {
-        if (BuildConfig.ENABLE_COMPANION_BRIDGE) {
-            SettingsSection.entries
-        } else {
-            SettingsSection.entries.filterNot { it == SettingsSection.CLEANYOURTV }
+        SettingsSection.entries.filter { section ->
+            when (section) {
+                SettingsSection.CLEANYOURTV -> BuildConfig.ENABLE_COMPANION_BRIDGE
+                SettingsSection.DEV_LAB -> BuildConfig.ENABLE_DEV_LAB
+                else -> true
+            }
         }
     }
 
@@ -503,6 +513,26 @@ fun SettingsScreen(
                         .fillMaxSize()
                         .onGloballyPositioned { firstDetailItemPlaced = true },
                 )
+            } else if (selectedCategory == SettingsSection.DEV_LAB && BuildConfig.ENABLE_DEV_LAB) {
+                DevLabSettingsPane(
+                    uiState = uiState,
+                    firstItemFocusRequester = rightPanelFirstItemRequester,
+                    backToLeftFocusRequester = activeCategoryRequester,
+                    onOpenOnboardingNow = onOpenOnboardingNow,
+                    onResetOnboardingFlag = onResetOnboardingFlag,
+                    onTestScreensaverNow = { showScreensaverPreviewOverlay = true },
+                    onMenuThemeModeChange = onMenuThemeModeChange,
+                    onDynamicWallpaperPreviewChange = onDynamicWallpaperPreviewChange,
+                    onDynamicWallpaperResetPreview = onDynamicWallpaperResetPreview,
+                    onDynamicWallpaperEnterFullScreen = onDynamicWallpaperEnterFullScreen,
+                    onShowWatchNextDiagnosticsToggle = onShowWatchNextDiagnosticsToggle,
+                    onLiquidGlassToggle = onLiquidGlassToggle,
+                    onLiquidClockToggle = onLiquidClockToggle,
+                    onPersonalMessageTestSync = onPersonalMessageTestSync,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onGloballyPositioned { firstDetailItemPlaced = true },
+                )
             } else {
                 LazyColumn(
                     state = detailListState,
@@ -511,7 +541,7 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                 when (selectedCategory) {
-                    SettingsSection.DYNAMIC_WALLPAPER, SettingsSection.ABOUT -> Unit
+                    SettingsSection.DYNAMIC_WALLPAPER, SettingsSection.ABOUT, SettingsSection.DEV_LAB -> Unit
 
                     SettingsSection.APPEARANCE -> {
                         item(key = "menu_theme_mode") {
@@ -609,84 +639,6 @@ fun SettingsScreen(
                                     accentColor = if (hasUrl) PureGColors.Secondary else PureGColors.Primary,
                                     trailingBadge = if (hasUrl) stringResource(R.string.common_active) else null,
                                     onClick = { showPersonalMessageUrlDialog = true },
-                                    modifier = Modifier.settingsRightPanelItemFocus(
-                                        isFirstItem = false,
-                                        isLastItem = false,
-                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                        activeCategoryRequester = activeCategoryRequester,
-                                    ),
-                                )
-                            }
-                            item(key = "app_personal_message_test_sync") {
-                                val syncStatus = personalMessageState.syncStatus
-                                val syncSubtitle = when (syncStatus) {
-                                    PersonalMessageSyncStatus.Syncing ->
-                                        stringResource(R.string.settings_personal_message_test_sync_syncing)
-                                    is PersonalMessageSyncStatus.Success -> stringResource(
-                                        R.string.settings_personal_message_sync_success,
-                                        syncStatus.promptsCount,
-                                        syncStatus.messagesCount,
-                                    )
-                                    PersonalMessageSyncStatus.EmptyContent ->
-                                        stringResource(R.string.settings_personal_message_sync_empty)
-                                    PersonalMessageSyncStatus.InvalidUrl ->
-                                        stringResource(R.string.settings_personal_message_sync_invalid_url)
-                                    is PersonalMessageSyncStatus.NetworkFailure ->
-                                        if (syncStatus.httpStatusCode != null) {
-                                            stringResource(
-                                                R.string.settings_personal_message_sync_http_error,
-                                                syncStatus.httpStatusCode,
-                                            )
-                                        } else {
-                                            stringResource(R.string.settings_personal_message_sync_network_error)
-                                        }
-                                    PersonalMessageSyncStatus.Idle ->
-                                        if (personalMessageState.lastSyncMillis > 0L &&
-                                            personalMessageState.stats.totalMessagesCount > 0
-                                        ) {
-                                            stringResource(
-                                                R.string.settings_personal_message_sync_success,
-                                                personalMessageState.stats.promptsCount,
-                                                personalMessageState.stats.totalMessagesCount,
-                                            )
-                                        } else {
-                                            stringResource(R.string.settings_personal_message_test_sync_desc_idle)
-                                        }
-                                }
-                                val syncAccent = when (syncStatus) {
-                                    is PersonalMessageSyncStatus.Success -> PureGColors.Secondary
-                                    PersonalMessageSyncStatus.EmptyContent,
-                                    PersonalMessageSyncStatus.InvalidUrl,
-                                    is PersonalMessageSyncStatus.NetworkFailure -> PureGColors.Error
-                                    else -> PureGColors.Primary
-                                }
-                                val syncBadge = when (syncStatus) {
-                                    is PersonalMessageSyncStatus.Success ->
-                                        "${syncStatus.promptsCount}/${syncStatus.messagesCount}"
-                                    else -> null
-                                }
-                                SettingsActionCard(
-                                    title = stringResource(R.string.settings_personal_message_test_sync_title),
-                                    subtitle = syncSubtitle,
-                                    iconRes = R.drawable.ic_refresh,
-                                    accentColor = syncAccent,
-                                    trailingBadge = syncBadge,
-                                    onClick = {
-                                        if (syncStatus !is PersonalMessageSyncStatus.Syncing) {
-                                            if (personalMessageState.feedUrl.isBlank()) {
-                                                Toast.makeText(
-                                                    context,
-                                                    context.getString(R.string.settings_personal_message_sync_invalid_url),
-                                                    Toast.LENGTH_SHORT,
-                                                ).show()
-                                                onPersonalMessageTestSync()
-                                            } else {
-                                                sawManualSyncRunning = false
-                                                awaitingManualSyncToast = true
-                                                onPersonalMessageTestSync()
-                                            }
-                                        }
-                                    },
                                     modifier = Modifier.settingsRightPanelItemFocus(
                                         isFirstItem = false,
                                         isLastItem = true,
@@ -922,21 +874,6 @@ fun SettingsScreen(
                                 ),
                             )
                         }
-                        item(key = "wn_diagnostics") {
-                            SettingsToggleCard(
-                                title = stringResource(R.string.settings_watch_next_diagnostics_title),
-                                subtitle = stringResource(R.string.settings_watch_next_diagnostics_desc),
-                                checked = uiState.showWatchNextDiagnostics,
-                                onCheckedChange = onShowWatchNextDiagnosticsToggle,
-                                iconRes = R.drawable.ic_shield_clean,
-                                modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = uiState.watchNextServices.isEmpty(),
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                ),
-                            )
-                        }
                         item(key = "wn_services_header") {
                             SettingsSubsectionHeader(
                                 title = stringResource(R.string.settings_watch_next_services_title),
@@ -1016,56 +953,6 @@ fun SettingsScreen(
                                     rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                     activeCategoryRequester = activeCategoryRequester,
                                     onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                ),
-                            )
-                        }
-                        item(key = "sys_liquid_glass") {
-                            val visualConfig = uiState.visualConfig
-                            val glassSubtitle = when {
-                                visualConfig.ultraLightActive ->
-                                    stringResource(R.string.settings_liquid_glass_desc_ultra_light)
-                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
-                                    stringResource(R.string.settings_liquid_glass_desc_agsl)
-                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-                                    stringResource(R.string.settings_liquid_glass_desc_blur_only)
-                                else ->
-                                    stringResource(R.string.settings_liquid_glass_desc_basic)
-                            }
-                            SettingsToggleCard(
-                                title = stringResource(R.string.settings_liquid_glass_title),
-                                subtitle = glassSubtitle,
-                                checked = visualConfig.liquidGlassPreferenceEnabled && !visualConfig.ultraLightActive,
-                                onCheckedChange = onLiquidGlassToggle,
-                                iconRes = R.drawable.ic_wallpaper,
-                                modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = false,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                ),
-                            )
-                        }
-                        item(key = "sys_liquid_clock") {
-                            val visualConfig = uiState.visualConfig
-                            val clockSubtitle = when {
-                                visualConfig.ultraLightActive ->
-                                    stringResource(R.string.settings_liquid_clock_desc_ultra_light)
-                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
-                                    stringResource(R.string.settings_liquid_clock_desc_active)
-                                else ->
-                                    stringResource(R.string.settings_liquid_clock_desc_fallback)
-                            }
-                            SettingsToggleCard(
-                                title = stringResource(R.string.settings_liquid_clock_title),
-                                subtitle = clockSubtitle,
-                                checked = visualConfig.liquidClockPreferenceEnabled && !visualConfig.ultraLightActive,
-                                onCheckedChange = onLiquidClockToggle,
-                                iconRes = R.drawable.ic_screensaver,
-                                modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = false,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
                                 ),
                             )
                         }
@@ -1248,6 +1135,21 @@ fun SettingsScreen(
                                 ),
                             )
                         }
+                        item(key = "sys_remote_remap") {
+                            SettingsActionCard(
+                                title = stringResource(R.string.settings_remote_remap_title),
+                                subtitle = stringResource(R.string.settings_remote_remap_desc),
+                                iconRes = R.drawable.ic_remote,
+                                accentColor = PureGColors.Primary,
+                                onClick = { showRemoteRemapDialog = true },
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
                         item(key = "sys_restore_stock") {
                             SettingsActionCard(
                                 title = stringResource(R.string.settings_restore_stock_title),
@@ -1339,7 +1241,24 @@ fun SettingsScreen(
             config = uiState.screensaverConfig,
             weatherState = uiState.weatherState,
             nowPlaying = uiState.nowPlaying,
+            dynamicWallpaperUri = uiState.dynamicWallpaperUiState
+                .takeIf { it.isEnabled }
+                ?.scene
+                ?.primaryImageUri,
             onDismiss = { showScreensaverPreviewOverlay = false },
+        )
+    }
+
+    if (showRemoteRemapDialog) {
+        RemoteRemapDialog(
+            installedApps = uiState.allVisibleApps,
+            isAccessibilityEnabled = uiState.homeButtonConfig.isServiceEnabledInSystem,
+            onOpenAccessibilitySettings = {
+                if (!SystemIntentHelper.openAccessibilitySettings(context)) {
+                    onActionUnavailable()
+                }
+            },
+            onDismiss = { showRemoteRemapDialog = false },
         )
     }
 
