@@ -10,6 +10,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
 import io.pureg.launcher.core.performance.DeviceMemoryProfile
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 
 @Immutable
 data class PureGThemeModeState(
@@ -43,11 +44,17 @@ private fun buildPureGColorScheme() = darkColorScheme(
  * Tema principal da launcher baseado em `androidx.tv.material3.MaterialTheme`,
  * no perfil visual adaptativo de [LocalExpressiveVisualConfig] e no estilo exclusivo escolhido
  * ([MenuThemeMode.GOOGLE_TV], [MenuThemeMode.LIQUID_GLASS] ou [MenuThemeMode.NOTHING_OS]).
+ *
+ * No tema Liquid Glass, [liquidGlassVariant] e [dayPeriod] resolvem a
+ * [LocalLiquidGlassPalette] — a paleta central "Branco & Preto" sensível ao estado real
+ * de Dia/Noite calculado para o wallpaper dinâmico.
  */
 @Composable
 fun PureGTheme(
     performanceProfile: DeviceMemoryProfile,
     menuThemeMode: MenuThemeMode = MenuThemeMode.GOOGLE_TV,
+    liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
+    dayPeriod: DayPeriod = DayPeriod.DAY,
     visualConfig: ExpressiveVisualConfig = ExpressiveVisualConfig.evaluate(
         memoryProfile = performanceProfile,
         liquidGlassEnabled = !performanceProfile.ultraLightActive,
@@ -59,9 +66,21 @@ fun PureGTheme(
     if (PureGTokens.activeTheme != menuThemeMode) {
         PureGTokens.activeTheme = menuThemeMode
     }
+    if (PureGTokens.activeGlassVariant != liquidGlassVariant) {
+        PureGTokens.activeGlassVariant = liquidGlassVariant
+    }
+    if (PureGTokens.activeGlassDayPeriod != dayPeriod) {
+        PureGTokens.activeGlassDayPeriod = dayPeriod
+    }
     SideEffect {
         if (PureGTokens.activeTheme != menuThemeMode) {
             PureGTokens.activeTheme = menuThemeMode
+        }
+        if (PureGTokens.activeGlassVariant != liquidGlassVariant) {
+            PureGTokens.activeGlassVariant = liquidGlassVariant
+        }
+        if (PureGTokens.activeGlassDayPeriod != dayPeriod) {
+            PureGTokens.activeGlassDayPeriod = dayPeriod
         }
     }
 
@@ -87,11 +106,15 @@ fun PureGTheme(
     }
 
     val themeModeState = remember(menuThemeMode) { PureGThemeModeState(menuThemeMode = menuThemeMode) }
+    val glassPalette = remember(liquidGlassVariant, dayPeriod) {
+        resolveLiquidGlassPalette(liquidGlassVariant, dayPeriod)
+    }
 
     CompositionLocalProvider(
         LocalPerformanceProfile provides performanceProfile,
         LocalExpressiveVisualConfig provides effectiveVisualConfig,
         LocalPureGThemeMode provides themeModeState,
+        LocalLiquidGlassPalette provides glassPalette,
     ) {
         MaterialTheme(
             colorScheme = buildPureGColorScheme(),

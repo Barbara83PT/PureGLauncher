@@ -68,6 +68,8 @@ import coil3.request.ImageRequest
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.media.NowPlayingState
+import io.pureg.launcher.ui.theme.LocalLiquidGlassPalette
+import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.topBarCapsuleShapeForTheme
 import kotlinx.coroutines.delay
@@ -379,12 +381,19 @@ private fun IslandArtwork(
 ) {
     val context = LocalContext.current
     val shape = RoundedCornerShape(8.dp)
+    // Variante "Branco & Preto": monocromático adaptado ao Dia/Noite; restantes temas mantêm a marca.
+    val monoPalette = LocalLiquidGlassPalette.current
+    val isMonoGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
     Surface(
         modifier = Modifier.size(size),
         shape = shape,
         colors = SurfaceDefaults.colors(
-            containerColor = PureGTokens.BrandBlue.copy(alpha = 0.28f),
-            contentColor = PureGTokens.BrandCyan,
+            containerColor = if (isMonoGlass) {
+                monoPalette.onGlass.copy(alpha = 0.12f)
+            } else {
+                PureGTokens.BrandBlue.copy(alpha = 0.28f)
+            },
+            contentColor = if (isMonoGlass) monoPalette.onGlass else PureGTokens.BrandCyan,
         ),
     ) {
         Box(
@@ -424,7 +433,7 @@ private fun IslandArtwork(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_music_note),
                         contentDescription = null,
-                        tint = PureGTokens.BrandCyan,
+                        tint = if (isMonoGlass) monoPalette.onGlass else PureGTokens.BrandCyan,
                         modifier = Modifier.size(size * 0.56f),
                     )
                 }
@@ -489,7 +498,10 @@ private fun IslandEqualizerBars(
         listOf(0.28f, 0.28f, 0.28f, 0.28f)
     }
 
-    val barColors = remember {
+    val monoPalette = LocalLiquidGlassPalette.current
+    val barColors = if (PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS) {
+        monoPalette.accentSequence
+    } else {
         listOf(
             PureGTokens.BrandBlue,
             PureGTokens.BrandCyan,
@@ -526,6 +538,14 @@ private fun IslandControlButton(
     iconVector: ImageVector? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
+    val monoPalette = LocalLiquidGlassPalette.current
+    val isMonoGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
+    val idleContentColor = if (isMonoGlass) monoPalette.onGlass else Color.White
+    val idleBackgroundColor = if (isMonoGlass) {
+        monoPalette.onGlass.copy(alpha = 0.14f)
+    } else {
+        Color.White.copy(alpha = 0.14f)
+    }
 
     Surface(
         onClick = onClick,
@@ -535,11 +555,11 @@ private fun IslandControlButton(
         shape = ClickableSurfaceDefaults.shape(shape = CircleShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
-            contentColor = Color.White,
+            contentColor = idleContentColor,
             focusedContainerColor = Color.Transparent,
-            focusedContentColor = Color.White,
+            focusedContentColor = idleContentColor,
             pressedContainerColor = Color.Transparent,
-            pressedContentColor = Color.White,
+            pressedContentColor = idleContentColor,
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border.None,
@@ -559,12 +579,12 @@ private fun IslandControlButton(
                     when {
                         highlighted -> Modifier.background(PureGTokens.FocusSurface, CircleShape)
                         isFocused -> Modifier.background(PureGTokens.FocusSurface, CircleShape)
-                        else -> Modifier.background(Color.White.copy(alpha = 0.14f), CircleShape)
+                        else -> Modifier.background(idleBackgroundColor, CircleShape)
                     },
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            val iconTint = if (highlighted || isFocused) PureGTokens.FocusContent else Color.White
+            val iconTint = if (highlighted || isFocused) PureGTokens.FocusContent else idleContentColor
             if (iconRes != null) {
                 Icon(
                     painter = painterResource(id = iconRes),
@@ -591,17 +611,19 @@ private fun IslandOpenAppButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val monoPalette = LocalLiquidGlassPalette.current
+    val isMonoGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
     Surface(
         onClick = onClick,
         modifier = modifier.height(32.dp),
         shape = ClickableSurfaceDefaults.shape(shape = CircleShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.White.copy(alpha = 0.14f),
-            contentColor = Color.White,
-            focusedContainerColor = PureGTokens.BrandBlue,
-            focusedContentColor = Color.White,
-            pressedContainerColor = PureGTokens.BrandBlue,
-            pressedContentColor = Color.White,
+            containerColor = if (isMonoGlass) monoPalette.onGlass.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.14f),
+            contentColor = if (isMonoGlass) monoPalette.onGlass else Color.White,
+            focusedContainerColor = if (isMonoGlass) monoPalette.focusPill else PureGTokens.BrandBlue,
+            focusedContentColor = if (isMonoGlass) monoPalette.onFocusPill else Color.White,
+            pressedContainerColor = if (isMonoGlass) monoPalette.focusPill else PureGTokens.BrandBlue,
+            pressedContentColor = if (isMonoGlass) monoPalette.onFocusPill else Color.White,
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border(

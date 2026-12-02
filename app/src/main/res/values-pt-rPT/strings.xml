@@ -343,6 +343,10 @@
     <string name="settings_menu_theme_google_tv">TV Material (Google TV)</string>
     <string name="settings_menu_theme_liquid_glass">Liquid Glass / tvOS</string>
     <string name="settings_menu_theme_nothing_os">Nothing OS</string>
+    <string name="settings_glass_variant_title">Variante de Vidro</string>
+    <string name="settings_glass_variant_monochrome_adaptive">Branco &amp; Preto</string>
+    <string name="settings_glass_variant_clear_glass">Ícone Transparente</string>
+    <string name="settings_glass_variant_obsidian_original">Ícone Cor Original</string>
     <string name="companion_connected_title">PureG Clean Debloat Ligado</string>
     <string name="companion_connected_desc">Complemento v%1$s · ADB: %2$s · Assinatura verificada</string>
     <string name="companion_installed_untrusted_title">Assinatura do PureG Clean Debloat Incompatível</string>

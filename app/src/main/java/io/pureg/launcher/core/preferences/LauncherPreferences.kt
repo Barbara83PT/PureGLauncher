@@ -7,6 +7,7 @@ import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 
 /**
@@ -21,6 +22,7 @@ data class LauncherPreferences(
     val liquidClockEnabled: Boolean = true,
     val preferredLanguageTag: String = SYSTEM_LANGUAGE_TAG,
     val menuThemeMode: MenuThemeMode = MenuThemeMode.GOOGLE_TV,
+    val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
     val appIconShape: AppIconShape = AppIconShape.BANNER,
     val appIconSize: AppIconSize = AppIconSize.MEDIUM,
     val favoritePackages: List<String> = emptyList(),

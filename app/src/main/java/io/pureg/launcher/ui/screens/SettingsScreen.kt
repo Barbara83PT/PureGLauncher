@@ -107,6 +107,7 @@ import io.pureg.launcher.ui.components.WeatherCityDialog
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.navigation.SettingsSection
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -165,6 +166,7 @@ fun SettingsScreen(
     onLiquidGlassToggle: (Boolean) -> Unit,
     onLiquidClockToggle: (Boolean) -> Unit,
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
+    onLiquidGlassVariantChange: (LiquidGlassVariant) -> Unit,
     onAppIconShapeChange: (AppIconShape) -> Unit,
     onAppIconSizeChange: (AppIconSize) -> Unit,
     onWatchNextRequestPermission: () -> Unit,
@@ -591,6 +593,32 @@ fun SettingsScreen(
                                 activeCategoryRequester = activeCategoryRequester,
                                 onFirstItemPlaced = { firstDetailItemPlaced = true },
                             )
+                        }
+                        // Submenu "Variante de Vidro": visível apenas no tema Liquid Glass / tvOS.
+                        if (uiState.menuThemeMode == MenuThemeMode.LIQUID_GLASS) {
+                            item(key = "liquid_glass_variant") {
+                                SettingsChipSelectorRow(
+                                    title = stringResource(R.string.settings_glass_variant_title),
+                                    options = LiquidGlassVariant.entries,
+                                    selectedOption = uiState.liquidGlassVariant,
+                                    keySelector = { it.storedValue },
+                                    labelProvider = { variant ->
+                                        when (variant) {
+                                            LiquidGlassVariant.MONOCHROME_ADAPTIVE ->
+                                                stringResource(R.string.settings_glass_variant_monochrome_adaptive)
+                                            LiquidGlassVariant.CLEAR_GLASS ->
+                                                stringResource(R.string.settings_glass_variant_clear_glass)
+                                            LiquidGlassVariant.OBSIDIAN_ORIGINAL ->
+                                                stringResource(R.string.settings_glass_variant_obsidian_original)
+                                        }
+                                    },
+                                    onSelect = onLiquidGlassVariantChange,
+                                    isFirstRow = false,
+                                    isLastRow = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                )
+                            }
                         }
                         item(key = "app_icon_shape") {
                             SettingsChipSelectorRow(

@@ -81,6 +81,7 @@ import io.pureg.launcher.feature.dns.PureGLocalDnsVpnService
 import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
 import io.pureg.launcher.feature.homebutton.RemoteRemapStore
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
+import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperLayer
 import io.pureg.launcher.feature.wallpaper.ui.formatMinutesOfDay
@@ -114,6 +115,7 @@ import io.pureg.launcher.ui.screens.SettingsScreen
 import io.pureg.launcher.ui.screens.WatchNextScreen
 import io.pureg.launcher.ui.screens.WidgetsScreen
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTheme
@@ -322,6 +324,8 @@ class MainActivity : ComponentActivity() {
             PureGTheme(
                 performanceProfile = uiState.memoryProfile,
                 menuThemeMode = uiState.menuThemeMode,
+                liquidGlassVariant = uiState.liquidGlassVariant,
+                dayPeriod = uiState.dayPeriod,
                 visualConfig = uiState.visualConfig,
             ) {
                 var showScreensaverOverlay by remember { mutableStateOf(false) }
@@ -486,6 +490,7 @@ class MainActivity : ComponentActivity() {
                     onLiquidGlassToggle = viewModel::setLiquidGlassEnabled,
                     onLiquidClockToggle = viewModel::setLiquidClockEnabled,
                     onMenuThemeModeChange = viewModel::setMenuThemeMode,
+                    onLiquidGlassVariantChange = viewModel::setLiquidGlassVariant,
                     onAppIconShapeChange = viewModel::setAppIconShape,
                     onAppIconSizeChange = viewModel::setAppIconSize,
                     onWatchNextIncludeAppChannelsToggle = viewModel::setWatchNextIncludeAppChannels,
@@ -857,6 +862,7 @@ private fun PureGLauncherShell(
     debloatFeatureProvider: DebloatFeatureProvider,
     onSelectDestination: (LauncherDestination) -> Unit,
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
+    onLiquidGlassVariantChange: (LiquidGlassVariant) -> Unit,
     onLaunchApp: (InstalledApp) -> Unit,
     onOpenAppMenu: (InstalledApp, AppTileSource) -> Unit,
     onMoveFavoriteDelta: (Int) -> Unit,
@@ -1195,6 +1201,7 @@ private fun PureGLauncherShell(
                         onLiquidGlassToggle = onLiquidGlassToggle,
                         onLiquidClockToggle = onLiquidClockToggle,
                         onMenuThemeModeChange = onMenuThemeModeChange,
+                        onLiquidGlassVariantChange = onLiquidGlassVariantChange,
                         onAppIconShapeChange = onAppIconShapeChange,
                         onAppIconSizeChange = onAppIconSizeChange,
                         onWatchNextRequestPermission = onRequestWatchNextPermission,

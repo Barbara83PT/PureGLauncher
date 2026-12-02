@@ -17,15 +17,20 @@ import coil3.request.allowHardware
 import coil3.request.allowRgb565
 import coil3.request.bitmapConfig
 import coil3.request.target
+import androidx.compose.ui.graphics.toArgb
 import io.pureg.launcher.PureGApplication
 import io.pureg.launcher.R
 import io.pureg.launcher.core.preferences.LauncherPreferences
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
 import io.pureg.launcher.core.system.LocaleHelper
 import io.pureg.launcher.feature.media.NowPlayingState
+import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
+import io.pureg.launcher.feature.wallpaper.domain.WallpaperStateResolver
 import io.pureg.launcher.feature.weather.WeatherState
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.theme.resolveLiquidGlassPalette
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -56,7 +61,10 @@ class PureGDreamService : DreamService() {
     private var clockJob: Job? = null
     private val dreamMinuteTick = MutableStateFlow(System.currentTimeMillis())
     private var lastAppliedWallpaperUri: String? = null
-    private var lastAppliedTheme: MenuThemeMode? = null
+
+    @Volatile
+    private var lastDayPeriod: DayPeriod = DayPeriod.DAY
+    private var lastAppliedStyleKey: Triple<MenuThemeMode, LiquidGlassVariant, DayPeriod>? = null
 
     private var wallpaperImage: ImageView? = null
     private var clockPlaque: LinearLayout? = null
@@ -101,7 +109,7 @@ class PureGDreamService : DreamService() {
         super.onDreamingStarted()
         serviceScope?.cancel()
         lastAppliedWallpaperUri = null
-        lastAppliedTheme = null
+        lastAppliedStyleKey = null
         dreamMinuteTick.value = System.currentTimeMillis()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         serviceScope = scope
@@ -161,7 +169,10 @@ class PureGDreamService : DreamService() {
                     } else {
                         null
                     }
+                    lastDayPeriod = scene?.period ?: fallbackDreamDayPeriod(tickMillis)
                     applyDreamWallpaper(scene)
+                    // O Dia/Noite pode mudar ao longo do sonho — re-aplica o estilo se mudar.
+                    maybeApplyThemeStyling(prefs)
                 }
             }
         } else {
@@ -197,6 +208,7 @@ class PureGDreamService : DreamService() {
         serviceScope?.cancel()
         serviceScope = null
         lastAppliedWallpaperUri = null
+        lastAppliedStyleKey = null
         wallpaperImage = null
         super.onDetachedFromWindow()
     }
@@ -235,11 +247,7 @@ class PureGDreamService : DreamService() {
         weather: WeatherState,
         nowPlaying: NowPlayingState?,
     ) {
-        val theme = prefs.menuThemeMode
-        if (theme != lastAppliedTheme) {
-            lastAppliedTheme = theme
-            applyThemeStyling(theme)
-        }
+        maybeApplyThemeStyling(prefs)
 
         val showClock = prefs.dreamShowClock
         val showWeekday = prefs.dreamShowWeekday
@@ -275,7 +283,30 @@ class PureGDreamService : DreamService() {
         updateClockAndAntiBurnIn(nowMs = System.currentTimeMillis(), advanceBurnIn = false)
     }
 
-    private fun applyThemeStyling(theme: MenuThemeMode) {
+    /** Re-aplica o estilo apenas quando tema, variante de vidro ou Dia/Noite mudarem. */
+    private fun maybeApplyThemeStyling(prefs: LauncherPreferences) {
+        val styleKey = Triple(prefs.menuThemeMode, prefs.liquidGlassVariant, lastDayPeriod)
+        if (styleKey == lastAppliedStyleKey) return
+        lastAppliedStyleKey = styleKey
+        applyThemeStyling(prefs.menuThemeMode, prefs.liquidGlassVariant, lastDayPeriod)
+    }
+
+    /** Dia/Noite quando não há cena de wallpaper dinâmico (limites solares por omissão). */
+    private fun fallbackDreamDayPeriod(tickMillis: Long): DayPeriod {
+        val now = Instant.ofEpochMilli(tickMillis).atZone(ZoneId.systemDefault())
+        val minutesOfDay = now.hour * 60.0 + now.minute + now.second / 60.0
+        return WallpaperStateResolver.resolveDayPeriod(
+            nowMinutesOfDay = minutesOfDay,
+            sunriseMinutesOfDay = WallpaperStateResolver.DEFAULT_SUNRISE_MINUTES,
+            sunsetMinutesOfDay = WallpaperStateResolver.DEFAULT_SUNSET_MINUTES,
+        )
+    }
+
+    private fun applyThemeStyling(
+        theme: MenuThemeMode,
+        variant: LiquidGlassVariant,
+        period: DayPeriod,
+    ) {
         val strokePx = dpToPx(1f).toInt().coerceAtLeast(1)
 
         val surfaceColor: Int
@@ -297,12 +328,13 @@ class PureGDreamService : DreamService() {
                 badgeRadiusDp = 999f
             }
             MenuThemeMode.LIQUID_GLASS -> {
-                surfaceColor = 0x7A0F1A2C.toInt()
-                borderColor = 0x66FFFFFF.toInt()
+                val palette = resolveLiquidGlassPalette(variant, period)
+                surfaceColor = palette.panelGlass.toArgb()
+                borderColor = palette.hudBorder.toArgb()
                 plaqueRadiusDp = 32f
                 pillRadiusDp = 999f
-                badgeBgColor = 0x8C1D3557.toInt()
-                badgeBorderColor = 0x8C3BB8CC.toInt()
+                badgeBgColor = palette.iconBadgeContainer.toArgb()
+                badgeBorderColor = palette.iconBadgeBorder.toArgb()
                 badgeRadiusDp = 999f
             }
             MenuThemeMode.NOTHING_OS -> {
@@ -315,6 +347,29 @@ class PureGDreamService : DreamService() {
                 badgeRadiusDp = 8f
             }
         }
+
+        // Cores de texto: o Liquid Glass "Branco & Preto" inverte com o Dia/Noite;
+        // os restantes temas mantêm o branco original do layout.
+        val primaryTextColor: Int
+        val weekdayTextColor: Int
+        val subtitleTextColor: Int
+        if (theme == MenuThemeMode.LIQUID_GLASS) {
+            val palette = resolveLiquidGlassPalette(variant, period)
+            primaryTextColor = palette.onGlass.toArgb()
+            weekdayTextColor = palette.onGlassSecondary.toArgb()
+            subtitleTextColor = palette.onGlassSecondary.toArgb()
+            musicBadge?.imageTintList = ColorStateList.valueOf(palette.iconBadgeTint.toArgb())
+        } else {
+            primaryTextColor = 0xFFFFFFFF.toInt()
+            weekdayTextColor = 0xEBFFFFFF.toInt()
+            subtitleTextColor = 0xD1FFFFFF.toInt()
+            musicBadge?.imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+        }
+        clockText?.setTextColor(primaryTextColor)
+        weekdayText?.setTextColor(weekdayTextColor)
+        weatherText?.setTextColor(primaryTextColor)
+        nowPlayingTitle?.setTextColor(primaryTextColor)
+        nowPlayingSubtitle?.setTextColor(subtitleTextColor)
 
         clockPlaque?.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
@@ -340,7 +395,6 @@ class PureGDreamService : DreamService() {
             setColor(badgeBgColor)
             setStroke(strokePx, badgeBorderColor)
         }
-        musicBadge?.imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
 
         if (theme == MenuThemeMode.NOTHING_OS) {
             nothingDot?.visibility = View.VISIBLE

@@ -18,6 +18,7 @@ import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.AppOrganizer
 import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.feature.wallpaper.domain.WeatherSnapshot
 import kotlinx.coroutines.flow.Flow
@@ -62,6 +63,7 @@ class LauncherPreferencesRepository(context: Context) {
                 preferredLanguageTag = prefs[KEY_PREFERRED_LANGUAGE_TAG]
                     ?: LauncherPreferences.SYSTEM_LANGUAGE_TAG,
                 menuThemeMode = MenuThemeMode.fromStored(prefs[KEY_MENU_THEME_MODE]),
+                liquidGlassVariant = LiquidGlassVariant.fromStored(prefs[KEY_LIQUID_GLASS_VARIANT]),
                 appIconShape = AppIconShape.fromStored(prefs[KEY_APP_ICON_SHAPE]),
                 appIconSize = AppIconSize.fromStored(prefs[KEY_APP_ICON_SIZE]),
                 favoritePackages = decodePackageList(prefs[KEY_FAVORITE_PACKAGES]),
@@ -151,6 +153,12 @@ class LauncherPreferencesRepository(context: Context) {
     suspend fun setMenuThemeMode(mode: MenuThemeMode) {
         dataStore.edit { prefs ->
             prefs[KEY_MENU_THEME_MODE] = mode.storedValue
+        }
+    }
+
+    suspend fun setLiquidGlassVariant(variant: LiquidGlassVariant) {
+        dataStore.edit { prefs ->
+            prefs[KEY_LIQUID_GLASS_VARIANT] = variant.storedValue
         }
     }
 
@@ -450,6 +458,7 @@ class LauncherPreferencesRepository(context: Context) {
         private val KEY_LIQUID_CLOCK_ENABLED = booleanPreferencesKey("liquid_clock_enabled")
         private val KEY_PREFERRED_LANGUAGE_TAG = stringPreferencesKey("preferred_language_tag")
         private val KEY_MENU_THEME_MODE = stringPreferencesKey("menu_theme_mode")
+        private val KEY_LIQUID_GLASS_VARIANT = stringPreferencesKey("liquid_glass_variant")
         private val KEY_APP_ICON_SHAPE = stringPreferencesKey("app_icon_shape")
         private val KEY_APP_ICON_SIZE = stringPreferencesKey("app_icon_size")
         private val KEY_FAVORITE_PACKAGES = stringPreferencesKey("favorite_packages")

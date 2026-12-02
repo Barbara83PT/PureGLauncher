@@ -22,7 +22,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -32,8 +34,11 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
+import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.PureGTokens
 import kotlin.math.min
 
 /**
@@ -191,11 +196,40 @@ fun Modifier.liquidGlassBackground(
     val visualConfig = LocalExpressiveVisualConfig.current
     val backdrop = LocalGlassBackdropSnapshot.current
     val screenGeometry = LocalGlassScreenGeometry.current
+    val isClearGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+        PureGTokens.activeGlassVariant == LiquidGlassVariant.CLEAR_GLASS
 
     if (!visualConfig.enableLiquidGlassShader ||
         backdrop == null ||
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
     ) {
+        // Variante CLEAR_GLASS ("Ícone Transparente"): vidro fosco — desenha o snapshot
+        // desfocado do wallpaper (pré-calculado, disponível em API 31+; em API 26–30 e
+        // Modo Ultra-Leve o sampler não corre e cai no scrim tonal suave).
+        if (isClearGlass && backdrop != null && !visualConfig.ultraLightActive) {
+            val blurImage = backdrop.blurBitmap.asImageBitmap()
+            return@composed this
+                .clip(shape)
+                .drawBehind {
+                    drawImage(
+                        image = blurImage,
+                        srcSize = IntSize(
+                            backdrop.blurBitmap.width,
+                            backdrop.blurBitmap.height,
+                        ),
+                        dstSize = IntSize(
+                            size.width.toInt().coerceAtLeast(1),
+                            size.height.toInt().coerceAtLeast(1),
+                        ),
+                        filterQuality = FilterQuality.Medium,
+                    )
+                }
+                .background(fallbackColor, shape)
+                .border(
+                    border = BorderStroke(0.9.dp, Color.White.copy(alpha = 0.18f)),
+                    shape = shape,
+                )
+        }
         val clipped = this
             .clip(shape)
             .background(fallbackColor, shape)
@@ -267,7 +301,8 @@ fun Modifier.liquidGlassBackground(
                 refractPx = refractDp.toPx(),
                 chromaticPx = chromaticDp.toPx(),
                 interiorMix = interiorMix,
-                interiorAlpha = interiorAlpha,
+                // CLEAR_GLASS: interior mais translúcido para o wallpaper ficar visível através do painel.
+                interiorAlpha = if (isClearGlass) interiorAlpha * 0.55f else interiorAlpha,
                 baseColor = baseTintColor,
             )
 

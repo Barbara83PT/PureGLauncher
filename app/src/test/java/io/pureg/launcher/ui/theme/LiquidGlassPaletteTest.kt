@@ -1,0 +1,242 @@
+package io.pureg.launcher.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LiquidGlassPaletteTest {
+
+    private val day = resolveLiquidGlassPalette(
+        variant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
+        period = DayPeriod.DAY,
+    )
+    private val night = resolveLiquidGlassPalette(
+        variant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
+        period = DayPeriod.NIGHT,
+    )
+    private val clearDay = resolveLiquidGlassPalette(
+        variant = LiquidGlassVariant.CLEAR_GLASS,
+        period = DayPeriod.DAY,
+    )
+    private val clearNight = resolveLiquidGlassPalette(
+        variant = LiquidGlassVariant.CLEAR_GLASS,
+        period = DayPeriod.NIGHT,
+    )
+    private val obsidianDay = resolveLiquidGlassPalette(
+        variant = LiquidGlassVariant.OBSIDIAN_ORIGINAL,
+        period = DayPeriod.DAY,
+    )
+    private val obsidianNight = resolveLiquidGlassPalette(
+        variant = LiquidGlassVariant.OBSIDIAN_ORIGINAL,
+        period = DayPeriod.NIGHT,
+    )
+
+    @Test
+    fun `dia usa painel de vidro claro e noite usa painel escuro`() {
+        assertTrue("painel diurno devia ser claro", day.panelGlass.relativeLuma() > 0.7f)
+        assertTrue("painel noturno devia ser escuro", night.panelGlass.relativeLuma() < 0.2f)
+    }
+
+    @Test
+    fun `foco inverte entre dia e noite (capsula preta com texto branco vs branca com texto preto)`() {
+        assertTrue("cápsula de foco diurna devia ser preta", day.focusPill.relativeLuma() < 0.2f)
+        assertTrue("conteúdo de foco diurno devia ser branco", day.onFocusPill.relativeLuma() > 0.7f)
+        assertTrue("cápsula de foco noturna devia ser branca", night.focusPill.relativeLuma() > 0.7f)
+        assertTrue("conteúdo de foco noturno devia ser preto", night.onFocusPill.relativeLuma() < 0.2f)
+    }
+
+    @Test
+    fun `texto sobre vidro e antracite de dia e branco de noite`() {
+        assertTrue(day.onGlass.relativeLuma() < 0.2f)
+        assertTrue(night.onGlass.relativeLuma() > 0.9f)
+        assertNotEquals(day.onGlass, night.onGlass)
+    }
+
+    @Test
+    fun `twilight usa o acabamento noturno`() {
+        val twilight = resolveLiquidGlassPalette(
+            variant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
+            period = DayPeriod.TWILIGHT,
+        )
+        assertEquals(night, twilight)
+        assertTrue(twilight.isNight)
+        assertFalse(day.isNight)
+    }
+
+    @Test
+    fun `a variante e monocromatica estrita (R = G = B nos tokens estruturais)`() {
+        listOf(day, night).forEach { palette ->
+            listOf(
+                palette.panelGlass,
+                palette.panelScrim,
+                palette.cardGlass,
+                palette.cardFocusedGlass,
+                palette.elevatedGlass,
+                palette.surfaceSelected,
+                palette.topBarFloatingBackground,
+                palette.shelfContainer,
+                palette.onGlass,
+                palette.onGlassSecondary,
+                palette.onWallpaper,
+                palette.focusPill,
+                palette.onFocusPill,
+                palette.borderSoft,
+                palette.borderStrong,
+                palette.borderSubtle,
+                palette.borderSelected,
+                palette.borderFocused,
+                palette.hudSurface,
+                palette.hudSurfaceFocused,
+                palette.hudBorder,
+                palette.hudScrimTop,
+                palette.scrim,
+                palette.background,
+                palette.primary,
+                palette.tertiary,
+                palette.switchOnTrack,
+                palette.switchOffTrack,
+            ).forEach { color ->
+                assertEquals(
+                    "canal R devia igualar G em $color",
+                    color.red,
+                    color.green,
+                    0.002f,
+                )
+                assertEquals(
+                    "canal G devia igualar B em $color",
+                    color.green,
+                    color.blue,
+                    0.002f,
+                )
+            }
+            palette.accentSequence.forEach { color ->
+                assertEquals(color.red, color.green, 0.002f)
+                assertEquals(color.green, color.blue, 0.002f)
+            }
+        }
+    }
+
+    @Test
+    fun `prateleira e vidro fumado sobre o wallpaper com borda especular`() {
+        // Contentor escuro translúcido em ambos os modos (fumado)…
+        assertTrue(day.shelfContainer.relativeLuma() < 0.35f)
+        assertTrue(night.shelfContainer.relativeLuma() < 0.35f)
+        // …com borda especular clara e translúcida.
+        assertTrue(day.shelfSpecularBorder.alpha in 0.1f..0.9f)
+        assertTrue(night.shelfSpecularBorder.alpha in 0.1f..0.9f)
+        assertTrue(day.shelfSpecularBorder.relativeLuma() > 0.7f)
+    }
+
+    @Test
+    fun `opacidades dos paineis respeitam a especificacao (~90 porcento dia, 84-88 porcento noite)`() {
+        assertTrue("painel diurno devia ter ~90% de opacidade", day.panelGlass.alpha in 0.88f..0.92f)
+        assertTrue("painel noturno devia ter 84-88% de opacidade", night.panelGlass.alpha in 0.84f..0.88f)
+    }
+
+    @Test
+    fun `NightFallback e noturno e a resolucao e estavel`() {
+        assertTrue(LiquidGlassPalette.NightFallback.isNight)
+        assertEquals(
+            resolveLiquidGlassPalette(LiquidGlassVariant.MONOCHROME_ADAPTIVE, DayPeriod.NIGHT),
+            LiquidGlassPalette.NightFallback,
+        )
+    }
+
+    @Test
+    fun `clear glass mantem sempre painel de vidro escuro (dia e noite)`() {
+        assertTrue("painel CLEAR diurno devia ser escuro", clearDay.panelGlass.relativeLuma() < 0.2f)
+        assertTrue("painel CLEAR noturno devia ser escuro", clearNight.panelGlass.relativeLuma() < 0.2f)
+        assertTrue(clearDay.background.relativeLuma() < 0.2f)
+        assertTrue(clearNight.background.relativeLuma() < 0.2f)
+    }
+
+    @Test
+    fun `clear glass foca em capsula branca F4F5F7 com conteudo antracite 141619`() {
+        listOf(clearDay, clearNight).forEach { palette ->
+            assertEquals(Color(0xFFF4F5F7), palette.focusPill)
+            assertEquals(Color(0xFF141619), palette.onFocusPill)
+            assertEquals(Color(0xFFF4F5F7), palette.hudSurfaceFocused)
+        }
+    }
+
+    @Test
+    fun `clear glass usa cartoes de apps quase transparentes (8 a 14 porcento)`() {
+        assertTrue(clearDay.cardGlass.alpha in 0.08f..0.15f)
+        assertTrue(clearNight.cardGlass.alpha in 0.08f..0.15f)
+    }
+
+    @Test
+    fun `clear glass densifica o scrim fumado no modo dia sem inverter a estetica`() {
+        assertTrue(clearDay.panelGlass.alpha > clearNight.panelGlass.alpha)
+        assertTrue(clearDay.scrim.alpha > clearNight.scrim.alpha)
+        assertTrue(clearDay.shelfContainer.alpha > clearNight.shelfContainer.alpha)
+        assertTrue("texto sobre vidro devia ser branco puro", clearDay.onGlass.relativeLuma() > 0.9f)
+        assertTrue("texto sobre vidro devia ser branco puro", clearNight.onGlass.relativeLuma() > 0.9f)
+    }
+
+    @Test
+    fun `clear glass twilight usa o acabamento noturno`() {
+        val clearTwilight = resolveLiquidGlassPalette(
+            variant = LiquidGlassVariant.CLEAR_GLASS,
+            period = DayPeriod.TWILIGHT,
+        )
+        assertEquals(clearNight, clearTwilight)
+        assertTrue(clearTwilight.isNight)
+    }
+
+    @Test
+    fun `obsidian usa paineis de preto profundo de alta opacidade (90 a 94 porcento)`() {
+        listOf(obsidianDay, obsidianNight).forEach { palette ->
+            assertTrue(palette.panelGlass.relativeLuma() < 0.05f)
+            // 0xF0 = 94,1% — banda com tolerância de vírgula flutuante em torno de ~90–94%.
+            assertTrue(palette.panelGlass.alpha in 0.89f..0.95f)
+            assertEquals(Color(0xFF0A0B0E).red, palette.panelGlass.red, 0.002f)
+        }
+    }
+
+    @Test
+    fun `obsidian usa cartoes pretos profundos de 94 a 96 porcento para as cores originais`() {
+        listOf(obsidianDay, obsidianNight).forEach { palette ->
+            assertTrue(palette.cardGlass.alpha in 0.94f..0.96f)
+            assertTrue(palette.cardGlass.relativeLuma() < 0.05f)
+        }
+    }
+
+    @Test
+    fun `obsidian foca em capsula branca F5F7FA com conteudo preto 0A0B0E`() {
+        listOf(obsidianDay, obsidianNight).forEach { palette ->
+            assertEquals(Color(0xFFF5F7FA), palette.focusPill)
+            assertEquals(Color(0xFF0A0B0E), palette.onFocusPill)
+            assertEquals(Color(0xFFF5F7FA), palette.hudSurfaceFocused)
+        }
+    }
+
+    @Test
+    fun `obsidian mantem a estetica preta profunda de dia e de noite`() {
+        // Sem adaptação Dia/Noite além do registo do período: contraste máximo constante.
+        assertEquals(obsidianDay.panelGlass, obsidianNight.panelGlass)
+        assertEquals(obsidianDay.cardGlass, obsidianNight.cardGlass)
+        assertEquals(obsidianDay.scrim, obsidianNight.scrim)
+        assertEquals(obsidianDay.shelfContainer, obsidianNight.shelfContainer)
+        assertEquals(Color(0xFFF5F7FA), obsidianDay.onGlass)
+        assertEquals(Color(0xFF9AA3B2), obsidianDay.onGlassSecondary)
+    }
+
+    @Test
+    fun `obsidian twilight usa o acabamento noturno`() {
+        val obsidianTwilight = resolveLiquidGlassPalette(
+            variant = LiquidGlassVariant.OBSIDIAN_ORIGINAL,
+            period = DayPeriod.TWILIGHT,
+        )
+        assertEquals(obsidianNight, obsidianTwilight)
+        assertTrue(obsidianTwilight.isNight)
+        assertFalse(obsidianDay.isNight)
+    }
+}
+
+/** Luminância relativa (BT.601 simplificada, suficiente para comparações de contraste). */
+private fun Color.relativeLuma(): Float = 0.299f * red + 0.587f * green + 0.114f * blue

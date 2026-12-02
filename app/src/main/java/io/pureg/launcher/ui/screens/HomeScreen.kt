@@ -79,6 +79,7 @@ import io.pureg.launcher.ui.components.expressiveFocusChrome
 import io.pureg.launcher.ui.glass.LiquidGlassClock
 import io.pureg.launcher.ui.glass.liquidGlassBackground
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
+import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
@@ -704,50 +705,74 @@ private fun HomeFavoritesShelf(
                     ),
             )
         } else {
-            LazyRow(
-                state = favoritesRowState,
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 48.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(iconMetrics.rowSpacing),
-            ) {
-                itemsIndexed(
-                    items = favoriteApps,
-                    key = { _, app -> app.packageName },
-                ) { index, app ->
-                    val upTarget = when {
-                        hasTopRightCard && index >= 3 && topRightCardFocusRequester != null -> topRightCardFocusRequester
-                        topBarFocusRequester != null -> topBarFocusRequester
-                        else -> null
+            // Liquid Glass: contentor de vidro fumado com borda especular fina à volta da prateleira.
+            val isLiquidGlassShelf = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
+            val rowHorizontalPadding = if (isLiquidGlassShelf) 16.dp else 48.dp
+            val favoritesRow: @Composable () -> Unit = {
+                LazyRow(
+                    state = favoritesRowState,
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = rowHorizontalPadding, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(iconMetrics.rowSpacing),
+                ) {
+                    itemsIndexed(
+                        items = favoriteApps,
+                        key = { _, app -> app.packageName },
+                    ) { index, app ->
+                        val upTarget = when {
+                            hasTopRightCard && index >= 3 && topRightCardFocusRequester != null -> topRightCardFocusRequester
+                            topBarFocusRequester != null -> topBarFocusRequester
+                            else -> null
+                        }
+                        PureGAppIconCard(
+                            app = app,
+                            metrics = iconMetrics,
+                            indexInContainer = index,
+                            isBeingMoved = moveMode?.packageName == app.packageName,
+                            gridColumns = 1,
+                            onClick = { onLaunchApp(app) },
+                            onLongClick = { onOpenAppMenu(app) },
+                            onMoveDelta = onMoveFavoriteDelta,
+                            onFinishMove = onFinishMoveMode,
+                            showFavoriteBadge = false,
+                            fillAvailableWidth = false,
+                            surfaceModifier = Modifier
+                                .then(
+                                    if (index == 0 && firstFavoriteFocusRequester != null) {
+                                        Modifier.focusRequester(firstFavoriteFocusRequester)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .then(
+                                    if (upTarget != null) {
+                                        Modifier.focusProperties { up = upTarget }
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                        )
                     }
-                    PureGAppIconCard(
-                        app = app,
-                        metrics = iconMetrics,
-                        indexInContainer = index,
-                        isBeingMoved = moveMode?.packageName == app.packageName,
-                        gridColumns = 1,
-                        onClick = { onLaunchApp(app) },
-                        onLongClick = { onOpenAppMenu(app) },
-                        onMoveDelta = onMoveFavoriteDelta,
-                        onFinishMove = onFinishMoveMode,
-                        showFavoriteBadge = false,
-                        fillAvailableWidth = false,
-                        surfaceModifier = Modifier
-                            .then(
-                                if (index == 0 && firstFavoriteFocusRequester != null) {
-                                    Modifier.focusRequester(firstFavoriteFocusRequester)
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .then(
-                                if (upTarget != null) {
-                                    Modifier.focusProperties { up = upTarget }
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                    )
                 }
+            }
+            if (isLiquidGlassShelf) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 32.dp),
+                    shape = MaterialTheme.shapes.large,
+                    colors = SurfaceDefaults.colors(
+                        containerColor = PureGTokens.ShelfContainer,
+                    ),
+                    border = Border(
+                        border = BorderStroke(1.dp, PureGTokens.ShelfSpecularBorder),
+                        shape = MaterialTheme.shapes.large,
+                    ),
+                ) {
+                    favoritesRow()
+                }
+            } else {
+                favoritesRow()
             }
         }
     }

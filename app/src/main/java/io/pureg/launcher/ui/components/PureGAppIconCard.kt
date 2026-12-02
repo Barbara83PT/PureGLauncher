@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -56,6 +57,8 @@ import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.InstalledApp
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
@@ -174,6 +177,11 @@ fun PureGAppIconCard(
     }
 
     val cardShape = metrics.shape.composeShape()
+    // CLEAR_GLASS e OBSIDIAN_ORIGINAL: anel de foco especular branco puro em vez dos acentos
+    // adaptativos da app (os ícones mantêm sempre as suas cores originais, sem filtros).
+    val useWhiteSpecularRing = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+        (PureGTokens.activeGlassVariant == LiquidGlassVariant.CLEAR_GLASS ||
+            PureGTokens.activeGlassVariant == LiquidGlassVariant.OBSIDIAN_ORIGINAL)
     val moveBorder = remember(isBeingMoved, cardShape) {
         Border(
             border = BorderStroke(2.5.dp, PureGColors.Secondary),
@@ -269,8 +277,16 @@ fun PureGAppIconCard(
                             isFocused = isFocused && !isBeingMoved,
                             cornerRadius = cornerDp,
                             isCircle = metrics.shape == AppIconShape.CIRCLE,
-                            accentPrimary = appAccents.primaryColor,
-                            accentSecondary = appAccents.secondaryColor,
+                            accentPrimary = if (useWhiteSpecularRing) {
+                                Color.White
+                            } else {
+                                appAccents.primaryColor
+                            },
+                            accentSecondary = if (useWhiteSpecularRing) {
+                                Color.White
+                            } else {
+                                appAccents.secondaryColor
+                            },
                             drawUnfocusedHairline = !isBeingMoved,
                         )
                         .clip(cardShape),

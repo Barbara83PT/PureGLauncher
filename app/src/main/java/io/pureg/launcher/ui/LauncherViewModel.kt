@@ -47,7 +47,9 @@ import io.pureg.launcher.feature.personalmessage.PersonalMessageUiState
 import io.pureg.launcher.feature.screensaver.ScreensaverConfig
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.data.WeatherSyncWorker
+import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
+import io.pureg.launcher.feature.wallpaper.domain.WallpaperStateResolver
 import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperUiState
 import io.pureg.launcher.feature.watchnext.WatchNextMapper
 import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
@@ -61,6 +63,7 @@ import io.pureg.launcher.feature.widgets.WidgetHostState
 import io.pureg.launcher.ui.navigation.LauncherDestination
 import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.ExpressiveVisualConfig
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,6 +81,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 enum class AppTileSource {
     HOME_FAVORITES,
@@ -122,6 +126,8 @@ data class LauncherUiState(
     val dynamicWallpaperUiState: DynamicWallpaperUiState = DynamicWallpaperUiState(),
     val selectedLanguageTag: String,
     val menuThemeMode: MenuThemeMode,
+    val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
+    val dayPeriod: DayPeriod = DayPeriod.DAY,
     val appIconShape: AppIconShape,
     val appIconSize: AppIconSize,
     val appIconMetrics: AppIconMetrics,
@@ -474,6 +480,9 @@ class LauncherViewModel(
         } else {
             null
         }
+        // Dia/Noite real: segue a cena do wallpaper dinâmico (incluindo o preview QA);
+        // sem wallpaper dinâmico, usa os mesmos limites solares por omissão do resolver.
+        val dayPeriod = resolvedWallpaperScene?.period ?: fallbackDayPeriod(orbitBucketMillis)
         val dynamicWallpaperUiState = DynamicWallpaperUiState(
             isEnabled = prefs.dynamicWallpaperEnabled,
             skyOnlyHomeEnabled = prefs.dynamicWallpaperSkyOnlyHome,
@@ -499,6 +508,8 @@ class LauncherViewModel(
             dynamicWallpaperUiState = dynamicWallpaperUiState,
             selectedLanguageTag = prefs.preferredLanguageTag,
             menuThemeMode = prefs.menuThemeMode,
+            liquidGlassVariant = prefs.liquidGlassVariant,
+            dayPeriod = dayPeriod,
             appIconShape = prefs.appIconShape,
             appIconSize = prefs.appIconSize,
             appIconMetrics = AppIconStyleResolver.metricsFor(prefs.appIconShape, prefs.appIconSize),
@@ -574,6 +585,17 @@ class LauncherViewModel(
         initialValue = buildInitialState(),
     )
 
+    /** Dia/Noite quando o wallpaper dinâmico está desligado (limites solares por omissão). */
+    private fun fallbackDayPeriod(clockMillis: Long): DayPeriod {
+        val now = Instant.ofEpochMilli(clockMillis).atZone(ZoneId.systemDefault())
+        val minutesOfDay = now.hour * 60.0 + now.minute + now.second / 60.0
+        return WallpaperStateResolver.resolveDayPeriod(
+            nowMinutesOfDay = minutesOfDay,
+            sunriseMinutesOfDay = WallpaperStateResolver.DEFAULT_SUNRISE_MINUTES,
+            sunsetMinutesOfDay = WallpaperStateResolver.DEFAULT_SUNSET_MINUTES,
+        )
+    }
+
     private fun buildInitialState(): LauncherUiState {
         val defaultPrefs = LauncherPreferences()
         val memorySnapshot = memorySnapshotFlow.value
@@ -602,6 +624,8 @@ class LauncherViewModel(
             wallpaperSpec = WallpaperSpec.DEFAULT_STATIC_GRADIENT,
             selectedLanguageTag = defaultPrefs.preferredLanguageTag,
             menuThemeMode = defaultPrefs.menuThemeMode,
+            liquidGlassVariant = defaultPrefs.liquidGlassVariant,
+            dayPeriod = DayPeriod.DAY,
             appIconShape = defaultPrefs.appIconShape,
             appIconSize = defaultPrefs.appIconSize,
             appIconMetrics = AppIconStyleResolver.metricsFor(
@@ -733,6 +757,12 @@ class LauncherViewModel(
     fun setMenuThemeMode(mode: MenuThemeMode) {
         viewModelScope.launch {
             container.preferencesRepository.setMenuThemeMode(mode)
+        }
+    }
+
+    fun setLiquidGlassVariant(variant: LiquidGlassVariant) {
+        viewModelScope.launch {
+            container.preferencesRepository.setLiquidGlassVariant(variant)
         }
     }
 
