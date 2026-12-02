@@ -49,7 +49,6 @@ import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.data.WeatherSyncWorker
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
-import io.pureg.launcher.feature.wallpaper.domain.WallpaperStateResolver
 import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperUiState
 import io.pureg.launcher.feature.watchnext.WatchNextMapper
 import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
@@ -65,6 +64,7 @@ import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.ExpressiveVisualConfig
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.theme.liquidGlassDayPeriod
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -81,7 +81,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 
 enum class AppTileSource {
     HOME_FAVORITES,
@@ -481,8 +480,8 @@ class LauncherViewModel(
             null
         }
         // Dia/Noite real: segue a cena do wallpaper dinâmico (incluindo o preview QA);
-        // sem wallpaper dinâmico, usa os mesmos limites solares por omissão do resolver.
-        val dayPeriod = resolvedWallpaperScene?.period ?: fallbackDayPeriod(orbitBucketMillis)
+        // sem cena (wallpaper dinâmico desligado) força NIGHT — o fundo estático é escuro.
+        val dayPeriod = liquidGlassDayPeriod(resolvedWallpaperScene?.period)
         val dynamicWallpaperUiState = DynamicWallpaperUiState(
             isEnabled = prefs.dynamicWallpaperEnabled,
             skyOnlyHomeEnabled = prefs.dynamicWallpaperSkyOnlyHome,
@@ -584,17 +583,6 @@ class LauncherViewModel(
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = buildInitialState(),
     )
-
-    /** Dia/Noite quando o wallpaper dinâmico está desligado (limites solares por omissão). */
-    private fun fallbackDayPeriod(clockMillis: Long): DayPeriod {
-        val now = Instant.ofEpochMilli(clockMillis).atZone(ZoneId.systemDefault())
-        val minutesOfDay = now.hour * 60.0 + now.minute + now.second / 60.0
-        return WallpaperStateResolver.resolveDayPeriod(
-            nowMinutesOfDay = minutesOfDay,
-            sunriseMinutesOfDay = WallpaperStateResolver.DEFAULT_SUNRISE_MINUTES,
-            sunsetMinutesOfDay = WallpaperStateResolver.DEFAULT_SUNSET_MINUTES,
-        )
-    }
 
     private fun buildInitialState(): LauncherUiState {
         val defaultPrefs = LauncherPreferences()

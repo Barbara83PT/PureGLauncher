@@ -103,6 +103,14 @@ fun resolveLiquidGlassPalette(
     LiquidGlassVariant.OBSIDIAN_ORIGINAL -> obsidianPalette(period)
 }
 
+/**
+ * Política de Dia/Noite do tema Liquid Glass.
+ * Segue o período real da cena do wallpaper dinâmico quando existe (incluindo o preview QA);
+ * sem cena (wallpaper dinâmico desligado — o fundo estático por omissão é escuro), força
+ * [DayPeriod.NIGHT] para garantir texto claro e legível sobre o fundo escuro.
+ */
+fun liquidGlassDayPeriod(scenePeriod: DayPeriod?): DayPeriod = scenePeriod ?: DayPeriod.NIGHT
+
 // Instâncias pré-construídas: a resolução é apenas uma seleção, sem alocações por frame.
 private val MonochromeDayPalette = buildMonochromePalette(period = DayPeriod.DAY, night = false)
 private val MonochromeNightPalette = buildMonochromePalette(period = DayPeriod.NIGHT, night = true)

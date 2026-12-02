@@ -236,7 +236,53 @@ class LiquidGlassPaletteTest {
         assertTrue(obsidianTwilight.isNight)
         assertFalse(obsidianDay.isNight)
     }
+
+    @Test
+    fun `fallback de dia noite sem cena forca NIGHT (fundo estatico escuro)`() {
+        // Sem wallpaper dinâmico o fundo é o gradiente estático escuro (0xFF090C12):
+        // a paleta tem de usar o acabamento noturno para o texto claro ficar legível.
+        assertEquals(DayPeriod.NIGHT, liquidGlassDayPeriod(null))
+        assertEquals(DayPeriod.DAY, liquidGlassDayPeriod(DayPeriod.DAY))
+        assertEquals(DayPeriod.TWILIGHT, liquidGlassDayPeriod(DayPeriod.TWILIGHT))
+        assertEquals(DayPeriod.NIGHT, liquidGlassDayPeriod(DayPeriod.NIGHT))
+    }
+
+    @Test
+    fun `ilha dinamica focada usa conteudo de alto contraste em todas as variantes`() {
+        // Par fundo/conteúdo usado pela Ilha Dinâmica no estado focado/expandido:
+        // fundo HudSurfaceFocused (== FocusSurface) e conteúdo FocusContent (título) +
+        // FocusContent com alpha 0.78 (subtítulo), como aplicado no DynamicMediaIsland.
+        val palettes = listOf(day, night, clearDay, clearNight, obsidianDay, obsidianNight)
+        palettes.forEach { palette ->
+            assertEquals(palette.focusPill, palette.hudSurfaceFocused)
+            val titleContrast = contrastRatio(palette.onFocusPill, palette.hudSurfaceFocused)
+            val secondaryColor = palette.onFocusPill
+                .copy(alpha = 0.78f)
+                .compositeOver(palette.hudSurfaceFocused)
+            val secondaryContrast = contrastRatio(secondaryColor, palette.hudSurfaceFocused)
+            assertTrue("título da ilha focada com contraste $titleContrast", titleContrast >= 4.5f)
+            assertTrue(
+                "subtítulo da ilha focada com contraste $secondaryContrast",
+                secondaryContrast >= 3.0f,
+            )
+        }
+    }
 }
 
 /** Luminância relativa (BT.601 simplificada, suficiente para comparações de contraste). */
 private fun Color.relativeLuma(): Float = 0.299f * red + 0.587f * green + 0.114f * blue
+
+/** Mistura o conteúdo (com o seu alpha) sobre um fundo opaco, devolvendo a cor resultante. */
+private fun Color.compositeOver(background: Color): Color = Color(
+    red = red * alpha + background.red * (1f - alpha),
+    green = green * alpha + background.green * (1f - alpha),
+    blue = blue * alpha + background.blue * (1f - alpha),
+    alpha = 1f,
+)
+
+/** Rácio de contraste (WCAG) sobre a luminância relativa usada nos testes. */
+private fun contrastRatio(first: Color, second: Color): Float {
+    val l1 = first.relativeLuma()
+    val l2 = second.relativeLuma()
+    return (maxOf(l1, l2) + 0.05f) / (minOf(l1, l2) + 0.05f)
+}

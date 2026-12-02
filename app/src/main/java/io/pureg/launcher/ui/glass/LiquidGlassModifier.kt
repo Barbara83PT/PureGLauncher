@@ -207,7 +207,8 @@ fun Modifier.liquidGlassBackground(
         // desfocado do wallpaper (pré-calculado, disponível em API 31+; em API 26–30 e
         // Modo Ultra-Leve o sampler não corre e cai no scrim tonal suave).
         if (isClearGlass && backdrop != null && !visualConfig.ultraLightActive) {
-            val blurImage = backdrop.blurBitmap.asImageBitmap()
+            // Memorizado por snapshot: evita recriar o wrapper a cada recomposição do call site.
+            val blurImage = remember(backdrop) { backdrop.blurBitmap.asImageBitmap() }
             return@composed this
                 .clip(shape)
                 .drawBehind {
