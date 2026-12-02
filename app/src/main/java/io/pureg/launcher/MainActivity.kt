@@ -669,6 +669,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 var showAccessibilityRecoveryDialog by remember { mutableStateOf(false) }
+                var showCleanYourTvRecoveryOverlay by remember { mutableStateOf(false) }
                 var checkedAccessibilityRecovery by remember { mutableStateOf(false) }
 
                 LaunchedEffect(
@@ -676,7 +677,7 @@ class MainActivity : ComponentActivity() {
                     forceShowOnboarding,
                     uiState.homeButtonConfig.isServiceEnabledInSystem,
                     uiState.homeButtonConfig.isInterceptEnabled,
-                    uiState.homeButtonConfig.isPureGDefaultHome,
+                    uiState.homeButtonConfig.isResolvedAsDefaultHome,
                 ) {
                     if (uiState.homeButtonConfig.isServiceEnabledInSystem) {
                         showAccessibilityRecoveryDialog = false
@@ -692,7 +693,7 @@ class MainActivity : ComponentActivity() {
                         this@MainActivity,
                     )
                     val needsRecovery = wasConnected && (
-                        (uiState.homeButtonConfig.isInterceptEnabled && !uiState.homeButtonConfig.isPureGDefaultHome) ||
+                        (uiState.homeButtonConfig.isInterceptEnabled && !uiState.homeButtonConfig.isResolvedAsDefaultHome) ||
                             RemoteRemapStore.hasAnyMapping(this@MainActivity)
                         )
                     if (needsRecovery) {
@@ -723,7 +724,21 @@ class MainActivity : ComponentActivity() {
                                 showShortToast(getString(R.string.settings_action_unavailable))
                             }
                         },
+                        onOpenCleanYourTv = {
+                            showAccessibilityRecoveryDialog = false
+                            showCleanYourTvRecoveryOverlay = true
+                        },
                         onDismiss = { showAccessibilityRecoveryDialog = false },
+                    )
+                }
+
+                if (showCleanYourTvRecoveryOverlay && !showScreensaverOverlay) {
+                    appContainer.debloatFeatureProvider.CleanYourTvOverlay(
+                        onDismiss = { showCleanYourTvRecoveryOverlay = false },
+                        onSystemPermissionUpdated = viewModel::refreshSystemModules,
+                        themeModeName = uiState.menuThemeMode.name,
+                        languageTag = uiState.selectedLanguageTag,
+                        ultraLight = uiState.visualConfig.ultraLightActive,
                     )
                 }
 

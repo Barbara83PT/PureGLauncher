@@ -464,10 +464,11 @@ class LauncherViewModel(
             null
         }
 
+        val orbitBucketMillis = (wallpaperSnapshot.control.clockMillis / 600_000L) * 600_000L
         val resolvedWallpaperScene = if (prefs.dynamicWallpaperEnabled) {
             container.dynamicWallpaperRepository.resolveCurrentScene(
                 prefs = prefs,
-                nowInstant = Instant.ofEpochMilli(wallpaperSnapshot.control.clockMillis),
+                nowInstant = Instant.ofEpochMilli(orbitBucketMillis),
                 previewOverride = wallpaperSnapshot.control.previewOverride,
             )
         } else {

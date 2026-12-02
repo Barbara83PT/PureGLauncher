@@ -2,6 +2,7 @@ package io.pureg.launcher.ui.screens
 
 import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -45,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -274,6 +276,7 @@ fun SettingsScreen(
         mutableStateOf(uiState.settingsNavigationTarget?.focusDetailPanel == true)
     }
     var firstDetailItemPlaced by remember(selectedCategory) { mutableStateOf(false) }
+    var isRightPanelFocused by remember { mutableStateOf(false) }
 
     val visibleCategories = remember {
         SettingsSection.entries.filter { section ->
@@ -304,6 +307,24 @@ fun SettingsScreen(
     val categoryDebouncer = rememberFocusSelectionDebouncer(
         debounceMillis = SETTINGS_CATEGORY_FOCUS_DEBOUNCE_MS,
     )
+
+    val hasModalOpen = showWeatherDialog ||
+        showPersonalMessageUrlDialog ||
+        showPrivateDnsDialog ||
+        showLanguageDialog ||
+        showScreensaverPreviewOverlay ||
+        showRemoteRemapDialog ||
+        showHomeButtonDialog ||
+        showCleanYourTvOverlay ||
+        showRestoreStockDialog ||
+        showUpdaterDialog ||
+        uiState.dynamicWallpaperUiState.isFullScreenPreview
+
+    // 1.º «Voltar atrás» nos submenus regressa à categoria ativa na barra lateral esquerda;
+    // 2.º «Voltar atrás» (com foco já na barra lateral) sai das Definições pelo BackHandler principal.
+    BackHandler(enabled = isRightPanelFocused && !hasModalOpen) {
+        runCatching { activeCategoryRequester.requestFocus() }
+    }
 
     LaunchedEffect(Unit) {
         if (uiState.settingsNavigationTarget == null) {
@@ -427,6 +448,9 @@ fun SettingsScreen(
                                 .focusRequester(categoryFocusRequesters.getValue(category))
                                 .focusProperties {
                                     right = rightPanelFirstItemRequester
+                                    if (topBarSettingsFocusRequester != null) {
+                                        left = topBarSettingsFocusRequester
+                                    }
                                     if (prevRequester != null) {
                                         up = prevRequester
                                     }
@@ -464,7 +488,10 @@ fun SettingsScreen(
             modifier = Modifier
                 .weight(0.68f)
                 .fillMaxHeight()
-                .focusGroup(),
+                .focusGroup()
+                .onFocusChanged { focusState ->
+                    isRightPanelFocused = focusState.hasFocus
+                },
         ) {
             Text(
                 text = stringResource(selectedCategory.meta().labelRes),

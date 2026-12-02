@@ -132,6 +132,7 @@ fun TopNavigationBar(
         ) {
             // Cápsula flutuante à esquerda (Liquid Glass 2.0 em API 33+, tonal leve no fallback)
             val resolvedSettingsRequester = settingsIconFocusRequester ?: tabFocusRequesters[LauncherDestination.SETTINGS]
+            val vpnFocusRequester = remember { FocusRequester() }
             val lastPrimaryDestination = primaryTabs.lastOrNull()
             val lastPrimaryTabRequester = if (lastPrimaryDestination == LauncherDestination.HOME) {
                 homeFocusRequester
@@ -171,7 +172,7 @@ fun TopNavigationBar(
                         tabFocusRequesters[destination]
                     }
                     val targetRightRequester = if (destination == lastPrimaryDestination) {
-                        if (nowPlaying != null) dynamicIslandFocusRequester else resolvedSettingsRequester
+                        if (nowPlaying != null) dynamicIslandFocusRequester else vpnFocusRequester
                     } else {
                         null
                     }
@@ -225,14 +226,13 @@ fun TopNavigationBar(
                         onOpenApp = onOpenNowPlayingApp,
                         collapsedFocusRequester = dynamicIslandFocusRequester,
                         leftFocusRequester = lastPrimaryTabRequester,
-                        rightFocusRequester = resolvedSettingsRequester,
+                        rightFocusRequester = vpnFocusRequester,
                         downFocusRequester = downFocusRequester,
                     )
                 }
             }
 
             // À direita: botão circular de VPN (verde = ligada, vermelho = desligada) + Definições
-            val vpnFocusRequester = remember { FocusRequester() }
             val leftOfVpnRequester = if (nowPlaying != null) {
                 dynamicIslandFocusRequester
             } else {
@@ -257,25 +257,16 @@ fun TopNavigationBar(
                     },
             )
 
-            val leftOfSettingsRequester = vpnFocusRequester
             val settingsModifier = (if (resolvedSettingsRequester != null) {
                 Modifier.focusRequester(resolvedSettingsRequester)
             } else {
                 Modifier
-            }).then(
-                if (settingsDownFocusRequester != null || leftOfSettingsRequester != null) {
-                    Modifier.focusProperties {
-                        if (settingsDownFocusRequester != null) {
-                            down = settingsDownFocusRequester
-                        }
-                        if (leftOfSettingsRequester != null) {
-                            left = leftOfSettingsRequester
-                        }
-                    }
-                } else {
-                    Modifier
-                },
-            )
+            }).focusProperties {
+                if (settingsDownFocusRequester != null) {
+                    down = settingsDownFocusRequester
+                }
+                left = vpnFocusRequester
+            }
             SettingsIconButton(
                 selected = currentDestination == LauncherDestination.SETTINGS,
                 debouncer = navDebouncer,
