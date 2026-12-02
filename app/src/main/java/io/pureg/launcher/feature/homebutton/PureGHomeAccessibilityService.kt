@@ -93,7 +93,23 @@ class PureGHomeAccessibilityService : AccessibilityService() {
             return true
         }
 
-        val mapping = RemoteRemapStore.findMapping(this, keyCode, scanCode) ?: return false
+        val mapping = RemoteRemapStore.findMapping(this, keyCode, scanCode)
+        if (mapping == null) {
+            if (keyCode == KeyEvent.KEYCODE_HOME &&
+                LauncherPreferencesRepository.readCachedHomeInterceptEnabled(this) &&
+                SystemClock.elapsedRealtime() >= suppressUntilElapsedMs
+            ) {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastRedirectElapsedMs >= REDIRECT_DEBOUNCE_MS) {
+                        lastRedirectElapsedMs = now
+                        launchPureG(extraRoute = ROUTE_HOME)
+                    }
+                }
+                return true
+            }
+            return false
+        }
         val keyId = mapping.storageKey
 
         return when (event.action) {

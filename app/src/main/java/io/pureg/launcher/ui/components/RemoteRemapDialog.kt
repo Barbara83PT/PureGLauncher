@@ -2,7 +2,6 @@ package io.pureg.launcher.ui.components
 
 import android.view.KeyEvent
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -10,13 +9,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,9 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -58,10 +53,10 @@ import io.pureg.launcher.feature.homebutton.RemoteRemapStore
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 
-private data class PresetRemoteKey(
+private data class DetectedRemoteKey(
     val keyCode: Int,
+    val scanCode: Int,
     val label: String,
-    val scanCode: Int = 0,
 )
 
 private enum class RemapGestureSlot {
@@ -71,8 +66,9 @@ private enum class RemapGestureSlot {
 }
 
 /**
- * Diálogo interativo 100% navegável por D-pad para remapear teclas do comando
- * (TVs e boxes Android TV / Google TV, incluindo ★ Favorito, teclas coloridas e 4 atalhos de streaming).
+ * Diálogo simples e direto para remapear teclas do comando:
+ * 1) Carregar em "Detetar tecla" -> premir a tecla física no comando -> avança automaticamente;
+ * 2) Escolher o que fazer com essa tecla (Toque simples, Duplo toque ou Pressão longa).
  */
 @Composable
 fun RemoteRemapDialog(
@@ -82,65 +78,25 @@ fun RemoteRemapDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val firstFocusRequester = remember { FocusRequester() }
+    val detectFocusRequester = remember { FocusRequester() }
+    val actionsFocusRequester = remember { FocusRequester() }
 
     val keyStarLabel = stringResource(R.string.remote_remap_key_star)
-    val keyTvInputLabel = stringResource(R.string.remote_remap_key_tv_input)
-    val keyMenuLabel = stringResource(R.string.remote_remap_key_menu)
-    val keyGuideLabel = stringResource(R.string.remote_remap_key_guide)
-    val keyMuteLabel = stringResource(R.string.remote_remap_key_mute)
-    val keyRedLabel = stringResource(R.string.remote_remap_key_red)
-    val keyGreenLabel = stringResource(R.string.remote_remap_key_green)
-    val keyYellowLabel = stringResource(R.string.remote_remap_key_yellow)
-    val keyBlueLabel = stringResource(R.string.remote_remap_key_blue)
-    val keyStream1Label = stringResource(R.string.remote_remap_key_stream_1)
-    val keyStream2Label = stringResource(R.string.remote_remap_key_stream_2)
-    val keyStream3Label = stringResource(R.string.remote_remap_key_stream_3)
-    val keyStream4Label = stringResource(R.string.remote_remap_key_stream_4)
-
-    val defaultKeys = remember(
-        keyStarLabel, keyTvInputLabel, keyMenuLabel, keyGuideLabel, keyMuteLabel,
-        keyRedLabel, keyGreenLabel, keyYellowLabel, keyBlueLabel,
-        keyStream1Label, keyStream2Label, keyStream3Label, keyStream4Label,
-    ) {
-        listOf(
-            PresetRemoteKey(KeyEvent.KEYCODE_BOOKMARK, keyStarLabel),
-            PresetRemoteKey(KeyEvent.KEYCODE_BUTTON_1, keyStream1Label),
-            PresetRemoteKey(KeyEvent.KEYCODE_BUTTON_2, keyStream2Label),
-            PresetRemoteKey(KeyEvent.KEYCODE_BUTTON_3, keyStream3Label),
-            PresetRemoteKey(KeyEvent.KEYCODE_BUTTON_4, keyStream4Label),
-            PresetRemoteKey(KeyEvent.KEYCODE_TV_INPUT, keyTvInputLabel),
-            PresetRemoteKey(KeyEvent.KEYCODE_MENU, keyMenuLabel),
-            PresetRemoteKey(KeyEvent.KEYCODE_GUIDE, keyGuideLabel),
-            PresetRemoteKey(KeyEvent.KEYCODE_VOLUME_MUTE, keyMuteLabel),
-            PresetRemoteKey(KeyEvent.KEYCODE_PROG_RED, keyRedLabel),
-            PresetRemoteKey(KeyEvent.KEYCODE_PROG_GREEN, keyGreenLabel),
-            PresetRemoteKey(KeyEvent.KEYCODE_PROG_YELLOW, keyYellowLabel),
-            PresetRemoteKey(KeyEvent.KEYCODE_PROG_BLUE, keyBlueLabel),
-        )
-    }
 
     var savedMappings by remember { mutableStateOf(RemoteRemapStore.loadAll(context)) }
-    var selectedKey by remember { mutableStateOf(defaultKeys.first()) }
+    var detectedKey by remember { mutableStateOf<DetectedRemoteKey?>(null) }
     var isLearningKey by remember { mutableStateOf(false) }
     var gestureSlot by remember { mutableStateOf(RemapGestureSlot.SINGLE) }
 
-    val allKeys = remember(defaultKeys, savedMappings) {
-        val knownCodes = defaultKeys.map { it.keyCode }.toSet()
-        val extraLearned = savedMappings
-            .filter { it.keyCode !in knownCodes }
-            .map { PresetRemoteKey(it.keyCode, it.label, it.scanCode) }
-        defaultKeys + extraLearned
-    }
-
-    val currentMapping = remember(selectedKey, savedMappings) {
+    val currentMapping = remember(detectedKey, savedMappings) {
+        val key = detectedKey ?: return@remember null
         savedMappings.firstOrNull {
-            (selectedKey.keyCode != KeyEvent.KEYCODE_UNKNOWN && it.keyCode == selectedKey.keyCode) ||
-                (selectedKey.scanCode > 0 && it.scanCode == selectedKey.scanCode)
+            (key.keyCode != KeyEvent.KEYCODE_UNKNOWN && it.keyCode == key.keyCode) ||
+                (key.scanCode > 0 && it.scanCode == key.scanCode)
         } ?: RemoteKeyMapping(
-            keyCode = selectedKey.keyCode,
-            scanCode = selectedKey.scanCode,
-            label = selectedKey.label,
+            keyCode = key.keyCode,
+            scanCode = key.scanCode,
+            label = key.label,
         )
     }
 
@@ -174,8 +130,12 @@ fun RemoteRemapDialog(
 
     val allActions = remember(builtInActions, appActions) { builtInActions + appActions }
 
-    LaunchedEffect(Unit) {
-        runCatching { firstFocusRequester.requestFocus() }
+    LaunchedEffect(detectedKey) {
+        if (detectedKey == null) {
+            runCatching { detectFocusRequester.requestFocus() }
+        } else {
+            runCatching { actionsFocusRequester.requestFocus() }
+        }
     }
 
     DisposableEffect(isLearningKey) {
@@ -188,8 +148,10 @@ fun RemoteRemapDialog(
                 } else {
                     "Scan #$scanCode"
                 }
-                selectedKey = PresetRemoteKey(keyCode = keyCode, label = pretty, scanCode = scanCode)
                 isLearningKey = false
+                gestureSlot = RemapGestureSlot.SINGLE
+                // Passa automaticamente para a opção de escolher o que fazer com a tecla
+                detectedKey = DetectedRemoteKey(keyCode = keyCode, scanCode = scanCode, label = pretty)
             }
         } else {
             PureGHomeAccessibilityService.setKeyLearningCallback(null)
@@ -205,35 +167,52 @@ fun RemoteRemapDialog(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0xEE090C11))
-                .padding(horizontal = 36.dp, vertical = 28.dp),
+                .padding(horizontal = 48.dp, vertical = 34.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Row(
+            Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .widthIn(max = 780.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
                     .clip(RoundedCornerShape(24.dp))
                     .background(PureGColors.SurfaceLow)
                     .border(BorderStroke(1.dp, PureGColors.BorderSubtle), RoundedCornerShape(24.dp))
-                    .padding(24.dp),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    .padding(28.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                // Coluna 1: Imagem do Comando Real PureG + botão Detetar
-                Column(
-                    modifier = Modifier
-                        .width(220.dp)
-                        .fillMaxHeight(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.img_pureg_remote_real),
-                        contentDescription = stringResource(R.string.settings_remote_remap_title),
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(18.dp)),
-                    )
+                val activeKey = detectedKey
+                val activeMap = currentMapping
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                if (activeKey == null || activeMap == null) {
+                    // PASSO 1: Detetar tecla (ou escolher uma já configurada)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_remote_remap_title),
+                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White,
+                            )
+                            Text(
+                                text = if (!isAccessibilityEnabled) {
+                                    stringResource(R.string.remote_remap_need_accessibility)
+                                } else {
+                                    stringResource(R.string.settings_remote_remap_desc)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (!isAccessibilityEnabled) PureGTokens.BrandCoral else PureGColors.OnSurfaceMuted,
+                            )
+                        }
+                        RemapActionButton(
+                            label = stringResource(R.string.onboarding_finish),
+                            highlighted = false,
+                            onClick = onDismiss,
+                        )
+                    }
 
                     RemapActionButton(
                         label = if (isLearningKey) {
@@ -251,51 +230,40 @@ fun RemoteRemapDialog(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .focusRequester(firstFocusRequester),
+                            .focusRequester(detectFocusRequester),
                     )
-                }
 
-                // Coluna 2: Lista de teclas alteráveis do comando
-                Column(
-                    modifier = Modifier
-                        .width(260.dp)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.remote_remap_keys_header),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White,
-                    )
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(vertical = 4.dp),
-                    ) {
-                        items(allKeys, key = { "${it.keyCode}_${it.scanCode}" }) { keyItem ->
-                            val isSelected = selectedKey.keyCode == keyItem.keyCode &&
-                                selectedKey.scanCode == keyItem.scanCode
-                            val mapped = savedMappings.any {
-                                (keyItem.keyCode != KeyEvent.KEYCODE_UNKNOWN && it.keyCode == keyItem.keyCode) ||
-                                    (keyItem.scanCode > 0 && it.scanCode == keyItem.scanCode)
+                    if (savedMappings.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.remote_remap_keys_header),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = PureGColors.OnSurfaceMuted,
+                        )
+                        LazyColumn(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(vertical = 4.dp),
+                        ) {
+                            items(savedMappings, key = { it.storageKey }) { item ->
+                                RemapSelectableRow(
+                                    title = item.label,
+                                    badge = "●",
+                                    selected = false,
+                                    onClick = {
+                                        detectedKey = DetectedRemoteKey(
+                                            keyCode = item.keyCode,
+                                            scanCode = item.scanCode,
+                                            label = item.label,
+                                        )
+                                    },
+                                )
                             }
-                            RemapSelectableRow(
-                                title = keyItem.label,
-                                badge = if (mapped) "●" else null,
-                                selected = isSelected,
-                                onClick = { selectedKey = keyItem },
-                            )
                         }
+                    } else {
+                        Box(modifier = Modifier.weight(1f))
                     }
-                }
-
-                // Coluna 3: Escolher gesto (Toque Simples / Duplo Toque / Pressão Longa) e Ação
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
+                } else {
+                    // PASSO 2: Tecla detetada -> Escolher o que fazer com ela
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -303,29 +271,32 @@ fun RemoteRemapDialog(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = selectedKey.label,
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                text = activeKey.label,
+                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
                                 color = Color.White,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = if (!isAccessibilityEnabled) {
-                                    stringResource(R.string.remote_remap_need_accessibility)
-                                } else {
-                                    "keyCode=${selectedKey.keyCode}" +
-                                        if (selectedKey.scanCode > 0) " · scan=${selectedKey.scanCode}" else ""
-                                },
+                                text = "keyCode=${activeKey.keyCode}" +
+                                    if (activeKey.scanCode > 0) " · scan=${activeKey.scanCode}" else "",
                                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                                color = if (!isAccessibilityEnabled) PureGTokens.BrandCoral else PureGTokens.BrandCyan,
+                                color = PureGTokens.BrandCyan,
                             )
                         }
 
-                        RemapActionButton(
-                            label = stringResource(R.string.onboarding_finish),
-                            highlighted = false,
-                            onClick = onDismiss,
-                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            RemapActionButton(
+                                label = stringResource(R.string.onboarding_back),
+                                highlighted = false,
+                                onClick = { detectedKey = null },
+                            )
+                            RemapActionButton(
+                                label = stringResource(R.string.onboarding_finish),
+                                highlighted = false,
+                                onClick = onDismiss,
+                            )
+                        }
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -347,9 +318,9 @@ fun RemoteRemapDialog(
                     }
 
                     val activeAction = when (gestureSlot) {
-                        RemapGestureSlot.SINGLE -> currentMapping.singleAction
-                        RemapGestureSlot.DOUBLE -> currentMapping.doubleAction
-                        RemapGestureSlot.LONG -> currentMapping.longAction
+                        RemapGestureSlot.SINGLE -> activeMap.singleAction
+                        RemapGestureSlot.DOUBLE -> activeMap.doubleAction
+                        RemapGestureSlot.LONG -> activeMap.longAction
                     }
 
                     LazyColumn(
@@ -364,12 +335,17 @@ fun RemoteRemapDialog(
                                 selected = activeAction == action,
                                 onClick = {
                                     val updated = when (gestureSlot) {
-                                        RemapGestureSlot.SINGLE -> currentMapping.copy(singleAction = action)
-                                        RemapGestureSlot.DOUBLE -> currentMapping.copy(doubleAction = action)
-                                        RemapGestureSlot.LONG -> currentMapping.copy(longAction = action)
+                                        RemapGestureSlot.SINGLE -> activeMap.copy(singleAction = action)
+                                        RemapGestureSlot.DOUBLE -> activeMap.copy(doubleAction = action)
+                                        RemapGestureSlot.LONG -> activeMap.copy(longAction = action)
                                     }
                                     RemoteRemapStore.saveMapping(context, updated)
                                     savedMappings = RemoteRemapStore.loadAll(context)
+                                },
+                                modifier = if (action == RemoteKeyAction.Default) {
+                                    Modifier.focusRequester(actionsFocusRequester)
+                                } else {
+                                    Modifier
                                 },
                             )
                         }
@@ -386,6 +362,7 @@ private fun RemapSelectableRow(
     badge: String?,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(12.dp)
     Surface(
@@ -403,7 +380,7 @@ private fun RemapSelectableRow(
             ),
             focusedBorder = Border(BorderStroke(2.dp, PureGColors.BorderFocused), shape = shape),
         ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
@@ -461,7 +438,7 @@ private fun RemapActionButton(
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

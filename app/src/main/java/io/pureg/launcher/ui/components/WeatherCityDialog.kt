@@ -47,6 +47,14 @@ fun WeatherCityDialog(
     var query by remember(currentCity) { mutableStateOf(currentCity) }
     val searchFocusRequester = remember { FocusRequester() }
 
+    LaunchedEffect(query) {
+        val trimmed = query.trim()
+        if (trimmed.length >= 2 && !trimmed.equals(currentCity.trim(), ignoreCase = true)) {
+            kotlinx.coroutines.delay(450L)
+            onSearch(trimmed)
+        }
+    }
+
     val quickCities = listOf(
         stringResource(R.string.weather_quick_city_lisbon),
         stringResource(R.string.weather_quick_city_porto),

@@ -99,7 +99,7 @@ fun AppsScreen(
     val filterTabs = remember(uiState.allVisibleApps, uiState.appsViewMode) {
         AppOrganizer.buildFilterTabs(
             visibleApps = uiState.allVisibleApps,
-            viewMode = uiState.appsViewMode,
+            viewMode = io.pureg.launcher.feature.apps.AppsViewMode.SOURCE,
         )
     }
 
@@ -292,24 +292,6 @@ fun AppsScreen(
                     },
                     modifier = Modifier.onFocusChanged {
                         filterDebouncer.notifyManualItemFocus("apps_sort", it.isFocused)
-                    },
-                )
-
-                OrganizerCompactControlButton(
-                    label = stringResource(uiState.appsViewMode.labelRes),
-                    iconRes = R.drawable.ic_apps_grid,
-                    onClick = {
-                        filterDebouncer.confirmNow {
-                            if (moveMode != null) {
-                                onFinishMoveMode()
-                            }
-                            showHiddenApps = false
-                            activeFilter = AppsFilterOption.All
-                            onCycleViewMode()
-                        }
-                    },
-                    modifier = Modifier.onFocusChanged {
-                        filterDebouncer.notifyManualItemFocus("apps_view", it.isFocused)
                     },
                 )
 

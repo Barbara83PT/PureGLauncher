@@ -77,8 +77,8 @@ class AppIconStyleTest {
             listOf(
                 LauncherDestination.HOME,
                 LauncherDestination.WATCH_NEXT,
-                LauncherDestination.WIDGETS,
                 LauncherDestination.APPS,
+                LauncherDestination.WIDGETS,
             ),
             LauncherDestination.primaryTabs,
         )

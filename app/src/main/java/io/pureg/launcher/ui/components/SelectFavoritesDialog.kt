@@ -1,0 +1,244 @@
+package io.pureg.launcher.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.tv.material3.Border
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import coil3.compose.AsyncImage
+import io.pureg.launcher.R
+import io.pureg.launcher.feature.apps.AppIconRequest
+import io.pureg.launcher.feature.apps.InstalledApp
+import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.PureGTokens
+
+/**
+ * Menu dedicado para escolher rapidamente as aplicações favoritas do ecrã inicial:
+ * mostra todas as apps ativas na box/TV, marca/desmarca com um clique e guarda ao carregar em Aplicar.
+ */
+@Composable
+fun SelectFavoritesDialog(
+    allActiveApps: List<InstalledApp>,
+    initialFavoritePackages: Set<String>,
+    onApply: (Set<String>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val applyFocusRequester = remember { FocusRequester() }
+    var selectedPackages by remember(initialFavoritePackages) {
+        mutableStateOf(initialFavoritePackages)
+    }
+
+    val sortedApps = remember(allActiveApps) {
+        allActiveApps.sortedBy { it.label.lowercase() }
+    }
+
+    LaunchedEffect(Unit) {
+        runCatching { applyFocusRequester.requestFocus() }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xEE090C11))
+                .padding(horizontal = 44.dp, vertical = 30.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 980.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(PureGColors.SurfaceLow)
+                    .border(BorderStroke(1.dp, PureGColors.BorderSubtle), RoundedCornerShape(24.dp))
+                    .padding(26.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.home_favorites_title),
+                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                        )
+                        Text(
+                            text = "${selectedPackages.size} / ${sortedApps.size}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PureGTokens.BrandCyan,
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FavoritesDialogButton(
+                            label = stringResource(R.string.onboarding_back),
+                            primary = false,
+                            onClick = onDismiss,
+                        )
+                        FavoritesDialogButton(
+                            label = stringResource(R.string.onboarding_finish),
+                            primary = true,
+                            onClick = { onApply(selectedPackages) },
+                            modifier = Modifier.focusRequester(applyFocusRequester),
+                        )
+                    }
+                }
+
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 190.dp),
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(vertical = 4.dp),
+                ) {
+                    items(sortedApps, key = { it.packageName }) { app ->
+                        val isSelected = app.packageName in selectedPackages
+                        val shape = RoundedCornerShape(14.dp)
+                        Surface(
+                            onClick = {
+                                selectedPackages = if (isSelected) {
+                                    selectedPackages - app.packageName
+                                } else {
+                                    selectedPackages + app.packageName
+                                }
+                            },
+                            shape = ClickableSurfaceDefaults.shape(shape = shape),
+                            colors = ClickableSurfaceDefaults.colors(
+                                containerColor = if (isSelected) PureGColors.SurfaceSelected else PureGColors.SurfaceContainer,
+                                focusedContainerColor = PureGColors.SurfaceFocused,
+                                contentColor = PureGColors.OnSurface,
+                                focusedContentColor = PureGColors.OnPrimary,
+                            ),
+                            border = ClickableSurfaceDefaults.border(
+                                border = Border(
+                                    BorderStroke(
+                                        1.dp,
+                                        if (isSelected) PureGColors.BorderSelected else PureGColors.BorderSubtle,
+                                    ),
+                                ),
+                                focusedBorder = Border(BorderStroke(2.dp, PureGColors.BorderFocused), shape = shape),
+                            ),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                AsyncImage(
+                                    model = AppIconRequest(
+                                        packageName = app.packageName,
+                                        activityName = app.activityName,
+                                        preferBanner = false,
+                                        targetWidthPx = 96,
+                                        targetHeightPx = 96,
+                                        preferRgb565 = false,
+                                    ),
+                                    contentDescription = app.label,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(8.dp)),
+                                )
+                                Text(
+                                    text = app.label,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 13.sp,
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (isSelected) {
+                                    Text(
+                                        text = "✓",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = PureGTokens.BrandCyan,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavoritesDialogButton(
+    label: String,
+    primary: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(999.dp)
+    Surface(
+        onClick = onClick,
+        shape = ClickableSurfaceDefaults.shape(shape = shape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (primary) PureGColors.SurfaceSelected else PureGColors.SurfaceContainer,
+            focusedContainerColor = PureGColors.SurfaceFocused,
+            contentColor = PureGColors.OnSurface,
+            focusedContentColor = PureGColors.OnPrimary,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border(BorderStroke(1.dp, if (primary) PureGColors.BorderSelected else PureGColors.BorderSubtle)),
+            focusedBorder = Border(BorderStroke(2.dp, PureGColors.BorderFocused), shape = shape),
+        ),
+        modifier = modifier,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+        )
+    }
+}

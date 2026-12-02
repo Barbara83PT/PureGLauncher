@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,6 +43,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -202,8 +204,31 @@ class MainActivity : ComponentActivity() {
         super.attachBaseContext(LocaleHelper.wrapContextIfNeeded(newBase, savedLanguageTag))
     }
 
+    private val screenActiveHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val clearKeepScreenOnRunnable = Runnable {
+        window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    private fun keepScreenActiveTemporarily() {
+        window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        screenActiveHandler.removeCallbacks(clearKeepScreenOnRunnable)
+        screenActiveHandler.postDelayed(clearKeepScreenOnRunnable, 5 * 60_000L)
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        keepScreenActiveTemporarily()
+    }
+
+    override fun onPause() {
+        screenActiveHandler.removeCallbacks(clearKeepScreenOnRunnable)
+        window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        keepScreenActiveTemporarily()
         if (ContextCompat.checkSelfPermission(
                 this,
                 WatchNextRepository.READ_TV_LISTINGS_PERMISSION,
@@ -518,6 +543,7 @@ class MainActivity : ComponentActivity() {
                     onActionUnavailable = {
                         showShortToast(getString(R.string.settings_action_unavailable))
                     },
+                    onToggleFavorite = viewModel::toggleFavorite,
                     onOpenOnboardingNow = { forceShowOnboarding = true },
                     onResetOnboardingFlag = {
                         viewModel.setOnboardingCompleted(false)
@@ -661,6 +687,46 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
+private fun rememberIsAnyVpnActive(): Boolean {
+    val context = LocalContext.current
+    val cm = remember(context) {
+        context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+    }
+    var active by remember {
+        mutableStateOf(
+            cm?.allNetworks?.any { net ->
+                cm.getNetworkCapabilities(net)
+                    ?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true
+            } == true,
+        )
+    }
+    DisposableEffect(cm) {
+        if (cm == null) return@DisposableEffect onDispose {}
+        val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+            private fun refresh() {
+                active = cm.allNetworks.any { net ->
+                    cm.getNetworkCapabilities(net)
+                        ?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true
+                }
+            }
+            override fun onAvailable(network: android.net.Network) = refresh()
+            override fun onLost(network: android.net.Network) = refresh()
+            override fun onCapabilitiesChanged(
+                network: android.net.Network,
+                networkCapabilities: android.net.NetworkCapabilities,
+            ) = refresh()
+        }
+        val req = android.net.NetworkRequest.Builder()
+            .addTransportType(android.net.NetworkCapabilities.TRANSPORT_VPN)
+            .removeCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .build()
+        runCatching { cm.registerNetworkCallback(req, callback) }
+        onDispose { runCatching { cm.unregisterNetworkCallback(callback) } }
+    }
+    return active
+}
+
+@Composable
 private fun PureGLauncherShell(
     uiState: LauncherUiState,
     activeDestination: LauncherDestination,
@@ -728,9 +794,11 @@ private fun PureGLauncherShell(
     onRestoreStockLauncher: () -> Unit,
     onRefreshSystemModules: () -> Unit,
     onActionUnavailable: () -> Unit,
+    onToggleFavorite: (String) -> Unit = {},
     onOpenOnboardingNow: () -> Unit = {},
     onResetOnboardingFlag: () -> Unit = {},
 ) {
+    val shellContext = LocalContext.current
     val topBarTabFocusRequesters = remember {
         LauncherDestination.entries.associateWith { FocusRequester() }
     }
@@ -921,6 +989,27 @@ private fun PureGLauncherShell(
                 onMediaSkipPrevious = onMediaSkipPrevious,
                 onMediaSkipNext = onMediaSkipNext,
                 onOpenNowPlayingApp = onOpenNowPlayingApp,
+                showWidgetsTab = uiState.widgetHostState.widgets.isNotEmpty(),
+                isVpnActive = rememberIsAnyVpnActive(),
+                onVpnClick = {
+                    val vpnApp = uiState.allVisibleApps.firstOrNull { app ->
+                        val pkg = app.packageName.lowercase()
+                        val lbl = app.label.lowercase()
+                        "vpn" in pkg || "vpn" in lbl ||
+                            "wireguard" in pkg || "openvpn" in pkg ||
+                            "tailscale" in pkg || "mullvad" in pkg
+                    }
+                    if (vpnApp != null) {
+                        onLaunchApp(vpnApp)
+                    } else {
+                        runCatching {
+                            shellContext.startActivity(
+                                Intent(android.provider.Settings.ACTION_VPN_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    }
+                },
             )
 
             Box(modifier = Modifier.weight(1f)) {
@@ -936,6 +1025,11 @@ private fun PureGLauncherShell(
                         onPersonalMessageForeground = onPersonalMessageForeground,
                         onPersonalMessageDateChanged = onPersonalMessageDateChanged,
                         onActionUnavailable = onActionUnavailable,
+                        onApplyFavorites = { selected ->
+                            val current = uiState.favoriteApps.map { it.packageName }.toSet()
+                            (selected - current).forEach { pkg -> onToggleFavorite(pkg) }
+                            (current - selected).forEach { pkg -> onToggleFavorite(pkg) }
+                        },
                         topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.HOME),
                         firstFavoriteFocusRequester = homeContentFocusRequester,
                         topRightCardFocusRequester = homeRightCardFocusRequester,
@@ -1022,3 +1116,4 @@ private fun PureGLauncherShell(
         }
     }
 }
+

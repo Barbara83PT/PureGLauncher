@@ -74,6 +74,7 @@ import io.pureg.launcher.ui.components.PersonalMessageReaderDialog
 import io.pureg.launcher.ui.components.PureGActionRowCard
 import io.pureg.launcher.ui.components.PureGAppIconCard
 import io.pureg.launcher.ui.components.PureGFilterChip
+import io.pureg.launcher.ui.components.SelectFavoritesDialog
 import io.pureg.launcher.ui.components.expressiveFocusChrome
 import io.pureg.launcher.ui.glass.LiquidGlassClock
 import io.pureg.launcher.ui.glass.liquidGlassBackground
@@ -107,6 +108,7 @@ fun HomeScreen(
     onPersonalMessageForeground: () -> Unit,
     onPersonalMessageDateChanged: (LocalDate) -> Unit,
     onActionUnavailable: () -> Unit,
+    onApplyFavorites: (Set<String>) -> Unit = {},
     modifier: Modifier = Modifier,
     topBarFocusRequester: FocusRequester? = null,
     firstFavoriteFocusRequester: FocusRequester? = null,
@@ -119,6 +121,7 @@ fun HomeScreen(
     val favoritesRowState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     var readerDialogMessage by remember { mutableStateOf<ResolvedPersonalMessage?>(null) }
+    var showSelectFavoritesDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         onPersonalMessageForeground()
@@ -196,7 +199,7 @@ fun HomeScreen(
                     onOpenAppMenu = onOpenAppMenu,
                     onMoveFavoriteDelta = onMoveFavoriteDelta,
                     onFinishMoveMode = onFinishMoveMode,
-                    onBrowseApps = onBrowseApps,
+                    onBrowseApps = { showSelectFavoritesDialog = true },
                     topBarFocusRequester = topBarFocusRequester,
                     firstFavoriteFocusRequester = firstFavoriteFocusRequester,
                     topRightCardFocusRequester = topRightCardFocusRequester,
@@ -204,53 +207,6 @@ fun HomeScreen(
                 )
             }
 
-            // Secção complementar: Atalhos de Hardware TV (se ativados nas definições)
-            if (uiState.formFactorState.showTvHardwareShortcuts) {
-                item(key = "home_tv_shortcuts") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 48.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.home_tv_shortcuts_title),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                shadow = PureGTokens.TextShadow,
-                            ),
-                            color = PureGTokens.WallpaperText,
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            PureGActionRowCard(
-                                title = stringResource(R.string.home_tv_input_hdmi),
-                                subtitle = stringResource(R.string.home_tv_input_hdmi_desc),
-                                iconRes = R.drawable.ic_tv,
-                                onClick = {
-                                    if (!SystemIntentHelper.openTvInputsOrDisplaySettings(context)) {
-                                        onActionUnavailable()
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                            )
-                            PureGActionRowCard(
-                                title = stringResource(R.string.home_tv_picture_sound),
-                                subtitle = stringResource(R.string.home_tv_picture_sound_desc),
-                                iconRes = R.drawable.ic_play_tv,
-                                onClick = {
-                                    if (!SystemIntentHelper.openTvPictureAndSoundSettings(context)) {
-                                        onActionUnavailable()
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
-            }
         }
 
         val activeDialogMessage = readerDialogMessage
@@ -258,6 +214,18 @@ fun HomeScreen(
             PersonalMessageReaderDialog(
                 message = activeDialogMessage,
                 onDismiss = { readerDialogMessage = null },
+            )
+        }
+
+        if (showSelectFavoritesDialog) {
+            SelectFavoritesDialog(
+                allActiveApps = uiState.allVisibleApps,
+                initialFavoritePackages = uiState.favoriteApps.map { it.packageName }.toSet(),
+                onApply = { selected ->
+                    showSelectFavoritesDialog = false
+                    onApplyFavorites(selected)
+                },
+                onDismiss = { showSelectFavoritesDialog = false },
             )
         }
     }

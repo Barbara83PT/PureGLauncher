@@ -81,8 +81,13 @@ fun TopNavigationBar(
     onMediaSkipPrevious: () -> Unit = {},
     onMediaSkipNext: () -> Unit = {},
     onOpenNowPlayingApp: () -> Unit = {},
+    showWidgetsTab: Boolean = true,
+    isVpnActive: Boolean = false,
+    onVpnClick: () -> Unit = {},
 ) {
-    val primaryTabs = LauncherDestination.primaryTabs
+    val primaryTabs = remember(showWidgetsTab) {
+        LauncherDestination.primaryTabs.filter { it != LauncherDestination.WIDGETS || showWidgetsTab }
+    }
     val fallbackHomeFocusRequester = remember { FocusRequester() }
     val homeFocusRequester = tabFocusRequesters[LauncherDestination.HOME] ?: fallbackHomeFocusRequester
     val dynamicIslandFocusRequester = remember { FocusRequester() }
@@ -226,12 +231,33 @@ fun TopNavigationBar(
                 }
             }
 
-            // À direita isolado: botão circular de Definições (requer confirmação por OK)
-            val leftOfSettingsRequester = if (nowPlaying != null) {
+            // À direita: botão circular de VPN (verde = ligada, vermelho = desligada) + Definições
+            val vpnFocusRequester = remember { FocusRequester() }
+            val leftOfVpnRequester = if (nowPlaying != null) {
                 dynamicIslandFocusRequester
             } else {
                 lastPrimaryTabRequester
             }
+            TopBarVpnIconButton(
+                isVpnActive = isVpnActive,
+                onClick = onVpnClick,
+                modifier = Modifier
+                    .padding(end = 10.dp)
+                    .focusRequester(vpnFocusRequester)
+                    .focusProperties {
+                        if (settingsDownFocusRequester != null) {
+                            down = settingsDownFocusRequester
+                        }
+                        if (leftOfVpnRequester != null) {
+                            left = leftOfVpnRequester
+                        }
+                        if (resolvedSettingsRequester != null) {
+                            right = resolvedSettingsRequester
+                        }
+                    },
+            )
+
+            val leftOfSettingsRequester = vpnFocusRequester
             val settingsModifier = (if (resolvedSettingsRequester != null) {
                 Modifier.focusRequester(resolvedSettingsRequester)
             } else {
@@ -453,6 +479,43 @@ private fun SettingsIconButton(
                     else -> PureGColors.TopBarTabNormalText
                 },
                 modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TopBarVpnIconButton(
+    isVpnActive: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val btnShape = CircleShape
+    val statusColor = if (isVpnActive) Color(0xFF4ADE80) else Color(0xFFFF5A67)
+    androidx.tv.material3.Surface(
+        onClick = onClick,
+        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = btnShape),
+        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
+            containerColor = PureGColors.TopBarFloatingBackground,
+            focusedContainerColor = PureGColors.TopBarTabFocusedBackground,
+            contentColor = statusColor,
+            focusedContentColor = statusColor,
+        ),
+        border = androidx.tv.material3.ClickableSurfaceDefaults.border(
+            border = Border(BorderStroke(1.2.dp, statusColor.copy(alpha = 0.72f)), shape = btnShape),
+            focusedBorder = Border(BorderStroke(3.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
+        ),
+        modifier = modifier.size(44.dp),
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.tv.material3.Icon(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.ic_shield_clean),
+                contentDescription = "VPN",
+                tint = statusColor,
+                modifier = Modifier.size(21.dp),
             )
         }
     }

@@ -421,23 +421,32 @@ fun OnboardingSetupDialog(
                                         title = "✨ $systemLangLabel",
                                         subtitle = stringResource(R.string.onboarding_recommended),
                                         selected = selectedLanguageTag.isBlank(),
-                                        onClick = { onLanguageChange("") },
+                                        onClick = {
+                                            onLanguageChange("")
+                                            step = 1
+                                        },
                                         modifier = Modifier
                                             .weight(1f)
                                             .focusRequester(primaryFocusRequester),
                                     )
                                     OnboardingChoiceTile(
                                         title = "Português (PT)",
-                                        subtitle = "pt-PT",
+                                        subtitle = "",
                                         selected = selectedLanguageTag.equals("pt-PT", ignoreCase = true),
-                                        onClick = { onLanguageChange("pt-PT") },
+                                        onClick = {
+                                            onLanguageChange("pt-PT")
+                                            step = 1
+                                        },
                                         modifier = Modifier.weight(1f),
                                     )
                                     OnboardingChoiceTile(
                                         title = "English",
-                                        subtitle = "en",
+                                        subtitle = "",
                                         selected = selectedLanguageTag.equals("en", ignoreCase = true),
-                                        onClick = { onLanguageChange("en") },
+                                        onClick = {
+                                            onLanguageChange("en")
+                                            step = 1
+                                        },
                                         modifier = Modifier.weight(1f),
                                     )
                                 }
@@ -459,7 +468,10 @@ fun OnboardingSetupDialog(
                                     title = stringResource(R.string.settings_menu_theme_google_tv),
                                     subtitle = stringResource(R.string.onboarding_theme_google_tv_desc),
                                     selected = selectedMenuThemeMode == MenuThemeMode.GOOGLE_TV,
-                                    onClick = { onMenuThemeModeChange(MenuThemeMode.GOOGLE_TV) },
+                                    onClick = {
+                                        onMenuThemeModeChange(MenuThemeMode.GOOGLE_TV)
+                                        step = 2
+                                    },
                                     modifier = Modifier
                                         .weight(1f)
                                         .focusRequester(primaryFocusRequester),
@@ -468,86 +480,49 @@ fun OnboardingSetupDialog(
                                     title = stringResource(R.string.settings_menu_theme_liquid_glass),
                                     subtitle = stringResource(R.string.onboarding_theme_liquid_glass_desc),
                                     selected = selectedMenuThemeMode == MenuThemeMode.LIQUID_GLASS,
-                                    onClick = { onMenuThemeModeChange(MenuThemeMode.LIQUID_GLASS) },
+                                    onClick = {
+                                        onMenuThemeModeChange(MenuThemeMode.LIQUID_GLASS)
+                                        step = 2
+                                    },
                                     modifier = Modifier.weight(1f),
                                 )
                                 OnboardingChoiceTile(
                                     title = stringResource(R.string.settings_menu_theme_nothing_os),
                                     subtitle = stringResource(R.string.onboarding_theme_nothing_os_desc),
                                     selected = selectedMenuThemeMode == MenuThemeMode.NOTHING_OS,
-                                    onClick = { onMenuThemeModeChange(MenuThemeMode.NOTHING_OS) },
+                                    onClick = {
+                                        onMenuThemeModeChange(MenuThemeMode.NOTHING_OS)
+                                        step = 2
+                                    },
                                     modifier = Modifier.weight(1f),
                                 )
                             }
 
-                            // Passo 3: Localidade (Escrever cidade + Auto + Recomendações)
-                            2 -> Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    OnboardingChoiceTile(
-                                        title = stringResource(R.string.onboarding_city_type_btn),
-                                        subtitle = currentCityLabel,
-                                        selected = weatherState.cityName.isNotBlank(),
-                                        onClick = { showCityPicker = true },
-                                        modifier = Modifier
-                                            .weight(1.4f)
-                                            .focusRequester(primaryFocusRequester),
-                                    )
-                                    OnboardingChoiceTile(
-                                        title = stringResource(R.string.onboarding_city_auto_btn),
-                                        subtitle = stringResource(R.string.onboarding_recommended),
-                                        selected = false,
-                                        onClick = onDynamicWallpaperAutoDetectLocation,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    listOf("Lisboa", "Porto", "Faro").forEach { city ->
-                                        OnboardingChoiceTile(
-                                            title = "📍 $city",
-                                            subtitle = "Portugal",
-                                            selected = weatherState.cityName.equals(city, ignoreCase = true),
-                                            onClick = { onDynamicWallpaperSelectQuickCity(city) },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                }
-                            }
+                            // Passo 3: Localidade (Escrever cidade com sugestões automáticas)
+                            2 -> OnboardingChoiceTile(
+                                title = stringResource(R.string.onboarding_city_type_btn),
+                                subtitle = currentCityLabel,
+                                selected = weatherState.cityName.isNotBlank(),
+                                onClick = { showCityPicker = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(primaryFocusRequester),
+                            )
 
                             // Passo 4: Botão Home via Acessibilidade oficial
-                            3 -> Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                OnboardingChoiceTile(
-                                    title = stringResource(R.string.onboarding_home_accessibility_btn),
-                                    subtitle = if (homeButtonConfig.isServiceEnabledInSystem) {
-                                        stringResource(R.string.common_active)
-                                    } else {
-                                        stringResource(R.string.onboarding_home_privacy_hint)
-                                    },
-                                    selected = homeButtonConfig.isServiceEnabledInSystem,
-                                    onClick = onOpenAccessibilitySettings,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .focusRequester(primaryFocusRequester),
-                                )
-                                OnboardingChoiceTile(
-                                    title = stringResource(R.string.onboarding_home_default_picker_btn),
-                                    subtitle = stringResource(R.string.onboarding_optional_skip),
-                                    selected = homeButtonConfig.isResolvedAsDefaultHome,
-                                    onClick = onOpenHomeLauncherSettings,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
+                            3 -> OnboardingChoiceTile(
+                                title = stringResource(R.string.onboarding_home_accessibility_btn),
+                                subtitle = if (homeButtonConfig.isServiceEnabledInSystem) {
+                                    stringResource(R.string.common_active)
+                                } else {
+                                    stringResource(R.string.onboarding_home_privacy_hint)
+                                },
+                                selected = homeButtonConfig.isServiceEnabledInSystem,
+                                onClick = onOpenAccessibilitySettings,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(primaryFocusRequester),
+                            )
 
                             // Passo 5: Teclas do Comando (Opcional com Saltar)
                             else -> Row(
@@ -703,6 +678,7 @@ fun OnboardingSetupDialog(
             onSelectLanguage = { tag ->
                 showLanguagePicker = false
                 onLanguageChange(tag)
+                step = 1
             },
             onDismiss = { showLanguagePicker = false },
         )
@@ -717,10 +693,12 @@ fun OnboardingSetupDialog(
             onSelectCity = { city ->
                 showCityPicker = false
                 onDynamicWallpaperSelectCity(city)
+                step = 3
             },
             onSelectQuickCity = { name ->
                 showCityPicker = false
                 onDynamicWallpaperSelectQuickCity(name)
+                step = 3
             },
             onAutoDetect = {
                 showCityPicker = false
@@ -781,12 +759,14 @@ private fun OnboardingChoiceTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

@@ -13,7 +13,7 @@ enum class LauncherDestination(
     SETTINGS(R.string.nav_settings);
 
     companion object {
-        val primaryTabs: List<LauncherDestination> = listOf(HOME, WATCH_NEXT, WIDGETS, APPS)
+        val primaryTabs: List<LauncherDestination> = listOf(HOME, WATCH_NEXT, APPS, WIDGETS)
     }
 }
 
