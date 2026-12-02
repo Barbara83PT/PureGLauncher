@@ -55,6 +55,32 @@ object AppLaunchHelper {
         return false
     }
 
+    /**
+     * Abre uma aplicação pelo [packageName], tentando primeiro o intent Leanback TV
+     * e depois o intent padrão de launcher.
+     */
+    fun launchPackage(context: Context, packageName: String): Boolean {
+        val packageManager = context.packageManager
+        val candidates = listOfNotNull(
+            packageManager.getLeanbackLaunchIntentForPackage(packageName),
+            packageManager.getLaunchIntentForPackage(packageName),
+        )
+        for (candidate in candidates) {
+            val intent = Intent(candidate).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            }
+            try {
+                context.startActivity(intent)
+                return true
+            } catch (_: ActivityNotFoundException) {
+                continue
+            } catch (_: SecurityException) {
+                continue
+            }
+        }
+        return false
+    }
+
     fun requestUninstall(context: Context, packageName: String): Boolean {
         val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName")).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

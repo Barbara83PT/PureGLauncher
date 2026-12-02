@@ -198,7 +198,7 @@ class InstalledAppsRepository(context: Context) {
 
     private companion object {
         private const val WRITE_EPG_DATA_PERMISSION = "com.android.providers.tv.permission.WRITE_EPG_DATA"
-        private const val RESUME_REFRESH_MIN_INTERVAL_MS = 5L * 60L * 1000L
+        private const val RESUME_REFRESH_MIN_INTERVAL_MS = 30L * 60L * 1000L
     }
 
     private fun queryCategoryActivities(

@@ -16,8 +16,8 @@ android {
         applicationId = "io.pureg.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
-        versionName = "0.0.15"
+        versionCode = 16
+        versionName = "0.0.16"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

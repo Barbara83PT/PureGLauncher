@@ -500,6 +500,7 @@ class LauncherPreferencesRepository(context: Context) {
         private const val WATCH_NEXT_PERM_DENIED_KEY = "watch_next_perm_denied"
         private const val WATCH_NEXT_GRANTED_ADB_KEY = "watch_next_granted_adb"
         private const val FORCE_ULTRA_LIGHT_CACHE_KEY = "force_ultra_light_mode"
+        private const val ACCESSIBILITY_WAS_CONNECTED_KEY = "accessibility_was_connected"
 
         private fun decodePackageList(raw: String?): List<String> {
             if (raw.isNullOrBlank()) return emptyList()
@@ -601,6 +602,18 @@ class LauncherPreferencesRepository(context: Context) {
         fun readCachedForceUltraLightMode(context: Context): Boolean {
             return context.getSharedPreferences(LOCALE_CACHE_NAME, Context.MODE_PRIVATE)
                 .getBoolean(FORCE_ULTRA_LIGHT_CACHE_KEY, false)
+        }
+
+        fun wasAccessibilityPreviouslyConnected(context: Context): Boolean {
+            return context.getSharedPreferences(LOCALE_CACHE_NAME, Context.MODE_PRIVATE)
+                .getBoolean(ACCESSIBILITY_WAS_CONNECTED_KEY, false)
+        }
+
+        fun setAccessibilityWasConnectedSync(context: Context, connected: Boolean) {
+            context.getSharedPreferences(LOCALE_CACHE_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(ACCESSIBILITY_WAS_CONNECTED_KEY, connected)
+                .apply()
         }
 
         fun cacheForceUltraLightModeSync(context: Context, enabled: Boolean) {

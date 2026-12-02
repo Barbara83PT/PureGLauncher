@@ -318,7 +318,7 @@ object PureGTokens {
     val TextShadow = Shadow(
         color = WallpaperTextShadow,
         offset = Offset(0f, 2f),
-        blurRadius = 6f,
+        blurRadius = 0f,
     )
 
     val Scrim: Color

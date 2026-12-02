@@ -4,18 +4,16 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import androidx.compose.animation.Crossfade
+import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,32 +21,33 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import coil3.compose.AsyncImage
-import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.allowRgb565
@@ -65,14 +64,17 @@ import java.io.File
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Camada de wallpaper fotorrealista otimizada para Android TV / Google TV (<= 2 GB RAM):
- * - Paisagens limitadas ao perfil de memória (`maxWallpaperWidthPx` x `maxWallpaperHeightPx`);
- * - Sol e Lua só são compostos após carregamento da `sky_mask.webp` e sem FBOs redundantes em <= 2 GB;
+ * Camada de wallpaper fotorrealista otimizada para Android TV / Google TV:
+ * - Pré-compõe em background (Dispatchers.Default) toda a cena estática (paisagem + Sol/Lua +
+ *   máscaras sky/water + atmosfera + scrim + ruído anti-banding) num único [ImageBitmap] cacheado;
+ * - Durante a navegação D-Pad na TV desenha apenas 1 textura única (0 FBOs Offscreen por frame);
  * - Clarões de trovoada só alocam camadas/Canvas durante o flash ativo e pausam em background.
  */
 @Composable
@@ -93,11 +95,63 @@ fun DynamicWallpaperLayer(
     } else {
         null
     }
+    val noiseBrush = rememberAntiBandingNoiseBrush()
+
     val skyFramingProgress by animateFloatAsState(
         targetValue = if (skyOnlyFraming) 1f else 0f,
         animationSpec = tween(durationMillis = 950, easing = FastOutSlowInEasing),
         label = "wallpaper_sky_framing",
     )
+
+    val targetWidthPx = if (useLowGpuFootprint) 1280 else profile.maxWallpaperWidthPx.coerceAtMost(1920)
+    val targetHeightPx = if (useLowGpuFootprint) 720 else profile.maxWallpaperHeightPx.coerceAtMost(1080)
+    val isSkyMaskReady = scene.skyMaskUri == null || skyMaskBitmap != null
+    val quantizedScrim = (extraScrimAlpha.coerceIn(0f, 0.85f) * 100f).roundToInt()
+
+    var bakedWallpaper by remember { mutableStateOf<ImageBitmap?>(null) }
+
+    LaunchedEffect(
+        scene.primaryImageUri,
+        scene.foregroundMaskUri,
+        scene.moonSpriteUri,
+        scene.celestial,
+        scene.isFallbackAsset,
+        scene.condition,
+        scene.showWaterReflection,
+        scene.reflectionX,
+        scene.reflectionColorArgb,
+        scene.reflectionAlpha,
+        quantizedScrim,
+        showReadabilityScrim,
+        targetWidthPx,
+        targetHeightPx,
+        profile.ultraLightActive,
+        useLowGpuFootprint,
+        isSkyMaskReady,
+        skyMaskBitmap,
+        waterMaskBitmap,
+        noiseBrush != null,
+    ) {
+        if (!isSkyMaskReady) return@LaunchedEffect
+        val composed = withContext(Dispatchers.Default) {
+            bakeStaticWallpaperBitmap(
+                context = context,
+                scene = scene,
+                targetW = targetWidthPx,
+                targetH = targetHeightPx,
+                ultraLightActive = profile.ultraLightActive,
+                useLowGpuFootprint = useLowGpuFootprint,
+                skyMaskBitmap = skyMaskBitmap,
+                waterMaskBitmap = waterMaskBitmap,
+                extraScrimAlpha = extraScrimAlpha,
+                showReadabilityScrim = showReadabilityScrim,
+                noiseBrush = noiseBrush,
+            )
+        }
+        if (composed != null) {
+            bakedWallpaper = composed
+        }
+    }
 
     Box(
         modifier = modifier
@@ -112,284 +166,22 @@ fun DynamicWallpaperLayer(
                 }
             },
     ) {
-        // 1. Paisagem base respeitando resolução do perfil de memória com crossfade suave
-        Crossfade(
-            targetState = scene.primaryImageUri,
-            animationSpec = tween(durationMillis = BASE_CROSSFADE_MS),
-            label = "wallpaper_base_crossfade",
-        ) { uri ->
-            val targetWidthPx = profile.maxWallpaperWidthPx.coerceAtMost(1920)
-            val targetHeightPx = profile.maxWallpaperHeightPx.coerceAtMost(1080)
-            val request = remember(
-                uri,
-                baseConfig,
-                targetWidthPx,
-                targetHeightPx,
-                profile.ultraLightActive,
-                profile.preferRgb565,
-            ) {
-                ImageRequest.Builder(context)
-                    .data(uri)
-                    .size(targetWidthPx, targetHeightPx)
-                    .bitmapConfig(baseConfig)
-                    .allowRgb565(profile.preferRgb565)
-                    .allowHardware(!profile.ultraLightActive)
-                    .memoryCachePolicy(CachePolicy.DISABLED)
-                    .build()
-            }
-            AsyncImage(
-                model = request,
+        val activeBitmap = bakedWallpaper
+        if (activeBitmap != null) {
+            Image(
+                bitmap = activeBitmap,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
         }
 
-        // 2 & 3. Grupo Sol + Lua: aguarda sky_mask.webp (quando aplicável) antes de compor
-        val sun = scene.celestial.sun
-        val moon = scene.celestial.moon
-        val hasSun = sun.isVisible && sun.alpha > 0.01f
-        val hasMoon = moon.isVisible && moon.alpha > 0.005f && moon.phaseIndex > 0
-        val isSkyMaskReady = scene.skyMaskUri == null || skyMaskBitmap != null
-
-        if (isSkyMaskReady && (hasSun || hasMoon)) {
-            val celestialModifier = if (!profile.ultraLightActive) {
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        compositingStrategy = CompositingStrategy.Offscreen
-                        blendMode = BlendMode.Screen
-                    }
-            } else {
-                Modifier.fillMaxSize()
-            }
-            Box(modifier = celestialModifier) {
-                if (hasSun) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val center = Offset(sun.x * size.width, sun.y * size.height)
-                        val sunColor = Color(sun.colorArgb)
-                        val minDim = size.minDimension
-
-                        // 1. Véu atmosférico largo (dispersão Rayleigh real de lente 24mm)
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colorStops = arrayOf(
-                                    0.0f to sunColor.copy(alpha = (0.22f * sun.alpha).coerceIn(0f, 1f)),
-                                    0.35f to sunColor.copy(alpha = (0.09f * sun.alpha).coerceIn(0f, 1f)),
-                                    1.0f to Color.Transparent,
-                                ),
-                                center = center,
-                                radius = minDim * 0.42f,
-                            ),
-                            radius = minDim * 0.42f,
-                            center = center,
-                        )
-                        // 2. Halos óticos intermédios suaves
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colorStops = arrayOf(
-                                    0.0f to Color.White.copy(alpha = (0.55f * sun.alpha).coerceIn(0f, 1f)),
-                                    0.30f to sunColor.copy(alpha = (0.28f * sun.alpha).coerceIn(0f, 1f)),
-                                    0.70f to sunColor.copy(alpha = (0.06f * sun.alpha).coerceIn(0f, 1f)),
-                                    1.0f to Color.Transparent,
-                                ),
-                                center = center,
-                                radius = minDim * 0.14f,
-                            ),
-                            radius = minDim * 0.14f,
-                            center = center,
-                        )
-                        // 3. Raios subtis de difração f/8 (6 pontas muito delicadas)
-                        val rayLen = minDim * 0.13f
-                        val rayAlpha = (0.14f * sun.alpha).coerceIn(0f, 1f)
-                        for (k in 0 until 3) {
-                            val angleRad = Math.toRadians(15.0 + k * 60.0)
-                            val dx = (kotlin.math.cos(angleRad) * rayLen).toFloat()
-                            val dy = (kotlin.math.sin(angleRad) * rayLen).toFloat()
-                            val p1 = Offset(center.x - dx, center.y - dy)
-                            val p2 = Offset(center.x + dx, center.y + dy)
-                            drawLine(
-                                brush = Brush.linearGradient(
-                                    colorStops = arrayOf(
-                                        0.0f to Color.Transparent,
-                                        0.44f to sunColor.copy(alpha = rayAlpha * 0.55f),
-                                        0.50f to Color.White.copy(alpha = rayAlpha),
-                                        0.56f to sunColor.copy(alpha = rayAlpha * 0.55f),
-                                        1.0f to Color.Transparent,
-                                    ),
-                                    start = p1,
-                                    end = p2,
-                                ),
-                                start = p1,
-                                end = p2,
-                                strokeWidth = (minDim * 0.0045f).coerceAtLeast(1.5f),
-                                cap = StrokeCap.Round,
-                            )
-                        }
-                        // 4. Disco solar branco-quente compacto (escala fotográfica 24mm)
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colorStops = arrayOf(
-                                    0.0f to Color.White.copy(alpha = (1.0f * sun.alpha).coerceIn(0f, 1f)),
-                                    0.55f to Color.White.copy(alpha = (0.88f * sun.alpha).coerceIn(0f, 1f)),
-                                    0.82f to sunColor.copy(alpha = (0.45f * sun.alpha).coerceIn(0f, 1f)),
-                                    1.0f to Color.Transparent,
-                                ),
-                                center = center,
-                                radius = minDim * 0.024f,
-                            ),
-                            radius = minDim * 0.024f,
-                            center = center,
-                        )
-                    }
-                }
-
-                if (hasMoon) {
-                    val moonSpriteUri = scene.moonSpriteUri
-                    if (moonSpriteUri != null) {
-                        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                            val moonDiameter = (maxWidth.value * 0.088f).coerceIn(68f, 144f).dp
-                            val spritePx = 384
-                            val moonRequest = remember(moonSpriteUri, profile.ultraLightActive) {
-                                ImageRequest.Builder(context)
-                                    .data(moonSpriteUri)
-                                    .size(spritePx, spritePx)
-                                    .bitmapConfig(Bitmap.Config.ARGB_8888)
-                                    .allowRgb565(false)
-                                    .allowHardware(!profile.ultraLightActive)
-                                    .build()
-                            }
-                            val cxPx = (moon.x * constraints.maxWidth).roundToInt()
-                            val cyPx = (moon.y * constraints.maxHeight).roundToInt()
-                            val halfPx = with(LocalDensity.current) {
-                                (moonDiameter / 2f).roundToPx()
-                            }
-                            AsyncImage(
-                                model = moonRequest,
-                                contentDescription = null,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier
-                                    .offset { IntOffset(cxPx - halfPx, cyPx - halfPx) }
-                                    .size(moonDiameter)
-                                    .graphicsLayer {
-                                        rotationZ = moon.rotationDeg
-                                        alpha = moon.alpha
-                                    },
-                            )
-                        }
-                    } else {
-                        val moonPathCache = remember { MoonLitPathCache() }
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            drawRealisticProceduralMoon(
-                                xNorm = moon.x,
-                                yNorm = moon.y,
-                                rotationDeg = moon.rotationDeg,
-                                alpha = moon.alpha,
-                                phaseIndex = moon.phaseIndex,
-                                illumination = moon.illuminationFraction,
-                                pathCache = moonPathCache,
-                            )
-                        }
-                    }
-                }
-
-                // Oclusão real atrás das colinas, árvores e cabana via sky_mask.webp
-                if (!profile.ultraLightActive && skyMaskBitmap != null) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        drawImage(
-                            image = skyMaskBitmap,
-                            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    }
-                }
-            }
-        }
-
-        // 4. Máscara opcional por cima (apenas se skyMaskBitmap não existir e houver foregroundMaskUri explícito)
-        val maskUri = scene.foregroundMaskUri
-        if (skyMaskBitmap == null && maskUri != null) {
-            val maskRequest = remember(
-                maskUri,
-                profile.maxWallpaperWidthPx,
-                profile.maxWallpaperHeightPx,
-                profile.ultraLightActive,
-            ) {
-                ImageRequest.Builder(context)
-                    .data(maskUri)
-                    .size(profile.maxWallpaperWidthPx, profile.maxWallpaperHeightPx)
-                    .bitmapConfig(Bitmap.Config.ARGB_8888)
-                    .allowRgb565(false)
-                    .allowHardware(!profile.ultraLightActive)
-                    .build()
-            }
-            AsyncImage(
-                model = maskRequest,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-
-        // 5. Ajuste atmosférico subtil em fallbacks (Opção B) sem FBO Offscreen em <= 2 GB RAM
-        if (scene.isFallbackAsset) {
-            FallbackAtmosphereOverlay(
-                condition = scene.condition,
-                skyMaskBitmap = skyMaskBitmap,
-                avoidOffscreenLayer = useLowGpuFootprint,
-            )
-        }
-
-        // 6. Reflexo cintilante realista na água (alinhado ao horizonte y=0.532..0.745 da v6)
-        if (!profile.ultraLightActive && scene.showWaterReflection && scene.reflectionAlpha > 0.01f) {
-            if (useLowGpuFootprint) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .drawBehind {
-                            drawWaterShimmerReflection(
-                                centerX = scene.reflectionX * size.width,
-                                topY = size.height * 0.532f,
-                                bottomY = size.height * 0.745f,
-                                baseColor = Color(scene.reflectionColorArgb),
-                                alpha = scene.reflectionAlpha * 0.72f,
-                            )
-                        },
-                )
-            } else {
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            compositingStrategy = CompositingStrategy.Offscreen
-                            blendMode = BlendMode.Screen
-                        },
-                ) {
-                    drawWaterShimmerReflection(
-                        centerX = scene.reflectionX * size.width,
-                        topY = size.height * 0.532f,
-                        bottomY = size.height * 0.745f,
-                        baseColor = Color(scene.reflectionColorArgb),
-                        alpha = scene.reflectionAlpha,
-                    )
-
-                    if (waterMaskBitmap != null) {
-                        drawImage(
-                            image = waterMaskBitmap,
-                            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    }
-                }
-            }
-        }
-
-        // 7. Relâmpago (apenas em STORM_DRY ou STORM_WET, pausável em background)
+        // Relâmpago (apenas em STORM_DRY ou STORM_WET, pausável em background)
         if (scene.isStormActive) {
             StormLightningLayer(
                 flashImageUri = scene.flashImageUri,
-                targetWidthPx = profile.maxWallpaperWidthPx,
-                targetHeightPx = profile.maxWallpaperHeightPx,
+                targetWidthPx = targetWidthPx,
+                targetHeightPx = targetHeightPx,
                 baseConfig = baseConfig,
                 allowRgb565 = profile.preferRgb565,
                 allowHardware = !profile.ultraLightActive,
@@ -397,94 +189,422 @@ fun DynamicWallpaperLayer(
                 waterMaskBitmap = waterMaskBitmap,
             )
         }
-
-        // 8. Scrim de legibilidade atrás do relógio e das filas de aplicações (+ ruído anti-banding 8-bit)
-        val noiseBrush = rememberAntiBandingNoiseBrush()
-        if (showReadabilityScrim || extraScrimAlpha > 0f || noiseBrush != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawBehind {
-                        if (showReadabilityScrim) {
-                            val topGradient = Brush.verticalGradient(
-                                0.0f to Color.Black.copy(alpha = 0.38f),
-                                0.20f to Color.Black.copy(alpha = 0.16f),
-                                0.38f to Color.Transparent,
-                            )
-                            val bottomGradient = Brush.verticalGradient(
-                                0.54f to Color.Transparent,
-                                0.76f to Color.Black.copy(alpha = 0.22f),
-                                1.0f to Color.Black.copy(alpha = 0.38f),
-                            )
-                            drawRect(brush = topGradient)
-                            drawRect(brush = bottomGradient)
-                        }
-                        if (extraScrimAlpha > 0f) {
-                            drawRect(color = Color.Black.copy(alpha = extraScrimAlpha.coerceIn(0f, 0.85f)))
-                        }
-                        if (noiseBrush != null) {
-                            drawRect(brush = noiseBrush)
-                        }
-                    },
-            )
-        }
     }
 }
 
-@Composable
-private fun FallbackAtmosphereOverlay(
-    condition: WeatherCondition,
+private fun bakeStaticWallpaperBitmap(
+    context: Context,
+    scene: ResolvedWallpaperScene,
+    targetW: Int,
+    targetH: Int,
+    ultraLightActive: Boolean,
+    useLowGpuFootprint: Boolean,
     skyMaskBitmap: ImageBitmap?,
-    avoidOffscreenLayer: Boolean,
-) {
-    val overlayBrush: Brush? = when (condition) {
-        WeatherCondition.FOG -> Brush.verticalGradient(
-            0.0f to Color(0xFFDCE3EA).copy(alpha = 0.24f),
-            0.48f to Color(0xFFE6ECF2).copy(alpha = 0.34f),
-            0.72f to Color(0xFFE6ECF2).copy(alpha = 0.16f),
-            0.88f to Color.Transparent,
-        )
-        WeatherCondition.STORM_DRY,
-        WeatherCondition.STORM_WET,
-        -> Brush.verticalGradient(
-            0.0f to Color(0xFF0A1220).copy(alpha = 0.42f),
-            0.48f to Color(0xFF142033).copy(alpha = 0.22f),
-            0.72f to Color.Transparent,
-        )
-        WeatherCondition.CLOUDY,
-        WeatherCondition.RAIN,
-        WeatherCondition.SNOW,
-        -> Brush.verticalGradient(
-            0.0f to Color(0xFF6B7B8E).copy(alpha = 0.22f),
-            0.52f to Color(0xFF6B7B8E).copy(alpha = 0.10f),
-            0.72f to Color.Transparent,
-        )
-        else -> null
-    }
-    if (overlayBrush == null) return
+    waterMaskBitmap: ImageBitmap?,
+    extraScrimAlpha: Float,
+    showReadabilityScrim: Boolean,
+    noiseBrush: ShaderBrush?,
+): ImageBitmap? = runCatching {
+    val w = targetW.coerceAtLeast(320)
+    val h = targetH.coerceAtLeast(180)
+    val sizeF = androidx.compose.ui.geometry.Size(w.toFloat(), h.toFloat())
+    val outAndroid = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val outImage = outAndroid.asImageBitmap()
+    val drawScope = CanvasDrawScope()
 
-    if (condition == WeatherCondition.FOG || avoidOffscreenLayer || skyMaskBitmap == null) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .drawBehind { drawRect(brush = overlayBrush) },
-        )
-    } else {
-        Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    compositingStrategy = CompositingStrategy.Offscreen
-                },
+    val baseAndroid = decodeScaledBitmapFromUri(context, scene.primaryImageUri, w, h)
+    val baseImage = baseAndroid?.asImageBitmap()
+
+    val sun = scene.celestial.sun
+    val moon = scene.celestial.moon
+    val hasSun = sun.isVisible && sun.alpha > 0.01f
+    val hasMoon = moon.isVisible && moon.alpha > 0.005f && moon.phaseIndex > 0
+
+    var celestialAndroid: Bitmap? = null
+    var moonSpriteAndroid: Bitmap? = null
+    var foregroundMaskAndroid: Bitmap? = null
+    var atmoAndroid: Bitmap? = null
+    var waterAndroid: Bitmap? = null
+
+    try {
+        drawScope.draw(
+            density = Density(1f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = ComposeCanvas(outImage),
+            size = sizeF,
         ) {
-            drawRect(brush = overlayBrush)
-            drawImage(
-                image = skyMaskBitmap,
-                dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
-                blendMode = BlendMode.DstIn,
-            )
+            drawRect(color = PureGColors.Background)
+            if (baseImage != null) {
+                drawCenterCroppedImage(baseImage, w, h)
+            }
+
+            // Grupo Sol + Lua (composto 1 única vez fora do loop de frames)
+            if (hasSun || hasMoon) {
+                val celBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
+                    celestialAndroid = it
+                }
+                val celImg = celBmp.asImageBitmap()
+                val celDraw = CanvasDrawScope()
+                celDraw.draw(
+                    density = Density(1f),
+                    layoutDirection = LayoutDirection.Ltr,
+                    canvas = ComposeCanvas(celImg),
+                    size = sizeF,
+                ) {
+                    if (hasSun) {
+                        drawSunAtmosphereAndDisk(
+                            sunX = sun.x,
+                            sunY = sun.y,
+                            sunAlpha = sun.alpha,
+                            sunColorArgb = sun.colorArgb,
+                        )
+                    }
+                    if (hasMoon) {
+                        val moonSpriteUri = scene.moonSpriteUri
+                        if (moonSpriteUri != null) {
+                            val spriteBmp = decodeScaledBitmapFromUri(context, moonSpriteUri, 384, 384)?.also {
+                                moonSpriteAndroid = it
+                            }
+                            if (spriteBmp != null) {
+                                val moonDiameter = (w * 0.088f).coerceIn(68f, 144f)
+                                val cx = moon.x * w
+                                val cy = moon.y * h
+                                val spriteImg = spriteBmp.asImageBitmap()
+                                val scaleFit = min(
+                                    moonDiameter / spriteImg.width.toFloat().coerceAtLeast(1f),
+                                    moonDiameter / spriteImg.height.toFloat().coerceAtLeast(1f),
+                                )
+                                val drawW = (spriteImg.width * scaleFit).roundToInt().coerceAtLeast(1)
+                                val drawH = (spriteImg.height * scaleFit).roundToInt().coerceAtLeast(1)
+                                withTransform({
+                                    rotate(degrees = moon.rotationDeg, pivot = Offset(cx, cy))
+                                }) {
+                                    drawImage(
+                                        image = spriteImg,
+                                        dstOffset = IntOffset(
+                                            (cx - drawW * 0.5f).roundToInt(),
+                                            (cy - drawH * 0.5f).roundToInt(),
+                                        ),
+                                        dstSize = IntSize(drawW, drawH),
+                                        alpha = moon.alpha.coerceIn(0f, 1f),
+                                    )
+                                }
+                            }
+                        } else {
+                            drawRealisticProceduralMoon(
+                                xNorm = moon.x,
+                                yNorm = moon.y,
+                                rotationDeg = moon.rotationDeg,
+                                alpha = moon.alpha,
+                                phaseIndex = moon.phaseIndex,
+                                illumination = moon.illuminationFraction,
+                                pathCache = MoonLitPathCache(),
+                            )
+                        }
+                    }
+                    if (!ultraLightActive && skyMaskBitmap != null) {
+                        drawImage(
+                            image = skyMaskBitmap,
+                            dstSize = IntSize(w, h),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+                }
+                drawImage(
+                    image = celImg,
+                    dstSize = IntSize(w, h),
+                    blendMode = if (ultraLightActive) BlendMode.SrcOver else BlendMode.Screen,
+                )
+                celBmp.recycle()
+                celestialAndroid = null
+                moonSpriteAndroid?.recycle()
+                moonSpriteAndroid = null
+            }
+
+            // Máscara explícita de primeiro plano quando não existe skyMaskBitmap
+            val maskUri = scene.foregroundMaskUri
+            if (skyMaskBitmap == null && maskUri != null) {
+                val fgBmp = decodeScaledBitmapFromUri(context, maskUri, w, h)?.also {
+                    foregroundMaskAndroid = it
+                }
+                if (fgBmp != null) {
+                    drawCenterCroppedImage(fgBmp.asImageBitmap(), w, h)
+                    fgBmp.recycle()
+                    foregroundMaskAndroid = null
+                }
+            }
+
+            // Ajuste atmosférico subtil em fallbacks
+            if (scene.isFallbackAsset) {
+                val overlayBrush = fallbackAtmosphereBrushFor(scene.condition)
+                if (overlayBrush != null) {
+                    if (scene.condition == WeatherCondition.FOG || useLowGpuFootprint || skyMaskBitmap == null) {
+                        drawRect(brush = overlayBrush)
+                    } else {
+                        val atmoBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
+                            atmoAndroid = it
+                        }
+                        val atmoImg = atmoBmp.asImageBitmap()
+                        CanvasDrawScope().draw(
+                            density = Density(1f),
+                            layoutDirection = LayoutDirection.Ltr,
+                            canvas = ComposeCanvas(atmoImg),
+                            size = sizeF,
+                        ) {
+                            drawRect(brush = overlayBrush)
+                            drawImage(
+                                image = skyMaskBitmap,
+                                dstSize = IntSize(w, h),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                        drawImage(image = atmoImg, dstSize = IntSize(w, h))
+                        atmoBmp.recycle()
+                        atmoAndroid = null
+                    }
+                }
+            }
+
+            // Reflexo cintilante na água
+            if (!ultraLightActive && scene.showWaterReflection && scene.reflectionAlpha > 0.01f) {
+                if (useLowGpuFootprint || waterMaskBitmap == null) {
+                    drawWaterShimmerReflection(
+                        centerX = scene.reflectionX * w,
+                        topY = h * 0.532f,
+                        bottomY = h * 0.745f,
+                        baseColor = Color(scene.reflectionColorArgb),
+                        alpha = scene.reflectionAlpha * (if (useLowGpuFootprint) 0.72f else 1f),
+                    )
+                } else {
+                    val wBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
+                        waterAndroid = it
+                    }
+                    val wImg = wBmp.asImageBitmap()
+                    CanvasDrawScope().draw(
+                        density = Density(1f),
+                        layoutDirection = LayoutDirection.Ltr,
+                        canvas = ComposeCanvas(wImg),
+                        size = sizeF,
+                    ) {
+                        drawWaterShimmerReflection(
+                            centerX = scene.reflectionX * w,
+                            topY = h * 0.532f,
+                            bottomY = h * 0.745f,
+                            baseColor = Color(scene.reflectionColorArgb),
+                            alpha = scene.reflectionAlpha,
+                        )
+                        drawImage(
+                            image = waterMaskBitmap,
+                            dstSize = IntSize(w, h),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+                    drawImage(
+                        image = wImg,
+                        dstSize = IntSize(w, h),
+                        blendMode = BlendMode.Screen,
+                    )
+                    wBmp.recycle()
+                    waterAndroid = null
+                }
+            }
+
+            // Scrim de legibilidade e ruído anti-banding 8-bit pré-compostos no mesmo bitmap
+            if (showReadabilityScrim) {
+                val topGradient = Brush.verticalGradient(
+                    0.0f to Color.Black.copy(alpha = 0.38f),
+                    0.20f to Color.Black.copy(alpha = 0.16f),
+                    0.38f to Color.Transparent,
+                )
+                val bottomGradient = Brush.verticalGradient(
+                    0.54f to Color.Transparent,
+                    0.76f to Color.Black.copy(alpha = 0.22f),
+                    1.0f to Color.Black.copy(alpha = 0.38f),
+                )
+                drawRect(brush = topGradient)
+                drawRect(brush = bottomGradient)
+            }
+            if (extraScrimAlpha > 0f) {
+                drawRect(color = Color.Black.copy(alpha = extraScrimAlpha.coerceIn(0f, 0.85f)))
+            }
+            if (noiseBrush != null) {
+                drawRect(brush = noiseBrush)
+            }
         }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            outAndroid.prepareToDraw()
+        }
+        outImage
+    } finally {
+        baseAndroid?.recycle()
+        celestialAndroid?.recycle()
+        moonSpriteAndroid?.recycle()
+        foregroundMaskAndroid?.recycle()
+        atmoAndroid?.recycle()
+        waterAndroid?.recycle()
     }
+}.getOrNull()
+
+private fun DrawScope.drawCenterCroppedImage(
+    src: ImageBitmap,
+    dstW: Int,
+    dstH: Int,
+) {
+    val sw = src.width.toFloat().coerceAtLeast(1f)
+    val sh = src.height.toFloat().coerceAtLeast(1f)
+    val scale = max(dstW / sw, dstH / sh)
+    val cropW = (dstW / scale).roundToInt().coerceIn(1, src.width)
+    val cropH = (dstH / scale).roundToInt().coerceIn(1, src.height)
+    val srcLeft = ((src.width - cropW) / 2).coerceAtLeast(0)
+    val srcTop = ((src.height - cropH) / 2).coerceAtLeast(0)
+    drawImage(
+        image = src,
+        srcOffset = IntOffset(srcLeft, srcTop),
+        srcSize = IntSize(cropW, cropH),
+        dstOffset = IntOffset.Zero,
+        dstSize = IntSize(dstW, dstH),
+    )
+}
+
+private fun DrawScope.drawSunAtmosphereAndDisk(
+    sunX: Float,
+    sunY: Float,
+    sunAlpha: Float,
+    sunColorArgb: Long,
+) {
+    val center = Offset(sunX * size.width, sunY * size.height)
+    val sunColor = Color(sunColorArgb)
+    val minDim = size.minDimension
+
+    drawCircle(
+        brush = Brush.radialGradient(
+            colorStops = arrayOf(
+                0.0f to sunColor.copy(alpha = (0.22f * sunAlpha).coerceIn(0f, 1f)),
+                0.35f to sunColor.copy(alpha = (0.09f * sunAlpha).coerceIn(0f, 1f)),
+                1.0f to Color.Transparent,
+            ),
+            center = center,
+            radius = minDim * 0.42f,
+        ),
+        radius = minDim * 0.42f,
+        center = center,
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            colorStops = arrayOf(
+                0.0f to Color.White.copy(alpha = (0.55f * sunAlpha).coerceIn(0f, 1f)),
+                0.30f to sunColor.copy(alpha = (0.28f * sunAlpha).coerceIn(0f, 1f)),
+                0.70f to sunColor.copy(alpha = (0.06f * sunAlpha).coerceIn(0f, 1f)),
+                1.0f to Color.Transparent,
+            ),
+            center = center,
+            radius = minDim * 0.14f,
+        ),
+        radius = minDim * 0.14f,
+        center = center,
+    )
+    val rayLen = minDim * 0.13f
+    val rayAlpha = (0.14f * sunAlpha).coerceIn(0f, 1f)
+    for (k in 0 until 3) {
+        val angleRad = Math.toRadians(15.0 + k * 60.0)
+        val dx = (cos(angleRad) * rayLen).toFloat()
+        val dy = (sin(angleRad) * rayLen).toFloat()
+        val p1 = Offset(center.x - dx, center.y - dy)
+        val p2 = Offset(center.x + dx, center.y + dy)
+        drawLine(
+            brush = Brush.linearGradient(
+                colorStops = arrayOf(
+                    0.0f to Color.Transparent,
+                    0.44f to sunColor.copy(alpha = rayAlpha * 0.55f),
+                    0.50f to Color.White.copy(alpha = rayAlpha),
+                    0.56f to sunColor.copy(alpha = rayAlpha * 0.55f),
+                    1.0f to Color.Transparent,
+                ),
+                start = p1,
+                end = p2,
+            ),
+            start = p1,
+            end = p2,
+            strokeWidth = (minDim * 0.0045f).coerceAtLeast(1.5f),
+            cap = StrokeCap.Round,
+        )
+    }
+    drawCircle(
+        brush = Brush.radialGradient(
+            colorStops = arrayOf(
+                0.0f to Color.White.copy(alpha = (1.0f * sunAlpha).coerceIn(0f, 1f)),
+                0.55f to Color.White.copy(alpha = (0.88f * sunAlpha).coerceIn(0f, 1f)),
+                0.82f to sunColor.copy(alpha = (0.45f * sunAlpha).coerceIn(0f, 1f)),
+                1.0f to Color.Transparent,
+            ),
+            center = center,
+            radius = minDim * 0.024f,
+        ),
+        radius = minDim * 0.024f,
+        center = center,
+    )
+}
+
+private fun decodeScaledBitmapFromUri(
+    context: Context,
+    uri: String,
+    reqWidth: Int,
+    reqHeight: Int,
+): Bitmap? {
+    if (uri.isBlank()) return null
+    return runCatching {
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        openUriStream(context, uri)?.use { BitmapFactory.decodeStream(it, null, boundsOpts) }
+        val srcW = boundsOpts.outWidth
+        val srcH = boundsOpts.outHeight
+        var sample = 1
+        if (srcW > reqWidth && srcH > reqHeight && reqWidth > 0 && reqHeight > 0) {
+            while ((srcW / (sample * 2)) >= reqWidth && (srcH / (sample * 2)) >= reqHeight) {
+                sample *= 2
+            }
+        }
+        val decodeOpts = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        openUriStream(context, uri)?.use { BitmapFactory.decodeStream(it, null, decodeOpts) }
+    }.getOrNull()
+}
+
+private fun openUriStream(context: Context, uri: String): java.io.InputStream? = when {
+    uri.startsWith(ANDROID_ASSET_PREFIX) -> {
+        context.assets.open(uri.removePrefix(ANDROID_ASSET_PREFIX))
+    }
+    uri.startsWith("file://") -> {
+        Uri.parse(uri).path?.let { File(it).inputStream() }
+    }
+    else -> context.contentResolver.openInputStream(Uri.parse(uri))
+}
+
+private fun fallbackAtmosphereBrushFor(condition: WeatherCondition): Brush? = when (condition) {
+    WeatherCondition.FOG -> Brush.verticalGradient(
+        0.0f to Color(0xFFDCE3EA).copy(alpha = 0.24f),
+        0.48f to Color(0xFFE6ECF2).copy(alpha = 0.34f),
+        0.72f to Color(0xFFE6ECF2).copy(alpha = 0.16f),
+        0.88f to Color.Transparent,
+    )
+    WeatherCondition.STORM_DRY,
+    WeatherCondition.STORM_WET,
+    -> Brush.verticalGradient(
+        0.0f to Color(0xFF0A1220).copy(alpha = 0.42f),
+        0.48f to Color(0xFF142033).copy(alpha = 0.22f),
+        0.72f to Color.Transparent,
+    )
+    WeatherCondition.CLOUDY,
+    WeatherCondition.RAIN,
+    WeatherCondition.SNOW,
+    -> Brush.verticalGradient(
+        0.0f to Color(0xFF6B7B8E).copy(alpha = 0.22f),
+        0.52f to Color(0xFF6B7B8E).copy(alpha = 0.10f),
+        0.72f to Color.Transparent,
+    )
+    else -> null
 }
 
 @Composable

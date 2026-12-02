@@ -41,12 +41,12 @@ object CreditsConfig {
             value = "PureG Dev",
         ),
         CreditEntry(
-            role = "ROM / Projeto Base",
-            value = "Por preencher (editar em CreditsConfig.kt)",
+            role = "Plataforma",
+            value = "Android TV / Google TV",
         ),
         CreditEntry(
-            role = "Colaboradores e Comunidade",
-            value = "Por preencher (editar em CreditsConfig.kt)",
+            role = "Ecossistema",
+            value = "PureG Launcher · PureG Clean Debloat · PureG Fix5555",
         ),
     )
 }

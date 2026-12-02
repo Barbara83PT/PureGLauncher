@@ -286,11 +286,31 @@ fun PureGAppIconCard(
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else if (isBannerMode) {
+                        val reserveBadgeTop = !isBeingMoved && !app.hasLeanbackLauncher
+                        val topIconPadding = if (reserveBadgeTop) {
+                            when (metrics.size) {
+                                AppIconSize.SMALL -> 24.dp
+                                AppIconSize.MEDIUM -> 26.dp
+                                AppIconSize.LARGE -> 28.dp
+                            }
+                        } else {
+                            metrics.fallbackBannerIconPadding
+                        }
+                        val bottomIconPadding = if (reserveBadgeTop) {
+                            (metrics.fallbackBannerIconPadding - 6.dp).coerceAtLeast(6.dp)
+                        } else {
+                            metrics.fallbackBannerIconPadding
+                        }
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(PureGColors.SurfaceContainer)
-                                .padding(metrics.fallbackBannerIconPadding),
+                                .padding(
+                                    start = metrics.fallbackBannerIconPadding,
+                                    end = metrics.fallbackBannerIconPadding,
+                                    top = topIconPadding,
+                                    bottom = bottomIconPadding,
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
                             AsyncImage(

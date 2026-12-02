@@ -1,14 +1,18 @@
 package io.pureg.launcher.feature.homebutton
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import io.pureg.launcher.MainActivity
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
+import io.pureg.launcher.feature.apps.AppLaunchHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Serviço opcional de acessibilidade para:
  * 1) Redirecionar o botão Home para a PureG Launcher em TVs e boxes Android TV / Google TV;
- * 2) Remapear teclas opcionais do comando (ex.: ★ Favorito, teclas coloridas, atalhos),
+ * 2) Remapear teclas opcionais do comando (ex.: ★ Favorito / MACRO_1, teclas coloridas, atalhos),
  * sem ler o conteúdo do ecrã e sem desativar pacotes do sistema.
  */
 class PureGHomeAccessibilityService : AccessibilityService() {
@@ -26,15 +30,30 @@ class PureGHomeAccessibilityService : AccessibilityService() {
     private var lastCacheRefreshElapsedMs: Long = 0L
     private var lastRedirectElapsedMs: Long = 0L
 
+    private var activeDownMapping: RemoteKeyMapping? = null
     private var activeDownKeyStorage: String? = null
+    private var activeDownKeyCode: Int = KeyEvent.KEYCODE_UNKNOWN
+    private var activeDownScanCode: Int = 0
     private var longPressTriggeredForActiveKey: Boolean = false
     private var pendingLongPressRunnable: Runnable? = null
     private var pendingSinglePressKeyStorage: String? = null
     private var pendingSinglePressRunnable: Runnable? = null
 
+    private var swallowLearningUpKeyCode: Int? = null
+    private var swallowLearningUpScanCode: Int? = null
+    private var swallowLearningExpiresAtMs: Long = 0L
+
     override fun onServiceConnected() {
         super.onServiceConnected()
+        runCatching {
+            val info = serviceInfo
+            if (info != null && (info.flags and AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS) == 0) {
+                info.flags = info.flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
+                serviceInfo = info
+            }
+        }
         _isConnected.value = true
+        LauncherPreferencesRepository.setAccessibilityWasConnectedSync(this, true)
         refreshHomeComponentsCache(force = true)
     }
 
@@ -87,13 +106,44 @@ class PureGHomeAccessibilityService : AccessibilityService() {
         val learner = keyLearningCallback
         if (learner != null) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                swallowLearningUpKeyCode = keyCode
+                swallowLearningUpScanCode = scanCode
+                swallowLearningExpiresAtMs = SystemClock.elapsedRealtime() + LEARNING_UP_SWALLOW_TIMEOUT_MS
                 keyLearningCallback = null
                 mainHandler.post { learner.invoke(keyCode, scanCode) }
             }
             return true
         }
 
-        val mapping = RemoteRemapStore.findMapping(this, keyCode, scanCode)
+        // Absorve o ACTION_UP (e repetições) da tecla recém-aprendida para não abrir apps de streaming/sistema
+        val pendingSwallowKc = swallowLearningUpKeyCode
+        if (pendingSwallowKc != null) {
+            if (SystemClock.elapsedRealtime() > swallowLearningExpiresAtMs) {
+                clearLearningSwallow()
+            } else {
+                val pendingSwallowSc = swallowLearningUpScanCode ?: 0
+                val matchesKey = if (pendingSwallowKc != KeyEvent.KEYCODE_UNKNOWN) {
+                    keyCode == pendingSwallowKc
+                } else {
+                    pendingSwallowSc > 0 && scanCode == pendingSwallowSc
+                }
+                if (matchesKey) {
+                    if (event.action == KeyEvent.ACTION_UP) {
+                        clearLearningSwallow()
+                    }
+                    return true
+                }
+            }
+        }
+
+        val mapping = if (event.action == KeyEvent.ACTION_UP && activeDownMapping != null &&
+            isMatchingActiveDownKey(keyCode, scanCode)
+        ) {
+            activeDownMapping
+        } else {
+            RemoteRemapStore.findMapping(this, keyCode, scanCode)
+        }
+
         if (mapping == null) {
             if (keyCode == KeyEvent.KEYCODE_HOME &&
                 LauncherPreferencesRepository.readCachedHomeInterceptEnabled(this) &&
@@ -117,16 +167,24 @@ class PureGHomeAccessibilityService : AccessibilityService() {
                 if (event.repeatCount == 0) {
                     cancelPendingLongPress()
 
+                    // Se outro botão diferente foi premido durante a janela de duplo toque, executa logo o pendente
+                    if (pendingSinglePressKeyStorage != null && pendingSinglePressKeyStorage != keyId) {
+                        flushPendingSinglePressNow()
+                    }
+
                     // Se já havia um toque simples pendente para esta mesma tecla -> Duplo Toque!
                     if (pendingSinglePressKeyStorage == keyId && mapping.doubleAction != RemoteKeyAction.Default) {
                         cancelPendingSinglePress()
-                        activeDownKeyStorage = null
+                        clearActiveDown()
                         longPressTriggeredForActiveKey = true
-                        executeAction(mapping.doubleAction)
+                        executeAction(mapping.doubleAction, mapping.keyCode)
                         return true
                     }
 
+                    activeDownMapping = mapping
                     activeDownKeyStorage = keyId
+                    activeDownKeyCode = keyCode
+                    activeDownScanCode = scanCode
                     longPressTriggeredForActiveKey = false
 
                     val hasDouble = mapping.doubleAction != RemoteKeyAction.Default
@@ -137,13 +195,13 @@ class PureGHomeAccessibilityService : AccessibilityService() {
                             if (activeDownKeyStorage == keyId) {
                                 longPressTriggeredForActiveKey = true
                                 cancelPendingSinglePress()
-                                executeAction(mapping.longAction)
+                                executeAction(mapping.longAction, mapping.keyCode)
                             }
                         }
                         pendingLongPressRunnable = runnable
                         mainHandler.postDelayed(runnable, LONG_PRESS_THRESHOLD_MS)
                     } else if (!hasDouble && mapping.singleAction != RemoteKeyAction.Default) {
-                        executeAction(mapping.singleAction)
+                        executeAction(mapping.singleAction, mapping.keyCode)
                         longPressTriggeredForActiveKey = true
                     }
                 }
@@ -159,23 +217,45 @@ class PureGHomeAccessibilityService : AccessibilityService() {
                         val singleRunnable = Runnable {
                             if (pendingSinglePressKeyStorage == keyId) {
                                 pendingSinglePressKeyStorage = null
-                                if (mapping.singleAction != RemoteKeyAction.Default) {
-                                    executeAction(mapping.singleAction)
-                                }
+                                pendingSinglePressRunnable = null
+                                executeSingleActionOrFallback(mapping)
                             }
                         }
                         pendingSinglePressRunnable = singleRunnable
                         mainHandler.postDelayed(singleRunnable, DOUBLE_TAP_WINDOW_MS)
-                    } else if (mapping.singleAction != RemoteKeyAction.Default) {
-                        executeAction(mapping.singleAction)
+                    } else {
+                        executeSingleActionOrFallback(mapping)
                     }
                 }
-                activeDownKeyStorage = null
+                clearActiveDown()
                 longPressTriggeredForActiveKey = false
                 true
             }
             else -> false
         }
+    }
+
+    private fun isMatchingActiveDownKey(keyCode: Int, scanCode: Int): Boolean {
+        if (activeDownKeyCode != KeyEvent.KEYCODE_UNKNOWN && keyCode == activeDownKeyCode) {
+            return true
+        }
+        if (activeDownScanCode > 0 && scanCode == activeDownScanCode) {
+            return true
+        }
+        return keyCode == KeyEvent.KEYCODE_UNKNOWN && activeDownMapping != null
+    }
+
+    private fun clearActiveDown() {
+        activeDownMapping = null
+        activeDownKeyStorage = null
+        activeDownKeyCode = KeyEvent.KEYCODE_UNKNOWN
+        activeDownScanCode = 0
+    }
+
+    private fun clearLearningSwallow() {
+        swallowLearningUpKeyCode = null
+        swallowLearningUpScanCode = null
+        swallowLearningExpiresAtMs = 0L
     }
 
     private fun cancelPendingLongPress() {
@@ -189,20 +269,81 @@ class PureGHomeAccessibilityService : AccessibilityService() {
         pendingSinglePressKeyStorage = null
     }
 
-    private fun executeAction(action: RemoteKeyAction) {
+    private fun flushPendingSinglePressNow() {
+        val runnable = pendingSinglePressRunnable
+        cancelPendingSinglePress()
+        runnable?.run()
+    }
+
+    private fun executeSingleActionOrFallback(mapping: RemoteKeyMapping) {
+        if (mapping.singleAction != RemoteKeyAction.Default) {
+            executeAction(mapping.singleAction, mapping.keyCode)
+        } else {
+            executeDefaultFallback(mapping.keyCode)
+        }
+    }
+
+    private fun executeAction(action: RemoteKeyAction, sourceKeyCode: Int) {
         when (action) {
-            RemoteKeyAction.Default -> Unit
+            RemoteKeyAction.Default -> executeDefaultFallback(sourceKeyCode)
             RemoteKeyAction.DisableButton -> Unit // Consome o evento sem fazer nada
             RemoteKeyAction.OpenPureGHome -> launchPureG(extraRoute = ROUTE_HOME)
             RemoteKeyAction.OpenPureGApps -> launchPureG(extraRoute = ROUTE_APPS)
             RemoteKeyAction.OpenPureGSettings -> launchPureG(extraRoute = ROUTE_SETTINGS)
             RemoteKeyAction.OpenScreensaver -> launchPureG(extraRoute = ROUTE_SCREENSAVER)
             is RemoteKeyAction.LaunchApp -> {
-                val intent = packageManager.getLeanbackLaunchIntentForPackage(action.packageName)
-                    ?: packageManager.getLaunchIntentForPackage(action.packageName)
-                if (intent != null) {
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    runCatching { startActivity(intent) }
+                if (action.packageName == packageName) {
+                    launchPureG(extraRoute = ROUTE_HOME)
+                } else {
+                    AppLaunchHelper.launchPackage(this, action.packageName)
+                }
+            }
+        }
+    }
+
+    private fun executeDefaultFallback(keyCode: Int) {
+        when (keyCode) {
+            KeyEvent.KEYCODE_HOME -> {
+                if (LauncherPreferencesRepository.readCachedHomeInterceptEnabled(this) &&
+                    SystemClock.elapsedRealtime() >= suppressUntilElapsedMs
+                ) {
+                    launchPureG(extraRoute = ROUTE_HOME)
+                } else {
+                    performGlobalAction(GLOBAL_ACTION_HOME)
+                }
+            }
+            KeyEvent.KEYCODE_APP_SWITCH -> performGlobalAction(GLOBAL_ACTION_RECENTS)
+            KeyEvent.KEYCODE_SETTINGS -> {
+                runCatching {
+                    startActivity(
+                        Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }
+            KeyEvent.KEYCODE_ASSIST, KeyEvent.KEYCODE_VOICE_ASSIST -> {
+                runCatching {
+                    startActivity(
+                        Intent(Intent.ACTION_ASSIST).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }
+            KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_MUTE -> {
+                runCatching {
+                    val audio = getSystemService(AUDIO_SERVICE) as? AudioManager
+                    audio?.adjustVolume(AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)
+                }
+            }
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_PLAY,
+            KeyEvent.KEYCODE_MEDIA_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_NEXT,
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+            KeyEvent.KEYCODE_MEDIA_STOP,
+            -> {
+                runCatching {
+                    val audio = getSystemService(AUDIO_SERVICE) as? AudioManager
+                    audio?.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+                    audio?.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
                 }
             }
         }
@@ -229,11 +370,15 @@ class PureGHomeAccessibilityService : AccessibilityService() {
     override fun onInterrupt() {
         cancelPendingLongPress()
         cancelPendingSinglePress()
+        clearActiveDown()
+        clearLearningSwallow()
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         cancelPendingLongPress()
         cancelPendingSinglePress()
+        clearActiveDown()
+        clearLearningSwallow()
         _isConnected.value = false
         return super.onUnbind(intent)
     }
@@ -241,6 +386,8 @@ class PureGHomeAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         cancelPendingLongPress()
         cancelPendingSinglePress()
+        clearActiveDown()
+        clearLearningSwallow()
         _isConnected.value = false
         super.onDestroy()
     }
@@ -266,6 +413,7 @@ class PureGHomeAccessibilityService : AccessibilityService() {
         private const val HOME_CACHE_TTL_MS = 30_000L
         private const val LONG_PRESS_THRESHOLD_MS = 480L
         private const val DOUBLE_TAP_WINDOW_MS = 300L
+        private const val LEARNING_UP_SWALLOW_TIMEOUT_MS = 2_000L
 
         private val _isConnected = MutableStateFlow(false)
         val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()

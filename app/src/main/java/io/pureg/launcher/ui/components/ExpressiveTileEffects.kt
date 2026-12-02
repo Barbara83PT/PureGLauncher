@@ -55,6 +55,8 @@ fun Modifier.expressiveFocusChrome(
 
     val sweepProgress = remember { Animatable(0f) }
     val sweepVisibility = remember { Animatable(0f) }
+    val sheenClipPath = remember { Path() }
+    val clipBoundsCache = remember { FloatArray(3) { -1f } }
     val restingGlintAlpha by animateFloatAsState(
         targetValue = if (isFocused && useSheen) 0.16f else 0f,
         animationSpec = tween(durationMillis = if (isFocused) 260 else 140, easing = FastOutSlowInEasing),
@@ -97,15 +99,19 @@ fun Modifier.expressiveFocusChrome(
         val curSweepVis = sweepVisibility.value
         val curGlint = restingGlintAlpha
         if (useSheen && (curSweepVis > 0.01f || curGlint > 0.005f)) {
-            val clip = Path().apply {
-                addRoundRect(
+            if (clipBoundsCache[0] != w || clipBoundsCache[1] != h || clipBoundsCache[2] != resolvedRadiusPx) {
+                sheenClipPath.reset()
+                sheenClipPath.addRoundRect(
                     RoundRect(
                         rect = Rect(0f, 0f, w, h),
                         cornerRadius = CornerRadius(resolvedRadiusPx, resolvedRadiusPx),
                     ),
                 )
+                clipBoundsCache[0] = w
+                clipBoundsCache[1] = h
+                clipBoundsCache[2] = resolvedRadiusPx
             }
-            clipPath(clip) {
+            clipPath(sheenClipPath) {
                 if (curGlint > 0.005f) {
                     drawRect(
                         brush = Brush.linearGradient(

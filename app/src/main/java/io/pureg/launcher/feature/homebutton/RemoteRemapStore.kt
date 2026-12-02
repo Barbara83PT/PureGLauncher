@@ -70,6 +70,7 @@ object RemoteRemapStore {
         KeyEvent.KEYCODE_DPAD_CENTER,
         KeyEvent.KEYCODE_ENTER,
         KeyEvent.KEYCODE_BACK,
+        KeyEvent.KEYCODE_ESCAPE,
         KeyEvent.KEYCODE_VOLUME_UP,
         KeyEvent.KEYCODE_VOLUME_DOWN,
     )
@@ -78,6 +79,8 @@ object RemoteRemapStore {
     private var cachedMappings: Map<String, RemoteKeyMapping>? = null
 
     fun isProtectedKeyCode(keyCode: Int): Boolean = keyCode in PROTECTED_KEYCODES
+
+    fun hasAnyMapping(context: Context): Boolean = getMap(context).isNotEmpty()
 
     fun loadAll(context: Context): List<RemoteKeyMapping> {
         return getMap(context).values.toList()

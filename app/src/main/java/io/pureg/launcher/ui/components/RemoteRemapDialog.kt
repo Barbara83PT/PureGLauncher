@@ -1,6 +1,7 @@
 package io.pureg.launcher.ui.components
 
 import android.view.KeyEvent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -82,6 +83,14 @@ fun RemoteRemapDialog(
     val actionsFocusRequester = remember { FocusRequester() }
 
     val keyStarLabel = stringResource(R.string.remote_remap_key_star)
+    val keyTvInputLabel = stringResource(R.string.remote_remap_key_tv_input)
+    val keyMenuLabel = stringResource(R.string.remote_remap_key_menu)
+    val keyGuideLabel = stringResource(R.string.remote_remap_key_guide)
+    val keyMuteLabel = stringResource(R.string.remote_remap_key_mute)
+    val keyRedLabel = stringResource(R.string.remote_remap_key_red)
+    val keyGreenLabel = stringResource(R.string.remote_remap_key_green)
+    val keyYellowLabel = stringResource(R.string.remote_remap_key_yellow)
+    val keyBlueLabel = stringResource(R.string.remote_remap_key_blue)
 
     var savedMappings by remember { mutableStateOf(RemoteRemapStore.loadAll(context)) }
     var detectedKey by remember { mutableStateOf<DetectedRemoteKey?>(null) }
@@ -124,11 +133,16 @@ fun RemoteRemapDialog(
     val appActions = remember(installedApps, actAppPrefix) {
         installedApps
             .sortedBy { it.label.lowercase() }
-            .take(40)
             .map { RemoteKeyAction.LaunchApp(it.packageName) to "$actAppPrefix ${it.label}" }
     }
 
     val allActions = remember(builtInActions, appActions) { builtInActions + appActions }
+
+    LaunchedEffect(isAccessibilityEnabled) {
+        if (!isAccessibilityEnabled) {
+            isLearningKey = false
+        }
+    }
 
     LaunchedEffect(detectedKey) {
         if (detectedKey == null) {
@@ -141,12 +155,18 @@ fun RemoteRemapDialog(
     DisposableEffect(isLearningKey) {
         if (isLearningKey) {
             PureGHomeAccessibilityService.setKeyLearningCallback { keyCode, scanCode ->
-                val pretty = if (keyCode == KeyEvent.KEYCODE_BOOKMARK) {
-                    keyStarLabel
-                } else if (keyCode != KeyEvent.KEYCODE_UNKNOWN) {
-                    KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_")
-                } else {
-                    "Scan #$scanCode"
+                val pretty = when (keyCode) {
+                    KeyEvent.KEYCODE_BOOKMARK, KeyEvent.KEYCODE_MACRO_1 -> keyStarLabel
+                    KeyEvent.KEYCODE_TV_INPUT -> keyTvInputLabel
+                    KeyEvent.KEYCODE_MENU -> keyMenuLabel
+                    KeyEvent.KEYCODE_GUIDE -> keyGuideLabel
+                    KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_MUTE -> keyMuteLabel
+                    KeyEvent.KEYCODE_PROG_RED -> keyRedLabel
+                    KeyEvent.KEYCODE_PROG_GREEN -> keyGreenLabel
+                    KeyEvent.KEYCODE_PROG_YELLOW -> keyYellowLabel
+                    KeyEvent.KEYCODE_PROG_BLUE -> keyBlueLabel
+                    KeyEvent.KEYCODE_UNKNOWN -> "Scan #$scanCode"
+                    else -> KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_")
                 }
                 isLearningKey = false
                 gestureSlot = RemapGestureSlot.SINGLE
@@ -160,9 +180,18 @@ fun RemoteRemapDialog(
     }
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            if (isLearningKey) {
+                isLearningKey = false
+            } else {
+                onDismiss()
+            }
+        },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        BackHandler(enabled = isLearningKey) {
+            isLearningKey = false
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -300,18 +329,21 @@ fun RemoteRemapDialog(
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val singleMark = if (activeMap.singleAction != RemoteKeyAction.Default) " •" else ""
+                        val doubleMark = if (activeMap.doubleAction != RemoteKeyAction.Default) " •" else ""
+                        val longMark = if (activeMap.longAction != RemoteKeyAction.Default) " •" else ""
                         RemapActionButton(
-                            label = stringResource(R.string.remote_remap_gesture_single),
+                            label = stringResource(R.string.remote_remap_gesture_single) + singleMark,
                             highlighted = gestureSlot == RemapGestureSlot.SINGLE,
                             onClick = { gestureSlot = RemapGestureSlot.SINGLE },
                         )
                         RemapActionButton(
-                            label = stringResource(R.string.remote_remap_gesture_double),
+                            label = stringResource(R.string.remote_remap_gesture_double) + doubleMark,
                             highlighted = gestureSlot == RemapGestureSlot.DOUBLE,
                             onClick = { gestureSlot = RemapGestureSlot.DOUBLE },
                         )
                         RemapActionButton(
-                            label = stringResource(R.string.remote_remap_gesture_long),
+                            label = stringResource(R.string.remote_remap_gesture_long) + longMark,
                             highlighted = gestureSlot == RemapGestureSlot.LONG,
                             onClick = { gestureSlot = RemapGestureSlot.LONG },
                         )

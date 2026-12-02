@@ -79,6 +79,7 @@ import io.pureg.launcher.feature.dns.DEFAULT_PRIVATE_DNS_HOST
 import io.pureg.launcher.feature.dns.PrivateDnsMode
 import io.pureg.launcher.feature.dns.PureGLocalDnsVpnService
 import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
+import io.pureg.launcher.feature.homebutton.RemoteRemapStore
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperLayer
@@ -119,6 +120,7 @@ import io.pureg.launcher.ui.theme.PureGTheme
 import io.pureg.launcher.ui.theme.PureGTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.lang.ref.WeakReference
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
@@ -270,6 +272,31 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val existing = activeInstanceRef?.get()
+        if (existing != null && existing !== this && !existing.isFinishing && !existing.isDestroyed) {
+            val currentIsHome = isHomeRedirectIntent(intent)
+            val existingIsHome = existing.isHomeRedirectIntent(existing.intent)
+            if (!currentIsHome && existingIsHome) {
+                val bringHomeIntent = Intent(this, MainActivity::class.java).apply {
+                    action = Intent.ACTION_MAIN
+                    addCategory(Intent.CATEGORY_HOME)
+                    addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP,
+                    )
+                }
+                runCatching { startActivity(bringHomeIntent) }
+                finishAndRemoveTask()
+                return
+            }
+            if (!existing.isChangingConfigurations) {
+                runCatching { existing.finishAndRemoveTask() }
+            }
+        }
+        activeInstanceRef = WeakReference(this)
+
         if (savedInstanceState != null) {
             pendingVpnHostname = savedInstanceState.getString(KEY_PENDING_VPN_HOSTNAME)
                 ?: DEFAULT_PRIVATE_DNS_HOST
@@ -532,7 +559,15 @@ class MainActivity : ComponentActivity() {
                             showShortToast(getString(R.string.settings_action_unavailable))
                         }
                     },
-                    onHomeButtonInterceptToggle = viewModel::setHomeButtonInterceptEnabled,
+                    onHomeButtonInterceptToggle = { enabled ->
+                        if (!enabled && !RemoteRemapStore.hasAnyMapping(this@MainActivity)) {
+                            LauncherPreferencesRepository.setAccessibilityWasConnectedSync(
+                                this@MainActivity,
+                                false,
+                            )
+                        }
+                        viewModel.setHomeButtonInterceptEnabled(enabled)
+                    },
                     onRestoreStockLauncher = {
                         viewModel.setHomeButtonInterceptEnabled(false)
                         if (!SystemIntentHelper.openHomeLauncherSettings(this@MainActivity)) {
@@ -633,6 +668,65 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
+                var showAccessibilityRecoveryDialog by remember { mutableStateOf(false) }
+                var checkedAccessibilityRecovery by remember { mutableStateOf(false) }
+
+                LaunchedEffect(
+                    uiState.onboardingCompleted,
+                    forceShowOnboarding,
+                    uiState.homeButtonConfig.isServiceEnabledInSystem,
+                    uiState.homeButtonConfig.isInterceptEnabled,
+                    uiState.homeButtonConfig.isPureGDefaultHome,
+                ) {
+                    if (uiState.homeButtonConfig.isServiceEnabledInSystem) {
+                        showAccessibilityRecoveryDialog = false
+                        checkedAccessibilityRecovery = true
+                        return@LaunchedEffect
+                    }
+                    if (checkedAccessibilityRecovery || !uiState.onboardingCompleted || forceShowOnboarding) {
+                        return@LaunchedEffect
+                    }
+                    delay(650L)
+                    checkedAccessibilityRecovery = true
+                    val wasConnected = LauncherPreferencesRepository.wasAccessibilityPreviouslyConnected(
+                        this@MainActivity,
+                    )
+                    val needsRecovery = wasConnected && (
+                        (uiState.homeButtonConfig.isInterceptEnabled && !uiState.homeButtonConfig.isPureGDefaultHome) ||
+                            RemoteRemapStore.hasAnyMapping(this@MainActivity)
+                        )
+                    if (needsRecovery) {
+                        showAccessibilityRecoveryDialog = true
+                    }
+                }
+
+                if (showAccessibilityRecoveryDialog && !showScreensaverOverlay) {
+                    appContainer.debloatFeatureProvider.HomeButtonSettingsDialog(
+                        config = uiState.homeButtonConfig,
+                        onToggleIntercept = { enabled ->
+                            if (!enabled && !RemoteRemapStore.hasAnyMapping(this@MainActivity)) {
+                                LauncherPreferencesRepository.setAccessibilityWasConnectedSync(
+                                    this@MainActivity,
+                                    false,
+                                )
+                            }
+                            viewModel.setHomeButtonInterceptEnabled(enabled)
+                        },
+                        onSystemModulesChanged = viewModel::refreshSystemModules,
+                        onOpenAccessibilitySettings = {
+                            if (!SystemIntentHelper.openAccessibilitySettings(this@MainActivity)) {
+                                showShortToast(getString(R.string.settings_action_unavailable))
+                            }
+                        },
+                        onOpenAppDetailsSettings = {
+                            if (!SystemIntentHelper.openAppDetailsSettings(this@MainActivity)) {
+                                showShortToast(getString(R.string.settings_action_unavailable))
+                            }
+                        },
+                        onDismiss = { showAccessibilityRecoveryDialog = false },
+                    )
+                }
+
                 if ((!uiState.onboardingCompleted || forceShowOnboarding) && !showScreensaverOverlay) {
                     OnboardingSetupDialog(
                         selectedLanguageTag = uiState.selectedLanguageTag,
@@ -677,18 +771,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onDestroy() {
+        if (activeInstanceRef?.get() === this) {
+            activeInstanceRef = null
+        }
+        super.onDestroy()
+    }
+
     private fun showShortToast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     private companion object {
         private const val KEY_PENDING_VPN_HOSTNAME = "pending_vpn_hostname"
+        private var activeInstanceRef: WeakReference<MainActivity>? = null
     }
 }
 
 @Composable
 private fun rememberIsAnyVpnActive(): Boolean {
     val context = LocalContext.current
+    val localDnsVpnActive by PureGLocalDnsVpnService.isRunning.collectAsStateWithLifecycle()
     val cm = remember(context) {
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
     }
@@ -702,12 +805,14 @@ private fun rememberIsAnyVpnActive(): Boolean {
     }
     DisposableEffect(cm) {
         if (cm == null) return@DisposableEffect onDispose {}
+        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
         val callback = object : android.net.ConnectivityManager.NetworkCallback() {
             private fun refresh() {
-                active = cm.allNetworks.any { net ->
+                val hasVpn = cm.allNetworks.any { net ->
                     cm.getNetworkCapabilities(net)
                         ?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true
                 }
+                mainHandler.post { active = hasVpn }
             }
             override fun onAvailable(network: android.net.Network) = refresh()
             override fun onLost(network: android.net.Network) = refresh()
@@ -721,9 +826,12 @@ private fun rememberIsAnyVpnActive(): Boolean {
             .removeCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             .build()
         runCatching { cm.registerNetworkCallback(req, callback) }
-        onDispose { runCatching { cm.unregisterNetworkCallback(callback) } }
+        onDispose {
+            mainHandler.removeCallbacksAndMessages(null)
+            runCatching { cm.unregisterNetworkCallback(callback) }
+        }
     }
-    return active
+    return active && !localDnsVpnActive
 }
 
 @Composable

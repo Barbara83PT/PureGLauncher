@@ -58,6 +58,7 @@ fun AboutSettingsPane(
     modifier: Modifier = Modifier,
 ) {
     val topBarFocusRequester = LocalSettingsTopBarFocusRequester.current
+    val showDonationCard = CreditsConfig.SHOW_DONATION_QR && !CreditsConfig.IS_PLACEHOLDER_QR
 
     Row(
         modifier = modifier
@@ -70,7 +71,7 @@ fun AboutSettingsPane(
         // Coluna Esquerda: Identidade PureG Launcher + Créditos
         Column(
             modifier = Modifier
-                .weight(if (CreditsConfig.SHOW_DONATION_QR) 0.54f else 1f)
+                .weight(if (showDonationCard) 0.54f else 1f)
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -205,7 +206,7 @@ fun AboutSettingsPane(
         }
 
         // Coluna Direita: Apoiar o Projeto ("Pagar um café") com Código QR
-        if (CreditsConfig.SHOW_DONATION_QR) {
+        if (showDonationCard) {
             Surface(
                 onClick = {},
                 modifier = Modifier
