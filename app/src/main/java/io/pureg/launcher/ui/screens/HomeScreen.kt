@@ -81,6 +81,7 @@ import io.pureg.launcher.ui.components.PureGAppIconCard
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.SelectFavoritesDialog
 import io.pureg.launcher.ui.components.expressiveFocusChrome
+import io.pureg.launcher.ui.components.sectionTitleBackdrop
 import io.pureg.launcher.ui.glass.LiquidGlassClock
 import io.pureg.launcher.ui.glass.liquidGlassBackground
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
@@ -276,7 +277,9 @@ fun HomeScreen(
                                 shadow = PureGTokens.TextShadow,
                             ),
                             color = PureGTokens.WallpaperText,
-                            modifier = Modifier.padding(horizontal = 48.dp),
+                            modifier = Modifier
+                                .padding(horizontal = 48.dp)
+                                .sectionTitleBackdrop(),
                         )
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 48.dp),
@@ -663,7 +666,7 @@ private fun HomeTopLeftStatus(
                     tint = if (PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS) {
                         PureGTokens.OnSurface
                     } else {
-                        PureGTokens.BrandCyan
+                        PureGTokens.Accent
                     },
                     modifier = Modifier.size(18.dp),
                 )
@@ -739,6 +742,7 @@ private fun HomeFavoritesShelf(
                     shadow = PureGTokens.TextShadow,
                 ),
                 color = PureGTokens.WallpaperText,
+                modifier = Modifier.sectionTitleBackdrop(),
             )
 
             if (moveMode != null) {

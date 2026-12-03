@@ -64,9 +64,42 @@ class MonochromeIconFilterTest {
     }
 
     @Test
-    fun `bordas totalmente transparentes assumem fundo claro por omissao`() {
+    fun `bordas totalmente transparentes classificam como glifo monocromatico escuro`() {
+        // Ícone sem banner 16:9 (Definições, Galeria, Porta 5555): sem bordas opacas o glifo
+        // passa a silhueta antracite sobre o tile branco uniforme.
         val edges = IntArray(64) { argb(alpha = 0, r = 0, g = 0, b = 0) }
-        assertEquals(MonochromeTreatment.LIGHT_BACKGROUND, MonochromeEdgeClassifier.classify(edges))
+        assertEquals(MonochromeTreatment.INK_ON_LIGHT_TILE, MonochromeEdgeClassifier.classify(edges))
+    }
+
+    @Test
+    fun `bordas maioritariamente transparentes classificam como glifo monocromatico escuro`() {
+        // 16 de 64 amostras opacas (25% < 35%): o conteúdo é um glifo solto, não um banner.
+        val edges = IntArray(64) { index ->
+            if (index < 16) {
+                argb(alpha = 255, r = 255, g = 255, b = 255)
+            } else {
+                argb(alpha = 0, r = 0, g = 0, b = 0)
+            }
+        }
+        assertEquals(MonochromeTreatment.INK_ON_LIGHT_TILE, MonochromeEdgeClassifier.classify(edges))
+    }
+
+    @Test
+    fun `amostra vazia assume glifo monocromatico escuro`() {
+        assertEquals(MonochromeTreatment.INK_ON_LIGHT_TILE, MonochromeEdgeClassifier.classify(IntArray(0)))
+    }
+
+    @Test
+    fun `glifo monocromatico usa antracite 181818 preservando alpha`() {
+        val out = MonochromeIconTransform.mapPixel(
+            argb(alpha = 200, r = 12, g = 240, b = 90),
+            MonochromeTreatment.INK_ON_LIGHT_TILE,
+        )
+        assertEquals(200, (out ushr 24) and 0xFF)
+        assertEquals(0x18, (out ushr 16) and 0xFF)
+        assertEquals(0x18, (out ushr 8) and 0xFF)
+        assertEquals(0x18, out and 0xFF)
+        assertEquals(MONOCHROME_INK_ARGB and 0x00FFFFFF, out and 0x00FFFFFF)
     }
 
     @Test

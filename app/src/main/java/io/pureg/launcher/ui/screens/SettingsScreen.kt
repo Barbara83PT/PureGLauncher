@@ -12,7 +12,6 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,10 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -176,6 +171,27 @@ internal data class WatchNextFocusItem(
     val isFirstItem: Boolean,
     val isLastItem: Boolean,
 )
+
+/**
+ * Política de estrutura do painel direito de Definições (testável na JVM).
+ *
+ * O painel **tem** de ser um contentor rolável não-preguiçoso: numa lista preguiçosa os
+ * cartões fora do viewport (Hero/TMDB/Simkl quando o foco desce até aos chips ou a
+ * "Acesso a Continuar a Ver") são desmontados e CIMA deixa de ter alvo, prendendo o foco.
+ */
+internal object SettingsDetailPanePolicy {
+    /** O painel direito usa Column + verticalScroll (nunca LazyColumn). */
+    const val USES_EAGER_SCROLL_CONTAINER = true
+
+    /** Só o primeiro item esconde o alvo de CIMA para a barra superior. */
+    const val ONLY_FIRST_ITEM_CLIMBS_TO_TOP_BAR = true
+
+    /**
+     * Verdadeiro se o item pode saltar para a barra de navegação superior por CIMA.
+     * Exclusivo do primeiro item da lista: nos restantes, CIMA fica com o item anterior.
+     */
+    fun canClimbToTopBar(item: WatchNextFocusItem): Boolean = item.isFirstItem
+}
 
 /**
  * Estrutura pura (testável) dos itens focáveis da secção "Continuar a Ver", pela ordem
@@ -366,7 +382,11 @@ fun SettingsScreen(
     }
     val activeCategoryRequester = categoryFocusRequesters.getValue(selectedCategory)
     val rightPanelFirstItemRequester = remember { FocusRequester() }
-    val detailListState = rememberLazyListState()
+    // Painel direito em Column rolável (não LazyColumn): todos os itens focáveis permanecem
+    // compostos, pelo que o D-Pad sobe sempre até aos cartões do topo e o verticalScroll faz
+    // bringIntoView automático. Uma lista preguiçosa desmontava Hero/TMDB/Simkl ao descer e
+    // o CIMA deixava de ter alvo — o foco ficava preso nos chips/Acesso.
+    val detailScrollState = rememberScrollState()
     // Bandeiras de foco D-Pad da secção "Continuar a Ver" (exatamente 1.º e último item):
     // garante subida fluida até aos cartões do topo sem saltar para a barra superior.
     val watchNextFocusByItem = remember(uiState.watchNextServices.size) {
@@ -414,7 +434,7 @@ fun SettingsScreen(
     }
 
     LaunchedEffect(selectedCategory) {
-        detailListState.scrollToItem(0)
+        detailScrollState.scrollTo(0)
     }
 
     LaunchedEffect(selectedCategory, pendingMoveRightToPanel, firstDetailItemPlaced) {
@@ -531,8 +551,10 @@ fun SettingsScreen(
                     }
 
                     // Respiro inferior do conteúdo rolável: mantém "Laboratório Dev (Privado)"
-                    // sempre inteiro acima do rodapé "GitHub · v0.0.xx".
-                    Spacer(modifier = Modifier.height(8.dp))
+                    // sempre inteiro acima do rodapé "GitHub · v0.0.xx" (o foco D-Pad faz
+                    // bringIntoView neste Column rolável). 36.dp cobre o rodapé de 2 linhas
+                    // em ecrãs pequenos e na escala de letra máxima.
+                    Spacer(modifier = Modifier.height(36.dp))
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -636,17 +658,17 @@ fun SettingsScreen(
                         .onGloballyPositioned { firstDetailItemPlaced = true },
                 )
             } else {
-                LazyColumn(
-                    state = detailListState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 10.dp, bottom = 28.dp),
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(detailScrollState)
+                        .padding(top = 10.dp, bottom = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                when (selectedCategory) {
-                    SettingsSection.DYNAMIC_WALLPAPER, SettingsSection.ABOUT, SettingsSection.DEV_LAB -> Unit
+                    when (selectedCategory) {
+                        SettingsSection.DYNAMIC_WALLPAPER, SettingsSection.ABOUT, SettingsSection.DEV_LAB -> Unit
 
-                    SettingsSection.APPEARANCE -> {
-                        item(key = "menu_theme_mode") {
+                        SettingsSection.APPEARANCE -> {
                             SettingsChipSelectorRow(
                                 title = stringResource(R.string.settings_menu_theme_title),
                                 options = MenuThemeMode.entries,
@@ -666,10 +688,8 @@ fun SettingsScreen(
                                 activeCategoryRequester = activeCategoryRequester,
                                 onFirstItemPlaced = { firstDetailItemPlaced = true },
                             )
-                        }
-                        // Submenu "Variante de Vidro": visível apenas no tema Liquid Glass / tvOS.
-                        if (uiState.menuThemeMode == MenuThemeMode.LIQUID_GLASS) {
-                            item(key = "liquid_glass_variant") {
+                            // Submenu "Variante de Vidro": visível apenas no tema Liquid Glass / tvOS.
+                            if (uiState.menuThemeMode == MenuThemeMode.LIQUID_GLASS) {
                                 SettingsChipSelectorRow(
                                     title = stringResource(R.string.settings_glass_variant_title),
                                     options = LiquidGlassVariant.entries,
@@ -692,8 +712,6 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                 )
                             }
-                        }
-                        item(key = "app_icon_shape") {
                             SettingsChipSelectorRow(
                                 title = stringResource(R.string.settings_icon_shape_title),
                                 options = AppIconShape.entries,
@@ -706,8 +724,6 @@ fun SettingsScreen(
                                 rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                 activeCategoryRequester = activeCategoryRequester,
                             )
-                        }
-                        item(key = "app_icon_size") {
                             SettingsChipSelectorRow(
                                 title = stringResource(R.string.settings_icon_size_title),
                                 options = AppIconSize.entries,
@@ -720,13 +736,9 @@ fun SettingsScreen(
                                 rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                 activeCategoryRequester = activeCategoryRequester,
                             )
-                        }
-                        item(key = "app_personal_message_header") {
                             SettingsSubsectionHeader(
                                 title = stringResource(R.string.settings_section_personal_message),
                             )
-                        }
-                        item(key = "app_personal_message_toggle") {
                             val pmSubtitle = when {
                                 !personalMessageState.isEnabled ->
                                     stringResource(R.string.settings_personal_message_desc_disabled)
@@ -752,9 +764,7 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
                             )
-                        }
-                        if (personalMessageState.isEnabled) {
-                            item(key = "app_personal_message_url") {
+                            if (personalMessageState.isEnabled) {
                                 val hasUrl = personalMessageState.feedUrl.isNotBlank()
                                 SettingsActionCard(
                                     title = stringResource(R.string.settings_personal_message_url_title),
@@ -776,18 +786,14 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                    }
 
-                    SettingsSection.SCREENSAVER -> {
-                        val showSetDefaultDream = uiState.privateDnsState.hasWriteSecureSettings &&
-                            !dreamConfig.isSelectedInSystem
-                        item(key = "sc_actions_header") {
+                        SettingsSection.SCREENSAVER -> {
+                            val showSetDefaultDream = uiState.privateDnsState.hasWriteSecureSettings &&
+                                !dreamConfig.isSelectedInSystem
                             SettingsSubsectionHeader(
                                 title = stringResource(R.string.settings_section_screensaver_actions),
                             )
-                        }
-                        if (showSetDefaultDream) {
-                            item(key = "screensaver_set_default") {
+                            if (showSetDefaultDream) {
                                 SettingsActionCard(
                                     title = stringResource(R.string.screensaver_set_default_now),
                                     subtitle = dreamSubtitle,
@@ -803,8 +809,6 @@ fun SettingsScreen(
                                     ),
                                 )
                             }
-                        }
-                        item(key = "screensaver_system_settings") {
                             SettingsActionCard(
                                 title = stringResource(R.string.screensaver_open_system_dream),
                                 subtitle = if (showSetDefaultDream) {
@@ -840,8 +844,6 @@ fun SettingsScreen(
                                     },
                                 ),
                             )
-                        }
-                        item(key = "screensaver_preview") {
                             SettingsActionCard(
                                 title = stringResource(R.string.screensaver_preview),
                                 subtitle = stringResource(R.string.settings_screensaver_title),
@@ -854,13 +856,9 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
                             )
-                        }
-                        item(key = "sc_elements_header") {
                             SettingsSubsectionHeader(
                                 title = stringResource(R.string.settings_section_screensaver_elements),
                             )
-                        }
-                        item(key = "dream_clock_toggle") {
                             SettingsToggleCard(
                                 title = stringResource(R.string.screensaver_toggle_clock),
                                 subtitle = stringResource(R.string.screensaver_toggle_clock_desc),
@@ -874,8 +872,6 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
                             )
-                        }
-                        item(key = "dream_weekday_toggle") {
                             SettingsToggleCard(
                                 title = stringResource(R.string.screensaver_toggle_weekday),
                                 subtitle = stringResource(R.string.screensaver_toggle_weekday_desc),
@@ -889,8 +885,6 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
                             )
-                        }
-                        item(key = "dream_weather_toggle") {
                             SettingsToggleCard(
                                 title = stringResource(R.string.screensaver_toggle_weather),
                                 subtitle = stringResource(R.string.screensaver_toggle_weather_desc),
@@ -904,8 +898,6 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
                             )
-                        }
-                        item(key = "dream_weather_city") {
                             SettingsActionCard(
                                 title = stringResource(R.string.settings_weather_title),
                                 subtitle = if (uiState.weatherState.isConfigured) {
@@ -926,8 +918,6 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
                             )
-                        }
-                        item(key = "dream_now_playing_toggle") {
                             SettingsToggleCard(
                                 title = stringResource(R.string.screensaver_toggle_now_playing),
                                 subtitle = stringResource(R.string.screensaver_toggle_now_playing_desc),
@@ -942,17 +932,15 @@ fun SettingsScreen(
                                 ),
                             )
                         }
-                    }
 
-                    SettingsSection.WATCH_NEXT -> {
-                        val heroFocus = watchNextFocusByItem.getValue(WatchNextFocusKeys.HERO)
-                        val tmdbFocus = watchNextFocusByItem.getValue(WatchNextFocusKeys.TMDB)
-                        val simklAccountFocus = watchNextFocusByItem.getValue(WatchNextFocusKeys.SIMKL_ACCOUNT)
-                        val playbackTargetFocus =
-                            watchNextFocusByItem.getValue(WatchNextFocusKeys.SIMKL_PLAYBACK_TARGET)
-                        val accessFocus = watchNextFocusByItem.getValue(WatchNextFocusKeys.ACCESS)
-                        val channelsFocus = watchNextFocusByItem.getValue(WatchNextFocusKeys.CHANNELS)
-                        item(key = "wn_hero_toggle") {
+                        SettingsSection.WATCH_NEXT -> {
+                            val heroFocus = watchNextFocusByItem.getValue(WatchNextFocusKeys.HERO)
+                            val tmdbFocus = watchNextFocusByItem.getValue(WatchNextFocusKeys.TMDB)
+                            val simklAccountFocus = watchNextFocusByItem.getValue(WatchNextFocusKeys.SIMKL_ACCOUNT)
+                            val playbackTargetFocus =
+                                watchNextFocusByItem.getValue(WatchNextFocusKeys.SIMKL_PLAYBACK_TARGET)
+                            val accessFocus = watchNextFocusByItem.getValue(WatchNextFocusKeys.ACCESS)
+                            val channelsFocus = watchNextFocusByItem.getValue(WatchNextFocusKeys.CHANNELS)
                             SettingsToggleCard(
                                 title = stringResource(R.string.settings_watch_next_hero_title),
                                 subtitle = stringResource(R.string.settings_watch_next_hero_desc),
@@ -967,8 +955,6 @@ fun SettingsScreen(
                                     onFirstItemPlaced = { firstDetailItemPlaced = true },
                                 ),
                             )
-                        }
-                        item(key = "wn_tmdb_token") {
                             val hasToken = uiState.tmdbReadAccessToken.isNotBlank()
                             SettingsActionCard(
                                 title = stringResource(R.string.settings_tmdb_token_title),
@@ -992,8 +978,6 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
                             )
-                        }
-                        item(key = "wn_simkl_account") {
                             val hasClientId = BuildConfig.SIMKL_CLIENT_ID.isNotBlank()
                             val isConnected = uiState.isSimklConnected
                             SettingsActionCard(
@@ -1028,8 +1012,6 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
                             )
-                        }
-                        item(key = "wn_simkl_playback_target") {
                             SettingsChipSelectorRow(
                                 title = stringResource(R.string.settings_simkl_playback_target_title),
                                 options = io.pureg.launcher.feature.watchnext.SimklPlaybackTarget.entries,
@@ -1052,49 +1034,47 @@ fun SettingsScreen(
                                 rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                 activeCategoryRequester = activeCategoryRequester,
                             )
-                        }
-                        item(key = "wn_access") {
-                            val watchNext = uiState.watchNextData
-                            val isStandardOemRestricted = !watchNext.hasListingPermission &&
-                                watchNext.isOemPermissionRestricted &&
-                                !uiState.debloatCapability.isCompanionReady
-                            val watchNextSubtitle = when {
-                                watchNext.permissionSource == WatchNextPermissionSource.ADB ->
-                                    stringResource(R.string.settings_watch_next_access_desc_adb)
-                                watchNext.hasListingPermission ->
-                                    stringResource(R.string.settings_watch_next_access_desc_system)
-                                isStandardOemRestricted ->
-                                    stringResource(R.string.settings_watch_next_access_desc_oem_restricted)
-                                else ->
-                                    stringResource(R.string.settings_watch_next_access_desc_disabled)
-                            }
-                            SettingsActionCard(
-                                title = stringResource(R.string.settings_watch_next_access_title),
-                                subtitle = watchNextSubtitle,
-                                iconRes = R.drawable.ic_play_tv,
-                                accentColor = if (watchNext.hasListingPermission) {
-                                    PureGColors.Secondary
-                                } else {
-                                    PureGColors.Primary
-                                },
-                                trailingBadge = when {
+                            run {
+                                val watchNext = uiState.watchNextData
+                                val isStandardOemRestricted = !watchNext.hasListingPermission &&
+                                    watchNext.isOemPermissionRestricted &&
+                                    !uiState.debloatCapability.isCompanionReady
+                                val watchNextSubtitle = when {
+                                    watchNext.permissionSource == WatchNextPermissionSource.ADB ->
+                                        stringResource(R.string.settings_watch_next_access_desc_adb)
                                     watchNext.hasListingPermission ->
-                                        stringResource(R.string.common_active)
+                                        stringResource(R.string.settings_watch_next_access_desc_system)
                                     isStandardOemRestricted ->
-                                        stringResource(R.string.settings_watch_next_status_restricted)
+                                        stringResource(R.string.settings_watch_next_access_desc_oem_restricted)
                                     else ->
-                                        stringResource(R.string.settings_watch_next_status_pending)
-                                },
-                                onClick = onWatchNextRequestPermission,
-                                modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = accessFocus.isFirstItem,
-                                    isLastItem = accessFocus.isLastItem,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                ),
-                            )
-                        }
-                        item(key = "wn_channels") {
+                                        stringResource(R.string.settings_watch_next_access_desc_disabled)
+                                }
+                                SettingsActionCard(
+                                    title = stringResource(R.string.settings_watch_next_access_title),
+                                    subtitle = watchNextSubtitle,
+                                    iconRes = R.drawable.ic_play_tv,
+                                    accentColor = if (watchNext.hasListingPermission) {
+                                        PureGColors.Secondary
+                                    } else {
+                                        PureGColors.Primary
+                                    },
+                                    trailingBadge = when {
+                                        watchNext.hasListingPermission ->
+                                            stringResource(R.string.common_active)
+                                        isStandardOemRestricted ->
+                                            stringResource(R.string.settings_watch_next_status_restricted)
+                                        else ->
+                                            stringResource(R.string.settings_watch_next_status_pending)
+                                    },
+                                    onClick = onWatchNextRequestPermission,
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = accessFocus.isFirstItem,
+                                        isLastItem = accessFocus.isLastItem,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                    ),
+                                )
+                            }
                             SettingsToggleCard(
                                 title = stringResource(R.string.settings_watch_next_channels_title),
                                 subtitle = stringResource(R.string.settings_watch_next_channels_desc),
@@ -1108,13 +1088,9 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
                             )
-                        }
-                        item(key = "wn_services_header") {
                             SettingsSubsectionHeader(
                                 title = stringResource(R.string.settings_watch_next_services_title),
                             )
-                        }
-                        item(key = "wn_services_desc") {
                             Text(
                                 text = stringResource(R.string.settings_watch_next_services_desc),
                                 style = MaterialTheme.typography.bodySmall.copy(
@@ -1124,48 +1100,39 @@ fun SettingsScreen(
                                 color = PureGTokens.WallpaperTextMuted,
                                 modifier = Modifier.padding(horizontal = 4.dp),
                             )
-                        }
-                        if (uiState.watchNextServices.isEmpty()) {
-                            item(key = "wn_services_empty") {
+                            if (uiState.watchNextServices.isEmpty()) {
                                 SettingsInfoCard(
                                     title = stringResource(R.string.settings_watch_next_services_title),
                                     description = stringResource(R.string.watch_next_services_empty),
                                     iconRes = R.drawable.ic_tv,
                                 )
-                            }
-                        } else {
-                            itemsIndexed(
-                                items = uiState.watchNextServices,
-                                key = { _, service -> "wn_service_${service.packageName}" },
-                            ) { index, service ->
-                                val serviceFocus =
-                                    watchNextFocusByItem.getValue(WatchNextFocusKeys.service(index))
-                                SettingsServiceToggleCard(
-                                    service = service,
-                                    onCheckedChange = { enabled ->
-                                        onWatchNextServiceToggle(service.packageName, enabled)
-                                    },
-                                    modifier = Modifier.settingsRightPanelItemFocus(
-                                        isFirstItem = serviceFocus.isFirstItem,
-                                        isLastItem = serviceFocus.isLastItem,
-                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                        activeCategoryRequester = activeCategoryRequester,
-                                    ),
-                                )
+                            } else {
+                                uiState.watchNextServices.forEachIndexed { index, service ->
+                                    val serviceFocus =
+                                        watchNextFocusByItem.getValue(WatchNextFocusKeys.service(index))
+                                    SettingsServiceToggleCard(
+                                        service = service,
+                                        onCheckedChange = { enabled ->
+                                            onWatchNextServiceToggle(service.packageName, enabled)
+                                        },
+                                        modifier = Modifier.settingsRightPanelItemFocus(
+                                            isFirstItem = serviceFocus.isFirstItem,
+                                            isLastItem = serviceFocus.isLastItem,
+                                            rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                            activeCategoryRequester = activeCategoryRequester,
+                                        ),
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    SettingsSection.CLEANYOURTV -> Unit
+                        SettingsSection.CLEANYOURTV -> Unit
 
-                    SettingsSection.SYSTEM -> {
-                        // 1. Desempenho e Efeitos Visuais
-                        item(key = "sys_perf_effects_header") {
+                        SettingsSection.SYSTEM -> {
+                            // 1. Desempenho e Efeitos Visuais
                             SettingsSubsectionHeader(
                                 title = stringResource(R.string.settings_section_appearance_performance),
                             )
-                        }
-                        item(key = "sys_ultra_light") {
                             val profile = uiState.memoryProfile
                             val ultraLightSubtitle = if (profile.isLowRamHardware && !profile.forceUltraLightMode) {
                                 stringResource(
@@ -1192,15 +1159,11 @@ fun SettingsScreen(
                                     onFirstItemPlaced = { firstDetailItemPlaced = true },
                                 ),
                             )
-                        }
 
-                        // 2. Idioma
-                        item(key = "sys_language_header") {
+                            // 2. Idioma
                             SettingsSubsectionHeader(
                                 title = stringResource(R.string.settings_language_title),
                             )
-                        }
-                        item(key = "sys_language") {
                             val normalizedLanguageTag = LocaleHelper.normalizeSupportedLanguageTag(
                                 uiState.selectedLanguageTag,
                             )
@@ -1229,15 +1192,11 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
                             )
-                        }
 
-                        // 3. Rede e Dispositivo
-                        item(key = "sys_perf_network_header") {
+                            // 3. Rede e Dispositivo
                             SettingsSubsectionHeader(
                                 title = stringResource(R.string.settings_section_performance_network),
                             )
-                        }
-                        item(key = "sys_private_dns") {
                             SettingsActionCard(
                                 title = stringResource(R.string.settings_private_dns_title),
                                 subtitle = dnsSubtitle,
@@ -1255,8 +1214,6 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
                             )
-                        }
-                        item(key = "sys_settings") {
                             SettingsActionCard(
                                 title = stringResource(R.string.settings_system_settings_title),
                                 subtitle = stringResource(R.string.settings_system_settings_desc),
@@ -1273,8 +1230,6 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
                             )
-                        }
-                        item(key = "sys_media_access") {
                             SettingsActionCard(
                                 title = stringResource(R.string.settings_media_access_title),
                                 subtitle = if (uiState.isMediaListenerEnabled) {
@@ -1305,9 +1260,7 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
                             )
-                        }
-                        if (BuildConfig.ENABLE_GITHUB_UPDATER) {
-                            item(key = "sys_github_updater") {
+                            if (BuildConfig.ENABLE_GITHUB_UPDATER) {
                                 SettingsActionCard(
                                     title = stringResource(R.string.settings_updater_title),
                                     subtitle = stringResource(R.string.settings_updater_desc),
@@ -1323,56 +1276,52 @@ fun SettingsScreen(
                                     ),
                                 )
                             }
-                        }
 
-                        // 3. Launcher Original
-                        item(key = "sys_stock_header") {
+                            // 3. Launcher Original
                             SettingsSubsectionHeader(
                                 title = stringResource(R.string.settings_section_stock_launcher),
                             )
-                        }
-                        item(key = "sys_home_button") {
-                            val homeConfig = uiState.homeButtonConfig
-                            val hasCompanionAdb = uiState.debloatCapability.isCompanionReady
-                            val homeActive = homeConfig.isResolvedAsDefaultHome || homeConfig.isEffectivelyActive
-                            val homeSubtitle = when {
-                                hasCompanionAdb && homeConfig.isResolvedAsDefaultHome ->
-                                    stringResource(R.string.settings_home_button_adb_active)
-                                homeConfig.isEffectivelyActive ->
-                                    stringResource(R.string.home_button_status_active_title)
-                                homeConfig.isServiceEnabledInSystem && !homeConfig.isInterceptEnabled ->
-                                    stringResource(R.string.home_button_status_paused_title)
-                                hasCompanionAdb ->
-                                    stringResource(R.string.settings_home_button_adb_inactive)
-                                homeConfig.isResolvedAsDefaultHome ->
-                                    stringResource(R.string.common_active)
-                                else ->
-                                    stringResource(R.string.home_button_status_inactive_title)
+                            run {
+                                val homeConfig = uiState.homeButtonConfig
+                                val hasCompanionAdb = uiState.debloatCapability.isCompanionReady
+                                val homeActive = homeConfig.isResolvedAsDefaultHome || homeConfig.isEffectivelyActive
+                                val homeSubtitle = when {
+                                    hasCompanionAdb && homeConfig.isResolvedAsDefaultHome ->
+                                        stringResource(R.string.settings_home_button_adb_active)
+                                    homeConfig.isEffectivelyActive ->
+                                        stringResource(R.string.home_button_status_active_title)
+                                    homeConfig.isServiceEnabledInSystem && !homeConfig.isInterceptEnabled ->
+                                        stringResource(R.string.home_button_status_paused_title)
+                                    hasCompanionAdb ->
+                                        stringResource(R.string.settings_home_button_adb_inactive)
+                                    homeConfig.isResolvedAsDefaultHome ->
+                                        stringResource(R.string.common_active)
+                                    else ->
+                                        stringResource(R.string.home_button_status_inactive_title)
+                                }
+                                SettingsActionCard(
+                                    title = stringResource(R.string.settings_home_button_title),
+                                    subtitle = homeSubtitle,
+                                    iconRes = R.drawable.ic_remote,
+                                    accentColor = if (homeActive) {
+                                        PureGColors.Secondary
+                                    } else {
+                                        PureGColors.Primary
+                                    },
+                                    trailingBadge = if (homeActive) {
+                                        stringResource(R.string.common_active)
+                                    } else {
+                                        null
+                                    },
+                                    onClick = { showHomeButtonDialog = true },
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = false,
+                                        isLastItem = false,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                    ),
+                                )
                             }
-                            SettingsActionCard(
-                                title = stringResource(R.string.settings_home_button_title),
-                                subtitle = homeSubtitle,
-                                iconRes = R.drawable.ic_remote,
-                                accentColor = if (homeActive) {
-                                    PureGColors.Secondary
-                                } else {
-                                    PureGColors.Primary
-                                },
-                                trailingBadge = if (homeActive) {
-                                    stringResource(R.string.common_active)
-                                } else {
-                                    null
-                                },
-                                onClick = { showHomeButtonDialog = true },
-                                modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = false,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                ),
-                            )
-                        }
-                        item(key = "sys_remote_remap") {
                             SettingsActionCard(
                                 title = stringResource(R.string.settings_remote_remap_title),
                                 subtitle = stringResource(R.string.settings_remote_remap_desc),
@@ -1386,8 +1335,6 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
                             )
-                        }
-                        item(key = "sys_restore_stock") {
                             SettingsActionCard(
                                 title = stringResource(R.string.settings_restore_stock_title),
                                 subtitle = stringResource(R.string.settings_restore_stock_open_picker),
@@ -1403,7 +1350,6 @@ fun SettingsScreen(
                         }
                     }
                 }
-            }
             }
         }
     }

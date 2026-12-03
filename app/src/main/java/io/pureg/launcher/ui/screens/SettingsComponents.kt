@@ -97,6 +97,7 @@ import io.pureg.launcher.ui.components.WeatherCityDialog
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.navigation.SettingsSection
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -115,6 +116,7 @@ internal fun Modifier.settingsRightPanelItemFocus(
     rightPanelFirstItemRequester: FocusRequester,
     activeCategoryRequester: FocusRequester,
     isFirstHorizontalChip: Boolean = true,
+    climbToTopBar: Boolean = isFirstItem,
     onFirstItemPlaced: (() -> Unit)? = null,
 ): Modifier {
     val topBarFocusRequester = LocalSettingsTopBarFocusRequester.current
@@ -142,7 +144,7 @@ internal fun Modifier.settingsRightPanelItemFocus(
             if (isFirstHorizontalChip) {
                 left = activeCategoryRequester
             }
-            if (isFirstItem && topBarFocusRequester != null) {
+            if (climbToTopBar && topBarFocusRequester != null) {
                 up = topBarFocusRequester
             }
             if (isLastItem) {
@@ -368,7 +370,14 @@ internal fun SettingsServiceToggleCard(
     val profile = LocalPerformanceProfile.current
     val cardShape = RoundedCornerShape(18.dp)
     val iconShape = RoundedCornerShape(10.dp)
-    val iconRequest = remember(service.packageName, service.activityName, profile.preferRgb565) {
+    val monochromeActive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+        PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
+    val iconRequest = remember(
+        service.packageName,
+        service.activityName,
+        profile.preferRgb565,
+        monochromeActive,
+    ) {
         AppIconRequest(
             packageName = service.packageName,
             activityName = service.activityName,
@@ -377,6 +386,7 @@ internal fun SettingsServiceToggleCard(
             targetHeightPx = 88,
             preferRgb565 = profile.preferRgb565,
             padNonAdaptiveIcon = true,
+            monochromeActive = monochromeActive,
         )
     }
     val subtitle = when {
@@ -573,6 +583,10 @@ internal fun <T> SettingsChipSelectorRow(
                         rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                         activeCategoryRequester = activeCategoryRequester,
                         isFirstHorizontalChip = index == 0,
+                        // Numa fila que é a primeira da secção, todos os chips sobem para a
+                        // barra superior (não há item acima); nas restantes, CIMA fica com o
+                        // item anterior e a navegação sobe naturalmente.
+                        climbToTopBar = isFirstRow,
                         onFirstItemPlaced = onFirstItemPlaced,
                     ),
                 )

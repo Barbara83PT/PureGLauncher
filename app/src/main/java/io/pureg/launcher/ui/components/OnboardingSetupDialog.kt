@@ -256,7 +256,7 @@ fun OnboardingSetupDialog(
                             Text(
                                 text = stringResource(R.string.onboarding_setup_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = PureGTokens.BrandCyan,
+                                color = PureGTokens.Accent,
                             )
                         }
                     }
@@ -369,7 +369,7 @@ fun OnboardingSetupDialog(
                             color = if (selectedMenuThemeMode == MenuThemeMode.NOTHING_OS) {
                                 PureGTokens.BrandPink
                             } else {
-                                PureGTokens.BrandCyan
+                                PureGTokens.Accent
                             },
                         )
                         Text(

@@ -30,6 +30,7 @@ import io.pureg.launcher.feature.wallpaper.domain.WallpaperStateResolver
 import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.theme.resolveDreamCapsuleSurface
 import io.pureg.launcher.ui.theme.resolveLiquidGlassPalette
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -329,7 +330,9 @@ class PureGDreamService : DreamService() {
             }
             MenuThemeMode.LIQUID_GLASS -> {
                 val palette = resolveLiquidGlassPalette(variant, period)
-                surfaceColor = palette.panelGlass.toArgb()
+                // Cápsula branca leitosa em Modo Dia (texto antracite legível sobre qualquer
+                // céu) e vidro fumado à noite — mesma política do overlay Compose.
+                surfaceColor = resolveDreamCapsuleSurface(palette).toArgb()
                 borderColor = palette.hudBorder.toArgb()
                 plaqueRadiusDp = 32f
                 pillRadiusDp = 999f
@@ -353,23 +356,44 @@ class PureGDreamService : DreamService() {
         val primaryTextColor: Int
         val weekdayTextColor: Int
         val subtitleTextColor: Int
+        // Sombra do texto: em Modo Dia (cápsula clara) a sombra escura do XML produziria um
+        // borrão sujo; usa um halo branco suave (mesma política de PureGTokens.TextShadow).
+        val textShadowColor: Int
+        val textShadowRadius: Float
+        var textShadowDy = 2f
         if (theme == MenuThemeMode.LIQUID_GLASS) {
             val palette = resolveLiquidGlassPalette(variant, period)
             primaryTextColor = palette.onGlass.toArgb()
             weekdayTextColor = palette.onGlassSecondary.toArgb()
             subtitleTextColor = palette.onGlassSecondary.toArgb()
             musicBadge?.imageTintList = ColorStateList.valueOf(palette.iconBadgeTint.toArgb())
+            if (period == DayPeriod.DAY) {
+                textShadowColor = 0x9AFFFFFF.toInt()
+                textShadowRadius = 6f
+                textShadowDy = 1f
+            } else {
+                textShadowColor = 0xE608090C.toInt()
+                textShadowRadius = 6f
+            }
         } else {
             primaryTextColor = 0xFFFFFFFF.toInt()
             weekdayTextColor = 0xEBFFFFFF.toInt()
             subtitleTextColor = 0xD1FFFFFF.toInt()
             musicBadge?.imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+            textShadowColor = 0x8C080B14.toInt()
+            textShadowRadius = 8f
         }
         clockText?.setTextColor(primaryTextColor)
         weekdayText?.setTextColor(weekdayTextColor)
         weatherText?.setTextColor(primaryTextColor)
         nowPlayingTitle?.setTextColor(primaryTextColor)
         nowPlayingSubtitle?.setTextColor(subtitleTextColor)
+        // Sombra coerente com a cápsula (halo branco em Modo Dia, sombra escura à noite/restantes).
+        listOf(clockText, weekdayText, weatherText, nowPlayingTitle, nowPlayingSubtitle)
+            .filterNotNull()
+            .forEach { textView ->
+                textView.setShadowLayer(textShadowRadius, 0f, textShadowDy, textShadowColor)
+            }
 
         clockPlaque?.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE

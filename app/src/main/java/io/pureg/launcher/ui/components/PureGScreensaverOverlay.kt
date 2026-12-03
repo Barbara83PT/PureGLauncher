@@ -58,9 +58,12 @@ import coil3.request.bitmapConfig
 import io.pureg.launcher.R
 import io.pureg.launcher.feature.media.NowPlayingState
 import io.pureg.launcher.feature.screensaver.ScreensaverConfig
+import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.resolveDreamCapsuleSurface
+import io.pureg.launcher.ui.theme.resolveLiquidGlassPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.time.Instant
@@ -148,7 +151,17 @@ fun PureGScreensaverOverlay(
         MenuThemeMode.NOTHING_OS -> RoundedCornerShape(10.dp)
         else -> RoundedCornerShape(999.dp)
     }
-    val surfaceColor = PureGTokens.HudSurface
+    // Cápsula do Liquid Glass resolvida pela mesma política pura do DreamService real:
+    // vidro branco leitoso em Modo Dia (texto antracite), vidro fumado à noite (texto branco).
+    val glassPalette = resolveLiquidGlassPalette(
+        PureGTokens.activeGlassVariant,
+        PureGTokens.activeGlassDayPeriod,
+    )
+    val surfaceColor = if (themeMode == MenuThemeMode.LIQUID_GLASS) {
+        resolveDreamCapsuleSurface(glassPalette)
+    } else {
+        PureGTokens.HudSurface
+    }
     val borderColor = PureGTokens.HudBorder
     val fontFamily = if (themeMode == MenuThemeMode.NOTHING_OS) FontFamily.Monospace else FontFamily.SansSerif
     val isGlass = themeMode == MenuThemeMode.LIQUID_GLASS
@@ -157,6 +170,10 @@ fun PureGScreensaverOverlay(
     // Nos restantes temas mantém o branco original.
     val contentColor = if (isGlass) PureGTokens.OnSurface else Color.White
     val contentSecondaryColor = if (isGlass) PureGTokens.OnSurfaceSecondary else Color.White.copy(alpha = 0.92f)
+    // Em Modo Dia a cápsula é clara: a sombra do texto tem de ser um halo branco suave e NÃO
+    // a sombra escura herdada do layout XML (que criava um borrão sujo a branco sobre branco).
+    val clockTextShadow = PureGTokens.TextShadow
+    val isDayGlass = isGlass && PureGTokens.activeGlassDayPeriod == DayPeriod.DAY
 
     val overlayContent: @Composable () -> Unit = {
         Box(
@@ -216,7 +233,11 @@ fun PureGScreensaverOverlay(
                                 Modifier.background(
                                     Brush.verticalGradient(
                                         listOf(
-                                            Color.White.copy(alpha = 0.16f),
+                                            if (isDayGlass) {
+                                                Color.White.copy(alpha = 0.55f)
+                                            } else {
+                                                Color.White.copy(alpha = 0.16f)
+                                            },
                                             surfaceColor,
                                         ),
                                     ),
@@ -238,7 +259,7 @@ fun PureGScreensaverOverlay(
                                 fontWeight = if (themeMode == MenuThemeMode.NOTHING_OS) FontWeight.Normal else FontWeight.Light,
                                 fontSize = 76.sp,
                                 letterSpacing = if (themeMode == MenuThemeMode.NOTHING_OS) 3.sp else 1.sp,
-                                shadow = PureGTokens.TextShadow,
+                                shadow = clockTextShadow,
                             ),
                             color = contentColor,
                         )
@@ -252,7 +273,7 @@ fun PureGScreensaverOverlay(
                                 fontWeight = FontWeight.Medium,
                                 fontSize = if (themeMode == MenuThemeMode.NOTHING_OS) 14.sp else 16.sp,
                                 letterSpacing = if (themeMode == MenuThemeMode.NOTHING_OS) 2.sp else 0.8.sp,
-                                shadow = PureGTokens.TextShadow,
+                                shadow = clockTextShadow,
                             ),
                             color = contentSecondaryColor,
                         )

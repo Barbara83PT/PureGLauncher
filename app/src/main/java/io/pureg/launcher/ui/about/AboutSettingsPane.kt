@@ -188,7 +188,7 @@ fun AboutSettingsPane(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp,
                                 ),
-                                color = PureGTokens.BrandCyan,
+                                color = PureGTokens.Accent,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -297,7 +297,7 @@ fun AboutSettingsPane(
                             Text(
                                 text = CreditsConfig.DONATION_URL,
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                                color = PureGTokens.BrandCyan,
+                                color = PureGTokens.Accent,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center,

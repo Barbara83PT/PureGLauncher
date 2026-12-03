@@ -70,6 +70,8 @@ import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.AppOrganizer
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
@@ -99,9 +101,12 @@ fun PureGAppFolderCard(
     }
 
     val previewApps = remember(apps) { apps.take(4) }
+    val monochromeActive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+        PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
     val previewRequests = remember(
         previewApps,
         performanceProfile.preferRgb565,
+        monochromeActive,
     ) {
         previewApps.map { app ->
             AppIconRequest(
@@ -112,6 +117,7 @@ fun PureGAppFolderCard(
                 targetHeightPx = 48,
                 preferRgb565 = performanceProfile.preferRgb565,
                 padNonAdaptiveIcon = false,
+                monochromeActive = monochromeActive,
             )
         }
     }
@@ -239,7 +245,7 @@ fun PureGAppFolderCard(
                 fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
                 shadow = PureGTokens.TextShadow,
             ),
-            color = if (isFocused) Color.White else PureGTokens.WallpaperText,
+            color = if (isFocused) PureGTokens.FocusedWallpaperText else PureGTokens.WallpaperText,
             textAlign = if (isBannerMode) TextAlign.Start else TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

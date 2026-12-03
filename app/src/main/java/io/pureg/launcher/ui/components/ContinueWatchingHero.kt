@@ -53,6 +53,7 @@ import coil3.request.crossfade
 import io.pureg.launcher.R
 import io.pureg.launcher.feature.watchnext.ContinueWatchingItem
 import io.pureg.launcher.ui.glass.liquidGlassBackground
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -185,7 +186,7 @@ fun ContinueWatchingHeroInfoBlock(
                         fontSize = 28.sp,
                         shadow = PureGTokens.TextShadow,
                     ),
-                    color = PureGTokens.WallpaperText,
+                    color = PureGTokens.TextOnDarkScrim,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -198,7 +199,7 @@ fun ContinueWatchingHeroInfoBlock(
                         fontWeight = FontWeight.Medium,
                         shadow = PureGTokens.TextShadow,
                     ),
-                    color = PureGTokens.WallpaperText.copy(alpha = 0.82f),
+                    color = PureGTokens.TextOnDarkScrim.copy(alpha = 0.82f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -225,7 +226,7 @@ fun ContinueWatchingHeroInfoBlock(
                     Text(
                         text = current.genres.take(3).joinToString(" · "),
                         style = MaterialTheme.typography.labelMedium,
-                        color = PureGTokens.WallpaperText.copy(alpha = 0.82f),
+                        color = PureGTokens.TextOnDarkScrim.copy(alpha = 0.82f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -238,7 +239,7 @@ fun ContinueWatchingHeroInfoBlock(
                     Text(
                         text = stringResource(R.string.home_continue_watching_progress, pct),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = PureGTokens.WallpaperText,
+                        color = PureGTokens.TextOnDarkScrim,
                     )
                     Box(
                         modifier = Modifier
@@ -264,7 +265,7 @@ fun ContinueWatchingHeroInfoBlock(
                         fontSize = 13.sp,
                         shadow = PureGTokens.TextShadow,
                     ),
-                    color = PureGTokens.WallpaperText.copy(alpha = 0.82f),
+                    color = PureGTokens.TextOnDarkScrim.copy(alpha = 0.82f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -290,7 +291,9 @@ fun ContinueWatchingHeroInfoBlock(
                 shape = ButtonDefaults.shape(shape = playShape),
                 colors = ButtonDefaults.colors(
                     containerColor = PureGColors.Primary,
-                    contentColor = Color.White,
+                    // Conteúdo do botão: no MONOCHROME_ADAPTIVE segue o par de alto contraste
+                    // da cápsula (branco sobre antracite de dia, preto sobre branco de noite).
+                    contentColor = PureGTokens.FocusContent,
                     focusedContainerColor = PureGTokens.FocusSurface,
                     focusedContentColor = PureGTokens.FocusContent,
                 ),
@@ -329,7 +332,15 @@ private fun HeroMetaBadge(
             Icon(
                 imageVector = Icons.Rounded.Star,
                 contentDescription = null,
-                tint = Color(0xFFFFD54F),
+                // MONOCHROME_ADAPTIVE: a estrela perde o amarelo de marca e passa a branco
+                // de alto contraste sobre o scrim escuro do Hero.
+                tint = if (PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+                    PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
+                ) {
+                    PureGTokens.TextOnDarkScrim
+                } else {
+                    Color(0xFFFFD54F)
+                },
                 modifier = Modifier.size(13.dp),
             )
         }

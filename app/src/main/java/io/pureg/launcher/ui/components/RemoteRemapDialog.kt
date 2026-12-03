@@ -310,7 +310,7 @@ fun RemoteRemapDialog(
                                 text = "keyCode=${activeKey.keyCode}" +
                                     if (activeKey.scanCode > 0) " · scan=${activeKey.scanCode}" else "",
                                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                                color = PureGTokens.BrandCyan,
+                                color = PureGTokens.TextOnDarkScrim,
                             )
                         }
 
@@ -435,7 +435,7 @@ private fun RemapSelectableRow(
                 Text(
                     text = badge,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    color = PureGTokens.BrandCyan,
+                    color = PureGTokens.TextOnDarkScrim,
                 )
             }
         }

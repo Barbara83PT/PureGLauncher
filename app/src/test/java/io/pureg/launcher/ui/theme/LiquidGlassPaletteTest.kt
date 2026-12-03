@@ -144,16 +144,39 @@ class LiquidGlassPaletteTest {
 
     @Test
     fun `dreamservice em modo dia usa texto antracite com contraste wcag sobre capsula de vidro clara`() {
-        // Pior caso diurno: céu brilhante a atravessar a cápsula de vidro (hudSurface translúcido).
-        val dayCapsule = day.hudSurface.compositeOver(Color.White)
+        // Pior caso diurno: céu brilhante a atravessar a cápsula de vidro resolvida pelo
+        // DreamService/overlay — a cápsula branca leitosa quase opaca garante o contraste.
+        val dayCapsule = resolveDreamCapsuleSurface(day).compositeOver(Color.White)
         assertTrue("cápsula diurna devia ser clara", dayCapsule.relativeLuma() > 0.6f)
         val dayContrast = contrastRatio(day.onGlass, dayCapsule)
         assertTrue("hora/meteorologia de dia com contraste $dayContrast", dayContrast >= 4.5f)
 
+        // Data em OnSurfaceSecondary (16sp) também tem de cumprir WCAG AA sobre a cápsula.
+        val dateContrast = contrastRatio(day.onGlassSecondary, dayCapsule)
+        assertTrue("data diurna com contraste $dateContrast", dateContrast >= 4.5f)
+
         // Noite: cápsula fumada sobre o pior caso (wallpaper já escuro) com texto branco.
-        val nightCapsule = night.hudSurface.compositeOver(Color.Black)
+        val nightCapsule = resolveDreamCapsuleSurface(night).compositeOver(Color.Black)
         val nightContrast = contrastRatio(night.onGlass, nightCapsule)
         assertTrue("hora/meteorologia de noite com contraste $nightContrast", nightContrast >= 4.5f)
+    }
+
+    @Test
+    fun `capsula do dreamservice e clara de dia e fumada de noite`() {
+        assertTrue(resolveDreamCapsuleSurface(day).relativeLuma() > 0.9f)
+        assertTrue(resolveDreamCapsuleSurface(day).alpha >= 0.94f)
+        assertEquals(night.panelGlass, resolveDreamCapsuleSurface(night))
+        // A cápsula diurna nunca é branco puro opaco: mantém o véu leitoso translúcido.
+        assertTrue(resolveDreamCapsuleSurface(day).alpha < 1f)
+    }
+
+    @Test
+    fun `capsula diurna mantem contraste wcag mesmo sobre ceu claro extremo`() {
+        // Cenário reportado: céu claro/nublado por trás da cápsula do relógio.
+        val brightSky = Color(0xFFF2F6FA)
+        val capsule = resolveDreamCapsuleSurface(day).compositeOver(brightSky)
+        assertTrue(contrastRatio(day.onGlass, capsule) >= 4.5f)
+        assertTrue(contrastRatio(day.onGlassSecondary, capsule) >= 4.5f)
     }
 
     @Test

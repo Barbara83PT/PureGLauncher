@@ -72,6 +72,8 @@ import io.pureg.launcher.feature.watchnext.WatchNextServiceShelf
 import io.pureg.launcher.ui.LauncherUiState
 import io.pureg.launcher.ui.components.PureGLoadingRow
 import io.pureg.launcher.ui.components.expressiveFocusChrome
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
@@ -342,11 +344,14 @@ private fun WatchNextServiceLogo(
 ) {
     val profile = LocalPerformanceProfile.current
     val logoShape = RoundedCornerShape(10.dp)
+    val monochromeActive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+        PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
     val iconRequest = remember(
         packageName,
         activityName,
         hasTvBanner,
         profile.preferRgb565,
+        monochromeActive,
     ) {
         if (hasTvBanner) {
             AppIconRequest(
@@ -357,6 +362,7 @@ private fun WatchNextServiceLogo(
                 targetHeightPx = 90,
                 preferRgb565 = profile.preferRgb565,
                 padNonAdaptiveIcon = false,
+                monochromeActive = monochromeActive,
             )
         } else {
             AppIconRequest(
@@ -367,6 +373,7 @@ private fun WatchNextServiceLogo(
                 targetHeightPx = 104,
                 preferRgb565 = false,
                 padNonAdaptiveIcon = true,
+                monochromeActive = monochromeActive,
             )
         }
     }
@@ -491,6 +498,8 @@ private fun WatchNextPanoramicCard(
     val serviceAccents = remember(shelf.packageName, isFocused) {
         AdaptiveAccentCache.get(shelf.packageName)
     }
+    val monochromeActive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+        PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
 
     val metadataSubtitle = buildItemMetadataSubtitle(item)
 
@@ -520,8 +529,18 @@ private fun WatchNextPanoramicCard(
                     .expressiveFocusChrome(
                         isFocused = isFocused,
                         cornerRadius = 14.dp,
-                        accentPrimary = serviceAccents.primaryColor,
-                        accentSecondary = serviceAccents.secondaryColor,
+                        // Capas/backdrops mantêm a cor; apenas o anel de foco passa a
+                        // monocromático no MONOCHROME_ADAPTIVE.
+                        accentPrimary = if (monochromeActive) {
+                            PureGTokens.OnSurface
+                        } else {
+                            serviceAccents.primaryColor
+                        },
+                        accentSecondary = if (monochromeActive) {
+                            PureGTokens.OnSurfaceSecondary
+                        } else {
+                            serviceAccents.secondaryColor
+                        },
                         drawUnfocusedHairline = true,
                     )
                     .clip(cardShape),
@@ -589,7 +608,7 @@ private fun WatchNextPanoramicCard(
                 fontSize = 15.sp,
                 shadow = PureGTokens.TextShadow,
             ),
-            color = if (isFocused) Color.White else PureGTokens.WallpaperText,
+            color = if (isFocused) PureGTokens.FocusedWallpaperText else PureGTokens.WallpaperText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 4.dp),
@@ -629,7 +648,15 @@ private fun WatchNextPosterAppFallback(
         contentAlignment = Alignment.Center,
     ) {
         if (!fallbackFailed && packageName.isNotBlank()) {
-            val request = remember(packageName, activityName, hasTvBanner, profile.preferRgb565) {
+            val monochromeActive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+                PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
+            val request = remember(
+                packageName,
+                activityName,
+                hasTvBanner,
+                profile.preferRgb565,
+                monochromeActive,
+            ) {
                 AppIconRequest(
                     packageName = packageName,
                     activityName = activityName,
@@ -638,6 +665,7 @@ private fun WatchNextPosterAppFallback(
                     targetHeightPx = if (hasTvBanner) 90 else 160,
                     preferRgb565 = profile.preferRgb565,
                     padNonAdaptiveIcon = !hasTvBanner,
+                    monochromeActive = monochromeActive,
                 )
             }
             AsyncImage(

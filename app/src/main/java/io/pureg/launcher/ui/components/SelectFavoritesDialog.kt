@@ -47,6 +47,8 @@ import coil3.compose.AsyncImage
 import io.pureg.launcher.R
 import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.InstalledApp
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 
@@ -69,6 +71,8 @@ fun SelectFavoritesDialog(
     val sortedApps = remember(allActiveApps) {
         allActiveApps.sortedBy { it.label.lowercase() }
     }
+    val isMonochromeAdaptive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+        PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
 
     LaunchedEffect(Unit) {
         runCatching { applyFocusRequester.requestFocus() }
@@ -110,7 +114,7 @@ fun SelectFavoritesDialog(
                         Text(
                             text = "${selectedPackages.size} / ${sortedApps.size}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = PureGTokens.BrandCyan,
+                            color = PureGTokens.Accent,
                         )
                     }
 
@@ -179,6 +183,7 @@ fun SelectFavoritesDialog(
                                         targetWidthPx = 96,
                                         targetHeightPx = 96,
                                         preferRgb565 = false,
+                                        monochromeActive = isMonochromeAdaptive,
                                     ),
                                     contentDescription = app.label,
                                     contentScale = ContentScale.Fit,
@@ -200,7 +205,7 @@ fun SelectFavoritesDialog(
                                     Text(
                                         text = "✓",
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = PureGTokens.BrandCyan,
+                                        color = PureGTokens.Accent,
                                     )
                                 }
                             }

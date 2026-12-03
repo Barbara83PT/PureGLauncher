@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -317,11 +316,10 @@ fun LiquidGlassClock(
                 fontWeight = FontWeight.Medium,
                 fontSize = fontSize,
                 lineHeight = 50.sp,
-                shadow = Shadow(
-                    color = PureGTokens.WallpaperTextShadow,
-                    offset = Offset(0f, 2f),
-                    blurRadius = 6f,
-                ),
+                // PureGTokens.TextShadow já devolve um halo branco em Modo Dia do
+                // MONOCHROME_ADAPTIVE: é o que garante o contraste do relógio antracite
+                // mesmo sobre zonas escuras da paisagem.
+                shadow = PureGTokens.TextShadow,
             ),
             color = PureGTokens.WallpaperText,
             modifier = modifier.padding(vertical = 2.dp),

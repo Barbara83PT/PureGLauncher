@@ -363,7 +363,7 @@ class MainActivity : ComponentActivity() {
                     activeDestination == LauncherDestination.HOME -> 0f
                     activeDestination == LauncherDestination.SETTINGS &&
                         dynamicWallpaper.previewOverride.enabled -> 0.14f
-                    else -> 0.36f
+                    else -> PureGTokens.SecondaryScreenScrimAlpha
                 }
                 val effectiveVisualConfig = LocalExpressiveVisualConfig.current
                 val glassBackdrop = rememberGlassBackdropSnapshot(
@@ -976,7 +976,7 @@ private fun PureGLauncherShell(
                 activeDestination == LauncherDestination.HOME -> 0f
                 activeDestination == LauncherDestination.SETTINGS &&
                     dynamicWallpaper.previewOverride.enabled -> 0.14f
-                else -> 0.36f
+                else -> PureGTokens.SecondaryScreenScrimAlpha
             }
             DynamicWallpaperLayer(
                 scene = activeScene,

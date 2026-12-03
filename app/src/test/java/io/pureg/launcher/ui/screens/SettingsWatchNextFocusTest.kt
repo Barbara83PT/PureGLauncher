@@ -74,4 +74,38 @@ class SettingsWatchNextFocusTest {
         assertFalse(target.isFirstItem)
         assertFalse(target.isLastItem)
     }
+
+    @Test
+    fun `o painel direito usa contentor rolavel nao-preguicoso`() {
+        // Com LazyColumn os cartões do topo eram desmontados ao descer e CIMA não tinha alvo.
+        assertTrue(SettingsDetailPanePolicy.USES_EAGER_SCROLL_CONTAINER)
+    }
+
+    @Test
+    fun `so o primeiro item da lista pode subir para a barra superior`() {
+        listOf(0, 1, 4).forEach { serviceCount ->
+            val items = buildWatchNextFocusItems(serviceCount = serviceCount)
+            items.forEach { item ->
+                assertEquals(
+                    "apenas ${WatchNextFocusKeys.HERO} pode subir à barra superior",
+                    item.isFirstItem,
+                    SettingsDetailPanePolicy.canClimbToTopBar(item),
+                )
+            }
+        }
+        assertTrue(SettingsDetailPanePolicy.ONLY_FIRST_ITEM_CLIMBS_TO_TOP_BAR)
+    }
+
+    @Test
+    fun `cada item exceto o primeiro tem um item anterior para onde subir`() {
+        listOf(0, 2, 5).forEach { serviceCount ->
+            val items = buildWatchNextFocusItems(serviceCount = serviceCount)
+            items.drop(1).forEachIndexed { index, item ->
+                assertFalse(
+                    "o item ${item.key} (posição ${index + 1}) não pode ser o primeiro",
+                    item.isFirstItem,
+                )
+            }
+        }
+    }
 }

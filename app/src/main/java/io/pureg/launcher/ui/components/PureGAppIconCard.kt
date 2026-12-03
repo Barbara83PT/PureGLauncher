@@ -194,6 +194,18 @@ fun PureGAppIconCard(
     val useWhiteSpecularRing = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
         (PureGTokens.activeGlassVariant == LiquidGlassVariant.CLEAR_GLASS ||
             PureGTokens.activeGlassVariant == LiquidGlassVariant.OBSIDIAN_ORIGINAL)
+    // MONOCHROME_ADAPTIVE: anel monocromático de alto contraste — nunca o acento colorido da app.
+    val monoRingColor = PureGTokens.OnSurface
+    val focusRingPrimary = when {
+        monochromeActive -> monoRingColor
+        useWhiteSpecularRing -> Color.White
+        else -> appAccents.primaryColor
+    }
+    val focusRingSecondary = when {
+        monochromeActive -> monoRingColor.copy(alpha = 0.72f)
+        useWhiteSpecularRing -> Color.White
+        else -> appAccents.secondaryColor
+    }
     val moveBorder = remember(isBeingMoved, cardShape) {
         Border(
             border = BorderStroke(2.5.dp, PureGColors.Secondary),
@@ -293,16 +305,8 @@ fun PureGAppIconCard(
                             isFocused = isFocused && !isBeingMoved,
                             cornerRadius = cornerDp,
                             isCircle = metrics.shape == AppIconShape.CIRCLE,
-                            accentPrimary = if (useWhiteSpecularRing) {
-                                Color.White
-                            } else {
-                                appAccents.primaryColor
-                            },
-                            accentSecondary = if (useWhiteSpecularRing) {
-                                Color.White
-                            } else {
-                                appAccents.secondaryColor
-                            },
+                            accentPrimary = focusRingPrimary,
+                            accentSecondary = focusRingSecondary,
                             drawUnfocusedHairline = !isBeingMoved,
                         )
                         .clip(cardShape),
@@ -387,7 +391,11 @@ fun PureGAppIconCard(
                     if (!isBeingMoved && !app.hasLeanbackLauncher && metrics.shape != AppIconShape.CIRCLE) {
                         PureGStatusPill(
                             text = stringResource(R.string.apps_badge_mobile),
-                            containerColor = PureGColors.SurfaceLow.copy(alpha = 0.92f),
+                            containerColor = if (monochromeTile) {
+                                MonochromeTileBackground.copy(alpha = 0.94f)
+                            } else {
+                                PureGColors.SurfaceLow.copy(alpha = 0.92f)
+                            },
                             contentColor = PureGColors.Primary,
                             modifier = Modifier
                                 .align(Alignment.TopStart)
@@ -416,7 +424,11 @@ fun PureGAppIconCard(
                         .zIndex(1f)
                         .size(20.dp)
                         .background(
-                            color = PureGColors.Background.copy(alpha = 0.88f),
+                            color = if (monochromeTile) {
+                                MonochromeTileBackground.copy(alpha = 0.96f)
+                            } else {
+                                PureGColors.Background.copy(alpha = 0.88f)
+                            },
                             shape = CircleShape,
                         )
                         .then(
@@ -444,7 +456,11 @@ fun PureGAppIconCard(
             if (!isBeingMoved && !app.hasLeanbackLauncher && metrics.shape == AppIconShape.CIRCLE) {
                 PureGStatusPill(
                     text = stringResource(R.string.apps_badge_mobile),
-                    containerColor = PureGColors.SurfaceLow.copy(alpha = 0.92f),
+                    containerColor = if (monochromeTile) {
+                        MonochromeTileBackground.copy(alpha = 0.94f)
+                    } else {
+                        PureGColors.SurfaceLow.copy(alpha = 0.92f)
+                    },
                     contentColor = PureGColors.Primary,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -471,7 +487,7 @@ fun PureGAppIconCard(
                 fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
                 shadow = PureGTokens.TextShadow,
             ),
-            color = if (isFocused) androidx.compose.ui.graphics.Color.White else PureGTokens.WallpaperText,
+            color = if (isFocused) PureGTokens.FocusedWallpaperText else PureGTokens.WallpaperText,
             textAlign = if (isBannerMode) TextAlign.Start else TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

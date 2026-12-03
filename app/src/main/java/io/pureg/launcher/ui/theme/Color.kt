@@ -275,7 +275,16 @@ object PureGTokens {
             MenuThemeMode.NOTHING_OS -> Color(0xFF2B0E22)
         }
 
-    val PrimaryFixed = Color(0xFFEDF2FF)
+    /**
+     * Conteúdo de alto destaque sobre [PrimaryContainer]. No MONOCHROME_ADAPTIVE segue a
+     * paleta (antracite de dia / branco de noite) em vez do branco-azulado fixo.
+     */
+    val PrimaryFixed: Color
+        get() = if (isMonochromeAdaptiveActive()) {
+            activeLiquidGlassPalette().onGlass
+        } else {
+            Color(0xFFEDF2FF)
+        }
 
     /**
      * Cor "positiva/ativa" (escudo ativo, estrelas de favoritos, badge "Ativo", ícones de
@@ -295,10 +304,26 @@ object PureGTokens {
         } else {
             Color(0xFF123C2C)
         }
-    val SuccessFixed = Color(0xFFC9F2DF)
+    /** Conteúdo sobre [SuccessContainer]: monocromático no acabamento "Branco & Preto". */
+    val SuccessFixed: Color
+        get() = if (isMonochromeAdaptiveActive()) {
+            activeLiquidGlassPalette().onGlass
+        } else {
+            Color(0xFFC9F2DF)
+        }
 
-    val Warning = BrandCoral
-    val WarningContainer = Color(0xFF42221E)
+    val Warning: Color
+        get() = if (isMonochromeAdaptiveActive()) {
+            activeLiquidGlassPalette().onGlass
+        } else {
+            BrandCoral
+        }
+    val WarningContainer: Color
+        get() = if (isMonochromeAdaptiveActive()) {
+            activeLiquidGlassPalette().primaryContainer
+        } else {
+            Color(0xFF42221E)
+        }
 
     val Tertiary: Color
         get() = when (activeTheme) {
@@ -314,7 +339,12 @@ object PureGTokens {
             MenuThemeMode.NOTHING_OS -> Color(0xFF2B0E22)
         }
 
-    val TertiaryFixed = Color(0xFFFFD8F0)
+    val TertiaryFixed: Color
+        get() = if (isMonochromeAdaptiveActive()) {
+            activeLiquidGlassPalette().onGlass
+        } else {
+            Color(0xFFFFD8F0)
+        }
 
     val Error = Color(0xFFFF8A94)
     val ErrorContainer = Color(0xFF4C161D)
@@ -407,6 +437,78 @@ object PureGTokens {
             Shadow(color = Color(0x9AFFFFFF), offset = Offset(0f, 1f), blurRadius = 6f)
         } else {
             Shadow(color = WallpaperTextShadow, offset = Offset(0f, 2f), blurRadius = 0f)
+        }
+
+    /**
+     * Cor do rótulo de uma app/pasta quando o cartão está focado. No MONOCHROME_ADAPTIVE de
+     * Dia o rótulo vive sobre a prateleira de vidro claro: usa antracite ainda mais escuro em
+     * vez de branco (branco sobre vidro claro ficaria ilegível); nos restantes temas mantém
+     * o branco de destaque original.
+     */
+    val FocusedWallpaperText: Color
+        get() = if (isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) {
+            Color(0xFF111111)
+        } else {
+            Color(0xFFFFFFFF)
+        }
+
+    /**
+     * Acento informativo (contagens, marcas de seleção, ligações de destaque). No
+     * MONOCHROME_ADAPTIVE passa para o terciário monocromático da paleta — nunca ciano de
+     * marca; nos restantes temas mantém o ciano oficial.
+     */
+    val Accent: Color
+        get() = if (isMonochromeAdaptiveActive()) {
+            activeLiquidGlassPalette().tertiary
+        } else {
+            BrandCyan
+        }
+
+    /**
+     * Véu de legibilidade das navegações que não o Início (Definições, Aplicações, Widgets).
+     * No MONOCHROME_ADAPTIVE de Dia o véu claro tem de dominar a paisagem escura para que
+     * títulos e subtítulos antracite fora dos cartões continuem com contraste WCAG; nos
+     * restantes casos mantém o scrim escuro original de 0,36.
+     */
+    val SecondaryScreenScrimAlpha: Float
+        get() = if (isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) {
+            0.86f
+        } else {
+            0.36f
+        }
+
+    /**
+     * Halo de legibilidade atrás de títulos de secção desenhados diretamente sobre o wallpaper
+     * (ex.: "Aplicações Favoritas" e "Continuar a Ver" no Início). Transparente em todos os
+     * temas exceto no MONOCHROME_ADAPTIVE de Dia, onde o título antracite precisa de uma
+     * almofada clara para manter contraste mesmo sobre zonas escuras da paisagem.
+     */
+    val SectionTitleBackdrop: Color
+        get() = if (isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) {
+            Color(0xCCFFFFFF)
+        } else {
+            Color.Transparent
+        }
+
+    /**
+     * Texto sobre superfícies que o próprio Hero escurece sempre (scrim preto em gradiente
+     * sobre o backdrop do filme). Ao contrário de [WallpaperText], mantém-se claro no
+     * MONOCHROME_ADAPTIVE de Dia: ali o fundo é preto fixo independentemente da paleta, e
+     * antracite sobre preto seria ilegível.
+     */
+    val TextOnDarkScrim: Color
+        get() = if (isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) {
+            Color(0xFFF6F6F6)
+        } else {
+            WallpaperText
+        }
+
+    /** Variante muted de [TextOnDarkScrim] (sinopse, géneros, subtítulo do Hero). */
+    val TextOnDarkScrimMuted: Color
+        get() = if (isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) {
+            Color(0xFFDCDCDC)
+        } else {
+            WallpaperTextMuted
         }
 
     /**

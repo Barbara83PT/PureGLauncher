@@ -64,11 +64,16 @@ class AppIconFetcher(
         AdaptiveAccentCache.recordBitmapIfNeeded(data.packageName, bitmap)
         // Monocromia "preto sobre branco" (MONOCHROME_ADAPTIVE): transformação por pixéis
         // aplicada uma única vez (cacheada pelo Coil via chave com o sufixo _mono).
+        // A conversão é CPU-bound — corre em Dispatchers.Default, não no pool de I/O.
         if (data.monochromeActive) {
-            MonochromeIconCache.recordBitmapIfNeeded(data.packageName, data.preferBanner, bitmap)
-            val treatment = MonochromeIconCache.get(data.packageName, data.preferBanner)
-            if (treatment != null) {
-                bitmap = MonochromeIconTransform.transformBitmap(bitmap, treatment)
+            bitmap = withContext(Dispatchers.Default) {
+                MonochromeIconCache.recordBitmapIfNeeded(data.packageName, data.preferBanner, bitmap)
+                val treatment = MonochromeIconCache.get(data.packageName, data.preferBanner)
+                if (treatment != null) {
+                    MonochromeIconTransform.transformBitmap(bitmap, treatment)
+                } else {
+                    bitmap
+                }
             }
         }
         ImageFetchResult(

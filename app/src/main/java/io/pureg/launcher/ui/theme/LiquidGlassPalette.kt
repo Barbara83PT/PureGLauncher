@@ -111,6 +111,18 @@ fun resolveLiquidGlassPalette(
  */
 fun liquidGlassDayPeriod(scenePeriod: DayPeriod?): DayPeriod = scenePeriod ?: DayPeriod.NIGHT
 
+/**
+ * Cor de fundo da cápsula do relógio/data e da micro-pílula de meteorologia do DreamService
+ * (e do overlay de pré-visualização) no tema Liquid Glass. Função pura para que o contraste
+ * WCAG do Modo Dia seja verificado em teste JVM.
+ *
+ * Em [DayPeriod.DAY] usa um vidro branco leitoso quase opaco (#F2FFFFFF): a cápsula tem de
+ * dominar qualquer céu claro/nublado para o texto antracite continuar legível. De noite
+ * mantém o vidro fumado da paleta, coerente com o texto branco.
+ */
+fun resolveDreamCapsuleSurface(palette: LiquidGlassPalette): Color =
+    if (palette.isNight) palette.panelGlass else Color(0xF2FFFFFF)
+
 // Instâncias pré-construídas: a resolução é apenas uma seleção, sem alocações por frame.
 private val MonochromeDayPalette = buildMonochromePalette(period = DayPeriod.DAY, night = false)
 private val MonochromeNightPalette = buildMonochromePalette(period = DayPeriod.NIGHT, night = true)
@@ -154,10 +166,14 @@ private fun buildMonochromePalette(period: DayPeriod, night: Boolean): LiquidGla
         shelfContainer = if (night) Color(0x8C121212) else Color(0xCCF2F2F2),
         shelfSpecularBorder = if (night) Color(0x40FFFFFF) else Color(0x66FFFFFF),
         onGlass = onGlassStrong,
-        onGlassSecondary = if (night) Color(0xFFCCCCCC) else Color(0xFF454545),
-        onGlassMuted = if (night) Color(0xFF909090) else Color(0xFF7C7C7C),
+        // Secundário diurno bem escuro (#242424): subtítulos/data/meteorologia têm de cumprir
+        // WCAG AA (>= 4.5:1) tanto sobre a cápsula branca leitosa como sobre o véu claro das
+        // Definições; o cinzento médio anterior ficava em ~3:1.
+        onGlassSecondary = if (night) Color(0xFFCCCCCC) else Color(0xFF242424),
+        onGlassMuted = if (night) Color(0xFF909090) else Color(0xFF6A6A6A),
         onWallpaper = if (night) Color(0xFFF6F6F6) else Color(0xFF1C1C1C),
-        onWallpaperMuted = if (night) Color(0xFFD8D8D8) else Color(0xFF414141),
+        // Legível sobre paisagem escura com o véu leitoso de Modo Dia e sobre céu claro.
+        onWallpaperMuted = if (night) Color(0xFFD8D8D8) else Color(0xFF222222),
         wallpaperTextShadow = if (night) Color(0xE6080808) else Color(0x59FFFFFF),
         focusPill = if (night) Color(0xFFFFFFFF) else Color(0xFF111111),
         onFocusPill = if (night) Color(0xFF0B0B0B) else Color(0xFFFFFFFF),
