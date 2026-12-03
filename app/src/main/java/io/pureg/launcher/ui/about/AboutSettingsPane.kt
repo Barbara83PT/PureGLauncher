@@ -201,6 +201,14 @@ fun AboutSettingsPane(
                             )
                         }
                     }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.about_tmdb_disclaimer),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                        color = io.pureg.launcher.ui.theme.PureGColors.OnSurfaceMuted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

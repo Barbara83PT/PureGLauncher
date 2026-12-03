@@ -16,8 +16,8 @@ android {
         applicationId = "io.pureg.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "0.0.20"
+        versionCode = 21
+        versionName = "0.0.21"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -43,6 +43,18 @@ android {
         val updateRepo = (System.getenv("PUREG_UPDATE_REPO") ?: "Barbara83PT/PureGLauncher")
             .replace("\"", "")
         buildConfigField("String", "GITHUB_UPDATE_REPO", "\"$updateRepo\"")
+
+        val localProps = Properties().apply {
+            val f = rootProject.file("local.properties")
+            if (f.exists()) f.inputStream().use { load(it) }
+        }
+        val simklClientId = (
+            System.getenv("PURE_G_SIMKL_CLIENT_ID")?.takeIf { it.isNotBlank() }
+                ?: (project.findProperty("PURE_G_SIMKL_CLIENT_ID") as? String)?.takeIf { it.isNotBlank() }
+                ?: localProps.getProperty("PURE_G_SIMKL_CLIENT_ID")?.takeIf { it.isNotBlank() }
+                ?: "96abf384b5e59a970399d4bb4e6e5f7a201983b21731fd5f021df646275a4c8d"
+            ).replace("\"", "")
+        buildConfigField("String", "SIMKL_CLIENT_ID", "\"$simklClientId\"")
     }
 
     flavorDimensions += "distribution"

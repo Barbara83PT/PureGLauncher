@@ -173,6 +173,11 @@ fun SettingsScreen(
     onWatchNextIncludeAppChannelsToggle: (Boolean) -> Unit,
     onShowWatchNextDiagnosticsToggle: (Boolean) -> Unit,
     onWatchNextServiceToggle: (String, Boolean) -> Unit,
+    onContinueWatchingHeroToggle: (Boolean) -> Unit,
+    onTmdbReadAccessTokenSave: (String) -> Unit,
+    onSimklAuthorized: (String) -> Unit,
+    onSimklDisconnect: () -> Unit,
+    onSimklPlaybackTargetChange: (io.pureg.launcher.feature.watchnext.SimklPlaybackTarget) -> Unit,
     onConsumeSettingsNavigationTarget: () -> Unit,
     onLanguageChange: (String) -> Unit,
     onWeatherCityChange: (String) -> Unit,
@@ -220,6 +225,8 @@ fun SettingsScreen(
     var showCleanYourTvOverlay by remember { mutableStateOf(false) }
     var showRestoreStockDialog by remember { mutableStateOf(false) }
     var showUpdaterDialog by remember { mutableStateOf(false) }
+    var showTmdbTokenDialog by remember { mutableStateOf(false) }
+    var showSimklPinDialog by remember { mutableStateOf(false) }
     val updaterController = remember(context) {
         if (BuildConfig.ENABLE_GITHUB_UPDATER) {
             GitHubUpdaterController(context.applicationContext)
@@ -320,6 +327,8 @@ fun SettingsScreen(
         showCleanYourTvOverlay ||
         showRestoreStockDialog ||
         showUpdaterDialog ||
+        showTmdbTokenDialog ||
+        showSimklPinDialog ||
         uiState.dynamicWallpaperUiState.isFullScreenPreview
 
     // 1.º «Voltar atrás» nos submenus regressa à categoria ativa na barra lateral esquerda;
@@ -872,6 +881,107 @@ fun SettingsScreen(
                     }
 
                     SettingsSection.WATCH_NEXT -> {
+                        item(key = "wn_hero_toggle") {
+                            SettingsToggleCard(
+                                title = stringResource(R.string.settings_watch_next_hero_title),
+                                subtitle = stringResource(R.string.settings_watch_next_hero_desc),
+                                checked = uiState.continueWatchingHeroEnabled,
+                                onCheckedChange = onContinueWatchingHeroToggle,
+                                iconRes = R.drawable.ic_play_tv,
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = true,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                    onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                ),
+                            )
+                        }
+                        item(key = "wn_tmdb_token") {
+                            val hasToken = uiState.tmdbReadAccessToken.isNotBlank()
+                            SettingsActionCard(
+                                title = stringResource(R.string.settings_tmdb_token_title),
+                                subtitle = if (hasToken) {
+                                    stringResource(R.string.settings_tmdb_token_desc_configured)
+                                } else {
+                                    stringResource(R.string.settings_tmdb_token_desc_unset)
+                                },
+                                iconRes = R.drawable.ic_play_tv,
+                                accentColor = if (hasToken) PureGColors.Secondary else PureGColors.Primary,
+                                trailingBadge = if (hasToken) {
+                                    stringResource(R.string.common_active)
+                                } else {
+                                    null
+                                },
+                                onClick = { showTmdbTokenDialog = true },
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                        item(key = "wn_simkl_account") {
+                            val hasClientId = BuildConfig.SIMKL_CLIENT_ID.isNotBlank()
+                            val isConnected = uiState.isSimklConnected
+                            SettingsActionCard(
+                                title = if (isConnected) {
+                                    stringResource(R.string.settings_simkl_disconnect_title)
+                                } else {
+                                    stringResource(R.string.settings_simkl_connect_title)
+                                },
+                                subtitle = when {
+                                    !hasClientId -> stringResource(R.string.settings_simkl_missing_client_id)
+                                    isConnected -> stringResource(R.string.settings_simkl_connected_desc)
+                                    else -> stringResource(R.string.settings_simkl_connect_desc)
+                                },
+                                iconRes = R.drawable.ic_play_tv,
+                                accentColor = if (isConnected) PureGColors.Secondary else PureGColors.Primary,
+                                trailingBadge = if (isConnected) {
+                                    stringResource(R.string.common_active)
+                                } else {
+                                    null
+                                },
+                                onClick = {
+                                    when {
+                                        !hasClientId -> onActionUnavailable()
+                                        isConnected -> onSimklDisconnect()
+                                        else -> showSimklPinDialog = true
+                                    }
+                                },
+                                modifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = false,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                ),
+                            )
+                        }
+                        item(key = "wn_simkl_playback_target") {
+                            SettingsChipSelectorRow(
+                                title = stringResource(R.string.settings_simkl_playback_target_title),
+                                options = io.pureg.launcher.feature.watchnext.SimklPlaybackTarget.entries,
+                                selectedOption = uiState.simklPlaybackTarget,
+                                keySelector = { it.name },
+                                labelProvider = { target ->
+                                    when (target) {
+                                        io.pureg.launcher.feature.watchnext.SimklPlaybackTarget.AUTO ->
+                                            stringResource(R.string.settings_simkl_target_auto)
+                                        io.pureg.launcher.feature.watchnext.SimklPlaybackTarget.STREMIO -> "Stremio"
+                                        io.pureg.launcher.feature.watchnext.SimklPlaybackTarget.JELLYFIN -> "Jellyfin"
+                                        io.pureg.launcher.feature.watchnext.SimklPlaybackTarget.KODI -> "Kodi"
+                                        io.pureg.launcher.feature.watchnext.SimklPlaybackTarget.ANDROID_TV_SEARCH ->
+                                            stringResource(R.string.settings_simkl_target_search)
+                                    }
+                                },
+                                onSelect = onSimklPlaybackTargetChange,
+                                isFirstRow = false,
+                                isLastRow = false,
+                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                activeCategoryRequester = activeCategoryRequester,
+                            )
+                        }
                         item(key = "wn_access") {
                             val watchNext = uiState.watchNextData
                             val isStandardOemRestricted = !watchNext.hasListingPermission &&
@@ -1358,6 +1468,28 @@ fun SettingsScreen(
         GitHubUpdaterDialog(
             controller = updaterController,
             onDismiss = { showUpdaterDialog = false },
+        )
+    }
+
+    if (showTmdbTokenDialog) {
+        io.pureg.launcher.ui.components.TmdbTokenDialog(
+            initialToken = uiState.tmdbReadAccessToken,
+            onSave = { token ->
+                onTmdbReadAccessTokenSave(token)
+                showTmdbTokenDialog = false
+            },
+            onDismiss = { showTmdbTokenDialog = false },
+        )
+    }
+
+    if (showSimklPinDialog) {
+        io.pureg.launcher.ui.components.SimklPinDialog(
+            clientId = BuildConfig.SIMKL_CLIENT_ID,
+            onAuthorized = { token ->
+                onSimklAuthorized(token)
+                showSimklPinDialog = false
+            },
+            onDismiss = { showSimklPinDialog = false },
         )
     }
 }

@@ -496,6 +496,19 @@ class MainActivity : ComponentActivity() {
                     onWatchNextIncludeAppChannelsToggle = viewModel::setWatchNextIncludeAppChannels,
                     onShowWatchNextDiagnosticsToggle = viewModel::setShowWatchNextDiagnostics,
                     onWatchNextServiceToggle = viewModel::setWatchNextPackageEnabled,
+                    onContinueWatchingHeroToggle = viewModel::setContinueWatchingHeroEnabled,
+                    onTmdbReadAccessTokenSave = viewModel::setTmdbReadAccessToken,
+                    onSimklAuthorized = viewModel::setSimklAccessToken,
+                    onSimklDisconnect = viewModel::disconnectSimkl,
+                    onSimklPlaybackTargetChange = viewModel::setSimklPlaybackTarget,
+                    onPlayContinueWatching = { item ->
+                        if (!viewModel.openContinueWatchingItem(this@MainActivity, item)) {
+                            showShortToast(getString(R.string.settings_action_unavailable))
+                        }
+                    },
+                    onEnrichContinueWatching = { item ->
+                        viewModel.enrichContinueWatchingItem(this@MainActivity, item)
+                    },
                     onLanguageChange = { languageTag ->
                         viewModel.setPreferredLanguageTag(languageTag)
                         val needsRecreate = LocaleHelper.applyLanguage(this@MainActivity, languageTag)
@@ -891,6 +904,13 @@ private fun PureGLauncherShell(
     onWatchNextIncludeAppChannelsToggle: (Boolean) -> Unit,
     onShowWatchNextDiagnosticsToggle: (Boolean) -> Unit,
     onWatchNextServiceToggle: (String, Boolean) -> Unit,
+    onContinueWatchingHeroToggle: (Boolean) -> Unit,
+    onTmdbReadAccessTokenSave: (String) -> Unit,
+    onSimklAuthorized: (String) -> Unit,
+    onSimklDisconnect: () -> Unit,
+    onSimklPlaybackTargetChange: (io.pureg.launcher.feature.watchnext.SimklPlaybackTarget) -> Unit,
+    onPlayContinueWatching: (io.pureg.launcher.feature.watchnext.ContinueWatchingItem) -> Unit,
+    onEnrichContinueWatching: suspend (io.pureg.launcher.feature.watchnext.ContinueWatchingItem) -> io.pureg.launcher.feature.watchnext.ContinueWatchingItem,
     onLanguageChange: (String) -> Unit,
     onWeatherCityChange: (String) -> Unit,
     onDynamicWallpaperEnabledToggle: (Boolean) -> Unit,
@@ -1159,6 +1179,8 @@ private fun PureGLauncherShell(
                             (selected - current).forEach { pkg -> onToggleFavorite(pkg) }
                             (current - selected).forEach { pkg -> onToggleFavorite(pkg) }
                         },
+                        onPlayContinueWatching = onPlayContinueWatching,
+                        onEnrichContinueWatching = onEnrichContinueWatching,
                         topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.HOME),
                         firstFavoriteFocusRequester = homeContentFocusRequester,
                         topRightCardFocusRequester = homeRightCardFocusRequester,
@@ -1208,6 +1230,11 @@ private fun PureGLauncherShell(
                         onWatchNextIncludeAppChannelsToggle = onWatchNextIncludeAppChannelsToggle,
                         onShowWatchNextDiagnosticsToggle = onShowWatchNextDiagnosticsToggle,
                         onWatchNextServiceToggle = onWatchNextServiceToggle,
+                        onContinueWatchingHeroToggle = onContinueWatchingHeroToggle,
+                        onTmdbReadAccessTokenSave = onTmdbReadAccessTokenSave,
+                        onSimklAuthorized = onSimklAuthorized,
+                        onSimklDisconnect = onSimklDisconnect,
+                        onSimklPlaybackTargetChange = onSimklPlaybackTargetChange,
                         onConsumeSettingsNavigationTarget = onConsumeSettingsNavigationTarget,
                         onLanguageChange = onLanguageChange,
                         onWeatherCityChange = onWeatherCityChange,

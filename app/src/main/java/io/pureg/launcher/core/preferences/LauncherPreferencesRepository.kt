@@ -99,6 +99,10 @@ class LauncherPreferencesRepository(context: Context) {
                 watchNextIncludeAppChannels = prefs[KEY_WATCH_NEXT_INCLUDE_APP_CHANNELS] ?: true,
                 showWatchNextDiagnostics = prefs[KEY_SHOW_WATCH_NEXT_DIAGNOSTICS] ?: false,
                 disabledWatchNextPackages = prefs[KEY_DISABLED_WATCH_NEXT_PACKAGES]?.toSet().orEmpty(),
+                continueWatchingHeroEnabled = prefs[KEY_CONTINUE_WATCHING_HERO_ENABLED] ?: true,
+                tmdbReadAccessToken = prefs[KEY_TMDB_READ_ACCESS_TOKEN].orEmpty(),
+                simklAccessToken = prefs[KEY_SIMKL_ACCESS_TOKEN].orEmpty(),
+                simklPlaybackTarget = prefs[KEY_SIMKL_PLAYBACK_TARGET] ?: "AUTO",
                 personalMessageEnabled = prefs[KEY_PERSONAL_MESSAGE_ENABLED] ?: false,
                 personalMessageFeedUrl = prefs[KEY_PERSONAL_MESSAGE_FEED_URL].orEmpty(),
                 personalMessageCachedContent = prefs[KEY_PERSONAL_MESSAGE_CACHED_CONTENT].orEmpty(),
@@ -404,6 +408,29 @@ class LauncherPreferencesRepository(context: Context) {
         dataStore.edit { prefs -> prefs[KEY_SHOW_WATCH_NEXT_DIAGNOSTICS] = enabled }
     }
 
+    suspend fun setContinueWatchingHeroEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_CONTINUE_WATCHING_HERO_ENABLED] = enabled }
+    }
+
+    suspend fun setTmdbReadAccessToken(token: String) {
+        dataStore.edit { prefs -> prefs[KEY_TMDB_READ_ACCESS_TOKEN] = token.trim() }
+    }
+
+    suspend fun setSimklAccessToken(token: String) {
+        dataStore.edit { prefs ->
+            val clean = token.trim()
+            if (clean.isEmpty()) {
+                prefs.remove(KEY_SIMKL_ACCESS_TOKEN)
+            } else {
+                prefs[KEY_SIMKL_ACCESS_TOKEN] = clean
+            }
+        }
+    }
+
+    suspend fun setSimklPlaybackTarget(targetName: String) {
+        dataStore.edit { prefs -> prefs[KEY_SIMKL_PLAYBACK_TARGET] = targetName }
+    }
+
     suspend fun setWatchNextPackageEnabled(packageName: String, enabled: Boolean) {
         val cleaned = packageName.trim()
         if (cleaned.isEmpty()) return
@@ -495,6 +522,10 @@ class LauncherPreferencesRepository(context: Context) {
         private val KEY_WATCH_NEXT_INCLUDE_APP_CHANNELS = booleanPreferencesKey("watch_next_include_app_channels")
         private val KEY_SHOW_WATCH_NEXT_DIAGNOSTICS = booleanPreferencesKey("show_watch_next_diagnostics")
         private val KEY_DISABLED_WATCH_NEXT_PACKAGES = stringSetPreferencesKey("disabled_watch_next_packages")
+        private val KEY_CONTINUE_WATCHING_HERO_ENABLED = booleanPreferencesKey("continue_watching_hero_enabled")
+        private val KEY_TMDB_READ_ACCESS_TOKEN = stringPreferencesKey("tmdb_read_access_token")
+        private val KEY_SIMKL_ACCESS_TOKEN = stringPreferencesKey("simkl_access_token")
+        private val KEY_SIMKL_PLAYBACK_TARGET = stringPreferencesKey("simkl_playback_target")
         private val KEY_PERSONAL_MESSAGE_ENABLED = booleanPreferencesKey("personal_message_enabled")
         private val KEY_PERSONAL_MESSAGE_FEED_URL = stringPreferencesKey("personal_message_feed_url")
         private val KEY_PERSONAL_MESSAGE_CACHED_CONTENT = stringPreferencesKey("personal_message_cached_content")

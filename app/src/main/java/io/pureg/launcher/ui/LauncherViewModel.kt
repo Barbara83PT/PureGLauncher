@@ -50,7 +50,16 @@ import io.pureg.launcher.feature.wallpaper.data.WeatherSyncWorker
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperUiState
+import io.pureg.launcher.BuildConfig
+import io.pureg.launcher.feature.watchnext.ContinueWatchingItem
+import io.pureg.launcher.feature.watchnext.ContinueWatchingMerger
+import io.pureg.launcher.feature.watchnext.ContinueWatchingSourceType
+import io.pureg.launcher.feature.watchnext.SimklContinueWatchingSource
+import io.pureg.launcher.feature.watchnext.SimklPlaybackResolver
+import io.pureg.launcher.feature.watchnext.SimklPlaybackTarget
+import io.pureg.launcher.feature.watchnext.TmdbEnrichmentClient
 import io.pureg.launcher.feature.watchnext.WatchNextMapper
+import io.pureg.launcher.feature.watchnext.toContinueWatchingItem
 import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
 import io.pureg.launcher.feature.watchnext.WatchNextServiceCandidate
 import io.pureg.launcher.feature.watchnext.WatchNextServiceSettingItem
@@ -154,6 +163,11 @@ data class LauncherUiState(
     val watchNextDiagnosticText: String?,
     val watchNextIncludeAppChannels: Boolean,
     val showWatchNextDiagnostics: Boolean,
+    val continueWatchingHeroEnabled: Boolean = true,
+    val tmdbReadAccessToken: String = "",
+    val isSimklConnected: Boolean = false,
+    val simklPlaybackTarget: SimklPlaybackTarget = SimklPlaybackTarget.AUTO,
+    val continueWatchingItems: List<ContinueWatchingItem> = emptyList(),
     val privateDnsState: PrivateDnsState,
     val screensaverConfig: ScreensaverConfig,
     val homeButtonConfig: HomeButtonConfig,
@@ -174,6 +188,17 @@ class LauncherViewModel(
     private val wallpaperClockTickMillis = MutableStateFlow(System.currentTimeMillis())
     private val wallpaperPreviewOverride = MutableStateFlow(WallpaperPreviewOverride())
     private val isWallpaperFullScreenPreview = MutableStateFlow(false)
+    @Volatile
+    private var latestSimklToken: String = ""
+    private val simklSource by lazy {
+        SimklContinueWatchingSource(
+            context = container.applicationContext,
+            clientIdProvider = { BuildConfig.SIMKL_CLIENT_ID },
+            accessTokenProvider = { latestSimklToken },
+            appVersionProvider = { BuildConfig.VERSION_NAME },
+        )
+    }
+    private val simklItemsFlow = MutableStateFlow<List<ContinueWatchingItem>>(emptyList())
     private val moveMutex = Mutex()
     private val hardwareStateFlow = MutableStateFlow(
         DeviceFormFactor.BOX to DeviceDetectionSignals(
@@ -248,12 +273,14 @@ class LauncherViewModel(
         container.nowPlayingRepository.nowPlaying,
         container.nowPlayingRepository.isListenerPermissionGranted,
         container.watchNextRepository.data,
-    ) { personalMessage, nowPlaying, listenerEnabled, watchNext ->
+        simklItemsFlow,
+    ) { personalMessage, nowPlaying, listenerEnabled, watchNext, simklItems ->
         MediaContentSnapshot(
             personalMessage = personalMessage,
             nowPlaying = nowPlaying,
             isMediaListenerEnabled = listenerEnabled,
             watchNextData = watchNext,
+            simklItems = simklItems,
         )
     }
 
@@ -550,6 +577,20 @@ class LauncherViewModel(
             watchNextDiagnosticText = watchNextDiagnosticText,
             watchNextIncludeAppChannels = prefs.watchNextIncludeAppChannels,
             showWatchNextDiagnostics = prefs.showWatchNextDiagnostics,
+            continueWatchingHeroEnabled = prefs.continueWatchingHeroEnabled,
+            tmdbReadAccessToken = prefs.tmdbReadAccessToken,
+            isSimklConnected = prefs.simklAccessToken.isNotBlank(),
+            simklPlaybackTarget = SimklPlaybackTarget.fromStored(prefs.simklPlaybackTarget),
+            continueWatchingItems = run {
+                latestSimklToken = prefs.simklAccessToken
+                val watchNextMapped = mediaContent.watchNextData.items.map { it.toContinueWatchingItem() }
+                val activeSimkl = if (prefs.simklAccessToken.isNotBlank()) {
+                    mediaContent.simklItems.ifEmpty { simklSource.loadCachedItems() }
+                } else {
+                    emptyList()
+                }
+                ContinueWatchingMerger.merge(watchNextMapped, activeSimkl)
+            },
             privateDnsState = PrivateDnsState(
                 configuredMode = dnsMode,
                 customHostname = prefs.privateDnsCustomHost,
@@ -686,6 +727,10 @@ class LauncherViewModel(
                 kotlinx.coroutines.delay(450L)
             }
             container.watchNextRepository.refresh()
+            if (latestSimklToken.isNotBlank() && BuildConfig.SIMKL_CLIENT_ID.isNotBlank()) {
+                val synced = simklSource.syncItems(forceRefresh = false)
+                simklItemsFlow.value = synced
+            }
             container.dynamicWallpaperRepository.syncWeatherIfConfigured()
             if (currentDestination.value == LauncherDestination.HOME) {
                 container.personalMessageRepository.syncIfNeeded(force = false)
@@ -973,6 +1018,83 @@ class LauncherViewModel(
         return container.watchNextRepository.openProgram(context, item)
     }
 
+    fun setContinueWatchingHeroEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setContinueWatchingHeroEnabled(enabled)
+        }
+    }
+
+    fun setTmdbReadAccessToken(token: String) {
+        viewModelScope.launch {
+            container.preferencesRepository.setTmdbReadAccessToken(token)
+        }
+    }
+
+    fun setSimklAccessToken(token: String) {
+        val clean = token.trim()
+        latestSimklToken = clean
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            container.preferencesRepository.setSimklAccessToken(clean)
+            if (clean.isNotBlank() && BuildConfig.SIMKL_CLIENT_ID.isNotBlank()) {
+                simklItemsFlow.value = simklSource.syncItems(forceRefresh = true)
+            }
+        }
+    }
+
+    fun disconnectSimkl() {
+        latestSimklToken = ""
+        simklItemsFlow.value = emptyList()
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            container.preferencesRepository.setSimklAccessToken("")
+            simklSource.clearCache()
+        }
+    }
+
+    fun setSimklPlaybackTarget(target: SimklPlaybackTarget) {
+        viewModelScope.launch {
+            container.preferencesRepository.setSimklPlaybackTarget(target.name)
+        }
+    }
+
+    suspend fun enrichContinueWatchingItem(
+        context: Context,
+        item: ContinueWatchingItem,
+    ): ContinueWatchingItem {
+        val token = uiState.value.tmdbReadAccessToken
+        if (token.isBlank()) return item
+        val lang = uiState.value.selectedLanguageTag
+        return TmdbEnrichmentClient(context.applicationContext).enrichItem(
+            item = item,
+            readAccessToken = token,
+            languageTag = lang,
+        )
+    }
+
+    fun openContinueWatchingItem(context: Context, item: ContinueWatchingItem): Boolean {
+        val intentUri = item.playbackIntentUri?.trim().orEmpty()
+        if (intentUri.isNotEmpty()) {
+            val launched = runCatching {
+                val intent = android.content.Intent.parseUri(intentUri, android.content.Intent.URI_INTENT_SCHEME).apply {
+                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+                true
+            }.getOrDefault(false)
+            if (launched) return true
+        }
+        if (item.source == ContinueWatchingSourceType.SIMKL || item.simklId != null) {
+            return SimklPlaybackResolver.openSimklItem(
+                context = context,
+                item = item,
+                preferredTarget = uiState.value.simklPlaybackTarget,
+            )
+        }
+        if (item.packageName.isNotBlank()) {
+            return io.pureg.launcher.feature.apps.AppLaunchHelper.launchPackage(context, item.packageName)
+        }
+        return false
+    }
+
     fun applyPrivateDns(mode: PrivateDnsMode, customHost: String): ApplyDnsResult {
         val normalizedHost = PrivateDnsValidator.normalizeHostname(customHost)
         if (mode == PrivateDnsMode.CUSTOM && !PrivateDnsValidator.isValidHostname(normalizedHost)) {
@@ -1252,6 +1374,7 @@ class LauncherViewModel(
         val nowPlaying: NowPlayingState?,
         val isMediaListenerEnabled: Boolean,
         val watchNextData: WatchNextUiData,
+        val simklItems: List<ContinueWatchingItem>,
     )
 
     private data class SystemModulesSnapshot(
