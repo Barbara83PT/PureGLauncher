@@ -152,6 +152,11 @@ fun PureGScreensaverOverlay(
     val borderColor = PureGTokens.HudBorder
     val fontFamily = if (themeMode == MenuThemeMode.NOTHING_OS) FontFamily.Monospace else FontFamily.SansSerif
     val isGlass = themeMode == MenuThemeMode.LIQUID_GLASS
+    // No Liquid Glass a cápsula segue a paleta Dia/Noite: em Modo Dia o vidro é claro e o
+    // conteúdo antracite de alto contraste; de noite o vidro é fumado com conteúdo branco.
+    // Nos restantes temas mantém o branco original.
+    val contentColor = if (isGlass) PureGTokens.OnSurface else Color.White
+    val contentSecondaryColor = if (isGlass) PureGTokens.OnSurfaceSecondary else Color.White.copy(alpha = 0.92f)
 
     val overlayContent: @Composable () -> Unit = {
         Box(
@@ -235,7 +240,7 @@ fun PureGScreensaverOverlay(
                                 letterSpacing = if (themeMode == MenuThemeMode.NOTHING_OS) 3.sp else 1.sp,
                                 shadow = PureGTokens.TextShadow,
                             ),
-                            color = Color.White,
+                            color = contentColor,
                         )
                     }
 
@@ -249,7 +254,7 @@ fun PureGScreensaverOverlay(
                                 letterSpacing = if (themeMode == MenuThemeMode.NOTHING_OS) 2.sp else 0.8.sp,
                                 shadow = PureGTokens.TextShadow,
                             ),
-                            color = Color.White.copy(alpha = 0.92f),
+                            color = contentSecondaryColor,
                         )
                     }
                 }
@@ -281,7 +286,7 @@ fun PureGScreensaverOverlay(
                             Icon(
                                 painter = painterResource(R.drawable.ic_weather),
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = contentColor,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -297,7 +302,7 @@ fun PureGScreensaverOverlay(
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp,
                             ),
-                            color = Color.White,
+                            color = contentColor,
                         )
                     }
                 }
@@ -311,6 +316,8 @@ fun PureGScreensaverOverlay(
                     pillShape = pillShape,
                     surfaceColor = surfaceColor,
                     borderColor = borderColor,
+                    contentColor = contentColor,
+                    contentSecondaryColor = contentSecondaryColor,
                     fontFamily = fontFamily,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -341,6 +348,8 @@ private fun ScreensaverNowPlayingPill(
     pillShape: Shape,
     surfaceColor: Color,
     borderColor: Color,
+    contentColor: Color,
+    contentSecondaryColor: Color,
     fontFamily: FontFamily,
     modifier: Modifier = Modifier,
 ) {
@@ -376,7 +385,7 @@ private fun ScreensaverNowPlayingPill(
                 Icon(
                     painter = painterResource(R.drawable.ic_music_note),
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = contentColor,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -390,7 +399,7 @@ private fun ScreensaverNowPlayingPill(
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
                 ),
-                color = Color.White,
+                color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -410,7 +419,7 @@ private fun ScreensaverNowPlayingPill(
                         fontFamily = fontFamily,
                         fontSize = 12.sp,
                     ),
-                    color = Color.White.copy(alpha = 0.82f),
+                    color = contentSecondaryColor.copy(alpha = 0.90f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

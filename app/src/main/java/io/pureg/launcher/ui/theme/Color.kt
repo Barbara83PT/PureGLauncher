@@ -277,8 +277,24 @@ object PureGTokens {
 
     val PrimaryFixed = Color(0xFFEDF2FF)
 
-    val Success = Color(0xFF4ADE80)
-    val SuccessContainer = Color(0xFF123C2C)
+    /**
+     * Cor "positiva/ativa" (escudo ativo, estrelas de favoritos, badge "Ativo", ícones de
+     * estado). No acabamento monocromático "Branco & Preto" (MONOCHROME_ADAPTIVE) passa para
+     * a paleta de alto contraste (antracite de dia / branco de noite); nos restantes temas
+     * mantém o verde original.
+     */
+    val Success: Color
+        get() = if (isMonochromeAdaptiveActive()) {
+            activeLiquidGlassPalette().onGlass
+        } else {
+            Color(0xFF4ADE80)
+        }
+    val SuccessContainer: Color
+        get() = if (isMonochromeAdaptiveActive()) {
+            activeLiquidGlassPalette().primaryContainer
+        } else {
+            Color(0xFF123C2C)
+        }
     val SuccessFixed = Color(0xFFC9F2DF)
 
     val Warning = BrandCoral
@@ -381,12 +397,30 @@ object PureGTokens {
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().wallpaperTextShadow
             MenuThemeMode.NOTHING_OS -> Color(0xE6080B14)
         }
+    /**
+     * Sombra do texto desenhado sobre o wallpaper. No MONOCHROME_ADAPTIVE de Dia o texto
+     * antracite ganha um halo branco suave (subtítulo/títulos de secção sobre zonas
+     * escuras da paisagem); nos restantes casos mantém a sombra dura original.
+     */
     val TextShadow: Shadow
-        get() = Shadow(
-            color = WallpaperTextShadow,
-            offset = Offset(0f, 2f),
-            blurRadius = 0f,
-        )
+        get() = if (isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) {
+            Shadow(color = Color(0x9AFFFFFF), offset = Offset(0f, 1f), blurRadius = 6f)
+        } else {
+            Shadow(color = WallpaperTextShadow, offset = Offset(0f, 2f), blurRadius = 0f)
+        }
+
+    /**
+     * Cor base dos scrims de legibilidade compostos sobre o wallpaper dinâmico (gradientes
+     * topo/base e scrim extra das navegações que não o Início). No MONOCHROME_ADAPTIVE de
+     * Dia é um véu claro "leitoso" para que o texto antracite mantenha contraste WCAG sobre
+     * o fundo escurecido/desfocado; nos restantes temas mantém preto (estética inalterada).
+     */
+    val ReadabilityScrim: Color
+        get() = if (isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) {
+            Color(0xFFF7F7F7)
+        } else {
+            Color(0xFF000000)
+        }
 
     val Scrim: Color
         get() = when (activeTheme) {
@@ -395,6 +429,14 @@ object PureGTokens {
             MenuThemeMode.NOTHING_OS -> Color(0xE0040507)
         }
 }
+
+/**
+ * Verdadeiro quando o acabamento ativo é o monocromático "Branco & Preto"
+ * ([LiquidGlassVariant.MONOCHROME_ADAPTIVE] no tema Liquid Glass).
+ */
+private fun isMonochromeAdaptiveActive(): Boolean =
+    PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+        PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
 
 /**
  * Paleta derivada reativamente de [PureGTokens].

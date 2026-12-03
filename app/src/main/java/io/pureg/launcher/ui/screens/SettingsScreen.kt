@@ -158,6 +158,60 @@ private fun SettingsSection.meta(): SettingsCategoryMeta = when (this) {
 
 private const val SETTINGS_CATEGORY_FOCUS_DEBOUNCE_MS = 45L
 
+/** Chaves dos itens focáveis da secção "Continuar a Ver" das Definições. */
+internal object WatchNextFocusKeys {
+    const val HERO = "wn_hero_toggle"
+    const val TMDB = "wn_tmdb_token"
+    const val SIMKL_ACCOUNT = "wn_simkl_account"
+    const val SIMKL_PLAYBACK_TARGET = "wn_simkl_playback_target"
+    const val ACCESS = "wn_access"
+    const val CHANNELS = "wn_channels"
+
+    fun service(index: Int): String = "wn_service_$index"
+}
+
+/** Bandeiras de foco D-Pad de um item do painel direito. */
+internal data class WatchNextFocusItem(
+    val key: String,
+    val isFirstItem: Boolean,
+    val isLastItem: Boolean,
+)
+
+/**
+ * Estrutura pura (testável) dos itens focáveis da secção "Continuar a Ver", pela ordem
+ * vertical real: exatamente um item inicial ([WatchNextFocusKeys.HERO] — único autorizado
+ * a saltar para a barra superior por CIMA) e exatamente um item final, para que a
+ * navegação CIMA/BAIXO percorra a lista do primeiro ao último sem ficar presa nem cortada.
+ */
+internal fun buildWatchNextFocusItems(serviceCount: Int): List<WatchNextFocusItem> = buildList {
+    add(WatchNextFocusItem(key = WatchNextFocusKeys.HERO, isFirstItem = true, isLastItem = false))
+    add(WatchNextFocusItem(key = WatchNextFocusKeys.TMDB, isFirstItem = false, isLastItem = false))
+    add(WatchNextFocusItem(key = WatchNextFocusKeys.SIMKL_ACCOUNT, isFirstItem = false, isLastItem = false))
+    add(
+        WatchNextFocusItem(
+            key = WatchNextFocusKeys.SIMKL_PLAYBACK_TARGET,
+            isFirstItem = false,
+            isLastItem = false,
+        ),
+    )
+    add(WatchNextFocusItem(key = WatchNextFocusKeys.ACCESS, isFirstItem = false, isLastItem = false))
+    if (serviceCount > 0) {
+        add(WatchNextFocusItem(key = WatchNextFocusKeys.CHANNELS, isFirstItem = false, isLastItem = false))
+        repeat(serviceCount - 1) { index ->
+            add(WatchNextFocusItem(key = WatchNextFocusKeys.service(index), isFirstItem = false, isLastItem = false))
+        }
+        add(
+            WatchNextFocusItem(
+                key = WatchNextFocusKeys.service(serviceCount - 1),
+                isFirstItem = false,
+                isLastItem = true,
+            ),
+        )
+    } else {
+        add(WatchNextFocusItem(key = WatchNextFocusKeys.CHANNELS, isFirstItem = false, isLastItem = true))
+    }
+}
+
 @Composable
 fun SettingsScreen(
     uiState: LauncherUiState,
@@ -313,6 +367,12 @@ fun SettingsScreen(
     val activeCategoryRequester = categoryFocusRequesters.getValue(selectedCategory)
     val rightPanelFirstItemRequester = remember { FocusRequester() }
     val detailListState = rememberLazyListState()
+    // Bandeiras de foco D-Pad da secção "Continuar a Ver" (exatamente 1.º e último item):
+    // garante subida fluida até aos cartões do topo sem saltar para a barra superior.
+    val watchNextFocusByItem = remember(uiState.watchNextServices.size) {
+        buildWatchNextFocusItems(serviceCount = uiState.watchNextServices.size)
+            .associateBy { it.key }
+    }
     val categoryDebouncer = rememberFocusSelectionDebouncer(
         debounceMillis = SETTINGS_CATEGORY_FOCUS_DEBOUNCE_MS,
     )
@@ -469,6 +529,10 @@ fun SettingsScreen(
                                 },
                         )
                     }
+
+                    // Respiro inferior do conteúdo rolável: mantém "Laboratório Dev (Privado)"
+                    // sempre inteiro acima do rodapé "GitHub · v0.0.xx".
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -881,6 +945,13 @@ fun SettingsScreen(
                     }
 
                     SettingsSection.WATCH_NEXT -> {
+                        val heroFocus = watchNextFocusByItem.getValue(WatchNextFocusKeys.HERO)
+                        val tmdbFocus = watchNextFocusByItem.getValue(WatchNextFocusKeys.TMDB)
+                        val simklAccountFocus = watchNextFocusByItem.getValue(WatchNextFocusKeys.SIMKL_ACCOUNT)
+                        val playbackTargetFocus =
+                            watchNextFocusByItem.getValue(WatchNextFocusKeys.SIMKL_PLAYBACK_TARGET)
+                        val accessFocus = watchNextFocusByItem.getValue(WatchNextFocusKeys.ACCESS)
+                        val channelsFocus = watchNextFocusByItem.getValue(WatchNextFocusKeys.CHANNELS)
                         item(key = "wn_hero_toggle") {
                             SettingsToggleCard(
                                 title = stringResource(R.string.settings_watch_next_hero_title),
@@ -889,8 +960,8 @@ fun SettingsScreen(
                                 onCheckedChange = onContinueWatchingHeroToggle,
                                 iconRes = R.drawable.ic_play_tv,
                                 modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = true,
-                                    isLastItem = false,
+                                    isFirstItem = heroFocus.isFirstItem,
+                                    isLastItem = heroFocus.isLastItem,
                                     rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                     activeCategoryRequester = activeCategoryRequester,
                                     onFirstItemPlaced = { firstDetailItemPlaced = true },
@@ -915,8 +986,8 @@ fun SettingsScreen(
                                 },
                                 onClick = { showTmdbTokenDialog = true },
                                 modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = false,
+                                    isFirstItem = tmdbFocus.isFirstItem,
+                                    isLastItem = tmdbFocus.isLastItem,
                                     rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
@@ -951,8 +1022,8 @@ fun SettingsScreen(
                                     }
                                 },
                                 modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = false,
+                                    isFirstItem = simklAccountFocus.isFirstItem,
+                                    isLastItem = simklAccountFocus.isLastItem,
                                     rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
@@ -976,8 +1047,8 @@ fun SettingsScreen(
                                     }
                                 },
                                 onSelect = onSimklPlaybackTargetChange,
-                                isFirstRow = false,
-                                isLastRow = false,
+                                isFirstRow = playbackTargetFocus.isFirstItem,
+                                isLastRow = playbackTargetFocus.isLastItem,
                                 rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                 activeCategoryRequester = activeCategoryRequester,
                             )
@@ -1016,11 +1087,10 @@ fun SettingsScreen(
                                 },
                                 onClick = onWatchNextRequestPermission,
                                 modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = true,
-                                    isLastItem = false,
+                                    isFirstItem = accessFocus.isFirstItem,
+                                    isLastItem = accessFocus.isLastItem,
                                     rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                     activeCategoryRequester = activeCategoryRequester,
-                                    onFirstItemPlaced = { firstDetailItemPlaced = true },
                                 ),
                             )
                         }
@@ -1032,8 +1102,8 @@ fun SettingsScreen(
                                 onCheckedChange = onWatchNextIncludeAppChannelsToggle,
                                 iconRes = R.drawable.ic_tv,
                                 modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = false,
+                                    isFirstItem = channelsFocus.isFirstItem,
+                                    isLastItem = channelsFocus.isLastItem,
                                     rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
@@ -1068,14 +1138,16 @@ fun SettingsScreen(
                                 items = uiState.watchNextServices,
                                 key = { _, service -> "wn_service_${service.packageName}" },
                             ) { index, service ->
+                                val serviceFocus =
+                                    watchNextFocusByItem.getValue(WatchNextFocusKeys.service(index))
                                 SettingsServiceToggleCard(
                                     service = service,
                                     onCheckedChange = { enabled ->
                                         onWatchNextServiceToggle(service.packageName, enabled)
                                     },
                                     modifier = Modifier.settingsRightPanelItemFocus(
-                                        isFirstItem = false,
-                                        isLastItem = index == uiState.watchNextServices.lastIndex,
+                                        isFirstItem = serviceFocus.isFirstItem,
+                                        isLastItem = serviceFocus.isLastItem,
                                         rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                         activeCategoryRequester = activeCategoryRequester,
                                     ),

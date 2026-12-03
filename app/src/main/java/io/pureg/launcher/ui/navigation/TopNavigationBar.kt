@@ -50,6 +50,7 @@ import io.pureg.launcher.ui.components.FocusSelectionDebouncer
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.glass.liquidGlassBackground
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -482,7 +483,18 @@ private fun TopBarVpnIconButton(
     modifier: Modifier = Modifier,
 ) {
     val btnShape = CircleShape
-    val statusColor = if (isVpnActive) Color(0xFF4ADE80) else Color(0xFFFF5A67)
+    // No monocromático "Branco & Preto" o estado usa a paleta de alto contraste
+    // (sem verde/vermelho fixos); os restantes temas mantêm as cores originais.
+    val statusColor = when {
+        PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+            PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE && isVpnActive ->
+            PureGTokens.OnSurface
+        PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+            PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE ->
+            PureGTokens.OnSurfaceSecondary
+        isVpnActive -> Color(0xFF4ADE80)
+        else -> Color(0xFFFF5A67)
+    }
     androidx.tv.material3.Surface(
         onClick = onClick,
         shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = btnShape),

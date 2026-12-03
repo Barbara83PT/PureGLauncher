@@ -57,6 +57,8 @@ import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.InstalledApp
+import io.pureg.launcher.feature.apps.MonochromeTileBackground
+import io.pureg.launcher.feature.apps.MonochromeTileBackgroundFocused
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
@@ -150,6 +152,14 @@ fun PureGAppIconCard(
     val preferBanner = isBannerMode && app.hasTvBanner
     val padNonAdaptiveIcon = !isBannerMode
 
+    // Monocromia global "preto sobre branco" (MONOCHROME_ADAPTIVE): banners e ícones ficam
+    // monocromáticos de alto contraste — a transformação é cozida no bitmap pelo
+    // AppIconFetcher (raster CPU, 1x por app); OBSIDIAN_ORIGINAL (cores originais),
+    // CLEAR_GLASS e os temas TV Material/Nothing OS não recebem qualquer tratamento.
+    val monochromeActive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+        PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
+    val monochromeTile = monochromeActive && !preferBanner
+
     val iconRequest = remember(
         app.packageName,
         app.activityName,
@@ -160,6 +170,7 @@ fun PureGAppIconCard(
         metrics.targetHeightPx,
         performanceProfile.ultraLightActive,
         performanceProfile.preferRgb565,
+        monochromeActive,
     ) {
         val (targetW, targetH) = metrics.resolvePixelTargets(
             preferBanner = preferBanner,
@@ -173,6 +184,7 @@ fun PureGAppIconCard(
             targetHeightPx = targetH,
             preferRgb565 = performanceProfile.preferRgb565,
             padNonAdaptiveIcon = padNonAdaptiveIcon,
+            monochromeActive = monochromeActive,
         )
     }
 
@@ -245,11 +257,15 @@ fun PureGAppIconCard(
                     },
                 shape = ClickableSurfaceDefaults.shape(shape = cardShape),
                 colors = TvFocusDefaults.cardColors(
-                    containerColor = if (isBeingMoved) PureGColors.SurfaceSelected else PureGColors.SurfaceContainer,
-                    focusedContainerColor = if (isBeingMoved) {
-                        PureGColors.SurfaceSelected
-                    } else {
-                        PureGColors.SurfaceHigh
+                    containerColor = when {
+                        monochromeTile -> MonochromeTileBackground
+                        isBeingMoved -> PureGColors.SurfaceSelected
+                        else -> PureGColors.SurfaceContainer
+                    },
+                    focusedContainerColor = when {
+                        monochromeTile -> MonochromeTileBackgroundFocused
+                        isBeingMoved -> PureGColors.SurfaceSelected
+                        else -> PureGColors.SurfaceHigh
                     },
                 ),
                 border = if (isBeingMoved) {
@@ -320,7 +336,13 @@ fun PureGAppIconCard(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(PureGColors.SurfaceContainer)
+                                .background(
+                                    if (monochromeTile) {
+                                        MonochromeTileBackground
+                                    } else {
+                                        PureGColors.SurfaceContainer
+                                    },
+                                )
                                 .padding(
                                     start = metrics.fallbackBannerIconPadding,
                                     end = metrics.fallbackBannerIconPadding,
@@ -342,7 +364,13 @@ fun PureGAppIconCard(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(PureGColors.SurfaceContainer),
+                                .background(
+                                    if (monochromeTile) {
+                                        MonochromeTileBackground
+                                    } else {
+                                        PureGColors.SurfaceContainer
+                                    },
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
                             AsyncImage(

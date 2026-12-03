@@ -131,8 +131,8 @@ private fun obsidianPalette(period: DayPeriod): LiquidGlassPalette =
 /**
  * Variante "Branco & Preto" (MONOCHROME_ADAPTIVE), monocromática estrita:
  * Dia — painéis em vidro branco pérola translúcido (~90%), texto/ícones antracite,
- * foco em cápsula preta sólida com texto branco, prateleira em vidro fumado com
- * borda especular fina e base dos cartões clara.
+ * foco em cápsula preta sólida com texto branco, prateleira em vidro claro leitoso
+ * coerente com os rótulos escuros e borda especular fina.
  * Noite — inversão adaptada para TV: vidro antracite translúcido (~84–88%),
  * texto/ícones brancos, foco em cápsula branca sólida com texto preto e base dos
  * cartões escura com borda especular subtil.
@@ -151,7 +151,7 @@ private fun buildMonochromePalette(period: DayPeriod, night: Boolean): LiquidGla
         surfaceContainerLowest = if (night) Color(0x99090909) else Color(0x66FFFFFF),
         topBarFloatingBackground = if (night) Color(0xD9161616) else Color(0xD9F8F8F8),
         radialGlow = if (night) Color(0xFF111111) else Color(0xFFF4F4F4),
-        shelfContainer = if (night) Color(0x8C121212) else Color(0x992A2A2A),
+        shelfContainer = if (night) Color(0x8C121212) else Color(0xCCF2F2F2),
         shelfSpecularBorder = if (night) Color(0x40FFFFFF) else Color(0x66FFFFFF),
         onGlass = onGlassStrong,
         onGlassSecondary = if (night) Color(0xFFCCCCCC) else Color(0xFF454545),

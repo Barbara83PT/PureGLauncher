@@ -36,7 +36,10 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
+import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
+import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -235,7 +238,13 @@ fun LiquidGlassClock(
     val visualConfig = LocalExpressiveVisualConfig.current
     val backdrop = LocalGlassBackdropSnapshot.current
     val density = LocalDensity.current
+    // No MONOCHROME_ADAPTIVE de Dia o relógio de vidro refrata um céu claro e perde contraste:
+    // usa a tipografia antracite do Modo Dia (mesma cor do restante texto sobre o wallpaper).
+    val monochromeDay = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+        PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE &&
+        PureGTokens.activeGlassDayPeriod == DayPeriod.DAY
     val useLiquidClock = visualConfig.enableLiquidClock &&
+        !monochromeDay &&
         backdrop != null &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 

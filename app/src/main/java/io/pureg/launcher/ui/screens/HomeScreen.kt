@@ -659,7 +659,12 @@ private fun HomeTopLeftStatus(
                 Icon(
                     painter = painterResource(id = R.drawable.ic_weather),
                     contentDescription = null,
-                    tint = PureGTokens.BrandCyan,
+                    // No Liquid Glass o HUD segue a paleta (sem cores de marca fixas).
+                    tint = if (PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS) {
+                        PureGTokens.OnSurface
+                    } else {
+                        PureGTokens.BrandCyan
+                    },
                     modifier = Modifier.size(18.dp),
                 )
                 Text(

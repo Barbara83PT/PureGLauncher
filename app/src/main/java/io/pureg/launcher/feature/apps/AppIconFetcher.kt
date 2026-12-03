@@ -36,6 +36,8 @@ data class AppIconRequest(
     val targetHeightPx: Int,
     val preferRgb565: Boolean,
     val padNonAdaptiveIcon: Boolean = false,
+    /** Monocromia "preto sobre branco" (MONOCHROME_ADAPTIVE): entra na chave para bustar o cache. */
+    val monochromeActive: Boolean = false,
 )
 
 class AppIconKeyer : Keyer<AppIconRequest> {
@@ -46,7 +48,8 @@ class AppIconKeyer : Keyer<AppIconRequest> {
             else -> "icon"
         }
         val format = if (data.preferRgb565 && data.preferBanner) "565" else "8888"
-        return "app_${data.packageName}_${data.activityName}_${mode}_${data.targetWidthPx}x${data.targetHeightPx}_$format"
+        val mono = if (data.monochromeActive) "_mono" else ""
+        return "app_${data.packageName}_${data.activityName}_${mode}_${data.targetWidthPx}x${data.targetHeightPx}_$format$mono"
     }
 }
 
@@ -57,8 +60,17 @@ class AppIconFetcher(
 
     override suspend fun fetch(): FetchResult? = withContext(Dispatchers.IO) {
         val drawable = loadDrawable() ?: return@withContext null
-        val bitmap = drawableToDownsampledBitmap(drawable)
+        var bitmap = drawableToDownsampledBitmap(drawable)
         AdaptiveAccentCache.recordBitmapIfNeeded(data.packageName, bitmap)
+        // Monocromia "preto sobre branco" (MONOCHROME_ADAPTIVE): transformação por pixéis
+        // aplicada uma única vez (cacheada pelo Coil via chave com o sufixo _mono).
+        if (data.monochromeActive) {
+            MonochromeIconCache.recordBitmapIfNeeded(data.packageName, data.preferBanner, bitmap)
+            val treatment = MonochromeIconCache.get(data.packageName, data.preferBanner)
+            if (treatment != null) {
+                bitmap = MonochromeIconTransform.transformBitmap(bitmap, treatment)
+            }
+        }
         ImageFetchResult(
             image = bitmap.asImage(),
             isSampled = true,

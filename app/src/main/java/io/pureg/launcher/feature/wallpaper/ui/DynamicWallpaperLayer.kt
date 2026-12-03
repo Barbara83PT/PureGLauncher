@@ -57,6 +57,7 @@ import io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene
 import io.pureg.launcher.feature.wallpaper.domain.WeatherCondition
 import io.pureg.launcher.ui.glass.rememberAntiBandingNoiseBrush
 import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.PureGTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -107,6 +108,9 @@ fun DynamicWallpaperLayer(
     val targetHeightPx = if (useLowGpuFootprint) 720 else profile.maxWallpaperHeightPx.coerceAtMost(1080)
     val isSkyMaskReady = scene.skyMaskUri == null || skyMaskBitmap != null
     val quantizedScrim = (extraScrimAlpha.coerceIn(0f, 0.85f) * 100f).roundToInt()
+    // Cor dos scrims sensível ao tema (véu claro no MONOCHROME_ADAPTIVE de Dia): entra nas
+    // chaves para o bitmap ser re-composto quando o tema/período muda.
+    val readabilityScrimColor = PureGTokens.ReadabilityScrim
 
     var bakedWallpaper by remember { mutableStateOf<ImageBitmap?>(null) }
 
@@ -122,6 +126,7 @@ fun DynamicWallpaperLayer(
         scene.reflectionColorArgb,
         scene.reflectionAlpha,
         quantizedScrim,
+        readabilityScrimColor,
         showReadabilityScrim,
         targetWidthPx,
         targetHeightPx,
@@ -144,6 +149,7 @@ fun DynamicWallpaperLayer(
                 skyMaskBitmap = skyMaskBitmap,
                 waterMaskBitmap = waterMaskBitmap,
                 extraScrimAlpha = extraScrimAlpha,
+                scrimColor = readabilityScrimColor,
                 showReadabilityScrim = showReadabilityScrim,
                 noiseBrush = noiseBrush,
             )
@@ -202,6 +208,7 @@ private fun bakeStaticWallpaperBitmap(
     skyMaskBitmap: ImageBitmap?,
     waterMaskBitmap: ImageBitmap?,
     extraScrimAlpha: Float,
+    scrimColor: Color,
     showReadabilityScrim: Boolean,
     noiseBrush: ShaderBrush?,
 ): ImageBitmap? = runCatching {
@@ -412,20 +419,22 @@ private fun bakeStaticWallpaperBitmap(
             // Scrim de legibilidade e ruído anti-banding 8-bit pré-compostos no mesmo bitmap
             if (showReadabilityScrim) {
                 val topGradient = Brush.verticalGradient(
-                    0.0f to Color.Black.copy(alpha = 0.38f),
-                    0.20f to Color.Black.copy(alpha = 0.16f),
+                    0.0f to scrimColor.copy(alpha = 0.38f),
+                    0.20f to scrimColor.copy(alpha = 0.16f),
                     0.38f to Color.Transparent,
                 )
                 val bottomGradient = Brush.verticalGradient(
                     0.54f to Color.Transparent,
-                    0.76f to Color.Black.copy(alpha = 0.22f),
-                    1.0f to Color.Black.copy(alpha = 0.38f),
+                    0.76f to scrimColor.copy(alpha = 0.22f),
+                    1.0f to scrimColor.copy(alpha = 0.38f),
                 )
                 drawRect(brush = topGradient)
                 drawRect(brush = bottomGradient)
             }
             if (extraScrimAlpha > 0f) {
-                drawRect(color = Color.Black.copy(alpha = extraScrimAlpha.coerceIn(0f, 0.85f)))
+                drawRect(
+                    color = scrimColor.copy(alpha = extraScrimAlpha.coerceIn(0f, 0.85f)),
+                )
             }
             if (noiseBrush != null) {
                 drawRect(brush = noiseBrush)

@@ -121,14 +121,47 @@ class LiquidGlassPaletteTest {
     }
 
     @Test
-    fun `prateleira e vidro fumado sobre o wallpaper com borda especular`() {
-        // Contentor escuro translúcido em ambos os modos (fumado)…
-        assertTrue(day.shelfContainer.relativeLuma() < 0.35f)
+    fun `prateleira adapta o acabamento (vidro claro leitoso de dia, fumado de noite) com borda especular`() {
+        // Dia: vidro claro leitoso, coerente com os rótulos antracite por cima.
+        assertTrue(day.shelfContainer.relativeLuma() > 0.6f)
+        // Noite: contentor escuro translúcido (fumado) para os rótulos brancos.
         assertTrue(night.shelfContainer.relativeLuma() < 0.35f)
-        // …com borda especular clara e translúcida.
+        // …com borda especular clara e translúcida em ambos.
         assertTrue(day.shelfSpecularBorder.alpha in 0.1f..0.9f)
         assertTrue(night.shelfSpecularBorder.alpha in 0.1f..0.9f)
         assertTrue(day.shelfSpecularBorder.relativeLuma() > 0.7f)
+    }
+
+    @Test
+    fun `prateleira de dia mantem contraste wcag com rotulos escuros sobre ceu claro e paisagem escura`() {
+        val overBrightSky = day.shelfContainer.compositeOver(Color.White)
+        val overDarkLandscape = day.shelfContainer.compositeOver(Color(0xFF222222))
+        val skyContrast = contrastRatio(day.onGlass, overBrightSky)
+        val landscapeContrast = contrastRatio(day.onGlass, overDarkLandscape)
+        assertTrue("rótulo sobre céu claro com contraste $skyContrast", skyContrast >= 4.5f)
+        assertTrue("rótulo sobre paisagem escura com contraste $landscapeContrast", landscapeContrast >= 4.5f)
+    }
+
+    @Test
+    fun `dreamservice em modo dia usa texto antracite com contraste wcag sobre capsula de vidro clara`() {
+        // Pior caso diurno: céu brilhante a atravessar a cápsula de vidro (hudSurface translúcido).
+        val dayCapsule = day.hudSurface.compositeOver(Color.White)
+        assertTrue("cápsula diurna devia ser clara", dayCapsule.relativeLuma() > 0.6f)
+        val dayContrast = contrastRatio(day.onGlass, dayCapsule)
+        assertTrue("hora/meteorologia de dia com contraste $dayContrast", dayContrast >= 4.5f)
+
+        // Noite: cápsula fumada sobre o pior caso (wallpaper já escuro) com texto branco.
+        val nightCapsule = night.hudSurface.compositeOver(Color.Black)
+        val nightContrast = contrastRatio(night.onGlass, nightCapsule)
+        assertTrue("hora/meteorologia de noite com contraste $nightContrast", nightContrast >= 4.5f)
+    }
+
+    @Test
+    fun `cores de estado positivas sao monocromaticas de alto contraste no modo dia`() {
+        // No MONOCHROME_ADAPTIVE o "verde" de estado passa para onGlass: antracite de dia,
+        // branco de noite — sem cores fixas fora da paleta.
+        assertTrue(day.onGlass.relativeLuma() < 0.2f)
+        assertTrue(night.onGlass.relativeLuma() > 0.9f)
     }
 
     @Test
