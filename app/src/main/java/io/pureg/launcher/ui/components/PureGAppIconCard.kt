@@ -57,8 +57,13 @@ import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.InstalledApp
+import io.pureg.launcher.feature.apps.MonochromeBadgeContainer
+import io.pureg.launcher.feature.apps.MonochromeBadgeContent
+import io.pureg.launcher.feature.apps.MonochromeIconCache
+import io.pureg.launcher.feature.apps.MonochromeIconTransform
 import io.pureg.launcher.feature.apps.MonochromeTileBackground
 import io.pureg.launcher.feature.apps.MonochromeTileBackgroundFocused
+import io.pureg.launcher.feature.apps.MonochromeTreatment
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
@@ -152,13 +157,27 @@ fun PureGAppIconCard(
     val preferBanner = isBannerMode && app.hasTvBanner
     val padNonAdaptiveIcon = !isBannerMode
 
-    // Monocromia global "preto sobre branco" (MONOCHROME_ADAPTIVE): banners e ícones ficam
-    // monocromáticos de alto contraste — a transformação é cozida no bitmap pelo
-    // AppIconFetcher (raster CPU, 1x por app); OBSIDIAN_ORIGINAL (cores originais),
-    // CLEAR_GLASS e os temas TV Material/Nothing OS não recebem qualquer tratamento.
+    // Monocromia global "preto sobre branco" (MONOCHROME_ADAPTIVE): o bitmap chega sempre
+    // original do Coil e o filtro é aplicado apenas em draw-time (ColorFilter.colorMatrix).
+    // activeTheme/activeGlassVariant são State observáveis, pelo que a troca de variante
+    // recompõe o cartão imediatamente — OBSIDIAN_ORIGINAL/TV Material/Nothing OS ficam sem filtro.
     val monochromeActive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
         PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
     val monochromeTile = monochromeActive && !preferBanner
+    // Tratamento em state: a amostragem chega do fetch (assíncrona) e atualiza o filtro
+    // sem esperar por uma nova composição do ecrã inteiro.
+    var monochromeTreatment by remember(app.packageName, preferBanner) {
+        mutableStateOf(MonochromeIconCache.get(app.packageName, preferBanner))
+    }
+    val monochromeFilter = remember(monochromeActive, monochromeTreatment) {
+        if (!monochromeActive) {
+            null
+        } else {
+            MonochromeIconTransform.colorFilter(
+                monochromeTreatment ?: MonochromeTreatment.LIGHT_BACKGROUND,
+            )
+        }
+    }
 
     val iconRequest = remember(
         app.packageName,
@@ -170,7 +189,6 @@ fun PureGAppIconCard(
         metrics.targetHeightPx,
         performanceProfile.ultraLightActive,
         performanceProfile.preferRgb565,
-        monochromeActive,
     ) {
         val (targetW, targetH) = metrics.resolvePixelTargets(
             preferBanner = preferBanner,
@@ -318,7 +336,16 @@ fun PureGAppIconCard(
                             contentDescription = app.label,
                             contentScale = ContentScale.Crop,
                             alignment = Alignment.Center,
-                            onSuccess = { appAccents = AdaptiveAccentCache.get(app.packageName) },
+                            colorFilter = monochromeFilter,
+                            onSuccess = {
+                                appAccents = AdaptiveAccentCache.get(app.packageName)
+                                if (monochromeActive) {
+                                    monochromeTreatment = MonochromeIconCache.get(
+                                        app.packageName,
+                                        preferBanner,
+                                    )
+                                }
+                            },
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else if (isBannerMode) {
@@ -360,7 +387,16 @@ fun PureGAppIconCard(
                                 contentDescription = app.label,
                                 contentScale = ContentScale.Fit,
                                 alignment = Alignment.Center,
-                                onSuccess = { appAccents = AdaptiveAccentCache.get(app.packageName) },
+                                colorFilter = monochromeFilter,
+                                onSuccess = {
+                                appAccents = AdaptiveAccentCache.get(app.packageName)
+                                if (monochromeActive) {
+                                    monochromeTreatment = MonochromeIconCache.get(
+                                        app.packageName,
+                                        preferBanner,
+                                    )
+                                }
+                            },
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
@@ -382,7 +418,16 @@ fun PureGAppIconCard(
                                 contentDescription = app.label,
                                 contentScale = ContentScale.Fit,
                                 alignment = Alignment.Center,
-                                onSuccess = { appAccents = AdaptiveAccentCache.get(app.packageName) },
+                                colorFilter = monochromeFilter,
+                                onSuccess = {
+                                appAccents = AdaptiveAccentCache.get(app.packageName)
+                                if (monochromeActive) {
+                                    monochromeTreatment = MonochromeIconCache.get(
+                                        app.packageName,
+                                        preferBanner,
+                                    )
+                                }
+                            },
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
@@ -392,11 +437,15 @@ fun PureGAppIconCard(
                         PureGStatusPill(
                             text = stringResource(R.string.apps_badge_mobile),
                             containerColor = if (monochromeTile) {
-                                MonochromeTileBackground.copy(alpha = 0.94f)
+                                MonochromeBadgeContainer
                             } else {
                                 PureGColors.SurfaceLow.copy(alpha = 0.92f)
                             },
-                            contentColor = PureGColors.Primary,
+                            contentColor = if (monochromeTile) {
+                                MonochromeBadgeContent
+                            } else {
+                                PureGColors.Primary
+                            },
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(if (metrics.size == AppIconSize.SMALL) 6.dp else 8.dp),
@@ -457,11 +506,15 @@ fun PureGAppIconCard(
                 PureGStatusPill(
                     text = stringResource(R.string.apps_badge_mobile),
                     containerColor = if (monochromeTile) {
-                        MonochromeTileBackground.copy(alpha = 0.94f)
+                        MonochromeBadgeContainer
                     } else {
                         PureGColors.SurfaceLow.copy(alpha = 0.92f)
                     },
-                    contentColor = PureGColors.Primary,
+                    contentColor = if (monochromeTile) {
+                        MonochromeBadgeContent
+                    } else {
+                        PureGColors.Primary
+                    },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 2.dp)

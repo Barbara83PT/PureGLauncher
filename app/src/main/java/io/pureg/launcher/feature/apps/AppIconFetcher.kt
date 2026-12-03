@@ -26,6 +26,9 @@ import kotlin.math.roundToInt
 /**
  * Pedido imutável ao Coil 3 para carregar o banner TV ou ícone de uma aplicação
  * já com downsampling estrito para poupar RAM.
+ *
+ * O bitmap devolvido é **sempre o original**: o filtro monocromático é aplicado em
+ * draw-time pelas composables, pelo que a mesma entrada de cache serve todas as variantes.
  */
 @Immutable
 data class AppIconRequest(
@@ -36,21 +39,24 @@ data class AppIconRequest(
     val targetHeightPx: Int,
     val preferRgb565: Boolean,
     val padNonAdaptiveIcon: Boolean = false,
-    /** Monocromia "preto sobre branco" (MONOCHROME_ADAPTIVE): entra na chave para bustar o cache. */
+    /**
+     * Mantido por compatibilidade de API dos chamadores. **Não** entra na chave de cache nem
+     * transforma o bitmap: apenas pede a amostragem antecipada da escolha monocromática.
+     */
     val monochromeActive: Boolean = false,
 )
 
 class AppIconKeyer : Keyer<AppIconRequest> {
-    override fun key(data: AppIconRequest, options: Options): String {
-        val mode = when {
-            data.preferBanner -> "banner"
-            data.padNonAdaptiveIcon -> "icon_pad"
-            else -> "icon"
-        }
-        val format = if (data.preferRgb565 && data.preferBanner) "565" else "8888"
-        val mono = if (data.monochromeActive) "_mono" else ""
-        return "app_${data.packageName}_${data.activityName}_${mode}_${data.targetWidthPx}x${data.targetHeightPx}_$format$mono"
-    }
+    override fun key(data: AppIconRequest, options: Options): String =
+        AppIconCacheKey.build(
+            packageName = data.packageName,
+            activityName = data.activityName,
+            preferBanner = data.preferBanner,
+            padNonAdaptiveIcon = data.padNonAdaptiveIcon,
+            targetWidthPx = data.targetWidthPx,
+            targetHeightPx = data.targetHeightPx,
+            preferRgb565 = data.preferRgb565,
+        )
 }
 
 class AppIconFetcher(
@@ -62,18 +68,12 @@ class AppIconFetcher(
         val drawable = loadDrawable() ?: return@withContext null
         var bitmap = drawableToDownsampledBitmap(drawable)
         AdaptiveAccentCache.recordBitmapIfNeeded(data.packageName, bitmap)
-        // Monocromia "preto sobre branco" (MONOCHROME_ADAPTIVE): transformação por pixéis
-        // aplicada uma única vez (cacheada pelo Coil via chave com o sufixo _mono).
-        // A conversão é CPU-bound — corre em Dispatchers.Default, não no pool de I/O.
+        // Amostragem única da escolha monocromática — nunca transforma o bitmap nem grava
+        // ícones em tons de cinza na cache partilhada do Coil. CPU-bound → Default.
         if (data.monochromeActive) {
             bitmap = withContext(Dispatchers.Default) {
                 MonochromeIconCache.recordBitmapIfNeeded(data.packageName, data.preferBanner, bitmap)
-                val treatment = MonochromeIconCache.get(data.packageName, data.preferBanner)
-                if (treatment != null) {
-                    MonochromeIconTransform.transformBitmap(bitmap, treatment)
-                } else {
-                    bitmap
-                }
+                bitmap
             }
         }
         ImageFetchResult(

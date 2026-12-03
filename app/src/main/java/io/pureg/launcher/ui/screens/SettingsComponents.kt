@@ -141,6 +141,9 @@ internal fun Modifier.settingsRightPanelItemFocus(
             },
         )
         .focusProperties {
+            // Só o chip mais à esquerda de uma fila devolve o foco à barra lateral; os
+            // restantes mantêm o foco horizontal dentro da própria fila. Sem isto, qualquer
+            // ESQUERDA a partir de um chip saltava para a barra de categorias.
             if (isFirstHorizontalChip) {
                 left = activeCategoryRequester
             }
@@ -583,10 +586,10 @@ internal fun <T> SettingsChipSelectorRow(
                         rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                         activeCategoryRequester = activeCategoryRequester,
                         isFirstHorizontalChip = index == 0,
-                        // Numa fila que é a primeira da secção, todos os chips sobem para a
-                        // barra superior (não há item acima); nas restantes, CIMA fica com o
-                        // item anterior e a navegação sobe naturalmente.
-                        climbToTopBar = isFirstRow,
+                        // Apenas o primeiro chip de uma fila que abre a secção sobe à barra
+                        // superior. Os restantes sobem para o item anterior (a própria fila),
+                        // evitando que o OK/destaque fique desalinhado do chip focado.
+                        climbToTopBar = isFirstRow && index == 0,
                         onFirstItemPlaced = onFirstItemPlaced,
                     ),
                 )

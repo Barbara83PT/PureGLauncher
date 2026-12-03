@@ -11,14 +11,41 @@ import kotlin.io.path.createTempDirectory
 class SimklIntegrationTest {
 
     @Test
-    fun simklParser_parsesPinAndPollStates() {
-        val pin = SimklParser.parsePinCode(
-            """{"result":"OK","device_code":"d1","user_code":"AB12C","verification_url":"https://simkl.com/pin","expires_in":900,"interval":5}""",
+    fun simklParser_parsesOAuth2DeviceCode() {
+        val pin = SimklParser.parseDeviceAuthorization(
+            """{"device_code":"dev-abc","user_code":"NYEP-70S7","verification_uri":"https://simkl.com/pin","verification_uri_complete":"https://simkl.com/pin?user_code=NYEP-70S7","expires_in":900,"interval":5}""",
         )
-        assertEquals("AB12C", pin?.userCode)
+        assertEquals("NYEP-70S7", pin?.userCode)
+        assertEquals("dev-abc", pin?.deviceCode)
+        assertEquals("https://simkl.com/pin", pin?.verificationUrl)
         assertEquals(900, pin?.expiresInSeconds)
         assertEquals(5, pin?.intervalSeconds)
+    }
 
+    @Test
+    fun simklParser_tokenStates_matchRfc8628() {
+        assertTrue(
+            SimklParser.parseToken(
+                """{"error":"authorization_pending","error_description":"The user has not yet approved this device"}""",
+                400,
+            ) is SimklPinPollResult.Pending,
+        )
+        val slow = SimklParser.parseToken(
+            """{"error":"slow_down","error_description":"Polling too fast; add 5 seconds to your interval"}""",
+            400,
+        )
+        assertTrue(slow is SimklPinPollResult.SlowDown)
+        assertTrue((slow as SimklPinPollResult.SlowDown).intervalSeconds >= 5)
+
+        val auth = SimklParser.parseToken("""{"access_token":"tok-123","token_type":"bearer"}""", 200)
+        assertEquals("tok-123", (auth as SimklPinPollResult.Authorized).accessToken)
+
+        assertTrue(SimklParser.parseToken("""{"error":"expired_token"}""", 400) is SimklPinPollResult.Expired)
+        assertTrue(SimklParser.parseToken("""{"error":"access_denied"}""", 400) is SimklPinPollResult.Expired)
+    }
+
+    @Test
+    fun simklParser_legacyPinFlowStillSupported() {
         assertTrue(SimklParser.parsePinPoll("""{"result":"KO","message":"Authorization pending"}""", 200) is SimklPinPollResult.Pending)
         val auth = SimklParser.parsePinPoll("""{"result":"OK","access_token":"tok-123"}""", 200)
         assertEquals("tok-123", (auth as SimklPinPollResult.Authorized).accessToken)
@@ -26,17 +53,66 @@ class SimklIntegrationTest {
     }
 
     @Test
+    fun simklAuthClient_distinguishesMissingClientIdFromHttpError() = runBlocking {
+        val client = SimklPinAuthClient(
+            appVersionProvider = { "0.0.23" },
+            httpPost = { SimklHttpResponse(500, """{"message":"boom"}""") },
+        )
+        val missing = client.requestDeviceAuthorization("   ")
+        assertEquals(SimklAuthError.ClientIdMissing, missing.error)
+        assertNull(missing.pinCode)
+
+        val httpFailure = client.requestDeviceAuthorization("cid-99")
+        assertTrue(httpFailure.error is SimklAuthError.Http)
+        assertEquals(500, (httpFailure.error as SimklAuthError.Http).code)
+    }
+
+    @Test
+    fun simklAuthClient_postsToOAuth2DeviceAndTokenWithRequiredParams() = runBlocking {
+        val posts = mutableListOf<SimklHttpPost>()
+        val client = SimklPinAuthClient(
+            appVersionProvider = { "0.0.23" },
+            httpPost = { request ->
+                posts.add(request)
+                if (request.url.contains("/oauth2/device")) {
+                    SimklHttpResponse(
+                        200,
+                        """{"device_code":"dev-1","user_code":"NYEP-70S7","verification_uri":"https://simkl.com/pin","expires_in":900,"interval":5}""",
+                    )
+                } else {
+                    SimklHttpResponse(200, """{"access_token":"tok"}""")
+                }
+            },
+        )
+        val authorization = client.requestDeviceAuthorization("cid-99")
+        assertEquals("dev-1", authorization.pinCode?.deviceCode)
+
+        val poll = client.pollDeviceToken("cid-99", "dev-1")
+        assertTrue(poll is SimklPinPollResult.Authorized)
+
+        assertEquals(2, posts.size)
+        posts.forEach { request ->
+            assertTrue(request.url.contains("client_id=cid-99"))
+            assertTrue(request.url.contains("app-name=PureG+Launcher"))
+            assertTrue(request.url.contains("app-version=0.0.23"))
+            assertTrue("payload deve conter client_id", request.jsonBody.contains("\"client_id\":\"cid-99\""))
+        }
+        assertTrue(posts[0].url.contains("/oauth2/device"))
+        assertTrue(posts[1].url.contains("/oauth2/token"))
+        assertTrue(
+            "token deve usar grant_type device_code",
+            posts[1].jsonBody.contains("urn:ietf:params:oauth:grant-type:device_code"),
+        )
+    }
+
+    @Test
     fun simklUrls_includeClientIdAppNameAndAppVersion() = runBlocking {
         val capturedUrls = mutableListOf<String>()
         val authClient = SimklPinAuthClient(
             appVersionProvider = { "0.0.21" },
-            httpGet = { url, _ ->
-                capturedUrls.add(url)
-                if (url.contains("/oauth/pin?")) {
-                    SimklHttpResponse(200, """{"user_code":"XYZ12","verification_url":"https://simkl.com/pin","expires_in":900,"interval":5}""")
-                } else {
-                    SimklHttpResponse(200, """{"result":"OK","access_token":"tok"}""")
-                }
+            httpPost = { request ->
+                capturedUrls.add(request.url)
+                SimklHttpResponse(200, """{"device_code":"d","user_code":"XYZ12","expires_in":900,"interval":5}""")
             },
         )
         authClient.requestPin("cid-99")

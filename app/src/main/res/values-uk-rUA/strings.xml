@@ -243,6 +243,7 @@
     <string name="home_button_toggle_redirect_desc">Автоматично повертає до PureG Launcher щоразу, коли відкривається стандартний головний екран.</string>
     <string name="home_button_restricted_tip_title">Порада для ручного встановлення APK (Android 13/14)</string>
     <string name="home_button_restricted_tip_desc">Якщо в спеціальних можливостях вказано обмежене налаштування, відкрийте «Про додаток» → «Дозволити обмежені налаштування».</string>
+    <string name="home_button_restricted_tip_desc_api33">Android 13/14 sideload: open App details → Allow restricted settings. Alternatively, via ADB: adb shell appops set io.pureg.launcher ACCESS_RESTRICTED_SETTINGS allow</string>
     <string name="home_button_open_accessibility">Відкрити спецможливості</string>
     <string name="home_button_open_app_details">Про додаток</string>
     <string name="personal_message_default_prompt">Сьогодні для вас є нове повідомлення</string>
@@ -554,5 +555,6 @@
     <string name="settings_simkl_pin_waiting">Waiting for confirmation (%1$ds)… Press Back to cancel.</string>
     <string name="settings_simkl_pin_expired">PIN code expired. Try again.</string>
     <string name="settings_simkl_pin_error">Could not connect to Simkl. Check your network and Client ID.</string>
+    <string name="settings_simkl_pin_error_http">Could not reach Simkl (HTTP %1$d). Check your network and try again.</string>
     <string name="settings_simkl_pin_retry">New PIN</string>
 </resources>

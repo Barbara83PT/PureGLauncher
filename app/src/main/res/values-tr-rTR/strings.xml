@@ -243,6 +243,7 @@
     <string name="home_button_toggle_redirect_desc">Varsayılan Ana Ekran her açıldığında otomatik olarak PureG Launcher\'a geri döner.</string>
     <string name="home_button_restricted_tip_title">Manuel APK kurulumları için ipucu (Android 13/14)</string>
     <string name="home_button_restricted_tip_desc">Erişilebilirlik bölümünde Kısıtlanmış ayar görünüyorsa Uygulama ayrıntıları → Kısıtlanmış ayarlara izin ver yolunu izleyin.</string>
+    <string name="home_button_restricted_tip_desc_api33">Android 13/14 sideload: open App details → Allow restricted settings. Alternatively, via ADB: adb shell appops set io.pureg.launcher ACCESS_RESTRICTED_SETTINGS allow</string>
     <string name="home_button_open_accessibility">Erişilebilirliği Aç</string>
     <string name="home_button_open_app_details">Uygulama ayrıntıları</string>
     <string name="personal_message_default_prompt">Bugün yeni bir mesajınız var</string>
@@ -554,5 +555,6 @@
     <string name="settings_simkl_pin_waiting">Waiting for confirmation (%1$ds)… Press Back to cancel.</string>
     <string name="settings_simkl_pin_expired">PIN code expired. Try again.</string>
     <string name="settings_simkl_pin_error">Could not connect to Simkl. Check your network and Client ID.</string>
+    <string name="settings_simkl_pin_error_http">Could not reach Simkl (HTTP %1$d). Check your network and try again.</string>
     <string name="settings_simkl_pin_retry">New PIN</string>
 </resources>

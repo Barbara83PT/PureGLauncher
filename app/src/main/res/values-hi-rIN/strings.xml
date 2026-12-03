@@ -243,6 +243,7 @@
     <string name="home_button_toggle_redirect_desc">जब भी स्टॉक होम खुलता है, तो अपने-आप वापस PureG Launcher पर आ जाता है।</string>
     <string name="home_button_restricted_tip_title">मैन्युअल APK इंस्टॉल के लिए सुझाव (Android 13/14)</string>
     <string name="home_button_restricted_tip_desc">यदि एक्सेसिबिलिटी में प्रतिबंधित सेटिंग दिखे, तो ऐप विवरण → प्रतिबंधित सेटिंग्स की अनुमति दें खोलें।</string>
+    <string name="home_button_restricted_tip_desc_api33">Android 13/14 sideload: open App details → Allow restricted settings. Alternatively, via ADB: adb shell appops set io.pureg.launcher ACCESS_RESTRICTED_SETTINGS allow</string>
     <string name="home_button_open_accessibility">एक्सेसिबिलिटी खोलें</string>
     <string name="home_button_open_app_details">ऐप विवरण</string>
     <string name="personal_message_default_prompt">आज आपके लिए एक नया संदेश है</string>
@@ -554,5 +555,6 @@
     <string name="settings_simkl_pin_waiting">Waiting for confirmation (%1$ds)… Press Back to cancel.</string>
     <string name="settings_simkl_pin_expired">PIN code expired. Try again.</string>
     <string name="settings_simkl_pin_error">Could not connect to Simkl. Check your network and Client ID.</string>
+    <string name="settings_simkl_pin_error_http">Could not reach Simkl (HTTP %1$d). Check your network and try again.</string>
     <string name="settings_simkl_pin_retry">New PIN</string>
 </resources>

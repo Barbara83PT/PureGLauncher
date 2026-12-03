@@ -1,6 +1,7 @@
 package io.pureg.launcher.core.system
 
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -114,6 +115,19 @@ object SystemIntentHelper {
             context = context,
             intents = listOf(
                 Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+                // Google TV / Android TV 14: algumas builds só expõem a entrada por componente.
+                Intent().apply {
+                    component = ComponentName(
+                        "com.android.tv.settings",
+                        "com.android.tv.settings.accessibility.AccessibilityActivity",
+                    )
+                },
+                Intent().apply {
+                    component = ComponentName(
+                        "com.android.settings",
+                        "com.android.settings.Settings\$AccessibilitySettingsActivity",
+                    )
+                },
                 Intent(Settings.ACTION_SETTINGS),
             ),
         )

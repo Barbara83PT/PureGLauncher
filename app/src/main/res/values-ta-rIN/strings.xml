@@ -243,6 +243,7 @@
     <string name="home_button_toggle_redirect_desc">இயல்புநிலை முகப்பு திறக்கும்போதெல்லாம் தானாகவே PureG Launcher-க்குத் திரும்பும்.</string>
     <string name="home_button_restricted_tip_title">கைமுறை APK நிறுவல்களுக்கான உதவிக்குறிப்பு (Android 13/14)</string>
     <string name="home_button_restricted_tip_desc">அணுகல்தன்மையில் \'கட்டுப்படுத்தப்பட்ட அமைப்பு\' எனக் காட்டினால், செயலி விவரங்கள் → கட்டுப்படுத்தப்பட்ட அமைப்புகளை அனுமதி என்பதைத் திறக்கவும்.</string>
+    <string name="home_button_restricted_tip_desc_api33">Android 13/14 sideload: open App details → Allow restricted settings. Alternatively, via ADB: adb shell appops set io.pureg.launcher ACCESS_RESTRICTED_SETTINGS allow</string>
     <string name="home_button_open_accessibility">அணுகல்தன்மையைத் திற</string>
     <string name="home_button_open_app_details">செயலி விவரங்கள்</string>
     <string name="personal_message_default_prompt">இன்று உங்களுக்கு ஒரு புதிய செய்தி உள்ளது</string>
@@ -554,5 +555,6 @@
     <string name="settings_simkl_pin_waiting">Waiting for confirmation (%1$ds)… Press Back to cancel.</string>
     <string name="settings_simkl_pin_expired">PIN code expired. Try again.</string>
     <string name="settings_simkl_pin_error">Could not connect to Simkl. Check your network and Client ID.</string>
+    <string name="settings_simkl_pin_error_http">Could not reach Simkl (HTTP %1$d). Check your network and try again.</string>
     <string name="settings_simkl_pin_retry">New PIN</string>
 </resources>

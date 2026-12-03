@@ -44,6 +44,52 @@ class HomeButtonServiceParserTest {
     }
 
     @Test
+    fun `enabled_accessibility_services aceita todas as grafias de ComponentName`() {
+        // Android devolve formatos diferentes conforme a build: classe totalmente qualificada
+        // ou classe relativa com ponto inicial. Ambos têm de resolver para o mesmo serviço.
+        val pkg = "io.pureg.launcher"
+        val full = "$pkg/io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService"
+        val short = "$pkg/.feature.homebutton.PureGHomeAccessibilityService"
+        val raw = "com.other.app/.OtherService:$full:$short"
+
+        assertTrue(HomeButtonServiceParser.matchesComponent(full, full, short))
+        assertTrue(HomeButtonServiceParser.matchesComponent(short, full, short))
+        assertTrue(HomeButtonServiceParser.containsComponent(raw, full, short))
+        assertTrue(HomeButtonServiceParser.containsComponent(short, full, short))
+    }
+
+    @Test
+    fun `enabled_accessibility_services rejeita outros pacotes e classes`() {
+        val pkg = "io.pureg.launcher"
+        val full = "$pkg/io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService"
+        val short = "$pkg/.feature.homebutton.PureGHomeAccessibilityService"
+
+        assertFalse(HomeButtonServiceParser.matchesComponent("com.outra.app/.Service", full, short))
+        assertFalse(
+            HomeButtonServiceParser.matchesComponent(
+                "$pkg/.feature.homebutton.OutroServico",
+                full,
+                short,
+            ),
+        )
+        assertFalse(HomeButtonServiceParser.containsComponent("com.outra.app/.X", full, short))
+    }
+
+    @Test
+    fun `isServiceEnabled exige master switch ligado`() {
+        val pkg = "io.pureg.launcher"
+        val full = "$pkg/io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService"
+        val short = "$pkg/.feature.homebutton.PureGHomeAccessibilityService"
+
+        assertTrue(HomeButtonServiceParser.isServiceEnabled(full, true, full, short))
+        assertFalse(
+            "serviço listado mas master desligado não conta como ativo",
+            HomeButtonServiceParser.isServiceEnabled(full, false, full, short),
+        )
+        assertFalse(HomeButtonServiceParser.isServiceEnabled("", true, full, short))
+    }
+
+    @Test
     fun `isStockLauncherHomeEvent deteta launcher stock e ignora definicoes ou subtelas`() {
         val resolvedHome = setOf(
             "com.google.android.apps.tv.launcherx/com.google.android.apps.tv.launcherx.home.HomeActivity",

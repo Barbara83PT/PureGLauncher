@@ -45,11 +45,50 @@ object HomeButtonServiceParser {
     ): Boolean {
         if (rawEnabledServices.isNullOrBlank()) return false
         return rawEnabledServices.split(':').any { raw ->
-            val entry = raw.trim()
-            entry.equals(fullComponent, ignoreCase = true) ||
-                entry.equals(shortComponent, ignoreCase = true)
+            matchesComponent(raw.trim(), fullComponent, shortComponent)
         }
     }
+
+    /**
+     * Compara uma entrada de `Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES` com o serviço,
+     * aceitando os dois formatos devolvidos pelo Android e o formato com classe relativa:
+     * - `io.pureg.launcher/io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService`
+     * - `io.pureg.launcher/.feature.homebutton.PureGHomeAccessibilityService`
+     * - `io.pureg.launcher/.PureGHomeAccessibilityService`
+     *
+     * A comparação é feita por pacote + nome de classe totalmente qualificado, pelo que
+     * qualquer das grafias resolve para o mesmo serviço.
+     */
+    fun matchesComponent(
+        entry: String,
+        fullComponent: String,
+        shortComponent: String,
+    ): Boolean {
+        if (entry.isEmpty()) return false
+        if (entry.equals(fullComponent, ignoreCase = true) ||
+            entry.equals(shortComponent, ignoreCase = true)
+        ) {
+            return true
+        }
+        val entryPkg = entry.substringBefore('/', "").trim()
+        val entryClass = entry.substringAfter('/', "").trim()
+        if (entryPkg.isEmpty() || entryClass.isEmpty()) return false
+
+        val targetPkg = fullComponent.substringBefore('/', "").trim()
+        val targetClass = fullComponent.substringAfter('/', "").trim()
+        if (!entryPkg.equals(targetPkg, ignoreCase = true)) return false
+
+        val expandedEntry = if (entryClass.startsWith('.')) "$entryPkg$entryClass" else entryClass
+        return expandedEntry.equals(targetClass, ignoreCase = true)
+    }
+
+    /** Verdadeiro se a lista contém o serviço em qualquer formato conhecido. */
+    fun isServiceEnabled(
+        rawEnabledServices: String?,
+        masterEnabled: Boolean,
+        fullComponent: String,
+        shortComponent: String,
+    ): Boolean = masterEnabled && containsComponent(rawEnabledServices, fullComponent, shortComponent)
 
     fun appendComponent(
         rawEnabledServices: String?,

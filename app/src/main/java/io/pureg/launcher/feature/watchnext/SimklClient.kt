@@ -1,6 +1,7 @@
 package io.pureg.launcher.feature.watchnext
 
 import android.content.Context
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -16,12 +17,36 @@ import java.time.Instant
 data class SimklPinCode(
     val userCode: String,
     val verificationUrl: String,
+    val verificationUriComplete: String?,
+    val deviceCode: String,
     val expiresInSeconds: Int,
     val intervalSeconds: Int,
 )
 
+/** Erro tipado da ligação Simkl: distingue config em falta de falha HTTP/parse. */
+sealed interface SimklAuthError {
+    /** `BuildConfig.SIMKL_CLIENT_ID` vazio neste APK (nunca deve acontecer nos flavors oficiais). */
+    data object ClientIdMissing : SimklAuthError
+
+    /** Pedido devolveu HTTP não-2xx. [code] é -1 quando nem houve resposta de rede. */
+    data class Http(val code: Int, val detail: String?) : SimklAuthError
+
+    /** Resposta 2xx sem os campos esperados. */
+    data class Malformed(val detail: String?) : SimklAuthError
+}
+
+data class SimklDeviceAuthorization(
+    val pinCode: SimklPinCode?,
+    val error: SimklAuthError?,
+) {
+    val isSuccess: Boolean get() = pinCode != null
+}
+
 sealed interface SimklPinPollResult {
     data object Pending : SimklPinPollResult
+
+    /** `slow_down`: o servidor pede para aumentar o intervalo de polling. */
+    data class SlowDown(val intervalSeconds: Int) : SimklPinPollResult
     data class Authorized(val accessToken: String) : SimklPinPollResult
     data object Expired : SimklPinPollResult
     data class Error(val message: String) : SimklPinPollResult
@@ -61,42 +86,98 @@ object SimklApiUrl {
 }
 
 /**
- * Parser 100% puro para respostas da API Simkl (PIN, Activities e Watching).
+ * Parser 100% puro para respostas da API Simkl (OAuth2 Device Code, Activities e Watching).
+ *
+ * O Simkl passou a expor o fluxo OAuth 2.0 Device Authorization (`POST /oauth2/device` e
+ * `POST /oauth2/token`); o antigo `GET /oauth/pin` devolve agora HTTP 400 com
+ * `"This client_id is an OAuth 2.0 app: use POST /oauth2/device instead of /oauth/pin"`.
  */
 object SimklParser {
+    const val TAG = "PureGSimkl"
 
-    fun parsePinCode(json: String): SimklPinCode? {
+    /** Campos devolvidos por `POST /oauth2/device`. */
+    fun parseDeviceAuthorization(json: String): SimklPinCode? {
         val obj = runCatching { JSONObject(json) }.getOrNull() ?: return null
         val userCode = obj.optString("user_code").trim()
-        if (userCode.isEmpty()) return null
-        val verificationUrl = obj.optString("verification_url").trim().ifEmpty { "https://simkl.com/pin" }
+        val deviceCode = obj.optString("device_code").trim()
+        if (userCode.isEmpty() || deviceCode.isEmpty()) return null
+        val verificationUrl = obj.optString("verification_uri").trim()
+            .ifEmpty { obj.optString("verification_url").trim() }
+            .ifEmpty { "https://simkl.com/pin" }
+        val verificationComplete = obj.optString("verification_uri_complete").trim()
+            .takeIf { it.isNotEmpty() }
         val expiresIn = obj.optInt("expires_in", 900).coerceAtLeast(30)
         val interval = obj.optInt("interval", 5).coerceAtLeast(3)
         return SimklPinCode(
             userCode = userCode,
             verificationUrl = verificationUrl,
+            verificationUriComplete = verificationComplete,
+            deviceCode = deviceCode,
             expiresInSeconds = expiresIn,
             intervalSeconds = interval,
         )
     }
 
-    fun parsePinPoll(json: String, httpCode: Int = 200): SimklPinPollResult {
-        if (httpCode == 404 || httpCode == 410) return SimklPinPollResult.Expired
-        val obj = runCatching { JSONObject(json) }.getOrNull()
-            ?: return if (httpCode in 200..299) SimklPinPollResult.Pending else SimklPinPollResult.Error("HTTP $httpCode")
+    /** Compatibilidade: o fluxo OAuth2 devolve os mesmos campos essenciais. */
+    fun parsePinCode(json: String): SimklPinCode? = parseDeviceAuthorization(json)
 
-        val accessToken = obj.optString("access_token").trim()
+    /**
+     * Interpreta `POST /oauth2/token`.
+     *
+     * Códigos relevantes do RFC 8628: `authorization_pending` (continuar a sondar),
+     * `slow_down` (aumentar o intervalo em 5 s), `expired_token` / `access_denied`.
+     */
+    fun parseToken(json: String, httpCode: Int): SimklPinPollResult {
+        val obj = runCatching { JSONObject(json) }.getOrNull()
+        val accessToken = obj?.optString("access_token")?.trim().orEmpty()
         if (accessToken.isNotEmpty()) {
             return SimklPinPollResult.Authorized(accessToken)
         }
-        val resultStr = obj.optString("result").trim().lowercase()
-        val message = obj.optString("message").trim()
-        return when {
-            resultStr == "ko" && message.contains("expired", ignoreCase = true) -> SimklPinPollResult.Expired
-            resultStr == "ko" || message.contains("pending", ignoreCase = true) || httpCode == 200 -> SimklPinPollResult.Pending
-            else -> SimklPinPollResult.Error(message.ifEmpty { "HTTP $httpCode" })
+        val errorCode = obj?.optString("error")?.trim()?.lowercase().orEmpty()
+        val errorDescription = obj?.optString("error_description")?.trim().orEmpty()
+        val legacyMessage = obj?.optString("message")?.trim().orEmpty()
+
+        when (errorCode) {
+            "authorization_pending" -> return SimklPinPollResult.Pending
+            "slow_down" -> {
+                val serverInterval = obj?.optInt("interval", 0) ?: 0
+                return SimklPinPollResult.SlowDown(
+                    intervalSeconds = if (serverInterval > 0) serverInterval else 5,
+                )
+            }
+            "expired_token", "access_denied", "invalid_grant" -> return SimklPinPollResult.Expired
+        }
+
+        if (httpCode == 404 || httpCode == 410) return SimklPinPollResult.Expired
+
+        // Fluxo legado (`/oauth/pin`) com `result: OK|KO`.
+        val resultStr = obj?.optString("result")?.trim()?.lowercase().orEmpty()
+        if (resultStr == "ko" && legacyMessage.contains("expired", ignoreCase = true)) {
+            return SimklPinPollResult.Expired
+        }
+        if (resultStr == "ko" || legacyMessage.contains("pending", ignoreCase = true)) {
+            return SimklPinPollResult.Pending
+        }
+
+        val detail = errorDescription.ifEmpty { legacyMessage }.ifEmpty { errorCode }
+        return if (httpCode in 200..299 && detail.isEmpty()) {
+            SimklPinPollResult.Pending
+        } else {
+            SimklPinPollResult.Error(
+                if (detail.isEmpty()) "HTTP $httpCode" else "HTTP $httpCode · $detail",
+            )
         }
     }
+
+    /** Compatibilidade com o fluxo legado (200 = pending). */
+    fun parsePinPoll(json: String, httpCode: Int = 200): SimklPinPollResult =
+        parseToken(json, httpCode)
+
+    /** Cabeçalho de autenticação das chamadas pós-login (endpoints `sync`). */
+    fun authorizationHeaders(clientId: String, accessToken: String): Map<String, String> = mapOf(
+        "Authorization" to "Bearer $accessToken",
+        "simkl-api-key" to clientId,
+    )
 
     /**
      * Extrai o timestamp global `all` devolvido por `/sync/activities`.
@@ -121,7 +202,8 @@ object SimklParser {
      * como os IDs dos itens que mudaram para outro estado (para remoção incremental da cache).
      */
     fun parseIncrementalDelta(json: String): Pair<List<ContinueWatchingItem>, Set<String>> {
-        val root = runCatching { JSONObject(json) }.getOrNull() ?: return emptyList<ContinueWatchingItem>() to emptySet()
+        val root = runCatching { JSONObject(json) }.getOrNull()
+            ?: return emptyList<ContinueWatchingItem>() to emptySet()
         val upserts = mutableListOf<ContinueWatchingItem>()
         val removals = mutableSetOf<String>()
 
@@ -218,6 +300,20 @@ object SimklParser {
             lastEngagementMillis = engagementMillis,
         )
     }
+
+    /** Registo de diagnóstico sem expor tokens (só código HTTP + corpo de erro truncado). */
+    fun logHttpFailure(step: String, code: Int, body: String?) {
+        val safeBody = body.orEmpty()
+            .replace(Regex("(?i)(access_token|device_code|refresh_token)\"?\\s*:\\s*\"[^\"]*\""), "$1:[REDACTED]")
+            .take(240)
+        // runCatching: em testes JVM (sem android.util.Log) o stub lança; o log é best-effort.
+        runCatching { Log.w(TAG, "$step falhou · HTTP $code · $safeBody") }
+    }
+
+    /** Log seguro (best-effort) usado pelo cliente de autenticação. */
+    fun logWarning(message: String) {
+        runCatching { Log.w(TAG, message) }
+    }
 }
 
 /**
@@ -302,26 +398,69 @@ data class SimklHttpResponse(
     val body: String?,
 )
 
+/** Pedido POST com corpo JSON já serializado. */
+data class SimklHttpPost(
+    val url: String,
+    val jsonBody: String,
+    val headers: Map<String, String> = emptyMap(),
+)
+
 /**
- * Cliente OAuth PIN do Simkl para TV (sem WebView, 100% comando D-Pad friendly).
+ * Cliente OAuth2 Device Authorization do Simkl para TV (sem WebView, 100% comando D-Pad).
+ *
+ * Fluxo (RFC 8628), confirmado contra a API real:
+ * 1. `POST https://api.simkl.com/oauth2/device` com `client_id`, `app-name` e `app-version`
+ *    no URL e `client_id` no corpo JSON → `device_code`, `user_code`, `verification_uri`.
+ * 2. `POST https://api.simkl.com/oauth2/token` com `client_id`, `device_code` e
+ *    `grant_type=urn:ietf:params:oauth:grant-type:device_code` → `access_token` ou
+ *    `authorization_pending` / `slow_down`.
  */
 class SimklPinAuthClient(
-    private val appVersionProvider: () -> String = { "0.0.21" },
-    private val httpGet: suspend (url: String, headers: Map<String, String>) -> SimklHttpResponse = ::defaultSimklGet,
+    private val appVersionProvider: () -> String = { "0.0.23" },
+    private val httpGet: suspend (url: String, headers: Map<String, String>) -> SimklHttpResponse =
+        ::defaultSimklGet,
+    private val httpPost: suspend (request: SimklHttpPost) -> SimklHttpResponse =
+        ::defaultSimklPost,
 ) {
-    suspend fun requestPin(clientId: String): SimklPinCode? {
+    /**
+     * Pede a autorização de dispositivo. Nunca lança: devolve sempre
+     * [SimklDeviceAuthorization], com [SimklDeviceAuthorization.error] preenchido em falha.
+     */
+    suspend fun requestDeviceAuthorization(clientId: String): SimklDeviceAuthorization {
         val cleanId = clientId.trim()
-        if (cleanId.isEmpty()) return null
+        if (cleanId.isEmpty()) {
+            SimklParser.logWarning("SIMKL_CLIENT_ID vazio neste APK.")
+            return SimklDeviceAuthorization(pinCode = null, error = SimklAuthError.ClientIdMissing)
+        }
         val url = SimklApiUrl.buildUrl(
-            baseUrl = "https://api.simkl.com/oauth/pin",
+            baseUrl = "https://api.simkl.com/oauth2/device",
             clientId = cleanId,
             appVersion = appVersionProvider(),
         )
-        val resp = httpGet(url, emptyMap())
-        val body = resp.body ?: return null
-        if (resp.code !in 200..299) return null
-        return SimklParser.parsePinCode(body)
+        val payload = JSONObject().put("client_id", cleanId).toString()
+        val resp = httpPost(SimklHttpPost(url = url, jsonBody = payload))
+        if (resp.code !in 200..299) {
+            SimklParser.logHttpFailure("POST /oauth2/device", resp.code, resp.body)
+            return SimklDeviceAuthorization(
+                pinCode = null,
+                error = SimklAuthError.Http(resp.code, extractErrorDetail(resp.body)),
+            )
+        }
+        val parsed = SimklParser.parseDeviceAuthorization(resp.body.orEmpty())
+        return if (parsed != null) {
+            SimklDeviceAuthorization(pinCode = parsed, error = null)
+        } else {
+            SimklParser.logHttpFailure("POST /oauth2/device (parse)", resp.code, resp.body)
+            SimklDeviceAuthorization(
+                pinCode = null,
+                error = SimklAuthError.Malformed(extractErrorDetail(resp.body)),
+            )
+        }
     }
+
+    /** Compatibilidade: devolve apenas o código ou `null`. */
+    suspend fun requestPin(clientId: String): SimklPinCode? =
+        requestDeviceAuthorization(clientId).pinCode
 
     suspend fun pollPinStatus(clientId: String, userCode: String): SimklPinPollResult {
         val cleanId = clientId.trim()
@@ -330,37 +469,75 @@ class SimklPinAuthClient(
             return SimklPinPollResult.Error("Missing client_id or user_code")
         }
         val url = SimklApiUrl.buildUrl(
-            baseUrl = "https://api.simkl.com/oauth/pin/$cleanCode",
+            baseUrl = "https://api.simkl.com/oauth2/token",
             clientId = cleanId,
             appVersion = appVersionProvider(),
         )
-        val resp = httpGet(url, emptyMap())
-        val body = resp.body.orEmpty()
-        return SimklParser.parsePinPoll(body, resp.code)
+        val payload = JSONObject().apply {
+            put("client_id", cleanId)
+            put("device_code", cleanCode)
+            put("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
+        }.toString()
+        val resp = httpPost(SimklHttpPost(url = url, jsonBody = payload))
+        if (resp.code !in 200..299) {
+            SimklParser.logHttpFailure("POST /oauth2/token", resp.code, resp.body)
+        }
+        return SimklParser.parseToken(resp.body.orEmpty(), resp.code)
+    }
+
+    /** Variante que usa o `device_code` em vez do `user_code`. */
+    suspend fun pollDeviceToken(clientId: String, deviceCode: String): SimklPinPollResult =
+        pollPinStatus(clientId, deviceCode)
+
+    private fun extractErrorDetail(body: String?): String? {
+        val raw = body?.trim().orEmpty()
+        if (raw.isEmpty()) return null
+        val obj = runCatching { JSONObject(raw) }.getOrNull()
+        return obj?.optString("error_description")?.takeIf { it.isNotBlank() }
+            ?: obj?.optString("message")?.takeIf { it.isNotBlank() }
+            ?: obj?.optString("error")?.takeIf { it.isNotBlank() }
+            ?: raw.take(160)
     }
 
     companion object {
+        private const val TAG = "PureGSimkl"
+
         suspend fun defaultSimklGet(url: String, headers: Map<String, String>): SimklHttpResponse =
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                        requestMethod = "GET"
-                        connectTimeout = 7000
-                        readTimeout = 7000
-                        setRequestProperty("Accept", "application/json")
-                        headers.forEach { (k, v) -> setRequestProperty(k, v) }
-                    }
-                    try {
-                        val code = conn.responseCode
-                        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                        val body = stream?.bufferedReader()?.use { it.readText() }
-                        SimklHttpResponse(code = code, body = body)
-                    } finally {
-                        conn.disconnect()
-                    }
-                }.getOrElse {
-                    SimklHttpResponse(code = -1, body = null)
+            withContext(Dispatchers.IO) { execute("GET", url, null, headers) }
+
+        suspend fun defaultSimklPost(request: SimklHttpPost): SimklHttpResponse =
+            withContext(Dispatchers.IO) { execute("POST", request.url, request.jsonBody, request.headers) }
+
+        private fun execute(
+            method: String,
+            url: String,
+            jsonBody: String?,
+            headers: Map<String, String>,
+        ): SimklHttpResponse = runCatching {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = method
+                connectTimeout = 7000
+                readTimeout = 7000
+                setRequestProperty("Accept", "application/json")
+                if (jsonBody != null) {
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 }
+                headers.forEach { (k, v) -> setRequestProperty(k, v) }
             }
+            try {
+                if (jsonBody != null) {
+                    conn.outputStream.use { it.write(jsonBody.toByteArray(Charsets.UTF_8)) }
+                }
+                val code = conn.responseCode
+                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                SimklHttpResponse(code = code, body = stream?.bufferedReader()?.use { it.readText() })
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrElse { error ->
+            runCatching { Log.w(TAG, "$method falhou sem resposta: ${error.javaClass.simpleName}") }
+            SimklHttpResponse(code = -1, body = null)
+        }
     }
 }

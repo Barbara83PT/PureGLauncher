@@ -1,5 +1,6 @@
 package io.pureg.launcher.ui.components
 
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -112,7 +113,14 @@ fun HomeButtonConfigDialog(
                     if (!config.isServiceEnabledInSystem) {
                         PureGSectionCard(
                             title = stringResource(R.string.home_button_restricted_tip_title),
-                            description = stringResource(R.string.home_button_restricted_tip_desc),
+                            // Em Android 13/14 (API >= 33) os APKs instalados fora da loja
+                            // ficam com "Definições restritas"; a nota mostra as duas vias
+                            // (Info da App ou appops via ADB).
+                            description = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                stringResource(R.string.home_button_restricted_tip_desc_api33)
+                            } else {
+                                stringResource(R.string.home_button_restricted_tip_desc)
+                            },
                             iconRes = R.drawable.ic_shield_clean,
                             descriptionMaxLines = Int.MAX_VALUE,
                         )

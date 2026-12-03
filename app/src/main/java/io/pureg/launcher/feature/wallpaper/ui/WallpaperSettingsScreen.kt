@@ -96,7 +96,6 @@ fun WallpaperSettingsScreen(
     onResetPreviewOverride: () -> Unit,
     onEnterFullScreenPreview: () -> Unit,
     modifier: Modifier = Modifier,
-    showQaControls: Boolean = false,
     onFirstItemPlaced: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -240,172 +239,11 @@ fun WallpaperSettingsScreen(
                 onClick = { if (!uiState.isSyncing) onRefreshNow() },
                 modifier = Modifier.focusProperties {
                     left = backToLeftFocusRequester
-                    if (!showQaControls) {
-                        down = FocusRequester.Cancel
-                    }
+                    down = FocusRequester.Cancel
                 },
             )
         }
 
-        // 4. Simulador QA 24h (oculto na UI pública; movido para Laboratório Dev)
-        if (showQaControls) {
-            item(key = "dw_qa_expander") {
-            WallpaperActionCard(
-                title = stringResource(R.string.dw_qa_section_title),
-                subtitle = if (preview.enabled) {
-                    activeModeSummary
-                } else {
-                    stringResource(R.string.dw_qa_expander_desc_closed)
-                },
-                iconRes = R.drawable.ic_tv,
-                accentColor = if (preview.enabled) PureGColors.Secondary else PureGColors.Primary,
-                trailingBadge = stringResource(
-                    if (qaExpanded) R.string.dw_qa_expander_badge_open else R.string.dw_qa_expander_badge_closed,
-                ),
-                onClick = { qaExpanded = !qaExpanded },
-                modifier = Modifier.focusProperties {
-                    left = backToLeftFocusRequester
-                    if (!qaExpanded) {
-                        down = FocusRequester.Cancel
-                    }
-                },
-            )
-        }
-
-        if (qaExpanded) {
-            // 5. Toggle Ativar Pré-Visualização (QA)
-            item(key = "dw_qa_toggle") {
-                WallpaperToggleCard(
-                    title = stringResource(R.string.dw_qa_toggle_title),
-                    subtitle = if (preview.enabled) activeModeSummary else stringResource(R.string.dw_qa_toggle_desc_off),
-                    checked = preview.enabled,
-                    onCheckedChange = { enabled ->
-                        if (enabled) {
-                            onUpdatePreviewOverride(preview.copy(enabled = true))
-                        } else {
-                            onResetPreviewOverride()
-                        }
-                    },
-                    iconRes = R.drawable.ic_wallpaper,
-                    modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
-                )
-            }
-
-            // 6. Seletor de Estação
-            item(key = "dw_qa_season") {
-                WallpaperChipRow(
-                    title = stringResource(R.string.dw_qa_season_title),
-                    options = Season.entries,
-                    selectedOption = if (preview.enabled) preview.season else activeScene?.season,
-                    labelProvider = { stringResource(it.labelRes()) },
-                    onSelect = { season ->
-                        onUpdatePreviewOverride(preview.copy(enabled = true, season = season))
-                    },
-                    backToLeftFocusRequester = backToLeftFocusRequester,
-                )
-            }
-
-            // 7. Seletor de Clima (inclui Trovoada Seca e Trovoada c/ Chuva)
-            item(key = "dw_qa_weather") {
-                WallpaperChipRow(
-                    title = stringResource(R.string.dw_qa_weather_title),
-                    options = WeatherCondition.entries,
-                    selectedOption = if (preview.enabled) preview.weatherCondition else activeScene?.condition,
-                    labelProvider = { stringResource(it.labelRes()) },
-                    onSelect = { cond ->
-                        onUpdatePreviewOverride(preview.copy(enabled = true, weatherCondition = cond))
-                    },
-                    backToLeftFocusRequester = backToLeftFocusRequester,
-                )
-            }
-
-            // 8. Slider de Hora 24h (00:00 .. 23:59) navegável por D-Pad
-            item(key = "dw_qa_time") {
-                DpadTimeSliderCard(
-                    minutesOfDay = preview.timeOfDayMinutes,
-                    isPreviewActive = preview.enabled,
-                    backToLeftFocusRequester = backToLeftFocusRequester,
-                    onTimeChange = { newMinutes ->
-                        onUpdatePreviewOverride(
-                            preview.copy(
-                                enabled = true,
-                                timeOfDayMinutes = newMinutes.coerceIn(0, 1439),
-                            ),
-                        )
-                    },
-                )
-            }
-
-            // 9. Seletor de Fase da Lua (0..7)
-            item(key = "dw_qa_moon") {
-                WallpaperChipRow(
-                    title = stringResource(R.string.dw_qa_moon_title),
-                    options = (0..7).toList(),
-                    selectedOption = if (preview.enabled) {
-                        preview.moonPhaseIndex
-                    } else {
-                        activeScene?.celestial?.moon?.phaseIndex
-                    },
-                    labelProvider = { index -> stringResource(moonPhaseLabelRes(index)) },
-                    onSelect = { phaseIdx ->
-                        val targetMinutes = if (phaseIdx > 0 && preview.timeOfDayMinutes in 451..1109) {
-                            22 * 60 + 30
-                        } else {
-                            preview.timeOfDayMinutes
-                        }
-                        onUpdatePreviewOverride(
-                            preview.copy(
-                                enabled = true,
-                                moonPhaseIndex = phaseIdx,
-                                timeOfDayMinutes = targetMinutes,
-                                lockMoonVisible = true,
-                            ),
-                        )
-                    },
-                    backToLeftFocusRequester = backToLeftFocusRequester,
-                )
-            }
-
-            // 10. Botão Pré-visualizar em Ecrã Inteiro
-            item(key = "dw_qa_fullscreen") {
-                WallpaperActionCard(
-                    title = stringResource(R.string.dw_qa_fullscreen_title),
-                    subtitle = stringResource(R.string.dw_qa_fullscreen_desc),
-                    iconRes = R.drawable.ic_tv,
-                    accentColor = PureGColors.Primary,
-                    onClick = {
-                        if (!preview.enabled) {
-                            onUpdatePreviewOverride(preview.copy(enabled = true))
-                        }
-                        onEnterFullScreenPreview()
-                    },
-                    modifier = Modifier.focusProperties {
-                        left = backToLeftFocusRequester
-                        if (!preview.enabled) {
-                            down = FocusRequester.Cancel
-                        }
-                    },
-                )
-            }
-
-            // 11. Repor modo Tempo Real (quando em QA)
-            if (preview.enabled) {
-                item(key = "dw_qa_reset") {
-                    WallpaperActionCard(
-                        title = stringResource(R.string.dw_qa_reset_title),
-                        subtitle = stringResource(R.string.dw_qa_reset_desc),
-                        iconVector = Icons.Rounded.Refresh,
-                        accentColor = PureGColors.Secondary,
-                        onClick = onResetPreviewOverride,
-                        modifier = Modifier.focusProperties {
-                            left = backToLeftFocusRequester
-                            down = FocusRequester.Cancel
-                        },
-                    )
-                }
-            }
-        }
-        }
     }
 }
 

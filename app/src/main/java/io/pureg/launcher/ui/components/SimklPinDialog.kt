@@ -28,6 +28,7 @@ import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.feature.watchnext.SimklAuthError
 import io.pureg.launcher.feature.watchnext.SimklPinAuthClient
 import io.pureg.launcher.feature.watchnext.SimklPinCode
 import io.pureg.launcher.feature.watchnext.SimklPinPollResult
@@ -54,30 +55,31 @@ fun SimklPinDialog(
     var pinCode by remember { mutableStateOf<SimklPinCode?>(null) }
     var remainingSeconds by remember { mutableIntStateOf(0) }
     var isExpired by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var failure by remember { mutableStateOf<SimklAuthError?>(null) }
     var retryNonce by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(clientId, retryNonce) {
         pinCode = null
         isExpired = false
-        errorMessage = null
+        failure = null
 
-        val requested = authClient.requestPin(clientId)
+        val authorization = authClient.requestDeviceAuthorization(clientId)
+        val requested = authorization.pinCode
         if (requested == null) {
-            errorMessage = "error"
+            failure = authorization.error ?: SimklAuthError.Malformed(null)
             return@LaunchedEffect
         }
         pinCode = requested
         remainingSeconds = requested.expiresInSeconds
 
         var elapsed = 0
-        val intervalMs = (requested.intervalSeconds * 1000L).coerceAtLeast(3000L)
+        var pollIntervalSeconds = requested.intervalSeconds
         while (elapsed < requested.expiresInSeconds) {
-            delay(intervalMs)
-            elapsed += requested.intervalSeconds
+            delay((pollIntervalSeconds * 1000L).coerceAtLeast(3000L))
+            elapsed += pollIntervalSeconds
             remainingSeconds = (requested.expiresInSeconds - elapsed).coerceAtLeast(0)
 
-            when (val res = authClient.pollPinStatus(clientId, requested.userCode)) {
+            when (val res = authClient.pollDeviceToken(clientId, requested.deviceCode)) {
                 is SimklPinPollResult.Authorized -> {
                     onAuthorized(res.accessToken)
                     return@LaunchedEffect
@@ -86,8 +88,12 @@ fun SimklPinDialog(
                     isExpired = true
                     return@LaunchedEffect
                 }
+                is SimklPinPollResult.SlowDown -> {
+                    // O servidor pede para abrandar: aumenta o intervalo sem reiniciar o fluxo.
+                    pollIntervalSeconds += res.intervalSeconds.coerceIn(1, 30)
+                }
                 is SimklPinPollResult.Error -> {
-                    errorMessage = res.message
+                    failure = SimklAuthError.Http(-1, res.message)
                     return@LaunchedEffect
                 }
                 SimklPinPollResult.Pending -> Unit
@@ -113,9 +119,19 @@ fun SimklPinDialog(
 
                 val activePin = pinCode
                 when {
-                    errorMessage != null -> {
+                    failure != null -> {
+                        // Distingue config em falta de falha de rede/HTTP (código visível).
+                        val failureText = when (val f = failure) {
+                            SimklAuthError.ClientIdMissing ->
+                                stringResource(R.string.settings_simkl_missing_client_id)
+                            is SimklAuthError.Http ->
+                                stringResource(R.string.settings_simkl_pin_error_http, f.code)
+                            is SimklAuthError.Malformed ->
+                                stringResource(R.string.settings_simkl_pin_error)
+                            null -> stringResource(R.string.settings_simkl_pin_error)
+                        }
                         Text(
-                            text = stringResource(R.string.settings_simkl_pin_error),
+                            text = failureText,
                             style = MaterialTheme.typography.bodyMedium,
                             color = PureGTokens.OnSurfaceSecondary,
                             textAlign = TextAlign.Center,
@@ -176,7 +192,7 @@ fun SimklPinDialog(
                     Button(onClick = onDismiss) {
                         Text(text = stringResource(android.R.string.cancel))
                     }
-                    if (isExpired || errorMessage != null) {
+                    if (isExpired || failure != null) {
                         Button(onClick = { retryNonce += 1 }) {
                             Text(text = stringResource(R.string.settings_simkl_pin_retry))
                         }

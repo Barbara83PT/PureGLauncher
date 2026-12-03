@@ -3,31 +3,29 @@ package io.pureg.launcher.feature.apps
 import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.MenuThemeMode
 import kotlin.math.roundToInt
 
 /**
- * Tratamento monocromático "preto sobre branco" calculado para o banner/ícone de uma app
- * no acabamento [LiquidGlassVariant.MONOCHROME_ADAPTIVE].
+ * Tratamento monocromático "preto sobre branco" aplicado a um ícone/banner no acabamento
+ * [LiquidGlassVariant.MONOCHROME_ADAPTIVE].
+ *
+ * Nota: o antigo modo `INK_ON_LIGHT_TILE` foi eliminado — pintava todos os píxeis opacos de
+ * #181818 e transformava banners/ícones opacos em blocos pretos sólidos.
  */
 enum class MonochromeTreatment {
-    /** Borda clara e dessaturada (fundo branco): dessaturação + contraste forte. */
+    /** Fundo claro: dessaturação + reforço de contraste (fundo branco, logótipo antracite). */
     LIGHT_BACKGROUND,
 
-    /** Borda escura ou colorido saturado: dessaturação + inversão de luminância + contraste. */
+    /** Fundo escuro ou cor saturada: dessaturação + inversão de luminância + contraste. */
     DARK_OR_SATURATED,
-
-    /**
-     * Sem bordas opacas (ícone adaptativo/glifo transparente, ex.: Definições, Galeria,
-     * Porta 5555): o glifo passa a silhueta antracite #181818, preservando o alpha, sobre
-     * o fundo branco uniforme do cartão.
-     */
-    INK_ON_LIGHT_TILE,
 }
 
 /**
- * Fundo do cartão de apps sem banner 16:9 no MONOCHROME_ADAPTIVE ("preto sobre branco"):
- * branco uniforme com o ícone central em monocromático escuro.
+ * Fundo do cartão de apps sem banner 16:9 no MONOCHROME_ADAPTIVE ("preto sobre branco").
  */
 val MonochromeTileBackground = Color(0xFFF2F2F2)
 val MonochromeTileBackgroundFocused = Color(0xFFFFFFFF)
@@ -36,21 +34,28 @@ val MonochromeTileBackgroundFocused = Color(0xFFFFFFFF)
 const val MONOCHROME_INK_ARGB: Int = 0xFF181818.toInt()
 
 /**
- * Núcleo puro (testável na JVM) da transferência de cor monocromática, aplicado por pixéis
- * em lote sobre o bitmap no [AppIconFetcher] (uma única vez por app, [Dispatchers.Default]).
+ * Badge "Telemóvel"/estado em MONOCHROME_ADAPTIVE: cápsula antracite com texto branco.
+ * Contraste ~17:1 (WCAG AAA), substituindo o par branco-sobre-branco (1,12:1) detetado.
+ */
+val MonochromeBadgeContainer = Color(MONOCHROME_INK_ARGB)
+val MonochromeBadgeContent = Color(0xFFFFFFFF)
+
+/**
+ * Núcleo puro (testável na JVM) da transferência de cor monocromática.
  *
- * Função por canal (Rec.601, saturação = 0):
+ * A transformação é aplicada **em draw-time** via `ColorFilter.colorMatrix(...)`, nunca
+ * gravada no bitmap nem na cache do Coil. O ícone original chega sempre limpo ao Coil e
+ * cada variante de tema decide se aplica filtro — evitando que OBSIDIAN_ORIGINAL,
+ * TV Material ou Nothing OS herdem ícones monocromáticos de cache.
+ *
+ * Matrizes (Rec.601, saturação = 0, alpha intacto):
  * - [MonochromeTreatment.LIGHT_BACKGROUND]: `v' = (v - 0.55) * 2.6 + 0.55` — fundo branco
- *   mantém-se branco e o logótipo colorido/acinzentado escurece para antracite;
+ *   mantém-se branco e o logótipo escurece para antracite (~#181818);
  * - [MonochromeTreatment.DARK_OR_SATURATED]: `v = 1 - v; v' = (v - 0.45) * 2.6 + 0.45` —
- *   fundo escuro/saturado passa a branco e o logótipo claro a preto/antracite;
- * - [MonochromeTreatment.INK_ON_LIGHT_TILE]: `rgb = #181818` (silhueta, alpha intacto).
+ *   fundo escuro/saturado passa a branco e o logótipo claro a preto/antracite.
  *
- * Implementado por pixéis em Kotlin em vez de `ColorMatrixColorFilter` porque algumas
- * GPUs/pipelines de TV aplicam mal coeficientes negativos no filtro (diagnóstico na box
- * Google TV Streamer: matriz neutra correta, matriz de inversão → preto sólido, tanto em
- * render-time como em raster CPU). O resultado é idêntico a uma ColorMatrix linear, sem
- * qualquer dependência do pipeline gráfico, e sem bitmaps temporários extra.
+ * Usar `ColorMatrix` nativo (em vez de conversão por píxeis) evita duplicar bitmaps grandes
+ * em memória (<= 2 GB RAM) e impede que ícones opacos colapsem numa cor plana.
  */
 object MonochromeIconTransform {
 
@@ -58,24 +63,58 @@ object MonochromeIconTransform {
     internal const val LUMA_G = 0.587f
     internal const val LUMA_B = 0.114f
 
-    const val LIGHT_CONTRAST = 2.6f
+    const val LIGHT_CONTRAST = 3.2f
     const val LIGHT_PIVOT = 0.55f
     const val DARK_CONTRAST = 2.6f
     const val DARK_PIVOT = 0.45f
 
-    /** Verdadeiro quando o acabamento ativo é o monocromático "Branco & Preto"; os restantes
-     * (OBSIDIAN_ORIGINAL com cores originais sem filtro, CLEAR_GLASS, TV Material e Nothing
-     * OS) devolvem false. */
+    /** Verdadeiro apenas no acabamento monocromático "Branco & Preto". */
     fun isMonochromeApplied(variant: LiquidGlassVariant?): Boolean =
         variant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
 
-    /** Mapeia um pixel ARGB para o monocromático escuro/claro, preservando o alpha. */
+    /**
+     * Verdadeiro quando o tema/variante ativos exigem filtro monocromático.
+     * OBSIDIAN_ORIGINAL, CLEAR_GLASS, TV Material e Nothing OS devolvem sempre `false`
+     * (os ícones mantêm as cores originais, sem qualquer filtro).
+     */
+    fun shouldApplyFilter(theme: MenuThemeMode, variant: LiquidGlassVariant?): Boolean =
+        theme == MenuThemeMode.LIQUID_GLASS && isMonochromeApplied(variant)
+
+    /** Matriz 4x5 (20 coeficientes) equivalente ao mapeamento por canal. */
+    fun colorMatrix(treatment: MonochromeTreatment): ColorMatrix {
+        val invert = treatment == MonochromeTreatment.DARK_OR_SATURATED
+        val contrast = if (invert) DARK_CONTRAST else LIGHT_CONTRAST
+        val pivot = if (invert) DARK_PIVOT else LIGHT_PIVOT
+        val sign = if (invert) -1f else 1f
+        // v' = sign * contrast * v + offset
+        val offset = if (invert) {
+            // v' = (1 - v - pivot) * contrast + pivot
+            (1f - pivot) * contrast + pivot
+        } else {
+            // v' = (v - pivot) * contrast + pivot
+            pivot * (1f - contrast)
+        }
+        val r = sign * contrast * LUMA_R
+        val g = sign * contrast * LUMA_G
+        val b = sign * contrast * LUMA_B
+        return ColorMatrix(
+            floatArrayOf(
+                r, g, b, 0f, offset,
+                r, g, b, 0f, offset,
+                r, g, b, 0f, offset,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        )
+    }
+
+    /** `ColorFilter` pronto a usar em `AsyncImage(colorFilter = ...)`. */
+    fun colorFilter(treatment: MonochromeTreatment): ColorFilter =
+        ColorFilter.colorMatrix(colorMatrix(treatment))
+
+    /** Mapeia um pixel ARGB (para testes e perfis pontuais, não usado por frame). */
     fun mapPixel(argb: Int, treatment: MonochromeTreatment): Int {
         val alpha = (argb ushr 24) and 0xFF
         if (alpha == 0) return argb
-        if (treatment == MonochromeTreatment.INK_ON_LIGHT_TILE) {
-            return (alpha shl 24) or (MONOCHROME_INK_ARGB and 0x00FFFFFF)
-        }
         val invert = treatment == MonochromeTreatment.DARK_OR_SATURATED
         val contrast = if (invert) DARK_CONTRAST else LIGHT_CONTRAST
         val pivot = if (invert) DARK_PIVOT else LIGHT_PIVOT
@@ -92,10 +131,7 @@ object MonochromeIconTransform {
         return (alpha shl 24) or (channel shl 16) or (channel shl 8) or channel
     }
 
-    /**
-     * Aplica o tratamento em lote sobre uma cópia do bitmap (o original fica elegível para
-     * GC; o Coil só cacheia o resultado, sem duplicação retida em memória).
-     */
+    /** Aplica o tratamento a uma cópia do bitmap (pré-visualizações e testes). */
     fun transformBitmap(source: Bitmap, treatment: MonochromeTreatment): Bitmap {
         if (source.isRecycled || source.width <= 0 || source.height <= 0) return source
         val width = source.width
@@ -112,12 +148,15 @@ object MonochromeIconTransform {
 }
 
 /**
- * Classificador puro (testável na JVM) que decide o tratamento monocromático a partir de
- * uma amostra das bordas do banner/ícone:
- * - nenhuma borda opaca (ícone adaptativo/glifo sem banner 16:9 — Definições, Galeria,
- *   Porta 5555, sideload) → [MonochromeTreatment.INK_ON_LIGHT_TILE];
- * - bordas claras e dessaturadas → [MonochromeTreatment.LIGHT_BACKGROUND];
- * - bordas escuras ou saturadas → [MonochromeTreatment.DARK_OR_SATURATED].
+ * Classificador puro (testável na JVM) que decide o tratamento monocromático a partir de uma
+ * amostra reduzida (bordas + grelha de interior) do banner/ícone.
+ *
+ * Regras:
+ * - Ícones e banners **opacos** decidem sempre entre [MonochromeTreatment.LIGHT_BACKGROUND]
+ *   e [MonochromeTreatment.DARK_OR_SATURATED] — nunca colapsam numa cor plana.
+ * - Borda clara e dessaturada → dessaturação + contraste.
+ * - Borda escura ou cor saturada → inversão de luminância + contraste.
+ * - Sem amostras válidas (glifo totalmente transparente) usa fundo claro por omissão.
  */
 object MonochromeEdgeClassifier {
     const val LIGHT_LUMA_THRESHOLD = 0.585f
@@ -127,18 +166,45 @@ object MonochromeEdgeClassifier {
     /** Fração mínima de amostras opacas para considerar que existe uma superfície/banner. */
     const val MIN_OPAQUE_RATIO = 0.35f
 
+    /**
+     * Decisão principal por bordas. Quando o banner é internamente heterogéneo (fundo claro
+     * com logótipo escuro, ou o inverso) a média das bordas é ambígua: nesse caso usa-se a
+     * borda **dominante** (a mais frequente), que representa o fundo real do banner.
+     */
     fun classify(edgePixels: IntArray): MonochromeTreatment {
-        if (edgePixels.isEmpty()) return MonochromeTreatment.INK_ON_LIGHT_TILE
-        var samples = 0
-        var opaque = 0
-        for (argb in edgePixels) {
-            val alpha = (argb ushr 24) and 0xFF
-            if (alpha >= MIN_ALPHA) opaque++
+        if (edgePixels.isEmpty()) return MonochromeTreatment.LIGHT_BACKGROUND
+        val borderStats = analyze(edgePixels) ?: return MonochromeTreatment.LIGHT_BACKGROUND
+        return decide(borderStats)
+    }
+
+    /**
+     * Classificação combinada bordas + interior. O interior desempata banners com arte que
+     * cobre as margens: se o interior for maioritariamente escuro, o banner é escuro.
+     * Nunca devolve uma "cor plana" — a escolha é sempre uma das duas matrizes.
+     */
+    fun classifyWithInterior(borderPixels: IntArray, interiorPixels: IntArray): MonochromeTreatment {
+        val border = analyze(borderPixels)
+        val interior = analyze(interiorPixels)
+        if (border == null && interior == null) return MonochromeTreatment.LIGHT_BACKGROUND
+        if (border == null) return decide(interior!!)
+        if (interior == null) return decide(border)
+        val byBorder = decide(border)
+        val byInterior = decide(interior)
+        // Interiores muito claros (>0.80) ou muito escuros (<0.22) são mais fiáveis que a borda.
+        return when {
+            interior.averageLuma >= 0.80f -> MonochromeTreatment.LIGHT_BACKGROUND
+            interior.averageLuma <= 0.22f -> MonochromeTreatment.DARK_OR_SATURATED
+            else -> if (byBorder == byInterior) byBorder else byInterior
         }
-        if (opaque == 0) return MonochromeTreatment.INK_ON_LIGHT_TILE
+    }
+
+    private data class Stats(val averageLuma: Float, val averageSaturation: Float, val samples: Int)
+
+    private fun analyze(pixels: IntArray): Stats? {
+        var samples = 0
         var lumaSum = 0f
         var saturationSum = 0f
-        for (argb in edgePixels) {
+        for (argb in pixels) {
             val alpha = (argb ushr 24) and 0xFF
             if (alpha < MIN_ALPHA) continue
             val r = ((argb ushr 16) and 0xFF) / 255f
@@ -152,16 +218,14 @@ object MonochromeEdgeClassifier {
             saturationSum += if (maxC > 0f) (maxC - minC) / maxC else 0f
             samples++
         }
-        if (samples == 0) return MonochromeTreatment.INK_ON_LIGHT_TILE
-        // Bordas quase todas transparentes: o conteúdo é um glifo solto, não um banner 16:9.
-        val opaqueRatio = opaque.toFloat() / edgePixels.size.toFloat()
-        if (opaqueRatio < MIN_OPAQUE_RATIO) return MonochromeTreatment.INK_ON_LIGHT_TILE
+        if (samples == 0) return null
+        return Stats(lumaSum / samples, saturationSum / samples, samples)
+    }
 
-        val averageLuma = lumaSum / samples
-        val averageSaturation = saturationSum / samples
+    private fun decide(stats: Stats): MonochromeTreatment {
         return if (
-            averageLuma >= LIGHT_LUMA_THRESHOLD &&
-            averageSaturation <= LIGHT_SATURATION_THRESHOLD
+            stats.averageLuma >= LIGHT_LUMA_THRESHOLD &&
+            stats.averageSaturation <= LIGHT_SATURATION_THRESHOLD
         ) {
             MonochromeTreatment.LIGHT_BACKGROUND
         } else {
@@ -171,16 +235,17 @@ object MonochromeEdgeClassifier {
 }
 
 /**
- * Cache em memória (por packageName + modo banner/ícone; nunca calculada por frame) do
- * tratamento monocromático de cada app. A amostragem das bordas acontece uma única vez, em
- * [AppIconFetcher] (Dispatchers.Default), sobre o bitmap já downsampled — sem duplicar
- * bitmaps grandes e respeitando o Modo Ultra-Leve.
+ * Cache em memória (por packageName + modo banner/ícone; nunca calculada por frame) da
+ * **escolha** de tratamento de cada app.
+ *
+ * A amostragem acontece uma única vez sobre o bitmap já downsampled: não duplica bitmaps
+ * grandes e respeita o Modo Ultra-Leve. O bitmap em cache no Coil permanece sempre original.
  */
 object MonochromeIconCache {
     private const val MAX_ENTRIES = 160
     private const val EDGE_SAMPLES_PER_SIDE = 32
+    private const val INTERIOR_GRID = 8
 
-    // LRU simples sobre LinkedHashMap (acesso por ordem de uso, JUnit-friendly, sem android.util).
     private val cache = object : LinkedHashMap<String, MonochromeTreatment>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MonochromeTreatment>): Boolean =
             size > MAX_ENTRIES
@@ -188,20 +253,17 @@ object MonochromeIconCache {
 
     fun get(packageName: String, preferBanner: Boolean): MonochromeTreatment? {
         if (packageName.isBlank()) return null
-        return synchronized(cache) { cache.get(cacheKey(packageName, preferBanner)) }
+        return synchronized(cache) { cache[cacheKey(packageName, preferBanner)] }
     }
 
     fun record(packageName: String, preferBanner: Boolean, treatment: MonochromeTreatment) {
         if (packageName.isBlank()) return
-        synchronized(cache) { cache.put(cacheKey(packageName, preferBanner), treatment) }
+        synchronized(cache) { cache[cacheKey(packageName, preferBanner)] = treatment }
     }
 
     /**
-     * Amostra as bordas (topo/base/esquerda/direita, ~32 amostras por lado) do bitmap e
-     * grava o tratamento. Bitmaps HARDWARE são ignorados (sem leitura direta de pixéis).
-     * Ícones sem banner 16:9 são classificados normalmente: um glifo transparente (Definições,
-     * Galeria, Porta 5555) cai em [MonochromeTreatment.INK_ON_LIGHT_TILE] por não ter bordas
-     * opacas; um ícone adaptativo com fundo opaco segue a luminância dessas bordas.
+     * Amostra bordas + interior do bitmap e grava o tratamento.
+     * Bitmaps HARDWARE são ignorados (sem leitura direta de píxeis).
      */
     fun recordBitmapIfNeeded(
         packageName: String,
@@ -211,22 +273,28 @@ object MonochromeIconCache {
         if (packageName.isBlank() || bitmap.isRecycled) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && bitmap.config == Bitmap.Config.HARDWARE) return
         if (get(packageName, preferBanner) != null) return
-        record(packageName, preferBanner, MonochromeEdgeClassifier.classify(sampleEdges(bitmap)))
+        val border = sampleBorder(bitmap)
+        val interior = sampleInterior(bitmap)
+        record(
+            packageName,
+            preferBanner,
+            MonochromeEdgeClassifier.classifyWithInterior(border, interior),
+        )
     }
 
     fun clear() {
         synchronized(cache) { cache.clear() }
     }
 
-    private fun sampleEdges(bitmap: Bitmap): IntArray {
+    private fun sampleBorder(bitmap: Bitmap): IntArray {
         val width = bitmap.width
         val height = bitmap.height
         if (width <= 0 || height <= 0) return IntArray(0)
-        val stepX = maxOf(1, width / EDGE_SAMPLES_PER_SIDE)
-        val stepY = maxOf(1, height / EDGE_SAMPLES_PER_SIDE)
         val capacity = 4 * EDGE_SAMPLES_PER_SIDE + 8
         val samples = IntArray(capacity)
         var index = 0
+        val stepX = maxOf(1, width / EDGE_SAMPLES_PER_SIDE)
+        val stepY = maxOf(1, height / EDGE_SAMPLES_PER_SIDE)
         var x = 0
         while (x < width && index < capacity - 1) {
             samples[index++] = bitmap.getPixel(x, 0)
@@ -242,6 +310,54 @@ object MonochromeIconCache {
         return samples.copyOf(index)
     }
 
+    /** Grelha reduzida do interior: distingue banners claros de escuros sem custo por frame. */
+    private fun sampleInterior(bitmap: Bitmap): IntArray {
+        val width = bitmap.width
+        val height = bitmap.height
+        if (width <= 0 || height <= 0) return IntArray(0)
+        val samples = IntArray(INTERIOR_GRID * INTERIOR_GRID)
+        var index = 0
+        for (row in 0 until INTERIOR_GRID) {
+            val iy = (((row + 0.5f) / INTERIOR_GRID) * height).toInt().coerceIn(0, height - 1)
+            for (col in 0 until INTERIOR_GRID) {
+                val ix = (((col + 0.5f) / INTERIOR_GRID) * width).toInt().coerceIn(0, width - 1)
+                samples[index++] = bitmap.getPixel(ix, iy)
+            }
+        }
+        return samples
+    }
+
     private fun cacheKey(packageName: String, preferBanner: Boolean): String =
         "$packageName|${if (preferBanner) "banner" else "icon"}"
+}
+
+/**
+ * Chave de cache do Coil para ícones de apps.
+ *
+ * **Nunca** inclui sufixo `_mono`: o bitmap guardado é sempre o original, para que
+ * OBSIDIAN_ORIGINAL / TV Material / Nothing OS recuperem imediatamente as cores originais
+ * em boxes já atualizadas (as entradas antigas `_mono` deixam de ser pedidas e caem por LRU).
+ * O prefixo `app_v2_` invalida as chaves antigas de uma só vez.
+ */
+object AppIconCacheKey {
+    fun build(
+        packageName: String,
+        activityName: String,
+        preferBanner: Boolean,
+        padNonAdaptiveIcon: Boolean,
+        targetWidthPx: Int,
+        targetHeightPx: Int,
+        preferRgb565: Boolean,
+    ): String {
+        val mode = when {
+            preferBanner -> "banner"
+            padNonAdaptiveIcon -> "icon_pad"
+            else -> "icon"
+        }
+        val format = if (preferRgb565 && preferBanner) "565" else "8888"
+        return "app_v2_${packageName}_${activityName}_${mode}_${targetWidthPx}x${targetHeightPx}_$format"
+    }
+
+    /** Chaves antigas com sufixo monocromático (apenas para diagnóstico). */
+    fun isLegacyMonochromeKey(key: String): Boolean = key.endsWith("_mono")
 }
