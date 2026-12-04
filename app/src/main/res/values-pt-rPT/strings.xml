@@ -247,9 +247,10 @@
     <string name="home_button_toggle_redirect_desc">Volta para o PureG Launcher sempre que o ecrã inicial de origem abrir.</string>
     <string name="home_button_restricted_tip_title">Dica para instalação manual (Android 13/14)</string>
     <string name="home_button_restricted_tip_desc">Se surgir «Definição restrita» na Acessibilidade, abre Detalhes da app → Permitir definições restritas.</string>
-    <string name="home_button_restricted_tip_desc_api33">Android 13/14 (sideload): abre Detalhes da app → Permitir definições restritas. Em alternativa, por ADB: adb shell appops set io.pureg.launcher ACCESS_RESTRICTED_SETTINGS allow</string>
+    <string name="home_button_restricted_tip_desc_api33">1) Tenta ativar em Acessibilidade; 2) Abre Info da App e ativa Permitir definições restritas; 3) Volta e ativa Acessibilidade.</string>
     <string name="home_button_open_accessibility">Abrir Acessibilidade</string>
-    <string name="home_button_open_app_details">Detalhes da app</string>
+    <string name="home_button_open_app_details">Abrir Info da App</string>
+    <string name="home_button_open_app_details_desc">Abre a Info da App no Android para ativar Permitir definições restritas no Android 13/14</string>
     <string name="personal_message_default_prompt">Tens uma nova mensagem hoje</string>
     <string name="personal_message_tap_to_reveal">Prime OK para abrir</string>
     <string name="personal_message_badge_surprise">Surpresa</string>

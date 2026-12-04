@@ -97,23 +97,6 @@ class HomeButtonManager(context: Context) {
         )
     }
 
-    /**
-     * Verdadeiro quando o Android 13/14 bloqueia a ativação por definições restritas
-     * (`ACCESS_RESTRICTED_SETTINGS: deny`). Detetado no diagnóstico da box Google TV.
-     * Só se aplica a APKs sideloaded; nunca lança.
-     */
-    fun isRestrictedSettingsBlocked(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
-        return runCatching {
-            val process = ProcessBuilder(
-                "appops", "get", appContext.packageName, "ACCESS_RESTRICTED_SETTINGS",
-            ).redirectErrorStream(true).start()
-            val output = process.inputStream.bufferedReader().use { it.readText() }
-            process.waitFor()
-            output.contains("ACCESS_RESTRICTED_SETTINGS: deny", ignoreCase = true)
-        }.getOrDefault(false)
-    }
-
     fun resolveStockHomeComponents(): Set<String> {
         val pm = appContext.packageManager
         val selfPkg = appContext.packageName

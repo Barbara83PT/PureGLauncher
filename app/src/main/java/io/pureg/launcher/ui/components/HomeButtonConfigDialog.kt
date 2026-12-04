@@ -26,6 +26,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
+import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
 import io.pureg.launcher.feature.homebutton.HomeButtonConfig
 import io.pureg.launcher.ui.theme.PureGColors
@@ -125,12 +126,12 @@ fun HomeButtonConfigDialog(
                         )
                     }
 
-                    if (!config.isServiceEnabledInSystem && !config.isZombie) {
+                    val showSideloadApi33Tip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        BuildConfig.ENABLE_GITHUB_UPDATER &&
+                        !config.isServiceOperational
+                    if (showSideloadApi33Tip || (!config.isServiceEnabledInSystem && !config.isZombie)) {
                         PureGSectionCard(
                             title = stringResource(R.string.home_button_restricted_tip_title),
-                            // Em Android 13/14 (API >= 33) os APKs instalados fora da loja
-                            // ficam com "Definições restritas"; a nota mostra as duas vias
-                            // (Info da App ou appops via ADB).
                             description = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                 stringResource(R.string.home_button_restricted_tip_desc_api33)
                             } else {

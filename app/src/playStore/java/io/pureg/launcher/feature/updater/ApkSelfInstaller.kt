@@ -4,8 +4,7 @@ import android.content.Context
 import java.io.File
 
 /**
- * Implementação inativa para o flavor `playStore`: não declara `REQUEST_INSTALL_PACKAGES`
- * nem inclui qualquer código de instalação de APK.
+ * Implementação inativa para o flavor `playStore` (sem permissões nem código de instalação externa).
  */
 object ApkSelfInstaller {
     fun canRequestPackageInstalls(context: Context): Boolean = false

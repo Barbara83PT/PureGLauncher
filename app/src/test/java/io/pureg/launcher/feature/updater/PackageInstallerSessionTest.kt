@@ -1,0 +1,106 @@
+package io.pureg.launcher.feature.updater
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Testes unitários da migração do atualizador GitHub para `PackageInstaller.Session`
+ * e do isolamento estrito entre os flavors `github` e `playStore`.
+ */
+class PackageInstallerSessionTest {
+
+    private fun appFile(relativePath: String): File {
+        val candidates = listOf(
+            File(relativePath),
+            File("app/$relativePath"),
+        )
+        return candidates.first { it.exists() }
+    }
+
+    @Test
+    fun `SessionParams usa PACKAGE_SOURCE_STORE e nunca LOCAL_FILE ou DOWNLOADED_FILE`() {
+        val cfg = PackageInstallerSpec.defaultSessionConfig()
+        assertEquals(PackageInstallerSpec.MODE_FULL_INSTALL, cfg.mode)
+        assertEquals(PackageInstallerSpec.PACKAGE_SOURCE_STORE, cfg.packageSourceApi33)
+        assertNotEquals(PackageInstallerSpec.PACKAGE_SOURCE_LOCAL_FILE, cfg.packageSourceApi33)
+        assertNotEquals(PackageInstallerSpec.PACKAGE_SOURCE_DOWNLOADED_FILE, cfg.packageSourceApi33)
+        assertEquals(PackageInstallerSpec.USER_ACTION_USER_REQUIRED, cfg.requireUserActionApi31)
+        assertEquals(64 * 1024, cfg.bufferSizeBytes)
+        assertEquals("pureg_update.apk", cfg.entryName)
+    }
+
+    @Test
+    fun `mapeamento de estados do BroadcastReceiver cobre PENDING_USER_ACTION SUCCESS ABORTED e INCOMPATIBLE`() {
+        assertEquals(
+            InstallStatusOutcome.PendingUserAction,
+            PackageInstallerSpec.mapStatus(PackageInstallerSpec.STATUS_PENDING_USER_ACTION, null),
+        )
+        assertEquals(
+            InstallStatusOutcome.Success,
+            PackageInstallerSpec.mapStatus(PackageInstallerSpec.STATUS_SUCCESS, null),
+        )
+
+        val aborted = PackageInstallerSpec.mapStatus(
+            PackageInstallerSpec.STATUS_FAILURE_ABORTED,
+            "User cancelled",
+        ) as InstallStatusOutcome.Failure
+        assertEquals(PackageInstallerSpec.STATUS_FAILURE_ABORTED, aborted.status)
+        assertEquals(InstallFailureReason.ABORTED, aborted.reason)
+        assertEquals("User cancelled", aborted.message)
+
+        val incompatible = PackageInstallerSpec.mapStatus(
+            PackageInstallerSpec.STATUS_FAILURE_INCOMPATIBLE,
+            "INSTALL_FAILED_OLDER_SDK",
+        ) as InstallStatusOutcome.Failure
+        assertEquals(PackageInstallerSpec.STATUS_FAILURE_INCOMPATIBLE, incompatible.status)
+        assertEquals(InstallFailureReason.INCOMPATIBLE, incompatible.reason)
+        assertEquals("INSTALL_FAILED_OLDER_SDK", incompatible.message)
+    }
+
+    @Test
+    fun `flavor playStore nao declara REQUEST_INSTALL_PACKAGES nem contem codigo de instalacao de APK`() {
+        val mainManifest = appFile("src/main/AndroidManifest.xml").readText()
+        assertFalse(
+            "AndroidManifest principal não pode declarar REQUEST_INSTALL_PACKAGES",
+            mainManifest.contains("REQUEST_INSTALL_PACKAGES"),
+        )
+
+        val playStoreInstaller = appFile("src/playStore/java/io/pureg/launcher/feature/updater/ApkSelfInstaller.kt")
+            .readText()
+        assertFalse(playStoreInstaller.contains("PackageInstaller"))
+        assertFalse(playStoreInstaller.contains("FileProvider"))
+        assertFalse(playStoreInstaller.contains("REQUEST_INSTALL_PACKAGES"))
+        assertFalse(playStoreInstaller.contains("ACTION_INSTALL_PACKAGE"))
+        assertFalse(playStoreInstaller.contains("ACTION_MANAGE_UNKNOWN_APP_SOURCES"))
+
+        val githubManifest = appFile("src/github/AndroidManifest.xml").readText()
+        assertTrue(githubManifest.contains("REQUEST_INSTALL_PACKAGES"))
+        assertTrue(githubManifest.contains("ApkInstallResultReceiver"))
+        assertTrue(githubManifest.contains("""android:exported="false""""))
+    }
+
+    @Test
+    fun `instalador github usa PackageInstaller Session com streaming 64KB fsync e abandon`() {
+        val githubInstaller = appFile("src/github/java/io/pureg/launcher/feature/updater/ApkSelfInstaller.kt")
+            .readText()
+        assertTrue(githubInstaller.contains("PackageInstaller.SessionParams"))
+        assertTrue(githubInstaller.contains("setPackageSource(config.packageSourceApi33)"))
+        assertTrue(githubInstaller.contains("setRequireUserAction(config.requireUserActionApi31)"))
+        assertTrue(githubInstaller.contains("session.fsync("))
+        assertTrue(githubInstaller.contains("session.commit("))
+        assertTrue(githubInstaller.contains("session?.abandon()"))
+        assertFalse(githubInstaller.contains("FileProvider"))
+    }
+
+    @Test
+    fun `HomeButtonManager nao invoca appops via ProcessBuilder`() {
+        val managerSrc = appFile("src/main/java/io/pureg/launcher/feature/homebutton/HomeButtonManager.kt")
+            .readText()
+        assertFalse(managerSrc.contains("ProcessBuilder"))
+        assertFalse(managerSrc.contains("appops"))
+    }
+}

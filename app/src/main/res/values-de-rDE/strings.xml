@@ -250,6 +250,7 @@
     <string name="home_button_restricted_tip_desc_api33">Android 13/14 sideload: open App details → Allow restricted settings. Alternatively, via ADB: adb shell appops set io.pureg.launcher ACCESS_RESTRICTED_SETTINGS allow</string>
     <string name="home_button_open_accessibility">Bedienungshilfen öffnen</string>
     <string name="home_button_open_app_details">App-Details</string>
+    <string name="home_button_open_app_details_desc">Opens Android App Info to enable Allow restricted settings on Android 13/14</string>
     <string name="personal_message_default_prompt">Du hast heute eine neue Nachricht</string>
     <string name="personal_message_tap_to_reveal">OK zum Öffnen drücken</string>
     <string name="personal_message_badge_surprise">Überraschung</string>

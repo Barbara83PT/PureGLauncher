@@ -247,9 +247,10 @@
     <string name="home_button_toggle_redirect_desc">Switches back to PureG Launcher automatically whenever the stock Home opens.</string>
     <string name="home_button_restricted_tip_title">Tip for manual APK installs (Android 13/14)</string>
     <string name="home_button_restricted_tip_desc">If Accessibility shows Restricted setting, open App details → Allow restricted settings.</string>
-    <string name="home_button_restricted_tip_desc_api33">Android 13/14 sideload: open App details → Allow restricted settings. Alternatively, via ADB: adb shell appops set io.pureg.launcher ACCESS_RESTRICTED_SETTINGS allow</string>
+    <string name="home_button_restricted_tip_desc_api33">1) Try enabling Accessibility; 2) Open App Info and enable Allow restricted settings; 3) Return and enable Accessibility.</string>
     <string name="home_button_open_accessibility">Open Accessibility</string>
-    <string name="home_button_open_app_details">App details</string>
+    <string name="home_button_open_app_details">Open App Info</string>
+    <string name="home_button_open_app_details_desc">Opens Android App Info to enable Allow restricted settings on Android 13/14</string>
     <string name="personal_message_default_prompt">You have a new message today</string>
     <string name="personal_message_tap_to_reveal">Press OK to open</string>
     <string name="personal_message_badge_surprise">Surprise</string>

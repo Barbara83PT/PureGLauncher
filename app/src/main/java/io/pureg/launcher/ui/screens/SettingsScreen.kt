@@ -96,6 +96,7 @@ import io.pureg.launcher.ui.components.LanguageSelectorDialog
 import io.pureg.launcher.ui.components.PersonalMessageUrlDialog
 import io.pureg.launcher.ui.components.PrivateDnsDialog
 import io.pureg.launcher.ui.components.PureGFilterChip
+import io.pureg.launcher.ui.components.PureGSectionCard
 import io.pureg.launcher.ui.components.PureGScreensaverOverlay
 import io.pureg.launcher.ui.components.PureGStatusPill
 import io.pureg.launcher.ui.components.PureGSwitch
@@ -1294,6 +1295,36 @@ fun SettingsScreen(
                                         activeCategoryRequester = activeCategoryRequester,
                                     ),
                                 )
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                    BuildConfig.ENABLE_GITHUB_UPDATER &&
+                                    !homeConfig.isServiceOperational &&
+                                    !homeConfig.isResolvedAsDefaultHome
+                                ) {
+                                    PureGSectionCard(
+                                        title = stringResource(R.string.home_button_restricted_tip_title),
+                                        description = stringResource(R.string.home_button_restricted_tip_desc_api33),
+                                        iconRes = R.drawable.ic_shield_clean,
+                                        accentColor = PureGColors.Warning,
+                                        descriptionMaxLines = Int.MAX_VALUE,
+                                    )
+                                    SettingsActionCard(
+                                        title = stringResource(R.string.home_button_open_app_details),
+                                        subtitle = stringResource(R.string.home_button_open_app_details_desc),
+                                        iconRes = R.drawable.ic_shield_clean,
+                                        accentColor = PureGColors.Primary,
+                                        onClick = {
+                                            if (!SystemIntentHelper.openAppDetailsSettings(context)) {
+                                                onActionUnavailable()
+                                            }
+                                        },
+                                        modifier = Modifier.settingsRightPanelItemFocus(
+                                            isFirstItem = false,
+                                            isLastItem = false,
+                                            rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                            activeCategoryRequester = activeCategoryRequester,
+                                        ),
+                                    )
+                                }
                             }
                             SettingsActionCard(
                                 title = stringResource(R.string.settings_remote_remap_title),

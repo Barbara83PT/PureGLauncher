@@ -303,7 +303,6 @@ class LauncherViewModel(
             resolvedHomeIsPureG = resolvedHomePkg == container.homeButtonManager.serviceComponent().packageName,
         )
         val isHomeServiceEnabled = accessibilityState == AccessibilityServiceState.RUNNING
-        val restrictedBlocked = container.homeButtonManager.isRestrictedSettingsBlocked()
         SystemModulesSnapshot(
             hasWriteSecureSettings = container.privateDnsManager.hasWriteSecureSettings(),
             systemDnsMode = sysMode,
@@ -315,7 +314,7 @@ class LauncherViewModel(
             resolvedHomePackage = resolvedHomePkg,
             widgetHostState = widgetHostState,
             accessibilityState = accessibilityState,
-            isRestrictedSettingsBlocked = restrictedBlocked,
+            isRestrictedSettingsBlocked = false,
         )
     }.flowOn(Dispatchers.IO)
 
