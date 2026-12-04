@@ -239,6 +239,10 @@
     <string name="home_button_status_paused_desc">Ana Ekran tuşu yönlendirmesini sürdürmek için aşağıdaki anahtarı açın.</string>
     <string name="home_button_status_inactive_title">Durum: Erişilebilirlik hizmeti aktif değil</string>
     <string name="home_button_status_inactive_desc">Erişilebilirlik ayarlarını açın ve PureG Launcher (Ana Ekran Tuşu) seçeneğini etkinleştirin.</string>
+    <string name="home_button_status_zombie_title">Status: paused after app update</string>
+    <string name="home_button_status_zombie_desc">Android kept the service listed but did not reconnect it after the update. Turn PureG Launcher off and on again in Accessibility settings.</string>
+    <string name="home_button_zombie_tip_title">Service paused after update</string>
+    <string name="home_button_zombie_tip_desc">The Android update killed the accessibility service. Open Accessibility settings and switch PureG Launcher off, then on again.</string>
     <string name="home_button_toggle_redirect">Ana Ekran tuşunu yönlendir</string>
     <string name="home_button_toggle_redirect_desc">Varsayılan Ana Ekran her açıldığında otomatik olarak PureG Launcher\'a geri döner.</string>
     <string name="home_button_restricted_tip_title">Manuel APK kurulumları için ipucu (Android 13/14)</string>
@@ -372,6 +376,15 @@
     <string name="companion_home_adb_desc">PureG Clean Debloat yerel ADB\'sini kullanarak PureG Launcher\'ı sabitleyin veya Android Ana Ekran ayarlarını açın.</string>
     <string name="settings_updater_title">GitHub Güncellemeleri</string>
     <string name="settings_updater_desc">Şifreli GitHub tokenını yapılandırın ve yeni sürümleri doğrudan TV\'ye yükleyin</string>
+    <string name="settings_update_action">Update</string>
+    <string name="settings_update_check">Check for updates</string>
+    <string name="settings_update_checking">Checking…</string>
+    <string name="settings_nav_background_lock">Background &amp; Lock Screen</string>
+    <string name="settings_nav_system_perf">System &amp; Performance</string>
+    <string name="settings_nav_about_updates">About &amp; Updates</string>
+    <string name="settings_lock_android_action_title">Enable Lock Screen on Android</string>
+    <string name="settings_lock_android_action_desc">Opens the Android screen saver picker to set PureG as the system lock screen.</string>
+    <string name="settings_panel_system_status">System status</string>
     <string name="updater_dialog_title">PureG Launcher Güncellemeleri</string>
     <string name="updater_dialog_subtitle">Bilgisayar olmadan özel veya herkese açık GitHub Releases üzerinden doğrudan güncelleyin</string>
     <string name="updater_check_button">Güncellemeleri Denetle</string>
@@ -557,4 +570,7 @@
     <string name="settings_simkl_pin_error">Could not connect to Simkl. Check your network and Client ID.</string>
     <string name="settings_simkl_pin_error_http">Could not reach Simkl (HTTP %1$d). Check your network and try again.</string>
     <string name="settings_simkl_pin_retry">New PIN</string>
+    <string name="settings_simkl_qr_desc">QR Code to open the Simkl PIN page</string>
+    <string name="settings_simkl_qr_hint">Point your phone camera at the code</string>
+    <string name="settings_simkl_qr_loading">Generating QR…</string>
 </resources>

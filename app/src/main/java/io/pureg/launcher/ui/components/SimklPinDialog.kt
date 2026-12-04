@@ -162,6 +162,12 @@ fun SimklPinDialog(
                             color = PureGTokens.OnSurfaceSecondary,
                             textAlign = TextAlign.Center,
                         )
+                        // QR com o verification_uri_complete (leitura imediata pelo telemóvel)
+                        // mantendo o código XXXX-XXXX visível para introdução manual.
+                        SimklQrCode(
+                            verificationUriComplete = activePin.verificationUriComplete,
+                            userCode = activePin.userCode,
+                        )
                         Box(
                             modifier = Modifier
                                 .background(PureGColors.SurfaceContainer, RoundedCornerShape(16.dp))

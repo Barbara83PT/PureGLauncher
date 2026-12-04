@@ -239,6 +239,10 @@
     <string name="home_button_status_paused_desc">होम बटण पुनर्निर्देशन पुन्हा सुरू करण्यासाठी खालील स्विच चालू करा.</string>
     <string name="home_button_status_inactive_title">स्थिती: ॲक्सेसिबिलिटी सेवा निष्क्रिय</string>
     <string name="home_button_status_inactive_desc">ॲक्सेसिबिलिटी सेटिंग्ज उघडा आणि PureG Launcher (होम बटण) सक्षम करा.</string>
+    <string name="home_button_status_zombie_title">Status: paused after app update</string>
+    <string name="home_button_status_zombie_desc">Android kept the service listed but did not reconnect it after the update. Turn PureG Launcher off and on again in Accessibility settings.</string>
+    <string name="home_button_zombie_tip_title">Service paused after update</string>
+    <string name="home_button_zombie_tip_desc">The Android update killed the accessibility service. Open Accessibility settings and switch PureG Launcher off, then on again.</string>
     <string name="home_button_toggle_redirect">होम बटण पुनर्निर्देशित करा</string>
     <string name="home_button_toggle_redirect_desc">स्टॉक होम उघडल्यावर प्रत्येक वेळी आपोआप PureG Launcher वर परत जाते.</string>
     <string name="home_button_restricted_tip_title">मॅन्युअल APK स्थापनेसाठी टीप (Android 13/14)</string>
@@ -372,6 +376,15 @@
     <string name="companion_home_adb_desc">PureG Clean Debloat चे स्थानिक ADB वापरून PureG Launcher पिन करा किंवा Android होम सेटिंग्ज उघडा.</string>
     <string name="settings_updater_title">GitHub अपडेट्स</string>
     <string name="settings_updater_desc">एनक्रिप्टेड GitHub टोकन कॉन्फिगर करा आणि थेट टीव्हीवर नवीन रिलीझ स्थापित करा</string>
+    <string name="settings_update_action">Update</string>
+    <string name="settings_update_check">Check for updates</string>
+    <string name="settings_update_checking">Checking…</string>
+    <string name="settings_nav_background_lock">Background &amp; Lock Screen</string>
+    <string name="settings_nav_system_perf">System &amp; Performance</string>
+    <string name="settings_nav_about_updates">About &amp; Updates</string>
+    <string name="settings_lock_android_action_title">Enable Lock Screen on Android</string>
+    <string name="settings_lock_android_action_desc">Opens the Android screen saver picker to set PureG as the system lock screen.</string>
+    <string name="settings_panel_system_status">System status</string>
     <string name="updater_dialog_title">PureG Launcher अपडेट्स</string>
     <string name="updater_dialog_subtitle">PC शिवाय थेट खाजगी किंवा सार्वजनिक GitHub Releases मधून स्वयंचलित अपडेट करा</string>
     <string name="updater_check_button">अपडेट्स तपासा</string>
@@ -557,4 +570,7 @@
     <string name="settings_simkl_pin_error">Could not connect to Simkl. Check your network and Client ID.</string>
     <string name="settings_simkl_pin_error_http">Could not reach Simkl (HTTP %1$d). Check your network and try again.</string>
     <string name="settings_simkl_pin_retry">New PIN</string>
+    <string name="settings_simkl_qr_desc">QR Code to open the Simkl PIN page</string>
+    <string name="settings_simkl_qr_hint">Point your phone camera at the code</string>
+    <string name="settings_simkl_qr_loading">Generating QR…</string>
 </resources>

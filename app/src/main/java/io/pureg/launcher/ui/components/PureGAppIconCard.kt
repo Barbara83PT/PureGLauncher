@@ -33,6 +33,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -59,11 +60,8 @@ import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.feature.apps.MonochromeBadgeContainer
 import io.pureg.launcher.feature.apps.MonochromeBadgeContent
-import io.pureg.launcher.feature.apps.MonochromeIconCache
-import io.pureg.launcher.feature.apps.MonochromeIconTransform
 import io.pureg.launcher.feature.apps.MonochromeTileBackground
 import io.pureg.launcher.feature.apps.MonochromeTileBackgroundFocused
-import io.pureg.launcher.feature.apps.MonochromeTreatment
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
@@ -164,20 +162,10 @@ fun PureGAppIconCard(
     val monochromeActive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
         PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
     val monochromeTile = monochromeActive && !preferBanner
-    // Tratamento em state: a amostragem chega do fetch (assíncrona) e atualiza o filtro
-    // sem esperar por uma nova composição do ecrã inteiro.
-    var monochromeTreatment by remember(app.packageName, preferBanner) {
-        mutableStateOf(MonochromeIconCache.get(app.packageName, preferBanner))
-    }
-    val monochromeFilter = remember(monochromeActive, monochromeTreatment) {
-        if (!monochromeActive) {
-            null
-        } else {
-            MonochromeIconTransform.colorFilter(
-                monochromeTreatment ?: MonochromeTreatment.LIGHT_BACKGROUND,
-            )
-        }
-    }
+    // Ícones SEMPRE com as cores originais, em todos os temas e variantes Liquid Glass.
+    // O filtro monocromático foi removido deste cartão (dock e grelha); a estética
+    // monocromática aplica-se apenas aos restantes elementos da UI (vidro, menus, etc.).
+    val iconColorFilter: ColorFilter? = null
 
     val iconRequest = remember(
         app.packageName,
@@ -336,15 +324,9 @@ fun PureGAppIconCard(
                             contentDescription = app.label,
                             contentScale = ContentScale.Crop,
                             alignment = Alignment.Center,
-                            colorFilter = monochromeFilter,
+                            colorFilter = iconColorFilter,
                             onSuccess = {
                                 appAccents = AdaptiveAccentCache.get(app.packageName)
-                                if (monochromeActive) {
-                                    monochromeTreatment = MonochromeIconCache.get(
-                                        app.packageName,
-                                        preferBanner,
-                                    )
-                                }
                             },
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -387,15 +369,9 @@ fun PureGAppIconCard(
                                 contentDescription = app.label,
                                 contentScale = ContentScale.Fit,
                                 alignment = Alignment.Center,
-                                colorFilter = monochromeFilter,
+                                colorFilter = iconColorFilter,
                                 onSuccess = {
                                 appAccents = AdaptiveAccentCache.get(app.packageName)
-                                if (monochromeActive) {
-                                    monochromeTreatment = MonochromeIconCache.get(
-                                        app.packageName,
-                                        preferBanner,
-                                    )
-                                }
                             },
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -418,15 +394,9 @@ fun PureGAppIconCard(
                                 contentDescription = app.label,
                                 contentScale = ContentScale.Fit,
                                 alignment = Alignment.Center,
-                                colorFilter = monochromeFilter,
+                                colorFilter = iconColorFilter,
                                 onSuccess = {
                                 appAccents = AdaptiveAccentCache.get(app.packageName)
-                                if (monochromeActive) {
-                                    monochromeTreatment = MonochromeIconCache.get(
-                                        app.packageName,
-                                        preferBanner,
-                                    )
-                                }
                             },
                                 modifier = Modifier.fillMaxSize(),
                             )

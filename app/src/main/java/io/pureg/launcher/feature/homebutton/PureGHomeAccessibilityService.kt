@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
@@ -43,21 +44,35 @@ class PureGHomeAccessibilityService : AccessibilityService() {
     private var swallowLearningUpScanCode: Int? = null
     private var swallowLearningExpiresAtMs: Long = 0L
 
+    /**
+     * Nunca deixar escapar exceções: uma exceção aqui coloca o serviço em `crashedServices`
+     * do AccessibilityManagerService e o Android deixa de o religar após uma atualização.
+     */
     override fun onServiceConnected() {
-        super.onServiceConnected()
+        runCatching { super.onServiceConnected() }
+            .onFailure { Log.w(TAG, "onServiceConnected(super) falhou", it) }
         runCatching {
             val info = serviceInfo
             if (info != null && (info.flags and AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS) == 0) {
                 info.flags = info.flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
                 serviceInfo = info
             }
-        }
+        }.onFailure { Log.w(TAG, "FLAG_REQUEST_FILTER_KEY_EVENTS falhou", it) }
         _isConnected.value = true
-        LauncherPreferencesRepository.setAccessibilityWasConnectedSync(this, true)
-        refreshHomeComponentsCache(force = true)
+        runCatching { LauncherPreferencesRepository.setAccessibilityWasConnectedSync(this, true) }
+            .onFailure { Log.w(TAG, "cache wasConnected falhou", it) }
+        runCatching { refreshHomeComponentsCache(force = true) }
+            .onFailure { Log.w(TAG, "refreshHomeComponentsCache falhou", it) }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // Blindagem total: qualquer exceção aqui é fatal para o serviço (crashedServices),
+        // e o Android TV 14 não o religa sozinho depois de uma atualização do APK.
+        runCatching { handleAccessibilityEvent(event) }
+            .onFailure { Log.w(TAG, "onAccessibilityEvent falhou", it) }
+    }
+
+    private fun handleAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null || event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             return
         }
@@ -368,28 +383,34 @@ class PureGHomeAccessibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
-        cancelPendingLongPress()
-        cancelPendingSinglePress()
-        clearActiveDown()
-        clearLearningSwallow()
+        runCatching {
+            cancelPendingLongPress()
+            cancelPendingSinglePress()
+            clearActiveDown()
+            clearLearningSwallow()
+        }.onFailure { Log.w(TAG, "onInterrupt falhou", it) }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        cancelPendingLongPress()
-        cancelPendingSinglePress()
-        clearActiveDown()
-        clearLearningSwallow()
+        runCatching {
+            cancelPendingLongPress()
+            cancelPendingSinglePress()
+            clearActiveDown()
+            clearLearningSwallow()
+        }.onFailure { Log.w(TAG, "onUnbind cleanup falhou", it) }
         _isConnected.value = false
-        return super.onUnbind(intent)
+        return runCatching { super.onUnbind(intent) }.getOrDefault(false)
     }
 
     override fun onDestroy() {
-        cancelPendingLongPress()
-        cancelPendingSinglePress()
-        clearActiveDown()
-        clearLearningSwallow()
+        runCatching {
+            cancelPendingLongPress()
+            cancelPendingSinglePress()
+            clearActiveDown()
+            clearLearningSwallow()
+        }.onFailure { Log.w(TAG, "onDestroy cleanup falhou", it) }
         _isConnected.value = false
-        super.onDestroy()
+        runCatching { super.onDestroy() }
     }
 
     private fun refreshHomeComponentsCache(force: Boolean) {
@@ -402,6 +423,7 @@ class PureGHomeAccessibilityService : AccessibilityService() {
     }
 
     companion object {
+        private const val TAG = "PureGA11y"
         const val EXTRA_FROM_HOME_REDIRECT = "extra_from_home_redirect"
         const val EXTRA_REMAP_ROUTE = "extra_remap_route"
         const val ROUTE_HOME = "home"

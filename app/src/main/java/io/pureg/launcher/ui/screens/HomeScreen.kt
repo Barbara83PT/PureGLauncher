@@ -62,19 +62,14 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
-import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.core.system.SystemIntentHelper
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.AppIconMetrics
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.feature.personalmessage.ResolvedPersonalMessage
-import io.pureg.launcher.feature.watchnext.ContinueWatchingItem
 import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.AppTileSource
 import io.pureg.launcher.ui.LauncherUiState
-import io.pureg.launcher.ui.components.ContinueWatchingHeroBackdrop
-import io.pureg.launcher.ui.components.ContinueWatchingHeroInfoBlock
-import io.pureg.launcher.ui.components.ContinueWatchingHeroLogic
-import io.pureg.launcher.ui.components.ContinueWatchingHomeCard
 import io.pureg.launcher.ui.components.PersonalMessageReaderDialog
 import io.pureg.launcher.ui.components.PureGActionRowCard
 import io.pureg.launcher.ui.components.PureGAppIconCard
@@ -102,6 +97,9 @@ import java.util.Locale
  * - Fundo com scrim escuro subtil sobre o WallpaperProvider para legibilidade cristalina sem blurs pesados
  * - 1. Zona superior: relógio (44.sp Medium) + data/meteorologia à esquerda; Cartão de Mensagem Pessoal à direita (quando ativo)
  * - 2. Zona central: prateleira horizontal de Aplicações Favoritas configurável (Forma e Tamanho)
+ *
+ * A fila "Continuar a Ver" vive exclusivamente no separador dedicado; o Início fica limpo
+ * (barra superior + relógio/data/meteorologia + dock de Favoritas).
  */
 @Composable
 fun HomeScreen(
@@ -116,8 +114,6 @@ fun HomeScreen(
     onPersonalMessageDateChanged: (LocalDate) -> Unit,
     onActionUnavailable: () -> Unit,
     onApplyFavorites: (Set<String>) -> Unit = {},
-    onPlayContinueWatching: (ContinueWatchingItem) -> Unit = {},
-    onEnrichContinueWatching: suspend (ContinueWatchingItem) -> ContinueWatchingItem = { it },
     modifier: Modifier = Modifier,
     topBarFocusRequester: FocusRequester? = null,
     firstFavoriteFocusRequester: FocusRequester? = null,
@@ -129,35 +125,8 @@ fun HomeScreen(
     val listState = rememberLazyListState()
     val favoritesRowState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
-    val perfProfile = LocalPerformanceProfile.current
     var readerDialogMessage by remember { mutableStateOf<ResolvedPersonalMessage?>(null) }
     var showSelectFavoritesDialog by remember { mutableStateOf(false) }
-    var focusedContinueItem by remember { mutableStateOf<ContinueWatchingItem?>(null) }
-    var activeHeroItem by remember { mutableStateOf<ContinueWatchingItem?>(null) }
-
-    LaunchedEffect(
-        focusedContinueItem?.id,
-        uiState.continueWatchingHeroEnabled,
-        perfProfile.ultraLightActive,
-        uiState.tmdbReadAccessToken,
-    ) {
-        val current = focusedContinueItem
-        if (!ContinueWatchingHeroLogic.shouldShowHeroBackdrop(
-                heroEnabled = uiState.continueWatchingHeroEnabled,
-                ultraLightActive = perfProfile.ultraLightActive,
-                activeItem = current,
-            ) || current == null
-        ) {
-            activeHeroItem = null
-            return@LaunchedEffect
-        }
-        kotlinx.coroutines.delay(ContinueWatchingHeroLogic.FOCUS_DEBOUNCE_MS)
-        val enriched = onEnrichContinueWatching(current)
-        if (focusedContinueItem?.id == current.id) {
-            activeHeroItem = enriched
-        }
-    }
-
     LaunchedEffect(Unit) {
         onPersonalMessageForeground()
     }
@@ -202,13 +171,6 @@ fun HomeScreen(
             .fillMaxSize()
             .background(backgroundScrim),
     ) {
-        ContinueWatchingHeroBackdrop(
-            backdropUrl = ContinueWatchingHeroLogic.resolveBackdropUrl(
-                heroEnabled = uiState.continueWatchingHeroEnabled,
-                ultraLightActive = perfProfile.ultraLightActive,
-                activeItem = activeHeroItem,
-            ),
-        )
         val hasTopRightCard = personalMessageState.activeMessage != null && personalMessageState.isEnabled
         LazyColumn(
             state = listState,
@@ -249,62 +211,6 @@ fun HomeScreen(
                 )
             }
 
-            // 3. Cinema Hero + Linha "Continuar a Ver" (apenas quando existem itens)
-            if (uiState.continueWatchingItems.isNotEmpty()) {
-                val showHeroInfo = ContinueWatchingHeroLogic.shouldShowHeroBackdrop(
-                    heroEnabled = uiState.continueWatchingHeroEnabled,
-                    ultraLightActive = perfProfile.ultraLightActive,
-                    activeItem = activeHeroItem,
-                )
-                if (showHeroInfo) {
-                    item(key = "home_continue_hero") {
-                        ContinueWatchingHeroInfoBlock(
-                            item = activeHeroItem,
-                            visible = true,
-                            onPlayClick = onPlayContinueWatching,
-                        )
-                    }
-                }
-                item(key = "home_continue_watching_row") {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.nav_watch_next),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                shadow = PureGTokens.TextShadow,
-                            ),
-                            color = PureGTokens.WallpaperText,
-                            modifier = Modifier
-                                .padding(horizontal = 48.dp)
-                                .sectionTitleBackdrop(),
-                        )
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 48.dp),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            items(
-                                items = uiState.continueWatchingItems,
-                                key = { it.id },
-                            ) { item ->
-                                ContinueWatchingHomeCard(
-                                    item = item,
-                                    onClick = { onPlayContinueWatching(item) },
-                                    modifier = Modifier.onFocusChanged { focusState ->
-                                        if (focusState.isFocused) {
-                                            focusedContinueItem = item
-                                        } else if (focusedContinueItem?.id == item.id && !focusState.hasFocus) {
-                                            focusedContinueItem = null
-                                        }
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
         }
 
         val activeDialogMessage = readerDialogMessage

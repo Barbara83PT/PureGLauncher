@@ -220,9 +220,19 @@ class LiquidGlassPaletteTest {
     }
 
     @Test
-    fun `clear glass usa cartoes de apps quase transparentes (8 a 14 porcento)`() {
-        assertTrue(clearDay.cardGlass.alpha in 0.08f..0.15f)
-        assertTrue(clearNight.cardGlass.alpha in 0.08f..0.15f)
+    fun `cristal usa cartoes de apps quase transparentes (7 a 13 porcento)`() {
+        // Cristal: mais transparente que antes para deixar o wallpaper respirar.
+        assertTrue(clearDay.cardGlass.alpha in 0.07f..0.13f)
+        assertTrue(clearNight.cardGlass.alpha in 0.07f..0.13f)
+    }
+
+    @Test
+    fun `cristal tem paineis de vidro translucidos com contraste garantido`() {
+        // 60–72 % no dia (WCAG AA sobre céu claro), 50–65 % à noite.
+        assertTrue("painel Cristal diurno", clearDay.panelGlass.alpha in 0.60f..0.72f)
+        assertTrue("painel Cristal noturno", clearNight.panelGlass.alpha in 0.50f..0.65f)
+        // Borda especular fina, mais luminosa que a média.
+        assertTrue(clearDay.borderStrong.relativeLuma() > 0.7f)
     }
 
     @Test
@@ -245,25 +255,37 @@ class LiquidGlassPaletteTest {
     }
 
     @Test
-    fun `obsidian usa paineis de preto profundo de alta opacidade (90 a 94 porcento)`() {
+    fun `prisma usa base obsidiana translucida (85 a 93 porcento) com acentos PureG`() {
         listOf(obsidianDay, obsidianNight).forEach { palette ->
             assertTrue(palette.panelGlass.relativeLuma() < 0.05f)
-            // 0xF0 = 94,1% — banda com tolerância de vírgula flutuante em torno de ~90–94%.
-            assertTrue(palette.panelGlass.alpha in 0.89f..0.95f)
-            assertEquals(Color(0xFF0A0B0E).red, palette.panelGlass.red, 0.002f)
+            // Prisma: vidro obsidiana translúcido (deixa respirar o wallpaper).
+            assertTrue(palette.panelGlass.alpha in 0.85f..0.93f)
+            // Acentos de assinatura PureG presentes no prisma.
+            assertEquals(5, palette.accentSequence.size)
+            assertTrue(
+                "prisma devia incluir o azul PureG",
+                palette.accentSequence.any { it.blue > 0.5f && it.red < 0.5f },
+            )
+            assertTrue(
+                "prisma devia incluir a rosa PureG",
+                palette.accentSequence.any { it.red > 0.8f && it.blue > 0.4f },
+            )
+            // Bordas luminosas com tinta PureG (não branco puro).
+            assertTrue(palette.borderStrong.blue >= palette.borderStrong.red)
+            assertTrue(palette.borderFocused.relativeLuma() > 0.5f)
         }
     }
 
     @Test
-    fun `obsidian usa cartoes pretos profundos de 94 a 96 porcento para as cores originais`() {
+    fun `prisma usa cartoes obsidiana escuros que preservam as cores originais`() {
         listOf(obsidianDay, obsidianNight).forEach { palette ->
-            assertTrue(palette.cardGlass.alpha in 0.94f..0.96f)
+            assertTrue(palette.cardGlass.alpha in 0.88f..0.95f)
             assertTrue(palette.cardGlass.relativeLuma() < 0.05f)
         }
     }
 
     @Test
-    fun `obsidian foca em capsula branca F5F7FA com conteudo preto 0A0B0E`() {
+    fun `prisma foca em capsula clara F5F7FA com conteudo preto 0A0B0E`() {
         listOf(obsidianDay, obsidianNight).forEach { palette ->
             assertEquals(Color(0xFFF5F7FA), palette.focusPill)
             assertEquals(Color(0xFF0A0B0E), palette.onFocusPill)
@@ -272,7 +294,7 @@ class LiquidGlassPaletteTest {
     }
 
     @Test
-    fun `obsidian mantem a estetica preta profunda de dia e de noite`() {
+    fun `prisma mantem a base obsidiana de dia e de noite`() {
         // Sem adaptação Dia/Noite além do registo do período: contraste máximo constante.
         assertEquals(obsidianDay.panelGlass, obsidianNight.panelGlass)
         assertEquals(obsidianDay.cardGlass, obsidianNight.cardGlass)
@@ -283,7 +305,7 @@ class LiquidGlassPaletteTest {
     }
 
     @Test
-    fun `obsidian twilight usa o acabamento noturno`() {
+    fun `prisma twilight usa o acabamento noturno`() {
         val obsidianTwilight = resolveLiquidGlassPalette(
             variant = LiquidGlassVariant.OBSIDIAN_ORIGINAL,
             period = DayPeriod.TWILIGHT,

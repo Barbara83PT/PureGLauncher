@@ -239,6 +239,10 @@
     <string name="home_button_status_paused_desc">Ativa a opção abaixo para retomar o redirecionamento do botão Home.</string>
     <string name="home_button_status_inactive_title">Estado: serviço de acessibilidade inativo</string>
     <string name="home_button_status_inactive_desc">Abre as definições de Acessibilidade e ativa PureG Launcher (Botão Home).</string>
+    <string name="home_button_status_zombie_title">Estado: em pausa após atualização</string>
+    <string name="home_button_status_zombie_desc">O Android mantém o serviço na lista mas não o religou depois da atualização. Desligue e volte a ligar a PureG Launcher nas Definições de Acessibilidade.</string>
+    <string name="home_button_zombie_tip_title">Serviço em pausa após atualização</string>
+    <string name="home_button_zombie_tip_desc">A atualização encerrou o serviço de acessibilidade. Abra as Definições de Acessibilidade e desligue e volte a ligar a PureG Launcher.</string>
     <string name="home_button_toggle_redirect">Redirecionar botão Home</string>
     <string name="home_button_toggle_redirect_desc">Volta para o PureG Launcher sempre que o ecrã inicial de origem abrir.</string>
     <string name="home_button_restricted_tip_title">Dica para instalação manual (Android 13/14)</string>
@@ -341,13 +345,13 @@
     <string name="about_support_desc">Apoia o projeto lendo o código QR com o telemóvel.</string>
     <string name="about_qr_placeholder_badge">QR de exemplo — substituir URL/imagem</string>
     <string name="settings_menu_theme_title">Tema dos Menus</string>
-    <string name="settings_menu_theme_google_tv">TV Material (Google TV)</string>
-    <string name="settings_menu_theme_liquid_glass">Liquid Glass / tvOS</string>
-    <string name="settings_menu_theme_nothing_os">Nothing OS</string>
+    <string name="settings_menu_theme_google_tv">PureG Material</string>
+    <string name="settings_menu_theme_liquid_glass">PureG Glass</string>
+    <string name="settings_menu_theme_nothing_os">PureG Nothing</string>
     <string name="settings_glass_variant_title">Variante de Vidro</string>
-    <string name="settings_glass_variant_monochrome_adaptive">Branco &amp; Preto</string>
-    <string name="settings_glass_variant_clear_glass">Ícone Transparente</string>
-    <string name="settings_glass_variant_obsidian_original">Ícone Cor Original</string>
+    <string name="settings_glass_variant_monochrome_adaptive">Monocromo</string>
+    <string name="settings_glass_variant_clear_glass">Cristal</string>
+    <string name="settings_glass_variant_obsidian_original">Prisma</string>
     <string name="companion_connected_title">PureG Clean Debloat Ligado</string>
     <string name="companion_connected_desc">Complemento v%1$s · ADB: %2$s · Assinatura verificada</string>
     <string name="companion_installed_untrusted_title">Assinatura do PureG Clean Debloat Incompatível</string>
@@ -372,6 +376,15 @@
     <string name="companion_home_adb_desc">Fixa a PureG Launcher usando o ADB local do PureG Clean Debloat ou abre as definições de Home do Android.</string>
     <string name="settings_updater_title">Atualizações (GitHub)</string>
     <string name="settings_updater_desc">Configurar token cifrado do GitHub e instalar novas versões diretamente na TV</string>
+    <string name="settings_update_action">Atualizar</string>
+    <string name="settings_update_check">Verificar atualizações</string>
+    <string name="settings_update_checking">A verificar…</string>
+    <string name="settings_nav_background_lock">Fundo &amp; Ecrã de Bloqueio</string>
+    <string name="settings_nav_system_perf">Sistema &amp; Desempenho</string>
+    <string name="settings_nav_about_updates">Acerca &amp; Atualizações</string>
+    <string name="settings_lock_android_action_title">Ativar Protetor de Ecrã no Android</string>
+    <string name="settings_lock_android_action_desc">Abre o seletor de protetor de ecrã do Android para definir a PureG como protetor do sistema.</string>
+    <string name="settings_panel_system_status">Estado do sistema</string>
     <string name="updater_dialog_title">Atualizações da PureG Launcher</string>
     <string name="updater_dialog_subtitle">Atualização direta a partir das Releases do GitHub sem precisar do computador</string>
     <string name="updater_check_button">Procurar Atualizações</string>
@@ -557,4 +570,7 @@
     <string name="settings_simkl_pin_error">Não foi possível ligar ao Simkl. Verifique a rede e o Client ID.</string>
     <string name="settings_simkl_pin_error_http">Não foi possível ligar ao Simkl (HTTP %1$d). Verifique a rede e tente novamente.</string>
     <string name="settings_simkl_pin_retry">Novo PIN</string>
+    <string name="settings_simkl_qr_desc">Código QR para abrir a página do PIN do Simkl</string>
+    <string name="settings_simkl_qr_hint">Aponte a câmara do telemóvel ao código</string>
+    <string name="settings_simkl_qr_loading">A gerar QR…</string>
 </resources>

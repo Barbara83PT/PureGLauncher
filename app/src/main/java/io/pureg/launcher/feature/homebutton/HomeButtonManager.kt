@@ -41,9 +41,40 @@ class HomeButtonManager(context: Context) {
     }
 
     fun isServiceEnabledInSystem(): Boolean {
+        return resolveServiceState() == AccessibilityServiceState.RUNNING
+    }
+
+    /** Verdadeiro se `ENABLED_ACCESSIBILITY_SERVICES` contém o serviço (qualquer grafia). */
+    fun isServiceListedInSettings(): Boolean {
         val component = serviceComponent()
-        val full = component.flattenToString()
-        val short = component.flattenToShortString()
+        val rawEnabled = runCatching {
+            Settings.Secure.getString(
+                appContext.contentResolver,
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+            )
+        }.getOrNull()
+        return HomeButtonServiceParser.containsComponent(
+            rawEnabledServices = rawEnabled,
+            fullComponent = component.flattenToString(),
+            shortComponent = component.flattenToShortString(),
+        )
+    }
+
+    /** `Settings.Secure.ACCESSIBILITY_ENABLED == 1` (master switch do sistema). */
+    fun isAccessibilityMasterEnabled(): Boolean = runCatching {
+        Settings.Secure.getInt(
+            appContext.contentResolver,
+            Settings.Secure.ACCESSIBILITY_ENABLED,
+            0,
+        ) == 1
+    }.getOrDefault(false)
+
+    /**
+     * Classificação detalhada (DISABLED / LISTED_ZOMBIE / RUNNING) para a UI.
+     * LISTED_ZOMBIE é o estado típico após `PACKAGE_REPLACED` no Android TV 14.
+     */
+    fun resolveServiceState(): AccessibilityServiceState {
+        val component = serviceComponent()
 
         val manager = appContext.getSystemService(AccessibilityManager::class.java)
         val enabledViaManager = runCatching {
@@ -54,25 +85,33 @@ class HomeButtonManager(context: Context) {
                         serviceInfo.name == PureGHomeAccessibilityService::class.java.name
                 } == true
         }.getOrDefault(false)
-        if (enabledViaManager) return true
+        if (enabledViaManager) return AccessibilityServiceState.RUNNING
 
-        if (PureGHomeAccessibilityService.isConnected.value) return true
+        if (PureGHomeAccessibilityService.isConnected.value) return AccessibilityServiceState.RUNNING
 
-        val rawEnabled = runCatching {
-            Settings.Secure.getString(
-                appContext.contentResolver,
-                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-            )
-        }.getOrNull()
-        val masterEnabled = runCatching {
-            Settings.Secure.getInt(
-                appContext.contentResolver,
-                Settings.Secure.ACCESSIBILITY_ENABLED,
-                0,
-            ) == 1
+        return resolveAccessibilityServiceState(
+            listedInSettings = isServiceListedInSettings(),
+            masterEnabled = isAccessibilityMasterEnabled(),
+            runtimeConnected = false,
+            resolvedHomeIsPureG = isPureGResolvedAsDefaultHome(),
+        )
+    }
+
+    /**
+     * Verdadeiro quando o Android 13/14 bloqueia a ativação por definições restritas
+     * (`ACCESS_RESTRICTED_SETTINGS: deny`). Detetado no diagnóstico da box Google TV.
+     * Só se aplica a APKs sideloaded; nunca lança.
+     */
+    fun isRestrictedSettingsBlocked(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+        return runCatching {
+            val process = ProcessBuilder(
+                "appops", "get", appContext.packageName, "ACCESS_RESTRICTED_SETTINGS",
+            ).redirectErrorStream(true).start()
+            val output = process.inputStream.bufferedReader().use { it.readText() }
+            process.waitFor()
+            output.contains("ACCESS_RESTRICTED_SETTINGS: deny", ignoreCase = true)
         }.getOrDefault(false)
-
-        return masterEnabled && HomeButtonServiceParser.containsComponent(rawEnabled, full, short)
     }
 
     fun resolveStockHomeComponents(): Set<String> {

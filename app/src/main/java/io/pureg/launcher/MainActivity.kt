@@ -120,6 +120,7 @@ import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTheme
 import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.WallpaperScrimProgression
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.lang.ref.WeakReference
@@ -357,14 +358,18 @@ class MainActivity : ComponentActivity() {
                 val modalBlurController = remember { ModalBlurController() }
                 val dynamicWallpaper = uiState.dynamicWallpaperUiState
                 val activeScene = dynamicWallpaper.scene.takeIf { dynamicWallpaper.isEnabled }
-                val backdropExtraScrim = when {
-                    activeScene == null -> 0f
-                    dynamicWallpaper.isFullScreenPreview -> 0f
-                    activeDestination == LauncherDestination.HOME -> 0f
-                    activeDestination == LauncherDestination.SETTINGS &&
-                        dynamicWallpaper.previewOverride.enabled -> 0.14f
-                    else -> PureGTokens.SecondaryScreenScrimAlpha
-                }
+                // Progressão DreamService (0 %) < Início (0.24) < Continuar a Ver (0.48),
+                // animada por animateFloatAsState no DynamicWallpaperLayer.
+                val targetScrim = WallpaperScrimProgression.resolve(
+                    isDreamService = dynamicWallpaper.isFullScreenPreview,
+                    destination = activeDestination.toScrimDestination(),
+                )
+                val animatedScrim by animateFloatAsState(
+                    targetValue = targetScrim,
+                    animationSpec = tween(durationMillis = 420),
+                    label = "wallpaper_scrim_progression",
+                )
+                val backdropExtraScrim = if (activeScene == null) 0f else animatedScrim
                 val effectiveVisualConfig = LocalExpressiveVisualConfig.current
                 val glassBackdrop = rememberGlassBackdropSnapshot(
                     enabled = effectiveVisualConfig.enableLiquidGlassShader ||
@@ -971,13 +976,16 @@ private fun PureGLauncherShell(
     Box(modifier = Modifier.fillMaxSize()) {
         val activeScene = dynamicWallpaper.scene
         if (dynamicWallpaper.isEnabled && activeScene != null) {
-            val extraScrim = when {
-                isScreensaverActive || dynamicWallpaper.isFullScreenPreview -> 0f
-                activeDestination == LauncherDestination.HOME -> 0f
-                activeDestination == LauncherDestination.SETTINGS &&
-                    dynamicWallpaper.previewOverride.enabled -> 0.14f
-                else -> PureGTokens.SecondaryScreenScrimAlpha
-            }
+            // Mesma progressão do MainActivity, aplicada ao bitmap pré-composto.
+            val targetScrim = WallpaperScrimProgression.resolve(
+                isDreamService = isScreensaverActive || dynamicWallpaper.isFullScreenPreview,
+                destination = activeDestination.toScrimDestination(),
+            )
+            val extraScrim by animateFloatAsState(
+                targetValue = targetScrim,
+                animationSpec = tween(durationMillis = 420),
+                label = "wallpaper_scrim_progression_shell",
+            )
             DynamicWallpaperLayer(
                 scene = activeScene,
                 extraScrimAlpha = extraScrim,
@@ -1095,6 +1103,9 @@ private fun PureGLauncherShell(
         val hasHomeRightCard = uiState.personalMessageState.activeMessage != null &&
             uiState.personalMessageState.isEnabled
         val watchNextHasShelves = uiState.watchNextShelves.isNotEmpty()
+        // BAIXO na barra superior acompanha a navegação espacial: só desce ao conteúdo
+        // quando existe um alvo único e previsível. Aplica-se o mesmo destino aos grupos
+        // de abas e ao botão de Definições para o anel de foco ser sempre o visível.
         val activeDownFocusRequester = when (activeDestination) {
             LauncherDestination.HOME -> homeContentFocusRequester
             LauncherDestination.WATCH_NEXT -> if (watchNextHasShelves) {
@@ -1102,7 +1113,7 @@ private fun PureGLauncherShell(
             } else {
                 watchNextActionsFocusRequester
             }
-            LauncherDestination.APPS -> appsFirstFilterFocusRequester
+            // APPS: sem forçar o primeiro filtro — o Compose escolhe o alvo alinhado.
             LauncherDestination.SETTINGS -> settingsMenuFocusRequester
             else -> null
         }
@@ -1179,8 +1190,6 @@ private fun PureGLauncherShell(
                             (selected - current).forEach { pkg -> onToggleFavorite(pkg) }
                             (current - selected).forEach { pkg -> onToggleFavorite(pkg) }
                         },
-                        onPlayContinueWatching = onPlayContinueWatching,
-                        onEnrichContinueWatching = onEnrichContinueWatching,
                         topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.HOME),
                         firstFavoriteFocusRequester = homeContentFocusRequester,
                         topRightCardFocusRequester = homeRightCardFocusRequester,
@@ -1274,3 +1283,12 @@ private fun PureGLauncherShell(
     }
 }
 
+/** Mapeia a navegação ativa para a enumeração pura da progressão de scrim. */
+private fun LauncherDestination.toScrimDestination(): WallpaperScrimProgression.LauncherDestinationLike =
+    when (this) {
+        LauncherDestination.HOME -> WallpaperScrimProgression.LauncherDestinationLike.HOME
+        LauncherDestination.WATCH_NEXT -> WallpaperScrimProgression.LauncherDestinationLike.WATCH_NEXT
+        LauncherDestination.APPS -> WallpaperScrimProgression.LauncherDestinationLike.APPS
+        LauncherDestination.WIDGETS -> WallpaperScrimProgression.LauncherDestinationLike.WIDGETS
+        LauncherDestination.SETTINGS -> WallpaperScrimProgression.LauncherDestinationLike.SETTINGS
+    }

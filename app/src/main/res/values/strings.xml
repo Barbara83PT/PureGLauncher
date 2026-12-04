@@ -239,6 +239,10 @@
     <string name="home_button_status_paused_desc">Turn on the switch below to resume Home button redirection.</string>
     <string name="home_button_status_inactive_title">Status: Accessibility service inactive</string>
     <string name="home_button_status_inactive_desc">Open Accessibility settings and enable PureG Launcher (Home Button).</string>
+    <string name="home_button_status_zombie_title">Status: paused after app update</string>
+    <string name="home_button_status_zombie_desc">Android kept the service listed but did not reconnect it after the update. Turn PureG Launcher off and on again in Accessibility settings.</string>
+    <string name="home_button_zombie_tip_title">Service paused after update</string>
+    <string name="home_button_zombie_tip_desc">The Android update killed the accessibility service. Open Accessibility settings and switch PureG Launcher off, then on again.</string>
     <string name="home_button_toggle_redirect">Redirect Home button</string>
     <string name="home_button_toggle_redirect_desc">Switches back to PureG Launcher automatically whenever the stock Home opens.</string>
     <string name="home_button_restricted_tip_title">Tip for manual APK installs (Android 13/14)</string>
@@ -341,13 +345,13 @@
     <string name="about_support_desc">If you enjoy PureG Launcher and want to support ongoing development, scan the QR code with your phone.</string>
     <string name="about_qr_placeholder_badge">Sample QR — replace URL/image</string>
     <string name="settings_menu_theme_title">Menu Theme</string>
-    <string name="settings_menu_theme_google_tv">TV Material (Google TV)</string>
-    <string name="settings_menu_theme_liquid_glass">Liquid Glass / tvOS</string>
-    <string name="settings_menu_theme_nothing_os">Nothing OS</string>
+    <string name="settings_menu_theme_google_tv">PureG Material</string>
+    <string name="settings_menu_theme_liquid_glass">PureG Glass</string>
+    <string name="settings_menu_theme_nothing_os">PureG Nothing</string>
     <string name="settings_glass_variant_title">Glass Variant</string>
-    <string name="settings_glass_variant_monochrome_adaptive">Black &amp; White</string>
-    <string name="settings_glass_variant_clear_glass">Clear Glass</string>
-    <string name="settings_glass_variant_obsidian_original">Original Icon Colors</string>
+    <string name="settings_glass_variant_monochrome_adaptive">Monochrome</string>
+    <string name="settings_glass_variant_clear_glass">Crystal</string>
+    <string name="settings_glass_variant_obsidian_original">Prism</string>
     <string name="companion_connected_title">PureG Clean Debloat Connected</string>
     <string name="companion_connected_desc">Companion v%1$s · ADB: %2$s · Signature verified</string>
     <string name="companion_installed_untrusted_title">PureG Clean Debloat Signature Mismatch</string>
@@ -372,6 +376,15 @@
     <string name="companion_home_adb_desc">Pin PureG Launcher using PureG Clean Debloat local ADB or open Android Home settings.</string>
     <string name="settings_updater_title">GitHub Updates</string>
     <string name="settings_updater_desc">Configure encrypted GitHub token and install new releases directly on TV</string>
+    <string name="settings_update_action">Update</string>
+    <string name="settings_update_check">Check for updates</string>
+    <string name="settings_update_checking">Checking…</string>
+    <string name="settings_nav_background_lock">Background &amp; Lock Screen</string>
+    <string name="settings_nav_system_perf">System &amp; Performance</string>
+    <string name="settings_nav_about_updates">About &amp; Updates</string>
+    <string name="settings_lock_android_action_title">Enable Lock Screen on Android</string>
+    <string name="settings_lock_android_action_desc">Opens the Android screen saver picker to set PureG as the system lock screen.</string>
+    <string name="settings_panel_system_status">System status</string>
     <string name="updater_dialog_title">PureG Launcher Updates</string>
     <string name="updater_dialog_subtitle">Self-update directly from private or public GitHub Releases without a PC</string>
     <string name="updater_check_button">Check Updates</string>
@@ -557,4 +570,7 @@
     <string name="settings_simkl_pin_error">Could not connect to Simkl. Check your network and Client ID.</string>
     <string name="settings_simkl_pin_error_http">Could not reach Simkl (HTTP %1$d). Check your network and try again.</string>
     <string name="settings_simkl_pin_retry">New PIN</string>
+    <string name="settings_simkl_qr_desc">QR Code to open the Simkl PIN page</string>
+    <string name="settings_simkl_qr_hint">Point your phone camera at the code</string>
+    <string name="settings_simkl_qr_loading">Generating QR…</string>
 </resources>

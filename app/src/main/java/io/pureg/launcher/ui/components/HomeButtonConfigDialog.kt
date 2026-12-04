@@ -48,13 +48,16 @@ fun HomeButtonConfigDialog(
         runCatching { firstFocusRequester.requestFocus() }
     }
 
+    // Três estados reais do serviço, para além do debloat nativo.
     val statusTitleRes = when {
         config.isEffectivelyActive -> R.string.home_button_status_active_title
+        config.isZombie -> R.string.home_button_status_zombie_title
         config.isServiceEnabledInSystem -> R.string.home_button_status_paused_title
         else -> R.string.home_button_status_inactive_title
     }
     val statusDescRes = when {
         config.isEffectivelyActive -> R.string.home_button_status_active_desc
+        config.isZombie -> R.string.home_button_status_zombie_desc
         config.isServiceEnabledInSystem -> R.string.home_button_status_paused_desc
         else -> R.string.home_button_status_inactive_desc
     }
@@ -110,7 +113,19 @@ fun HomeButtonConfigDialog(
                         modifier = Modifier.focusRequester(firstFocusRequester),
                     )
 
-                    if (!config.isServiceEnabledInSystem) {
+                    // Nota prioritária para o estado zombie pós-atualização do APK: o Android
+                    // mantém o serviço listado mas não o religa; basta desligar e voltar a ligar.
+                    if (config.isZombie) {
+                        PureGSectionCard(
+                            title = stringResource(R.string.home_button_zombie_tip_title),
+                            description = stringResource(R.string.home_button_zombie_tip_desc),
+                            iconRes = R.drawable.ic_restore,
+                            accentColor = PureGColors.Warning,
+                            descriptionMaxLines = Int.MAX_VALUE,
+                        )
+                    }
+
+                    if (!config.isServiceEnabledInSystem && !config.isZombie) {
                         PureGSectionCard(
                             title = stringResource(R.string.home_button_restricted_tip_title),
                             // Em Android 13/14 (API >= 33) os APKs instalados fora da loja
@@ -133,10 +148,12 @@ fun HomeButtonConfigDialog(
                     ) {
                         PureGFilterChip(
                             label = stringResource(R.string.home_button_open_accessibility),
-                            selected = !config.isServiceEnabledInSystem,
+                            selected = !config.isServiceOperational,
                             onClick = onOpenAccessibilitySettings,
                         )
-                        if (!config.isServiceEnabledInSystem) {
+                        if (config.isZombie || !config.isServiceOperational) {
+                            // Precisa de desligar/ligar a Acessibilidade, ou de permitir
+                            // definições restritas em Info da App (Android 13/14 sideload).
                             PureGFilterChip(
                                 label = stringResource(R.string.home_button_open_app_details),
                                 selected = false,

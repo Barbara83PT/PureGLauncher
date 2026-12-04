@@ -54,6 +54,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -81,6 +82,7 @@ import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
 import io.pureg.launcher.feature.dns.PrivateDnsMode
 import io.pureg.launcher.feature.personalmessage.PersonalMessageSyncStatus
 import io.pureg.launcher.feature.updater.GitHubUpdaterController
+import io.pureg.launcher.feature.updater.UpdatePhase
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 import io.pureg.launcher.feature.wallpaper.ui.WallpaperSettingsScreen
@@ -98,6 +100,8 @@ import io.pureg.launcher.ui.components.PureGScreensaverOverlay
 import io.pureg.launcher.ui.components.PureGStatusPill
 import io.pureg.launcher.ui.components.PureGSwitch
 import io.pureg.launcher.ui.components.RemoteRemapDialog
+import io.pureg.launcher.ui.components.SettingsPanelHeader
+import io.pureg.launcher.ui.components.SettingsVersionRow
 import io.pureg.launcher.ui.components.WeatherCityDialog
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
@@ -121,28 +125,24 @@ private fun SettingsSection.meta(): SettingsCategoryMeta = when (this) {
         labelRes = R.string.settings_nav_appearance,
         iconRes = R.drawable.ic_apps_grid,
     )
-    SettingsSection.DYNAMIC_WALLPAPER -> SettingsCategoryMeta(
-        labelRes = R.string.settings_nav_dynamic_wallpaper,
+    SettingsSection.BACKGROUND_LOCK -> SettingsCategoryMeta(
+        labelRes = R.string.settings_nav_background_lock,
         iconRes = R.drawable.ic_wallpaper,
-    )
-    SettingsSection.SCREENSAVER -> SettingsCategoryMeta(
-        labelRes = R.string.settings_nav_screensaver,
-        iconRes = R.drawable.ic_screensaver,
     )
     SettingsSection.WATCH_NEXT -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_watch_next,
         iconRes = R.drawable.ic_play_tv,
     )
-    SettingsSection.CLEANYOURTV -> SettingsCategoryMeta(
+    SettingsSection.PUREG_DEBLOAT -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_cleanyourtv,
         iconRes = R.drawable.ic_shield_clean,
     )
-    SettingsSection.SYSTEM -> SettingsCategoryMeta(
-        labelRes = R.string.settings_nav_system,
+    SettingsSection.SYSTEM_PERFORMANCE -> SettingsCategoryMeta(
+        labelRes = R.string.settings_nav_system_perf,
         iconVector = Icons.Rounded.Settings,
     )
-    SettingsSection.ABOUT -> SettingsCategoryMeta(
-        labelRes = R.string.settings_nav_about,
+    SettingsSection.ABOUT_UPDATES -> SettingsCategoryMeta(
+        labelRes = R.string.settings_nav_about_updates,
         iconVector = Icons.Rounded.Info,
     )
     SettingsSection.DEV_LAB -> SettingsCategoryMeta(
@@ -304,6 +304,26 @@ fun SettingsScreen(
             null
         }
     }
+    // Estado do updater para o botão inline "Atualizar". Verificação única ao abrir as
+    // Definições (sem polling agressivo); o download/instalação é imediato com OK.
+    val updaterState = updaterController?.uiState?.collectAsStateWithLifecycle()?.value
+    val updateAvailable = updaterState?.phase == UpdatePhase.UPDATE_AVAILABLE
+    val updateChecking = updaterState?.phase == UpdatePhase.CHECKING
+    val onUpdateAction: () -> Unit = {
+        val controller = updaterController
+        when {
+            controller == null -> showUpdaterDialog = true
+            updateAvailable -> controller.downloadAndInstall()
+            else -> controller.checkForUpdates()
+        }
+    }
+    LaunchedEffect(updaterController) {
+        updaterController?.refreshCapabilities()
+        // Verifica uma vez ao abrir o painel; falha silenciosa (offline é comum em TV).
+        if (updaterController != null) {
+            runCatching { updaterController.checkForUpdates() }
+        }
+    }
 
     val personalMessageState = uiState.personalMessageState
     LaunchedEffect(awaitingManualSyncToast, personalMessageState.syncStatus) {
@@ -356,11 +376,14 @@ fun SettingsScreen(
     }
     var firstDetailItemPlaced by remember(selectedCategory) { mutableStateOf(false) }
     var isRightPanelFocused by remember { mutableStateOf(false) }
+    // Painel do submenu aberto à esquerda do painel principal (novo layout flutuante).
+    var categoryPanelOpen by remember { mutableStateOf(false) }
+    var isSubmenuFocused by remember { mutableStateOf(false) }
 
     val visibleCategories = remember {
         SettingsSection.entries.filter { section ->
             when (section) {
-                SettingsSection.CLEANYOURTV -> BuildConfig.ENABLE_COMPANION_BRIDGE
+                SettingsSection.PUREG_DEBLOAT -> BuildConfig.ENABLE_COMPANION_BRIDGE
                 SettingsSection.DEV_LAB -> BuildConfig.ENABLE_DEV_LAB
                 else -> true
             }
@@ -382,6 +405,7 @@ fun SettingsScreen(
     }
     val activeCategoryRequester = categoryFocusRequesters.getValue(selectedCategory)
     val rightPanelFirstItemRequester = remember { FocusRequester() }
+    val submenuFirstItemRequester = remember { FocusRequester() }
     // Painel direito em Column rolável (não LazyColumn): todos os itens focáveis permanecem
     // compostos, pelo que o D-Pad sobe sempre até aos cartões do topo e o verticalScroll faz
     // bringIntoView automático. Uma lista preguiçosa desmontava Hero/TMDB/Simkl ao descer e
@@ -480,128 +504,79 @@ fun SettingsScreen(
     }
 
     CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester) {
-    Row(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 48.dp, vertical = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(28.dp),
-    ) {
-        // Coluna Esquerda (~32% largura) - Navegação por categorias sem corte em rótulos longos
-        Surface(
+    // Definições em painéis flutuantes de vidro sobre o ecrã atual:
+    //   [ submenu (esquerda) ] [ painel principal (direita) ]
+    // O painel do submenu só é montado quando `categoryPanelOpen`; o principal está
+    // sempre montado para o D-pad ter sempre alvo e nunca sair das Definições.
+    Box(modifier = modifier.fillMaxSize()) {
+        Box(
             modifier = Modifier
-                .weight(0.32f)
-                .fillMaxHeight()
-                .padding(bottom = 12.dp),
-            shape = RoundedCornerShape(22.dp),
-            colors = SurfaceDefaults.colors(
-                containerColor = PureGTokens.SurfacePanelScrim,
-                contentColor = PureGTokens.OnSurface,
-            ),
-            border = Border(BorderStroke(1.dp, PureGTokens.BorderSubtle)),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(14.dp)
-                    .focusGroup(),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    visibleCategories.forEachIndexed { index, category ->
-                        val isFirst = index == 0
-                        val isLast = index == visibleCategories.lastIndex
-                        val prevRequester = if (!isFirst) {
-                            categoryFocusRequesters.getValue(visibleCategories[index - 1])
-                        } else {
-                            topBarSettingsFocusRequester
-                        }
-                        val nextRequester = if (!isLast) {
-                            categoryFocusRequesters.getValue(visibleCategories[index + 1])
-                        } else {
-                            FocusRequester.Cancel
-                        }
+                .fillMaxSize()
+                .background(PureGTokens.Scrim.copy(alpha = 0.42f)),
+        )
 
-                        SettingsMasterItem(
-                            category = category,
-                            isSelected = selectedCategory == category,
-                            debouncer = categoryDebouncer,
-                            onSelect = { selectedCategory = category },
-                            onMoveRightBeforeSettled = {
-                                pendingMoveRightToPanel = true
-                                categoryDebouncer.confirmNow { selectedCategory = category }
-                            },
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 28.dp, vertical = 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            // ------------------------------------------------------------- SUBMENU
+            if (categoryPanelOpen) {
+                Surface(
+                    modifier = Modifier
+                        .weight(0.62f)
+                        .fillMaxHeight()
+                        .padding(bottom = 10.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = SurfaceDefaults.colors(
+                        containerColor = PureGTokens.SurfacePanelScrim,
+                        contentColor = PureGTokens.OnSurface,
+                    ),
+                    border = Border(BorderStroke(1.dp, PureGTokens.BorderStrong)),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(18.dp)
+                            .focusGroup()
+                            .onFocusChanged { focusState -> isSubmenuFocused = focusState.hasFocus },
+                    ) {
+                        Row(
                             modifier = Modifier
-                                .focusRequester(categoryFocusRequesters.getValue(category))
-                                .focusProperties {
-                                    right = rightPanelFirstItemRequester
-                                    if (topBarSettingsFocusRequester != null) {
-                                        left = topBarSettingsFocusRequester
-                                    }
-                                    if (prevRequester != null) {
-                                        up = prevRequester
-                                    }
-                                    down = nextRequester
-                                },
-                        )
-                    }
+                                .fillMaxWidth()
+                                .padding(bottom = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Settings,
+                                contentDescription = null,
+                                tint = PureGTokens.Primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = stringResource(selectedCategory.meta().labelRes),
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 20.sp,
+                                    shadow = PureGTokens.TextShadow,
+                                ),
+                                color = PureGTokens.WallpaperText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
 
-                    // Respiro inferior do conteúdo rolável: mantém "Laboratório Dev (Privado)"
-                    // sempre inteiro acima do rodapé "GitHub · v0.0.xx" (o foco D-Pad faz
-                    // bringIntoView neste Column rolável). 36.dp cobre o rodapé de 2 linhas
-                    // em ecrãs pequenos e na escala de letra máxima.
-                    Spacer(modifier = Modifier.height(36.dp))
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Badge da edição e versão adaptado ao tema ativo
-                val versionBadgeShape = chipShapeForTheme(PureGTokens.activeTheme)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(PureGTokens.SurfaceElevated, versionBadgeShape)
-                        .border(1.dp, PureGTokens.BorderStrong, versionBadgeShape)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = versionBadgeText,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = PureGTokens.OnSurfaceSecondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-
-        // Coluna Direita (~68% largura) - Conteúdo da categoria selecionada
-        Column(
-            modifier = Modifier
-                .weight(0.68f)
-                .fillMaxHeight()
-                .focusGroup()
-                .onFocusChanged { focusState ->
-                    isRightPanelFocused = focusState.hasFocus
-                },
-        ) {
-            Text(
-                text = stringResource(selectedCategory.meta().labelRes),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 22.sp,
-                    shadow = PureGTokens.TextShadow,
-                ),
-                color = PureGTokens.WallpaperText,
-                modifier = Modifier.padding(bottom = 14.dp, start = 4.dp),
-            )
-
-            if (selectedCategory == SettingsSection.CLEANYOURTV) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .focusGroup()
+                                .onFocusChanged { focusState -> isRightPanelFocused = focusState.hasFocus },
+                        ) {
+            if (selectedCategory == SettingsSection.PUREG_DEBLOAT) {
                 debloatFeatureProvider.SettingsSectionEntry(
                     modifier = Modifier.fillMaxSize(),
                     firstItemFocusRequester = rightPanelFirstItemRequester,
@@ -613,7 +588,7 @@ fun SettingsScreen(
                     languageTag = uiState.selectedLanguageTag,
                     ultraLight = uiState.visualConfig.ultraLightActive,
                 )
-            } else if (selectedCategory == SettingsSection.DYNAMIC_WALLPAPER) {
+            } else if (selectedCategory == SettingsSection.BACKGROUND_LOCK) {
                 WallpaperSettingsScreen(
                     uiState = uiState.dynamicWallpaperUiState,
                     firstItemFocusRequester = rightPanelFirstItemRequester,
@@ -628,7 +603,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxSize(),
                     onFirstItemPlaced = { firstDetailItemPlaced = true },
                 )
-            } else if (selectedCategory == SettingsSection.ABOUT) {
+            } else if (selectedCategory == SettingsSection.ABOUT_UPDATES) {
                 AboutSettingsPane(
                     editionLabel = editionLabel,
                     firstItemFocusRequester = rightPanelFirstItemRequester,
@@ -666,7 +641,7 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when (selectedCategory) {
-                        SettingsSection.DYNAMIC_WALLPAPER, SettingsSection.ABOUT, SettingsSection.DEV_LAB -> Unit
+                        SettingsSection.BACKGROUND_LOCK, SettingsSection.ABOUT_UPDATES, SettingsSection.DEV_LAB -> Unit
 
                         SettingsSection.APPEARANCE -> {
                             SettingsChipSelectorRow(
@@ -787,150 +762,168 @@ fun SettingsScreen(
                             }
                         }
 
-                        SettingsSection.SCREENSAVER -> {
-                            val showSetDefaultDream = uiState.privateDnsState.hasWriteSecureSettings &&
-                                !dreamConfig.isSelectedInSystem
-                            SettingsSubsectionHeader(
-                                title = stringResource(R.string.settings_section_screensaver_actions),
+                        SettingsSection.BACKGROUND_LOCK -> {
+                            // ------------------------------------------------- Wallpaper Dinâmico
+                            SettingsSubsectionHeader(title = stringResource(R.string.settings_nav_dynamic_wallpaper))
+                            WallpaperSettingsScreen(
+                                uiState = uiState.dynamicWallpaperUiState,
+                                firstItemFocusRequester = rightPanelFirstItemRequester,
+                                backToLeftFocusRequester = activeCategoryRequester,
+                                onToggleEnabled = onDynamicWallpaperEnabledToggle,
+                                onToggleSkyOnlyHome = onDynamicWallpaperSkyOnlyHomeToggle,
+                                onOpenCityPicker = { showWeatherDialog = true },
+                                onRefreshNow = onDynamicWallpaperRefreshNow,
+                                onUpdatePreviewOverride = onDynamicWallpaperPreviewChange,
+                                onResetPreviewOverride = onDynamicWallpaperResetPreview,
+                                onEnterFullScreenPreview = onDynamicWallpaperEnterFullScreen,
+                                modifier = Modifier.fillMaxWidth(),
+                                onFirstItemPlaced = { firstDetailItemPlaced = true },
                             )
-                            if (showSetDefaultDream) {
-                                SettingsActionCard(
-                                    title = stringResource(R.string.screensaver_set_default_now),
-                                    subtitle = dreamSubtitle,
-                                    iconRes = R.drawable.ic_screensaver,
-                                    accentColor = PureGColors.Secondary,
-                                    onClick = onSetAsSystemDream,
-                                    modifier = Modifier.settingsRightPanelItemFocus(
-                                        isFirstItem = true,
-                                        isLastItem = false,
-                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                        activeCategoryRequester = activeCategoryRequester,
-                                        onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                    ),
+
+                            // ------------------------------------ Protetor de Ecrã / Ecrã de Bloqueio
+                            // Esta categoria abre SEMPRE o submenu da PureG; a única ação que
+                            // salta para o Android está explicitamente etiquetada mais abaixo.
+                                val showSetDefaultDream = uiState.privateDnsState.hasWriteSecureSettings &&
+                                    !dreamConfig.isSelectedInSystem
+                                SettingsSubsectionHeader(
+                                    title = stringResource(R.string.settings_section_screensaver_actions),
                                 )
-                            }
-                            SettingsActionCard(
-                                title = stringResource(R.string.screensaver_open_system_dream),
-                                subtitle = if (showSetDefaultDream) {
-                                    stringResource(R.string.settings_system_settings_desc)
-                                } else {
-                                    dreamSubtitle
-                                },
-                                iconRes = R.drawable.ic_screensaver,
-                                accentColor = if (dreamConfig.isSelectedInSystem) {
-                                    PureGColors.Secondary
-                                } else {
-                                    PureGColors.Primary
-                                },
-                                trailingBadge = if (dreamConfig.isSelectedInSystem) {
-                                    stringResource(R.string.common_active)
-                                } else {
-                                    null
-                                },
-                                onClick = {
-                                    if (!SystemIntentHelper.openDreamSettings(context)) {
-                                        onActionUnavailable()
-                                    }
-                                },
-                                modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = !showSetDefaultDream,
-                                    isLastItem = false,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                    onFirstItemPlaced = if (!showSetDefaultDream) {
-                                        { firstDetailItemPlaced = true }
+                                if (showSetDefaultDream) {
+                                    SettingsActionCard(
+                                        title = stringResource(R.string.screensaver_set_default_now),
+                                        subtitle = dreamSubtitle,
+                                        iconRes = R.drawable.ic_screensaver,
+                                        accentColor = PureGColors.Secondary,
+                                        onClick = onSetAsSystemDream,
+                                        modifier = Modifier.settingsRightPanelItemFocus(
+                                            isFirstItem = true,
+                                            isLastItem = false,
+                                            rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                            activeCategoryRequester = activeCategoryRequester,
+                                            onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                        ),
+                                    )
+                                }
+                                // Ação explicitamente identificada: só aqui se abre o Android.
+                                // Clicar na categoria no painel principal NUNCA salta para o sistema.
+                                SettingsActionCard(
+                                    title = stringResource(R.string.settings_lock_android_action_title),
+                                    subtitle = stringResource(R.string.settings_lock_android_action_desc),
+                                    iconRes = R.drawable.ic_screensaver,
+                                    accentColor = if (dreamConfig.isSelectedInSystem) {
+                                        PureGColors.Secondary
+                                    } else {
+                                        PureGColors.Primary
+                                    },
+                                    trailingBadge = if (dreamConfig.isSelectedInSystem) {
+                                        stringResource(R.string.common_active)
                                     } else {
                                         null
                                     },
-                                ),
-                            )
-                            SettingsActionCard(
-                                title = stringResource(R.string.screensaver_preview),
-                                subtitle = stringResource(R.string.settings_screensaver_title),
-                                iconRes = R.drawable.ic_tv,
-                                onClick = { showScreensaverPreviewOverlay = true },
-                                modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = false,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                ),
-                            )
-                            SettingsSubsectionHeader(
-                                title = stringResource(R.string.settings_section_screensaver_elements),
-                            )
-                            SettingsToggleCard(
-                                title = stringResource(R.string.screensaver_toggle_clock),
-                                subtitle = stringResource(R.string.screensaver_toggle_clock_desc),
-                                checked = dreamConfig.showClock,
-                                onCheckedChange = onDreamClockToggle,
-                                iconRes = R.drawable.ic_screensaver,
-                                modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = false,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                ),
-                            )
-                            SettingsToggleCard(
-                                title = stringResource(R.string.screensaver_toggle_weekday),
-                                subtitle = stringResource(R.string.screensaver_toggle_weekday_desc),
-                                checked = dreamConfig.showWeekday,
-                                onCheckedChange = onDreamWeekdayToggle,
-                                iconRes = R.drawable.ic_screensaver,
-                                modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = false,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                ),
-                            )
-                            SettingsToggleCard(
-                                title = stringResource(R.string.screensaver_toggle_weather),
-                                subtitle = stringResource(R.string.screensaver_toggle_weather_desc),
-                                checked = dreamConfig.showWeather,
-                                onCheckedChange = onDreamWeatherToggle,
-                                iconRes = R.drawable.ic_weather,
-                                modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = false,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                ),
-                            )
-                            SettingsActionCard(
-                                title = stringResource(R.string.settings_weather_title),
-                                subtitle = if (uiState.weatherState.isConfigured) {
-                                    stringResource(
-                                        R.string.settings_weather_desc_configured,
-                                        uiState.weatherState.cityName,
-                                    )
-                                } else {
-                                    stringResource(R.string.settings_weather_desc_unset)
-                                },
-                                iconRes = R.drawable.ic_weather,
-                                trailingBadge = uiState.weatherState.cityName.takeIf { it.isNotBlank() },
-                                onClick = { showWeatherDialog = true },
-                                modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = false,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                ),
-                            )
-                            SettingsToggleCard(
-                                title = stringResource(R.string.screensaver_toggle_now_playing),
-                                subtitle = stringResource(R.string.screensaver_toggle_now_playing_desc),
-                                checked = dreamConfig.showNowPlaying,
-                                onCheckedChange = onDreamNowPlayingToggle,
-                                iconRes = R.drawable.ic_music_note,
-                                modifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = true,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                ),
-                            )
+                                    onClick = {
+                                        if (!SystemIntentHelper.openDreamSettings(context)) {
+                                            onActionUnavailable()
+                                        }
+                                    },
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = !showSetDefaultDream,
+                                        isLastItem = false,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                        onFirstItemPlaced = if (!showSetDefaultDream) {
+                                            { firstDetailItemPlaced = true }
+                                        } else {
+                                            null
+                                        },
+                                    ),
+                                )
+                                SettingsActionCard(
+                                    title = stringResource(R.string.screensaver_preview),
+                                    subtitle = stringResource(R.string.settings_screensaver_title),
+                                    iconRes = R.drawable.ic_tv,
+                                    onClick = { showScreensaverPreviewOverlay = true },
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = false,
+                                        isLastItem = false,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                    ),
+                                )
+                                SettingsSubsectionHeader(
+                                    title = stringResource(R.string.settings_section_screensaver_elements),
+                                )
+                                SettingsToggleCard(
+                                    title = stringResource(R.string.screensaver_toggle_clock),
+                                    subtitle = stringResource(R.string.screensaver_toggle_clock_desc),
+                                    checked = dreamConfig.showClock,
+                                    onCheckedChange = onDreamClockToggle,
+                                    iconRes = R.drawable.ic_screensaver,
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = false,
+                                        isLastItem = false,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                    ),
+                                )
+                                SettingsToggleCard(
+                                    title = stringResource(R.string.screensaver_toggle_weekday),
+                                    subtitle = stringResource(R.string.screensaver_toggle_weekday_desc),
+                                    checked = dreamConfig.showWeekday,
+                                    onCheckedChange = onDreamWeekdayToggle,
+                                    iconRes = R.drawable.ic_screensaver,
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = false,
+                                        isLastItem = false,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                    ),
+                                )
+                                SettingsToggleCard(
+                                    title = stringResource(R.string.screensaver_toggle_weather),
+                                    subtitle = stringResource(R.string.screensaver_toggle_weather_desc),
+                                    checked = dreamConfig.showWeather,
+                                    onCheckedChange = onDreamWeatherToggle,
+                                    iconRes = R.drawable.ic_weather,
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = false,
+                                        isLastItem = false,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                    ),
+                                )
+                                SettingsActionCard(
+                                    title = stringResource(R.string.settings_weather_title),
+                                    subtitle = if (uiState.weatherState.isConfigured) {
+                                        stringResource(
+                                            R.string.settings_weather_desc_configured,
+                                            uiState.weatherState.cityName,
+                                        )
+                                    } else {
+                                        stringResource(R.string.settings_weather_desc_unset)
+                                    },
+                                    iconRes = R.drawable.ic_weather,
+                                    trailingBadge = uiState.weatherState.cityName.takeIf { it.isNotBlank() },
+                                    onClick = { showWeatherDialog = true },
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = false,
+                                        isLastItem = false,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                    ),
+                                )
+                                SettingsToggleCard(
+                                    title = stringResource(R.string.screensaver_toggle_now_playing),
+                                    subtitle = stringResource(R.string.screensaver_toggle_now_playing_desc),
+                                    checked = dreamConfig.showNowPlaying,
+                                    onCheckedChange = onDreamNowPlayingToggle,
+                                    iconRes = R.drawable.ic_music_note,
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = false,
+                                        isLastItem = true,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                    ),
+                                )
                         }
 
                         SettingsSection.WATCH_NEXT -> {
@@ -1126,9 +1119,9 @@ fun SettingsScreen(
                             }
                         }
 
-                        SettingsSection.CLEANYOURTV -> Unit
+                        SettingsSection.PUREG_DEBLOAT -> Unit
 
-                        SettingsSection.SYSTEM -> {
+                        SettingsSection.SYSTEM_PERFORMANCE -> {
                             // 1. Desempenho e Efeitos Visuais
                             SettingsSubsectionHeader(
                                 title = stringResource(R.string.settings_section_appearance_performance),
@@ -1349,6 +1342,108 @@ fun SettingsScreen(
                             )
                         }
                     }
+                    }
+                }
+                        }
+                    }
+                }
+            }
+
+            // ------------------------------------------------------ PAINEL PRINCIPAL
+            Surface(
+                modifier = Modifier
+                    .weight(0.34f)
+                    .fillMaxHeight()
+                    .padding(bottom = 10.dp),
+                shape = RoundedCornerShape(24.dp),
+                colors = SurfaceDefaults.colors(
+                    containerColor = PureGTokens.SurfacePanelScrim,
+                    contentColor = PureGTokens.OnSurface,
+                ),
+                border = Border(BorderStroke(1.dp, PureGTokens.BorderStrong)),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp)
+                        .focusGroup(),
+                ) {
+                    SettingsPanelHeader(
+                        weatherLabel = if (uiState.weatherState.isConfigured) {
+                            uiState.weatherState.temperatureCelsius?.let { temp ->
+                                stringResource(
+                                    R.string.weather_temp_format,
+                                    temp,
+                                    stringResource(uiState.weatherState.conditionLabelRes()),
+                                    uiState.weatherState.cityName,
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        clockTickMillis = uiState.clockTickMillis,
+                        modifier = Modifier.padding(bottom = 12.dp),
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        visibleCategories.forEachIndexed { index, category ->
+                            val isFirst = index == 0
+                            val isLast = index == visibleCategories.lastIndex
+                            val prevRequester: FocusRequester? = if (!isFirst) {
+                                categoryFocusRequesters.getValue(visibleCategories[index - 1])
+                            } else {
+                                topBarSettingsFocusRequester
+                            }
+                            val nextRequester = if (!isLast) {
+                                categoryFocusRequesters.getValue(visibleCategories[index + 1])
+                            } else {
+                                FocusRequester.Cancel
+                            }
+
+                            SettingsMasterItem(
+                                category = category,
+                                isSelected = selectedCategory == category,
+                                debouncer = categoryDebouncer,
+                                onSelect = {
+                                    selectedCategory = category
+                                    categoryPanelOpen = true
+                                },
+                                onMoveRightBeforeSettled = {
+                                    pendingMoveRightToPanel = true
+                                    categoryDebouncer.confirmNow {
+                                        selectedCategory = category
+                                        categoryPanelOpen = true
+                                    }
+                                },
+                                modifier = Modifier
+                                    .focusRequester(categoryFocusRequesters.getValue(category))
+                                    .focusProperties {
+                                        if (prevRequester != null) {
+                                            up = prevRequester
+                                        }
+                                        down = nextRequester
+                                    },
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    SettingsVersionRow(
+                        versionText = versionBadgeText,
+                        updateAvailable = updateAvailable,
+                        isChecking = updateChecking,
+                        onAction = onUpdateAction,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }

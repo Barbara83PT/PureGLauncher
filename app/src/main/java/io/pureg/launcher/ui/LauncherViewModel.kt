@@ -38,7 +38,9 @@ import io.pureg.launcher.feature.dns.PrivateDnsState
 import io.pureg.launcher.feature.dns.PrivateDnsValidator
 import io.pureg.launcher.feature.dns.PureGLocalDnsVpnService
 import io.pureg.launcher.feature.homebutton.HomeButtonConfig
+import io.pureg.launcher.feature.homebutton.AccessibilityServiceState
 import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
+import io.pureg.launcher.feature.homebutton.resolveAccessibilityServiceState
 import io.pureg.launcher.feature.media.NowPlayingState
 import io.pureg.launcher.feature.personalmessage.ParsedPersonalMessageFeed
 import io.pureg.launcher.feature.personalmessage.PersonalMessageParser
@@ -292,9 +294,16 @@ class LauncherViewModel(
         systemStatusTick,
     ) { isVpnRunning, activeVpnHost, widgetHostState, isAccessibilityConnected, _ ->
         val (sysMode, sysSpec) = container.privateDnsManager.readSystemPrivateDns()
-        val isHomeServiceEnabled = isAccessibilityConnected ||
-            container.homeButtonManager.isServiceEnabledInSystem()
         val resolvedHomePkg = container.homeButtonManager.resolveDefaultHomePackage()
+        // Três estados reais: DISABLED / LISTED_ZOMBIE (após update do APK) / RUNNING.
+        val accessibilityState = resolveAccessibilityServiceState(
+            listedInSettings = container.homeButtonManager.isServiceListedInSettings(),
+            masterEnabled = container.homeButtonManager.isAccessibilityMasterEnabled(),
+            runtimeConnected = isAccessibilityConnected,
+            resolvedHomeIsPureG = resolvedHomePkg == container.homeButtonManager.serviceComponent().packageName,
+        )
+        val isHomeServiceEnabled = accessibilityState == AccessibilityServiceState.RUNNING
+        val restrictedBlocked = container.homeButtonManager.isRestrictedSettingsBlocked()
         SystemModulesSnapshot(
             hasWriteSecureSettings = container.privateDnsManager.hasWriteSecureSettings(),
             systemDnsMode = sysMode,
@@ -305,6 +314,8 @@ class LauncherViewModel(
             isHomeServiceEnabled = isHomeServiceEnabled,
             resolvedHomePackage = resolvedHomePkg,
             widgetHostState = widgetHostState,
+            accessibilityState = accessibilityState,
+            isRestrictedSettingsBlocked = restrictedBlocked,
         )
     }.flowOn(Dispatchers.IO)
 
@@ -614,6 +625,8 @@ class LauncherViewModel(
                 isResolvedAsDefaultHome = systemModules.resolvedHomePackage ==
                     container.homeButtonManager.serviceComponent().packageName,
                 currentResolvedHomePackage = systemModules.resolvedHomePackage,
+                accessibilityState = systemModules.accessibilityState,
+                isRestrictedSettingsBlocked = systemModules.isRestrictedSettingsBlocked,
             ),
             widgetHostState = systemModules.widgetHostState,
             onboardingCompleted = prefs.onboardingCompleted,
@@ -1387,6 +1400,8 @@ class LauncherViewModel(
         val isHomeServiceEnabled: Boolean,
         val resolvedHomePackage: String?,
         val widgetHostState: WidgetHostState,
+        val accessibilityState: AccessibilityServiceState = AccessibilityServiceState.DISABLED,
+        val isRestrictedSettingsBlocked: Boolean = false,
     )
 
     private data class WallpaperControlSnapshot(
