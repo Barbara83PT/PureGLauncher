@@ -374,10 +374,24 @@ fun PureGFilterChip(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val chipShape = chipShapeForTheme(PureGTokens.activeTheme)
-    val selectedBg = if (PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS) {
-        PureGTokens.PrimaryContainer
+    val isMaterial = PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV
+    val selectedBg = when {
+        PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS -> PureGTokens.PrimaryContainer
+        isMaterial -> io.pureg.launcher.ui.theme.LocalMaterialPalette.current.surfaceChipSelected
+        else -> PureGTokens.SurfaceSelected
+    }
+    val selectedTextColor = if (isMaterial &&
+        io.pureg.launcher.ui.theme.LocalMaterialPalette.current.variant == io.pureg.launcher.ui.theme.MaterialVariant.OLED &&
+        !io.pureg.launcher.ui.theme.LocalMaterialPalette.current.isNight
+    ) {
+        Color.White
     } else {
-        PureGTokens.SurfaceSelected
+        PureGTokens.OnSurface
+    }
+    val unselectedContainer = if (isMaterial) {
+        io.pureg.launcher.ui.theme.LocalMaterialPalette.current.surfaceChip
+    } else {
+        PureGTokens.SurfaceElevated
     }
 
     Surface(
@@ -388,14 +402,14 @@ fun PureGFilterChip(
             shape = chipShape,
         ),
         colors = androidx.tv.material3.SelectableSurfaceDefaults.colors(
-            containerColor = PureGTokens.SurfaceElevated,
-            contentColor = PureGTokens.OnSurface,
+            containerColor = unselectedContainer,
+            contentColor = PureGTokens.OnSurfaceSecondary,
             focusedContainerColor = PureGTokens.FocusSurface,
             focusedContentColor = PureGTokens.FocusContent,
             pressedContainerColor = PureGTokens.FocusSurface,
             pressedContentColor = PureGTokens.FocusContent,
             selectedContainerColor = selectedBg,
-            selectedContentColor = PureGTokens.OnSurface,
+            selectedContentColor = selectedTextColor,
             focusedSelectedContainerColor = PureGTokens.FocusSurface,
             focusedSelectedContentColor = PureGTokens.FocusContent,
             pressedSelectedContainerColor = PureGTokens.FocusSurface,
@@ -406,13 +420,24 @@ fun PureGFilterChip(
     ) {
         Box(
             modifier = Modifier
+                .then(
+                    if (isFocused) {
+                        Modifier.background(PureGTokens.FocusChipBackgroundBrush, chipShape)
+                    } else {
+                        Modifier
+                    },
+                )
                 .padding(horizontal = 18.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (isFocused) PureGTokens.FocusContent else PureGTokens.OnSurface,
+                color = when {
+                    isFocused -> PureGTokens.FocusContent
+                    selected -> selectedTextColor
+                    else -> PureGTokens.OnSurfaceSecondary
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

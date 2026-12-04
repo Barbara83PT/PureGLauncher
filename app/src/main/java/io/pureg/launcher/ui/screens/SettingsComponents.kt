@@ -11,6 +11,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,12 +20,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import io.pureg.launcher.ui.theme.LocalMaterialPalette
+import io.pureg.launcher.ui.theme.MaterialVariant
+import io.pureg.launcher.ui.theme.PureGPillShape
+import io.pureg.launcher.ui.theme.iconBadgeShapeForTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Settings
@@ -41,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -200,7 +208,7 @@ internal fun SettingsActionCard(
             pressedContainerColor = PureGColors.SurfaceHigh,
         ),
         border = TvFocusDefaults.cardBorder(shape = cardShape),
-        scale = TvFocusDefaults.cardScale(),
+        scale = TvFocusDefaults.cardScale(isListRow = true),
         glow = ClickableSurfaceDefaults.glow(
             glow = Glow.None,
             focusedGlow = Glow.None,
@@ -299,7 +307,7 @@ internal fun SettingsToggleCard(
             pressedContainerColor = PureGColors.SurfaceHigh,
         ),
         border = TvFocusDefaults.cardBorder(shape = cardShape),
-        scale = TvFocusDefaults.cardScale(),
+        scale = TvFocusDefaults.cardScale(isListRow = true),
         glow = ClickableSurfaceDefaults.glow(
             glow = Glow.None,
             focusedGlow = Glow.None,
@@ -415,7 +423,7 @@ internal fun SettingsServiceToggleCard(
             pressedContainerColor = PureGColors.SurfaceHigh,
         ),
         border = TvFocusDefaults.cardBorder(shape = cardShape),
-        scale = TvFocusDefaults.cardScale(),
+        scale = TvFocusDefaults.cardScale(isListRow = true),
         glow = ClickableSurfaceDefaults.glow(
             glow = Glow.None,
             focusedGlow = Glow.None,
@@ -573,7 +581,9 @@ internal fun <T> SettingsChipSelectorRow(
             color = PureGTokens.WallpaperText,
         )
         LazyRow(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -599,6 +609,275 @@ internal fun <T> SettingsChipSelectorRow(
                         onFirstItemPlaced = onFirstItemPlaced,
                     ),
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Secção expansível estilo Nuvio dentro do cartão único de Definições:
+ * - Cabeçalho focável com ícone, título, descrição, chip de resumo e estado (`Aberta ⌄` / `Fechada ›`).
+ * - Quando aberta, exibe o conteúdo interno com padding generoso para nunca cortar anéis de foco.
+ */
+@Composable
+internal fun SettingsAccordionSection(
+    title: String,
+    description: String,
+    summary: String,
+    isOpen: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    headerModifier: Modifier = Modifier,
+    @DrawableRes iconRes: Int? = null,
+    iconVector: ImageVector? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val sectionShape = MaterialTheme.shapes.medium
+    val containerColor = if (isOpen) PureGTokens.SurfaceElevated else PureGTokens.SurfacePanel
+    val borderColor = if (isOpen) PureGTokens.BorderStrong else PureGTokens.BorderSoft
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(containerColor, sectionShape)
+            .border(1.dp, borderColor, sectionShape),
+    ) {
+        Surface(
+            onClick = onToggle,
+            modifier = headerModifier.fillMaxWidth(),
+            shape = ClickableSurfaceDefaults.shape(shape = sectionShape),
+            colors = TvFocusDefaults.cardColors(
+                containerColor = Color.Transparent,
+                focusedContainerColor = PureGTokens.SurfaceCardFocused,
+                pressedContainerColor = PureGTokens.SurfaceCardFocused,
+            ),
+            border = TvFocusDefaults.cardBorder(shape = sectionShape),
+            scale = TvFocusDefaults.cardScale(isListRow = true),
+            glow = ClickableSurfaceDefaults.glow(glow = Glow.None, focusedGlow = Glow.None),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                val badgeShape = iconBadgeShapeForTheme(PureGTokens.activeTheme)
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(PureGTokens.IconBadgeContainer, badgeShape)
+                        .border(1.dp, PureGTokens.IconBadgeBorder, badgeShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (iconVector != null) {
+                        Icon(
+                            imageVector = iconVector,
+                            contentDescription = null,
+                            tint = PureGTokens.IconBadgeTint,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    } else if (iconRes != null) {
+                        Icon(
+                            painter = painterResource(iconRes),
+                            contentDescription = null,
+                            tint = PureGTokens.IconBadgeTint,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 16.sp,
+                        ),
+                        color = PureGTokens.OnSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        color = PureGTokens.OnSurfaceSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                PureGStatusPill(
+                    text = summary,
+                    containerColor = PureGTokens.SurfacePanel,
+                    contentColor = PureGTokens.TextIce,
+                )
+                PureGStatusPill(
+                    text = stringResource(
+                        if (isOpen) R.string.settings_section_state_open else R.string.settings_section_state_closed,
+                    ),
+                    containerColor = if (isOpen) PureGTokens.PrimaryContainer else PureGTokens.SurfacePanel,
+                    contentColor = if (isOpen) PureGTokens.PrimaryFixed else PureGTokens.OnSurfaceSecondary,
+                )
+            }
+        }
+
+        if (isOpen) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(PureGTokens.BorderSoft),
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = content,
+            )
+        }
+    }
+}
+
+/**
+ * Seletor visual das 3 variantes do **PureG Material** (`Tonal`, `Expressive`, `OLED / Slate`),
+ * com amostra cromática e descrição fiel a `material-lab.html`.
+ */
+@Composable
+internal fun SettingsMaterialVariantSelectorRow(
+    title: String,
+    selectedVariant: MaterialVariant,
+    onSelect: (MaterialVariant) -> Unit,
+    isFirstRow: Boolean,
+    isLastRow: Boolean,
+    rightPanelFirstItemRequester: FocusRequester,
+    activeCategoryRequester: FocusRequester,
+    modifier: Modifier = Modifier,
+) {
+    val isMaterial = PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV
+    val materialPalette = LocalMaterialPalette.current
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(shadow = PureGTokens.TextShadow),
+            color = PureGTokens.WallpaperText,
+        )
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            itemsIndexed(
+                items = MaterialVariant.entries,
+                key = { _, variant -> variant.storedValue },
+            ) { index, variant ->
+                val isSelected = variant == selectedVariant
+                val swatchBrush = when (variant) {
+                    MaterialVariant.TONAL -> Brush.linearGradient(
+                        listOf(Color(0xFF3359D4), Color(0xFF3BB8CC)),
+                    )
+                    MaterialVariant.EXPRESSIVE -> Brush.linearGradient(
+                        listOf(Color(0xFF4F118C), Color(0xFFF420A6), Color(0xFFFA6E5F)),
+                    )
+                    MaterialVariant.OLED -> Brush.linearGradient(
+                        listOf(Color(0xFF000000), Color(0xFF3BB8CC), Color(0xFFFFFFFF)),
+                    )
+                }
+                val (labelRes, descRes) = when (variant) {
+                    MaterialVariant.TONAL -> R.string.settings_material_variant_tonal to R.string.settings_material_variant_tonal_desc
+                    MaterialVariant.EXPRESSIVE -> R.string.settings_material_variant_expressive to R.string.settings_material_variant_expressive_desc
+                    MaterialVariant.OLED -> R.string.settings_material_variant_oled to R.string.settings_material_variant_oled_desc
+                }
+                val cardShape = MaterialTheme.shapes.small
+                var isFocused by remember { mutableStateOf(false) }
+                val focusWidth = if (isMaterial) materialPalette.focusRingWidth else 2.5.dp
+                val oledDaySelected = isMaterial &&
+                    materialPalette.variant == MaterialVariant.OLED &&
+                    !materialPalette.isNight
+
+                Surface(
+                    selected = isSelected,
+                    onClick = { onSelect(variant) },
+                    modifier = Modifier
+                        .widthIn(min = 240.dp)
+                        .onFocusChanged { isFocused = it.isFocused }
+                        .settingsRightPanelItemFocus(
+                            isFirstItem = isFirstRow,
+                            isLastItem = isLastRow,
+                            rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                            activeCategoryRequester = activeCategoryRequester,
+                            isFirstHorizontalChip = index == 0,
+                            isLastHorizontalChip = index == MaterialVariant.entries.lastIndex,
+                            climbToTopBar = isFirstRow && index == 0,
+                        ),
+                    shape = SelectableSurfaceDefaults.shape(shape = cardShape),
+                    colors = TvFocusDefaults.chipColors(),
+                    border = SelectableSurfaceDefaults.border(
+                        border = Border(BorderStroke(1.dp, PureGTokens.BorderSoft), shape = cardShape),
+                        selectedBorder = Border.None,
+                        focusedBorder = Border(BorderStroke(focusWidth, PureGTokens.FocusBorderBrush), shape = cardShape),
+                        focusedSelectedBorder = Border(BorderStroke(focusWidth, PureGTokens.FocusBorderBrush), shape = cardShape),
+                    ),
+                    scale = TvFocusDefaults.chipScale(),
+                ) {
+                    val primaryTextColor = when {
+                        isFocused -> PureGTokens.FocusContent
+                        isSelected && oledDaySelected -> Color.White
+                        isSelected -> PureGTokens.OnSurface
+                        else -> PureGTokens.OnSurfaceSecondary
+                    }
+                    val subTextColor = when {
+                        isFocused -> PureGTokens.FocusContent.copy(alpha = 0.85f)
+                        isSelected && oledDaySelected -> Color(0xFFCBD5E1)
+                        else -> PureGTokens.TextSecondaryMuted
+                    }
+                    Row(
+                        modifier = Modifier
+                            .then(
+                                if (isFocused) {
+                                    Modifier.background(PureGTokens.FocusChipBackgroundBrush, cardShape)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .background(swatchBrush, CircleShape)
+                                .border(1.dp, Color.White.copy(alpha = 0.30f), CircleShape),
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(labelRes),
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                ),
+                                color = primaryTextColor,
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = stringResource(descRes),
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+                                color = subTextColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
         }
     }

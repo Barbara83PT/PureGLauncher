@@ -4,15 +4,40 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
+ * Perfil de memória selecionável pelo utilizador (3 níveis):
+ * - [AUTO]: adapta cache/RGB565 automaticamente em hardware `<= 2 GB RAM`.
+ * - [BALANCED]: mantém efeitos fluídos com cache padrão.
+ * - [ULTRA_LIGHT]: desativa blurs, brilhos e animações pesadas (equivalente ao antigo toggle Ultra-Leve).
+ */
+enum class MemoryProfileMode(val storedValue: String) {
+    AUTO("AUTO"),
+    BALANCED("BALANCED"),
+    ULTRA_LIGHT("ULTRA_LIGHT"),
+    ;
+
+    companion object {
+        fun fromStored(
+            raw: String?,
+            legacyForceUltraLight: Boolean = false,
+        ): MemoryProfileMode {
+            val matched = entries.firstOrNull { it.storedValue.equals(raw, ignoreCase = true) }
+            if (matched != null) return matched
+            return if (legacyForceUltraLight) ULTRA_LIGHT else AUTO
+        }
+    }
+}
+
+/**
  * Perfil de desempenho e memória calculado para o dispositivo atual.
  * Em equipamentos <= 2 GB RAM aplica limites internos seguros de memória no Coil/decode,
- * mantendo os efeitos visuais controlados pelo Modo Ultra-Leve Manual.
+ * mantendo os efeitos visuais controlados pelo Modo Ultra-Leve / Perfil de Memória.
  */
 @Immutable
 data class DeviceMemoryProfile(
     val totalRamMb: Long,
     val isSystemLowRamDevice: Boolean,
     val isLowRamHardware: Boolean = false,
+    val memoryMode: MemoryProfileMode = MemoryProfileMode.AUTO,
     val forceUltraLightMode: Boolean,
     val ultraLightActive: Boolean,
     val enableRealTimeBlur: Boolean,
@@ -31,22 +56,37 @@ data class DeviceMemoryProfile(
 
         /**
          * Calcula o perfil de memória de forma determinística a partir dos dados de hardware
-         * e da preferência manual de Modo Ultra-Leve Manual.
+         * e da preferência manual de Modo Ultra-Leve Manual (mantido para compatibilidade).
          */
         fun evaluate(
             isSystemLowRam: Boolean,
             totalRamBytes: Long,
             forceUltraLight: Boolean,
+        ): DeviceMemoryProfile = evaluate(
+            isSystemLowRam = isSystemLowRam,
+            totalRamBytes = totalRamBytes,
+            memoryMode = if (forceUltraLight) MemoryProfileMode.ULTRA_LIGHT else MemoryProfileMode.AUTO,
+        )
+
+        /**
+         * Calcula o perfil de memória a partir dos dados de hardware e do [MemoryProfileMode].
+         */
+        fun evaluate(
+            isSystemLowRam: Boolean,
+            totalRamBytes: Long,
+            memoryMode: MemoryProfileMode,
         ): DeviceMemoryProfile {
             val totalRamMb = (totalRamBytes / BYTES_PER_MIB).coerceAtLeast(0L)
             val isLowRamHardware = isSystemLowRam || (totalRamMb in 1L..LOW_RAM_THRESHOLD_MB)
+            val forceUltraLight = memoryMode == MemoryProfileMode.ULTRA_LIGHT
             val ultraLightActive = forceUltraLight
-            val conservativeMemory = ultraLightActive || isLowRamHardware
+            val conservativeMemory = ultraLightActive || (memoryMode == MemoryProfileMode.AUTO && isLowRamHardware) || isLowRamHardware
 
             return DeviceMemoryProfile(
                 totalRamMb = totalRamMb,
                 isSystemLowRamDevice = isSystemLowRam,
                 isLowRamHardware = isLowRamHardware,
+                memoryMode = memoryMode,
                 forceUltraLightMode = forceUltraLight,
                 ultraLightActive = ultraLightActive,
                 enableRealTimeBlur = !ultraLightActive,

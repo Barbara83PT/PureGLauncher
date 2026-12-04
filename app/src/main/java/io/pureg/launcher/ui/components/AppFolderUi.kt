@@ -90,7 +90,7 @@ fun PureGAppFolderCard(
     fillAvailableWidth: Boolean = true,
 ) {
     val performanceProfile = LocalPerformanceProfile.current
-    val isBannerMode = metrics.shape == AppIconShape.BANNER
+    val isBannerMode = metrics.shape == AppIconShape.BANNER || metrics.shape == AppIconShape.SOFT_RECTANGLE
     val cardShape = metrics.shape.composeShape()
     var isFocused by remember { mutableStateOf(false) }
 
@@ -161,6 +161,8 @@ fun PureGAppFolderCard(
                 val cornerDp = when (metrics.shape) {
                     AppIconShape.BANNER -> 14.dp
                     AppIconShape.SQUARE -> 18.dp
+                    AppIconShape.SQUIRCLE -> 24.dp
+                    AppIconShape.SOFT_RECTANGLE -> 22.dp
                     AppIconShape.CIRCLE -> 0.dp
                 }
                 Box(

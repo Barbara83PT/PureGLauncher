@@ -84,6 +84,7 @@ fun TopNavigationBar(
     onMediaSkipNext: () -> Unit = {},
     onOpenNowPlayingApp: () -> Unit = {},
     showWidgetsTab: Boolean = true,
+    showVpnButton: Boolean = true,
     isVpnActive: Boolean = false,
     onVpnClick: () -> Unit = {},
 ) {
@@ -135,6 +136,7 @@ fun TopNavigationBar(
             // Cápsula flutuante à esquerda (Liquid Glass 2.0 em API 33+, tonal leve no fallback)
             val resolvedSettingsRequester = settingsIconFocusRequester ?: tabFocusRequesters[LauncherDestination.SETTINGS]
             val vpnFocusRequester = remember { FocusRequester() }
+            val rightOfLeftClusterRequester = if (showVpnButton) vpnFocusRequester else resolvedSettingsRequester
             val lastPrimaryDestination = primaryTabs.lastOrNull()
             val lastPrimaryTabRequester = if (lastPrimaryDestination == LauncherDestination.HOME) {
                 homeFocusRequester
@@ -163,9 +165,9 @@ fun TopNavigationBar(
                         color = PureGTokens.BorderStrong,
                         shape = capsuleShape,
                     )
-                    .padding(all = 4.dp),
+                    .padding(all = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 primaryTabs.forEach { destination ->
                     val requesterForTab = if (destination == LauncherDestination.HOME) {
@@ -174,7 +176,7 @@ fun TopNavigationBar(
                         tabFocusRequesters[destination]
                     }
                     val targetRightRequester = if (destination == lastPrimaryDestination) {
-                        if (nowPlaying != null) dynamicIslandFocusRequester else vpnFocusRequester
+                        if (nowPlaying != null) dynamicIslandFocusRequester else rightOfLeftClusterRequester
                     } else {
                         null
                     }
@@ -228,37 +230,40 @@ fun TopNavigationBar(
                         onOpenApp = onOpenNowPlayingApp,
                         collapsedFocusRequester = dynamicIslandFocusRequester,
                         leftFocusRequester = lastPrimaryTabRequester,
-                        rightFocusRequester = vpnFocusRequester,
+                        rightFocusRequester = rightOfLeftClusterRequester,
                         downFocusRequester = downFocusRequester,
                     )
                 }
             }
 
             // À direita: botão circular de VPN (verde = ligada, vermelho = desligada) + Definições
-            val leftOfVpnRequester = if (nowPlaying != null) {
+            val leftOfRightControlsRequester = if (nowPlaying != null) {
                 dynamicIslandFocusRequester
             } else {
                 lastPrimaryTabRequester
             }
-            TopBarVpnIconButton(
-                isVpnActive = isVpnActive,
-                onClick = onVpnClick,
-                modifier = Modifier
-                    .padding(end = 10.dp)
-                    .focusRequester(vpnFocusRequester)
-                    .focusProperties {
-                        if (settingsDownFocusRequester != null) {
-                            down = settingsDownFocusRequester
-                        }
-                        if (leftOfVpnRequester != null) {
-                            left = leftOfVpnRequester
-                        }
-                        if (resolvedSettingsRequester != null) {
-                            right = resolvedSettingsRequester
-                        }
-                    },
-            )
+            if (showVpnButton) {
+                TopBarVpnIconButton(
+                    isVpnActive = isVpnActive,
+                    onClick = onVpnClick,
+                    modifier = Modifier
+                        .padding(end = 10.dp)
+                        .focusRequester(vpnFocusRequester)
+                        .focusProperties {
+                            if (settingsDownFocusRequester != null) {
+                                down = settingsDownFocusRequester
+                            }
+                            if (leftOfRightControlsRequester != null) {
+                                left = leftOfRightControlsRequester
+                            }
+                            if (resolvedSettingsRequester != null) {
+                                right = resolvedSettingsRequester
+                            }
+                        },
+                )
+            }
 
+            val leftOfSettingsRequester = if (showVpnButton) vpnFocusRequester else leftOfRightControlsRequester
             val settingsModifier = (if (resolvedSettingsRequester != null) {
                 Modifier.focusRequester(resolvedSettingsRequester)
             } else {
@@ -267,7 +272,9 @@ fun TopNavigationBar(
                 if (settingsDownFocusRequester != null) {
                     down = settingsDownFocusRequester
                 }
-                left = vpnFocusRequester
+                if (leftOfSettingsRequester != null) {
+                    left = leftOfSettingsRequester
+                }
             }
             SettingsIconButton(
                 selected = currentDestination == LauncherDestination.SETTINGS,
@@ -322,10 +329,7 @@ private fun TopBarNavigationTab(
         ),
         border = SelectableSurfaceDefaults.border(
             border = Border.None,
-            selectedBorder = Border(
-                border = BorderStroke(1.dp, PureGTokens.BorderSubtle),
-                shape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme),
-            ),
+            selectedBorder = Border.None,
             focusedBorder = Border(
                 border = BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush),
                 shape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme),
@@ -346,7 +350,7 @@ private fun TopBarNavigationTab(
             modifier = Modifier
                 .then(
                     when {
-                        showGradientColor -> Modifier.background(PureGColors.TopBarTabFocusedBackground, tabShape)
+                        showGradientColor -> Modifier.background(PureGTokens.FocusChipBackgroundBrush, tabShape)
                         isNeutralSelected -> Modifier.background(PureGColors.TopBarTabSelectedBackground, tabShape)
                         else -> Modifier
                     },
@@ -434,9 +438,9 @@ private fun SettingsIconButton(
         ),
         border = SelectableSurfaceDefaults.border(
             border = Border(BorderStroke(1.dp, PureGTokens.BorderStrong), shape = btnShape),
-            selectedBorder = Border(BorderStroke(1.dp, PureGTokens.BorderSubtle), shape = btnShape),
-            focusedBorder = Border(BorderStroke(3.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
-            focusedSelectedBorder = Border(BorderStroke(3.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
+            selectedBorder = Border(BorderStroke(1.dp, PureGTokens.BorderSoft), shape = btnShape),
+            focusedBorder = Border(BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
+            focusedSelectedBorder = Border(BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
         ),
         scale = SelectableSurfaceDefaults.scale(
             focusedScale = 1.0f,
@@ -449,7 +453,7 @@ private fun SettingsIconButton(
                 .fillMaxSize()
                 .then(
                     when {
-                        showGradientColor -> Modifier.background(PureGColors.TopBarTabFocusedBackground, btnShape)
+                        showGradientColor -> Modifier.background(PureGTokens.FocusChipBackgroundBrush, btnShape)
                         isNeutralSelected -> Modifier.background(
                             PureGColors.TopBarTabSelectedBackground.copy(alpha = 0.65f),
                             btnShape,
@@ -480,10 +484,10 @@ private fun TopBarVpnIconButton(
     modifier: Modifier = Modifier,
 ) {
     val btnShape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)
-    val isLightDaySurface = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
-        !LocalLiquidGlassPalette.current.isNight
+    val isLightDaySurface = !PureGTokens.activeGlassDayPeriod.let { it != io.pureg.launcher.feature.wallpaper.domain.DayPeriod.DAY } &&
+        (PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS || PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV)
     // Preserva sempre as cores semânticas de estado da VPN (verde ligada / vermelho desligada)
-    // em todos os temas — incluindo Monocromo — ajustando a luminosidade para contraste WCAG em Dia/Noite.
+    // em todos os temas — incluindo Monocromo e Material Dia/Noite — ajustando a luminosidade para contraste WCAG.
     val statusColor = when {
         isVpnActive && isLightDaySurface -> Color(0xFF15803D)
         isVpnActive -> Color(0xFF4ADE80)

@@ -13,6 +13,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.pureg.launcher.core.device.DeviceModeOverride
+import io.pureg.launcher.core.performance.MemoryProfileMode
+import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.AppOrganizer
@@ -21,6 +23,7 @@ import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.feature.wallpaper.domain.WeatherSnapshot
 import kotlinx.coroutines.flow.Flow
@@ -53,22 +56,35 @@ class LauncherPreferencesRepository(context: Context) {
                 if (modeName != null) DeviceModeOverride.valueOf(modeName) else DeviceModeOverride.AUTO
             }.getOrDefault(DeviceModeOverride.AUTO)
 
-            val forceUltraLight = prefs[KEY_FORCE_ULTRA_LIGHT_MODE] ?: false
+            val legacyForceUltraLight = prefs[KEY_FORCE_ULTRA_LIGHT_MODE] ?: false
+            val memoryProfileMode = MemoryProfileMode.fromStored(
+                raw = prefs[KEY_MEMORY_PROFILE_MODE],
+                legacyForceUltraLight = legacyForceUltraLight,
+            )
+            val forceUltraLight = memoryProfileMode == MemoryProfileMode.ULTRA_LIGHT
             syncCachedForceUltraLightModeIfNeeded(appContext, forceUltraLight)
 
             LauncherPreferences(
                 deviceModeOverride = parsedMode,
                 tvShortcutsEnabled = prefs[KEY_TV_SHORTCUTS_ENABLED] ?: true,
+                memoryProfileMode = memoryProfileMode,
                 forceUltraLightMode = forceUltraLight,
                 liquidGlassEnabled = prefs[KEY_LIQUID_GLASS_ENABLED] ?: true,
                 liquidClockEnabled = prefs[KEY_LIQUID_CLOCK_ENABLED] ?: true,
                 preferredLanguageTag = prefs[KEY_PREFERRED_LANGUAGE_TAG]
                     ?: LauncherPreferences.SYSTEM_LANGUAGE_TAG,
                 menuThemeMode = MenuThemeMode.fromStored(prefs[KEY_MENU_THEME_MODE]),
+                materialVariant = MaterialVariant.fromStored(prefs[KEY_MATERIAL_VARIANT]),
                 liquidGlassVariant = LiquidGlassVariant.fromStored(prefs[KEY_LIQUID_GLASS_VARIANT]),
                 glassDayNightMode = GlassDayNightMode.fromStored(prefs[KEY_GLASS_DAY_NIGHT_MODE]),
                 appIconShape = AppIconShape.fromStored(prefs[KEY_APP_ICON_SHAPE]),
                 appIconSize = AppIconSize.fromStored(prefs[KEY_APP_ICON_SIZE]),
+                dominantIconAccentEnabled = prefs[KEY_DOMINANT_ICON_ACCENT_ENABLED] ?: true,
+                showWidgetsTab = prefs[KEY_SHOW_WIDGETS_TAB] ?: true,
+                mediaIslandEnabled = prefs[KEY_MEDIA_ISLAND_ENABLED] ?: true,
+                topBarVpnBadgeEnabled = prefs[KEY_TOPBAR_VPN_BADGE_ENABLED] ?: true,
+                expressiveFocusScaleEnabled = prefs[KEY_EXPRESSIVE_FOCUS_SCALE_ENABLED] ?: true,
+                staticWallpaperStyle = StaticWallpaperStyle.fromStored(prefs[KEY_STATIC_WALLPAPER_STYLE]),
                 favoritePackages = decodePackageList(prefs[KEY_FAVORITE_PACKAGES]),
                 hiddenPackages = decodePackageList(prefs[KEY_HIDDEN_PACKAGES]).toSet(),
                 customAppOrder = decodePackageList(prefs[KEY_CUSTOM_APP_ORDER]),
@@ -140,10 +156,60 @@ class LauncherPreferencesRepository(context: Context) {
         }
     }
 
-    suspend fun setForceUltraLightMode(enabled: Boolean) {
-        cacheForceUltraLightModeSync(appContext, enabled)
+    suspend fun setMemoryProfileMode(mode: MemoryProfileMode) {
+        val ultraLight = mode == MemoryProfileMode.ULTRA_LIGHT
+        cacheForceUltraLightModeSync(appContext, ultraLight)
         dataStore.edit { prefs ->
-            prefs[KEY_FORCE_ULTRA_LIGHT_MODE] = enabled
+            prefs[KEY_MEMORY_PROFILE_MODE] = mode.storedValue
+            prefs[KEY_FORCE_ULTRA_LIGHT_MODE] = ultraLight
+        }
+    }
+
+    suspend fun setForceUltraLightMode(enabled: Boolean) {
+        setMemoryProfileMode(
+            if (enabled) MemoryProfileMode.ULTRA_LIGHT else MemoryProfileMode.AUTO,
+        )
+    }
+
+    suspend fun setMaterialVariant(variant: MaterialVariant) {
+        dataStore.edit { prefs ->
+            prefs[KEY_MATERIAL_VARIANT] = variant.storedValue
+        }
+    }
+
+    suspend fun setDominantIconAccentEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_DOMINANT_ICON_ACCENT_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setShowWidgetsTab(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_SHOW_WIDGETS_TAB] = enabled
+        }
+    }
+
+    suspend fun setMediaIslandEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_MEDIA_ISLAND_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setTopBarVpnBadgeEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_TOPBAR_VPN_BADGE_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setExpressiveFocusScaleEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_EXPRESSIVE_FOCUS_SCALE_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setStaticWallpaperStyle(style: StaticWallpaperStyle) {
+        dataStore.edit { prefs ->
+            prefs[KEY_STATIC_WALLPAPER_STYLE] = style.storedValue
         }
     }
 
@@ -496,14 +562,22 @@ class LauncherPreferencesRepository(context: Context) {
     companion object {
         private val KEY_DEVICE_MODE_OVERRIDE = stringPreferencesKey("device_mode_override")
         private val KEY_TV_SHORTCUTS_ENABLED = booleanPreferencesKey("tv_shortcuts_enabled")
+        private val KEY_MEMORY_PROFILE_MODE = stringPreferencesKey("memory_profile_mode")
         private val KEY_FORCE_ULTRA_LIGHT_MODE = booleanPreferencesKey("force_ultra_light_mode")
         private val KEY_LIQUID_GLASS_ENABLED = booleanPreferencesKey("liquid_glass_enabled")
         private val KEY_LIQUID_CLOCK_ENABLED = booleanPreferencesKey("liquid_clock_enabled")
         private val KEY_PREFERRED_LANGUAGE_TAG = stringPreferencesKey("preferred_language_tag")
         private val KEY_MENU_THEME_MODE = stringPreferencesKey("menu_theme_mode")
+        private val KEY_MATERIAL_VARIANT = stringPreferencesKey("material_variant")
         private val KEY_LIQUID_GLASS_VARIANT = stringPreferencesKey("liquid_glass_variant")
         private val KEY_APP_ICON_SHAPE = stringPreferencesKey("app_icon_shape")
         private val KEY_APP_ICON_SIZE = stringPreferencesKey("app_icon_size")
+        private val KEY_DOMINANT_ICON_ACCENT_ENABLED = booleanPreferencesKey("dominant_icon_accent_enabled")
+        private val KEY_SHOW_WIDGETS_TAB = booleanPreferencesKey("show_widgets_tab")
+        private val KEY_MEDIA_ISLAND_ENABLED = booleanPreferencesKey("media_island_enabled")
+        private val KEY_TOPBAR_VPN_BADGE_ENABLED = booleanPreferencesKey("topbar_vpn_badge_enabled")
+        private val KEY_EXPRESSIVE_FOCUS_SCALE_ENABLED = booleanPreferencesKey("expressive_focus_scale_enabled")
+        private val KEY_STATIC_WALLPAPER_STYLE = stringPreferencesKey("static_wallpaper_style")
         private val KEY_FAVORITE_PACKAGES = stringPreferencesKey("favorite_packages")
         private val KEY_HIDDEN_PACKAGES = stringPreferencesKey("hidden_packages")
         private val KEY_CUSTOM_APP_ORDER = stringPreferencesKey("custom_app_order")

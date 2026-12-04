@@ -15,6 +15,7 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 @Immutable
 data class PureGThemeModeState(
     val menuThemeMode: MenuThemeMode = MenuThemeMode.GOOGLE_TV,
+    val materialVariant: MaterialVariant = MaterialVariant.TONAL,
 )
 
 val LocalPureGThemeMode = compositionLocalOf { PureGThemeModeState(menuThemeMode = MenuThemeMode.GOOGLE_TV) }
@@ -45,16 +46,18 @@ private fun buildPureGColorScheme() = darkColorScheme(
  * no perfil visual adaptativo de [LocalExpressiveVisualConfig] e no estilo exclusivo escolhido
  * ([MenuThemeMode.GOOGLE_TV], [MenuThemeMode.LIQUID_GLASS] ou [MenuThemeMode.NOTHING_OS]).
  *
- * No tema Liquid Glass, [liquidGlassVariant] e [dayPeriod] resolvem a
- * [LocalLiquidGlassPalette] — a paleta central "Branco & Preto" sensível ao estado real
- * de Dia/Noite calculado para o wallpaper dinâmico.
+ * No tema PureG Material, [materialVariant] e [dayPeriod] resolvem a [LocalMaterialPalette].
+ * No tema Liquid Glass, [liquidGlassVariant] e [dayPeriod] resolvem a [LocalLiquidGlassPalette].
  */
 @Composable
 fun PureGTheme(
     performanceProfile: DeviceMemoryProfile,
     menuThemeMode: MenuThemeMode = MenuThemeMode.GOOGLE_TV,
+    materialVariant: MaterialVariant = MaterialVariant.TONAL,
     liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
     dayPeriod: DayPeriod = DayPeriod.DAY,
+    expressiveFocusScaleEnabled: Boolean = true,
+    dominantIconAccentEnabled: Boolean = true,
     visualConfig: ExpressiveVisualConfig = ExpressiveVisualConfig.evaluate(
         memoryProfile = performanceProfile,
         liquidGlassEnabled = !performanceProfile.ultraLightActive,
@@ -66,6 +69,9 @@ fun PureGTheme(
     if (PureGTokens.activeTheme != menuThemeMode) {
         PureGTokens.activeTheme = menuThemeMode
     }
+    if (PureGTokens.activeMaterialVariant != materialVariant) {
+        PureGTokens.activeMaterialVariant = materialVariant
+    }
     if (PureGTokens.activeGlassVariant != liquidGlassVariant) {
         PureGTokens.activeGlassVariant = liquidGlassVariant
     }
@@ -75,6 +81,9 @@ fun PureGTheme(
     SideEffect {
         if (PureGTokens.activeTheme != menuThemeMode) {
             PureGTokens.activeTheme = menuThemeMode
+        }
+        if (PureGTokens.activeMaterialVariant != materialVariant) {
+            PureGTokens.activeMaterialVariant = materialVariant
         }
         if (PureGTokens.activeGlassVariant != liquidGlassVariant) {
             PureGTokens.activeGlassVariant = liquidGlassVariant
@@ -105,7 +114,12 @@ fun PureGTheme(
         }
     }
 
-    val themeModeState = remember(menuThemeMode) { PureGThemeModeState(menuThemeMode = menuThemeMode) }
+    val themeModeState = remember(menuThemeMode, materialVariant) {
+        PureGThemeModeState(menuThemeMode = menuThemeMode, materialVariant = materialVariant)
+    }
+    val materialPalette = remember(materialVariant, dayPeriod) {
+        resolveMaterialPalette(materialVariant, dayPeriod)
+    }
     val glassPalette = remember(liquidGlassVariant, dayPeriod) {
         resolveLiquidGlassPalette(liquidGlassVariant, dayPeriod)
     }
@@ -114,11 +128,14 @@ fun PureGTheme(
         LocalPerformanceProfile provides performanceProfile,
         LocalExpressiveVisualConfig provides effectiveVisualConfig,
         LocalPureGThemeMode provides themeModeState,
+        LocalMaterialPalette provides materialPalette,
         LocalLiquidGlassPalette provides glassPalette,
+        LocalExpressiveFocusScaleEnabled provides expressiveFocusScaleEnabled,
+        LocalDominantIconAccentEnabled provides dominantIconAccentEnabled,
     ) {
         MaterialTheme(
             colorScheme = buildPureGColorScheme(),
-            shapes = shapesForTheme(menuThemeMode),
+            shapes = shapesForTheme(menuThemeMode, materialVariant),
             typography = typographyForTheme(menuThemeMode),
             content = content,
         )

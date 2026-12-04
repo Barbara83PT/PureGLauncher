@@ -2,6 +2,8 @@ package io.pureg.launcher.core.preferences
 
 import androidx.compose.runtime.Immutable
 import io.pureg.launcher.core.device.DeviceModeOverride
+import io.pureg.launcher.core.performance.MemoryProfileMode
+import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.feature.apps.AppFolder
 import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
@@ -10,6 +12,7 @@ import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 
 /**
@@ -19,15 +22,23 @@ import io.pureg.launcher.ui.theme.MenuThemeMode
 data class LauncherPreferences(
     val deviceModeOverride: DeviceModeOverride = DeviceModeOverride.AUTO,
     val tvShortcutsEnabled: Boolean = true,
+    val memoryProfileMode: MemoryProfileMode = MemoryProfileMode.AUTO,
     val forceUltraLightMode: Boolean = false,
     val liquidGlassEnabled: Boolean = true,
     val liquidClockEnabled: Boolean = true,
     val preferredLanguageTag: String = SYSTEM_LANGUAGE_TAG,
     val menuThemeMode: MenuThemeMode = MenuThemeMode.GOOGLE_TV,
+    val materialVariant: MaterialVariant = MaterialVariant.TONAL,
     val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
     val glassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
     val appIconShape: AppIconShape = AppIconShape.BANNER,
     val appIconSize: AppIconSize = AppIconSize.MEDIUM,
+    val dominantIconAccentEnabled: Boolean = true,
+    val showWidgetsTab: Boolean = true,
+    val mediaIslandEnabled: Boolean = true,
+    val topBarVpnBadgeEnabled: Boolean = true,
+    val expressiveFocusScaleEnabled: Boolean = true,
+    val staticWallpaperStyle: StaticWallpaperStyle = StaticWallpaperStyle.SYSTEM_THEME,
     val favoritePackages: List<String> = emptyList(),
     val hiddenPackages: Set<String> = emptySet(),
     val customAppOrder: List<String> = emptyList(),

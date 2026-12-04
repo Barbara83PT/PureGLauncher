@@ -325,8 +325,11 @@ class MainActivity : ComponentActivity() {
             PureGTheme(
                 performanceProfile = uiState.memoryProfile,
                 menuThemeMode = uiState.menuThemeMode,
+                materialVariant = uiState.materialVariant,
                 liquidGlassVariant = uiState.liquidGlassVariant,
                 dayPeriod = uiState.dayPeriod,
+                expressiveFocusScaleEnabled = uiState.expressiveFocusScaleEnabled,
+                dominantIconAccentEnabled = uiState.dominantIconAccentEnabled,
                 visualConfig = uiState.visualConfig,
             ) {
                 var showScreensaverOverlay by remember { mutableStateOf(false) }
@@ -492,13 +495,21 @@ class MainActivity : ComponentActivity() {
                     onOpenWatchNextSettings = viewModel::openWatchNextSettings,
                     onConsumeSettingsNavigationTarget = viewModel::consumeSettingsNavigationTarget,
                     onUltraLightToggle = viewModel::setForceUltraLightMode,
+                    onMemoryProfileModeChange = viewModel::setMemoryProfileMode,
                     onLiquidGlassToggle = viewModel::setLiquidGlassEnabled,
                     onLiquidClockToggle = viewModel::setLiquidClockEnabled,
                     onMenuThemeModeChange = viewModel::setMenuThemeMode,
+                    onMaterialVariantChange = viewModel::setMaterialVariant,
                     onLiquidGlassVariantChange = viewModel::setLiquidGlassVariant,
                     onGlassDayNightModeChange = viewModel::setGlassDayNightMode,
                     onAppIconShapeChange = viewModel::setAppIconShape,
                     onAppIconSizeChange = viewModel::setAppIconSize,
+                    onDominantIconAccentEnabled = viewModel::setDominantIconAccentEnabled,
+                    onShowWidgetsTab = viewModel::setShowWidgetsTab,
+                    onMediaIslandEnabled = viewModel::setMediaIslandEnabled,
+                    onTopBarVpnBadgeEnabled = viewModel::setTopBarVpnBadgeEnabled,
+                    onExpressiveFocusScaleEnabled = viewModel::setExpressiveFocusScaleEnabled,
+                    onStaticWallpaperStyle = viewModel::setStaticWallpaperStyle,
                     onWatchNextIncludeAppChannelsToggle = viewModel::setWatchNextIncludeAppChannels,
                     onShowWatchNextDiagnosticsToggle = viewModel::setShowWatchNextDiagnostics,
                     onWatchNextServiceToggle = viewModel::setWatchNextPackageEnabled,
@@ -882,6 +893,7 @@ private fun PureGLauncherShell(
     debloatFeatureProvider: DebloatFeatureProvider,
     onSelectDestination: (LauncherDestination) -> Unit,
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
+    onMaterialVariantChange: (io.pureg.launcher.ui.theme.MaterialVariant) -> Unit,
     onLiquidGlassVariantChange: (LiquidGlassVariant) -> Unit,
     onGlassDayNightModeChange: (io.pureg.launcher.ui.theme.GlassDayNightMode) -> Unit,
     onLaunchApp: (InstalledApp) -> Unit,
@@ -905,10 +917,17 @@ private fun PureGLauncherShell(
     onOpenWatchNextSettings: () -> Unit,
     onConsumeSettingsNavigationTarget: () -> Unit,
     onUltraLightToggle: (Boolean) -> Unit,
+    onMemoryProfileModeChange: (io.pureg.launcher.core.performance.MemoryProfileMode) -> Unit,
     onLiquidGlassToggle: (Boolean) -> Unit,
     onLiquidClockToggle: (Boolean) -> Unit,
     onAppIconShapeChange: (AppIconShape) -> Unit,
     onAppIconSizeChange: (AppIconSize) -> Unit,
+    onDominantIconAccentEnabled: (Boolean) -> Unit,
+    onShowWidgetsTab: (Boolean) -> Unit,
+    onMediaIslandEnabled: (Boolean) -> Unit,
+    onTopBarVpnBadgeEnabled: (Boolean) -> Unit,
+    onExpressiveFocusScaleEnabled: (Boolean) -> Unit,
+    onStaticWallpaperStyle: (io.pureg.launcher.core.wallpaper.StaticWallpaperStyle) -> Unit,
     onWatchNextIncludeAppChannelsToggle: (Boolean) -> Unit,
     onShowWatchNextDiagnosticsToggle: (Boolean) -> Unit,
     onWatchNextServiceToggle: (String, Boolean) -> Unit,
@@ -999,7 +1018,11 @@ private fun PureGLauncherShell(
                     !dynamicWallpaper.isFullScreenPreview,
             )
         } else {
-            LauncherWallpaperLayer(spec = uiState.wallpaperSpec)
+            LauncherWallpaperLayer(
+                spec = uiState.wallpaperSpec,
+                staticStyle = uiState.staticWallpaperStyle,
+                dayPeriod = uiState.dayPeriod,
+            )
         }
 
         if (dynamicWallpaper.isFullScreenPreview && dynamicWallpaper.isEnabled && activeScene != null) {
@@ -1117,7 +1140,7 @@ private fun PureGLauncherShell(
             } else {
                 watchNextActionsFocusRequester
             }
-            // APPS: sem forçar o primeiro filtro — o Compose escolhe o alvo alinhado.
+            LauncherDestination.APPS -> appsFirstFilterFocusRequester
             LauncherDestination.SETTINGS -> settingsMenuFocusRequester
             else -> null
         }
@@ -1213,13 +1236,21 @@ private fun PureGLauncherShell(
                         uiState = uiState,
                         debloatFeatureProvider = debloatFeatureProvider,
                         onUltraLightToggle = onUltraLightToggle,
+                        onMemoryProfileModeChange = onMemoryProfileModeChange,
                         onLiquidGlassToggle = onLiquidGlassToggle,
                         onLiquidClockToggle = onLiquidClockToggle,
                         onMenuThemeModeChange = onMenuThemeModeChange,
+                        onMaterialVariantChange = onMaterialVariantChange,
                         onLiquidGlassVariantChange = onLiquidGlassVariantChange,
                         onGlassDayNightModeChange = onGlassDayNightModeChange,
                         onAppIconShapeChange = onAppIconShapeChange,
                         onAppIconSizeChange = onAppIconSizeChange,
+                        onDominantIconAccentEnabled = onDominantIconAccentEnabled,
+                        onShowWidgetsTab = onShowWidgetsTab,
+                        onMediaIslandEnabled = onMediaIslandEnabled,
+                        onTopBarVpnBadgeEnabled = onTopBarVpnBadgeEnabled,
+                        onExpressiveFocusScaleEnabled = onExpressiveFocusScaleEnabled,
+                        onStaticWallpaperStyle = onStaticWallpaperStyle,
                         onWatchNextRequestPermission = onRequestWatchNextPermission,
                         onWatchNextIncludeAppChannelsToggle = onWatchNextIncludeAppChannelsToggle,
                         onShowWatchNextDiagnosticsToggle = onShowWatchNextDiagnosticsToggle,
@@ -1273,12 +1304,13 @@ private fun PureGLauncherShell(
                 downFocusRequester = activeDownFocusRequester,
                 settingsDownFocusRequester = activeSettingsDownRequester,
                 tabFocusRequesters = topBarTabFocusRequesters,
-                nowPlaying = uiState.nowPlaying,
+                nowPlaying = if (uiState.mediaIslandEnabled) uiState.nowPlaying else null,
                 onMediaPlayPause = onMediaPlayPause,
                 onMediaSkipPrevious = onMediaSkipPrevious,
                 onMediaSkipNext = onMediaSkipNext,
                 onOpenNowPlayingApp = onOpenNowPlayingApp,
-                showWidgetsTab = uiState.widgetHostState.widgets.isNotEmpty(),
+                showWidgetsTab = uiState.showWidgetsTab,
+                showVpnButton = uiState.topBarVpnBadgeEnabled,
                 isVpnActive = rememberIsAnyVpnActive(),
                 onVpnClick = {
                     val vpnApp = uiState.allVisibleApps.firstOrNull { app ->

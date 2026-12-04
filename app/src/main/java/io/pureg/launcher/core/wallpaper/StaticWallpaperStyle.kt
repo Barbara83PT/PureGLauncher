@@ -1,0 +1,23 @@
+package io.pureg.launcher.core.wallpaper
+
+import androidx.annotation.StringRes
+import io.pureg.launcher.R
+
+/**
+ * Estilo de fundo estático leve em Compose usado quando o Wallpaper Dinâmico está desligado.
+ */
+enum class StaticWallpaperStyle(
+    val storedValue: String,
+    @StringRes val labelRes: Int,
+) {
+    SYSTEM_THEME("SYSTEM_THEME", R.string.settings_static_wp_theme),
+    PUREG_BRAND("PUREG_BRAND", R.string.settings_static_wp_brand),
+    SLATE_GRADIENT("SLATE_GRADIENT", R.string.settings_static_wp_slate),
+    SOLID_MINIMAL("SOLID_MINIMAL", R.string.settings_static_wp_minimal),
+    ;
+
+    companion object {
+        fun fromStored(raw: String?): StaticWallpaperStyle =
+            entries.firstOrNull { it.storedValue.equals(raw, ignoreCase = true) } ?: SYSTEM_THEME
+    }
+}

@@ -183,6 +183,8 @@ fun SettingsVersionRow(
     isActionFocused: Boolean = false,
     actionFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
     upFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
+    downFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
+    leftFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
 ) {
     val shape = RoundedCornerShape(14.dp)
     Row(
@@ -215,6 +217,12 @@ fun SettingsVersionRow(
                 .focusProperties {
                     if (upFocusRequester != null) {
                         up = upFocusRequester
+                    }
+                    if (downFocusRequester != null) {
+                        down = downFocusRequester
+                    }
+                    if (leftFocusRequester != null) {
+                        left = leftFocusRequester
                     }
                     right = androidx.compose.ui.focus.FocusRequester.Cancel
                 },

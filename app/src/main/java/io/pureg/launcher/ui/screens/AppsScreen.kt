@@ -1,6 +1,7 @@
 package io.pureg.launcher.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -203,7 +204,7 @@ fun AppsScreen(
         ) {
             LazyRow(
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 itemsIndexed(
@@ -248,21 +249,32 @@ fun AppsScreen(
                         }
                     }
 
+                    var chipFocused by remember { mutableStateOf(false) }
+                    val isOledDaySelected = isSelected &&
+                        !chipFocused &&
+                        PureGTokens.activeTheme == io.pureg.launcher.ui.theme.MenuThemeMode.GOOGLE_TV &&
+                        io.pureg.launcher.ui.theme.LocalMaterialPalette.current.let {
+                            it.variant == io.pureg.launcher.ui.theme.MaterialVariant.OLED && !it.isNight
+                        }
                     Surface(
                         selected = isSelected,
                         onClick = { filterDebouncer.confirmNow(selectFilter) },
                         shape = SelectableSurfaceDefaults.shape(shape = CircleShape),
                         colors = TvFocusDefaults.chipColors(),
                         border = TvFocusDefaults.chipBorder(shape = CircleShape),
-                        scale = SelectableSurfaceDefaults.scale(
-                            focusedScale = 1.0f,
-                            selectedScale = 1.0f,
-                            focusedSelectedScale = 1.0f,
-                        ),
-                        modifier = baseModifier,
+                        scale = TvFocusDefaults.chipScale(),
+                        modifier = baseModifier.onFocusChanged { chipFocused = it.isFocused },
                     ) {
                         Box(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                            modifier = Modifier
+                                .then(
+                                    if (chipFocused) {
+                                        Modifier.background(PureGTokens.FocusChipBackgroundBrush, CircleShape)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .padding(horizontal = 16.dp, vertical = 9.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -270,6 +282,12 @@ fun AppsScreen(
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontWeight = FontWeight.SemiBold,
                                 ),
+                                color = when {
+                                    chipFocused -> PureGTokens.FocusContent
+                                    isOledDaySelected -> androidx.compose.ui.graphics.Color.White
+                                    isSelected -> PureGTokens.OnSurface
+                                    else -> PureGTokens.OnSurfaceSecondary
+                                },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -370,6 +388,7 @@ fun AppsScreen(
                 }
 
                 showHiddenApps -> {
+                    val activeFilterTarget = firstFilterFocusRequester ?: selectedFilterFocusRequester
                     LazyVerticalGrid(
                         state = hiddenGridState,
                         columns = GridCells.Fixed(iconMetrics.gridColumns),
@@ -382,6 +401,11 @@ fun AppsScreen(
                             items = hiddenApps,
                             key = { _, app -> "hidden_${app.packageName}" },
                         ) { index, app ->
+                            val firstRowUpModifier = if (index < iconMetrics.gridColumns) {
+                                Modifier.focusProperties { up = activeFilterTarget }
+                            } else {
+                                Modifier
+                            }
                             PureGAppIconCard(
                                 app = app,
                                 metrics = iconMetrics,
@@ -391,6 +415,7 @@ fun AppsScreen(
                                 onLongClick = { onOpenAppMenu(app) },
                                 showFavoriteBadge = false,
                                 fillAvailableWidth = true,
+                                surfaceModifier = firstRowUpModifier,
                             )
                         }
                     }

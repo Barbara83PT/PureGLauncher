@@ -13,17 +13,23 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 private fun activeLiquidGlassPalette(): LiquidGlassPalette =
     resolveLiquidGlassPalette(PureGTokens.activeGlassVariant, PureGTokens.activeGlassDayPeriod)
 
+/** Paleta PureG Material ativa (variante + Dia/Noite real); resolução sem alocação. */
+private fun activeMaterialPalette(): MaterialPalette =
+    resolveMaterialPalette(PureGTokens.activeMaterialVariant, PureGTokens.activeGlassDayPeriod)
+
 /**
  * Tokens semânticos unificados (`PureGTokens`) baseados na identidade oficial
  * **PureG Dev** (`pureg-brand`), adaptados reativamente ao tema escolhido pelo utilizador:
- * - [MenuThemeMode.GOOGLE_TV]: TV Material (Google TV)
- * - [MenuThemeMode.LIQUID_GLASS]: Liquid Glass / tvOS — cores vindas de
- *   [LiquidGlassPalette], sensíveis à variante de vidro e ao Dia/Noite real
- * - [MenuThemeMode.NOTHING_OS]: Nothing OS
+ * - [MenuThemeMode.GOOGLE_TV]: PureG Material (variantes Tonal, Expressive, OLED / Slate + Dia/Noite)
+ * - [MenuThemeMode.LIQUID_GLASS]: PureG Glass — cores vindas de [LiquidGlassPalette]
+ * - [MenuThemeMode.NOTHING_OS]: PureG Nothing
  */
 object PureGTokens {
     /** Tema ativo atualizado reativamente por [PureGTheme]. */
     var activeTheme by mutableStateOf(MenuThemeMode.GOOGLE_TV)
+
+    /** Variante ativa do tema PureG Material, sincronizada por [PureGTheme]. */
+    var activeMaterialVariant by mutableStateOf(MaterialVariant.TONAL)
 
     /** Variante de vidro ativa do tema Liquid Glass, sincronizada por [PureGTheme]. */
     var activeGlassVariant by mutableStateOf(LiquidGlassVariant.MONOCHROME_ADAPTIVE)
@@ -51,9 +57,10 @@ object PureGTokens {
     /** Brush de destaque de foco adaptado ao tema escolhido. */
     val FocusBorderBrush: Brush
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Brush.linearGradient(
-                colors = listOf(Color(0xFFFFFFFF), Color(0xFFEDF2FF)),
-            )
+            MenuThemeMode.GOOGLE_TV -> {
+                val ring = activeMaterialPalette().focusRingColor
+                Brush.linearGradient(colors = listOf(ring, ring))
+            }
             MenuThemeMode.LIQUID_GLASS -> Brush.linearGradient(
                 colors = listOf(Color(0xFFFFFFFF), Color(0xFFD9DCE2)),
             )
@@ -62,12 +69,24 @@ object PureGTokens {
             )
         }
 
+    /** Brush de fundo para chips/abas focados (gradiente vibrante na variante Material Expressive). */
+    val FocusChipBackgroundBrush: Brush
+        get() = if (activeTheme == MenuThemeMode.GOOGLE_TV &&
+            activeMaterialPalette().useActionGradientOnChipFocus
+        ) {
+            ActionGradient
+        } else {
+            val bg = FocusSurface
+            Brush.horizontalGradient(listOf(bg, bg))
+        }
+
     /** Brush de estado selecionado adaptado ao tema escolhido. */
     val SelectedBorderBrush: Brush
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Brush.linearGradient(
-                colors = listOf(Color(0xFFEDF2FF), BrandCyan),
-            )
+            MenuThemeMode.GOOGLE_TV -> {
+                val p = activeMaterialPalette()
+                Brush.linearGradient(colors = listOf(p.borderStrong, p.accentSecondary))
+            }
             MenuThemeMode.LIQUID_GLASS -> Brush.linearGradient(
                 colors = listOf(activeLiquidGlassPalette().borderSelected, activeLiquidGlassPalette().borderSelected),
             )
@@ -79,7 +98,10 @@ object PureGTokens {
     /** Faixa de destaque decorativa adaptada ao tema escolhido. */
     val AccentBarBrush: Brush
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Brush.horizontalGradient(listOf(BrandBlue, BrandCyan))
+            MenuThemeMode.GOOGLE_TV -> {
+                val p = activeMaterialPalette()
+                Brush.horizontalGradient(listOf(p.accentPrimary, p.accentSecondary))
+            }
             MenuThemeMode.LIQUID_GLASS -> Brush.horizontalGradient(
                 activeLiquidGlassPalette().accentSequence.take(2),
             )
@@ -89,7 +111,10 @@ object PureGTokens {
     /** Pista ativa dos interruptores adaptada ao tema escolhido. */
     val SwitchOnTrackBrush: Brush
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Brush.horizontalGradient(listOf(BrandBlue, BrandBlue))
+            MenuThemeMode.GOOGLE_TV -> {
+                val track = activeMaterialPalette().switchOnTrack
+                Brush.horizontalGradient(listOf(track, track))
+            }
             MenuThemeMode.LIQUID_GLASS -> Brush.horizontalGradient(
                 listOf(activeLiquidGlassPalette().switchOnTrack, activeLiquidGlassPalette().switchOnTrack),
             )
@@ -99,21 +124,21 @@ object PureGTokens {
     /** Contentor de ícones de destaque adaptado ao tema escolhido. */
     val IconBadgeContainer: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFF1D2C4D)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().accentContainer
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().iconBadgeContainer
             MenuThemeMode.NOTHING_OS -> Color(0xFF141820)
         }
 
     val IconBadgeBorder: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0x47EDF2FF)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().borderSoft
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().iconBadgeBorder
             MenuThemeMode.NOTHING_OS -> Color(0x66FFFFFF)
         }
 
     val IconBadgeTint: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFFEDF2FF)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().accentOnContainer
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().iconBadgeTint
             MenuThemeMode.NOTHING_OS -> BrandPink
         }
@@ -123,49 +148,49 @@ object PureGTokens {
     // Fundos e superfícies por tema
     val Background: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFF07090D)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().bgCanvas
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().background
             MenuThemeMode.NOTHING_OS -> Color(0xFF040507)
         }
 
     val SurfacePanel: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFF0F141E)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().surfacePanel
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().panelGlass
             MenuThemeMode.NOTHING_OS -> Color(0xFF090B0F)
         }
 
     val SurfacePanelScrim: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xF20F141E)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().surfaceCard.copy(alpha = 0.96f)
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().panelScrim
             MenuThemeMode.NOTHING_OS -> Color(0xF5090B0F)
         }
 
     val SurfaceCard: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFF141C2B)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().surfaceCard
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().cardGlass
             MenuThemeMode.NOTHING_OS -> Color(0xFF0D1016)
         }
 
     val SurfaceCardFocused: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFF1E2A40)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().focusBg
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().cardFocusedGlass
             MenuThemeMode.NOTHING_OS -> Color(0xFF161B24)
         }
 
     val SurfaceElevated: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFF192235)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().surfaceElevated
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().elevatedGlass
             MenuThemeMode.NOTHING_OS -> Color(0xFF11141B)
         }
 
     val SurfaceSelected: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFF21304C)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().surfaceSelected
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().surfaceSelected
             MenuThemeMode.NOTHING_OS -> Color(0xFF1A1F2A)
         }
@@ -173,49 +198,49 @@ object PureGTokens {
     /** Cápsula de foco sólida (item focado) adaptada ao tema e ao Dia/Noite. */
     val FocusSurface: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFFEDF2FF)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().chipFocusBg
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().focusPill
             MenuThemeMode.NOTHING_OS -> Color(0xFFFFFFFF)
         }
 
     val FocusContent: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFF090C11)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().chipFocusContent
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().onFocusPill
             MenuThemeMode.NOTHING_OS -> Color(0xFF05070A)
         }
 
     val BorderSoft: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0x1FFFFFFF)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().borderSoft
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().borderSoft
             MenuThemeMode.NOTHING_OS -> Color(0x38FFFFFF)
         }
 
     val BorderStrong: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0x38FFFFFF)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().borderStrong
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().borderStrong
             MenuThemeMode.NOTHING_OS -> Color(0x70FFFFFF)
         }
 
     val BorderSubtle: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0x33FFFFFF)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().borderSoft
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().borderSubtle
             MenuThemeMode.NOTHING_OS -> Color(0x52FFFFFF)
         }
 
     val BorderSelected: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFFEDF2FF)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().accentPrimary
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().borderSelected
             MenuThemeMode.NOTHING_OS -> BrandPink
         }
 
     val BorderFocused: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFFEDF2FF)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().focusRingColor
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().borderFocused
             MenuThemeMode.NOTHING_OS -> Color(0xFFFFFFFF)
         }
@@ -239,286 +264,283 @@ object PureGTokens {
     // Tipografia oficial PureG Dev
     val OnSurface: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFFFFFFFF)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().textPrimary
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().onGlass
             MenuThemeMode.NOTHING_OS -> Color(0xFFFFFFFF)
         }
 
     val TextIce: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFFEDF2FF)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().textIce
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().onGlass
             MenuThemeMode.NOTHING_OS -> Color(0xFFEDF2FF)
         }
 
     val OnSurfaceSecondary: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFFC5CEE0)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().textSecondary
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().onGlassSecondary
             MenuThemeMode.NOTHING_OS -> Color(0xFFB6BCC8)
         }
 
     val TextSecondaryMuted: Color
-        get() = Color(0xFFA8AAAF)
+        get() = when (activeTheme) {
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().textMuted
+            else -> Color(0xFFA8AAAF)
+        }
 
     val Primary: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFFEDF2FF)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().accentPrimary
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().primary
             MenuThemeMode.NOTHING_OS -> BrandPink
         }
 
     val PrimaryContainer: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFF1D2C4D)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().accentContainer
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().primaryContainer
             MenuThemeMode.NOTHING_OS -> Color(0xFF2B0E22)
         }
 
     /**
-     * Conteúdo de alto destaque sobre [PrimaryContainer]. No MONOCHROME_ADAPTIVE segue a
-     * paleta (antracite de dia / branco de noite) em vez do branco-azulado fixo.
+     * Conteúdo de alto destaque sobre [PrimaryContainer].
      */
     val PrimaryFixed: Color
-        get() = if (isMonochromeAdaptiveActive()) {
-            activeLiquidGlassPalette().onGlass
-        } else {
-            Color(0xFFEDF2FF)
+        get() = when {
+            isMonochromeAdaptiveActive() -> activeLiquidGlassPalette().onGlass
+            activeTheme == MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().accentOnContainer
+            else -> Color(0xFFEDF2FF)
         }
 
     /**
      * Cor "positiva/ativa" (escudo ativo, estrelas de favoritos, badge "Ativo", ícones de
-     * estado). No acabamento monocromático "Branco & Preto" (MONOCHROME_ADAPTIVE) passa para
-     * a paleta de alto contraste (antracite de dia / branco de noite); nos restantes temas
-     * mantém o verde original.
+     * estado).
      */
     val Success: Color
-        get() = if (isMonochromeAdaptiveActive()) {
-            activeLiquidGlassPalette().onGlass
-        } else {
-            Color(0xFF4ADE80)
+        get() = when {
+            isMonochromeAdaptiveActive() -> activeLiquidGlassPalette().onGlass
+            isMaterialDayActive() -> Color(0xFF15803D)
+            else -> Color(0xFF4ADE80)
         }
     val SuccessContainer: Color
-        get() = if (isMonochromeAdaptiveActive()) {
-            activeLiquidGlassPalette().primaryContainer
-        } else {
-            Color(0xFF123C2C)
+        get() = when {
+            isMonochromeAdaptiveActive() -> activeLiquidGlassPalette().primaryContainer
+            isMaterialDayActive() -> Color(0x2415803D)
+            else -> Color(0xFF123C2C)
         }
-    /** Conteúdo sobre [SuccessContainer]: monocromático no acabamento "Branco & Preto". */
+    /** Conteúdo sobre [SuccessContainer]. */
     val SuccessFixed: Color
-        get() = if (isMonochromeAdaptiveActive()) {
-            activeLiquidGlassPalette().onGlass
-        } else {
-            Color(0xFFC9F2DF)
+        get() = when {
+            isMonochromeAdaptiveActive() -> activeLiquidGlassPalette().onGlass
+            isMaterialDayActive() -> Color(0xFF14532D)
+            else -> Color(0xFFC9F2DF)
         }
 
     val Warning: Color
-        get() = if (isMonochromeAdaptiveActive()) {
-            activeLiquidGlassPalette().onGlass
-        } else {
-            BrandCoral
+        get() = when {
+            isMonochromeAdaptiveActive() -> activeLiquidGlassPalette().onGlass
+            isMaterialDayActive() -> Color(0xFFC2410C)
+            else -> BrandCoral
         }
     val WarningContainer: Color
-        get() = if (isMonochromeAdaptiveActive()) {
-            activeLiquidGlassPalette().primaryContainer
-        } else {
-            Color(0xFF42221E)
+        get() = when {
+            isMonochromeAdaptiveActive() -> activeLiquidGlassPalette().primaryContainer
+            isMaterialDayActive() -> Color(0x24C2410C)
+            else -> Color(0xFF42221E)
         }
 
     val Tertiary: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> BrandCyan
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().accentSecondary
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().tertiary
             MenuThemeMode.NOTHING_OS -> BrandPink
         }
 
     val TertiaryContainer: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFF17314A)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().accentContainer
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().tertiaryContainer
             MenuThemeMode.NOTHING_OS -> Color(0xFF2B0E22)
         }
 
     val TertiaryFixed: Color
-        get() = if (isMonochromeAdaptiveActive()) {
-            activeLiquidGlassPalette().onGlass
-        } else {
-            Color(0xFFFFD8F0)
+        get() = when {
+            isMonochromeAdaptiveActive() -> activeLiquidGlassPalette().onGlass
+            isMaterialDayActive() -> activeMaterialPalette().accentOnContainer
+            else -> Color(0xFFFFD8F0)
         }
 
-    val Error = Color(0xFFFF8A94)
-    val ErrorContainer = Color(0xFF4C161D)
-    val OnError = Color(0xFF3A070B)
-    val OnErrorContainer = Color(0xFFFFDAD6)
+    val Error: Color
+        get() = if (isMaterialDayActive()) Color(0xFFDC2626) else Color(0xFFFF8A94)
+    val ErrorContainer: Color
+        get() = if (isMaterialDayActive()) Color(0x1FDC2626) else Color(0xFF4C161D)
+    val OnError: Color
+        get() = if (isMaterialDayActive()) Color(0xFFFFFFFF) else Color(0xFF3A070B)
+    val OnErrorContainer: Color
+        get() = if (isMaterialDayActive()) Color(0xFF7F1D1D) else Color(0xFFFFDAD6)
 
     // Interruptores (Switch)
     val SwitchOnTrack: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> BrandBlue
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().switchOnTrack
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().switchOnTrack
             MenuThemeMode.NOTHING_OS -> BrandPink
         }
     val SwitchOnThumb: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFFFFFFFF)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().switchOnThumb
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().switchOnThumb
             MenuThemeMode.NOTHING_OS -> Color(0xFFFFFFFF)
         }
     val SwitchOnBorder: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFFEDF2FF)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().switchOnTrack
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().switchOnTrack
             MenuThemeMode.NOTHING_OS -> Color(0xFFFFFFFF)
         }
     val SwitchOffTrack: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFF2C364D)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().switchOffTrack
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().switchOffTrack
             MenuThemeMode.NOTHING_OS -> Color(0xFF1A1E28)
         }
-    val SwitchOffThumb = Color(0xFFD5DCEB)
-    val SwitchOffBorder = Color(0x66FFFFFF)
+    val SwitchOffThumb: Color
+        get() = if (isMaterialDayActive()) Color(0xFF64748B) else Color(0xFFD5DCEB)
+    val SwitchOffBorder: Color
+        get() = if (isMaterialDayActive()) activeMaterialPalette().borderStrong else Color(0x66FFFFFF)
 
     // HUD desenhado diretamente sobre o wallpaper
     val HudSurface: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xC2090C11)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().surfaceTopbar
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().hudSurface
             MenuThemeMode.NOTHING_OS -> Color(0xE606080B)
         }
 
     val HudSurfaceFocused: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xEB141C2B)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().chipFocusBg
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().hudSurfaceFocused
             MenuThemeMode.NOTHING_OS -> Color(0xFF141820)
         }
 
     val HudBorder: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0x38EDF2FF)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().borderStrong
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().hudBorder
             MenuThemeMode.NOTHING_OS -> Color(0x66FFFFFF)
         }
 
     val HudScrimTop: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xB8090C11)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().hudScrimTop
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().hudScrimTop
             MenuThemeMode.NOTHING_OS -> Color(0xB8090C11)
         }
 
-    // Legibilidade direta sobre fotografia/céu do wallpaper dinâmico
+    // Legibilidade direta sobre fotografia/céu do wallpaper dinâmico ou fundo sólido
     val WallpaperText: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFFEDF2FF)
+            MenuThemeMode.GOOGLE_TV -> if (isMaterialDayActive()) activeMaterialPalette().textPrimary else Color(0xFFEDF2FF)
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().onWallpaper
             MenuThemeMode.NOTHING_OS -> Color(0xFFEDF2FF)
         }
     val WallpaperTextMuted: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFFDDE5F5)
+            MenuThemeMode.GOOGLE_TV -> if (isMaterialDayActive()) activeMaterialPalette().textSecondary else Color(0xFFDDE5F5)
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().onWallpaperMuted
             MenuThemeMode.NOTHING_OS -> Color(0xFFDDE5F5)
         }
     val WallpaperTextShadow: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xE6080B14)
+            MenuThemeMode.GOOGLE_TV -> if (isMaterialDayActive()) Color(0x59FFFFFF) else Color(0xE6080B14)
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().wallpaperTextShadow
             MenuThemeMode.NOTHING_OS -> Color(0xE6080B14)
         }
     /**
-     * Sombra do texto desenhado sobre o wallpaper. No MONOCHROME_ADAPTIVE de Dia o texto
-     * antracite ganha um halo branco suave (subtítulo/títulos de secção sobre zonas
-     * escuras da paisagem); nos restantes casos mantém a sombra dura original.
+     * Sombra do texto desenhado sobre o wallpaper.
      */
     val TextShadow: Shadow
-        get() = if (isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) {
+        get() = if ((isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) || isMaterialDayActive()) {
             Shadow(color = Color(0x9AFFFFFF), offset = Offset(0f, 1f), blurRadius = 6f)
         } else {
             Shadow(color = WallpaperTextShadow, offset = Offset(0f, 2f), blurRadius = 0f)
         }
 
     /**
-     * Cor do rótulo de uma app/pasta quando o cartão está focado. No MONOCHROME_ADAPTIVE de
-     * Dia o rótulo vive sobre a prateleira de vidro claro: usa antracite ainda mais escuro em
-     * vez de branco (branco sobre vidro claro ficaria ilegível); nos restantes temas mantém
-     * o branco de destaque original.
+     * Cor do rótulo de uma app/pasta quando o cartão está focado.
      */
     val FocusedWallpaperText: Color
-        get() = if (isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) {
-            Color(0xFF111111)
+        get() = if ((isMonochromeAdaptiveActive() || activeTheme == MenuThemeMode.GOOGLE_TV) &&
+            activeGlassDayPeriod == DayPeriod.DAY
+        ) {
+            if (activeTheme == MenuThemeMode.GOOGLE_TV) activeMaterialPalette().textPrimary else Color(0xFF111111)
         } else {
             Color(0xFFFFFFFF)
         }
 
     /**
-     * Acento informativo (contagens, marcas de seleção, ligações de destaque). No
-     * MONOCHROME_ADAPTIVE passa para o terciário monocromático da paleta — nunca ciano de
-     * marca; nos restantes temas mantém o ciano oficial.
+     * Acento informativo (contagens, marcas de seleção, ligações de destaque).
      */
     val Accent: Color
-        get() = if (isMonochromeAdaptiveActive()) {
-            activeLiquidGlassPalette().tertiary
-        } else {
-            BrandCyan
+        get() = when {
+            isMonochromeAdaptiveActive() -> activeLiquidGlassPalette().tertiary
+            activeTheme == MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().accentSecondary
+            else -> BrandCyan
         }
 
     /**
-     * Véu de legibilidade das navegações que não o Início (Definições, Aplicações, Widgets).
-     * No MONOCHROME_ADAPTIVE de Dia o véu claro tem de dominar a paisagem escura para que
-     * títulos e subtítulos antracite fora dos cartões continuem com contraste WCAG; nos
-     * restantes casos mantém o scrim escuro original de 0,36.
+     * Véu de legibilidade das navegações que não o Início.
      */
     val SecondaryScreenScrimAlpha: Float
-        get() = if (isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) {
-            0.24f
-        } else {
-            0.36f
+        get() = when {
+            isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY -> 0.24f
+            isMaterialDayActive() -> 0.22f
+            else -> 0.36f
         }
 
     /**
-     * Halo de legibilidade atrás de títulos de secção desenhados diretamente sobre o wallpaper
-     * (ex.: "Aplicações Favoritas" e "Continuar a Ver" no Início). Transparente em todos os
-     * temas exceto no MONOCHROME_ADAPTIVE de Dia, onde o título antracite precisa de uma
-     * almofada clara para manter contraste mesmo sobre zonas escuras da paisagem.
+     * Halo de legibilidade atrás de títulos de secção desenhados diretamente sobre o wallpaper.
      */
     val SectionTitleBackdrop: Color
-        get() = if (isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) {
+        get() = if ((isMonochromeAdaptiveActive() || activeTheme == MenuThemeMode.GOOGLE_TV) &&
+            activeGlassDayPeriod == DayPeriod.DAY
+        ) {
             Color(0xCCFFFFFF)
         } else {
             Color.Transparent
         }
 
     /**
-     * Texto sobre superfícies que o próprio Hero escurece sempre (scrim preto em gradiente
-     * sobre o backdrop do filme). Ao contrário de [WallpaperText], mantém-se claro no
-     * MONOCHROME_ADAPTIVE de Dia: ali o fundo é preto fixo independentemente da paleta, e
-     * antracite sobre preto seria ilegível.
+     * Texto sobre superfícies que o próprio Hero escurece sempre (scrim preto em gradiente).
      */
     val TextOnDarkScrim: Color
-        get() = if (isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) {
+        get() = if ((isMonochromeAdaptiveActive() || activeTheme == MenuThemeMode.GOOGLE_TV) &&
+            activeGlassDayPeriod == DayPeriod.DAY
+        ) {
             Color(0xFFF6F6F6)
         } else {
             WallpaperText
         }
 
-    /** Variante muted de [TextOnDarkScrim] (sinopse, géneros, subtítulo do Hero). */
+    /** Variante muted de [TextOnDarkScrim]. */
     val TextOnDarkScrimMuted: Color
-        get() = if (isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) {
+        get() = if ((isMonochromeAdaptiveActive() || activeTheme == MenuThemeMode.GOOGLE_TV) &&
+            activeGlassDayPeriod == DayPeriod.DAY
+        ) {
             Color(0xFFDCDCDC)
         } else {
             WallpaperTextMuted
         }
 
     /**
-     * Cor base dos scrims de legibilidade compostos sobre o wallpaper dinâmico (gradientes
-     * topo/base e scrim extra das navegações que não o Início). No MONOCHROME_ADAPTIVE de
-     * Dia é um véu claro "leitoso" para que o texto antracite mantenha contraste WCAG sobre
-     * o fundo escurecido/desfocado; nos restantes temas mantém preto (estética inalterada).
+     * Cor base dos scrims de legibilidade compostos sobre o wallpaper dinâmico.
      */
     val ReadabilityScrim: Color
-        get() = if (isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) {
+        get() = if ((isMonochromeAdaptiveActive() || activeTheme == MenuThemeMode.GOOGLE_TV) &&
+            activeGlassDayPeriod == DayPeriod.DAY
+        ) {
             Color(0xFFF7F7F7)
         } else {
             Color(0xFF000000)
@@ -526,7 +548,7 @@ object PureGTokens {
 
     val Scrim: Color
         get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xCC090C11)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().scrim
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().scrim
             MenuThemeMode.NOTHING_OS -> Color(0xE0040507)
         }
@@ -539,6 +561,11 @@ object PureGTokens {
 private fun isMonochromeAdaptiveActive(): Boolean =
     PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
         PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
+
+/** Verdadeiro quando PureG Material está em modo Dia. */
+private fun isMaterialDayActive(): Boolean =
+    PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV &&
+        PureGTokens.activeGlassDayPeriod == DayPeriod.DAY
 
 /**
  * Paleta derivada reativamente de [PureGTokens].
@@ -579,7 +606,7 @@ object PureGColors {
 
     val SurfaceContainerLowest: Color
         get() = when (PureGTokens.activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFF06090D)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().bgCanvas
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().surfaceContainerLowest
             MenuThemeMode.NOTHING_OS -> Color(0xFF030406)
         }
@@ -599,7 +626,7 @@ object PureGColors {
 
     val TopBarFloatingBackground: Color
         get() = when (PureGTokens.activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> PureGTokens.SurfacePanel.copy(alpha = 0.92f)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().surfaceTopbar
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().topBarFloatingBackground
             MenuThemeMode.NOTHING_OS -> Color(0xF2090B0F)
         }
@@ -610,7 +637,7 @@ object PureGColors {
     val TopBarTabFocusedText get() = PureGTokens.FocusContent
     val RadialGlow: Color
         get() = when (PureGTokens.activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> Color(0xFF101520)
+            MenuThemeMode.GOOGLE_TV -> activeMaterialPalette().bgMesh1
             MenuThemeMode.LIQUID_GLASS -> activeLiquidGlassPalette().radialGlow
             MenuThemeMode.NOTHING_OS -> Color(0xFF090B0F)
         }

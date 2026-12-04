@@ -35,6 +35,33 @@ val GoogleTvShapes = Shapes(
     extraLarge = RoundedCornerShape(32.dp),
 )
 
+/** Formas da variante PureG Material Tonal (20dp cartões, 16dp secções, 18dp mosaicos). */
+val MaterialTonalShapes = Shapes(
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
+
+/** Formas da variante PureG Material Expressive (28dp cartões, 24dp secções, 26dp mosaicos). */
+val MaterialExpressiveShapes = Shapes(
+    extraSmall = RoundedCornerShape(15.dp),
+    small = RoundedCornerShape(24.dp),
+    medium = RoundedCornerShape(26.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(36.dp),
+)
+
+/** Formas da variante PureG Material OLED / Slate (16dp cartões, 12dp secções, 14dp mosaicos). */
+val MaterialOledShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(22.dp),
+)
+
 /**
  * Formas geométricas e técnicas para o tema Nothing OS.
  */
@@ -52,6 +79,19 @@ fun shapesForTheme(mode: MenuThemeMode): Shapes = when (mode) {
     MenuThemeMode.NOTHING_OS -> NothingOsShapes
 }
 
+fun shapesForTheme(
+    mode: MenuThemeMode,
+    materialVariant: MaterialVariant,
+): Shapes = when (mode) {
+    MenuThemeMode.GOOGLE_TV -> when (materialVariant) {
+        MaterialVariant.TONAL -> MaterialTonalShapes
+        MaterialVariant.EXPRESSIVE -> MaterialExpressiveShapes
+        MaterialVariant.OLED -> MaterialOledShapes
+    }
+    MenuThemeMode.LIQUID_GLASS -> PureGShapes
+    MenuThemeMode.NOTHING_OS -> NothingOsShapes
+}
+
 fun chipShapeForTheme(mode: MenuThemeMode): Shape = when (mode) {
     MenuThemeMode.GOOGLE_TV, MenuThemeMode.LIQUID_GLASS -> PureGPillShape
     MenuThemeMode.NOTHING_OS -> RoundedCornerShape(8.dp)
@@ -62,8 +102,15 @@ fun topBarCapsuleShapeForTheme(mode: MenuThemeMode): Shape = when (mode) {
     MenuThemeMode.NOTHING_OS -> RoundedCornerShape(12.dp)
 }
 
-fun iconBadgeShapeForTheme(mode: MenuThemeMode): Shape = when (mode) {
-    MenuThemeMode.GOOGLE_TV -> RoundedCornerShape(14.dp)
+fun iconBadgeShapeForTheme(
+    mode: MenuThemeMode,
+    materialVariant: MaterialVariant = PureGTokens.activeMaterialVariant,
+): Shape = when (mode) {
+    MenuThemeMode.GOOGLE_TV -> when (materialVariant) {
+        MaterialVariant.TONAL -> RoundedCornerShape(12.dp)
+        MaterialVariant.EXPRESSIVE -> RoundedCornerShape(15.dp)
+        MaterialVariant.OLED -> RoundedCornerShape(10.dp)
+    }
     MenuThemeMode.LIQUID_GLASS -> RoundedCornerShape(16.dp)
     MenuThemeMode.NOTHING_OS -> RoundedCornerShape(8.dp)
 }

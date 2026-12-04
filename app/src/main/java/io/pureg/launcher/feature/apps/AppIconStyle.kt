@@ -18,22 +18,28 @@ enum class AppIconShape(
     BANNER(R.string.settings_icon_shape_banner),
     SQUARE(R.string.settings_icon_shape_square),
     CIRCLE(R.string.settings_icon_shape_circle),
+    SQUIRCLE(R.string.settings_icon_shape_squircle),
+    SOFT_RECTANGLE(R.string.settings_icon_shape_soft_rectangle),
     ;
 
     val aspectRatio: Float
         get() = when (this) {
             BANNER -> 16f / 9f
-            SQUARE, CIRCLE -> 1f
+            SOFT_RECTANGLE -> 16f / 10f
+            SQUARE, CIRCLE, SQUIRCLE -> 1f
         }
 
     fun composeShape(): Shape = when (this) {
         BANNER -> RoundedCornerShape(14.dp)
         SQUARE -> RoundedCornerShape(18.dp)
         CIRCLE -> CircleShape
+        SQUIRCLE -> RoundedCornerShape(percent = 28)
+        SOFT_RECTANGLE -> RoundedCornerShape(22.dp)
     }
 
     companion object {
-        fun fromStored(raw: String?): AppIconShape = entries.firstOrNull { it.name == raw } ?: BANNER
+        fun fromStored(raw: String?): AppIconShape =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: BANNER
     }
 }
 
@@ -87,7 +93,7 @@ object AppIconStyleResolver {
 
     fun metricsFor(shape: AppIconShape, size: AppIconSize): AppIconMetrics {
         return when (shape) {
-            AppIconShape.BANNER -> when (size) {
+            AppIconShape.BANNER, AppIconShape.SOFT_RECTANGLE -> when (size) {
                 AppIconSize.SMALL -> AppIconMetrics(
                     shape = shape,
                     size = size,
@@ -137,7 +143,7 @@ object AppIconStyleResolver {
                 )
             }
 
-            AppIconShape.SQUARE, AppIconShape.CIRCLE -> when (size) {
+            AppIconShape.SQUARE, AppIconShape.CIRCLE, AppIconShape.SQUIRCLE -> when (size) {
                 AppIconSize.SMALL -> AppIconMetrics(
                     shape = shape,
                     size = size,

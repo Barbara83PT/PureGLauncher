@@ -15,8 +15,10 @@ import io.pureg.launcher.core.device.DeviceFormFactorState
 import io.pureg.launcher.core.device.DeviceModeOverride
 import io.pureg.launcher.core.performance.DeviceMemoryMonitor
 import io.pureg.launcher.core.performance.DeviceMemoryProfile
+import io.pureg.launcher.core.performance.MemoryProfileMode
 import io.pureg.launcher.core.preferences.LauncherPreferences
 import io.pureg.launcher.core.system.LocaleHelper
+import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.core.wallpaper.WallpaperSpec
 import io.pureg.launcher.feature.apps.AppCategory
 import io.pureg.launcher.feature.apps.AppFolder
@@ -76,6 +78,7 @@ import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.ExpressiveVisualConfig
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.liquidGlassDayPeriod
 import kotlinx.coroutines.Dispatchers
@@ -138,12 +141,19 @@ data class LauncherUiState(
     val dynamicWallpaperUiState: DynamicWallpaperUiState = DynamicWallpaperUiState(),
     val selectedLanguageTag: String,
     val menuThemeMode: MenuThemeMode,
+    val materialVariant: MaterialVariant = MaterialVariant.TONAL,
     val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
     val glassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
     val dayPeriod: DayPeriod = DayPeriod.DAY,
     val appIconShape: AppIconShape,
     val appIconSize: AppIconSize,
     val appIconMetrics: AppIconMetrics,
+    val dominantIconAccentEnabled: Boolean = true,
+    val showWidgetsTab: Boolean = true,
+    val mediaIslandEnabled: Boolean = true,
+    val topBarVpnBadgeEnabled: Boolean = true,
+    val expressiveFocusScaleEnabled: Boolean = true,
+    val staticWallpaperStyle: StaticWallpaperStyle = StaticWallpaperStyle.SYSTEM_THEME,
     val debloatCapability: DebloatCapability,
     val favoriteApps: List<InstalledApp>,
     val allVisibleApps: List<InstalledApp>,
@@ -362,7 +372,7 @@ class LauncherViewModel(
         val memoryProfile = DeviceMemoryProfile.evaluate(
             isSystemLowRam = memorySnapshot.isSystemLowRam,
             totalRamBytes = memorySnapshot.totalRamBytes,
-            forceUltraLight = prefs.forceUltraLightMode,
+            memoryMode = prefs.memoryProfileMode,
         )
         val visualConfig = ExpressiveVisualConfig.evaluate(
             memoryProfile = memoryProfile,
@@ -549,12 +559,19 @@ class LauncherViewModel(
             dynamicWallpaperUiState = dynamicWallpaperUiState,
             selectedLanguageTag = prefs.preferredLanguageTag,
             menuThemeMode = prefs.menuThemeMode,
+            materialVariant = prefs.materialVariant,
             liquidGlassVariant = prefs.liquidGlassVariant,
             glassDayNightMode = prefs.glassDayNightMode,
             dayPeriod = dayPeriod,
             appIconShape = prefs.appIconShape,
             appIconSize = prefs.appIconSize,
             appIconMetrics = AppIconStyleResolver.metricsFor(prefs.appIconShape, prefs.appIconSize),
+            dominantIconAccentEnabled = prefs.dominantIconAccentEnabled,
+            showWidgetsTab = prefs.showWidgetsTab,
+            mediaIslandEnabled = prefs.mediaIslandEnabled,
+            topBarVpnBadgeEnabled = prefs.topBarVpnBadgeEnabled,
+            expressiveFocusScaleEnabled = prefs.expressiveFocusScaleEnabled,
+            staticWallpaperStyle = prefs.staticWallpaperStyle,
             debloatCapability = container.debloatFeatureProvider.capability,
             favoriteApps = favoriteApps,
             allVisibleApps = allVisibleApps,
@@ -651,7 +668,7 @@ class LauncherViewModel(
         val initialProfile = DeviceMemoryProfile.evaluate(
             isSystemLowRam = memorySnapshot.isSystemLowRam,
             totalRamBytes = memorySnapshot.totalRamBytes,
-            forceUltraLight = defaultPrefs.forceUltraLightMode,
+            memoryMode = defaultPrefs.memoryProfileMode,
         )
         val initialVisualConfig = ExpressiveVisualConfig.evaluate(
             memoryProfile = initialProfile,
@@ -672,6 +689,7 @@ class LauncherViewModel(
             wallpaperSpec = WallpaperSpec.DEFAULT_STATIC_GRADIENT,
             selectedLanguageTag = defaultPrefs.preferredLanguageTag,
             menuThemeMode = defaultPrefs.menuThemeMode,
+            materialVariant = defaultPrefs.materialVariant,
             liquidGlassVariant = defaultPrefs.liquidGlassVariant,
             dayPeriod = DayPeriod.DAY,
             appIconShape = defaultPrefs.appIconShape,
@@ -680,6 +698,12 @@ class LauncherViewModel(
                 defaultPrefs.appIconShape,
                 defaultPrefs.appIconSize,
             ),
+            dominantIconAccentEnabled = defaultPrefs.dominantIconAccentEnabled,
+            showWidgetsTab = defaultPrefs.showWidgetsTab,
+            mediaIslandEnabled = defaultPrefs.mediaIslandEnabled,
+            topBarVpnBadgeEnabled = defaultPrefs.topBarVpnBadgeEnabled,
+            expressiveFocusScaleEnabled = defaultPrefs.expressiveFocusScaleEnabled,
+            staticWallpaperStyle = defaultPrefs.staticWallpaperStyle,
             debloatCapability = container.debloatFeatureProvider.capability,
             favoriteApps = emptyList(),
             allVisibleApps = emptyList(),
@@ -781,9 +805,60 @@ class LauncherViewModel(
         }
     }
 
+    fun setMemoryProfileMode(mode: MemoryProfileMode) {
+        viewModelScope.launch {
+            container.preferencesRepository.setMemoryProfileMode(mode)
+        }
+    }
+
     fun setForceUltraLightMode(enabled: Boolean) {
         viewModelScope.launch {
             container.preferencesRepository.setForceUltraLightMode(enabled)
+        }
+    }
+
+    fun setMaterialVariant(variant: MaterialVariant) {
+        viewModelScope.launch {
+            container.preferencesRepository.setMaterialVariant(variant)
+        }
+    }
+
+    fun setDominantIconAccentEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setDominantIconAccentEnabled(enabled)
+        }
+    }
+
+    fun setShowWidgetsTab(enabled: Boolean) {
+        if (!enabled && currentDestination.value == LauncherDestination.WIDGETS) {
+            currentDestination.value = LauncherDestination.HOME
+        }
+        viewModelScope.launch {
+            container.preferencesRepository.setShowWidgetsTab(enabled)
+        }
+    }
+
+    fun setMediaIslandEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setMediaIslandEnabled(enabled)
+        }
+    }
+
+    fun setTopBarVpnBadgeEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setTopBarVpnBadgeEnabled(enabled)
+        }
+    }
+
+    fun setExpressiveFocusScaleEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setExpressiveFocusScaleEnabled(enabled)
+        }
+    }
+
+    fun setStaticWallpaperStyle(style: StaticWallpaperStyle) {
+        viewModelScope.launch {
+            container.preferencesRepository.setStaticWallpaperStyle(style)
         }
     }
 

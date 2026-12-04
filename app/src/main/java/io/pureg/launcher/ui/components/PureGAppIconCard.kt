@@ -63,6 +63,7 @@ import io.pureg.launcher.feature.apps.MonochromeBadgeContent
 import io.pureg.launcher.feature.apps.MonochromeTileBackground
 import io.pureg.launcher.feature.apps.MonochromeTileBackgroundFocused
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.LocalDominantIconAccentEnabled
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -151,7 +152,7 @@ fun PureGAppIconCard(
         }
     }
 
-    val isBannerMode = metrics.shape == AppIconShape.BANNER
+    val isBannerMode = metrics.shape == AppIconShape.BANNER || metrics.shape == AppIconShape.SOFT_RECTANGLE
     val preferBanner = isBannerMode && app.hasTvBanner
     val padNonAdaptiveIcon = !isBannerMode
 
@@ -200,16 +201,18 @@ fun PureGAppIconCard(
     val useWhiteSpecularRing = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
         (PureGTokens.activeGlassVariant == LiquidGlassVariant.CLEAR_GLASS ||
             PureGTokens.activeGlassVariant == LiquidGlassVariant.OBSIDIAN_ORIGINAL)
-    // MONOCHROME_ADAPTIVE: anel monocromático de alto contraste — nunca o acento colorido da app.
+    val dominantAccentEnabled = LocalDominantIconAccentEnabled.current
     val monoRingColor = PureGTokens.OnSurface
     val focusRingPrimary = when {
         monochromeActive -> monoRingColor
         useWhiteSpecularRing -> Color.White
+        !dominantAccentEnabled -> PureGTokens.BorderFocused
         else -> appAccents.primaryColor
     }
     val focusRingSecondary = when {
         monochromeActive -> monoRingColor.copy(alpha = 0.72f)
         useWhiteSpecularRing -> Color.White
+        !dominantAccentEnabled -> PureGColors.Primary
         else -> appAccents.secondaryColor
     }
     val moveBorder = remember(isBeingMoved, cardShape) {
@@ -302,6 +305,8 @@ fun PureGAppIconCard(
                 val cornerDp = when (metrics.shape) {
                     AppIconShape.BANNER -> 14.dp
                     AppIconShape.SQUARE -> 18.dp
+                    AppIconShape.SQUIRCLE -> 24.dp
+                    AppIconShape.SOFT_RECTANGLE -> 22.dp
                     AppIconShape.CIRCLE -> 0.dp
                 }
                 Box(
