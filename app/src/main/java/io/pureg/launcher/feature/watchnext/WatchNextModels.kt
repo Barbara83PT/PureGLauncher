@@ -21,10 +21,8 @@ enum class WatchNextCardFormat(val storedValue: String) {
     POSTER("poster");
 
     companion object {
-        fun fromStored(raw: String?): WatchNextCardFormat = when (raw) {
-            "poster" -> POSTER
-            else -> LANDSCAPE
-        }
+        fun fromStored(raw: String?): WatchNextCardFormat =
+            if (raw?.trim()?.equals("poster", ignoreCase = true) == true) POSTER else LANDSCAPE
     }
 }
 

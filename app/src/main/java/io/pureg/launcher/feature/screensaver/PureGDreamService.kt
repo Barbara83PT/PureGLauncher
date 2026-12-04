@@ -28,11 +28,11 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperStateResolver
 import io.pureg.launcher.feature.weather.WeatherState
+import io.pureg.launcher.ui.theme.GlassPalette
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.resolveDreamCapsuleColors
-import io.pureg.launcher.ui.theme.resolveDreamCapsuleSurface
-import io.pureg.launcher.ui.theme.resolveLiquidGlassPalette
+import io.pureg.launcher.ui.theme.resolveDreamCapsuleColorsGlass
+import io.pureg.launcher.ui.theme.resolveGlassPalette
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -287,10 +287,11 @@ class PureGDreamService : DreamService() {
 
     /** Re-aplica o estilo apenas quando tema, variante de vidro ou Dia/Noite mudarem. */
     private fun maybeApplyThemeStyling(prefs: LauncherPreferences) {
-        val styleKey = Triple(prefs.menuThemeMode, prefs.liquidGlassVariant, lastDayPeriod)
+        val effectivePeriod = prefs.glassDayNightMode.resolveDayPeriod(lastDayPeriod)
+        val styleKey = Triple(prefs.menuThemeMode, prefs.liquidGlassVariant, effectivePeriod)
         if (styleKey == lastAppliedStyleKey) return
         lastAppliedStyleKey = styleKey
-        applyThemeStyling(prefs.menuThemeMode, prefs.liquidGlassVariant, lastDayPeriod)
+        applyThemeStyling(prefs.menuThemeMode, prefs.liquidGlassVariant, effectivePeriod)
     }
 
     /** Dia/Noite quando não há cena de wallpaper dinâmico (limites solares por omissão). */
@@ -330,8 +331,8 @@ class PureGDreamService : DreamService() {
                 badgeRadiusDp = 999f
             }
             MenuThemeMode.LIQUID_GLASS -> {
-                val palette = resolveLiquidGlassPalette(variant, period)
-                val dreamColors = resolveDreamCapsuleColors(palette)
+                val palette = resolveGlassPalette(variant, period)
+                val dreamColors = resolveDreamCapsuleColorsGlass(palette)
                 // Cápsula branca leitosa em Modo Dia (texto antracite legível sobre qualquer
                 // céu) e vidro fumado à noite — mesma política do overlay Compose.
                 surfaceColor = dreamColors.surface.toArgb()
@@ -353,7 +354,7 @@ class PureGDreamService : DreamService() {
             }
         }
 
-        // Cores de texto: o Liquid Glass "Branco & Preto" inverte com o Dia/Noite;
+        // Cores de texto: o PureG Glass inverte com o Dia/Noite;
         // os restantes temas mantêm o branco original do layout.
         val primaryTextColor: Int
         val weekdayTextColor: Int
@@ -364,13 +365,13 @@ class PureGDreamService : DreamService() {
         val textShadowRadius: Float
         var textShadowDy = 2f
         if (theme == MenuThemeMode.LIQUID_GLASS) {
-            val palette = resolveLiquidGlassPalette(variant, period)
-            val dreamColors = resolveDreamCapsuleColors(palette)
+            val glassPalette: GlassPalette = resolveGlassPalette(variant, period)
+            val dreamColors = resolveDreamCapsuleColorsGlass(glassPalette)
             primaryTextColor = dreamColors.contentPrimary.toArgb()
             weekdayTextColor = dreamColors.contentSecondary.toArgb()
             subtitleTextColor = dreamColors.contentSecondary.toArgb()
             musicBadge?.imageTintList = ColorStateList.valueOf(dreamColors.iconBadgeTint.toArgb())
-            if (dreamColors.isLightSurface) {
+            if (glassPalette.isLightCapsuleSurface) {
                 textShadowColor = 0x59FFFFFF.toInt()
                 textShadowRadius = 4f
                 textShadowDy = 1f

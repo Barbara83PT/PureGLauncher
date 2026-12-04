@@ -52,7 +52,7 @@ private fun buildPureGColorScheme() = darkColorScheme(
  * ([MenuThemeMode.GOOGLE_TV], [MenuThemeMode.LIQUID_GLASS] ou [MenuThemeMode.NOTHING_OS]).
  *
  * No tema PureG Material, [materialVariant] e [dayPeriod] resolvem a [LocalMaterialPalette].
- * No tema Liquid Glass, [liquidGlassVariant] e [dayPeriod] resolvem a [LocalLiquidGlassPalette].
+ * No tema PureG Glass, [liquidGlassVariant] e [dayPeriod] resolvem a [LocalGlassPalette].
  */
 @Composable
 fun PureGTheme(
@@ -120,10 +120,18 @@ fun PureGTheme(
         }
     }
 
-    // Cada tema controla o seu próprio acabamento visual (vidro/sheen apenas no Liquid Glass)
-    val effectiveVisualConfig = remember(visualConfig, menuThemeMode) {
+    // Cada tema controla o seu próprio acabamento visual (vidro/sheen apenas no PureG Glass;
+    // Monocromo nunca usa shader espelhado/metálico nem gradiente sheen).
+    val effectiveVisualConfig = remember(visualConfig, menuThemeMode, liquidGlassVariant) {
         when (menuThemeMode) {
-            MenuThemeMode.LIQUID_GLASS -> visualConfig
+            MenuThemeMode.LIQUID_GLASS -> if (liquidGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE) {
+                visualConfig.copy(
+                    enableSheen = false,
+                    enableLiquidGlassShader = false,
+                )
+            } else {
+                visualConfig
+            }
             MenuThemeMode.GOOGLE_TV -> visualConfig.copy(
                 enableSheen = false,
                 enableAdaptiveFocusGlow = false,
@@ -154,8 +162,8 @@ fun PureGTheme(
     val nothingPalette = remember(nothingVariant, dayPeriod, nothingMonoDirectInversion) {
         resolveNothingPalette(nothingVariant, dayPeriod, nothingMonoDirectInversion)
     }
-    val glassPalette = remember(liquidGlassVariant, dayPeriod) {
-        resolveLiquidGlassPalette(liquidGlassVariant, dayPeriod)
+    val resolvedGlassPalette = remember(liquidGlassVariant, dayPeriod) {
+        resolveGlassPalette(liquidGlassVariant, dayPeriod)
     }
 
     CompositionLocalProvider(
@@ -165,7 +173,7 @@ fun PureGTheme(
         LocalMaterialPalette provides materialPalette,
         LocalNothingPalette provides nothingPalette,
         LocalNothingDotMatrixClockEnabled provides nothingDotMatrixClockEnabled,
-        LocalLiquidGlassPalette provides glassPalette,
+        LocalGlassPalette provides resolvedGlassPalette,
         LocalExpressiveFocusScaleEnabled provides expressiveFocusScaleEnabled,
         LocalDominantIconAccentEnabled provides dominantIconAccentEnabled,
     ) {

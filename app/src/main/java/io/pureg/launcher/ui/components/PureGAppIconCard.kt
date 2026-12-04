@@ -64,6 +64,7 @@ import io.pureg.launcher.feature.apps.MonochromeTileBackground
 import io.pureg.launcher.feature.apps.MonochromeTileBackgroundFocused
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.LocalDominantIconAccentEnabled
+import io.pureg.launcher.ui.theme.LocalGlassPalette
 import io.pureg.launcher.ui.theme.LocalNothingPalette
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingVariant
@@ -90,6 +91,8 @@ fun PureGAppIconCard(
     onFinishMove: () -> Unit = {},
     showFavoriteBadge: Boolean = false,
     fillAvailableWidth: Boolean = false,
+    labelColorOverride: Color? = null,
+    focusedLabelColorOverride: Color? = null,
     surfaceModifier: Modifier = Modifier,
 ) {
     val performanceProfile = LocalPerformanceProfile.current
@@ -199,10 +202,10 @@ fun PureGAppIconCard(
 
     val cardShape = metrics.shape.composeShape()
     val nothingPalette = LocalNothingPalette.current
+    val glassPalette = LocalGlassPalette.current
     val isNothingTheme = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
-    // CLEAR_GLASS e OBSIDIAN_ORIGINAL: anel de foco especular branco puro em vez dos acentos
-    // adaptativos da app (os ícones mantêm sempre as suas cores originais, sem filtros).
-    val useWhiteSpecularRing = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+    val isGlassTheme = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
+    val useWhiteSpecularRing = isGlassTheme &&
         (PureGTokens.activeGlassVariant == LiquidGlassVariant.CLEAR_GLASS ||
             PureGTokens.activeGlassVariant == LiquidGlassVariant.OBSIDIAN_ORIGINAL)
     val dominantAccentEnabled = LocalDominantIconAccentEnabled.current
@@ -211,6 +214,7 @@ fun PureGAppIconCard(
         monochromeActive -> monoRingColor
         isNothingTheme && nothingPalette.variant == NothingVariant.MONO -> nothingPalette.focusRingColor
         isNothingTheme && nothingPalette.variant == NothingVariant.GLYPH -> nothingPalette.focusRingColor
+        isGlassTheme -> glassPalette.focusRingColor
         useWhiteSpecularRing -> Color.White
         !dominantAccentEnabled -> PureGTokens.BorderFocused
         else -> appAccents.primaryColor
@@ -219,6 +223,8 @@ fun PureGAppIconCard(
         monochromeActive -> monoRingColor.copy(alpha = 0.72f)
         isNothingTheme && nothingPalette.variant == NothingVariant.MONO -> nothingPalette.focusRingColor
         isNothingTheme && nothingPalette.variant == NothingVariant.GLYPH -> nothingPalette.focusRingColor
+        isGlassTheme && glassPalette.variant == LiquidGlassVariant.OBSIDIAN_ORIGINAL -> PureGTokens.BrandCyan
+        isGlassTheme -> glassPalette.focusRingColor.copy(alpha = 0.80f)
         useWhiteSpecularRing -> Color.White
         !dominantAccentEnabled -> PureGColors.Primary
         else -> appAccents.secondaryColor
@@ -421,17 +427,20 @@ fun PureGAppIconCard(
                             monochromeTile -> MonochromeBadgeContainer
                             isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedBg
                             isNothingTheme -> nothingPalette.badgeMobileBg
+                            isGlassTheme -> MonochromeBadgeContainer.copy(alpha = 0.92f)
                             else -> PureGColors.SurfaceLow.copy(alpha = 0.92f)
                         }
                         val badgeFg = when {
                             monochromeTile -> MonochromeBadgeContent
                             isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedFg
                             isNothingTheme -> nothingPalette.badgeMobileFg
+                            isGlassTheme -> MonochromeBadgeContent
                             else -> PureGColors.Primary
                         }
                         val badgeBorder = when {
                             isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedBorder
                             isNothingTheme -> nothingPalette.badgeMobileBorder
+                            isGlassTheme -> Color.White.copy(alpha = 0.28f)
                             else -> null
                         }
                         PureGStatusPill(
@@ -500,17 +509,20 @@ fun PureGAppIconCard(
                     monochromeTile -> MonochromeBadgeContainer
                     isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedBg
                     isNothingTheme -> nothingPalette.badgeMobileBg
+                    isGlassTheme -> MonochromeBadgeContainer.copy(alpha = 0.92f)
                     else -> PureGColors.SurfaceLow.copy(alpha = 0.92f)
                 }
                 val badgeFg = when {
                     monochromeTile -> MonochromeBadgeContent
                     isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedFg
                     isNothingTheme -> nothingPalette.badgeMobileFg
+                    isGlassTheme -> MonochromeBadgeContent
                     else -> PureGColors.Primary
                 }
                 val badgeBorder = when {
                     isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedBorder
                     isNothingTheme -> nothingPalette.badgeMobileBorder
+                    isGlassTheme -> Color.White.copy(alpha = 0.28f)
                     else -> null
                 }
                 PureGStatusPill(
@@ -537,13 +549,25 @@ fun PureGAppIconCard(
             )
         }
 
+        val resolvedLabelColor = if (isFocused) {
+            focusedLabelColorOverride ?: PureGTokens.FocusedWallpaperText
+        } else {
+            labelColorOverride ?: PureGTokens.WallpaperText
+        }
+        val useLightContainerShadow = labelColorOverride != null &&
+            isGlassTheme &&
+            glassPalette.isLightCapsuleSurface
         Text(
             text = app.label,
             style = labelStyle.copy(
                 fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
-                shadow = PureGTokens.TextShadow,
+                shadow = if (useLightContainerShadow) {
+                    androidx.compose.ui.graphics.Shadow.None
+                } else {
+                    PureGTokens.TextShadow
+                },
             ),
-            color = if (isFocused) PureGTokens.FocusedWallpaperText else PureGTokens.WallpaperText,
+            color = resolvedLabelColor,
             textAlign = if (isBannerMode) TextAlign.Start else TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

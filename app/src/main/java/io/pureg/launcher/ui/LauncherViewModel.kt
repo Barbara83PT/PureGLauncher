@@ -49,6 +49,7 @@ import io.pureg.launcher.feature.personalmessage.PersonalMessageParser
 import io.pureg.launcher.feature.personalmessage.PersonalMessageSyncStatus
 import io.pureg.launcher.feature.personalmessage.PersonalMessageUiState
 import io.pureg.launcher.feature.screensaver.ScreensaverConfig
+import io.pureg.launcher.feature.updater.StartupUpdateNotice
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.data.WeatherSyncWorker
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
@@ -61,6 +62,7 @@ import io.pureg.launcher.feature.watchnext.ContinueWatchingSourceType
 import io.pureg.launcher.feature.watchnext.SimklContinueWatchingSource
 import io.pureg.launcher.feature.watchnext.SimklPlaybackResolver
 import io.pureg.launcher.feature.watchnext.SimklPlaybackTarget
+import io.pureg.launcher.feature.watchnext.SimklSyncOutcome
 import io.pureg.launcher.feature.watchnext.TmdbEnrichmentClient
 import io.pureg.launcher.feature.watchnext.WatchNextMapper
 import io.pureg.launcher.feature.watchnext.toContinueWatchingItem
@@ -134,6 +136,16 @@ data class AppInteractionState(
 )
 
 @Immutable
+sealed interface SimklManualSyncState {
+    data object Idle : SimklManualSyncState
+    data object Syncing : SimklManualSyncState
+    data class Success(val itemCount: Int, val syncedAtMillis: Long) : SimklManualSyncState
+    data object NotConnected : SimklManualSyncState
+    data object MissingClientId : SimklManualSyncState
+    data class Error(val httpCode: Int? = null, val detail: String? = null) : SimklManualSyncState
+}
+
+@Immutable
 data class LauncherUiState(
     val currentDestination: LauncherDestination,
     val memoryProfile: DeviceMemoryProfile,
@@ -185,11 +197,16 @@ data class LauncherUiState(
     val watchNextIncludeAppChannels: Boolean,
     val showWatchNextDiagnostics: Boolean,
     val continueWatchingHeroEnabled: Boolean = true,
+    val watchNextBackdropEdgeToEdge: Boolean = true,
     val watchNextCardFormat: WatchNextCardFormat = WatchNextCardFormat.LANDSCAPE,
     val tmdbReadAccessToken: String = "",
+    val tmdbEnrichmentEnabled: Boolean = true,
     val isSimklConnected: Boolean = false,
     val simklPlaybackTarget: SimklPlaybackTarget = SimklPlaybackTarget.AUTO,
+    val simklManualSyncState: SimklManualSyncState = SimklManualSyncState.Idle,
     val continueWatchingItems: List<ContinueWatchingItem> = emptyList(),
+    val autoCheckUpdatesOnStartup: Boolean = true,
+    val startupUpdateNotice: StartupUpdateNotice = StartupUpdateNotice(),
     val privateDnsState: PrivateDnsState,
     val screensaverConfig: ScreensaverConfig,
     val homeButtonConfig: HomeButtonConfig,
@@ -221,6 +238,8 @@ class LauncherViewModel(
         )
     }
     private val simklItemsFlow = MutableStateFlow<List<ContinueWatchingItem>>(emptyList())
+    private val simklManualSyncStateFlow = MutableStateFlow<SimklManualSyncState>(SimklManualSyncState.Idle)
+    private val simklSyncMutex = Mutex()
     private val moveMutex = Mutex()
     private val hardwareStateFlow = MutableStateFlow(
         DeviceFormFactor.BOX to DeviceDetectionSignals(
@@ -296,13 +315,25 @@ class LauncherViewModel(
         container.nowPlayingRepository.isListenerPermissionGranted,
         container.watchNextRepository.data,
         simklItemsFlow,
-    ) { personalMessage, nowPlaying, listenerEnabled, watchNext, simklItems ->
+        simklManualSyncStateFlow,
+        container.updaterGateway.startupNotice,
+    ) { values ->
+        val personalMessage = values[0] as PersonalMessageSnapshot
+        val nowPlaying = values[1] as NowPlayingState?
+        val listenerEnabled = values[2] as Boolean
+        val watchNext = values[3] as WatchNextUiData
+        @Suppress("UNCHECKED_CAST")
+        val simklItems = values[4] as List<ContinueWatchingItem>
+        val simklSyncState = values[5] as SimklManualSyncState
+        val startupNotice = values[6] as StartupUpdateNotice
         MediaContentSnapshot(
             personalMessage = personalMessage,
             nowPlaying = nowPlaying,
             isMediaListenerEnabled = listenerEnabled,
             watchNextData = watchNext,
             simklItems = simklItems,
+            simklManualSyncState = simklSyncState,
+            startupUpdateNotice = startupNotice,
         )
     }
 
@@ -621,10 +652,15 @@ class LauncherViewModel(
             watchNextIncludeAppChannels = prefs.watchNextIncludeAppChannels,
             showWatchNextDiagnostics = prefs.showWatchNextDiagnostics,
             continueWatchingHeroEnabled = prefs.continueWatchingHeroEnabled,
+            watchNextBackdropEdgeToEdge = prefs.watchNextBackdropEdgeToEdge,
             watchNextCardFormat = prefs.watchNextCardFormat,
             tmdbReadAccessToken = prefs.tmdbReadAccessToken,
+            tmdbEnrichmentEnabled = prefs.tmdbEnrichmentEnabled,
             isSimklConnected = prefs.simklAccessToken.isNotBlank(),
             simklPlaybackTarget = SimklPlaybackTarget.fromStored(prefs.simklPlaybackTarget),
+            autoCheckUpdatesOnStartup = prefs.autoCheckUpdatesOnStartup,
+            simklManualSyncState = mediaContent.simklManualSyncState,
+            startupUpdateNotice = mediaContent.startupUpdateNotice,
             continueWatchingItems = run {
                 latestSimklToken = prefs.simklAccessToken
                 val watchNextMapped = mediaContent.watchNextData.items.map { it.toContinueWatchingItem() }
@@ -794,6 +830,12 @@ class LauncherViewModel(
             }
             if (container.debloatFeatureProvider.repairCompetingRecoveryHomeIfNeeded()) {
                 refreshSystemModules()
+            }
+            if (isColdStart && BuildConfig.ENABLE_GITHUB_UPDATER) {
+                val prefs = runCatching { container.preferencesRepository.preferences.first() }.getOrNull()
+                if (prefs != null) {
+                    container.updaterGateway.checkForUpdatesOnStartupOnce(prefs.autoCheckUpdatesOnStartup)
+                }
             }
         }
     }
@@ -1168,9 +1210,27 @@ class LauncherViewModel(
         }
     }
 
+    fun setWatchNextBackdropEdgeToEdge(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setWatchNextBackdropEdgeToEdge(enabled)
+        }
+    }
+
+    fun setTmdbEnrichmentEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setTmdbEnrichmentEnabled(enabled)
+        }
+    }
+
     fun setTmdbReadAccessToken(token: String) {
         viewModelScope.launch {
             container.preferencesRepository.setTmdbReadAccessToken(token)
+        }
+    }
+
+    fun setAutoCheckUpdatesOnStartup(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setAutoCheckUpdatesOnStartup(enabled)
         }
     }
 
@@ -1200,13 +1260,67 @@ class LauncherViewModel(
         }
     }
 
+    fun syncSimklNow() {
+        if (simklManualSyncStateFlow.value is SimklManualSyncState.Syncing) return
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            if (!simklSyncMutex.tryLock()) return@launch
+            try {
+                simklManualSyncStateFlow.value = SimklManualSyncState.Syncing
+                val prefs = runCatching { container.preferencesRepository.preferences.first() }.getOrNull()
+                val token = prefs?.simklAccessToken?.trim().orEmpty().ifEmpty { latestSimklToken.trim() }
+                latestSimklToken = token
+
+                if (BuildConfig.SIMKL_CLIENT_ID.isBlank()) {
+                    simklManualSyncStateFlow.value = SimklManualSyncState.MissingClientId
+                    return@launch
+                }
+                if (token.isBlank()) {
+                    simklManualSyncStateFlow.value = SimklManualSyncState.NotConnected
+                    return@launch
+                }
+
+                when (val outcome = simklSource.syncItemsWithOutcome(forceRefresh = true)) {
+                    is SimklSyncOutcome.Success -> {
+                        simklItemsFlow.value = outcome.items
+                        simklManualSyncStateFlow.value = SimklManualSyncState.Success(
+                            itemCount = outcome.items.size,
+                            syncedAtMillis = System.currentTimeMillis(),
+                        )
+                    }
+                    SimklSyncOutcome.NotConnected -> {
+                        simklManualSyncStateFlow.value = SimklManualSyncState.NotConnected
+                    }
+                    SimklSyncOutcome.MissingClientId -> {
+                        simklManualSyncStateFlow.value = SimklManualSyncState.MissingClientId
+                    }
+                    is SimklSyncOutcome.NetworkError -> {
+                        simklManualSyncStateFlow.value = SimklManualSyncState.Error(
+                            httpCode = outcome.httpCode,
+                            detail = outcome.detail,
+                        )
+                    }
+                }
+            } finally {
+                simklSyncMutex.unlock()
+            }
+        }
+    }
+
+    fun clearSimklManualSyncState() {
+        simklManualSyncStateFlow.value = SimklManualSyncState.Idle
+    }
+
+    fun sharedUpdaterControllerOrNull(): Any? = container.updaterGateway.controllerOrNull()
+
     suspend fun enrichContinueWatchingItem(
         context: Context,
         item: ContinueWatchingItem,
     ): ContinueWatchingItem {
-        val token = uiState.value.tmdbReadAccessToken
+        val currentState = uiState.value
+        if (!currentState.tmdbEnrichmentEnabled) return item
+        val token = currentState.tmdbReadAccessToken
         if (token.isBlank()) return item
-        val lang = uiState.value.selectedLanguageTag
+        val lang = currentState.selectedLanguageTag
         return TmdbEnrichmentClient(context.applicationContext).enrichItem(
             item = item,
             readAccessToken = token,
@@ -1519,6 +1633,8 @@ class LauncherViewModel(
         val isMediaListenerEnabled: Boolean,
         val watchNextData: WatchNextUiData,
         val simklItems: List<ContinueWatchingItem>,
+        val simklManualSyncState: SimklManualSyncState = SimklManualSyncState.Idle,
+        val startupUpdateNotice: StartupUpdateNotice = StartupUpdateNotice(),
     )
 
     private data class SystemModulesSnapshot(

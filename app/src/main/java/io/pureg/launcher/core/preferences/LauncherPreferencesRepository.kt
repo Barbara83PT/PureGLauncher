@@ -125,10 +125,13 @@ class LauncherPreferencesRepository(context: Context) {
                 showWatchNextDiagnostics = prefs[KEY_SHOW_WATCH_NEXT_DIAGNOSTICS] ?: false,
                 disabledWatchNextPackages = prefs[KEY_DISABLED_WATCH_NEXT_PACKAGES]?.toSet().orEmpty(),
                 continueWatchingHeroEnabled = prefs[KEY_CONTINUE_WATCHING_HERO_ENABLED] ?: true,
+                watchNextBackdropEdgeToEdge = prefs[KEY_WATCH_NEXT_BACKDROP_EDGE_TO_EDGE] ?: true,
                 watchNextCardFormat = WatchNextCardFormat.fromStored(prefs[KEY_WATCH_NEXT_CARD_FORMAT]),
                 tmdbReadAccessToken = prefs[KEY_TMDB_READ_ACCESS_TOKEN].orEmpty(),
+                tmdbEnrichmentEnabled = prefs[KEY_TMDB_ENRICHMENT_ENABLED] ?: true,
                 simklAccessToken = prefs[KEY_SIMKL_ACCESS_TOKEN].orEmpty(),
                 simklPlaybackTarget = prefs[KEY_SIMKL_PLAYBACK_TARGET] ?: "AUTO",
+                autoCheckUpdatesOnStartup = prefs[KEY_AUTO_CHECK_UPDATES_ON_STARTUP] ?: true,
                 personalMessageEnabled = prefs[KEY_PERSONAL_MESSAGE_ENABLED] ?: false,
                 personalMessageFeedUrl = prefs[KEY_PERSONAL_MESSAGE_FEED_URL].orEmpty(),
                 personalMessageCachedContent = prefs[KEY_PERSONAL_MESSAGE_CACHED_CONTENT].orEmpty(),
@@ -524,6 +527,18 @@ class LauncherPreferencesRepository(context: Context) {
         dataStore.edit { prefs -> prefs[KEY_CONTINUE_WATCHING_HERO_ENABLED] = enabled }
     }
 
+    suspend fun setWatchNextBackdropEdgeToEdge(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_WATCH_NEXT_BACKDROP_EDGE_TO_EDGE] = enabled }
+    }
+
+    suspend fun setTmdbEnrichmentEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_TMDB_ENRICHMENT_ENABLED] = enabled }
+    }
+
+    suspend fun setAutoCheckUpdatesOnStartup(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_AUTO_CHECK_UPDATES_ON_STARTUP] = enabled }
+    }
+
     suspend fun setTmdbReadAccessToken(token: String) {
         dataStore.edit { prefs -> prefs[KEY_TMDB_READ_ACCESS_TOKEN] = token.trim() }
     }
@@ -647,11 +662,14 @@ class LauncherPreferencesRepository(context: Context) {
         private val KEY_SHOW_WATCH_NEXT_DIAGNOSTICS = booleanPreferencesKey("show_watch_next_diagnostics")
         private val KEY_DISABLED_WATCH_NEXT_PACKAGES = stringSetPreferencesKey("disabled_watch_next_packages")
         private val KEY_CONTINUE_WATCHING_HERO_ENABLED = booleanPreferencesKey("continue_watching_hero_enabled")
+        private val KEY_WATCH_NEXT_BACKDROP_EDGE_TO_EDGE = booleanPreferencesKey("watch_next_backdrop_edge_to_edge")
         private val KEY_GLASS_DAY_NIGHT_MODE = stringPreferencesKey("glass_day_night_mode")
         private val KEY_WATCH_NEXT_CARD_FORMAT = stringPreferencesKey("watch_next_card_format")
         private val KEY_TMDB_READ_ACCESS_TOKEN = stringPreferencesKey("tmdb_read_access_token")
+        private val KEY_TMDB_ENRICHMENT_ENABLED = booleanPreferencesKey("tmdb_enrichment_enabled")
         private val KEY_SIMKL_ACCESS_TOKEN = stringPreferencesKey("simkl_access_token")
         private val KEY_SIMKL_PLAYBACK_TARGET = stringPreferencesKey("simkl_playback_target")
+        private val KEY_AUTO_CHECK_UPDATES_ON_STARTUP = booleanPreferencesKey("auto_check_updates_on_startup")
         private val KEY_PERSONAL_MESSAGE_ENABLED = booleanPreferencesKey("personal_message_enabled")
         private val KEY_PERSONAL_MESSAGE_FEED_URL = stringPreferencesKey("personal_message_feed_url")
         private val KEY_PERSONAL_MESSAGE_CACHED_CONTENT = stringPreferencesKey("personal_message_cached_content")

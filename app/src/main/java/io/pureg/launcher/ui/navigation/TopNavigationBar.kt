@@ -51,7 +51,7 @@ import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.glass.liquidGlassBackground
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
-import io.pureg.launcher.ui.theme.LocalLiquidGlassPalette
+import io.pureg.launcher.ui.theme.LocalGlassPalette
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -87,7 +87,23 @@ fun TopNavigationBar(
     showVpnButton: Boolean = true,
     isVpnActive: Boolean = false,
     onVpnClick: () -> Unit = {},
+    isWatchNextEdgeToEdge: Boolean = false,
+    hasAvailableUpdateBadge: Boolean = false,
 ) {
+    val glassPalette = LocalGlassPalette.current
+    val darkCinemaTopBar = isWatchNextEdgeToEdge &&
+        PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+        !glassPalette.isNight
+    val resolvedCapsuleBg = if (darkCinemaTopBar) {
+        Color(0xB80E121C)
+    } else {
+        PureGColors.TopBarFloatingBackground
+    }
+    val resolvedCapsuleBorder = if (darkCinemaTopBar) {
+        Color(0x42FFFFFF)
+    } else {
+        PureGTokens.BorderStrong
+    }
     val primaryTabs = remember(showWidgetsTab) {
         LauncherDestination.primaryTabs.filter { it != LauncherDestination.WIDGETS || showWidgetsTab }
     }
@@ -111,20 +127,23 @@ fun TopNavigationBar(
     Box(
         modifier = modifier.fillMaxWidth(),
     ) {
-        // Gradiente vertical escuro subtil (#090C11 -> transparente, 96.dp) atrás da barra em dia ou noite
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(96.dp)
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            PureGTokens.HudScrimTop,
-                            Color.Transparent,
+        // Gradiente vertical escuro subtil atrás da barra apenas quando definido pelo tema ativo
+        // (Monocromo nunca usa gradiente escuro->claro na barra superior).
+        if (PureGTokens.HudScrimTop != Color.Transparent) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(96.dp)
+                    .background(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                PureGTokens.HudScrimTop,
+                                Color.Transparent,
+                            ),
                         ),
                     ),
-                ),
-        )
+            )
+        }
 
         Row(
             modifier = Modifier
@@ -153,7 +172,7 @@ fun TopNavigationBar(
                         shape = capsuleShape,
                         cornerRadius = if (PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS) 12.dp else 24.dp,
                         isCircle = false,
-                        fallbackColor = PureGColors.TopBarFloatingBackground,
+                        fallbackColor = resolvedCapsuleBg,
                         baseTintColor = PureGTokens.SurfacePanel,
                         interiorAlpha = 0.84f,
                         interiorMix = 0.66f,
@@ -162,7 +181,7 @@ fun TopNavigationBar(
                     )
                     .border(
                         width = 1.dp,
-                        color = PureGTokens.BorderStrong,
+                        color = resolvedCapsuleBorder,
                         shape = capsuleShape,
                     )
                     .padding(all = 5.dp),
@@ -203,6 +222,7 @@ fun TopNavigationBar(
                         destination = destination,
                         selected = currentDestination == destination,
                         debouncer = navDebouncer,
+                        darkCinemaTopBar = darkCinemaTopBar,
                         onClick = { onSelectDestination(destination) },
                         modifier = tabModifier,
                     )
@@ -246,6 +266,7 @@ fun TopNavigationBar(
                 TopBarVpnIconButton(
                     isVpnActive = isVpnActive,
                     onClick = onVpnClick,
+                    darkCinemaTopBar = darkCinemaTopBar,
                     modifier = Modifier
                         .padding(end = 10.dp)
                         .focusRequester(vpnFocusRequester)
@@ -279,6 +300,8 @@ fun TopNavigationBar(
             SettingsIconButton(
                 selected = currentDestination == LauncherDestination.SETTINGS,
                 debouncer = navDebouncer,
+                darkCinemaTopBar = darkCinemaTopBar,
+                hasAvailableUpdateBadge = hasAvailableUpdateBadge,
                 onClick = { onSelectDestination(LauncherDestination.SETTINGS) },
                 modifier = settingsModifier,
             )
@@ -293,6 +316,7 @@ private fun TopBarNavigationTab(
     debouncer: FocusSelectionDebouncer,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    darkCinemaTopBar: Boolean = false,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val visuallySelected = debouncer.isVisuallySelected(
@@ -301,6 +325,10 @@ private fun TopBarNavigationTab(
     )
     val showGradientColor = isFocused
     val isNeutralSelected = visuallySelected && !isFocused
+    val normalTextColor = if (darkCinemaTopBar) Color(0xFFCBD5E1) else PureGColors.TopBarTabNormalText
+    val selectedTextColor = if (darkCinemaTopBar) Color.White else PureGColors.TopBarTabSelectedText
+    val selectedBgColor = if (darkCinemaTopBar) Color(0x2EFFFFFF) else PureGColors.TopBarTabSelectedBackground
+    val focusedTextColor = PureGColors.TopBarTabFocusedText
 
     Surface(
         selected = visuallySelected,
@@ -315,17 +343,17 @@ private fun TopBarNavigationTab(
         shape = SelectableSurfaceDefaults.shape(shape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)),
         colors = SelectableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
-            contentColor = PureGColors.TopBarTabNormalText,
+            contentColor = normalTextColor,
             selectedContainerColor = Color.Transparent,
-            selectedContentColor = PureGColors.TopBarTabSelectedText,
+            selectedContentColor = selectedTextColor,
             focusedContainerColor = Color.Transparent,
-            focusedContentColor = PureGColors.TopBarTabFocusedText,
+            focusedContentColor = focusedTextColor,
             focusedSelectedContainerColor = Color.Transparent,
-            focusedSelectedContentColor = PureGColors.TopBarTabFocusedText,
+            focusedSelectedContentColor = focusedTextColor,
             pressedContainerColor = Color.Transparent,
-            pressedContentColor = PureGColors.TopBarTabFocusedText,
+            pressedContentColor = focusedTextColor,
             pressedSelectedContainerColor = Color.Transparent,
-            pressedSelectedContentColor = PureGColors.TopBarTabFocusedText,
+            pressedSelectedContentColor = focusedTextColor,
         ),
         border = SelectableSurfaceDefaults.border(
             border = Border.None,
@@ -351,7 +379,7 @@ private fun TopBarNavigationTab(
                 .then(
                     when {
                         showGradientColor -> Modifier.background(PureGTokens.FocusChipBackgroundBrush, tabShape)
-                        isNeutralSelected -> Modifier.background(PureGColors.TopBarTabSelectedBackground, tabShape)
+                        isNeutralSelected -> Modifier.background(selectedBgColor, tabShape)
                         else -> Modifier
                     },
                 )
@@ -364,9 +392,9 @@ private fun TopBarNavigationTab(
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = when {
-                    showGradientColor -> PureGColors.TopBarTabFocusedText
-                    isNeutralSelected -> PureGColors.TopBarTabSelectedText
-                    else -> PureGColors.TopBarTabNormalText
+                    showGradientColor -> focusedTextColor
+                    isNeutralSelected -> selectedTextColor
+                    else -> normalTextColor
                 },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -381,6 +409,8 @@ private fun SettingsIconButton(
     debouncer: FocusSelectionDebouncer,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    darkCinemaTopBar: Boolean = false,
+    hasAvailableUpdateBadge: Boolean = false,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val visuallySelected = debouncer.isVisuallySelected(
@@ -389,6 +419,11 @@ private fun SettingsIconButton(
     )
     val showGradientColor = isFocused
     val isNeutralSelected = visuallySelected && !isFocused
+    val normalTextColor = if (darkCinemaTopBar) Color(0xFFCBD5E1) else PureGColors.TopBarTabNormalText
+    val selectedTextColor = if (darkCinemaTopBar) Color.White else PureGColors.TopBarTabSelectedText
+    val baseBgColor = if (darkCinemaTopBar) Color(0xB80E121C) else PureGColors.TopBarFloatingBackground
+    val selectedBgColor = if (darkCinemaTopBar) Color(0x2EFFFFFF) else PureGColors.TopBarTabSelectedBackground
+    val borderColor = if (darkCinemaTopBar) Color(0x42FFFFFF) else PureGTokens.BorderStrong
 
     val btnShape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)
     val isCircleBtn = PureGTokens.activeTheme != MenuThemeMode.NOTHING_OS
@@ -404,9 +439,9 @@ private fun SettingsIconButton(
                         shape = btnShape,
                         isCircle = isCircleBtn,
                         fallbackColor = if (isNeutralSelected) {
-                            PureGColors.TopBarTabSelectedBackground
+                            selectedBgColor
                         } else {
-                            PureGColors.TopBarFloatingBackground
+                            baseBgColor
                         },
                         baseTintColor = PureGTokens.SurfacePanel,
                         interiorAlpha = 0.84f,
@@ -424,9 +459,9 @@ private fun SettingsIconButton(
         shape = SelectableSurfaceDefaults.shape(shape = btnShape),
         colors = SelectableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
-            contentColor = PureGColors.TopBarTabNormalText,
+            contentColor = normalTextColor,
             selectedContainerColor = Color.Transparent,
-            selectedContentColor = PureGColors.TopBarTabSelectedText,
+            selectedContentColor = selectedTextColor,
             focusedContainerColor = Color.Transparent,
             focusedContentColor = PureGColors.TopBarTabFocusedText,
             focusedSelectedContainerColor = Color.Transparent,
@@ -437,7 +472,7 @@ private fun SettingsIconButton(
             pressedSelectedContentColor = PureGColors.TopBarTabFocusedText,
         ),
         border = SelectableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, PureGTokens.BorderStrong), shape = btnShape),
+            border = Border(BorderStroke(1.dp, borderColor), shape = btnShape),
             selectedBorder = Border.None,
             focusedBorder = Border(BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
             focusedSelectedBorder = Border(BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
@@ -455,7 +490,7 @@ private fun SettingsIconButton(
                     when {
                         showGradientColor -> Modifier.background(PureGTokens.FocusChipBackgroundBrush, btnShape)
                         isNeutralSelected -> Modifier.background(
-                            PureGColors.TopBarTabSelectedBackground.copy(alpha = 0.65f),
+                            selectedBgColor.copy(alpha = 0.65f),
                             btnShape,
                         )
                         else -> Modifier
@@ -468,11 +503,21 @@ private fun SettingsIconButton(
                 contentDescription = stringResource(R.string.nav_settings),
                 tint = when {
                     showGradientColor -> PureGColors.TopBarTabFocusedText
-                    isNeutralSelected -> PureGColors.TopBarTabSelectedText
-                    else -> PureGColors.TopBarTabNormalText
+                    isNeutralSelected -> selectedTextColor
+                    else -> normalTextColor
                 },
                 modifier = Modifier.size(22.dp),
             )
+            if (hasAvailableUpdateBadge) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 7.dp, end = 7.dp)
+                        .size(8.dp)
+                        .background(Color(0xFF22C55E), CircleShape)
+                        .border(1.dp, Color.White, CircleShape),
+                )
+            }
         }
     }
 }
@@ -482,16 +527,24 @@ private fun TopBarVpnIconButton(
     isVpnActive: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    darkCinemaTopBar: Boolean = false,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val btnShape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)
-    val isLightDaySurface = PureGTokens.activeGlassDayPeriod == io.pureg.launcher.feature.wallpaper.domain.DayPeriod.DAY
+    val isLightDaySurface = !darkCinemaTopBar &&
+        PureGTokens.activeGlassDayPeriod == io.pureg.launcher.feature.wallpaper.domain.DayPeriod.DAY
+    val glassPalette = LocalGlassPalette.current
+    val isPrismaFocus = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS && glassPalette.usePrismaGradientFocus
     val focusedBg = PureGColors.TopBarTabFocusedBackground
-    val focusedBgIsLight = (0.2126f * focusedBg.red + 0.7152f * focusedBg.green + 0.0722f * focusedBg.blue) > 0.5f
+    val focusedBgIsLight = if (isPrismaFocus) {
+        false
+    } else {
+        (0.2126f * focusedBg.red + 0.7152f * focusedBg.green + 0.0722f * focusedBg.blue) > 0.5f
+    }
     val useDarkSemanticIcon = if (isFocused) focusedBgIsLight else isLightDaySurface
 
     // Preserva sempre as cores semânticas de estado da VPN (verde ligada / vermelho desligada)
-    // em todos os temas — incluindo PureG Nothing Mono, Monocromo e Material Dia/Noite —
+    // em todos os temas — incluindo Monocromo, Nothing Mono e Material Dia/Noite —
     // ajustando a luminosidade para contraste WCAG tanto em foco como em repouso.
     val statusColor = when {
         isVpnActive && useDarkSemanticIcon -> Color(0xFF15803D)
@@ -499,11 +552,12 @@ private fun TopBarVpnIconButton(
         useDarkSemanticIcon -> Color(0xFFDC2626)
         else -> Color(0xFFEF4444)
     }
+    val baseBg = if (darkCinemaTopBar) Color(0xB80E121C) else PureGColors.TopBarFloatingBackground
     androidx.tv.material3.Surface(
         onClick = onClick,
         shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = btnShape),
         colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
-            containerColor = PureGColors.TopBarFloatingBackground,
+            containerColor = baseBg,
             focusedContainerColor = focusedBg,
             contentColor = statusColor,
             focusedContentColor = statusColor,
@@ -520,7 +574,15 @@ private fun TopBarVpnIconButton(
             .onFocusChanged { isFocused = it.isFocused },
     ) {
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (isFocused && isPrismaFocus) {
+                        Modifier.background(PureGTokens.FocusChipBackgroundBrush, btnShape)
+                    } else {
+                        Modifier
+                    },
+                ),
             contentAlignment = Alignment.Center,
         ) {
             androidx.tv.material3.Icon(

@@ -68,7 +68,7 @@ import coil3.request.ImageRequest
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.media.NowPlayingState
-import io.pureg.launcher.ui.theme.LocalLiquidGlassPalette
+import io.pureg.launcher.ui.theme.LocalGlassPalette
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.topBarCapsuleShapeForTheme
@@ -401,7 +401,7 @@ private fun IslandArtwork(
     val shape = RoundedCornerShape(8.dp)
     // Variante "Branco & Preto": monocromático adaptado ao Dia/Noite; restantes temas mantêm a marca.
     // Sobre a cápsula de foco (clara no Liquid Glass), o conteúdo segue FocusContent.
-    val monoPalette = LocalLiquidGlassPalette.current
+    val monoPalette = LocalGlassPalette.current
     val isMonoGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
     val artworkTint = when {
         isMonoGlass && onFocusSurface -> PureGTokens.FocusContent
@@ -523,7 +523,7 @@ private fun IslandEqualizerBars(
         listOf(0.28f, 0.28f, 0.28f, 0.28f)
     }
 
-    val monoPalette = LocalLiquidGlassPalette.current
+    val monoPalette = LocalGlassPalette.current
     val isLiquidGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
     val focusContentColor = PureGTokens.FocusContent
     // Memorizado para não alocar por frame (o equalizador recomppõe a cada animação).
@@ -575,7 +575,7 @@ private fun IslandControlButton(
     iconVector: ImageVector? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val monoPalette = LocalLiquidGlassPalette.current
+    val monoPalette = LocalGlassPalette.current
     val isMonoGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
     // Sobre a cápsula de foco clara do Liquid Glass, conteúdo e contorno passam a FocusContent.
     val onLightFocusSurface = isMonoGlass && onFocusSurface
@@ -664,7 +664,7 @@ private fun IslandOpenAppButton(
     modifier: Modifier = Modifier,
     onFocusSurface: Boolean = false,
 ) {
-    val monoPalette = LocalLiquidGlassPalette.current
+    val monoPalette = LocalGlassPalette.current
     val isMonoGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
     // Sobre a cápsula de foco clara do Liquid Glass, o conteúdo em repouso passa a FocusContent.
     val onLightFocusSurface = isMonoGlass && onFocusSurface

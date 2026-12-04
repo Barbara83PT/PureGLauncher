@@ -68,6 +68,7 @@ import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.ui.theme.LocalGlassPalette
 import io.pureg.launcher.ui.theme.LocalNothingPalette
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
@@ -190,8 +191,18 @@ fun PureGActionRowCard(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
-    val titleColor = if (isFocused && isNothing) PureGTokens.FocusContent else PureGColors.OnSurface
-    val subColor = if (isFocused && isNothing) LocalNothingPalette.current.focusSubtext else PureGColors.OnSurfaceMuted
+    val isGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
+    val glassPalette = LocalGlassPalette.current
+    val titleColor = when {
+        isFocused && isNothing -> PureGTokens.FocusContent
+        isFocused && isGlass -> glassPalette.focusText
+        else -> PureGColors.OnSurface
+    }
+    val subColor = when {
+        isFocused && isNothing -> LocalNothingPalette.current.focusSubtext
+        isFocused && isGlass -> glassPalette.focusSubtext
+        else -> PureGColors.OnSurfaceMuted
+    }
 
     Surface(
         onClick = onClick,
@@ -209,6 +220,13 @@ fun PureGActionRowCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(
+                    if (isFocused && isGlass && glassPalette.usePrismaGradientFocus) {
+                        Modifier.background(PureGTokens.FocusChipBackgroundBrush)
+                    } else {
+                        Modifier
+                    },
+                )
                 .padding(horizontal = 22.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -265,8 +283,18 @@ fun PureGToggleRowCard(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
-    val titleColor = if (isFocused && isNothing) PureGTokens.FocusContent else PureGColors.OnSurface
-    val subColor = if (isFocused && isNothing) LocalNothingPalette.current.focusSubtext else PureGColors.OnSurfaceMuted
+    val isGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
+    val glassPalette = LocalGlassPalette.current
+    val titleColor = when {
+        isFocused && isNothing -> PureGTokens.FocusContent
+        isFocused && isGlass -> glassPalette.focusText
+        else -> PureGColors.OnSurface
+    }
+    val subColor = when {
+        isFocused && isNothing -> LocalNothingPalette.current.focusSubtext
+        isFocused && isGlass -> glassPalette.focusSubtext
+        else -> PureGColors.OnSurfaceMuted
+    }
 
     Surface(
         onClick = { onCheckedChange(!checked) },

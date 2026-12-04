@@ -3,28 +3,36 @@ package io.pureg.launcher.ui.theme
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 
 /**
- * Variante de vidro do tema [MenuThemeMode.LIQUID_GLASS].
- *
- * As 3 variantes do seletor estão implementadas:
- * - [MONOCHROME_ADAPTIVE] "Branco & Preto" (Fase 1)
- * - [CLEAR_GLASS] "Ícone Transparente" (Fase 2)
- * - [OBSIDIAN_ORIGINAL] "Ícone Cor Original" (Fase 3)
+ * Variante de vidro do tema [MenuThemeMode.LIQUID_GLASS] (**PureG Glass**):
+ * - [MONOCHROME_ADAPTIVE] "Monocromo" — vidro fosco limpo e uniforme (sem efeito espelhado)
+ * - [CLEAR_GLASS] "Cristal" — translucidez leve estilo tvOS com texto #181818 em cápsulas claras de Dia
+ * - [OBSIDIAN_ORIGINAL] "Prisma" — reflexo cromático subtil nas arestas e contraste AAA
  */
 enum class LiquidGlassVariant(val storedValue: String) {
-    /** Monocromático "Branco & Preto", adaptado ao Dia/Noite real da launcher. */
+    /** Monocromo: vidro fosco limpo e uniforme em Dia e Noite, sem reflexo metálico/espelhado. */
     MONOCHROME_ADAPTIVE("MONOCHROME_ADAPTIVE"),
 
-    /** "Ícone Transparente": vidro fosco fumado sempre escuro, cartões quase transparentes. */
+    /** Cristal: translucidez leve estilo tvOS com borda luminosa 1.dp e texto #181818 em Dia. */
     CLEAR_GLASS("CLEAR_GLASS"),
 
-    /** "Ícone Cor Original": obsidiana preta profunda com ícones nas cores originais. */
+    /** Prisma: vidro translúcido com reflexo cromático subtil PureG apenas nas arestas. */
     OBSIDIAN_ORIGINAL("OBSIDIAN_ORIGINAL"),
     ;
 
     companion object {
-        fun fromStored(raw: String?): LiquidGlassVariant =
-            entries.firstOrNull { it.storedValue.equals(raw, ignoreCase = true) }
-                ?: MONOCHROME_ADAPTIVE
+        fun fromStored(raw: String?): LiquidGlassVariant {
+            val trimmed = raw?.trim().orEmpty()
+            if (trimmed.isEmpty()) return MONOCHROME_ADAPTIVE
+            entries.firstOrNull { it.storedValue.equals(trimmed, ignoreCase = true) }?.let {
+                return it
+            }
+            return when (trimmed.uppercase()) {
+                "MONOCROMO", "MONOCHROME" -> MONOCHROME_ADAPTIVE
+                "CRISTAL", "CRYSTAL" -> CLEAR_GLASS
+                "PRISMA", "PRISM" -> OBSIDIAN_ORIGINAL
+                else -> MONOCHROME_ADAPTIVE
+            }
+        }
     }
 }
 

@@ -116,17 +116,23 @@ fun liquidGlassDayPeriod(scenePeriod: DayPeriod?): DayPeriod = scenePeriod ?: Da
  * (e do overlay de pré-visualização) no tema Liquid Glass. Função pura para que o contraste
  * WCAG do Modo Dia seja verificado em teste JVM.
  *
- * Em [DayPeriod.DAY] usa um vidro branco leitoso quase opaco (#F2FFFFFF): a cápsula tem de
- * dominar qualquer céu claro/nublado para o texto antracite continuar legível. De noite
- * mantém o vidro fumado da paleta, coerente com o texto branco.
+ * Em [DayPeriod.DAY] usa um vidro branco leitoso quase opaco (`#E6F8FAFC` / `#F2FFFFFF`):
+ * a cápsula domina qualquer céu claro/nublado para o texto antracite `#181818` continuar legível.
+ * De noite mantém o vidro fumado da paleta, coerente com o texto branco.
  */
 fun resolveDreamCapsuleSurface(palette: LiquidGlassPalette): Color =
-    if (palette.isNight) palette.panelGlass else Color(0xF2FFFFFF)
+    if (palette.isNight) palette.panelGlass else Color(0xF2F8FAFC)
+
+/**
+ * Overload para a nova paleta Glass (PureG Glass).
+ */
+fun resolveDreamCapsuleSurface(palette: GlassPalette): Color =
+    if (palette.isNight) palette.panelGlass else Color(0xF2F8FAFC)
 
 /**
  * Conjunto atómico de tokens para as cápsulas do DreamService e do overlay de pré-visualização.
- * Garante que qualquer cápsula clara diurna (`#F2FFFFFF`) utiliza sempre tipografia e ícones
- * em antracite escuro (`#181818`, WCAG AAA >= 7:1) em todas as variantes (Monocromo, Cristal e Prisma).
+ * Garante que qualquer cápsula clara diurna utiliza sempre tipografia e ícones em antracite
+ * escuro (`#181818`, WCAG AAA >= 7:1) em todas as variantes (Monocromo, Cristal e Prisma).
  */
 @Immutable
 data class DreamCapsuleColors(
@@ -140,6 +146,10 @@ data class DreamCapsuleColors(
     val isLightSurface: Boolean,
 )
 
+/**
+ * Resolve tokens para cápsulas do DreamService a partir da paleta LiquidGlass (legacy).
+ * Mantém compatibilidade com código existente que usa LiquidGlassPalette.
+ */
 fun resolveDreamCapsuleColors(palette: LiquidGlassPalette): DreamCapsuleColors {
     val surface = resolveDreamCapsuleSurface(palette)
     return if (!palette.isNight) {
@@ -147,7 +157,7 @@ fun resolveDreamCapsuleColors(palette: LiquidGlassPalette): DreamCapsuleColors {
         DreamCapsuleColors(
             surface = surface,
             contentPrimary = darkInk,
-            contentSecondary = darkInk,
+            contentSecondary = Color(0xFF1F242D),
             border = Color(0x5C181818),
             iconBadgeContainer = Color(0x14181818),
             iconBadgeBorder = Color(0x33181818),
@@ -163,6 +173,38 @@ fun resolveDreamCapsuleColors(palette: LiquidGlassPalette): DreamCapsuleColors {
             iconBadgeContainer = palette.iconBadgeContainer,
             iconBadgeBorder = palette.iconBadgeBorder,
             iconBadgeTint = palette.iconBadgeTint,
+            isLightSurface = false,
+        )
+    }
+}
+
+/**
+ * Resolve tokens para cápsulas do DreamService a partir da paleta Glass (nova arquitetura PureG Glass).
+ * Nome distinto para evitar ambiguidade de overload com LiquidGlassPalette.
+ */
+fun resolveDreamCapsuleColorsGlass(palette: GlassPalette): DreamCapsuleColors {
+    val surface = resolveDreamCapsuleSurface(palette)
+    return if (!palette.isNight) {
+        val darkInk = Color(0xFF181818)
+        DreamCapsuleColors(
+            surface = surface,
+            contentPrimary = darkInk,
+            contentSecondary = Color(0xFF1F242D),
+            border = Color(0x5C181818),
+            iconBadgeContainer = Color(0x14181818),
+            iconBadgeBorder = Color(0x33181818),
+            iconBadgeTint = darkInk,
+            isLightSurface = true,
+        )
+    } else {
+        DreamCapsuleColors(
+            surface = surface,
+            contentPrimary = palette.textPrimary,
+            contentSecondary = palette.textSecondary,
+            border = palette.borderStrong,
+            iconBadgeContainer = palette.accentContainer,
+            iconBadgeBorder = palette.borderSoft,
+            iconBadgeTint = palette.textPrimary,
             isLightSurface = false,
         )
     }
@@ -186,75 +228,67 @@ private fun obsidianPalette(period: DayPeriod): LiquidGlassPalette =
     if (period == DayPeriod.DAY) ObsidianDayPalette else ObsidianNightPalette
 
 /**
- * Variante "Branco & Preto" (MONOCHROME_ADAPTIVE), monocromática estrita:
- * Dia — painéis em vidro branco pérola translúcido (~90%), texto/ícones antracite,
- * foco em cápsula preta sólida com texto branco, prateleira em vidro claro leitoso
- * coerente com os rótulos escuros e borda especular fina.
- * Noite — inversão adaptada para TV: vidro antracite translúcido (~84–88%),
- * texto/ícones brancos, foco em cápsula branca sólida com texto preto e base dos
- * cartões escura com borda especular subtil.
+ * Variante **Monocromo** (`MONOCHROME_ADAPTIVE`):
+ * Vidro fosco limpo e uniforme em Dia e Noite, alinhado com `glass-lab.html` e sem qualquer
+ * efeito espelhado/metálico nem gradiente na barra superior.
  */
 private fun buildMonochromePalette(period: DayPeriod, night: Boolean): LiquidGlassPalette {
-    val onGlassStrong = if (night) Color(0xFFFFFFFF) else Color(0xFF1A1A1A)
+    val g = resolveGlassPalette(LiquidGlassVariant.MONOCHROME_ADAPTIVE, period)
     return LiquidGlassPalette(
         dayPeriod = period,
-        background = if (night) Color(0xFF0A0A0A) else Color(0xFFEAEAEA),
-        panelGlass = if (night) Color(0xE0161616) else Color(0xE6F8F8F8),
-        panelScrim = if (night) Color(0xF0121212) else Color(0xF2FAFAFA),
-        cardGlass = if (night) Color(0xC71D1D1D) else Color(0xD9FFFFFF),
-        cardFocusedGlass = if (night) Color(0xFF242424) else Color(0xFFFFFFFF),
-        elevatedGlass = if (night) Color(0xDB1B1B1B) else Color(0xF0FFFFFF),
-        surfaceSelected = if (night) Color(0xFF2B2B2B) else Color(0xFFE6E6E6),
-        surfaceContainerLowest = if (night) Color(0x99090909) else Color(0x66FFFFFF),
-        topBarFloatingBackground = if (night) Color(0xD9161616) else Color(0xD9F8F8F8),
-        radialGlow = if (night) Color(0xFF111111) else Color(0xFFF4F4F4),
-        shelfContainer = if (night) Color(0x8C121212) else Color(0xCCF2F2F2),
-        shelfSpecularBorder = if (night) Color(0x40FFFFFF) else Color(0x66FFFFFF),
-        onGlass = onGlassStrong,
-        // Secundário diurno bem escuro (#242424): subtítulos/data/meteorologia têm de cumprir
-        // WCAG AA (>= 4.5:1) tanto sobre a cápsula branca leitosa como sobre o véu claro das
-        // Definições; o cinzento médio anterior ficava em ~3:1.
-        onGlassSecondary = if (night) Color(0xFFCCCCCC) else Color(0xFF242424),
-        onGlassMuted = if (night) Color(0xFF909090) else Color(0xFF6A6A6A),
-        onWallpaper = if (night) Color(0xFFF6F6F6) else Color(0xFF1C1C1C),
-        // Legível sobre paisagem escura com o véu leitoso de Modo Dia e sobre céu claro.
-        onWallpaperMuted = if (night) Color(0xFFD8D8D8) else Color(0xFF222222),
-        wallpaperTextShadow = if (night) Color(0xE6080808) else Color(0x59FFFFFF),
-        focusPill = if (night) Color(0xFFFFFFFF) else Color(0xFF111111),
-        onFocusPill = if (night) Color(0xFF0B0B0B) else Color(0xFFFFFFFF),
-        borderSoft = if (night) Color(0x2EFFFFFF) else Color(0x1F1A1A1A),
-        borderStrong = if (night) Color(0x66FFFFFF) else Color(0x8C1A1A1A),
-        borderSubtle = if (night) Color(0x47FFFFFF) else Color(0x2E1A1A1A),
-        borderSelected = onGlassStrong,
-        borderFocused = if (night) Color(0xFFFFFFFF) else Color(0xFF111111),
-        hudSurface = if (night) Color(0x8C141414) else Color(0xE6F8F8F8),
-        hudSurfaceFocused = if (night) Color(0xFFFFFFFF) else Color(0xFF111111),
-        hudBorder = if (night) Color(0x66FFFFFF) else Color(0x5C1A1A1A),
-        hudScrimTop = if (night) Color(0xB8080808) else Color(0x8CF8F8F8),
-        scrim = if (night) Color(0xB3080808) else Color(0x99F4F4F4),
-        iconBadgeContainer = if (night) Color(0x1AFFFFFF) else Color(0x14111111),
-        iconBadgeBorder = if (night) Color(0x66FFFFFF) else Color(0x33111111),
-        iconBadgeTint = onGlassStrong,
-        primary = onGlassStrong,
-        primaryContainer = if (night) Color(0x1AFFFFFF) else Color(0x1A111111),
-        tertiary = if (night) Color(0xFFBCBCBC) else Color(0xFF5C5C5C),
-        tertiaryContainer = if (night) Color(0x1AFFFFFF) else Color(0x1A111111),
-        switchOnTrack = onGlassStrong,
-        switchOnThumb = if (night) Color(0xFF0B0B0B) else Color(0xFFFFFFFF),
-        switchOffTrack = if (night) Color(0x2EFFFFFF) else Color(0x3D1A1A1A),
+        background = if (night) Color(0xFF090C11) else Color(0xFFEAEAEA),
+        panelGlass = g.panelGlass,
+        panelScrim = if (night) Color(0xD914161A) else Color(0xE6F6F8FC),
+        cardGlass = g.cardGlass,
+        cardFocusedGlass = g.focusBg,
+        elevatedGlass = g.elevatedGlass,
+        surfaceSelected = g.tabSelectedBg,
+        surfaceContainerLowest = if (night) Color(0x99090909) else Color(0x80FFFFFF),
+        topBarFloatingBackground = g.topbarBg,
+        radialGlow = if (night) Color(0xFF141820) else Color(0xFFF4F6FA),
+        shelfContainer = g.panelGlass,
+        shelfSpecularBorder = g.borderStrong,
+        onGlass = g.textPrimary,
+        onGlassSecondary = g.textSecondary,
+        onGlassMuted = g.textMuted,
+        onWallpaper = g.textOnWallpaper,
+        onWallpaperMuted = Color(0xFFE5E7EB),
+        wallpaperTextShadow = Color(0xB8000000),
+        focusPill = g.focusBg,
+        onFocusPill = g.focusText,
+        borderSoft = g.borderSoft,
+        borderStrong = g.borderStrong,
+        borderSubtle = g.borderSoft,
+        borderSelected = g.borderStrong,
+        borderFocused = g.focusRingColor,
+        hudSurface = g.panelGlass,
+        hudSurfaceFocused = g.focusBg,
+        hudBorder = g.borderStrong,
+        hudScrimTop = Color.Transparent,
+        scrim = g.scrimOverlay,
+        iconBadgeContainer = g.accentContainer,
+        iconBadgeBorder = g.borderSoft,
+        iconBadgeTint = g.textPrimary,
+        primary = g.accentPrimary,
+        primaryContainer = g.accentContainer,
+        tertiary = g.textSecondary,
+        tertiaryContainer = g.chipBg,
+        switchOnTrack = g.accentPrimary,
+        switchOnThumb = g.accentOnPrimary,
+        switchOffTrack = if (night) Color(0x2EFFFFFF) else Color(0x3D181818),
         accentSequence = if (night) {
             listOf(
                 Color(0xFFFFFFFF),
-                Color(0xFFCCCCCC),
-                Color(0xFF9A9A9A),
-                Color(0xFF686868),
+                Color(0xFFD1D5DB),
+                Color(0xFF9CA3AF),
+                Color(0xFF6B7280),
             )
         } else {
             listOf(
-                Color(0xFF1A1A1A),
-                Color(0xFF3D3D3D),
-                Color(0xFF6E6E6E),
-                Color(0xFFA0A0A0),
+                Color(0xFF181818),
+                Color(0xFF374151),
+                Color(0xFF525B6B),
+                Color(0xFF9CA3AF),
             )
         },
     )

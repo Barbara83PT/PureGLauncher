@@ -23,6 +23,8 @@ import io.pureg.launcher.feature.homebutton.HomeButtonManager
 import io.pureg.launcher.feature.media.NowPlayingRepository
 import io.pureg.launcher.feature.personalmessage.PersonalMessageRepository
 import io.pureg.launcher.feature.screensaver.ScreensaverManager
+import io.pureg.launcher.feature.updater.UpdaterGateway
+import io.pureg.launcher.feature.updater.createFlavorUpdaterGateway
 import io.pureg.launcher.feature.wallpaper.data.DynamicWallpaperRepository
 import io.pureg.launcher.feature.wallpaper.data.LocationResolver
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
@@ -75,6 +77,7 @@ class AppContainer(application: Application) {
         preferencesRepository = preferencesRepository,
         debloatFeatureProvider = debloatFeatureProvider,
     )
+    val updaterGateway: UpdaterGateway = createFlavorUpdaterGateway(application)
 }
 
 class PureGApplication : Application(), SingletonImageLoader.Factory {

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
+import io.pureg.launcher.ui.theme.LocalGlassPalette
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -196,55 +197,92 @@ fun Modifier.liquidGlassBackground(
     val visualConfig = LocalExpressiveVisualConfig.current
     val backdrop = LocalGlassBackdropSnapshot.current
     val screenGeometry = LocalGlassScreenGeometry.current
-    val isClearGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+    val glassPalette = LocalGlassPalette.current
+    val isGlassTheme = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
+    val isClearGlass = isGlassTheme &&
         PureGTokens.activeGlassVariant == LiquidGlassVariant.CLEAR_GLASS
-    val isMonochromeAdaptive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+    val isMonochromeAdaptive = isGlassTheme &&
         PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
+    val isPrismaGlass = isGlassTheme &&
+        PureGTokens.activeGlassVariant == LiquidGlassVariant.OBSIDIAN_ORIGINAL
 
-    // Na variante Monocromo remove o shader espelhado/metálico lateral e aplica um
-    // acabamento de vidro fosco uniforme e limpo (sem reflexo escuro→claro).
+    // 1. Monocromo: vidro fosco limpo e uniforme — SEM efeito espelhado/metálico nem gradiente.
     if (isMonochromeAdaptive) {
         return@composed this
             .clip(shape)
             .background(fallbackColor, shape)
             .border(
-                border = BorderStroke(1.dp, PureGTokens.BorderStrong),
+                border = BorderStroke(1.dp, glassPalette.borderStrong),
                 shape = shape,
             )
     }
 
+    // 2. Cristal, Day Mode claro, Modo Ultra-Leve (<= 2 GB RAM) ou API 26-32:
+    // substitui o shader espelhado/refracao pesada por superficies translucidas leves e borda fina limpa,
+    // preservando contraste AAA (especialmente #181818 em Cristal Dia e #090C12 em Prisma Dia).
     if (!visualConfig.enableLiquidGlassShader ||
+        !glassPalette.allowMirrorShader ||
+        glassPalette.isLightCapsuleSurface ||
         backdrop == null ||
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
     ) {
-        // Variante CLEAR_GLASS ("Ícone Transparente"): vidro fosco — desenha o snapshot
-        // desfocado do wallpaper (pré-calculado, disponível em API 31+; em API 26–30 e
-        // Modo Ultra-Leve o sampler não corre e cai no scrim tonal suave).
-        if (isClearGlass && backdrop != null && !visualConfig.ultraLightActive) {
-            // Memorizado por snapshot: evita recriar o wrapper a cada recomposição do call site.
-            val blurImage = remember(backdrop) { backdrop.blurBitmap.asImageBitmap() }
-            return@composed this
-                .clip(shape)
-                .drawBehind {
-                    drawImage(
-                        image = blurImage,
-                        srcSize = IntSize(
-                            backdrop.blurBitmap.width,
-                            backdrop.blurBitmap.height,
-                        ),
-                        dstSize = IntSize(
-                            size.width.toInt().coerceAtLeast(1),
-                            size.height.toInt().coerceAtLeast(1),
-                        ),
-                        filterQuality = FilterQuality.Medium,
-                    )
-                }
-                .background(fallbackColor, shape)
+        if (isClearGlass) {
+            val baseSurface = if (backdrop != null && !visualConfig.ultraLightActive) {
+                val blurImage = remember(backdrop) { backdrop.blurBitmap.asImageBitmap() }
+                this
+                    .clip(shape)
+                    .drawBehind {
+                        drawImage(
+                            image = blurImage,
+                            srcSize = IntSize(
+                                backdrop.blurBitmap.width,
+                                backdrop.blurBitmap.height,
+                            ),
+                            dstSize = IntSize(
+                                size.width.toInt().coerceAtLeast(1),
+                                size.height.toInt().coerceAtLeast(1),
+                            ),
+                            filterQuality = FilterQuality.Medium,
+                        )
+                    }
+                    .background(fallbackColor, shape)
+            } else {
+                this
+                    .clip(shape)
+                    .background(fallbackColor, shape)
+            }
+            return@composed baseSurface
+                .then(
+                    if (glassPalette.allowTopBarSheen && glassPalette.topbarSheenColors.size >= 2) {
+                        Modifier.background(
+                            brush = Brush.verticalGradient(glassPalette.topbarSheenColors),
+                            shape = shape,
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
                 .border(
-                    border = BorderStroke(0.9.dp, Color.White.copy(alpha = 0.18f)),
+                    border = BorderStroke(1.dp, glassPalette.borderStrong),
                     shape = shape,
                 )
         }
+
+        if (isPrismaGlass) {
+            val edgeBrush = if (glassPalette.prismaEdgeColors.size >= 2) {
+                Brush.linearGradient(glassPalette.prismaEdgeColors)
+            } else {
+                Brush.linearGradient(listOf(glassPalette.borderStrong, glassPalette.borderSoft))
+            }
+            return@composed this
+                .clip(shape)
+                .background(fallbackColor, shape)
+                .border(
+                    border = BorderStroke(1.dp, edgeBrush),
+                    shape = shape,
+                )
+        }
+
         val clipped = this
             .clip(shape)
             .background(fallbackColor, shape)

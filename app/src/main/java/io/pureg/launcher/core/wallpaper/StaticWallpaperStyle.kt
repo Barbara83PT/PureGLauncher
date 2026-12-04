@@ -16,6 +16,8 @@ enum class StaticWallpaperStyle(
     SOLID_MINIMAL("SOLID_MINIMAL", R.string.settings_static_wp_minimal),
     NOTHING_DOT_GRID("NOTHING_DOT_GRID", R.string.settings_static_wp_nothing_dots),
     NOTHING_TECH_GRID("NOTHING_TECH_GRID", R.string.settings_static_wp_nothing_grid),
+    GLASS_ALPINE_LAKE("GLASS_ALPINE_LAKE", R.string.settings_static_wp_glass_alpine),
+    GLASS_ATMOSPHERIC("GLASS_ATMOSPHERIC", R.string.settings_static_wp_glass_atmospheric),
     ;
 
     companion object {

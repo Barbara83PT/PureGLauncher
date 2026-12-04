@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
@@ -103,6 +104,7 @@ fun WatchNextScreen(
     modifier: Modifier = Modifier,
     onPlayContinueWatching: (ContinueWatchingItem) -> Unit = {},
     onEnrichContinueWatching: suspend (ContinueWatchingItem) -> ContinueWatchingItem = { it },
+    onCardFormatChange: (WatchNextCardFormat) -> Unit = {},
     topContentPadding: androidx.compose.ui.unit.Dp = 6.dp,
     topBarFocusRequester: FocusRequester? = null,
     firstContentFocusRequester: FocusRequester? = null,
@@ -120,7 +122,13 @@ fun WatchNextScreen(
     var activeHeroItem by remember { mutableStateOf<ContinueWatchingItem?>(null) }
     var enrichedPosterUrls by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
-    LaunchedEffect(cardFormat, shelves, uiState.continueWatchingItems, uiState.tmdbReadAccessToken) {
+    LaunchedEffect(
+        cardFormat,
+        shelves,
+        uiState.continueWatchingItems,
+        uiState.tmdbReadAccessToken,
+        uiState.tmdbEnrichmentEnabled,
+    ) {
         if (cardFormat != WatchNextCardFormat.POSTER) return@LaunchedEffect
         val initialMap = mutableMapOf<String, String>()
         initialMap.putAll(enrichedPosterUrls)
@@ -138,7 +146,7 @@ fun WatchNextScreen(
         if (initialMap.size != enrichedPosterUrls.size) {
             enrichedPosterUrls = initialMap.toMap()
         }
-        if (uiState.tmdbReadAccessToken.isNotBlank()) {
+        if (uiState.tmdbEnrichmentEnabled && uiState.tmdbReadAccessToken.isNotBlank()) {
             allPrograms.take(18).forEach { prog ->
                 if (initialMap.containsKey(prog.id)) return@forEach
                 val base = uiState.continueWatchingItems.firstOrNull { item ->
@@ -164,6 +172,7 @@ fun WatchNextScreen(
         heroEnabled,
         ultraLightActive,
         uiState.continueWatchingItems,
+        uiState.tmdbEnrichmentEnabled,
     ) {
         if (!heroEnabled || ultraLightActive || candidateProgram == null) {
             activeHeroItem = null
@@ -178,8 +187,10 @@ fun WatchNextScreen(
             delay(ContinueWatchingHeroLogic.FOCUS_DEBOUNCE_MS)
         }
         activeHeroItem = baseItem
-        val enriched = runCatching { onEnrichContinueWatching(baseItem) }.getOrDefault(baseItem)
-        activeHeroItem = enriched
+        if (uiState.tmdbEnrichmentEnabled) {
+            val enriched = runCatching { onEnrichContinueWatching(baseItem) }.getOrDefault(baseItem)
+            activeHeroItem = enriched
+        }
     }
 
     LaunchedEffect(watchNext.isLoading, watchNext.lastUpdatedAtMillis, showDiagnostics, diagnosticText) {
@@ -201,6 +212,8 @@ fun WatchNextScreen(
         ultraLightActive = ultraLightActive,
         activeItem = activeHeroItem,
     )
+
+    val isDarkCinemaBackdrop = showHero && shelves.isNotEmpty()
 
     Box(modifier = modifier.fillMaxSize()) {
         if (shelves.isNotEmpty()) {
@@ -237,7 +250,7 @@ fun WatchNextScreen(
                         fontSize = 28.sp,
                         shadow = PureGTokens.TextShadow,
                     ),
-                    color = PureGTokens.WallpaperText,
+                    color = if (isDarkCinemaBackdrop) PureGTokens.TextOnDarkScrim else PureGTokens.WallpaperText,
                 )
 
                 val canTriggerPermissionGrant = watchNext.needsPermissionPrompt &&
@@ -259,9 +272,37 @@ fun WatchNextScreen(
                             label = stringResource(R.string.watch_next_permission_grant),
                             icon = Icons.Rounded.Check,
                             highlighted = true,
+                            darkCinemaAdapted = isDarkCinemaBackdrop,
                             onClick = onRequestListingPermission,
                             modifier = headerActionNavModifier.then(
                                 if (topActionsFocusRequester != null) {
+                                    Modifier.focusRequester(topActionsFocusRequester)
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                        )
+                    }
+
+                    if (shelves.isNotEmpty()) {
+                        val nextFormat = if (cardFormat == WatchNextCardFormat.LANDSCAPE) {
+                            WatchNextCardFormat.POSTER
+                        } else {
+                            WatchNextCardFormat.LANDSCAPE
+                        }
+                        val formatLabel = if (cardFormat == WatchNextCardFormat.LANDSCAPE) {
+                            stringResource(R.string.settings_watch_next_card_format_landscape)
+                        } else {
+                            stringResource(R.string.settings_watch_next_card_format_poster)
+                        }
+                        WatchNextActionPillButton(
+                            label = formatLabel,
+                            icon = Icons.Rounded.Menu,
+                            highlighted = false,
+                            darkCinemaAdapted = isDarkCinemaBackdrop,
+                            onClick = { onCardFormatChange(nextFormat) },
+                            modifier = headerActionNavModifier.then(
+                                if (!canTriggerPermissionGrant && topActionsFocusRequester != null) {
                                     Modifier.focusRequester(topActionsFocusRequester)
                                 } else {
                                     Modifier
@@ -274,9 +315,10 @@ fun WatchNextScreen(
                         label = stringResource(R.string.watch_next_services_button),
                         icon = Icons.Rounded.Settings,
                         highlighted = false,
+                        darkCinemaAdapted = isDarkCinemaBackdrop,
                         onClick = onOpenServicesSettings,
                         modifier = headerActionNavModifier.then(
-                            if (!canTriggerPermissionGrant && topActionsFocusRequester != null) {
+                            if (!canTriggerPermissionGrant && shelves.isEmpty() && topActionsFocusRequester != null) {
                                 Modifier.focusRequester(topActionsFocusRequester)
                             } else {
                                 Modifier
@@ -288,6 +330,7 @@ fun WatchNextScreen(
                         label = stringResource(R.string.watch_next_refresh),
                         icon = Icons.Rounded.Refresh,
                         highlighted = false,
+                        darkCinemaAdapted = isDarkCinemaBackdrop,
                         onClick = {
                             pendingRefreshToast = showDiagnostics
                             onRefresh()
@@ -347,6 +390,7 @@ fun WatchNextScreen(
                             isFirstShelf = shelfIndex == 0,
                             cardFormat = cardFormat,
                             enrichedPosterUrls = enrichedPosterUrls,
+                            isDarkCinemaBackdrop = isDarkCinemaBackdrop,
                             onOpenProgram = onOpenProgram,
                             onProgramFocused = { focusedProgram = it },
                             topBarFocusRequester = topBarFocusRequester,
@@ -396,6 +440,7 @@ private fun WatchNextServiceShelfSection(
     isFirstShelf: Boolean,
     cardFormat: WatchNextCardFormat,
     enrichedPosterUrls: Map<String, String>,
+    isDarkCinemaBackdrop: Boolean,
     onOpenProgram: (WatchNextProgramItem) -> Unit,
     onProgramFocused: (WatchNextProgramItem) -> Unit,
     modifier: Modifier = Modifier,
@@ -440,6 +485,7 @@ private fun WatchNextServiceShelfSection(
                     } else {
                         null
                     },
+                    isDarkCinemaBackdrop = isDarkCinemaBackdrop,
                     onClick = { onOpenProgram(program) },
                     surfaceModifier = Modifier
                         .onFocusChanged { state ->
@@ -545,21 +591,33 @@ private fun WatchNextActionPillButton(
     highlighted: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    darkCinemaAdapted: Boolean = false,
 ) {
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val buttonShape = CircleShape
+    val resolvedContainerColor = when {
+        highlighted -> PureGTokens.PrimaryContainer
+        darkCinemaAdapted -> Color(0xB80E121C)
+        else -> PureGTokens.SurfaceElevated
+    }
+    val resolvedContentColor = when {
+        highlighted -> PureGTokens.PrimaryFixed
+        darkCinemaAdapted -> Color.White
+        else -> PureGTokens.OnSurface
+    }
+    val resolvedBorderColor = when {
+        highlighted -> PureGTokens.BorderSelected
+        darkCinemaAdapted -> Color(0x3DFFFFFF)
+        else -> PureGTokens.BorderSubtle
+    }
 
     Surface(
         onClick = onClick,
         modifier = modifier,
         shape = ClickableSurfaceDefaults.shape(shape = buttonShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (highlighted) {
-                PureGTokens.PrimaryContainer
-            } else {
-                PureGTokens.SurfaceElevated
-            },
-            contentColor = if (highlighted) PureGTokens.PrimaryFixed else PureGTokens.OnSurface,
+            containerColor = resolvedContainerColor,
+            contentColor = resolvedContentColor,
             focusedContainerColor = PureGTokens.FocusSurface,
             focusedContentColor = PureGTokens.FocusContent,
             pressedContainerColor = PureGTokens.FocusSurface,
@@ -568,12 +626,12 @@ private fun WatchNextActionPillButton(
         border = ClickableSurfaceDefaults.border(
             border = if (highlighted) {
                 Border(
-                    border = BorderStroke(1.5.dp, PureGTokens.BorderSelected),
+                    border = BorderStroke(1.5.dp, resolvedBorderColor),
                     shape = buttonShape,
                 )
             } else {
                 Border(
-                    border = BorderStroke(1.dp, PureGTokens.BorderSubtle),
+                    border = BorderStroke(1.dp, resolvedBorderColor),
                     shape = buttonShape,
                 )
             },
@@ -618,6 +676,7 @@ private fun WatchNextPanoramicCard(
     shelf: WatchNextServiceShelf,
     cardFormat: WatchNextCardFormat,
     overridePosterUrl: String?,
+    isDarkCinemaBackdrop: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     surfaceModifier: Modifier = Modifier,
@@ -757,7 +816,11 @@ private fun WatchNextPanoramicCard(
                 fontSize = 15.sp,
                 shadow = PureGTokens.TextShadow,
             ),
-            color = if (isFocused) PureGTokens.FocusedWallpaperText else PureGTokens.WallpaperText,
+            color = when {
+                isDarkCinemaBackdrop -> Color.White
+                isFocused -> PureGTokens.FocusedWallpaperText
+                else -> PureGTokens.WallpaperText
+            },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 4.dp),
@@ -771,7 +834,11 @@ private fun WatchNextPanoramicCard(
                     fontWeight = FontWeight.Medium,
                     shadow = PureGTokens.TextShadow,
                 ),
-                color = PureGTokens.WallpaperTextMuted,
+                color = if (isDarkCinemaBackdrop) {
+                    PureGTokens.TextOnDarkScrimMuted
+                } else {
+                    PureGTokens.WallpaperTextMuted
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 4.dp),

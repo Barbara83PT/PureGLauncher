@@ -4,6 +4,16 @@ import android.content.Context
 import java.io.File
 
 /**
+ * Resultado explícito da sincronização manual/automática com o Simkl.
+ */
+sealed interface SimklSyncOutcome {
+    data class Success(val items: List<ContinueWatchingItem>) : SimklSyncOutcome
+    data object NotConnected : SimklSyncOutcome
+    data object MissingClientId : SimklSyncOutcome
+    data class NetworkError(val httpCode: Int? = null, val detail: String? = null) : SimklSyncOutcome
+}
+
+/**
  * Implementação Fase 2 da interface [ContinueWatchingSource] para Simkl.
  * Verifica `/sync/activities` antes de descarregar listas completas e mantém cache local leve.
  */
@@ -42,9 +52,19 @@ class SimklContinueWatchingSource(
     override suspend fun loadItems(): List<ContinueWatchingItem> = syncItems(forceRefresh = false)
 
     suspend fun syncItems(forceRefresh: Boolean = false): List<ContinueWatchingItem> {
+        return when (val outcome = syncItemsWithOutcome(forceRefresh = forceRefresh)) {
+            is SimklSyncOutcome.Success -> outcome.items
+            SimklSyncOutcome.NotConnected,
+            SimklSyncOutcome.MissingClientId -> emptyList()
+            is SimklSyncOutcome.NetworkError -> loadCachedItems()
+        }
+    }
+
+    suspend fun syncItemsWithOutcome(forceRefresh: Boolean = false): SimklSyncOutcome {
         val clientId = clientIdProvider().trim()
         val token = accessTokenProvider().trim()
-        if (clientId.isEmpty() || token.isEmpty()) return emptyList()
+        if (clientId.isEmpty()) return SimklSyncOutcome.MissingClientId
+        if (token.isEmpty()) return SimklSyncOutcome.NotConnected
 
         val appVersion = appVersionProvider()
         val headers = mapOf(
@@ -59,11 +79,15 @@ class SimklContinueWatchingSource(
             clientId = clientId,
             appVersion = appVersion,
         )
-        val activitiesResp = httpGet(activitiesUrl, headers)
+        val activitiesResp = runCatching { httpGet(activitiesUrl, headers) }.getOrElse { exc ->
+            return SimklSyncOutcome.NetworkError(detail = exc.javaClass.simpleName)
+        }
         val newAllTimestamp = if (activitiesResp.code in 200..299 && !activitiesResp.body.isNullOrBlank()) {
             SimklParser.parseActivitySignature(activitiesResp.body).orEmpty()
         } else {
-            return cached.items
+            return SimklSyncOutcome.NetworkError(
+                httpCode = activitiesResp.code.takeIf { it > 0 },
+            )
         }
 
         val savedTimestamp = cached.activitySignature
@@ -72,7 +96,7 @@ class SimklContinueWatchingSource(
             newAllTimestamp == savedTimestamp &&
             cached.items.isNotEmpty()
         ) {
-            return cached.items
+            return SimklSyncOutcome.Success(cached.items)
         }
 
         // Fase 2: chamada única a /sync/all-items (incremental com date_from quando já existe timestamp guardado)
@@ -88,9 +112,13 @@ class SimklContinueWatchingSource(
             appVersion = appVersion,
             extraParams = extraParams,
         )
-        val itemsResp = httpGet(itemsUrl, headers)
+        val itemsResp = runCatching { httpGet(itemsUrl, headers) }.getOrElse { exc ->
+            return SimklSyncOutcome.NetworkError(detail = exc.javaClass.simpleName)
+        }
         if (itemsResp.code !in 200..299 || itemsResp.body.isNullOrBlank()) {
-            return cached.items
+            return SimklSyncOutcome.NetworkError(
+                httpCode = itemsResp.code.takeIf { it > 0 },
+            )
         }
 
         val mergedItems = if (!forceRefresh && savedTimestamp.isNotEmpty()) {
@@ -106,6 +134,6 @@ class SimklContinueWatchingSource(
                 items = mergedItems,
             ),
         )
-        return mergedItems
+        return SimklSyncOutcome.Success(mergedItems)
     }
 }

@@ -62,8 +62,8 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGTokens
-import io.pureg.launcher.ui.theme.resolveDreamCapsuleColors
-import io.pureg.launcher.ui.theme.resolveLiquidGlassPalette
+import io.pureg.launcher.ui.theme.resolveDreamCapsuleColorsGlass
+import io.pureg.launcher.ui.theme.resolveGlassPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.time.Instant
@@ -129,12 +129,12 @@ fun PureGScreensaverOverlay(
     // Cápsula do Liquid Glass resolvida pela mesma política atómica do DreamService real:
     // vidro branco leitoso em Modo Dia (texto/ícones antracite #181818 em TODAS as variantes),
     // vidro fumado à noite (texto branco).
-    val glassPalette = resolveLiquidGlassPalette(
+    val glassPalette = resolveGlassPalette(
         PureGTokens.activeGlassVariant,
         PureGTokens.activeGlassDayPeriod,
     )
     val isGlass = themeMode == MenuThemeMode.LIQUID_GLASS
-    val dreamColors = if (isGlass) resolveDreamCapsuleColors(glassPalette) else null
+    val dreamColors = if (isGlass) resolveDreamCapsuleColorsGlass(glassPalette) else null
     val surfaceColor = dreamColors?.surface ?: PureGTokens.HudSurface
     val borderColor = dreamColors?.border ?: PureGTokens.HudBorder
     val fontFamily = if (themeMode == MenuThemeMode.NOTHING_OS) FontFamily.Monospace else FontFamily.SansSerif

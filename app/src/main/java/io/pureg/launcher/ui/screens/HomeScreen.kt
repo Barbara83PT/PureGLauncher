@@ -80,8 +80,11 @@ import io.pureg.launcher.ui.components.expressiveFocusChrome
 import io.pureg.launcher.ui.components.sectionTitleBackdrop
 import io.pureg.launcher.ui.glass.LiquidGlassClock
 import io.pureg.launcher.ui.glass.liquidGlassBackground
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
+import io.pureg.launcher.ui.theme.LocalGlassPalette
 import io.pureg.launcher.ui.theme.LocalNothingDotMatrixClockEnabled
+import androidx.compose.foundation.border
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -525,91 +528,186 @@ private fun HomeTopLeftStatus(
 
     val weatherText = formatWeatherTemperatureLine(weatherState)
     val isNothingTheme = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+    val isGlassTheme = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
+    val glassPalette = LocalGlassPalette.current
     val hudFontFamily = if (isNothingTheme) FontFamily.Monospace else FontFamily.SansSerif
     val dotClockEnabled = LocalNothingDotMatrixClockEnabled.current
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        if (isNothingTheme && dotClockEnabled) {
-            NothingDotMatrixClock(timeText = timeText)
-        } else if (isNothingTheme) {
-            Text(
-                text = timeText,
-                style = TextStyle(
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 46.sp,
-                    lineHeight = 50.sp,
-                    shadow = PureGTokens.TextShadow,
-                ),
-                color = PureGTokens.WallpaperText,
-                modifier = Modifier.padding(vertical = 2.dp),
-            )
-        } else {
-            LiquidGlassClock(
-                timeText = timeText,
-                fontSize = 46.sp,
-            )
-        }
-        Surface(
-            shape = CircleShape,
-            colors = SurfaceDefaults.colors(
-                containerColor = PureGTokens.HudSurface,
-                contentColor = PureGTokens.WallpaperText,
-            ),
-            border = Border(
-                border = BorderStroke(1.dp, PureGTokens.HudBorder),
-                shape = CircleShape,
-            ),
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+    if (isGlassTheme) {
+        val isCristalDay = glassPalette.variant == LiquidGlassVariant.CLEAR_GLASS && !glassPalette.isNight
+        val capsuleBg = if (isCristalDay) glassPalette.capsuleLight else glassPalette.panelGlass
+        val capsuleTextPrimary = if (isCristalDay) glassPalette.textOnLightCapsule else glassPalette.textPrimary
+        val capsuleTextSecondary = if (isCristalDay) Color(0xFF2D333D) else glassPalette.textSecondary
+        val capsuleShape = RoundedCornerShape(glassPalette.radiusCard)
+        Box(modifier = modifier) {
+            Column(
+                modifier = Modifier
+                    .liquidGlassBackground(
+                        shape = capsuleShape,
+                        cornerRadius = glassPalette.radiusCard,
+                        isCircle = false,
+                        fallbackColor = capsuleBg,
+                        baseTintColor = capsuleBg,
+                        interiorAlpha = if (glassPalette.isLightCapsuleSurface) 0.90f else 0.72f,
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = glassPalette.borderStrong,
+                        shape = capsuleShape,
+                    )
+                    .padding(horizontal = 24.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                if (isCristalDay || glassPalette.isLightCapsuleSurface) {
+                    Text(
+                        text = timeText,
+                        style = TextStyle(
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 48.sp,
+                            lineHeight = 52.sp,
+                            letterSpacing = (-1).sp,
+                        ),
+                        color = capsuleTextPrimary,
+                    )
+                } else {
+                    LiquidGlassClock(
+                        timeText = timeText,
+                        fontSize = 48.sp,
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = dateText,
+                        style = TextStyle(
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            lineHeight = 20.sp,
+                        ),
+                        color = capsuleTextSecondary,
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        colors = SurfaceDefaults.colors(
+                            containerColor = glassPalette.chipBg,
+                            contentColor = capsuleTextPrimary,
+                        ),
+                        border = Border(
+                            border = BorderStroke(1.dp, glassPalette.borderSoft),
+                            shape = CircleShape,
+                        ),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_weather),
+                                contentDescription = null,
+                                tint = capsuleTextPrimary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = weatherText,
+                                style = TextStyle(
+                                    fontFamily = FontFamily.SansSerif,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.5.sp,
+                                    lineHeight = 18.sp,
+                                ),
+                                color = capsuleTextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        Column(
+            modifier = modifier,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (isNothingTheme && dotClockEnabled) {
+                NothingDotMatrixClock(timeText = timeText)
+            } else if (isNothingTheme) {
                 Text(
-                    text = dateText,
+                    text = timeText,
                     style = TextStyle(
-                        fontFamily = hudFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 15.sp,
-                        lineHeight = 20.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 46.sp,
+                        lineHeight = 50.sp,
+                        shadow = PureGTokens.TextShadow,
                     ),
                     color = PureGTokens.WallpaperText,
+                    modifier = Modifier.padding(vertical = 2.dp),
                 )
-                Text(
-                    text = "·",
-                    style = TextStyle(
-                        fontFamily = hudFontFamily,
-                        fontSize = 15.sp,
-                    ),
-                    color = PureGTokens.WallpaperTextMuted,
+            } else {
+                LiquidGlassClock(
+                    timeText = timeText,
+                    fontSize = 46.sp,
                 )
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_weather),
-                    contentDescription = null,
-                    // No Liquid Glass o HUD segue a paleta (sem cores de marca fixas).
-                    tint = if (PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS) {
-                        PureGTokens.OnSurface
-                    } else {
-                        PureGTokens.Accent
-                    },
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = weatherText,
-                    style = TextStyle(
-                        fontFamily = hudFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 15.sp,
-                        lineHeight = 20.sp,
-                    ),
-                    color = PureGTokens.WallpaperText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            }
+            Surface(
+                shape = CircleShape,
+                colors = SurfaceDefaults.colors(
+                    containerColor = PureGTokens.HudSurface,
+                    contentColor = PureGTokens.WallpaperText,
+                ),
+                border = Border(
+                    border = BorderStroke(1.dp, PureGTokens.HudBorder),
+                    shape = CircleShape,
+                ),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = dateText,
+                        style = TextStyle(
+                            fontFamily = hudFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 15.sp,
+                            lineHeight = 20.sp,
+                        ),
+                        color = PureGTokens.WallpaperText,
+                    )
+                    Text(
+                        text = "·",
+                        style = TextStyle(
+                            fontFamily = hudFontFamily,
+                            fontSize = 15.sp,
+                        ),
+                        color = PureGTokens.WallpaperTextMuted,
+                    )
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_weather),
+                        contentDescription = null,
+                        tint = PureGTokens.Accent,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = weatherText,
+                        style = TextStyle(
+                            fontFamily = hudFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 15.sp,
+                            lineHeight = 20.sp,
+                        ),
+                        color = PureGTokens.WallpaperText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -738,8 +836,9 @@ private fun HomeFavoritesShelf(
                     ),
             )
         } else {
-            // Liquid Glass: contentor de vidro fumado com borda especular fina à volta da prateleira.
+            // PureG Glass: contentor de vidro fosco/translúcido com borda especular fina à volta da prateleira.
             val isLiquidGlassShelf = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
+            val glassPalette = LocalGlassPalette.current
             val rowHorizontalPadding = if (isLiquidGlassShelf) 18.dp else 48.dp
             val favoritesRow: @Composable () -> Unit = {
                 LazyRow(
@@ -766,6 +865,8 @@ private fun HomeFavoritesShelf(
                             onFinishMove = onFinishMoveMode,
                             showFavoriteBadge = false,
                             fillAvailableWidth = false,
+                            labelColorOverride = if (isLiquidGlassShelf) glassPalette.textPrimary else null,
+                            focusedLabelColorOverride = if (isLiquidGlassShelf) glassPalette.textPrimary else null,
                             surfaceModifier = Modifier
                                 .then(
                                     if (index == 0 && firstFavoriteFocusRequester != null) {

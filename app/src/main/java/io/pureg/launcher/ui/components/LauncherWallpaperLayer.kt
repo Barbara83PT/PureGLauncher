@@ -74,6 +74,16 @@ fun LauncherWallpaperLayer(
                     } else {
                         Color(0xFF0A0C10)
                     }
+                    StaticWallpaperStyle.GLASS_ALPINE_LAKE -> if (isDay) {
+                        Color(0xFF2B6CB0)
+                    } else {
+                        Color(0xFF040814)
+                    }
+                    StaticWallpaperStyle.GLASS_ATMOSPHERIC -> if (isDay) {
+                        Color(0xFFD6E6FA)
+                    } else {
+                        Color(0xFF070B14)
+                    }
                     StaticWallpaperStyle.SYSTEM_THEME -> PureGColors.Background
                 }
                 Box(
@@ -161,6 +171,85 @@ fun LauncherWallpaperLayer(
                                         stepPx = gridStepDp.toPx(),
                                         strokeWidthPx = 1.dp.toPx(),
                                     )
+                                }
+
+                                StaticWallpaperStyle.GLASS_ALPINE_LAKE -> {
+                                    val skyColors = if (isDay) {
+                                        listOf(
+                                            Color(0xFF2B6CB0),
+                                            Color(0xFF5CA4D8),
+                                            Color(0xFFB6DAF2),
+                                            Color(0xFF1D4263),
+                                        )
+                                    } else {
+                                        listOf(
+                                            Color(0xFF040814),
+                                            Color(0xFF0D1B38),
+                                            Color(0xFF1A2D54),
+                                            Color(0xFF070F1E),
+                                        )
+                                    }
+                                    drawRect(brush = Brush.verticalGradient(colors = skyColors))
+                                    if (!ultraLight) {
+                                        val orbX = size.width * 0.74f
+                                        val orbY = size.height * 0.21f
+                                        val orbColor = if (isDay) Color(0x99FFF8DC) else Color(0x66DCEBFF)
+                                        drawCircle(
+                                            brush = Brush.radialGradient(
+                                                colors = listOf(orbColor, Color.Transparent),
+                                                center = Offset(orbX, orbY),
+                                                radius = size.minDimension * 0.34f,
+                                            ),
+                                            center = Offset(orbX, orbY),
+                                            radius = size.minDimension * 0.34f,
+                                        )
+                                        val ridgeTop = size.height * 0.56f
+                                        val ridgeColor = if (isDay) Color(0xFF2A4A5E) else Color(0xFF0B1629)
+                                        drawRect(
+                                            brush = Brush.verticalGradient(
+                                                colors = listOf(
+                                                    ridgeColor.copy(alpha = 0.45f),
+                                                    if (isDay) Color(0xFF122A42) else Color(0xFF040812),
+                                                ),
+                                                startY = ridgeTop,
+                                                endY = size.height,
+                                            ),
+                                            topLeft = Offset(0f, ridgeTop),
+                                            size = androidx.compose.ui.geometry.Size(size.width, size.height - ridgeTop),
+                                        )
+                                    }
+                                }
+
+                                StaticWallpaperStyle.GLASS_ATMOSPHERIC -> {
+                                    val baseStops = if (isDay) {
+                                        listOf(Color(0xFFD8E7FB), Color(0xFFAAC6EC), Color(0xFF6B93CC))
+                                    } else {
+                                        listOf(Color(0xFF070B14), Color(0xFF152442), Color(0xFF0A0D16))
+                                    }
+                                    drawRect(brush = Brush.verticalGradient(colors = baseStops))
+                                    if (!ultraLight) {
+                                        val glowAlpha = if (isDay) 0.20f else 0.28f
+                                        drawRect(
+                                            brush = Brush.radialGradient(
+                                                colors = listOf(
+                                                    PureGTokens.BrandCyan.copy(alpha = glowAlpha),
+                                                    Color.Transparent,
+                                                ),
+                                                center = Offset(size.width * 0.78f, size.height * 0.28f),
+                                                radius = size.maxDimension * 0.46f,
+                                            ),
+                                        )
+                                        drawRect(
+                                            brush = Brush.radialGradient(
+                                                colors = listOf(
+                                                    PureGTokens.BrandPurple.copy(alpha = glowAlpha * 0.85f),
+                                                    Color.Transparent,
+                                                ),
+                                                center = Offset(size.width * 0.28f, size.height * 0.74f),
+                                                radius = size.maxDimension * 0.52f,
+                                            ),
+                                        )
+                                    }
                                 }
 
                                 StaticWallpaperStyle.SYSTEM_THEME -> {

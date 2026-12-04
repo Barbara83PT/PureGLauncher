@@ -7,9 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Contraste do MONOCHROME_ADAPTIVE em Modo Dia nos ecrãs fora dos cartões (Definições,
- * Aplicações, Widgets) e no ecrã Início: o véu leitoso e os tokens de texto têm de manter
- * WCAG AA (>= 4.5:1) mesmo sobre o pior caso da paisagem escura do wallpaper dinâmico.
+ * Contraste do MONOCHROME_ADAPTIVE em Modo Dia alinhado com `glass-lab.html`:
+ * - Scrim de Dia subtil (sem lavar o wallpaper a branco);
+ * - Cartões e prateleira de vidro fosco claro com texto antracite `#181818` de alto contraste.
  */
 class MonochromeDayContrastTest {
 
@@ -19,35 +19,19 @@ class MonochromeDayContrastTest {
     )
 
     @Test
-    fun `veu das definicoes de dia garante contraste wcag sobre paisagem escura`() {
-        // Pior caso: paisagem muito escura da cena diurna atrás do conteúdo.
-        val darkLandscape = Color(0xFF101418)
-        // O véu é composto pelo DynamicWallpaperLayer com a cor ReadabilityScrim.
-        val veil = Color(0xFFF7F7F7)
-        val surface = veil.copy(alpha = MONOCHROME_DAY_SECONDARY_SCRIM).compositeOver(darkLandscape)
+    fun `scrim de dia e subtil e nao lava o wallpaper fotografico`() {
+        val glassDay = resolveGlassPalette(LiquidGlassVariant.MONOCHROME_ADAPTIVE, DayPeriod.DAY)
         assertTrue(
-            "título sobre paisagem escura: ${contrastRatio(day.onWallpaper, surface)}",
-            contrastRatio(day.onWallpaper, surface) >= 4.5f,
+            "scrim diurno deve permanecer subtil (<= 0.10): ${glassDay.scrimOverlay.alpha}",
+            glassDay.scrimOverlay.alpha <= 0.10f,
         )
-        assertTrue(
-            "descrição sobre paisagem escura: ${contrastRatio(day.onWallpaperMuted, surface)}",
-            contrastRatio(day.onWallpaperMuted, surface) >= 4.5f,
-        )
+        assertEquals(Color.White, day.onWallpaper)
     }
 
     @Test
-    fun `veu das definicoes de dia mantem contraste sobre ceu muito claro`() {
-        val brightSky = Color(0xFFFAFCFF)
-        val veil = Color(0xFFF7F7F7)
-        val surface = veil.copy(alpha = MONOCHROME_DAY_SECONDARY_SCRIM).compositeOver(brightSky)
-        assertTrue(contrastRatio(day.onWallpaper, surface) >= 4.5f)
-        assertTrue(contrastRatio(day.onWallpaperMuted, surface) >= 4.5f)
-    }
-
-    @Test
-    fun `texto secundario sobre vidro claro cumpre wcag no cartao e na prateleira`() {
+    fun `texto sobre vidro claro cumpre wcag no cartao e na prateleira`() {
         val card = day.cardGlass.compositeOver(Color.White)
-        assertTrue(contrastRatio(day.onGlass, card) >= 4.5f)
+        assertTrue(contrastRatio(day.onGlass, card) >= 7.0f)
         assertTrue(contrastRatio(day.onGlassSecondary, card) >= 4.5f)
         val shelf = day.shelfContainer.compositeOver(Color(0xFF1A1A1A))
         assertTrue(contrastRatio(day.onGlass, shelf) >= 4.5f)
@@ -55,7 +39,6 @@ class MonochromeDayContrastTest {
 
     @Test
     fun `rotulos de apps focados de dia usam antracite e nao branco`() {
-        // Branco sobre a prateleira clara ficaria em ~1.1:1 — o token tem de ser escuro.
         assertTrue(MONOCHROME_DAY_FOCUSED_LABEL.relativeLuma() < 0.2f)
         val shelf = day.shelfContainer.compositeOver(Color.White)
         assertTrue(contrastRatio(MONOCHROME_DAY_FOCUSED_LABEL, shelf) >= 4.5f)
@@ -69,16 +52,14 @@ class MonochromeDayContrastTest {
     }
 }
 
-/** Valor usado por [io.pureg.launcher.ui.theme.PureGTokens.SecondaryScreenScrimAlpha] de dia. */
-private const val MONOCHROME_DAY_SECONDARY_SCRIM = 0.86f
+private val MONOCHROME_DAY_FOCUSED_LABEL = Color(0xFF181818)
 
-/** Valor usado por [io.pureg.launcher.ui.theme.PureGTokens.FocusedWallpaperText] de dia. */
-private val MONOCHROME_DAY_FOCUSED_LABEL = Color(0xFF111111)
+private fun Color.relativeLuma(): Float {
+    fun linear(c: Float): Float =
+        if (c <= 0.03928f) c / 12.92f else Math.pow(((c + 0.055) / 1.055), 2.4).toFloat()
+    return 0.2126f * linear(red) + 0.7152f * linear(green) + 0.0722f * linear(blue)
+}
 
-/** Luminância relativa (BT.601 simplificada, suficiente para comparações de contraste). */
-private fun Color.relativeLuma(): Float = 0.299f * red + 0.587f * green + 0.114f * blue
-
-/** Mistura o conteúdo (com o seu alpha) sobre um fundo opaco, devolvendo a cor resultante. */
 private fun Color.compositeOver(background: Color): Color = Color(
     red = red * alpha + background.red * (1f - alpha),
     green = green * alpha + background.green * (1f - alpha),
@@ -86,7 +67,6 @@ private fun Color.compositeOver(background: Color): Color = Color(
     alpha = 1f,
 )
 
-/** Rácio de contraste (WCAG) sobre a luminância relativa usada nos testes. */
 private fun contrastRatio(first: Color, second: Color): Float {
     val l1 = first.relativeLuma()
     val l2 = second.relativeLuma()

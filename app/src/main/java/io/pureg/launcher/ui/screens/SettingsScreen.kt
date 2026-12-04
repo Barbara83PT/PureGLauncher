@@ -94,6 +94,7 @@ import io.pureg.launcher.feature.wallpaper.ui.WallpaperSettingsScreen
 import io.pureg.launcher.feature.watchnext.WatchNextPermissionSource
 import io.pureg.launcher.feature.watchnext.WatchNextServiceSettingItem
 import io.pureg.launcher.ui.LauncherUiState
+import io.pureg.launcher.ui.SimklManualSyncState
 import io.pureg.launcher.ui.about.AboutSettingsPane
 import io.pureg.launcher.ui.components.FocusSelectionDebouncer
 import io.pureg.launcher.ui.components.GitHubUpdaterDialog
@@ -276,11 +277,17 @@ fun SettingsScreen(
     onShowWatchNextDiagnosticsToggle: (Boolean) -> Unit,
     onWatchNextServiceToggle: (String, Boolean) -> Unit,
     onContinueWatchingHeroToggle: (Boolean) -> Unit,
+    onWatchNextBackdropEdgeToEdgeToggle: (Boolean) -> Unit = {},
     onWatchNextCardFormatChange: (io.pureg.launcher.feature.watchnext.WatchNextCardFormat) -> Unit = {},
     onTmdbReadAccessTokenSave: (String) -> Unit,
+    onTmdbEnrichmentEnabled: (Boolean) -> Unit = {},
     onSimklAuthorized: (String) -> Unit,
     onSimklDisconnect: () -> Unit,
     onSimklPlaybackTargetChange: (io.pureg.launcher.feature.watchnext.SimklPlaybackTarget) -> Unit,
+    onSimklSyncNow: () -> Unit = {},
+    onClearSimklManualSyncState: () -> Unit = {},
+    onAutoCheckUpdatesOnStartupToggle: (Boolean) -> Unit = {},
+    sharedUpdaterController: Any? = null,
     onConsumeSettingsNavigationTarget: () -> Unit,
     onLanguageChange: (String) -> Unit,
     onWeatherCityChange: (String) -> Unit,
@@ -330,9 +337,10 @@ fun SettingsScreen(
     var showUpdaterDialog by remember { mutableStateOf(false) }
     var showTmdbTokenDialog by remember { mutableStateOf(false) }
     var showSimklPinDialog by remember { mutableStateOf(false) }
-    val updaterController = remember(context) {
+    val updaterController = remember(context, sharedUpdaterController) {
         if (BuildConfig.ENABLE_GITHUB_UPDATER) {
-            GitHubUpdaterController(context.applicationContext)
+            (sharedUpdaterController as? GitHubUpdaterController)
+                ?: GitHubUpdaterController(context.applicationContext)
         } else {
             null
         }
@@ -350,11 +358,38 @@ fun SettingsScreen(
             else -> controller.checkForUpdates()
         }
     }
-    LaunchedEffect(updaterController) {
+    LaunchedEffect(updaterController, uiState.autoCheckUpdatesOnStartup) {
         updaterController?.refreshCapabilities()
-        // Verifica uma vez ao abrir o painel; falha silenciosa (offline é comum em TV).
-        if (updaterController != null) {
+        // Verifica uma vez ao abrir o painel apenas se o auto-check estiver ativo e ainda em IDLE.
+        if (updaterController != null &&
+            uiState.autoCheckUpdatesOnStartup &&
+            updaterController.uiState.value.phase == UpdatePhase.IDLE
+        ) {
             runCatching { updaterController.checkForUpdates() }
+        }
+    }
+
+    LaunchedEffect(uiState.simklManualSyncState) {
+        val syncState = uiState.simklManualSyncState
+        val toastMessage = when (syncState) {
+            SimklManualSyncState.Idle,
+            SimklManualSyncState.Syncing -> null
+            is SimklManualSyncState.Success ->
+                context.getString(R.string.settings_simkl_sync_success, syncState.itemCount)
+            SimklManualSyncState.NotConnected ->
+                context.getString(R.string.settings_simkl_sync_no_account)
+            SimklManualSyncState.MissingClientId ->
+                context.getString(R.string.settings_simkl_missing_client_id)
+            is SimklManualSyncState.Error -> {
+                val detail = syncState.httpCode?.let { "HTTP $it" }
+                    ?: syncState.detail
+                    ?: "Network"
+                context.getString(R.string.settings_simkl_sync_error, detail)
+            }
+        }
+        if (toastMessage != null) {
+            Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
+            onClearSimklManualSyncState()
         }
     }
 
@@ -644,9 +679,9 @@ fun SettingsScreen(
                 }
                 MenuThemeMode.LIQUID_GLASS -> {
                     val varLabel = when (uiState.liquidGlassVariant) {
-                        LiquidGlassVariant.MONOCHROME_ADAPTIVE -> stringResource(R.string.settings_glass_variant_monochrome_adaptive)
-                        LiquidGlassVariant.CLEAR_GLASS -> stringResource(R.string.settings_glass_variant_clear_glass)
-                        LiquidGlassVariant.OBSIDIAN_ORIGINAL -> stringResource(R.string.settings_glass_variant_obsidian_original)
+                        LiquidGlassVariant.MONOCHROME_ADAPTIVE -> stringResource(R.string.settings_glass_variant_monochrome)
+                        LiquidGlassVariant.CLEAR_GLASS -> stringResource(R.string.settings_glass_variant_cristal)
+                        LiquidGlassVariant.OBSIDIAN_ORIGINAL -> stringResource(R.string.settings_glass_variant_prisma)
                     }
                     "${stringResource(R.string.settings_menu_theme_liquid_glass)} · $varLabel"
                 }
@@ -866,6 +901,13 @@ fun SettingsScreen(
                                                 activeCategoryRequester = activeCategoryRequester,
                                             ),
                                         )
+                                        SettingsToggleCard(
+                                            title = stringResource(R.string.settings_auto_update_check_title),
+                                            subtitle = stringResource(R.string.settings_auto_update_check_desc),
+                                            checked = uiState.autoCheckUpdatesOnStartup,
+                                            onCheckedChange = onAutoCheckUpdatesOnStartupToggle,
+                                            iconRes = R.drawable.ic_refresh,
+                                        )
                                     }
                                 }
                             }
@@ -978,11 +1020,11 @@ fun SettingsScreen(
                                             labelProvider = { variant ->
                                                 when (variant) {
                                                     LiquidGlassVariant.MONOCHROME_ADAPTIVE ->
-                                                        stringResource(R.string.settings_glass_variant_monochrome_adaptive)
+                                                        stringResource(R.string.settings_glass_variant_monochrome)
                                                     LiquidGlassVariant.CLEAR_GLASS ->
-                                                        stringResource(R.string.settings_glass_variant_clear_glass)
+                                                        stringResource(R.string.settings_glass_variant_cristal)
                                                     LiquidGlassVariant.OBSIDIAN_ORIGINAL ->
-                                                        stringResource(R.string.settings_glass_variant_obsidian_original)
+                                                        stringResource(R.string.settings_glass_variant_prisma)
                                                 }
                                             },
                                             onSelect = onLiquidGlassVariantChange,
@@ -1433,6 +1475,13 @@ fun SettingsScreen(
                                         onCheckedChange = onContinueWatchingHeroToggle,
                                         iconRes = R.drawable.ic_play_tv,
                                     )
+                                    SettingsToggleCard(
+                                        title = stringResource(R.string.settings_watch_next_backdrop_edge_to_edge_title),
+                                        subtitle = stringResource(R.string.settings_watch_next_backdrop_edge_to_edge_desc),
+                                        checked = uiState.watchNextBackdropEdgeToEdge,
+                                        onCheckedChange = onWatchNextBackdropEdgeToEdgeToggle,
+                                        iconRes = R.drawable.ic_play_tv,
+                                    )
                                     SettingsChipSelectorRow(
                                         title = stringResource(R.string.settings_watch_next_card_format_title),
                                         options = io.pureg.launcher.feature.watchnext.WatchNextCardFormat.entries,
@@ -1465,6 +1514,13 @@ fun SettingsScreen(
                                         trailingBadge = if (hasToken) stringResource(R.string.common_active) else null,
                                         onClick = { showTmdbTokenDialog = true },
                                     )
+                                    SettingsToggleCard(
+                                        title = stringResource(R.string.settings_tmdb_enrichment_title),
+                                        subtitle = stringResource(R.string.settings_tmdb_enrichment_desc),
+                                        checked = uiState.tmdbEnrichmentEnabled,
+                                        onCheckedChange = onTmdbEnrichmentEnabled,
+                                        iconRes = R.drawable.ic_play_tv,
+                                    )
                                 }
                             }
 
@@ -1482,6 +1538,7 @@ fun SettingsScreen(
                                 CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
                                     val hasClientId = BuildConfig.SIMKL_CLIENT_ID.isNotBlank()
                                     val isConnected = uiState.isSimklConnected
+                                    val isSimklSyncing = uiState.simklManualSyncState is SimklManualSyncState.Syncing
                                     SettingsActionCard(
                                         title = if (isConnected) {
                                             stringResource(R.string.settings_simkl_disconnect_title)
@@ -1501,6 +1558,26 @@ fun SettingsScreen(
                                                 !hasClientId -> onActionUnavailable()
                                                 isConnected -> onSimklDisconnect()
                                                 else -> showSimklPinDialog = true
+                                            }
+                                        },
+                                    )
+                                    SettingsActionCard(
+                                        title = if (isSimklSyncing) {
+                                            stringResource(R.string.settings_simkl_syncing)
+                                        } else {
+                                            stringResource(R.string.settings_simkl_sync_now)
+                                        },
+                                        subtitle = stringResource(R.string.settings_simkl_sync_desc),
+                                        iconRes = R.drawable.ic_refresh,
+                                        accentColor = if (isSimklSyncing) PureGColors.Secondary else PureGColors.Primary,
+                                        trailingBadge = if (isSimklSyncing) {
+                                            stringResource(R.string.settings_simkl_syncing)
+                                        } else {
+                                            null
+                                        },
+                                        onClick = {
+                                            if (!isSimklSyncing) {
+                                                onSimklSyncNow()
                                             }
                                         },
                                     )

@@ -53,9 +53,11 @@ import coil3.request.allowHardware
 import coil3.request.allowRgb565
 import coil3.request.bitmapConfig
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene
 import io.pureg.launcher.feature.wallpaper.domain.WeatherCondition
 import io.pureg.launcher.ui.glass.rememberAntiBandingNoiseBrush
+import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import kotlinx.coroutines.Dispatchers
@@ -108,9 +110,11 @@ fun DynamicWallpaperLayer(
     val targetHeightPx = if (useLowGpuFootprint) 720 else profile.maxWallpaperHeightPx.coerceAtMost(1080)
     val isSkyMaskReady = scene.skyMaskUri == null || skyMaskBitmap != null
     val quantizedScrim = (extraScrimAlpha.coerceIn(0f, 0.85f) * 100f).roundToInt()
-    // Cor dos scrims sensível ao tema (véu claro no MONOCHROME_ADAPTIVE de Dia): entra nas
-    // chaves para o bitmap ser re-composto quando o tema/período muda.
+    // Cor dos scrims sensível ao tema (em PureG Glass Dia o scrim é muito subtil para
+    // manter a paisagem cristalina e nunca a lavar a branco): entra nas chaves do efeito.
     val readabilityScrimColor = PureGTokens.ReadabilityScrim
+    val isGlassDay = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+        PureGTokens.activeGlassDayPeriod == DayPeriod.DAY
 
     var bakedWallpaper by remember { mutableStateOf<ImageBitmap?>(null) }
 
@@ -127,6 +131,7 @@ fun DynamicWallpaperLayer(
         scene.reflectionAlpha,
         quantizedScrim,
         readabilityScrimColor,
+        isGlassDay,
         showReadabilityScrim,
         targetWidthPx,
         targetHeightPx,
@@ -150,6 +155,7 @@ fun DynamicWallpaperLayer(
                 waterMaskBitmap = waterMaskBitmap,
                 extraScrimAlpha = extraScrimAlpha,
                 scrimColor = readabilityScrimColor,
+                isGlassDay = isGlassDay,
                 showReadabilityScrim = showReadabilityScrim,
                 noiseBrush = noiseBrush,
             )
@@ -209,6 +215,7 @@ private fun bakeStaticWallpaperBitmap(
     waterMaskBitmap: ImageBitmap?,
     extraScrimAlpha: Float,
     scrimColor: Color,
+    isGlassDay: Boolean,
     showReadabilityScrim: Boolean,
     noiseBrush: ShaderBrush?,
 ): ImageBitmap? = runCatching {
@@ -419,10 +426,26 @@ private fun bakeStaticWallpaperBitmap(
             // Scrim de legibilidade e ruído anti-banding 8-bit pré-compostos no mesmo bitmap
             val isLightScrim = scrimColor.red > 0.5f && scrimColor.green > 0.5f && scrimColor.blue > 0.5f
             if (showReadabilityScrim) {
-                val topAlpha = if (isLightScrim) 0.16f else 0.38f
-                val midTopAlpha = if (isLightScrim) 0.06f else 0.16f
-                val midBottomAlpha = if (isLightScrim) 0.08f else 0.22f
-                val bottomAlpha = if (isLightScrim) 0.16f else 0.38f
+                val topAlpha = when {
+                    isGlassDay -> 0.08f
+                    isLightScrim -> 0.16f
+                    else -> 0.38f
+                }
+                val midTopAlpha = when {
+                    isGlassDay -> 0.03f
+                    isLightScrim -> 0.06f
+                    else -> 0.16f
+                }
+                val midBottomAlpha = when {
+                    isGlassDay -> 0.05f
+                    isLightScrim -> 0.08f
+                    else -> 0.22f
+                }
+                val bottomAlpha = when {
+                    isGlassDay -> 0.12f
+                    isLightScrim -> 0.16f
+                    else -> 0.38f
+                }
                 val topGradient = Brush.verticalGradient(
                     0.0f to scrimColor.copy(alpha = topAlpha),
                     0.20f to scrimColor.copy(alpha = midTopAlpha),
@@ -437,12 +460,12 @@ private fun bakeStaticWallpaperBitmap(
                 drawRect(brush = bottomGradient)
             }
             if (extraScrimAlpha > 0f) {
-                // Em Modo Dia (scrim claro) mantém o véu muito subtil para não lavar a fotografia
-                // nem criar saltos bruscos de luminosidade entre Início e Aplicações.
-                val effectiveExtra = if (isLightScrim) {
-                    (extraScrimAlpha * 0.30f).coerceIn(0f, 0.16f)
-                } else {
-                    extraScrimAlpha.coerceIn(0f, 0.85f)
+                // Em PureG Glass Modo Dia o scrim mantém-se muito subtil (~6-10%) para preservar
+                // a paisagem fotográfica nítida sem lavar a branco nem escurecer em excesso.
+                val effectiveExtra = when {
+                    isGlassDay -> (extraScrimAlpha * 0.24f).coerceIn(0f, 0.12f)
+                    isLightScrim -> (extraScrimAlpha * 0.30f).coerceIn(0f, 0.16f)
+                    else -> extraScrimAlpha.coerceIn(0f, 0.85f)
                 }
                 drawRect(
                     color = scrimColor.copy(alpha = effectiveExtra),
