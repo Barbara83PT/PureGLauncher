@@ -28,8 +28,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Brush
-import io.pureg.launcher.ui.theme.LocalMaterialPalette
-import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.PureGPillShape
 import io.pureg.launcher.ui.theme.iconBadgeShapeForTheme
 import androidx.compose.material.icons.Icons
@@ -106,7 +104,11 @@ import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.LocalMaterialPalette
+import io.pureg.launcher.ui.theme.LocalNothingPalette
+import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.theme.NothingVariant
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
@@ -197,10 +199,17 @@ internal fun SettingsActionCard(
     accentColor: Color = PureGColors.Primary,
     trailingBadge: String? = null,
 ) {
-    val cardShape = RoundedCornerShape(18.dp)
+    var isFocused by remember { mutableStateOf(false) }
+    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+    val cardShape = if (isNothing) MaterialTheme.shapes.medium else RoundedCornerShape(18.dp)
+    val titleColor = if (isFocused && isNothing) PureGTokens.FocusContent else PureGColors.OnSurface
+    val subColor = if (isFocused && isNothing) LocalNothingPalette.current.focusSubtext else PureGColors.OnSurfaceMuted
+
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = PureGColors.SurfaceContainer,
@@ -221,10 +230,11 @@ internal fun SettingsActionCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            val badgeShape = if (isNothing) RoundedCornerShape(8.dp) else CircleShape
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(PureGColors.SurfaceLow, CircleShape),
+                    .background(PureGColors.SurfaceLow, badgeShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (iconVector != null) {
@@ -253,7 +263,7 @@ internal fun SettingsActionCard(
                         fontWeight = FontWeight.Medium,
                         fontSize = 16.sp,
                     ),
-                    color = PureGColors.OnSurface,
+                    color = titleColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -263,7 +273,7 @@ internal fun SettingsActionCard(
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontSize = 13.sp,
                         ),
-                        color = PureGColors.OnSurfaceMuted,
+                        color = subColor,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -279,7 +289,7 @@ internal fun SettingsActionCard(
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),
                 contentDescription = null,
-                tint = PureGColors.OnSurfaceMuted,
+                tint = subColor,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -296,10 +306,17 @@ internal fun SettingsToggleCard(
     @DrawableRes iconRes: Int? = null,
     iconVector: ImageVector? = null,
 ) {
-    val cardShape = RoundedCornerShape(18.dp)
+    var isFocused by remember { mutableStateOf(false) }
+    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+    val cardShape = if (isNothing) MaterialTheme.shapes.medium else RoundedCornerShape(18.dp)
+    val titleColor = if (isFocused && isNothing) PureGTokens.FocusContent else PureGColors.OnSurface
+    val subColor = if (isFocused && isNothing) LocalNothingPalette.current.focusSubtext else PureGColors.OnSurfaceMuted
+
     Surface(
         onClick = { onCheckedChange(!checked) },
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = PureGColors.SurfaceContainer,
@@ -320,10 +337,11 @@ internal fun SettingsToggleCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            val badgeShape = if (isNothing) RoundedCornerShape(8.dp) else CircleShape
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(PureGColors.SurfaceLow, CircleShape),
+                    .background(PureGColors.SurfaceLow, badgeShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (iconVector != null) {
@@ -352,7 +370,7 @@ internal fun SettingsToggleCard(
                         fontWeight = FontWeight.Medium,
                         fontSize = 16.sp,
                     ),
-                    color = PureGColors.OnSurface,
+                    color = titleColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -362,7 +380,7 @@ internal fun SettingsToggleCard(
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontSize = 13.sp,
                         ),
-                        color = PureGColors.OnSurfaceMuted,
+                        color = subColor,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -371,6 +389,7 @@ internal fun SettingsToggleCard(
             PureGSwitch(
                 checked = checked,
                 onCheckedChange = null,
+                isParentFocused = isFocused,
             )
         }
     }
@@ -383,8 +402,12 @@ internal fun SettingsServiceToggleCard(
     modifier: Modifier = Modifier,
 ) {
     val profile = LocalPerformanceProfile.current
-    val cardShape = RoundedCornerShape(18.dp)
+    var isFocused by remember { mutableStateOf(false) }
+    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+    val cardShape = if (isNothing) MaterialTheme.shapes.medium else RoundedCornerShape(18.dp)
     val iconShape = RoundedCornerShape(10.dp)
+    val titleColor = if (isFocused && isNothing) PureGTokens.FocusContent else PureGColors.OnSurface
+    val subColor = if (isFocused && isNothing) LocalNothingPalette.current.focusSubtext else PureGColors.OnSurfaceMuted
     val monochromeActive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
         PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
     val iconRequest = remember(
@@ -415,7 +438,9 @@ internal fun SettingsServiceToggleCard(
 
     Surface(
         onClick = { onCheckedChange(!service.isEnabled) },
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = PureGColors.SurfaceContainer,
@@ -460,7 +485,7 @@ internal fun SettingsServiceToggleCard(
                         fontWeight = FontWeight.Medium,
                         fontSize = 16.sp,
                     ),
-                    color = PureGColors.OnSurface,
+                    color = titleColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -469,7 +494,7 @@ internal fun SettingsServiceToggleCard(
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 13.sp,
                     ),
-                    color = PureGColors.OnSurfaceMuted,
+                    color = subColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -477,6 +502,7 @@ internal fun SettingsServiceToggleCard(
             PureGSwitch(
                 checked = service.isEnabled,
                 onCheckedChange = null,
+                isParentFocused = isFocused,
             )
         }
     }
@@ -632,9 +658,14 @@ internal fun SettingsAccordionSection(
     iconVector: ImageVector? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    var headerFocused by remember { mutableStateOf(false) }
+    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+    val nothingPalette = LocalNothingPalette.current
     val sectionShape = MaterialTheme.shapes.medium
     val containerColor = if (isOpen) PureGTokens.SurfaceElevated else PureGTokens.SurfacePanel
     val borderColor = if (isOpen) PureGTokens.BorderStrong else PureGTokens.BorderSoft
+    val titleColor = if (headerFocused && isNothing) PureGTokens.FocusContent else PureGTokens.OnSurface
+    val descColor = if (headerFocused && isNothing) nothingPalette.focusSubtext else PureGTokens.OnSurfaceSecondary
 
     Column(
         modifier = modifier
@@ -644,7 +675,9 @@ internal fun SettingsAccordionSection(
     ) {
         Surface(
             onClick = onToggle,
-            modifier = headerModifier.fillMaxWidth(),
+            modifier = headerModifier
+                .fillMaxWidth()
+                .onFocusChanged { headerFocused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(shape = sectionShape),
             colors = TvFocusDefaults.cardColors(
                 containerColor = Color.Transparent,
@@ -696,29 +729,45 @@ internal fun SettingsAccordionSection(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 16.sp,
                         ),
-                        color = PureGTokens.OnSurface,
-                        maxLines = 1,
+                        color = titleColor,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = description,
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                        color = PureGTokens.OnSurfaceSecondary,
+                        color = descColor,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
                 PureGStatusPill(
                     text = summary,
-                    containerColor = PureGTokens.SurfacePanel,
-                    contentColor = PureGTokens.TextIce,
+                    containerColor = if (headerFocused && isNothing) {
+                        nothingPalette.focusContent.copy(alpha = 0.14f)
+                    } else {
+                        PureGTokens.SurfacePanel
+                    },
+                    contentColor = if (headerFocused && isNothing) {
+                        nothingPalette.focusContent
+                    } else {
+                        PureGTokens.TextIce
+                    },
                 )
                 PureGStatusPill(
                     text = stringResource(
                         if (isOpen) R.string.settings_section_state_open else R.string.settings_section_state_closed,
                     ),
-                    containerColor = if (isOpen) PureGTokens.PrimaryContainer else PureGTokens.SurfacePanel,
-                    contentColor = if (isOpen) PureGTokens.PrimaryFixed else PureGTokens.OnSurfaceSecondary,
+                    containerColor = when {
+                        headerFocused && isNothing -> nothingPalette.focusContent.copy(alpha = 0.18f)
+                        isOpen -> PureGTokens.PrimaryContainer
+                        else -> PureGTokens.SurfacePanel
+                    },
+                    contentColor = when {
+                        headerFocused && isNothing -> nothingPalette.focusContent
+                        isOpen -> PureGTokens.PrimaryFixed
+                        else -> PureGTokens.OnSurfaceSecondary
+                    },
                 )
             }
         }
@@ -874,6 +923,158 @@ internal fun SettingsMaterialVariantSelectorRow(
                                 color = subTextColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Seletor visual das 3 variantes do **PureG Nothing** (`Dot`, `Glyph`, `Mono`),
+ * com amostra cromática fiel a `nothing-lab.html` e sem truncagem em tipografia monospace.
+ */
+@Composable
+internal fun SettingsNothingVariantSelectorRow(
+    title: String,
+    selectedVariant: NothingVariant,
+    onSelect: (NothingVariant) -> Unit,
+    isFirstRow: Boolean,
+    isLastRow: Boolean,
+    rightPanelFirstItemRequester: FocusRequester,
+    activeCategoryRequester: FocusRequester,
+    modifier: Modifier = Modifier,
+) {
+    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+    val nothingPalette = LocalNothingPalette.current
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(shadow = PureGTokens.TextShadow),
+            color = PureGTokens.WallpaperText,
+        )
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            itemsIndexed(
+                items = NothingVariant.entries,
+                key = { _, variant -> variant.storedValue },
+            ) { index, variant ->
+                val isSelected = variant == selectedVariant
+                val swatchBrush = when (variant) {
+                    NothingVariant.DOT -> Brush.radialGradient(
+                        listOf(Color(0xFFD71921), Color(0xFF111113)),
+                    )
+                    NothingVariant.GLYPH -> Brush.linearGradient(
+                        listOf(Color(0xFF1C212B), Color(0xFFEDF2FF)),
+                    )
+                    NothingVariant.MONO -> Brush.linearGradient(
+                        listOf(Color(0xFF000000), Color(0xFFFFFFFF)),
+                    )
+                }
+                val (labelRes, descRes) = when (variant) {
+                    NothingVariant.DOT -> R.string.settings_nothing_variant_dot to R.string.settings_nothing_variant_dot_desc
+                    NothingVariant.GLYPH -> R.string.settings_nothing_variant_glyph to R.string.settings_nothing_variant_glyph_desc
+                    NothingVariant.MONO -> R.string.settings_nothing_variant_mono to R.string.settings_nothing_variant_mono_desc
+                }
+                val cardShape = RoundedCornerShape(10.dp)
+                var isFocused by remember { mutableStateOf(false) }
+                val focusWidth = if (isNothing) nothingPalette.focusRingWidth else 2.5.dp
+
+                Surface(
+                    selected = isSelected,
+                    onClick = { onSelect(variant) },
+                    modifier = Modifier
+                        .widthIn(min = 250.dp)
+                        .onFocusChanged { isFocused = it.isFocused }
+                        .settingsRightPanelItemFocus(
+                            isFirstItem = isFirstRow,
+                            isLastItem = isLastRow,
+                            rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                            activeCategoryRequester = activeCategoryRequester,
+                            isFirstHorizontalChip = index == 0,
+                            isLastHorizontalChip = index == NothingVariant.entries.lastIndex,
+                            climbToTopBar = isFirstRow && index == 0,
+                        ),
+                    shape = SelectableSurfaceDefaults.shape(shape = cardShape),
+                    colors = TvFocusDefaults.chipColors(),
+                    border = SelectableSurfaceDefaults.border(
+                        border = Border(BorderStroke(1.dp, PureGTokens.BorderSoft), shape = cardShape),
+                        selectedBorder = Border.None,
+                        focusedBorder = Border(BorderStroke(focusWidth, PureGTokens.FocusBorderBrush), shape = cardShape),
+                        focusedSelectedBorder = Border(BorderStroke(focusWidth, PureGTokens.FocusBorderBrush), shape = cardShape),
+                    ),
+                    scale = TvFocusDefaults.chipScale(),
+                ) {
+                    val primaryTextColor = when {
+                        isFocused -> PureGTokens.FocusContent
+                        isSelected -> PureGTokens.OnSurface
+                        else -> PureGTokens.OnSurfaceSecondary
+                    }
+                    val subTextColor = when {
+                        isFocused -> if (isNothing) nothingPalette.focusSubtext else PureGTokens.FocusContent.copy(alpha = 0.85f)
+                        else -> PureGTokens.TextSecondaryMuted
+                    }
+                    Row(
+                        modifier = Modifier
+                            .then(
+                                if (isFocused) {
+                                    Modifier.background(PureGTokens.FocusChipBackgroundBrush, cardShape)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .background(swatchBrush, RoundedCornerShape(6.dp))
+                                .border(1.dp, PureGTokens.BorderStrong, RoundedCornerShape(6.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val badgeGlyph = when (variant) {
+                                NothingVariant.DOT -> "::"
+                                NothingVariant.GLYPH -> "G"
+                                NothingVariant.MONO -> ""
+                            }
+                            if (badgeGlyph.isNotEmpty()) {
+                                Text(
+                                    text = badgeGlyph,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 11.sp,
+                                    ),
+                                    color = Color.White,
+                                )
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(labelRes),
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                ),
+                                color = primaryTextColor,
+                            )
+                            Text(
+                                text = stringResource(descRes),
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+                                color = subTextColor,
+                                maxLines = 2,
                             )
                         }
                     }

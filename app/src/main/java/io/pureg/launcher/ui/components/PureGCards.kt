@@ -68,6 +68,7 @@ import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.ui.theme.LocalNothingPalette
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGPillShape
@@ -187,9 +188,16 @@ fun PureGActionRowCard(
     accentColor: Color = PureGColors.Primary,
     titleMaxLines: Int = 2,
 ) {
+    var isFocused by remember { mutableStateOf(false) }
+    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+    val titleColor = if (isFocused && isNothing) PureGTokens.FocusContent else PureGColors.OnSurface
+    val subColor = if (isFocused && isNothing) LocalNothingPalette.current.focusSubtext else PureGColors.OnSurfaceMuted
+
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused },
         shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(
             shape = MaterialTheme.shapes.medium,
         ),
@@ -217,7 +225,7 @@ fun PureGActionRowCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = PureGColors.OnSurface,
+                    color = titleColor,
                     maxLines = titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -225,7 +233,7 @@ fun PureGActionRowCard(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = PureGColors.OnSurfaceMuted,
+                        color = subColor,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -255,9 +263,16 @@ fun PureGToggleRowCard(
     @DrawableRes iconRes: Int? = null,
     iconVector: ImageVector? = null,
 ) {
+    var isFocused by remember { mutableStateOf(false) }
+    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+    val titleColor = if (isFocused && isNothing) PureGTokens.FocusContent else PureGColors.OnSurface
+    val subColor = if (isFocused && isNothing) LocalNothingPalette.current.focusSubtext else PureGColors.OnSurfaceMuted
+
     Surface(
         onClick = { onCheckedChange(!checked) },
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused },
         shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(
             shape = MaterialTheme.shapes.medium,
         ),
@@ -285,7 +300,7 @@ fun PureGToggleRowCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = PureGColors.OnSurface,
+                    color = titleColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -293,7 +308,7 @@ fun PureGToggleRowCard(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = PureGColors.OnSurfaceMuted,
+                        color = subColor,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -316,6 +331,7 @@ fun PureGToggleRowCard(
             PureGSwitch(
                 checked = checked,
                 onCheckedChange = null,
+                isParentFocused = isFocused,
             )
         }
     }
@@ -330,17 +346,35 @@ fun PureGSwitch(
     checked: Boolean,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    isParentFocused: Boolean = false,
     onCheckedChange: ((Boolean) -> Unit)? = null,
 ) {
     val alpha = if (enabled) 1f else 0.50f
+    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+    val nothingPalette = LocalNothingPalette.current
+    val trackShape = if (isNothing) androidx.compose.foundation.shape.RoundedCornerShape(8.dp) else CircleShape
+    val thumbShape = if (isNothing) androidx.compose.foundation.shape.RoundedCornerShape(5.dp) else CircleShape
+
     val trackModifier = if (checked) {
-        Modifier
-            .background(PureGTokens.SwitchOnTrackBrush, CircleShape)
-            .border(1.dp, PureGTokens.SwitchOnBorder, CircleShape)
+        if (isNothing && isParentFocused) {
+            Modifier
+                .background(nothingPalette.switchFocusedOnTrack, trackShape)
+                .border(1.dp, nothingPalette.switchFocusedOnTrack, trackShape)
+        } else {
+            Modifier
+                .background(PureGTokens.SwitchOnTrackBrush, trackShape)
+                .border(1.dp, PureGTokens.SwitchOnBorder, trackShape)
+        }
     } else {
         Modifier
-            .background(PureGTokens.SwitchOffTrack, CircleShape)
-            .border(1.5.dp, PureGTokens.SwitchOffBorder, CircleShape)
+            .background(PureGTokens.SwitchOffTrack, trackShape)
+            .border(1.5.dp, PureGTokens.SwitchOffBorder, trackShape)
+    }
+
+    val thumbColor = when {
+        checked && isNothing && isParentFocused -> nothingPalette.switchFocusedOnThumb
+        checked -> PureGTokens.SwitchOnThumb
+        else -> PureGTokens.SwitchOffThumb
     }
 
     Box(
@@ -354,9 +388,8 @@ fun PureGSwitch(
             modifier = Modifier
                 .size(22.dp)
                 .background(
-                    color = (if (checked) PureGTokens.SwitchOnThumb else PureGTokens.SwitchOffThumb)
-                        .copy(alpha = alpha),
-                    shape = CircleShape,
+                    color = thumbColor.copy(alpha = alpha),
+                    shape = thumbShape,
                 ),
         )
     }
@@ -452,14 +485,25 @@ fun PureGStatusPill(
     contentColor: Color,
     modifier: Modifier = Modifier,
     maxLines: Int = 1,
+    borderColor: Color? = null,
 ) {
+    val pillShape = if (PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS) {
+        androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+    } else {
+        PureGPillShape
+    }
     Surface(
         modifier = modifier,
-        shape = PureGPillShape,
+        shape = pillShape,
         colors = SurfaceDefaults.colors(
             containerColor = containerColor,
             contentColor = contentColor,
         ),
+        border = if (borderColor != null) {
+            Border(BorderStroke(1.dp, borderColor), shape = pillShape)
+        } else {
+            Border.None
+        },
     ) {
         Text(
             text = text,

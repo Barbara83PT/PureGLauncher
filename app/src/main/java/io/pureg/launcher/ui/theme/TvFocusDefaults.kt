@@ -65,7 +65,9 @@ object TvFocusDefaults {
         containerColor: Color = PureGTokens.SurfaceCard,
         contentColor: Color = PureGTokens.OnSurface,
         focusedContainerColor: Color = PureGTokens.SurfaceCardFocused,
-        focusedContentColor: Color = PureGTokens.OnSurface,
+        focusedContentColor: Color = PureGTokens.FocusContent.takeIf {
+            PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+        } ?: PureGTokens.OnSurface,
         pressedContainerColor: Color = PureGTokens.SurfaceSelected,
         pressedContentColor: Color = PureGTokens.OnSurface,
     ) = ClickableSurfaceDefaults.colors(
@@ -80,8 +82,12 @@ object TvFocusDefaults {
     @Composable
     fun cardBorder(shape: Shape = MaterialTheme.shapes.medium) = run {
         val materialPalette = LocalMaterialPalette.current
-        val isMaterial = PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV
-        val focusWidth = if (isMaterial) materialPalette.focusRingWidth else 2.5.dp
+        val nothingPalette = LocalNothingPalette.current
+        val focusWidth = when (PureGTokens.activeTheme) {
+            MenuThemeMode.GOOGLE_TV -> materialPalette.focusRingWidth
+            MenuThemeMode.NOTHING_OS -> nothingPalette.focusRingWidth
+            MenuThemeMode.LIQUID_GLASS -> 2.5.dp
+        }
         ClickableSurfaceDefaults.border(
             border = Border(
                 border = BorderStroke(1.dp, PureGTokens.BorderSoft),
@@ -123,6 +129,7 @@ object TvFocusDefaults {
             ultraLight -> 1.025f
             !expressiveScale -> 1.02f
             PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV -> LocalMaterialPalette.current.focusScaleTile
+            PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS -> LocalNothingPalette.current.focusScaleTile
             else -> 1.08f
         }
         return ClickableSurfaceDefaults.scale(
@@ -139,11 +146,20 @@ object TvFocusDefaults {
         val ultraLight = LocalPerformanceProfile.current.ultraLightActive
         val expressiveScale = LocalExpressiveFocusScaleEnabled.current
         val isMaterial = PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV
+        val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
         val targetFocusedScale = when {
             ultraLight -> if (isBanner) 1.03f else 1.015f
             !expressiveScale -> if (isListRow) 1.008f else 1.02f
             isMaterial -> {
                 val p = LocalMaterialPalette.current
+                when {
+                    isListRow -> p.focusScaleCard
+                    isBanner -> p.focusScaleTile
+                    else -> p.focusScaleTile
+                }
+            }
+            isNothing -> {
+                val p = LocalNothingPalette.current
                 when {
                     isListRow -> p.focusScaleCard
                     isBanner -> p.focusScaleTile
@@ -177,14 +193,21 @@ object TvFocusDefaults {
     @Composable
     fun chipColors() = run {
         val isMaterial = PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV
+        val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
         val materialPalette = LocalMaterialPalette.current
-        val selectedContainer = if (isMaterial) {
-            materialPalette.surfaceChipSelected
-        } else {
-            PureGTokens.SurfaceSelected
+        val nothingPalette = LocalNothingPalette.current
+        val selectedContainer = when {
+            isMaterial -> materialPalette.surfaceChipSelected
+            isNothing -> nothingPalette.surfaceChipSelected
+            else -> PureGTokens.SurfaceSelected
+        }
+        val baseContainer = when {
+            isMaterial -> materialPalette.surfaceChip
+            isNothing -> nothingPalette.surfaceChip
+            else -> PureGTokens.SurfaceElevated
         }
         SelectableSurfaceDefaults.colors(
-            containerColor = if (isMaterial) materialPalette.surfaceChip else PureGTokens.SurfaceElevated,
+            containerColor = baseContainer,
             contentColor = PureGTokens.OnSurfaceSecondary,
             focusedContainerColor = PureGTokens.FocusSurface,
             focusedContentColor = PureGTokens.FocusContent,
@@ -203,8 +226,11 @@ object TvFocusDefaults {
 
     @Composable
     fun chipBorder(shape: Shape = PureGPillShape) = run {
-        val isMaterial = PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV
-        val focusWidth = if (isMaterial) LocalMaterialPalette.current.focusRingWidth else 2.dp
+        val focusWidth = when (PureGTokens.activeTheme) {
+            MenuThemeMode.GOOGLE_TV -> LocalMaterialPalette.current.focusRingWidth
+            MenuThemeMode.NOTHING_OS -> LocalNothingPalette.current.focusRingWidth
+            MenuThemeMode.LIQUID_GLASS -> 2.dp
+        }
         SelectableSurfaceDefaults.border(
             border = Border(
                 border = BorderStroke(1.dp, PureGTokens.BorderSoft),
@@ -246,6 +272,7 @@ object TvFocusDefaults {
             ultraLight -> 1.015f
             !expressiveScale -> 1.02f
             PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV -> LocalMaterialPalette.current.focusScaleChip
+            PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS -> LocalNothingPalette.current.focusScaleChip
             else -> 1.05f
         }
         return SelectableSurfaceDefaults.scale(

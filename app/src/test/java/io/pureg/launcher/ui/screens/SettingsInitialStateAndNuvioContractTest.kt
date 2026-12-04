@@ -49,6 +49,8 @@ class SettingsInitialStateAndNuvioContractTest {
         assertTrue(componentsSrc.contains("R.string.settings_section_state_closed"))
         assertTrue(settingsSrc.contains("SettingsAccordionSection("))
         assertTrue(settingsSrc.contains("SettingsMaterialVariantSelectorRow("))
+        assertTrue(settingsSrc.contains("SettingsNothingVariantSelectorRow("))
+        assertTrue(settingsSrc.contains("uiState.menuThemeMode == MenuThemeMode.NOTHING_OS"))
 
         // Regra D-pad CIMA nas Definições e Aplicações
         assertTrue(settingsSrc.contains("up = topBarSettingsFocusRequester"))

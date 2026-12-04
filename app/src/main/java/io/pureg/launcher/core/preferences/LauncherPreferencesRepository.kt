@@ -25,6 +25,8 @@ import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.theme.NothingDotDensity
+import io.pureg.launcher.ui.theme.NothingVariant
 import io.pureg.launcher.feature.wallpaper.domain.WeatherSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -75,6 +77,10 @@ class LauncherPreferencesRepository(context: Context) {
                     ?: LauncherPreferences.SYSTEM_LANGUAGE_TAG,
                 menuThemeMode = MenuThemeMode.fromStored(prefs[KEY_MENU_THEME_MODE]),
                 materialVariant = MaterialVariant.fromStored(prefs[KEY_MATERIAL_VARIANT]),
+                nothingVariant = NothingVariant.fromStored(prefs[KEY_NOTHING_VARIANT]),
+                nothingDotDensity = NothingDotDensity.fromStored(prefs[KEY_NOTHING_DOT_DENSITY]),
+                nothingDotMatrixClockEnabled = prefs[KEY_NOTHING_DOT_MATRIX_CLOCK_ENABLED] ?: true,
+                nothingMonoDirectInversion = prefs[KEY_NOTHING_MONO_DIRECT_INVERSION] ?: true,
                 liquidGlassVariant = LiquidGlassVariant.fromStored(prefs[KEY_LIQUID_GLASS_VARIANT]),
                 glassDayNightMode = GlassDayNightMode.fromStored(prefs[KEY_GLASS_DAY_NIGHT_MODE]),
                 appIconShape = AppIconShape.fromStored(prefs[KEY_APP_ICON_SHAPE]),
@@ -174,6 +180,30 @@ class LauncherPreferencesRepository(context: Context) {
     suspend fun setMaterialVariant(variant: MaterialVariant) {
         dataStore.edit { prefs ->
             prefs[KEY_MATERIAL_VARIANT] = variant.storedValue
+        }
+    }
+
+    suspend fun setNothingVariant(variant: NothingVariant) {
+        dataStore.edit { prefs ->
+            prefs[KEY_NOTHING_VARIANT] = variant.storedValue
+        }
+    }
+
+    suspend fun setNothingDotDensity(density: NothingDotDensity) {
+        dataStore.edit { prefs ->
+            prefs[KEY_NOTHING_DOT_DENSITY] = density.storedValue
+        }
+    }
+
+    suspend fun setNothingDotMatrixClockEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_NOTHING_DOT_MATRIX_CLOCK_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setNothingMonoDirectInversion(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_NOTHING_MONO_DIRECT_INVERSION] = enabled
         }
     }
 
@@ -569,6 +599,10 @@ class LauncherPreferencesRepository(context: Context) {
         private val KEY_PREFERRED_LANGUAGE_TAG = stringPreferencesKey("preferred_language_tag")
         private val KEY_MENU_THEME_MODE = stringPreferencesKey("menu_theme_mode")
         private val KEY_MATERIAL_VARIANT = stringPreferencesKey("material_variant")
+        private val KEY_NOTHING_VARIANT = stringPreferencesKey("nothing_variant")
+        private val KEY_NOTHING_DOT_DENSITY = stringPreferencesKey("nothing_dot_density")
+        private val KEY_NOTHING_DOT_MATRIX_CLOCK_ENABLED = booleanPreferencesKey("nothing_dot_matrix_clock_enabled")
+        private val KEY_NOTHING_MONO_DIRECT_INVERSION = booleanPreferencesKey("nothing_mono_direct_inversion")
         private val KEY_LIQUID_GLASS_VARIANT = stringPreferencesKey("liquid_glass_variant")
         private val KEY_APP_ICON_SHAPE = stringPreferencesKey("app_icon_shape")
         private val KEY_APP_ICON_SIZE = stringPreferencesKey("app_icon_size")

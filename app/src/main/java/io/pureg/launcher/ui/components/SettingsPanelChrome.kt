@@ -38,6 +38,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import androidx.compose.ui.res.painterResource
@@ -186,7 +187,9 @@ fun SettingsVersionRow(
     downFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
     leftFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+    val shape = RoundedCornerShape(if (isNothing) 12.dp else 14.dp)
+    val btnShape = RoundedCornerShape(if (isNothing) 8.dp else 10.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -226,7 +229,7 @@ fun SettingsVersionRow(
                     }
                     right = androidx.compose.ui.focus.FocusRequester.Cancel
                 },
-            shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
+            shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = btnShape),
             colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
                 containerColor = if (updateAvailable) PureGColors.PrimaryContainer else PureGTokens.SurfaceElevated,
                 contentColor = if (updateAvailable) PureGColors.Primary else PureGTokens.OnSurfaceSecondary,
@@ -236,11 +239,11 @@ fun SettingsVersionRow(
             border = androidx.tv.material3.ClickableSurfaceDefaults.border(
                 border = Border(
                     BorderStroke(1.dp, PureGTokens.BorderSubtle),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = btnShape,
                 ),
                 focusedBorder = Border(
                     BorderStroke(2.dp, PureGTokens.BorderFocused),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = btnShape,
                 ),
             ),
         ) {

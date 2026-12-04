@@ -14,6 +14,8 @@ import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.theme.NothingDotDensity
+import io.pureg.launcher.ui.theme.NothingVariant
 
 /**
  * Preferências persistentes da PureG Launcher.
@@ -29,6 +31,10 @@ data class LauncherPreferences(
     val preferredLanguageTag: String = SYSTEM_LANGUAGE_TAG,
     val menuThemeMode: MenuThemeMode = MenuThemeMode.GOOGLE_TV,
     val materialVariant: MaterialVariant = MaterialVariant.TONAL,
+    val nothingVariant: NothingVariant = NothingVariant.DOT,
+    val nothingDotDensity: NothingDotDensity = NothingDotDensity.FINE,
+    val nothingDotMatrixClockEnabled: Boolean = true,
+    val nothingMonoDirectInversion: Boolean = true,
     val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
     val glassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
     val appIconShape: AppIconShape = AppIconShape.BANNER,

@@ -10,9 +10,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
@@ -21,14 +24,17 @@ import io.pureg.launcher.core.wallpaper.WallpaperSpec
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.ui.glass.rememberAntiBandingNoiseBrush
 import io.pureg.launcher.ui.theme.LocalMaterialPalette
+import io.pureg.launcher.ui.theme.LocalNothingPalette
 import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.theme.NothingDotDensity
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 
 /**
  * Camada de fundo modular alimentada por [WallpaperProvider].
- * Suporta os 4 fundos estáticos leves em Compose ([StaticWallpaperStyle]) com zero RenderEffect blur,
- * mantendo compatibilidade total com boxes <= 2 GB RAM e `minSdk = 26`.
+ * Suporta os fundos estáticos leves em Compose ([StaticWallpaperStyle]), incluindo os padrões
+ * técnicos Nothing (`NOTHING_DOT_GRID` e `NOTHING_TECH_GRID`) com simplificação automática em
+ * `ULTRA_LIGHT`, mantendo compatibilidade total com boxes <= 2 GB RAM e `minSdk = 26`.
  */
 @Composable
 fun LauncherWallpaperLayer(
@@ -39,7 +45,11 @@ fun LauncherWallpaperLayer(
 ) {
     val performanceProfile = LocalPerformanceProfile.current
     val materialPalette = LocalMaterialPalette.current
+    val nothingPalette = LocalNothingPalette.current
     val isMaterial = PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV
+    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+    val dotDensity = PureGTokens.activeNothingDotDensity
+    val ultraLight = performanceProfile.ultraLightActive
     val isDay = dayPeriod == DayPeriod.DAY
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -50,6 +60,20 @@ fun LauncherWallpaperLayer(
                     StaticWallpaperStyle.SOLID_MINIMAL -> if (isDay) Color(0xFFFFFFFF) else Color(0xFF000000)
                     StaticWallpaperStyle.SLATE_GRADIENT -> if (isDay) Color(0xFFEDF1F8) else Color(0xFF0B111C)
                     StaticWallpaperStyle.PUREG_BRAND -> if (isDay) Color(0xFFF3F4FC) else Color(0xFF080A12)
+                    StaticWallpaperStyle.NOTHING_DOT_GRID -> if (isNothing) {
+                        nothingPalette.bgCanvas
+                    } else if (isDay) {
+                        Color(0xFFF2F2EE)
+                    } else {
+                        Color(0xFF000000)
+                    }
+                    StaticWallpaperStyle.NOTHING_TECH_GRID -> if (isNothing) {
+                        nothingPalette.bgCanvas
+                    } else if (isDay) {
+                        Color(0xFFE8ECEF)
+                    } else {
+                        Color(0xFF0A0C10)
+                    }
                     StaticWallpaperStyle.SYSTEM_THEME -> PureGColors.Background
                 }
                 Box(
@@ -102,6 +126,43 @@ fun LauncherWallpaperLayer(
                                     )
                                 }
 
+                                StaticWallpaperStyle.NOTHING_DOT_GRID -> if (!ultraLight) {
+                                    val dotColor = if (isNothing) {
+                                        nothingPalette.patternColor.copy(
+                                            alpha = (nothingPalette.patternColor.alpha * dotDensity.alphaMultiplier).coerceIn(0.03f, 0.22f),
+                                        )
+                                    } else if (isDay) {
+                                        Color(0x1A0A0A0C)
+                                    } else {
+                                        Color(0x17FFFFFF)
+                                    }
+                                    drawNothingDotMatrixPattern(
+                                        color = dotColor,
+                                        spacingPx = dotDensity.spacingDp.dp.toPx(),
+                                        strokeWidthPx = (dotDensity.dotRadiusDp * 2f).dp.toPx(),
+                                    )
+                                }
+
+                                StaticWallpaperStyle.NOTHING_TECH_GRID -> if (!ultraLight) {
+                                    val gridColor = if (isNothing) {
+                                        nothingPalette.patternColor
+                                    } else if (isDay) {
+                                        Color(0x0C0F172A)
+                                    } else {
+                                        Color(0x09FFFFFF)
+                                    }
+                                    val gridStepDp = when (dotDensity) {
+                                        NothingDotDensity.FINE -> 40.dp
+                                        NothingDotDensity.BALANCED -> 52.dp
+                                        NothingDotDensity.COMPACT -> 28.dp
+                                    }
+                                    drawNothingTechnicalGridPattern(
+                                        color = gridColor,
+                                        stepPx = gridStepDp.toPx(),
+                                        strokeWidthPx = 1.dp.toPx(),
+                                    )
+                                }
+
                                 StaticWallpaperStyle.SYSTEM_THEME -> {
                                     if (isMaterial) {
                                         if (materialPalette.bgMesh1.alpha > 0f) {
@@ -130,6 +191,31 @@ fun LauncherWallpaperLayer(
                                                     radius = size.width * 0.56f,
                                                 ),
                                             )
+                                        }
+                                    } else if (isNothing) {
+                                        if (!ultraLight) {
+                                            if (nothingPalette.useTechnicalGridPattern) {
+                                                val gridStepDp = when (dotDensity) {
+                                                    NothingDotDensity.FINE -> 40.dp
+                                                    NothingDotDensity.BALANCED -> 52.dp
+                                                    NothingDotDensity.COMPACT -> 28.dp
+                                                }
+                                                drawNothingTechnicalGridPattern(
+                                                    color = nothingPalette.patternColor,
+                                                    stepPx = gridStepDp.toPx(),
+                                                    strokeWidthPx = 1.dp.toPx(),
+                                                )
+                                            } else {
+                                                val dotColor = nothingPalette.patternColor.copy(
+                                                    alpha = (nothingPalette.patternColor.alpha * dotDensity.alphaMultiplier)
+                                                        .coerceIn(0.03f, 0.22f),
+                                                )
+                                                drawNothingDotMatrixPattern(
+                                                    color = dotColor,
+                                                    spacingPx = dotDensity.spacingDp.dp.toPx(),
+                                                    strokeWidthPx = (dotDensity.dotRadiusDp * 2f).dp.toPx(),
+                                                )
+                                            }
                                         }
                                     } else {
                                         val radialBrush = Brush.radialGradient(
@@ -196,5 +282,60 @@ fun LauncherWallpaperLayer(
                 )
             }
         }
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawNothingDotMatrixPattern(
+    color: Color,
+    spacingPx: Float,
+    strokeWidthPx: Float,
+) {
+    val step = spacingPx.coerceAtLeast(8f)
+    val points = ArrayList<Offset>(((size.width / step).toInt() + 1) * ((size.height / step).toInt() + 1))
+    var y = step * 0.5f
+    while (y < size.height) {
+        var x = step * 0.5f
+        while (x < size.width) {
+            points.add(Offset(x, y))
+            x += step
+        }
+        y += step
+    }
+    if (points.isNotEmpty()) {
+        drawPoints(
+            points = points,
+            pointMode = PointMode.Points,
+            color = color,
+            strokeWidth = strokeWidthPx,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawNothingTechnicalGridPattern(
+    color: Color,
+    stepPx: Float,
+    strokeWidthPx: Float,
+) {
+    val step = stepPx.coerceAtLeast(16f)
+    var x = step
+    while (x < size.width) {
+        drawLine(
+            color = color,
+            start = Offset(x, 0f),
+            end = Offset(x, size.height),
+            strokeWidth = strokeWidthPx,
+        )
+        x += step
+    }
+    var y = step
+    while (y < size.height) {
+        drawLine(
+            color = color,
+            start = Offset(0f, y),
+            end = Offset(size.width, y),
+            strokeWidth = strokeWidthPx,
+        )
+        y += step
     }
 }

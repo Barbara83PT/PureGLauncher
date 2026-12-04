@@ -14,6 +14,8 @@ enum class StaticWallpaperStyle(
     PUREG_BRAND("PUREG_BRAND", R.string.settings_static_wp_brand),
     SLATE_GRADIENT("SLATE_GRADIENT", R.string.settings_static_wp_slate),
     SOLID_MINIMAL("SOLID_MINIMAL", R.string.settings_static_wp_minimal),
+    NOTHING_DOT_GRID("NOTHING_DOT_GRID", R.string.settings_static_wp_nothing_dots),
+    NOTHING_TECH_GRID("NOTHING_TECH_GRID", R.string.settings_static_wp_nothing_grid),
     ;
 
     companion object {

@@ -5,6 +5,8 @@ import io.pureg.launcher.core.performance.MemoryProfileMode
 import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.ui.theme.MaterialVariant
+import io.pureg.launcher.ui.theme.NothingDotDensity
+import io.pureg.launcher.ui.theme.NothingVariant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -86,13 +88,24 @@ class PreferencesMigrationAndFallbackTest {
         assertEquals(StaticWallpaperStyle.PUREG_BRAND, StaticWallpaperStyle.fromStored("PUREG_BRAND"))
         assertEquals(StaticWallpaperStyle.SLATE_GRADIENT, StaticWallpaperStyle.fromStored("slate_gradient"))
         assertEquals(StaticWallpaperStyle.SOLID_MINIMAL, StaticWallpaperStyle.fromStored("SOLID_MINIMAL"))
+        assertEquals(StaticWallpaperStyle.NOTHING_DOT_GRID, StaticWallpaperStyle.fromStored("NOTHING_DOT_GRID"))
+        assertEquals(StaticWallpaperStyle.NOTHING_TECH_GRID, StaticWallpaperStyle.fromStored("nothing_tech_grid"))
         assertEquals(StaticWallpaperStyle.SYSTEM_THEME, StaticWallpaperStyle.fromStored("DESCONHECIDO"))
+
+        assertEquals(NothingVariant.GLYPH, NothingVariant.fromStored("glyph"))
+        assertEquals(NothingVariant.DOT, NothingVariant.fromStored("DESCONHECIDO"))
+        assertEquals(NothingDotDensity.COMPACT, NothingDotDensity.fromStored("COMPACT"))
+        assertEquals(NothingDotDensity.FINE, NothingDotDensity.fromStored("DESCONHECIDO"))
     }
 
     @Test
     fun `valores por omissao de LauncherPreferences preservam compatibilidade`() {
         val defaults = LauncherPreferences()
         assertEquals(MaterialVariant.TONAL, defaults.materialVariant)
+        assertEquals(NothingVariant.DOT, defaults.nothingVariant)
+        assertEquals(NothingDotDensity.FINE, defaults.nothingDotDensity)
+        assertTrue(defaults.nothingDotMatrixClockEnabled)
+        assertTrue(defaults.nothingMonoDirectInversion)
         assertEquals(MemoryProfileMode.AUTO, defaults.memoryProfileMode)
         assertFalse(defaults.forceUltraLightMode)
         assertTrue(defaults.dominantIconAccentEnabled)

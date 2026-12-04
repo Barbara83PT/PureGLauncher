@@ -438,7 +438,7 @@ private fun SettingsIconButton(
         ),
         border = SelectableSurfaceDefaults.border(
             border = Border(BorderStroke(1.dp, PureGTokens.BorderStrong), shape = btnShape),
-            selectedBorder = Border(BorderStroke(1.dp, PureGTokens.BorderSoft), shape = btnShape),
+            selectedBorder = Border.None,
             focusedBorder = Border(BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
             focusedSelectedBorder = Border(BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
         ),
@@ -483,23 +483,28 @@ private fun TopBarVpnIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var isFocused by remember { mutableStateOf(false) }
     val btnShape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)
-    val isLightDaySurface = !PureGTokens.activeGlassDayPeriod.let { it != io.pureg.launcher.feature.wallpaper.domain.DayPeriod.DAY } &&
-        (PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS || PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV)
+    val isLightDaySurface = PureGTokens.activeGlassDayPeriod == io.pureg.launcher.feature.wallpaper.domain.DayPeriod.DAY
+    val focusedBg = PureGColors.TopBarTabFocusedBackground
+    val focusedBgIsLight = (0.2126f * focusedBg.red + 0.7152f * focusedBg.green + 0.0722f * focusedBg.blue) > 0.5f
+    val useDarkSemanticIcon = if (isFocused) focusedBgIsLight else isLightDaySurface
+
     // Preserva sempre as cores semânticas de estado da VPN (verde ligada / vermelho desligada)
-    // em todos os temas — incluindo Monocromo e Material Dia/Noite — ajustando a luminosidade para contraste WCAG.
+    // em todos os temas — incluindo PureG Nothing Mono, Monocromo e Material Dia/Noite —
+    // ajustando a luminosidade para contraste WCAG tanto em foco como em repouso.
     val statusColor = when {
-        isVpnActive && isLightDaySurface -> Color(0xFF15803D)
-        isVpnActive -> Color(0xFF4ADE80)
-        isLightDaySurface -> Color(0xFFDC2626)
-        else -> Color(0xFFFF5A67)
+        isVpnActive && useDarkSemanticIcon -> Color(0xFF15803D)
+        isVpnActive -> Color(0xFF22C55E)
+        useDarkSemanticIcon -> Color(0xFFDC2626)
+        else -> Color(0xFFEF4444)
     }
     androidx.tv.material3.Surface(
         onClick = onClick,
         shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = btnShape),
         colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
             containerColor = PureGColors.TopBarFloatingBackground,
-            focusedContainerColor = PureGColors.TopBarTabFocusedBackground,
+            focusedContainerColor = focusedBg,
             contentColor = statusColor,
             focusedContentColor = statusColor,
         ),
@@ -510,7 +515,9 @@ private fun TopBarVpnIconButton(
         scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(
             focusedScale = 1.0f,
         ),
-        modifier = modifier.size(44.dp),
+        modifier = modifier
+            .size(44.dp)
+            .onFocusChanged { isFocused = it.isFocused },
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),

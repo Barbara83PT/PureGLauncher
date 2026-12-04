@@ -6,6 +6,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
 import io.pureg.launcher.core.performance.DeviceMemoryProfile
@@ -16,9 +17,13 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 data class PureGThemeModeState(
     val menuThemeMode: MenuThemeMode = MenuThemeMode.GOOGLE_TV,
     val materialVariant: MaterialVariant = MaterialVariant.TONAL,
+    val nothingVariant: NothingVariant = NothingVariant.DOT,
 )
 
 val LocalPureGThemeMode = compositionLocalOf { PureGThemeModeState(menuThemeMode = MenuThemeMode.GOOGLE_TV) }
+
+/** Controla se o relógio Dot-Matrix 5×7 no Início está ativo quando PureG Nothing está selecionado. */
+val LocalNothingDotMatrixClockEnabled = staticCompositionLocalOf { true }
 
 @Composable
 private fun buildPureGColorScheme() = darkColorScheme(
@@ -54,6 +59,10 @@ fun PureGTheme(
     performanceProfile: DeviceMemoryProfile,
     menuThemeMode: MenuThemeMode = MenuThemeMode.GOOGLE_TV,
     materialVariant: MaterialVariant = MaterialVariant.TONAL,
+    nothingVariant: NothingVariant = NothingVariant.DOT,
+    nothingDotDensity: NothingDotDensity = NothingDotDensity.FINE,
+    nothingMonoDirectInversion: Boolean = true,
+    nothingDotMatrixClockEnabled: Boolean = true,
     liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
     dayPeriod: DayPeriod = DayPeriod.DAY,
     expressiveFocusScaleEnabled: Boolean = true,
@@ -72,6 +81,15 @@ fun PureGTheme(
     if (PureGTokens.activeMaterialVariant != materialVariant) {
         PureGTokens.activeMaterialVariant = materialVariant
     }
+    if (PureGTokens.activeNothingVariant != nothingVariant) {
+        PureGTokens.activeNothingVariant = nothingVariant
+    }
+    if (PureGTokens.activeNothingDotDensity != nothingDotDensity) {
+        PureGTokens.activeNothingDotDensity = nothingDotDensity
+    }
+    if (PureGTokens.activeNothingMonoDirectInversion != nothingMonoDirectInversion) {
+        PureGTokens.activeNothingMonoDirectInversion = nothingMonoDirectInversion
+    }
     if (PureGTokens.activeGlassVariant != liquidGlassVariant) {
         PureGTokens.activeGlassVariant = liquidGlassVariant
     }
@@ -84,6 +102,15 @@ fun PureGTheme(
         }
         if (PureGTokens.activeMaterialVariant != materialVariant) {
             PureGTokens.activeMaterialVariant = materialVariant
+        }
+        if (PureGTokens.activeNothingVariant != nothingVariant) {
+            PureGTokens.activeNothingVariant = nothingVariant
+        }
+        if (PureGTokens.activeNothingDotDensity != nothingDotDensity) {
+            PureGTokens.activeNothingDotDensity = nothingDotDensity
+        }
+        if (PureGTokens.activeNothingMonoDirectInversion != nothingMonoDirectInversion) {
+            PureGTokens.activeNothingMonoDirectInversion = nothingMonoDirectInversion
         }
         if (PureGTokens.activeGlassVariant != liquidGlassVariant) {
             PureGTokens.activeGlassVariant = liquidGlassVariant
@@ -114,11 +141,18 @@ fun PureGTheme(
         }
     }
 
-    val themeModeState = remember(menuThemeMode, materialVariant) {
-        PureGThemeModeState(menuThemeMode = menuThemeMode, materialVariant = materialVariant)
+    val themeModeState = remember(menuThemeMode, materialVariant, nothingVariant) {
+        PureGThemeModeState(
+            menuThemeMode = menuThemeMode,
+            materialVariant = materialVariant,
+            nothingVariant = nothingVariant,
+        )
     }
     val materialPalette = remember(materialVariant, dayPeriod) {
         resolveMaterialPalette(materialVariant, dayPeriod)
+    }
+    val nothingPalette = remember(nothingVariant, dayPeriod, nothingMonoDirectInversion) {
+        resolveNothingPalette(nothingVariant, dayPeriod, nothingMonoDirectInversion)
     }
     val glassPalette = remember(liquidGlassVariant, dayPeriod) {
         resolveLiquidGlassPalette(liquidGlassVariant, dayPeriod)
@@ -129,6 +163,8 @@ fun PureGTheme(
         LocalExpressiveVisualConfig provides effectiveVisualConfig,
         LocalPureGThemeMode provides themeModeState,
         LocalMaterialPalette provides materialPalette,
+        LocalNothingPalette provides nothingPalette,
+        LocalNothingDotMatrixClockEnabled provides nothingDotMatrixClockEnabled,
         LocalLiquidGlassPalette provides glassPalette,
         LocalExpressiveFocusScaleEnabled provides expressiveFocusScaleEnabled,
         LocalDominantIconAccentEnabled provides dominantIconAccentEnabled,

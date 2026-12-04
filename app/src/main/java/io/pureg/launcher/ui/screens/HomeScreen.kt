@@ -70,6 +70,7 @@ import io.pureg.launcher.feature.personalmessage.ResolvedPersonalMessage
 import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.AppTileSource
 import io.pureg.launcher.ui.LauncherUiState
+import io.pureg.launcher.ui.components.NothingDotMatrixClock
 import io.pureg.launcher.ui.components.PersonalMessageReaderDialog
 import io.pureg.launcher.ui.components.PureGActionRowCard
 import io.pureg.launcher.ui.components.PureGAppIconCard
@@ -80,6 +81,7 @@ import io.pureg.launcher.ui.components.sectionTitleBackdrop
 import io.pureg.launcher.ui.glass.LiquidGlassClock
 import io.pureg.launcher.ui.glass.liquidGlassBackground
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
+import io.pureg.launcher.ui.theme.LocalNothingDotMatrixClockEnabled
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -522,15 +524,35 @@ private fun HomeTopLeftStatus(
     }
 
     val weatherText = formatWeatherTemperatureLine(weatherState)
+    val isNothingTheme = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+    val hudFontFamily = if (isNothingTheme) FontFamily.Monospace else FontFamily.SansSerif
+    val dotClockEnabled = LocalNothingDotMatrixClockEnabled.current
 
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        LiquidGlassClock(
-            timeText = timeText,
-            fontSize = 46.sp,
-        )
+        if (isNothingTheme && dotClockEnabled) {
+            NothingDotMatrixClock(timeText = timeText)
+        } else if (isNothingTheme) {
+            Text(
+                text = timeText,
+                style = TextStyle(
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 46.sp,
+                    lineHeight = 50.sp,
+                    shadow = PureGTokens.TextShadow,
+                ),
+                color = PureGTokens.WallpaperText,
+                modifier = Modifier.padding(vertical = 2.dp),
+            )
+        } else {
+            LiquidGlassClock(
+                timeText = timeText,
+                fontSize = 46.sp,
+            )
+        }
         Surface(
             shape = CircleShape,
             colors = SurfaceDefaults.colors(
@@ -550,7 +572,7 @@ private fun HomeTopLeftStatus(
                 Text(
                     text = dateText,
                     style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
+                        fontFamily = hudFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 15.sp,
                         lineHeight = 20.sp,
@@ -560,7 +582,7 @@ private fun HomeTopLeftStatus(
                 Text(
                     text = "·",
                     style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
+                        fontFamily = hudFontFamily,
                         fontSize = 15.sp,
                     ),
                     color = PureGTokens.WallpaperTextMuted,
@@ -579,7 +601,7 @@ private fun HomeTopLeftStatus(
                 Text(
                     text = weatherText,
                     style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
+                        fontFamily = hudFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 15.sp,
                         lineHeight = 20.sp,

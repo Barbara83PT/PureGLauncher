@@ -115,6 +115,8 @@ import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.theme.NothingDotDensity
+import io.pureg.launcher.ui.theme.NothingVariant
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.chipShapeForTheme
@@ -255,6 +257,10 @@ fun SettingsScreen(
     onLiquidClockToggle: (Boolean) -> Unit,
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
     onMaterialVariantChange: (MaterialVariant) -> Unit = {},
+    onNothingVariantChange: (NothingVariant) -> Unit = {},
+    onNothingDotDensityChange: (NothingDotDensity) -> Unit = {},
+    onNothingDotMatrixClockEnabled: (Boolean) -> Unit = {},
+    onNothingMonoDirectInversion: (Boolean) -> Unit = {},
     onLiquidGlassVariantChange: (LiquidGlassVariant) -> Unit,
     onGlassDayNightModeChange: (io.pureg.launcher.ui.theme.GlassDayNightMode) -> Unit = {},
     onAppIconShapeChange: (AppIconShape) -> Unit,
@@ -644,7 +650,17 @@ fun SettingsScreen(
                     }
                     "${stringResource(R.string.settings_menu_theme_liquid_glass)} · $varLabel"
                 }
-                MenuThemeMode.NOTHING_OS -> stringResource(R.string.settings_menu_theme_nothing_os)
+                MenuThemeMode.NOTHING_OS -> {
+                    val varLabel = when (uiState.nothingVariant) {
+                        NothingVariant.DOT -> stringResource(R.string.settings_nothing_variant_dot)
+                        NothingVariant.GLYPH -> stringResource(R.string.settings_nothing_variant_glyph)
+                        NothingVariant.MONO -> stringResource(R.string.settings_nothing_variant_mono)
+                    }
+                    val modeLabel = stringResource(
+                        if (uiState.dayPeriod == DayPeriod.DAY) R.string.dw_period_day else R.string.dw_period_night,
+                    )
+                    "${stringResource(R.string.settings_menu_theme_nothing_os)} · $varLabel · $modeLabel"
+                }
             }
 
             Row(
@@ -666,8 +682,7 @@ fun SettingsScreen(
                             shadow = PureGTokens.TextShadow,
                         ),
                         color = PureGTokens.WallpaperText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
                     )
                     Text(
                         text = stringResource(selectedCategory.meta().subtitleRes),
@@ -675,8 +690,7 @@ fun SettingsScreen(
                             shadow = PureGTokens.TextShadow,
                         ),
                         color = PureGTokens.WallpaperTextMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
                     )
                 }
 
@@ -944,6 +958,17 @@ fun SettingsScreen(
                                             activeCategoryRequester = activeCategoryRequester,
                                         )
                                     }
+                                    if (uiState.menuThemeMode == MenuThemeMode.NOTHING_OS) {
+                                        SettingsNothingVariantSelectorRow(
+                                            title = stringResource(R.string.settings_nothing_variant_title),
+                                            selectedVariant = uiState.nothingVariant,
+                                            onSelect = onNothingVariantChange,
+                                            isFirstRow = false,
+                                            isLastRow = false,
+                                            rightPanelFirstItemRequester = dummyFirstRequester,
+                                            activeCategoryRequester = activeCategoryRequester,
+                                        )
+                                    }
                                     if (uiState.menuThemeMode == MenuThemeMode.LIQUID_GLASS) {
                                         SettingsChipSelectorRow(
                                             title = stringResource(R.string.settings_glass_variant_title),
@@ -988,6 +1013,40 @@ fun SettingsScreen(
                                         rightPanelFirstItemRequester = dummyFirstRequester,
                                         activeCategoryRequester = activeCategoryRequester,
                                     )
+                                }
+                            }
+
+                            if (uiState.menuThemeMode == MenuThemeMode.NOTHING_OS) {
+                                val nothingMatrixOpen = isSectionOpen(SettingsSection.APPEARANCE, "app-nothing-matrix")
+                                SettingsAccordionSection(
+                                    title = stringResource(R.string.settings_acc_nothing_matrix_title),
+                                    description = stringResource(R.string.settings_acc_nothing_matrix_desc),
+                                    summary = stringResource(uiState.nothingDotDensity.labelRes),
+                                    isOpen = nothingMatrixOpen,
+                                    onToggle = { toggleSection(SettingsSection.APPEARANCE, "app-nothing-matrix") },
+                                    iconRes = R.drawable.ic_apps_grid,
+                                ) {
+                                    CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+                                        SettingsChipSelectorRow(
+                                            title = stringResource(R.string.settings_nothing_density_title),
+                                            options = NothingDotDensity.entries,
+                                            selectedOption = uiState.nothingDotDensity,
+                                            keySelector = { it.storedValue },
+                                            labelProvider = { stringResource(it.labelRes) },
+                                            onSelect = onNothingDotDensityChange,
+                                            isFirstRow = false,
+                                            isLastRow = false,
+                                            rightPanelFirstItemRequester = dummyFirstRequester,
+                                            activeCategoryRequester = activeCategoryRequester,
+                                        )
+                                        SettingsToggleCard(
+                                            title = stringResource(R.string.settings_nothing_dot_clock_title),
+                                            subtitle = stringResource(R.string.settings_nothing_dot_clock_desc),
+                                            checked = uiState.nothingDotMatrixClockEnabled,
+                                            onCheckedChange = onNothingDotMatrixClockEnabled,
+                                            iconRes = R.drawable.ic_screensaver,
+                                        )
+                                    }
                                 }
                             }
 
@@ -1092,6 +1151,15 @@ fun SettingsScreen(
                                 iconRes = R.drawable.ic_remote,
                             ) {
                                 CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+                                    if (uiState.menuThemeMode == MenuThemeMode.NOTHING_OS) {
+                                        SettingsToggleCard(
+                                            title = stringResource(R.string.settings_nothing_mono_invert_title),
+                                            subtitle = stringResource(R.string.settings_nothing_mono_invert_desc),
+                                            checked = uiState.nothingMonoDirectInversion,
+                                            onCheckedChange = onNothingMonoDirectInversion,
+                                            iconRes = R.drawable.ic_remote,
+                                        )
+                                    }
                                     SettingsToggleCard(
                                         title = stringResource(R.string.settings_expressive_focus_scale_title),
                                         subtitle = stringResource(R.string.settings_expressive_focus_scale_desc),

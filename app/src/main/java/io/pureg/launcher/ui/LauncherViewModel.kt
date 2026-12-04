@@ -80,6 +80,8 @@ import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.theme.NothingDotDensity
+import io.pureg.launcher.ui.theme.NothingVariant
 import io.pureg.launcher.ui.theme.liquidGlassDayPeriod
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -142,6 +144,10 @@ data class LauncherUiState(
     val selectedLanguageTag: String,
     val menuThemeMode: MenuThemeMode,
     val materialVariant: MaterialVariant = MaterialVariant.TONAL,
+    val nothingVariant: NothingVariant = NothingVariant.DOT,
+    val nothingDotDensity: NothingDotDensity = NothingDotDensity.FINE,
+    val nothingDotMatrixClockEnabled: Boolean = true,
+    val nothingMonoDirectInversion: Boolean = true,
     val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
     val glassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
     val dayPeriod: DayPeriod = DayPeriod.DAY,
@@ -560,6 +566,10 @@ class LauncherViewModel(
             selectedLanguageTag = prefs.preferredLanguageTag,
             menuThemeMode = prefs.menuThemeMode,
             materialVariant = prefs.materialVariant,
+            nothingVariant = prefs.nothingVariant,
+            nothingDotDensity = prefs.nothingDotDensity,
+            nothingDotMatrixClockEnabled = prefs.nothingDotMatrixClockEnabled,
+            nothingMonoDirectInversion = prefs.nothingMonoDirectInversion,
             liquidGlassVariant = prefs.liquidGlassVariant,
             glassDayNightMode = prefs.glassDayNightMode,
             dayPeriod = dayPeriod,
@@ -690,6 +700,10 @@ class LauncherViewModel(
             selectedLanguageTag = defaultPrefs.preferredLanguageTag,
             menuThemeMode = defaultPrefs.menuThemeMode,
             materialVariant = defaultPrefs.materialVariant,
+            nothingVariant = defaultPrefs.nothingVariant,
+            nothingDotDensity = defaultPrefs.nothingDotDensity,
+            nothingDotMatrixClockEnabled = defaultPrefs.nothingDotMatrixClockEnabled,
+            nothingMonoDirectInversion = defaultPrefs.nothingMonoDirectInversion,
             liquidGlassVariant = defaultPrefs.liquidGlassVariant,
             dayPeriod = DayPeriod.DAY,
             appIconShape = defaultPrefs.appIconShape,
@@ -820,6 +834,30 @@ class LauncherViewModel(
     fun setMaterialVariant(variant: MaterialVariant) {
         viewModelScope.launch {
             container.preferencesRepository.setMaterialVariant(variant)
+        }
+    }
+
+    fun setNothingVariant(variant: NothingVariant) {
+        viewModelScope.launch {
+            container.preferencesRepository.setNothingVariant(variant)
+        }
+    }
+
+    fun setNothingDotDensity(density: NothingDotDensity) {
+        viewModelScope.launch {
+            container.preferencesRepository.setNothingDotDensity(density)
+        }
+    }
+
+    fun setNothingDotMatrixClockEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setNothingDotMatrixClockEnabled(enabled)
+        }
+    }
+
+    fun setNothingMonoDirectInversion(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setNothingMonoDirectInversion(enabled)
         }
     }
 

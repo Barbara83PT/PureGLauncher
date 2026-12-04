@@ -64,7 +64,9 @@ import io.pureg.launcher.feature.apps.MonochromeTileBackground
 import io.pureg.launcher.feature.apps.MonochromeTileBackgroundFocused
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.LocalDominantIconAccentEnabled
+import io.pureg.launcher.ui.theme.LocalNothingPalette
 import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.theme.NothingVariant
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
@@ -196,6 +198,8 @@ fun PureGAppIconCard(
     }
 
     val cardShape = metrics.shape.composeShape()
+    val nothingPalette = LocalNothingPalette.current
+    val isNothingTheme = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
     // CLEAR_GLASS e OBSIDIAN_ORIGINAL: anel de foco especular branco puro em vez dos acentos
     // adaptativos da app (os ícones mantêm sempre as suas cores originais, sem filtros).
     val useWhiteSpecularRing = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
@@ -205,12 +209,16 @@ fun PureGAppIconCard(
     val monoRingColor = PureGTokens.OnSurface
     val focusRingPrimary = when {
         monochromeActive -> monoRingColor
+        isNothingTheme && nothingPalette.variant == NothingVariant.MONO -> nothingPalette.focusRingColor
+        isNothingTheme && nothingPalette.variant == NothingVariant.GLYPH -> nothingPalette.focusRingColor
         useWhiteSpecularRing -> Color.White
         !dominantAccentEnabled -> PureGTokens.BorderFocused
         else -> appAccents.primaryColor
     }
     val focusRingSecondary = when {
         monochromeActive -> monoRingColor.copy(alpha = 0.72f)
+        isNothingTheme && nothingPalette.variant == NothingVariant.MONO -> nothingPalette.focusRingColor
+        isNothingTheme && nothingPalette.variant == NothingVariant.GLYPH -> nothingPalette.focusRingColor
         useWhiteSpecularRing -> Color.White
         !dominantAccentEnabled -> PureGColors.Primary
         else -> appAccents.secondaryColor
@@ -409,19 +417,28 @@ fun PureGAppIconCard(
                     }
 
                     if (!isBeingMoved && !app.hasLeanbackLauncher && metrics.shape != AppIconShape.CIRCLE) {
-                        val isNothingTheme = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+                        val badgeBg = when {
+                            monochromeTile -> MonochromeBadgeContainer
+                            isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedBg
+                            isNothingTheme -> nothingPalette.badgeMobileBg
+                            else -> PureGColors.SurfaceLow.copy(alpha = 0.92f)
+                        }
+                        val badgeFg = when {
+                            monochromeTile -> MonochromeBadgeContent
+                            isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedFg
+                            isNothingTheme -> nothingPalette.badgeMobileFg
+                            else -> PureGColors.Primary
+                        }
+                        val badgeBorder = when {
+                            isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedBorder
+                            isNothingTheme -> nothingPalette.badgeMobileBorder
+                            else -> null
+                        }
                         PureGStatusPill(
                             text = stringResource(R.string.apps_badge_mobile),
-                            containerColor = when {
-                                monochromeTile -> MonochromeBadgeContainer
-                                isNothingTheme -> PureGTokens.SurfacePanelScrim
-                                else -> PureGColors.SurfaceLow.copy(alpha = 0.92f)
-                            },
-                            contentColor = when {
-                                monochromeTile -> MonochromeBadgeContent
-                                isNothingTheme -> PureGTokens.OnSurface
-                                else -> PureGColors.Primary
-                            },
+                            containerColor = badgeBg,
+                            contentColor = badgeFg,
+                            borderColor = badgeBorder,
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(if (metrics.size == AppIconSize.SMALL) 6.dp else 8.dp),
@@ -479,19 +496,28 @@ fun PureGAppIconCard(
             }
 
             if (!isBeingMoved && !app.hasLeanbackLauncher && metrics.shape == AppIconShape.CIRCLE) {
-                val isNothingTheme = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+                val badgeBg = when {
+                    monochromeTile -> MonochromeBadgeContainer
+                    isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedBg
+                    isNothingTheme -> nothingPalette.badgeMobileBg
+                    else -> PureGColors.SurfaceLow.copy(alpha = 0.92f)
+                }
+                val badgeFg = when {
+                    monochromeTile -> MonochromeBadgeContent
+                    isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedFg
+                    isNothingTheme -> nothingPalette.badgeMobileFg
+                    else -> PureGColors.Primary
+                }
+                val badgeBorder = when {
+                    isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedBorder
+                    isNothingTheme -> nothingPalette.badgeMobileBorder
+                    else -> null
+                }
                 PureGStatusPill(
                     text = stringResource(R.string.apps_badge_mobile),
-                    containerColor = when {
-                        monochromeTile -> MonochromeBadgeContainer
-                        isNothingTheme -> PureGTokens.SurfacePanelScrim
-                        else -> PureGColors.SurfaceLow.copy(alpha = 0.92f)
-                    },
-                    contentColor = when {
-                        monochromeTile -> MonochromeBadgeContent
-                        isNothingTheme -> PureGTokens.OnSurface
-                        else -> PureGColors.Primary
-                    },
+                    containerColor = badgeBg,
+                    contentColor = badgeFg,
+                    borderColor = badgeBorder,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 2.dp)
