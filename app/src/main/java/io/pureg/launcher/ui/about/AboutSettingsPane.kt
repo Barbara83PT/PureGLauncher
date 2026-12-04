@@ -63,7 +63,7 @@ fun AboutSettingsPane(
     Row(
         modifier = modifier
             .fillMaxSize()
-            .padding(top = 6.dp, bottom = 12.dp)
+            .padding(horizontal = 10.dp, vertical = 10.dp)
             .focusGroup(),
         horizontalArrangement = Arrangement.spacedBy(20.dp),
         verticalAlignment = Alignment.Top,
@@ -82,7 +82,10 @@ fun AboutSettingsPane(
                     .fillMaxWidth()
                     .focusRequester(firstItemFocusRequester)
                     .focusProperties {
-                        left = backToLeftFocusRequester
+                        left = FocusRequester.Cancel
+                        if (!showDonationCard) {
+                            right = backToLeftFocusRequester
+                        }
                         if (topBarFocusRequester != null) {
                             up = topBarFocusRequester
                         }
@@ -156,7 +159,10 @@ fun AboutSettingsPane(
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusProperties {
-                        left = backToLeftFocusRequester
+                        left = FocusRequester.Cancel
+                        if (!showDonationCard) {
+                            right = backToLeftFocusRequester
+                        }
                     },
                 shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(20.dp)),
                 colors = TvFocusDefaults.cardColors(
@@ -220,13 +226,12 @@ fun AboutSettingsPane(
                 modifier = Modifier
                     .weight(0.46f)
                     .fillMaxHeight()
-                    .then(
+                    .focusProperties {
+                        right = backToLeftFocusRequester
                         if (topBarFocusRequester != null) {
-                            Modifier.focusProperties { up = topBarFocusRequester }
-                        } else {
-                            Modifier
-                        },
-                    ),
+                            up = topBarFocusRequester
+                        }
+                    },
                 shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(20.dp)),
                 colors = TvFocusDefaults.cardColors(
                     containerColor = PureGTokens.SurfaceCard,

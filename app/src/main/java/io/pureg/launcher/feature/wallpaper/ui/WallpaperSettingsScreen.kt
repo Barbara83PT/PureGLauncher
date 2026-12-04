@@ -97,6 +97,7 @@ fun WallpaperSettingsScreen(
     onEnterFullScreenPreview: () -> Unit,
     modifier: Modifier = Modifier,
     onFirstItemPlaced: () -> Unit = {},
+    embedInParentScroll: Boolean = false,
 ) {
     val context = LocalContext.current
     var qaExpanded by remember(uiState.previewOverride.enabled) {
@@ -131,119 +132,138 @@ fun WallpaperSettingsScreen(
 
     val topBarFocusRequester = LocalSettingsTopBarFocusRequester.current
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 10.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val renderWallpaperCards: @Composable () -> Unit = {
         // 1. Ativar / Desativar Wallpaper Dinâmico
-        item(key = "dw_enabled") {
-            WallpaperToggleCard(
-                title = stringResource(R.string.dw_settings_enable_title),
-                subtitle = if (uiState.isEnabled) {
-                    stringResource(R.string.dw_settings_enable_desc_on)
-                } else {
-                    stringResource(R.string.dw_settings_enable_desc_off)
-                },
-                checked = uiState.isEnabled,
-                onCheckedChange = onToggleEnabled,
-                iconRes = R.drawable.ic_wallpaper,
-                modifier = Modifier
-                    .focusRequester(firstItemFocusRequester)
-                    .onGloballyPositioned { coords ->
-                        if (coords.isAttached) {
-                            onFirstItemPlaced()
-                        }
+        WallpaperToggleCard(
+            title = stringResource(R.string.dw_settings_enable_title),
+            subtitle = if (uiState.isEnabled) {
+                stringResource(R.string.dw_settings_enable_desc_on)
+            } else {
+                stringResource(R.string.dw_settings_enable_desc_off)
+            },
+            checked = uiState.isEnabled,
+            onCheckedChange = onToggleEnabled,
+            iconRes = R.drawable.ic_wallpaper,
+            modifier = Modifier
+                .focusRequester(firstItemFocusRequester)
+                .onGloballyPositioned { coords ->
+                    if (coords.isAttached) {
+                        onFirstItemPlaced()
                     }
-                    .focusProperties {
-                        left = backToLeftFocusRequester
-                        if (topBarFocusRequester != null) {
-                            up = topBarFocusRequester
-                        }
-                    },
-            )
-        }
+                }
+                .focusProperties {
+                    left = FocusRequester.Cancel
+                    right = backToLeftFocusRequester
+                    if (topBarFocusRequester != null) {
+                        up = topBarFocusRequester
+                    }
+                },
+        )
 
         // 1b. Modo Céu no Início → Paisagem Completa na Proteção de Ecrã
-        item(key = "dw_sky_only_home") {
-            WallpaperToggleCard(
-                title = stringResource(R.string.dw_settings_sky_only_home_title),
-                subtitle = if (uiState.skyOnlyHomeEnabled) {
-                    stringResource(R.string.dw_settings_sky_only_home_desc_on)
-                } else {
-                    stringResource(R.string.dw_settings_sky_only_home_desc_off)
-                },
-                checked = uiState.skyOnlyHomeEnabled,
-                onCheckedChange = onToggleSkyOnlyHome,
-                iconRes = R.drawable.ic_screensaver,
-                modifier = Modifier.focusProperties {
-                    left = backToLeftFocusRequester
-                },
-            )
-        }
+        WallpaperToggleCard(
+            title = stringResource(R.string.dw_settings_sky_only_home_title),
+            subtitle = if (uiState.skyOnlyHomeEnabled) {
+                stringResource(R.string.dw_settings_sky_only_home_desc_on)
+            } else {
+                stringResource(R.string.dw_settings_sky_only_home_desc_off)
+            },
+            checked = uiState.skyOnlyHomeEnabled,
+            onCheckedChange = onToggleSkyOnlyHome,
+            iconRes = R.drawable.ic_screensaver,
+            modifier = Modifier.focusProperties {
+                left = FocusRequester.Cancel
+                right = backToLeftFocusRequester
+            },
+        )
 
         // 2. Cidade & Localização (Pesquisa Open-Meteo + Deteção automática)
-        item(key = "dw_city") {
-            val lat = uiState.latitude
-            val lon = uiState.longitude
-            val citySubtitle = if (uiState.cityName.isNotBlank() && lat != null && lon != null) {
-                stringResource(
-                    R.string.dw_settings_city_configured,
-                    uiState.cityName,
-                    String.format(Locale.US, "%.2f", lat),
-                    String.format(Locale.US, "%.2f", lon),
-                )
-            } else {
-                stringResource(R.string.dw_settings_city_unset)
-            }
-            WallpaperActionCard(
-                title = stringResource(R.string.dw_settings_city_title),
-                subtitle = citySubtitle,
-                iconRes = R.drawable.ic_weather,
-                trailingBadge = uiState.cityName.takeIf { it.isNotBlank() },
-                onClick = onOpenCityPicker,
-                modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
+        val lat = uiState.latitude
+        val lon = uiState.longitude
+        val citySubtitle = if (uiState.cityName.isNotBlank() && lat != null && lon != null) {
+            stringResource(
+                R.string.dw_settings_city_configured,
+                uiState.cityName,
+                String.format(Locale.US, "%.2f", lat),
+                String.format(Locale.US, "%.2f", lon),
             )
+        } else {
+            stringResource(R.string.dw_settings_city_unset)
         }
+        WallpaperActionCard(
+            title = stringResource(R.string.dw_settings_city_title),
+            subtitle = citySubtitle,
+            iconRes = R.drawable.ic_weather,
+            trailingBadge = uiState.cityName.takeIf { it.isNotBlank() },
+            onClick = onOpenCityPicker,
+            modifier = Modifier.focusProperties {
+                left = FocusRequester.Cancel
+                right = backToLeftFocusRequester
+            },
+        )
 
         // 3. Última Sincronização + Atualizar agora
-        item(key = "dw_sync") {
-            val syncError = uiState.lastSyncError
-            val syncSubtitle = when {
-                uiState.isSyncing -> stringResource(R.string.dw_settings_sync_in_progress)
-                syncError == DynamicWallpaperRepository.ERROR_OFFLINE ->
-                    stringResource(R.string.dw_settings_sync_error_offline)
-                syncError == DynamicWallpaperRepository.ERROR_TIMEOUT ->
-                    stringResource(R.string.dw_settings_sync_error_timeout)
-                syncError == DynamicWallpaperRepository.ERROR_CITY_NOT_FOUND ->
-                    stringResource(R.string.dw_settings_sync_error_city_not_found)
-                !syncError.isNullOrBlank() && syncError != DynamicWallpaperRepository.ERROR_REMOTE ->
-                    stringResource(R.string.dw_settings_sync_error_detail, syncError)
-                syncError != null -> stringResource(R.string.dw_settings_sync_error)
-                formattedLastSync != null -> stringResource(
-                    R.string.dw_settings_sync_last_time,
-                    formattedLastSync,
-                )
-                else -> stringResource(R.string.dw_settings_sync_never)
-            }
-            WallpaperActionCard(
-                title = stringResource(R.string.dw_settings_sync_title),
-                subtitle = syncSubtitle,
-                iconVector = Icons.Rounded.Refresh,
-                accentColor = if (uiState.lastSyncError != null) PureGColors.Error else PureGColors.Secondary,
-                trailingBadge = if (uiState.isSyncing) {
-                    stringResource(R.string.dw_settings_sync_busy_badge)
-                } else {
-                    stringResource(R.string.dw_settings_sync_now_badge)
-                },
-                onClick = { if (!uiState.isSyncing) onRefreshNow() },
-                modifier = Modifier.focusProperties {
-                    left = backToLeftFocusRequester
-                    down = FocusRequester.Cancel
-                },
+        val syncError = uiState.lastSyncError
+        val syncSubtitle = when {
+            uiState.isSyncing -> stringResource(R.string.dw_settings_sync_in_progress)
+            syncError == DynamicWallpaperRepository.ERROR_OFFLINE ->
+                stringResource(R.string.dw_settings_sync_error_offline)
+            syncError == DynamicWallpaperRepository.ERROR_TIMEOUT ->
+                stringResource(R.string.dw_settings_sync_error_timeout)
+            syncError == DynamicWallpaperRepository.ERROR_CITY_NOT_FOUND ->
+                stringResource(R.string.dw_settings_sync_error_city_not_found)
+            !syncError.isNullOrBlank() && syncError != DynamicWallpaperRepository.ERROR_REMOTE ->
+                stringResource(R.string.dw_settings_sync_error_detail, syncError)
+            syncError != null -> stringResource(R.string.dw_settings_sync_error)
+            formattedLastSync != null -> stringResource(
+                R.string.dw_settings_sync_last_time,
+                formattedLastSync,
             )
+            else -> stringResource(R.string.dw_settings_sync_never)
         }
+        WallpaperActionCard(
+            title = stringResource(R.string.dw_settings_sync_title),
+            subtitle = syncSubtitle,
+            iconVector = Icons.Rounded.Refresh,
+            accentColor = if (uiState.lastSyncError != null) PureGColors.Error else PureGColors.Secondary,
+            trailingBadge = if (uiState.isSyncing) {
+                stringResource(R.string.dw_settings_sync_busy_badge)
+            } else {
+                stringResource(R.string.dw_settings_sync_now_badge)
+            },
+            onClick = { if (!uiState.isSyncing) onRefreshNow() },
+            modifier = Modifier.focusProperties {
+                left = FocusRequester.Cancel
+                right = backToLeftFocusRequester
+                if (!embedInParentScroll) {
+                    down = FocusRequester.Cancel
+                }
+            },
+        )
+    }
 
+    if (embedInParentScroll) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            renderWallpaperCards()
+        }
+    } else {
+        LazyColumn(
+            modifier = modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(key = "dw_cards_block") {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    renderWallpaperCards()
+                }
+            }
+        }
     }
 }
 
@@ -287,7 +307,10 @@ fun WallpaperQaLabControls(
                 }
             },
             iconRes = R.drawable.ic_wallpaper,
-            modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
+            modifier = Modifier.focusProperties {
+                left = FocusRequester.Cancel
+                right = backToLeftFocusRequester
+            },
         )
 
         WallpaperChipRow(
@@ -364,7 +387,10 @@ fun WallpaperQaLabControls(
                 }
                 onEnterFullScreenPreview()
             },
-            modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
+            modifier = Modifier.focusProperties {
+                left = FocusRequester.Cancel
+                right = backToLeftFocusRequester
+            },
         )
 
         if (preview.enabled) {
@@ -374,7 +400,10 @@ fun WallpaperQaLabControls(
                 iconVector = Icons.Rounded.Refresh,
                 accentColor = PureGColors.Secondary,
                 onClick = onResetPreviewOverride,
-                modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
+                modifier = Modifier.focusProperties {
+                    left = FocusRequester.Cancel
+                    right = backToLeftFocusRequester
+                },
             )
         }
     }
@@ -403,7 +432,8 @@ private fun DpadTimeSliderCard(
         modifier = Modifier
             .fillMaxWidth()
             .focusProperties {
-                left = if (clamped == 0) backToLeftFocusRequester else FocusRequester.Default
+                left = if (clamped == 0) FocusRequester.Cancel else FocusRequester.Default
+                right = if (clamped >= 1439) backToLeftFocusRequester else FocusRequester.Default
             }
             .onPreviewKeyEvent { keyEvent ->
                 if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -417,8 +447,12 @@ private fun DpadTimeSliderCard(
                         }
                     }
                     Key.DirectionRight -> {
-                        onTimeChange((clamped + TIME_STEP_MINUTES).coerceAtMost(1439))
-                        true
+                        if (clamped < 1439) {
+                            onTimeChange((clamped + TIME_STEP_MINUTES).coerceAtMost(1439))
+                            true
+                        } else {
+                            false
+                        }
                     }
                     else -> false
                 }
@@ -539,10 +573,13 @@ private fun <T> WallpaperChipRow(
                     label = labelProvider(option),
                     selected = option == selectedOption,
                     onClick = { onSelect(option) },
-                    modifier = if (index == 0) {
-                        Modifier.focusProperties { left = backToLeftFocusRequester }
-                    } else {
-                        Modifier
+                    modifier = Modifier.focusProperties {
+                        if (index == 0) {
+                            left = FocusRequester.Cancel
+                        }
+                        if (index == options.lastIndex) {
+                            right = backToLeftFocusRequester
+                        }
                     },
                 )
             }

@@ -116,6 +116,7 @@ internal fun Modifier.settingsRightPanelItemFocus(
     rightPanelFirstItemRequester: FocusRequester,
     activeCategoryRequester: FocusRequester,
     isFirstHorizontalChip: Boolean = true,
+    isLastHorizontalChip: Boolean = true,
     climbToTopBar: Boolean = isFirstItem,
     onFirstItemPlaced: (() -> Unit)? = null,
 ): Modifier {
@@ -141,11 +142,14 @@ internal fun Modifier.settingsRightPanelItemFocus(
             },
         )
         .focusProperties {
-            // Só o chip mais à esquerda de uma fila devolve o foco à barra lateral; os
-            // restantes mantêm o foco horizontal dentro da própria fila. Sem isto, qualquer
-            // ESQUERDA a partir de um chip saltava para a barra de categorias.
+            // Layout real: Submenu à ESQUERDA e Painel Principal à DIREITA.
+            // ESQUERDA no limite esquerdo mantém o foco no submenu; DIREITA no limite
+            // direito regressa à categoria ativa no Painel Principal.
             if (isFirstHorizontalChip) {
-                left = activeCategoryRequester
+                left = FocusRequester.Cancel
+            }
+            if (isLastHorizontalChip) {
+                right = activeCategoryRequester
             }
             if (climbToTopBar && topBarFocusRequester != null) {
                 up = topBarFocusRequester
@@ -570,6 +574,7 @@ internal fun <T> SettingsChipSelectorRow(
         )
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             itemsIndexed(
@@ -586,6 +591,7 @@ internal fun <T> SettingsChipSelectorRow(
                         rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                         activeCategoryRequester = activeCategoryRequester,
                         isFirstHorizontalChip = index == 0,
+                        isLastHorizontalChip = index == options.lastIndex,
                         // Apenas o primeiro chip de uma fila que abre a secção sobe à barra
                         // superior. Os restantes sobem para o item anterior (a própria fila),
                         // evitando que o OK/destaque fique desalinhado do chip focado.

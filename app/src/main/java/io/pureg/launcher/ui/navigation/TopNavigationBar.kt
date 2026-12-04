@@ -51,6 +51,7 @@ import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.glass.liquidGlassBackground
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.LocalLiquidGlassPalette
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -415,10 +416,6 @@ private fun SettingsIconButton(
             )
             .onFocusChanged { focusState ->
                 isFocused = focusState.isFocused
-                debouncer.notifyManualItemFocus(
-                    key = LauncherDestination.SETTINGS,
-                    isFocused = focusState.isFocused,
-                )
             },
         shape = SelectableSurfaceDefaults.shape(shape = btnShape),
         colors = SelectableSurfaceDefaults.colors(
@@ -482,17 +479,15 @@ private fun TopBarVpnIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val btnShape = CircleShape
-    // No monocromático "Branco & Preto" o estado usa a paleta de alto contraste
-    // (sem verde/vermelho fixos); os restantes temas mantêm as cores originais.
+    val btnShape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)
+    val isLightDaySurface = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+        !LocalLiquidGlassPalette.current.isNight
+    // Preserva sempre as cores semânticas de estado da VPN (verde ligada / vermelho desligada)
+    // em todos os temas — incluindo Monocromo — ajustando a luminosidade para contraste WCAG em Dia/Noite.
     val statusColor = when {
-        PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
-            PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE && isVpnActive ->
-            PureGTokens.OnSurface
-        PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
-            PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE ->
-            PureGTokens.OnSurfaceSecondary
+        isVpnActive && isLightDaySurface -> Color(0xFF15803D)
         isVpnActive -> Color(0xFF4ADE80)
+        isLightDaySurface -> Color(0xFFDC2626)
         else -> Color(0xFFFF5A67)
     }
     androidx.tv.material3.Surface(
@@ -505,8 +500,11 @@ private fun TopBarVpnIconButton(
             focusedContentColor = statusColor,
         ),
         border = androidx.tv.material3.ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.2.dp, statusColor.copy(alpha = 0.72f)), shape = btnShape),
+            border = Border(BorderStroke(1.2.dp, statusColor.copy(alpha = 0.78f)), shape = btnShape),
             focusedBorder = Border(BorderStroke(3.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
+        ),
+        scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(
+            focusedScale = 1.0f,
         ),
         modifier = modifier.size(44.dp),
     ) {

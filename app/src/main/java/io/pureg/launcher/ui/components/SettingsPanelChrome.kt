@@ -24,6 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -130,6 +133,7 @@ fun SettingsPanelHeader(
                 text = timeText,
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = PureGTokens.OnSurface,
+                maxLines = 1,
             )
             Text(
                 text = dateText,
@@ -137,16 +141,17 @@ fun SettingsPanelHeader(
                 color = PureGTokens.OnSurfaceSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
-            if (!weatherLabel.isNullOrBlank()) {
-                Text(
-                    text = "· $weatherLabel",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = PureGTokens.OnSurfaceSecondary.copy(alpha = 0.8f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        }
+        if (!weatherLabel.isNullOrBlank()) {
+            Text(
+                text = weatherLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = PureGTokens.OnSurfaceSecondary.copy(alpha = 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Text(
             text = status.ramLabel,
@@ -176,6 +181,8 @@ fun SettingsVersionRow(
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
     isActionFocused: Boolean = false,
+    actionFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
+    upFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
 ) {
     val shape = RoundedCornerShape(14.dp)
     Row(
@@ -183,9 +190,9 @@ fun SettingsVersionRow(
             .fillMaxWidth()
             .background(PureGTokens.SurfaceElevated.copy(alpha = 0.65f), shape)
             .border(1.dp, PureGTokens.BorderSubtle, shape)
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = versionText,
@@ -197,6 +204,22 @@ fun SettingsVersionRow(
         )
         Surface(
             onClick = onAction,
+            modifier = Modifier
+                .then(
+                    if (actionFocusRequester != null) {
+                        Modifier.focusRequester(actionFocusRequester)
+                    } else {
+                        Modifier
+                    },
+                )
+                .focusProperties {
+                    if (upFocusRequester != null) {
+                        up = upFocusRequester
+                    }
+                    down = androidx.compose.ui.focus.FocusRequester.Cancel
+                    left = androidx.compose.ui.focus.FocusRequester.Cancel
+                    right = androidx.compose.ui.focus.FocusRequester.Cancel
+                },
             shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
             colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
                 containerColor = if (updateAvailable) PureGColors.PrimaryContainer else PureGTokens.SurfaceElevated,
@@ -216,7 +239,7 @@ fun SettingsVersionRow(
             ),
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {

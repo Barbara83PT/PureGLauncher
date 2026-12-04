@@ -405,7 +405,7 @@ fun SettingsScreen(
     }
     val activeCategoryRequester = categoryFocusRequesters.getValue(selectedCategory)
     val rightPanelFirstItemRequester = remember { FocusRequester() }
-    val submenuFirstItemRequester = remember { FocusRequester() }
+    val versionActionFocusRequester = remember { FocusRequester() }
     // Painel direito em Column rolável (não LazyColumn): todos os itens focáveis permanecem
     // compostos, pelo que o D-Pad sobe sempre até aos cartões do topo e o verticalScroll faz
     // bringIntoView automático. Uma lista preguiçosa desmontava Hero/TMDB/Simkl ao descer e
@@ -518,15 +518,15 @@ fun SettingsScreen(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 28.dp, vertical = 18.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                .padding(horizontal = 24.dp, vertical = 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.Top,
         ) {
             // ------------------------------------------------------------- SUBMENU
             if (categoryPanelOpen) {
                 Surface(
                     modifier = Modifier
-                        .weight(0.62f)
+                        .weight(0.58f)
                         .fillMaxHeight()
                         .padding(bottom = 10.dp),
                     shape = RoundedCornerShape(24.dp),
@@ -588,21 +588,6 @@ fun SettingsScreen(
                     languageTag = uiState.selectedLanguageTag,
                     ultraLight = uiState.visualConfig.ultraLightActive,
                 )
-            } else if (selectedCategory == SettingsSection.BACKGROUND_LOCK) {
-                WallpaperSettingsScreen(
-                    uiState = uiState.dynamicWallpaperUiState,
-                    firstItemFocusRequester = rightPanelFirstItemRequester,
-                    backToLeftFocusRequester = activeCategoryRequester,
-                    onToggleEnabled = onDynamicWallpaperEnabledToggle,
-                    onToggleSkyOnlyHome = onDynamicWallpaperSkyOnlyHomeToggle,
-                    onOpenCityPicker = { showWeatherDialog = true },
-                    onRefreshNow = onDynamicWallpaperRefreshNow,
-                    onUpdatePreviewOverride = onDynamicWallpaperPreviewChange,
-                    onResetPreviewOverride = onDynamicWallpaperResetPreview,
-                    onEnterFullScreenPreview = onDynamicWallpaperEnterFullScreen,
-                    modifier = Modifier.fillMaxSize(),
-                    onFirstItemPlaced = { firstDetailItemPlaced = true },
-                )
             } else if (selectedCategory == SettingsSection.ABOUT_UPDATES) {
                 AboutSettingsPane(
                     editionLabel = editionLabel,
@@ -637,11 +622,11 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(detailScrollState)
-                        .padding(top = 10.dp, bottom = 28.dp),
+                        .padding(horizontal = 10.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when (selectedCategory) {
-                        SettingsSection.BACKGROUND_LOCK, SettingsSection.ABOUT_UPDATES, SettingsSection.DEV_LAB -> Unit
+                        SettingsSection.ABOUT_UPDATES, SettingsSection.DEV_LAB -> Unit
 
                         SettingsSection.APPEARANCE -> {
                             SettingsChipSelectorRow(
@@ -778,6 +763,7 @@ fun SettingsScreen(
                                 onEnterFullScreenPreview = onDynamicWallpaperEnterFullScreen,
                                 modifier = Modifier.fillMaxWidth(),
                                 onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                embedInParentScroll = true,
                             )
 
                             // ------------------------------------ Protetor de Ecrã / Ecrã de Bloqueio
@@ -796,11 +782,10 @@ fun SettingsScreen(
                                         accentColor = PureGColors.Secondary,
                                         onClick = onSetAsSystemDream,
                                         modifier = Modifier.settingsRightPanelItemFocus(
-                                            isFirstItem = true,
+                                            isFirstItem = false,
                                             isLastItem = false,
                                             rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                             activeCategoryRequester = activeCategoryRequester,
-                                            onFirstItemPlaced = { firstDetailItemPlaced = true },
                                         ),
                                     )
                                 }
@@ -826,15 +811,10 @@ fun SettingsScreen(
                                         }
                                     },
                                     modifier = Modifier.settingsRightPanelItemFocus(
-                                        isFirstItem = !showSetDefaultDream,
+                                        isFirstItem = false,
                                         isLastItem = false,
                                         rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                         activeCategoryRequester = activeCategoryRequester,
-                                        onFirstItemPlaced = if (!showSetDefaultDream) {
-                                            { firstDetailItemPlaced = true }
-                                        } else {
-                                            null
-                                        },
                                     ),
                                 )
                                 SettingsActionCard(
@@ -1352,7 +1332,7 @@ fun SettingsScreen(
             // ------------------------------------------------------ PAINEL PRINCIPAL
             Surface(
                 modifier = Modifier
-                    .weight(0.34f)
+                    .weight(0.40f)
                     .fillMaxHeight()
                     .padding(bottom = 10.dp),
                 shape = RoundedCornerShape(24.dp),
@@ -1365,7 +1345,7 @@ fun SettingsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(16.dp)
+                        .padding(14.dp)
                         .focusGroup(),
                 ) {
                     SettingsPanelHeader(
@@ -1389,7 +1369,8 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .verticalScroll(rememberScrollState()),
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         visibleCategories.forEachIndexed { index, category ->
@@ -1403,7 +1384,7 @@ fun SettingsScreen(
                             val nextRequester = if (!isLast) {
                                 categoryFocusRequesters.getValue(visibleCategories[index + 1])
                             } else {
-                                FocusRequester.Cancel
+                                versionActionFocusRequester
                             }
 
                             SettingsMasterItem(
@@ -1414,11 +1395,16 @@ fun SettingsScreen(
                                     selectedCategory = category
                                     categoryPanelOpen = true
                                 },
-                                onMoveRightBeforeSettled = {
+                                onMoveToSubmenu = {
                                     pendingMoveRightToPanel = true
                                     categoryDebouncer.confirmNow {
                                         selectedCategory = category
                                         categoryPanelOpen = true
+                                    }
+                                    if (selectedCategory == category && firstDetailItemPlaced) {
+                                        if (runCatching { rightPanelFirstItemRequester.requestFocus() }.isSuccess) {
+                                            pendingMoveRightToPanel = false
+                                        }
                                     }
                                 },
                                 modifier = Modifier
@@ -1428,11 +1414,12 @@ fun SettingsScreen(
                                             up = prevRequester
                                         }
                                         down = nextRequester
+                                        right = FocusRequester.Cancel
                                     },
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -1442,6 +1429,8 @@ fun SettingsScreen(
                         updateAvailable = updateAvailable,
                         isChecking = updateChecking,
                         onAction = onUpdateAction,
+                        actionFocusRequester = versionActionFocusRequester,
+                        upFocusRequester = categoryFocusRequesters.getValue(visibleCategories.last()),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -1613,7 +1602,7 @@ private fun SettingsMasterItem(
     isSelected: Boolean,
     debouncer: FocusSelectionDebouncer,
     onSelect: () -> Unit,
-    onMoveRightBeforeSettled: () -> Unit,
+    onMoveToSubmenu: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val categoryMeta = category.meta()
@@ -1627,16 +1616,15 @@ private fun SettingsMasterItem(
 
     Surface(
         selected = visuallySelected,
-        onClick = { debouncer.confirmNow(onSelect) },
+        onClick = { onMoveToSubmenu() },
         modifier = modifier
             .fillMaxWidth()
             .height(46.dp)
             .onPreviewKeyEvent { keyEvent ->
                 if (keyEvent.type == KeyEventType.KeyDown &&
-                    keyEvent.key == Key.DirectionRight &&
-                    !isSelected
+                    keyEvent.key == Key.DirectionLeft
                 ) {
-                    onMoveRightBeforeSettled()
+                    onMoveToSubmenu()
                     true
                 } else {
                     false

@@ -404,17 +404,18 @@ fun PureGAppIconCard(
                     }
 
                     if (!isBeingMoved && !app.hasLeanbackLauncher && metrics.shape != AppIconShape.CIRCLE) {
+                        val isNothingTheme = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
                         PureGStatusPill(
                             text = stringResource(R.string.apps_badge_mobile),
-                            containerColor = if (monochromeTile) {
-                                MonochromeBadgeContainer
-                            } else {
-                                PureGColors.SurfaceLow.copy(alpha = 0.92f)
+                            containerColor = when {
+                                monochromeTile -> MonochromeBadgeContainer
+                                isNothingTheme -> PureGTokens.SurfacePanelScrim
+                                else -> PureGColors.SurfaceLow.copy(alpha = 0.92f)
                             },
-                            contentColor = if (monochromeTile) {
-                                MonochromeBadgeContent
-                            } else {
-                                PureGColors.Primary
+                            contentColor = when {
+                                monochromeTile -> MonochromeBadgeContent
+                                isNothingTheme -> PureGTokens.OnSurface
+                                else -> PureGColors.Primary
                             },
                             modifier = Modifier
                                 .align(Alignment.TopStart)
@@ -473,17 +474,18 @@ fun PureGAppIconCard(
             }
 
             if (!isBeingMoved && !app.hasLeanbackLauncher && metrics.shape == AppIconShape.CIRCLE) {
+                val isNothingTheme = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
                 PureGStatusPill(
                     text = stringResource(R.string.apps_badge_mobile),
-                    containerColor = if (monochromeTile) {
-                        MonochromeBadgeContainer
-                    } else {
-                        PureGColors.SurfaceLow.copy(alpha = 0.92f)
+                    containerColor = when {
+                        monochromeTile -> MonochromeBadgeContainer
+                        isNothingTheme -> PureGTokens.SurfacePanelScrim
+                        else -> PureGColors.SurfaceLow.copy(alpha = 0.92f)
                     },
-                    contentColor = if (monochromeTile) {
-                        MonochromeBadgeContent
-                    } else {
-                        PureGColors.Primary
+                    contentColor = when {
+                        monochromeTile -> MonochromeBadgeContent
+                        isNothingTheme -> PureGTokens.OnSurface
+                        else -> PureGColors.Primary
                     },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)

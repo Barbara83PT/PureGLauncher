@@ -157,7 +157,7 @@ object TvFocusDefaults {
         disabledContainerColor = PureGTokens.SurfacePanel,
         disabledContentColor = PureGTokens.OnSurfaceSecondary.copy(alpha = 0.6f),
         selectedContainerColor = PureGTokens.SurfaceSelected,
-        selectedContentColor = Color.White,
+        selectedContentColor = PureGTokens.OnSurface,
         focusedSelectedContainerColor = PureGTokens.FocusSurface,
         focusedSelectedContentColor = PureGTokens.FocusContent,
         pressedSelectedContainerColor = PureGTokens.FocusSurface,

@@ -1202,6 +1202,8 @@ private fun PureGLauncherShell(
                         onRequestListingPermission = onRequestWatchNextPermission,
                         onOpenAppPermissionSettings = onOpenWatchNextPermissionSettings,
                         onOpenProgram = onOpenWatchNextProgram,
+                        onPlayContinueWatching = onPlayContinueWatching,
+                        onEnrichContinueWatching = onEnrichContinueWatching,
                         topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.WATCH_NEXT),
                         firstContentFocusRequester = watchNextContentFocusRequester,
                         topActionsFocusRequester = watchNextActionsFocusRequester,

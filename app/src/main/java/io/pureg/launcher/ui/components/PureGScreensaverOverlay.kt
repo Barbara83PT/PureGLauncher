@@ -62,7 +62,7 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGTokens
-import io.pureg.launcher.ui.theme.resolveDreamCapsuleSurface
+import io.pureg.launcher.ui.theme.resolveDreamCapsuleColors
 import io.pureg.launcher.ui.theme.resolveLiquidGlassPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -151,29 +151,30 @@ fun PureGScreensaverOverlay(
         MenuThemeMode.NOTHING_OS -> RoundedCornerShape(10.dp)
         else -> RoundedCornerShape(999.dp)
     }
-    // Cápsula do Liquid Glass resolvida pela mesma política pura do DreamService real:
-    // vidro branco leitoso em Modo Dia (texto antracite), vidro fumado à noite (texto branco).
+    // Cápsula do Liquid Glass resolvida pela mesma política atómica do DreamService real:
+    // vidro branco leitoso em Modo Dia (texto/ícones antracite #181818 em TODAS as variantes),
+    // vidro fumado à noite (texto branco).
     val glassPalette = resolveLiquidGlassPalette(
         PureGTokens.activeGlassVariant,
         PureGTokens.activeGlassDayPeriod,
     )
-    val surfaceColor = if (themeMode == MenuThemeMode.LIQUID_GLASS) {
-        resolveDreamCapsuleSurface(glassPalette)
-    } else {
-        PureGTokens.HudSurface
-    }
-    val borderColor = PureGTokens.HudBorder
-    val fontFamily = if (themeMode == MenuThemeMode.NOTHING_OS) FontFamily.Monospace else FontFamily.SansSerif
     val isGlass = themeMode == MenuThemeMode.LIQUID_GLASS
-    // No Liquid Glass a cápsula segue a paleta Dia/Noite: em Modo Dia o vidro é claro e o
-    // conteúdo antracite de alto contraste; de noite o vidro é fumado com conteúdo branco.
-    // Nos restantes temas mantém o branco original.
-    val contentColor = if (isGlass) PureGTokens.OnSurface else Color.White
-    val contentSecondaryColor = if (isGlass) PureGTokens.OnSurfaceSecondary else Color.White.copy(alpha = 0.92f)
-    // Em Modo Dia a cápsula é clara: a sombra do texto tem de ser um halo branco suave e NÃO
-    // a sombra escura herdada do layout XML (que criava um borrão sujo a branco sobre branco).
-    val clockTextShadow = PureGTokens.TextShadow
-    val isDayGlass = isGlass && PureGTokens.activeGlassDayPeriod == DayPeriod.DAY
+    val dreamColors = if (isGlass) resolveDreamCapsuleColors(glassPalette) else null
+    val surfaceColor = dreamColors?.surface ?: PureGTokens.HudSurface
+    val borderColor = dreamColors?.border ?: PureGTokens.HudBorder
+    val fontFamily = if (themeMode == MenuThemeMode.NOTHING_OS) FontFamily.Monospace else FontFamily.SansSerif
+    val contentColor = dreamColors?.contentPrimary ?: Color.White
+    val contentSecondaryColor = dreamColors?.contentSecondary ?: Color.White.copy(alpha = 0.92f)
+    val isDayGlass = dreamColors?.isLightSurface == true
+    val clockTextShadow = if (isDayGlass) {
+        androidx.compose.ui.graphics.Shadow(
+            color = Color(0x59FFFFFF),
+            offset = androidx.compose.ui.geometry.Offset(0f, 1f),
+            blurRadius = 4f,
+        )
+    } else {
+        PureGTokens.TextShadow
+    }
 
     val overlayContent: @Composable () -> Unit = {
         Box(

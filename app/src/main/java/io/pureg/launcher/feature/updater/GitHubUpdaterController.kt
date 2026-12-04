@@ -75,6 +75,38 @@ class GitHubUpdaterController(context: Context) {
             }
             cleanupStaleCache()
         }
+        scope.launch {
+            ApkInstallResultBus.events.collect { outcome ->
+                when (outcome) {
+                    InstallStatusOutcome.PendingUserAction -> Unit
+                    InstallStatusOutcome.Success -> {
+                        cleanupStaleCache()
+                        _uiState.update {
+                            it.copy(
+                                phase = UpdatePhase.UP_TO_DATE,
+                                downloadedApkPath = null,
+                                errorKind = null,
+                                errorDetail = null,
+                            )
+                        }
+                    }
+                    is InstallStatusOutcome.Failure -> {
+                        val canInstall = ApkSelfInstaller.canRequestPackageInstalls(appContext)
+                        _uiState.update {
+                            it.copy(
+                                phase = UpdatePhase.ERROR,
+                                canRequestPackageInstalls = canInstall,
+                                errorKind = UpdaterErrorKind.INSTALLER_ERROR,
+                                errorDetail = outcome.message ?: outcome.reason.name,
+                            )
+                        }
+                        if (!canInstall) {
+                            openUnknownSourcesPermission()
+                        }
+                    }
+                }
+            }
+        }
     }
 
     fun refreshCapabilities() {
@@ -335,17 +367,17 @@ class GitHubUpdaterController(context: Context) {
     private suspend fun launchInstallerInternal(apkFile: File) {
         val validPackage = ApkSelfInstaller.verifyApkPackageMatches(appContext, apkFile)
         val launched = if (validPackage) {
-            withContext(Dispatchers.Main) {
-                ApkSelfInstaller.launchApkInstaller(appContext, apkFile)
-            }
+            ApkSelfInstaller.launchApkInstaller(appContext, apkFile)
         } else {
             runCatching { apkFile.delete() }
             false
         }
         if (!launched) {
+            val canInstall = ApkSelfInstaller.canRequestPackageInstalls(appContext)
             _uiState.update {
                 it.copy(
                     phase = UpdatePhase.ERROR,
+                    canRequestPackageInstalls = canInstall,
                     downloadedApkPath = if (validPackage) it.downloadedApkPath else null,
                     errorKind = UpdaterErrorKind.INSTALLER_ERROR,
                     errorDetail = null,

@@ -33,3 +33,7 @@
 
 # Widgets e bridge de plugins (carregados por reflexão)
 -keep class io.pureg.launcher.feature.widgets.WidgetSignatureVerifier { *; }
+
+# ZXing: geração de códigos QR (Simkl / Doação) protegida contra R8/minificação
+-keep class com.google.zxing.** { *; }
+-dontwarn com.google.zxing.**

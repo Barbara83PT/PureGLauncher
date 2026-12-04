@@ -30,6 +30,7 @@ import io.pureg.launcher.feature.wallpaper.domain.WallpaperStateResolver
 import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.theme.resolveDreamCapsuleColors
 import io.pureg.launcher.ui.theme.resolveDreamCapsuleSurface
 import io.pureg.launcher.ui.theme.resolveLiquidGlassPalette
 import kotlinx.coroutines.CoroutineScope
@@ -330,14 +331,15 @@ class PureGDreamService : DreamService() {
             }
             MenuThemeMode.LIQUID_GLASS -> {
                 val palette = resolveLiquidGlassPalette(variant, period)
+                val dreamColors = resolveDreamCapsuleColors(palette)
                 // Cápsula branca leitosa em Modo Dia (texto antracite legível sobre qualquer
                 // céu) e vidro fumado à noite — mesma política do overlay Compose.
-                surfaceColor = resolveDreamCapsuleSurface(palette).toArgb()
-                borderColor = palette.hudBorder.toArgb()
+                surfaceColor = dreamColors.surface.toArgb()
+                borderColor = dreamColors.border.toArgb()
                 plaqueRadiusDp = 32f
                 pillRadiusDp = 999f
-                badgeBgColor = palette.iconBadgeContainer.toArgb()
-                badgeBorderColor = palette.iconBadgeBorder.toArgb()
+                badgeBgColor = dreamColors.iconBadgeContainer.toArgb()
+                badgeBorderColor = dreamColors.iconBadgeBorder.toArgb()
                 badgeRadiusDp = 999f
             }
             MenuThemeMode.NOTHING_OS -> {
@@ -363,13 +365,14 @@ class PureGDreamService : DreamService() {
         var textShadowDy = 2f
         if (theme == MenuThemeMode.LIQUID_GLASS) {
             val palette = resolveLiquidGlassPalette(variant, period)
-            primaryTextColor = palette.onGlass.toArgb()
-            weekdayTextColor = palette.onGlassSecondary.toArgb()
-            subtitleTextColor = palette.onGlassSecondary.toArgb()
-            musicBadge?.imageTintList = ColorStateList.valueOf(palette.iconBadgeTint.toArgb())
-            if (period == DayPeriod.DAY) {
-                textShadowColor = 0x9AFFFFFF.toInt()
-                textShadowRadius = 6f
+            val dreamColors = resolveDreamCapsuleColors(palette)
+            primaryTextColor = dreamColors.contentPrimary.toArgb()
+            weekdayTextColor = dreamColors.contentSecondary.toArgb()
+            subtitleTextColor = dreamColors.contentSecondary.toArgb()
+            musicBadge?.imageTintList = ColorStateList.valueOf(dreamColors.iconBadgeTint.toArgb())
+            if (dreamColors.isLightSurface) {
+                textShadowColor = 0x59FFFFFF.toInt()
+                textShadowRadius = 4f
                 textShadowDy = 1f
             } else {
                 textShadowColor = 0xE608090C.toInt()

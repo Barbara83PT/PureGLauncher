@@ -180,6 +180,47 @@ class LiquidGlassPaletteTest {
     }
 
     @Test
+    fun `resolveDreamCapsuleColors garante contraste wcag aaa em todas as variantes em dia e noite`() {
+        val brightSky = Color(0xFFF2F6FA)
+        val dayPalettes = listOf(
+            "MONOCHROME" to day,
+            "CLEAR_GLASS" to clearDay,
+            "OBSIDIAN" to obsidianDay,
+        )
+        dayPalettes.forEach { (name, palette) ->
+            val colors = resolveDreamCapsuleColors(palette)
+            assertTrue("variante $name em Dia deve usar superfície clara", colors.isLightSurface)
+            val surfaceOverSky = colors.surface.compositeOver(brightSky)
+            val primaryContrast = contrastRatio(colors.contentPrimary, surfaceOverSky)
+            val secondaryContrast = contrastRatio(colors.contentSecondary, surfaceOverSky)
+            assertTrue(
+                "variante $name Dia primário com contraste insuficiente: $primaryContrast",
+                primaryContrast >= 7.0f,
+            )
+            assertTrue(
+                "variante $name Dia secundário com contraste insuficiente: $secondaryContrast",
+                secondaryContrast >= 7.0f,
+            )
+        }
+
+        val nightPalettes = listOf(
+            "MONOCHROME" to night,
+            "CLEAR_GLASS" to clearNight,
+            "OBSIDIAN" to obsidianNight,
+        )
+        nightPalettes.forEach { (name, palette) ->
+            val colors = resolveDreamCapsuleColors(palette)
+            assertTrue("variante $name em Noite deve usar superfície escura", !colors.isLightSurface)
+            val surfaceOverDark = colors.surface.compositeOver(Color.Black)
+            val primaryContrast = contrastRatio(colors.contentPrimary, surfaceOverDark)
+            assertTrue(
+                "variante $name Noite primário com contraste insuficiente: $primaryContrast",
+                primaryContrast >= 7.0f,
+            )
+        }
+    }
+
+    @Test
     fun `cores de estado positivas sao monocromaticas de alto contraste no modo dia`() {
         // No MONOCHROME_ADAPTIVE o "verde" de estado passa para onGlass: antracite de dia,
         // branco de noite — sem cores fixas fora da paleta.

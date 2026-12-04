@@ -683,7 +683,9 @@ private fun HomeFavoritesShelf(
                     color = PureGTokens.WallpaperTextMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .sectionTitleBackdrop(),
                 )
             }
         }
@@ -716,12 +718,12 @@ private fun HomeFavoritesShelf(
         } else {
             // Liquid Glass: contentor de vidro fumado com borda especular fina à volta da prateleira.
             val isLiquidGlassShelf = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
-            val rowHorizontalPadding = if (isLiquidGlassShelf) 16.dp else 48.dp
+            val rowHorizontalPadding = if (isLiquidGlassShelf) 18.dp else 48.dp
             val favoritesRow: @Composable () -> Unit = {
                 LazyRow(
                     state = favoritesRowState,
                     modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = rowHorizontalPadding, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = rowHorizontalPadding, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(iconMetrics.rowSpacing),
                 ) {
                     itemsIndexed(

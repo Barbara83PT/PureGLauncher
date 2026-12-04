@@ -188,17 +188,20 @@ fun AppsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 48.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(start = 38.dp, end = 38.dp, top = 8.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // 1. Barra Única do Organizador: filtros inteligentes à esquerda + 3 controlos compactos à direita
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             LazyRow(
                 modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 itemsIndexed(
@@ -240,7 +243,7 @@ fun AppsScreen(
                     }
 
                     Surface(
-                        selected = visuallySelected,
+                        selected = isSelected,
                         onClick = { filterDebouncer.confirmNow(selectFilter) },
                         shape = SelectableSurfaceDefaults.shape(shape = CircleShape),
                         colors = TvFocusDefaults.chipColors(),
@@ -250,12 +253,7 @@ fun AppsScreen(
                             selectedScale = 1.0f,
                             focusedSelectedScale = 1.0f,
                         ),
-                        modifier = baseModifier.autoSelectOnFocus(
-                            debouncer = filterDebouncer,
-                            key = tab.filter,
-                            isSelected = isSelected,
-                            onSelect = selectFilter,
-                        ),
+                        modifier = baseModifier,
                     ) {
                         Box(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
@@ -359,7 +357,7 @@ fun AppsScreen(
                         state = hiddenGridState,
                         columns = GridCells.Fixed(iconMetrics.gridColumns),
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
@@ -405,7 +403,7 @@ fun AppsScreen(
                         state = normalGridState,
                         columns = GridCells.Fixed(iconMetrics.gridColumns),
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
@@ -452,7 +450,7 @@ fun AppsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 2.dp, bottom = 2.dp),
+                    .padding(horizontal = 10.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {

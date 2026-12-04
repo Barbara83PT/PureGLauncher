@@ -212,11 +212,21 @@ fun Modifier.expressiveFocusChrome(
                     style = Stroke(width = 2.dp.toPx()),
                 )
 
-                // Cáustica ótica interior
+                // Sub-anel escuro interior de contraste (duplo anel) para manter o foco
+                // perfeitamente visível mesmo em ícones com fundo branco puro (ex.: PureVPN).
                 val inset = 1.6.dp.toPx()
                 val innerW = (w - inset * 2f).coerceAtLeast(1f)
                 val innerH = (h - inset * 2f).coerceAtLeast(1f)
                 val innerR = (resolvedRadiusPx - inset).coerceAtLeast(0f)
+                drawRoundRect(
+                    color = Color.Black.copy(alpha = 0.55f * rimAlpha),
+                    topLeft = Offset(inset, inset),
+                    size = androidx.compose.ui.geometry.Size(innerW, innerH),
+                    cornerRadius = CornerRadius(innerR, innerR),
+                    style = Stroke(width = 1.5.dp.toPx()),
+                )
+
+                // Cáustica ótica interior
                 drawRoundRect(
                     brush = Brush.linearGradient(
                         colors = listOf(

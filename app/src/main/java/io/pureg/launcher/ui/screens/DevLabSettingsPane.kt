@@ -105,7 +105,7 @@ fun DevLabSettingsPane(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 4.dp, bottom = 36.dp, end = 8.dp),
+        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // Banner privado
@@ -149,7 +149,10 @@ fun DevLabSettingsPane(
                 onClick = onOpenOnboardingNow,
                 modifier = Modifier
                     .focusRequester(firstItemFocusRequester)
-                    .focusProperties { left = backToLeftFocusRequester },
+                    .focusProperties {
+                        left = FocusRequester.Cancel
+                        right = backToLeftFocusRequester
+                    },
             )
         }
 
@@ -160,7 +163,10 @@ fun DevLabSettingsPane(
                 iconRes = R.drawable.ic_restore,
                 accentColor = PureGColors.Tertiary,
                 onClick = onResetOnboardingFlag,
-                modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
+                modifier = Modifier.focusProperties {
+                    left = FocusRequester.Cancel
+                    right = backToLeftFocusRequester
+                },
             )
         }
 
@@ -171,7 +177,10 @@ fun DevLabSettingsPane(
                 iconRes = R.drawable.ic_screensaver,
                 accentColor = PureGColors.Primary,
                 onClick = onTestScreensaverNow,
-                modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
+                modifier = Modifier.focusProperties {
+                    left = FocusRequester.Cancel
+                    right = backToLeftFocusRequester
+                },
             )
         }
 
@@ -187,7 +196,10 @@ fun DevLabSettingsPane(
                 iconRes = R.drawable.ic_apps_grid,
                 accentColor = PureGColors.Secondary,
                 onClick = { onMenuThemeModeChange(nextTheme) },
-                modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
+                modifier = Modifier.focusProperties {
+                    left = FocusRequester.Cancel
+                    right = backToLeftFocusRequester
+                },
             )
         }
 
@@ -202,7 +214,7 @@ fun DevLabSettingsPane(
             item(key = "lab_weather_gallery_row") {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(vertical = 4.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                 ) {
                     items(weatherAssets, key = { it }) { assetFile ->
                         val assetUri = "file:///android_asset/wallpapers/packs/default/$assetFile"
@@ -287,7 +299,10 @@ fun DevLabSettingsPane(
                 checked = uiState.showWatchNextDiagnostics,
                 onCheckedChange = onShowWatchNextDiagnosticsToggle,
                 iconRes = R.drawable.ic_shield_clean,
-                modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
+                modifier = Modifier.focusProperties {
+                    left = FocusRequester.Cancel
+                    right = backToLeftFocusRequester
+                },
             )
         }
 
@@ -298,7 +313,10 @@ fun DevLabSettingsPane(
                 checked = uiState.visualConfig.liquidGlassPreferenceEnabled && !uiState.visualConfig.ultraLightActive,
                 onCheckedChange = onLiquidGlassToggle,
                 iconRes = R.drawable.ic_wallpaper,
-                modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
+                modifier = Modifier.focusProperties {
+                    left = FocusRequester.Cancel
+                    right = backToLeftFocusRequester
+                },
             )
         }
 
@@ -309,7 +327,10 @@ fun DevLabSettingsPane(
                 checked = uiState.visualConfig.liquidClockPreferenceEnabled && !uiState.visualConfig.ultraLightActive,
                 onCheckedChange = onLiquidClockToggle,
                 iconRes = R.drawable.ic_screensaver,
-                modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
+                modifier = Modifier.focusProperties {
+                    left = FocusRequester.Cancel
+                    right = backToLeftFocusRequester
+                },
             )
         }
 
@@ -320,7 +341,10 @@ fun DevLabSettingsPane(
                 iconRes = R.drawable.ic_refresh,
                 accentColor = PureGColors.Primary,
                 onClick = onPersonalMessageTestSync,
-                modifier = Modifier.focusProperties { left = backToLeftFocusRequester },
+                modifier = Modifier.focusProperties {
+                    left = FocusRequester.Cancel
+                    right = backToLeftFocusRequester
+                },
             )
         }
 

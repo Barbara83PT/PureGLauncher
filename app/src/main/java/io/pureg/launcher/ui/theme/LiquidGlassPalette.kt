@@ -123,6 +123,51 @@ fun liquidGlassDayPeriod(scenePeriod: DayPeriod?): DayPeriod = scenePeriod ?: Da
 fun resolveDreamCapsuleSurface(palette: LiquidGlassPalette): Color =
     if (palette.isNight) palette.panelGlass else Color(0xF2FFFFFF)
 
+/**
+ * Conjunto atómico de tokens para as cápsulas do DreamService e do overlay de pré-visualização.
+ * Garante que qualquer cápsula clara diurna (`#F2FFFFFF`) utiliza sempre tipografia e ícones
+ * em antracite escuro (`#181818`, WCAG AAA >= 7:1) em todas as variantes (Monocromo, Cristal e Prisma).
+ */
+@Immutable
+data class DreamCapsuleColors(
+    val surface: Color,
+    val contentPrimary: Color,
+    val contentSecondary: Color,
+    val border: Color,
+    val iconBadgeContainer: Color,
+    val iconBadgeBorder: Color,
+    val iconBadgeTint: Color,
+    val isLightSurface: Boolean,
+)
+
+fun resolveDreamCapsuleColors(palette: LiquidGlassPalette): DreamCapsuleColors {
+    val surface = resolveDreamCapsuleSurface(palette)
+    return if (!palette.isNight) {
+        val darkInk = Color(0xFF181818)
+        DreamCapsuleColors(
+            surface = surface,
+            contentPrimary = darkInk,
+            contentSecondary = darkInk,
+            border = Color(0x5C181818),
+            iconBadgeContainer = Color(0x14181818),
+            iconBadgeBorder = Color(0x33181818),
+            iconBadgeTint = darkInk,
+            isLightSurface = true,
+        )
+    } else {
+        DreamCapsuleColors(
+            surface = surface,
+            contentPrimary = palette.onGlass,
+            contentSecondary = palette.onGlassSecondary,
+            border = palette.hudBorder,
+            iconBadgeContainer = palette.iconBadgeContainer,
+            iconBadgeBorder = palette.iconBadgeBorder,
+            iconBadgeTint = palette.iconBadgeTint,
+            isLightSurface = false,
+        )
+    }
+}
+
 // Instâncias pré-construídas: a resolução é apenas uma seleção, sem alocações por frame.
 private val MonochromeDayPalette = buildMonochromePalette(period = DayPeriod.DAY, night = false)
 private val MonochromeNightPalette = buildMonochromePalette(period = DayPeriod.NIGHT, night = true)

@@ -67,11 +67,17 @@ import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.AdaptiveAccentCache
 import io.pureg.launcher.feature.apps.AppIconRequest
+import io.pureg.launcher.feature.watchnext.ContinueWatchingItem
 import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
 import io.pureg.launcher.feature.watchnext.WatchNextServiceShelf
+import io.pureg.launcher.feature.watchnext.toContinueWatchingItem
 import io.pureg.launcher.ui.LauncherUiState
+import io.pureg.launcher.ui.components.ContinueWatchingHeroBackdrop
+import io.pureg.launcher.ui.components.ContinueWatchingHeroInfoBlock
+import io.pureg.launcher.ui.components.ContinueWatchingHeroLogic
 import io.pureg.launcher.ui.components.PureGLoadingRow
 import io.pureg.launcher.ui.components.expressiveFocusChrome
+import kotlinx.coroutines.delay
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
@@ -94,16 +100,48 @@ fun WatchNextScreen(
     onOpenAppPermissionSettings: () -> Unit,
     onOpenProgram: (WatchNextProgramItem) -> Unit,
     modifier: Modifier = Modifier,
+    onPlayContinueWatching: (ContinueWatchingItem) -> Unit = {},
+    onEnrichContinueWatching: suspend (ContinueWatchingItem) -> ContinueWatchingItem = { it },
     topBarFocusRequester: FocusRequester? = null,
     firstContentFocusRequester: FocusRequester? = null,
     topActionsFocusRequester: FocusRequester? = null,
 ) {
     val context = LocalContext.current
+    val performanceProfile = LocalPerformanceProfile.current
     val watchNext = uiState.watchNextData
     val shelves = uiState.watchNextShelves
     val showDiagnostics = uiState.showWatchNextDiagnostics
     val diagnosticText = uiState.watchNextDiagnosticText
     var pendingRefreshToast by remember { mutableStateOf(false) }
+    var focusedProgram by remember { mutableStateOf<WatchNextProgramItem?>(null) }
+    var activeHeroItem by remember { mutableStateOf<ContinueWatchingItem?>(null) }
+
+    val candidateProgram = focusedProgram ?: shelves.firstOrNull()?.items?.firstOrNull()
+    val heroEnabled = uiState.continueWatchingHeroEnabled
+    val ultraLightActive = performanceProfile.ultraLightActive
+
+    LaunchedEffect(
+        candidateProgram?.id,
+        heroEnabled,
+        ultraLightActive,
+        uiState.continueWatchingItems,
+    ) {
+        if (!heroEnabled || ultraLightActive || candidateProgram == null) {
+            activeHeroItem = null
+            return@LaunchedEffect
+        }
+        val baseItem = uiState.continueWatchingItems.firstOrNull { item ->
+            item.id == candidateProgram.id ||
+                (item.packageName == candidateProgram.packageName && item.title == candidateProgram.title)
+        } ?: candidateProgram.toContinueWatchingItem()
+
+        if (activeHeroItem != null) {
+            delay(ContinueWatchingHeroLogic.FOCUS_DEBOUNCE_MS)
+        }
+        activeHeroItem = baseItem
+        val enriched = runCatching { onEnrichContinueWatching(baseItem) }.getOrDefault(baseItem)
+        activeHeroItem = enriched
+    }
 
     LaunchedEffect(watchNext.isLoading, watchNext.lastUpdatedAtMillis, showDiagnostics, diagnosticText) {
         if (pendingRefreshToast && !watchNext.isLoading) {
@@ -114,12 +152,31 @@ fun WatchNextScreen(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(top = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val showHero = ContinueWatchingHeroLogic.shouldShowHeroBackdrop(
+        heroEnabled = heroEnabled,
+        ultraLightActive = ultraLightActive,
+        activeItem = activeHeroItem,
+    )
+    val heroBackdropUrl = ContinueWatchingHeroLogic.resolveBackdropUrl(
+        heroEnabled = heroEnabled,
+        ultraLightActive = ultraLightActive,
+        activeItem = activeHeroItem,
+    )
+
+    Box(modifier = modifier.fillMaxSize()) {
+        if (shelves.isNotEmpty()) {
+            ContinueWatchingHeroBackdrop(
+                backdropUrl = heroBackdropUrl,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
         // 1. Cabeçalho fixo com ações e barra técnica opcional (oculta por defeito)
         Column(
             modifier = Modifier
@@ -218,11 +275,28 @@ fun WatchNextScreen(
             }
 
             shelves.isNotEmpty() -> {
+                if (showHero && activeHeroItem != null) {
+                    ContinueWatchingHeroInfoBlock(
+                        item = activeHeroItem,
+                        visible = true,
+                        onPlayClick = { item ->
+                            val matchingProgram = focusedProgram
+                                ?: shelves.asSequence().flatMap { it.items.asSequence() }
+                                    .firstOrNull { it.id == item.id }
+                            if (matchingProgram != null) {
+                                onOpenProgram(matchingProgram)
+                            } else {
+                                onPlayContinueWatching(item)
+                            }
+                        },
+                    )
+                }
+
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(22.dp),
                 ) {
                     itemsIndexed(
@@ -233,6 +307,7 @@ fun WatchNextScreen(
                             shelf = shelf,
                             isFirstShelf = shelfIndex == 0,
                             onOpenProgram = onOpenProgram,
+                            onProgramFocused = { focusedProgram = it },
                             topBarFocusRequester = topBarFocusRequester,
                             firstCardFocusRequester = firstContentFocusRequester,
                             topActionsFocusRequester = topActionsFocusRequester,
@@ -270,6 +345,7 @@ fun WatchNextScreen(
                 }
             }
         }
+        }
     }
 }
 
@@ -278,6 +354,7 @@ private fun WatchNextServiceShelfSection(
     shelf: WatchNextServiceShelf,
     isFirstShelf: Boolean,
     onOpenProgram: (WatchNextProgramItem) -> Unit,
+    onProgramFocused: (WatchNextProgramItem) -> Unit,
     modifier: Modifier = Modifier,
     topBarFocusRequester: FocusRequester? = null,
     firstCardFocusRequester: FocusRequester? = null,
@@ -297,7 +374,7 @@ private fun WatchNextServiceShelfSection(
 
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 48.dp, vertical = 10.dp),
+            contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             itemsIndexed(
@@ -314,6 +391,11 @@ private fun WatchNextServiceShelfSection(
                     shelf = shelf,
                     onClick = { onOpenProgram(program) },
                     surfaceModifier = Modifier
+                        .onFocusChanged { state ->
+                            if (state.isFocused) {
+                                onProgramFocused(program)
+                            }
+                        }
                         .then(
                             if (isFirstShelf && itemIndex == 0 && firstCardFocusRequester != null) {
                                 Modifier.focusRequester(firstCardFocusRequester)
