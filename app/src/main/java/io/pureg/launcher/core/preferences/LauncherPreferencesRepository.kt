@@ -18,6 +18,8 @@ import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.AppOrganizer
 import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
+import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
+import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.feature.wallpaper.domain.WeatherSnapshot
@@ -64,6 +66,7 @@ class LauncherPreferencesRepository(context: Context) {
                     ?: LauncherPreferences.SYSTEM_LANGUAGE_TAG,
                 menuThemeMode = MenuThemeMode.fromStored(prefs[KEY_MENU_THEME_MODE]),
                 liquidGlassVariant = LiquidGlassVariant.fromStored(prefs[KEY_LIQUID_GLASS_VARIANT]),
+                glassDayNightMode = GlassDayNightMode.fromStored(prefs[KEY_GLASS_DAY_NIGHT_MODE]),
                 appIconShape = AppIconShape.fromStored(prefs[KEY_APP_ICON_SHAPE]),
                 appIconSize = AppIconSize.fromStored(prefs[KEY_APP_ICON_SIZE]),
                 favoritePackages = decodePackageList(prefs[KEY_FAVORITE_PACKAGES]),
@@ -100,6 +103,7 @@ class LauncherPreferencesRepository(context: Context) {
                 showWatchNextDiagnostics = prefs[KEY_SHOW_WATCH_NEXT_DIAGNOSTICS] ?: false,
                 disabledWatchNextPackages = prefs[KEY_DISABLED_WATCH_NEXT_PACKAGES]?.toSet().orEmpty(),
                 continueWatchingHeroEnabled = prefs[KEY_CONTINUE_WATCHING_HERO_ENABLED] ?: true,
+                watchNextCardFormat = WatchNextCardFormat.fromStored(prefs[KEY_WATCH_NEXT_CARD_FORMAT]),
                 tmdbReadAccessToken = prefs[KEY_TMDB_READ_ACCESS_TOKEN].orEmpty(),
                 simklAccessToken = prefs[KEY_SIMKL_ACCESS_TOKEN].orEmpty(),
                 simklPlaybackTarget = prefs[KEY_SIMKL_PLAYBACK_TARGET] ?: "AUTO",
@@ -115,6 +119,18 @@ class LauncherPreferencesRepository(context: Context) {
     suspend fun setDeviceModeOverride(mode: DeviceModeOverride) {
         dataStore.edit { prefs ->
             prefs[KEY_DEVICE_MODE_OVERRIDE] = mode.name
+        }
+    }
+
+    suspend fun setGlassDayNightMode(mode: GlassDayNightMode) {
+        dataStore.edit { prefs ->
+            prefs[KEY_GLASS_DAY_NIGHT_MODE] = mode.storedValue
+        }
+    }
+
+    suspend fun setWatchNextCardFormat(format: WatchNextCardFormat) {
+        dataStore.edit { prefs ->
+            prefs[KEY_WATCH_NEXT_CARD_FORMAT] = format.storedValue
         }
     }
 
@@ -523,6 +539,8 @@ class LauncherPreferencesRepository(context: Context) {
         private val KEY_SHOW_WATCH_NEXT_DIAGNOSTICS = booleanPreferencesKey("show_watch_next_diagnostics")
         private val KEY_DISABLED_WATCH_NEXT_PACKAGES = stringSetPreferencesKey("disabled_watch_next_packages")
         private val KEY_CONTINUE_WATCHING_HERO_ENABLED = booleanPreferencesKey("continue_watching_hero_enabled")
+        private val KEY_GLASS_DAY_NIGHT_MODE = stringPreferencesKey("glass_day_night_mode")
+        private val KEY_WATCH_NEXT_CARD_FORMAT = stringPreferencesKey("watch_next_card_format")
         private val KEY_TMDB_READ_ACCESS_TOKEN = stringPreferencesKey("tmdb_read_access_token")
         private val KEY_SIMKL_ACCESS_TOKEN = stringPreferencesKey("simkl_access_token")
         private val KEY_SIMKL_PLAYBACK_TARGET = stringPreferencesKey("simkl_playback_target")

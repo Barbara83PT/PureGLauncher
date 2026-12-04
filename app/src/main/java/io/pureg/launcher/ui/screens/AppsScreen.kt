@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
@@ -84,6 +85,7 @@ fun AppsScreen(
     onUngroupFolder: (String) -> Unit,
     modifier: Modifier = Modifier,
     firstFilterFocusRequester: FocusRequester? = null,
+    topBarFocusRequester: FocusRequester? = null,
 ) {
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     var activeFilter by remember { mutableStateOf<AppsFilterOption>(AppsFilterOption.All) }
@@ -236,10 +238,14 @@ fun AppsScreen(
                         showHiddenApps && index == 0 -> firstFilterFocusRequester
                         else -> null
                     }
-                    val baseModifier = if (targetFocusRequester != null) {
+                    val baseModifier = (if (targetFocusRequester != null) {
                         Modifier.focusRequester(targetFocusRequester)
                     } else {
                         Modifier
+                    }).focusProperties {
+                        if (topBarFocusRequester != null) {
+                            up = topBarFocusRequester
+                        }
                     }
 
                     Surface(
@@ -288,9 +294,15 @@ fun AppsScreen(
                             onCycleSortOrder()
                         }
                     },
-                    modifier = Modifier.onFocusChanged {
-                        filterDebouncer.notifyManualItemFocus("apps_sort", it.isFocused)
-                    },
+                    modifier = Modifier
+                        .focusProperties {
+                            if (topBarFocusRequester != null) {
+                                up = topBarFocusRequester
+                            }
+                        }
+                        .onFocusChanged {
+                            filterDebouncer.notifyManualItemFocus("apps_sort", it.isFocused)
+                        },
                 )
 
                 OrganizerHiddenAppsIconButton(
@@ -305,6 +317,11 @@ fun AppsScreen(
                     },
                     modifier = Modifier
                         .focusRequester(hiddenButtonFocusRequester)
+                        .focusProperties {
+                            if (topBarFocusRequester != null) {
+                                up = topBarFocusRequester
+                            }
+                        }
                         .onFocusChanged {
                             filterDebouncer.notifyManualItemFocus("apps_hidden", it.isFocused)
                         },
@@ -399,6 +416,7 @@ fun AppsScreen(
                 }
 
                 else -> {
+                    val activeFilterTarget = firstFilterFocusRequester ?: selectedFilterFocusRequester
                     LazyVerticalGrid(
                         state = normalGridState,
                         columns = GridCells.Fixed(iconMetrics.gridColumns),
@@ -411,6 +429,11 @@ fun AppsScreen(
                             items = gridEntries,
                             key = { _, entry -> entry.stableKey },
                         ) { index, entry ->
+                            val firstRowUpModifier = if (index < iconMetrics.gridColumns) {
+                                Modifier.focusProperties { up = activeFilterTarget }
+                            } else {
+                                Modifier
+                            }
                             when (entry) {
                                 is AppsGridEntry.FolderEntry -> {
                                     PureGAppFolderCard(
@@ -419,6 +442,7 @@ fun AppsScreen(
                                         metrics = iconMetrics,
                                         onClick = { openedFolderId = entry.folder.id },
                                         fillAvailableWidth = true,
+                                        modifier = firstRowUpModifier,
                                     )
                                 }
 
@@ -436,6 +460,7 @@ fun AppsScreen(
                                         onFinishMove = onFinishMoveMode,
                                         showFavoriteBadge = true,
                                         fillAvailableWidth = true,
+                                        surfaceModifier = firstRowUpModifier,
                                     )
                                 }
                             }

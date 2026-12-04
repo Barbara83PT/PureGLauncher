@@ -94,7 +94,6 @@ fun PureGScreensaverOverlay(
     val themeMode = PureGTokens.activeTheme
 
     var currentTime by remember { mutableStateOf(Instant.now().atZone(ZoneId.systemDefault())) }
-    var burnInCycle by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
         runCatching { focusRequester.requestFocus() }
@@ -103,35 +102,11 @@ fun PureGScreensaverOverlay(
     LaunchedEffect(Unit) {
         while (isActive) {
             currentTime = Instant.now().atZone(ZoneId.systemDefault())
-            burnInCycle = (burnInCycle + 1) % 4
             val nowMs = System.currentTimeMillis()
             val delayMs = (60_000L - (nowMs % 60_000L)).coerceIn(1_000L, 60_000L)
             delay(delayMs)
         }
     }
-
-    val targetOffsetX = when (burnInCycle) {
-        0 -> 0.dp
-        1 -> 10.dp
-        2 -> (-10).dp
-        else -> 6.dp
-    }
-    val targetOffsetY = when (burnInCycle) {
-        0 -> 0.dp
-        1 -> (-6).dp
-        2 -> 6.dp
-        else -> 8.dp
-    }
-    val animatedOffsetX by animateDpAsState(
-        targetValue = targetOffsetX,
-        animationSpec = tween(durationMillis = 1000),
-        label = "screensaverBurnInX",
-    )
-    val animatedOffsetY by animateDpAsState(
-        targetValue = targetOffsetY,
-        animationSpec = tween(durationMillis = 1000),
-        label = "screensaverBurnInY",
-    )
 
     val timeText = remember(currentTime, locale) {
         currentTime.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
@@ -221,16 +196,17 @@ fun PureGScreensaverOverlay(
                 )
             }
 
-            // Placa Central Ambient (Hora + Data em branco)
+            // Placa Central Ambient (imóvel, sem pixel-shift, algarismos tabulares fixos)
             if (config.showClock || config.showWeekday) {
+                val isMonochromeGlass = isGlass &&
+                    PureGTokens.activeGlassVariant == io.pureg.launcher.ui.theme.LiquidGlassVariant.MONOCHROME_ADAPTIVE
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = 48.dp)
-                        .offset(x = animatedOffsetX, y = animatedOffsetY)
                         .clip(plaqueShape)
                         .then(
-                            if (isGlass) {
+                            if (isGlass && !isMonochromeGlass) {
                                 Modifier.background(
                                     Brush.verticalGradient(
                                         listOf(
@@ -257,6 +233,7 @@ fun PureGScreensaverOverlay(
                             text = timeText,
                             style = MaterialTheme.typography.displayLarge.copy(
                                 fontFamily = fontFamily,
+                                fontFeatureSettings = "tnum",
                                 fontWeight = if (themeMode == MenuThemeMode.NOTHING_OS) FontWeight.Normal else FontWeight.Light,
                                 fontSize = 76.sp,
                                 letterSpacing = if (themeMode == MenuThemeMode.NOTHING_OS) 3.sp else 1.sp,
@@ -290,7 +267,6 @@ fun PureGScreensaverOverlay(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .padding(start = 48.dp, bottom = 40.dp)
-                            .offset(x = animatedOffsetX * 0.5f)
                             .clip(pillShape)
                             .background(surfaceColor)
                             .border(BorderStroke(1.dp, borderColor), pillShape)
@@ -321,6 +297,7 @@ fun PureGScreensaverOverlay(
                             ),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = fontFamily,
+                                fontFeatureSettings = "tnum",
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp,
                             ),
@@ -344,7 +321,6 @@ fun PureGScreensaverOverlay(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(end = 48.dp, bottom = 40.dp)
-                        .offset(x = -animatedOffsetX * 0.5f)
                         .widthIn(max = 420.dp),
                 )
             }

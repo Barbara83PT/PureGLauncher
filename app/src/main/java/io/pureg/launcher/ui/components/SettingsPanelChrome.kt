@@ -216,8 +216,6 @@ fun SettingsVersionRow(
                     if (upFocusRequester != null) {
                         up = upFocusRequester
                     }
-                    down = androidx.compose.ui.focus.FocusRequester.Cancel
-                    left = androidx.compose.ui.focus.FocusRequester.Cancel
                     right = androidx.compose.ui.focus.FocusRequester.Cancel
                 },
             shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),

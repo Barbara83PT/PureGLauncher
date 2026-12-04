@@ -730,11 +730,8 @@ private fun HomeFavoritesShelf(
                         items = favoriteApps,
                         key = { _, app -> app.packageName },
                     ) { index, app ->
-                        val upTarget = when {
-                            hasTopRightCard && index >= 3 && topRightCardFocusRequester != null -> topRightCardFocusRequester
-                            topBarFocusRequester != null -> topBarFocusRequester
-                            else -> null
-                        }
+                        // Regra global de CIMA: na 1.ª linha de favoritos regressa sempre à aba ativa "Início".
+                        val upTarget = topBarFocusRequester
                         PureGAppIconCard(
                             app = app,
                             metrics = iconMetrics,

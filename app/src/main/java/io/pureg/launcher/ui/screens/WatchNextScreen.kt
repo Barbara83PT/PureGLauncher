@@ -68,6 +68,7 @@ import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.AdaptiveAccentCache
 import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.watchnext.ContinueWatchingItem
+import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
 import io.pureg.launcher.feature.watchnext.WatchNextServiceShelf
 import io.pureg.launcher.feature.watchnext.toContinueWatchingItem
@@ -102,6 +103,7 @@ fun WatchNextScreen(
     modifier: Modifier = Modifier,
     onPlayContinueWatching: (ContinueWatchingItem) -> Unit = {},
     onEnrichContinueWatching: suspend (ContinueWatchingItem) -> ContinueWatchingItem = { it },
+    topContentPadding: androidx.compose.ui.unit.Dp = 6.dp,
     topBarFocusRequester: FocusRequester? = null,
     firstContentFocusRequester: FocusRequester? = null,
     topActionsFocusRequester: FocusRequester? = null,
@@ -110,11 +112,48 @@ fun WatchNextScreen(
     val performanceProfile = LocalPerformanceProfile.current
     val watchNext = uiState.watchNextData
     val shelves = uiState.watchNextShelves
+    val cardFormat = uiState.watchNextCardFormat
     val showDiagnostics = uiState.showWatchNextDiagnostics
     val diagnosticText = uiState.watchNextDiagnosticText
     var pendingRefreshToast by remember { mutableStateOf(false) }
     var focusedProgram by remember { mutableStateOf<WatchNextProgramItem?>(null) }
     var activeHeroItem by remember { mutableStateOf<ContinueWatchingItem?>(null) }
+    var enrichedPosterUrls by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+
+    LaunchedEffect(cardFormat, shelves, uiState.continueWatchingItems, uiState.tmdbReadAccessToken) {
+        if (cardFormat != WatchNextCardFormat.POSTER) return@LaunchedEffect
+        val initialMap = mutableMapOf<String, String>()
+        initialMap.putAll(enrichedPosterUrls)
+        val allPrograms = shelves.flatMap { it.items }
+        allPrograms.forEach { prog ->
+            val matched = uiState.continueWatchingItems.firstOrNull { item ->
+                item.id == prog.id ||
+                    (item.packageName == prog.packageName && item.title == prog.title)
+            }
+            val knownPoster = matched?.posterUrl?.takeIf { it.isNotBlank() }
+            if (knownPoster != null) {
+                initialMap[prog.id] = knownPoster
+            }
+        }
+        if (initialMap.size != enrichedPosterUrls.size) {
+            enrichedPosterUrls = initialMap.toMap()
+        }
+        if (uiState.tmdbReadAccessToken.isNotBlank()) {
+            allPrograms.take(18).forEach { prog ->
+                if (initialMap.containsKey(prog.id)) return@forEach
+                val base = uiState.continueWatchingItems.firstOrNull { item ->
+                    item.id == prog.id ||
+                        (item.packageName == prog.packageName && item.title == prog.title)
+                } ?: prog.toContinueWatchingItem()
+                val enriched = runCatching { onEnrichContinueWatching(base) }.getOrNull()
+                val resolvedPoster = enriched?.posterUrl?.takeIf { it.isNotBlank() }
+                if (resolvedPoster != null) {
+                    initialMap[prog.id] = resolvedPoster
+                    enrichedPosterUrls = initialMap.toMap()
+                }
+            }
+        }
+    }
 
     val candidateProgram = focusedProgram ?: shelves.firstOrNull()?.items?.firstOrNull()
     val heroEnabled = uiState.continueWatchingHeroEnabled
@@ -174,7 +213,7 @@ fun WatchNextScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 6.dp),
+                .padding(top = topContentPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
         // 1. Cabeçalho fixo com ações e barra técnica opcional (oculta por defeito)
@@ -306,6 +345,8 @@ fun WatchNextScreen(
                         WatchNextServiceShelfSection(
                             shelf = shelf,
                             isFirstShelf = shelfIndex == 0,
+                            cardFormat = cardFormat,
+                            enrichedPosterUrls = enrichedPosterUrls,
                             onOpenProgram = onOpenProgram,
                             onProgramFocused = { focusedProgram = it },
                             topBarFocusRequester = topBarFocusRequester,
@@ -353,6 +394,8 @@ fun WatchNextScreen(
 private fun WatchNextServiceShelfSection(
     shelf: WatchNextServiceShelf,
     isFirstShelf: Boolean,
+    cardFormat: WatchNextCardFormat,
+    enrichedPosterUrls: Map<String, String>,
     onOpenProgram: (WatchNextProgramItem) -> Unit,
     onProgramFocused: (WatchNextProgramItem) -> Unit,
     modifier: Modifier = Modifier,
@@ -362,7 +405,7 @@ private fun WatchNextServiceShelfSection(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         WatchNextServiceLogo(
             packageName = shelf.packageName,
@@ -375,20 +418,28 @@ private fun WatchNextServiceShelfSection(
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             itemsIndexed(
                 items = shelf.items,
                 key = { _, program -> program.id },
             ) { itemIndex, program ->
+                // Regra global de CIMA: nos cartões da 1.ª prateleira sobe sempre para os botões
+                // de ação do ecrã (e daí para a aba ativa "Continuar a Ver" na barra superior).
                 val upTarget = when {
                     !isFirstShelf -> null
-                    itemIndex >= 2 && topActionsFocusRequester != null -> topActionsFocusRequester
+                    topActionsFocusRequester != null -> topActionsFocusRequester
                     else -> topBarFocusRequester
                 }
                 WatchNextPanoramicCard(
                     item = program,
                     shelf = shelf,
+                    cardFormat = cardFormat,
+                    overridePosterUrl = if (cardFormat == WatchNextCardFormat.POSTER) {
+                        enrichedPosterUrls[program.id]
+                    } else {
+                        null
+                    },
                     onClick = { onOpenProgram(program) },
                     surfaceModifier = Modifier
                         .onFocusChanged { state ->
@@ -565,6 +616,8 @@ private fun WatchNextActionPillButton(
 private fun WatchNextPanoramicCard(
     item: WatchNextProgramItem,
     shelf: WatchNextServiceShelf,
+    cardFormat: WatchNextCardFormat,
+    overridePosterUrl: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     surfaceModifier: Modifier = Modifier,
@@ -572,11 +625,25 @@ private fun WatchNextPanoramicCard(
     val context = LocalContext.current
     val profile = LocalPerformanceProfile.current
     val ultraLight = profile.ultraLightActive
-    val posterWidthPx = if (ultraLight) 320 else 448
-    val posterHeightPx = if (ultraLight) 180 else 252
+    val isPosterMode = cardFormat == WatchNextCardFormat.POSTER
+    val cardWidthDp = if (isPosterMode) 116.dp else 164.dp
+    val cardHeightDp = if (isPosterMode) 174.dp else 92.dp
+    val posterWidthPx = when {
+        isPosterMode && ultraLight -> 200
+        isPosterMode -> 280
+        ultraLight -> 256
+        else -> 356
+    }
+    val posterHeightPx = when {
+        isPosterMode && ultraLight -> 300
+        isPosterMode -> 420
+        ultraLight -> 144
+        else -> 200
+    }
     val cardShape = RoundedCornerShape(14.dp)
     var isFocused by remember { mutableStateOf(false) }
-    var posterLoadFailed by remember(item.posterUri) { mutableStateOf(false) }
+    val resolvedArtworkUri = overridePosterUrl?.takeIf { it.isNotBlank() } ?: item.posterUri
+    var posterLoadFailed by remember(resolvedArtworkUri) { mutableStateOf(false) }
     val serviceAccents = remember(shelf.packageName, isFocused) {
         AdaptiveAccentCache.get(shelf.packageName)
     }
@@ -586,14 +653,14 @@ private fun WatchNextPanoramicCard(
     val metadataSubtitle = buildItemMetadataSubtitle(item)
 
     Column(
-        modifier = modifier.width(276.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
+        modifier = modifier.width(cardWidthDp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Surface(
             onClick = onClick,
             modifier = Modifier
-                .width(276.dp)
-                .height(155.dp)
+                .width(cardWidthDp)
+                .height(cardHeightDp)
                 .then(surfaceModifier)
                 .onFocusChanged { isFocused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(shape = cardShape),
@@ -627,7 +694,7 @@ private fun WatchNextPanoramicCard(
                     )
                     .clip(cardShape),
             ) {
-                val validPosterUri = item.posterUri?.takeIf { it.isNotBlank() && !posterLoadFailed }
+                val validPosterUri = resolvedArtworkUri?.takeIf { it.isNotBlank() && !posterLoadFailed }
                 if (validPosterUri != null) {
                     val posterBitmapConfig = if (profile.preferRgb565) {
                         Bitmap.Config.RGB_565

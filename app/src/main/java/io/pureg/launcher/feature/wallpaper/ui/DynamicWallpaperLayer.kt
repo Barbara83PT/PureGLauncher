@@ -417,23 +417,35 @@ private fun bakeStaticWallpaperBitmap(
             }
 
             // Scrim de legibilidade e ruído anti-banding 8-bit pré-compostos no mesmo bitmap
+            val isLightScrim = scrimColor.red > 0.5f && scrimColor.green > 0.5f && scrimColor.blue > 0.5f
             if (showReadabilityScrim) {
+                val topAlpha = if (isLightScrim) 0.16f else 0.38f
+                val midTopAlpha = if (isLightScrim) 0.06f else 0.16f
+                val midBottomAlpha = if (isLightScrim) 0.08f else 0.22f
+                val bottomAlpha = if (isLightScrim) 0.16f else 0.38f
                 val topGradient = Brush.verticalGradient(
-                    0.0f to scrimColor.copy(alpha = 0.38f),
-                    0.20f to scrimColor.copy(alpha = 0.16f),
+                    0.0f to scrimColor.copy(alpha = topAlpha),
+                    0.20f to scrimColor.copy(alpha = midTopAlpha),
                     0.38f to Color.Transparent,
                 )
                 val bottomGradient = Brush.verticalGradient(
                     0.54f to Color.Transparent,
-                    0.76f to scrimColor.copy(alpha = 0.22f),
-                    1.0f to scrimColor.copy(alpha = 0.38f),
+                    0.76f to scrimColor.copy(alpha = midBottomAlpha),
+                    1.0f to scrimColor.copy(alpha = bottomAlpha),
                 )
                 drawRect(brush = topGradient)
                 drawRect(brush = bottomGradient)
             }
             if (extraScrimAlpha > 0f) {
+                // Em Modo Dia (scrim claro) mantém o véu muito subtil para não lavar a fotografia
+                // nem criar saltos bruscos de luminosidade entre Início e Aplicações.
+                val effectiveExtra = if (isLightScrim) {
+                    (extraScrimAlpha * 0.30f).coerceIn(0f, 0.16f)
+                } else {
+                    extraScrimAlpha.coerceIn(0f, 0.85f)
+                }
                 drawRect(
-                    color = scrimColor.copy(alpha = extraScrimAlpha.coerceIn(0f, 0.85f)),
+                    color = scrimColor.copy(alpha = effectiveExtra),
                 )
             }
             if (noiseBrush != null) {

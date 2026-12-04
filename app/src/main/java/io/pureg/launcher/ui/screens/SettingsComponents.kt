@@ -142,17 +142,17 @@ internal fun Modifier.settingsRightPanelItemFocus(
             },
         )
         .focusProperties {
-            // Layout real: Submenu à ESQUERDA e Painel Principal à DIREITA.
-            // ESQUERDA no limite esquerdo mantém o foco no submenu; DIREITA no limite
-            // direito regressa à categoria ativa no Painel Principal.
+            // Layout em 3 níveis verticais: o conteúdo ocupa toda a largura do cartão principal.
+            // ESQUERDA/DIREITA nos limites permanecem no cartão; CIMA no 1.º item regressa sempre
+            // à categoria atualmente ativa na barra horizontal das Definições.
             if (isFirstHorizontalChip) {
                 left = FocusRequester.Cancel
             }
             if (isLastHorizontalChip) {
-                right = activeCategoryRequester
+                right = FocusRequester.Cancel
             }
-            if (climbToTopBar && topBarFocusRequester != null) {
-                up = topBarFocusRequester
+            if (climbToTopBar) {
+                up = topBarFocusRequester ?: activeCategoryRequester
             }
             if (isLastItem) {
                 down = FocusRequester.Cancel

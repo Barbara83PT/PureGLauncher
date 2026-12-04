@@ -353,6 +353,13 @@
     <string name="settings_glass_variant_monochrome_adaptive">Black &amp; White</string>
     <string name="settings_glass_variant_clear_glass">Clear Glass</string>
     <string name="settings_glass_variant_obsidian_original">Original Icon Colors</string>
+    <string name="settings_glass_day_night_title">Lighting Mode</string>
+    <string name="settings_glass_day_night_auto">Automatic</string>
+    <string name="settings_glass_day_night_day">Day</string>
+    <string name="settings_glass_day_night_night">Night</string>
+    <string name="settings_watch_next_card_format_title">Card Format</string>
+    <string name="settings_watch_next_card_format_landscape">Landscape (16:9)</string>
+    <string name="settings_watch_next_card_format_poster">Poster (2:3)</string>
     <string name="companion_connected_title">PureG Clean Debloat yhdistetty</string>
     <string name="companion_connected_desc">Kumppani v%1$s · ADB: %2$s · Allekirjoitus vahvistettu</string>
     <string name="companion_installed_untrusted_title">PureG Clean Debloat -allekirjoitus ei täsmää</string>

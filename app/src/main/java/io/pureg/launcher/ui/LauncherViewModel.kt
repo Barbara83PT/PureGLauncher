@@ -62,6 +62,7 @@ import io.pureg.launcher.feature.watchnext.SimklPlaybackTarget
 import io.pureg.launcher.feature.watchnext.TmdbEnrichmentClient
 import io.pureg.launcher.feature.watchnext.WatchNextMapper
 import io.pureg.launcher.feature.watchnext.toContinueWatchingItem
+import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
 import io.pureg.launcher.feature.watchnext.WatchNextServiceCandidate
 import io.pureg.launcher.feature.watchnext.WatchNextServiceSettingItem
@@ -73,6 +74,7 @@ import io.pureg.launcher.feature.widgets.WidgetHostState
 import io.pureg.launcher.ui.navigation.LauncherDestination
 import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.ExpressiveVisualConfig
+import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.liquidGlassDayPeriod
@@ -137,6 +139,7 @@ data class LauncherUiState(
     val selectedLanguageTag: String,
     val menuThemeMode: MenuThemeMode,
     val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
+    val glassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
     val dayPeriod: DayPeriod = DayPeriod.DAY,
     val appIconShape: AppIconShape,
     val appIconSize: AppIconSize,
@@ -166,6 +169,7 @@ data class LauncherUiState(
     val watchNextIncludeAppChannels: Boolean,
     val showWatchNextDiagnostics: Boolean,
     val continueWatchingHeroEnabled: Boolean = true,
+    val watchNextCardFormat: WatchNextCardFormat = WatchNextCardFormat.LANDSCAPE,
     val tmdbReadAccessToken: String = "",
     val isSimklConnected: Boolean = false,
     val simklPlaybackTarget: SimklPlaybackTarget = SimklPlaybackTarget.AUTO,
@@ -518,7 +522,8 @@ class LauncherViewModel(
         }
         // Dia/Noite real: segue a cena do wallpaper dinâmico (incluindo o preview QA);
         // sem cena (wallpaper dinâmico desligado) força NIGHT — o fundo estático é escuro.
-        val dayPeriod = liquidGlassDayPeriod(resolvedWallpaperScene?.period)
+        val detectedDayPeriod = liquidGlassDayPeriod(resolvedWallpaperScene?.period)
+        val dayPeriod = prefs.glassDayNightMode.resolveDayPeriod(detectedDayPeriod)
         val dynamicWallpaperUiState = DynamicWallpaperUiState(
             isEnabled = prefs.dynamicWallpaperEnabled,
             skyOnlyHomeEnabled = prefs.dynamicWallpaperSkyOnlyHome,
@@ -545,6 +550,7 @@ class LauncherViewModel(
             selectedLanguageTag = prefs.preferredLanguageTag,
             menuThemeMode = prefs.menuThemeMode,
             liquidGlassVariant = prefs.liquidGlassVariant,
+            glassDayNightMode = prefs.glassDayNightMode,
             dayPeriod = dayPeriod,
             appIconShape = prefs.appIconShape,
             appIconSize = prefs.appIconSize,
@@ -588,6 +594,7 @@ class LauncherViewModel(
             watchNextIncludeAppChannels = prefs.watchNextIncludeAppChannels,
             showWatchNextDiagnostics = prefs.showWatchNextDiagnostics,
             continueWatchingHeroEnabled = prefs.continueWatchingHeroEnabled,
+            watchNextCardFormat = prefs.watchNextCardFormat,
             tmdbReadAccessToken = prefs.tmdbReadAccessToken,
             isSimklConnected = prefs.simklAccessToken.isNotBlank(),
             simklPlaybackTarget = SimklPlaybackTarget.fromStored(prefs.simklPlaybackTarget),
@@ -808,6 +815,12 @@ class LauncherViewModel(
     fun setLiquidGlassVariant(variant: LiquidGlassVariant) {
         viewModelScope.launch {
             container.preferencesRepository.setLiquidGlassVariant(variant)
+        }
+    }
+
+    fun setGlassDayNightMode(mode: GlassDayNightMode) {
+        viewModelScope.launch {
+            container.preferencesRepository.setGlassDayNightMode(mode)
         }
     }
 
@@ -1033,6 +1046,12 @@ class LauncherViewModel(
     fun setContinueWatchingHeroEnabled(enabled: Boolean) {
         viewModelScope.launch {
             container.preferencesRepository.setContinueWatchingHeroEnabled(enabled)
+        }
+    }
+
+    fun setWatchNextCardFormat(format: WatchNextCardFormat) {
+        viewModelScope.launch {
+            container.preferencesRepository.setWatchNextCardFormat(format)
         }
     }
 

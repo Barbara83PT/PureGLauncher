@@ -1,5 +1,7 @@
 package io.pureg.launcher.ui.theme
 
+import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
+
 /**
  * Variante de vidro do tema [MenuThemeMode.LIQUID_GLASS].
  *
@@ -23,5 +25,27 @@ enum class LiquidGlassVariant(val storedValue: String) {
         fun fromStored(raw: String?): LiquidGlassVariant =
             entries.firstOrNull { it.storedValue.equals(raw, ignoreCase = true) }
                 ?: MONOCHROME_ADAPTIVE
+    }
+}
+
+/**
+ * Modo de iluminação do vidro Monocromo: Automático (horário solar), sempre Dia ou sempre Noite.
+ */
+enum class GlassDayNightMode(val storedValue: String) {
+    AUTO("AUTO"),
+    DAY("DAY"),
+    NIGHT("NIGHT"),
+    ;
+
+    fun resolveDayPeriod(detected: DayPeriod): DayPeriod = when (this) {
+        AUTO -> detected
+        DAY -> DayPeriod.DAY
+        NIGHT -> DayPeriod.NIGHT
+    }
+
+    companion object {
+        fun fromStored(raw: String?): GlassDayNightMode =
+            entries.firstOrNull { it.storedValue.equals(raw, ignoreCase = true) }
+                ?: AUTO
     }
 }

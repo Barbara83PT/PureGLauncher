@@ -353,6 +353,13 @@
     <string name="settings_glass_variant_monochrome_adaptive">Monocromo</string>
     <string name="settings_glass_variant_clear_glass">Cristal</string>
     <string name="settings_glass_variant_obsidian_original">Prisma</string>
+    <string name="settings_glass_day_night_title">Modo de Iluminação</string>
+    <string name="settings_glass_day_night_auto">Automático</string>
+    <string name="settings_glass_day_night_day">Dia</string>
+    <string name="settings_glass_day_night_night">Noite</string>
+    <string name="settings_watch_next_card_format_title">Formato dos Cartões</string>
+    <string name="settings_watch_next_card_format_landscape">Paisagem (16:9)</string>
+    <string name="settings_watch_next_card_format_poster">Póster (2:3)</string>
     <string name="companion_connected_title">PureG Clean Debloat Ligado</string>
     <string name="companion_connected_desc">Complemento v%1$s · ADB: %2$s · Assinatura verificada</string>
     <string name="companion_installed_untrusted_title">Assinatura do PureG Clean Debloat Incompatível</string>

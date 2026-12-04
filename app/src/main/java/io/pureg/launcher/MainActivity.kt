@@ -496,12 +496,14 @@ class MainActivity : ComponentActivity() {
                     onLiquidClockToggle = viewModel::setLiquidClockEnabled,
                     onMenuThemeModeChange = viewModel::setMenuThemeMode,
                     onLiquidGlassVariantChange = viewModel::setLiquidGlassVariant,
+                    onGlassDayNightModeChange = viewModel::setGlassDayNightMode,
                     onAppIconShapeChange = viewModel::setAppIconShape,
                     onAppIconSizeChange = viewModel::setAppIconSize,
                     onWatchNextIncludeAppChannelsToggle = viewModel::setWatchNextIncludeAppChannels,
                     onShowWatchNextDiagnosticsToggle = viewModel::setShowWatchNextDiagnostics,
                     onWatchNextServiceToggle = viewModel::setWatchNextPackageEnabled,
                     onContinueWatchingHeroToggle = viewModel::setContinueWatchingHeroEnabled,
+                    onWatchNextCardFormatChange = viewModel::setWatchNextCardFormat,
                     onTmdbReadAccessTokenSave = viewModel::setTmdbReadAccessToken,
                     onSimklAuthorized = viewModel::setSimklAccessToken,
                     onSimklDisconnect = viewModel::disconnectSimkl,
@@ -881,6 +883,7 @@ private fun PureGLauncherShell(
     onSelectDestination: (LauncherDestination) -> Unit,
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
     onLiquidGlassVariantChange: (LiquidGlassVariant) -> Unit,
+    onGlassDayNightModeChange: (io.pureg.launcher.ui.theme.GlassDayNightMode) -> Unit,
     onLaunchApp: (InstalledApp) -> Unit,
     onOpenAppMenu: (InstalledApp, AppTileSource) -> Unit,
     onMoveFavoriteDelta: (Int) -> Unit,
@@ -910,6 +913,7 @@ private fun PureGLauncherShell(
     onShowWatchNextDiagnosticsToggle: (Boolean) -> Unit,
     onWatchNextServiceToggle: (String, Boolean) -> Unit,
     onContinueWatchingHeroToggle: (Boolean) -> Unit,
+    onWatchNextCardFormatChange: (io.pureg.launcher.feature.watchnext.WatchNextCardFormat) -> Unit,
     onTmdbReadAccessTokenSave: (String) -> Unit,
     onSimklAuthorized: (String) -> Unit,
     onSimklDisconnect: () -> Unit,
@@ -1132,47 +1136,23 @@ private fun PureGLauncherShell(
             animationSpec = tween(durationMillis = 450),
             label = "shell_screensaver_ui_alpha",
         )
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = shellUiAlpha },
         ) {
-            TopNavigationBar(
-                currentDestination = activeDestination,
-                onSelectDestination = onSelectDestination,
-                settingsIconFocusRequester = settingsIconFocusRequester,
-                downFocusRequester = activeDownFocusRequester,
-                settingsDownFocusRequester = activeSettingsDownRequester,
-                tabFocusRequesters = topBarTabFocusRequesters,
-                nowPlaying = uiState.nowPlaying,
-                onMediaPlayPause = onMediaPlayPause,
-                onMediaSkipPrevious = onMediaSkipPrevious,
-                onMediaSkipNext = onMediaSkipNext,
-                onOpenNowPlayingApp = onOpenNowPlayingApp,
-                showWidgetsTab = uiState.widgetHostState.widgets.isNotEmpty(),
-                isVpnActive = rememberIsAnyVpnActive(),
-                onVpnClick = {
-                    val vpnApp = uiState.allVisibleApps.firstOrNull { app ->
-                        val pkg = app.packageName.lowercase()
-                        val lbl = app.label.lowercase()
-                        "vpn" in pkg || "vpn" in lbl ||
-                            "wireguard" in pkg || "openvpn" in pkg ||
-                            "tailscale" in pkg || "mullvad" in pkg
-                    }
-                    if (vpnApp != null) {
-                        onLaunchApp(vpnApp)
-                    } else {
-                        runCatching {
-                            shellContext.startActivity(
-                                Intent(android.provider.Settings.ACTION_VPN_SETTINGS)
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        }
-                    }
-                },
-            )
-
-            Box(modifier = Modifier.weight(1f)) {
+            val isEdgeToEdgeWatchNext = activeDestination == LauncherDestination.WATCH_NEXT
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (isEdgeToEdgeWatchNext) {
+                            Modifier
+                        } else {
+                            Modifier.padding(top = 84.dp)
+                        },
+                    ),
+            ) {
                 when (activeDestination) {
                     LauncherDestination.HOME -> HomeScreen(
                         uiState = uiState,
@@ -1204,6 +1184,7 @@ private fun PureGLauncherShell(
                         onOpenProgram = onOpenWatchNextProgram,
                         onPlayContinueWatching = onPlayContinueWatching,
                         onEnrichContinueWatching = onEnrichContinueWatching,
+                        topContentPadding = 84.dp,
                         topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.WATCH_NEXT),
                         firstContentFocusRequester = watchNextContentFocusRequester,
                         topActionsFocusRequester = watchNextActionsFocusRequester,
@@ -1225,6 +1206,7 @@ private fun PureGLauncherShell(
                         onCycleViewMode = onCycleAppsViewMode,
                         onUngroupFolder = onUngroupAppFolder,
                         firstFilterFocusRequester = appsFirstFilterFocusRequester,
+                        topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.APPS),
                     )
 
                     LauncherDestination.SETTINGS -> SettingsScreen(
@@ -1235,6 +1217,7 @@ private fun PureGLauncherShell(
                         onLiquidClockToggle = onLiquidClockToggle,
                         onMenuThemeModeChange = onMenuThemeModeChange,
                         onLiquidGlassVariantChange = onLiquidGlassVariantChange,
+                        onGlassDayNightModeChange = onGlassDayNightModeChange,
                         onAppIconShapeChange = onAppIconShapeChange,
                         onAppIconSizeChange = onAppIconSizeChange,
                         onWatchNextRequestPermission = onRequestWatchNextPermission,
@@ -1242,6 +1225,7 @@ private fun PureGLauncherShell(
                         onShowWatchNextDiagnosticsToggle = onShowWatchNextDiagnosticsToggle,
                         onWatchNextServiceToggle = onWatchNextServiceToggle,
                         onContinueWatchingHeroToggle = onContinueWatchingHeroToggle,
+                        onWatchNextCardFormatChange = onWatchNextCardFormatChange,
                         onTmdbReadAccessTokenSave = onTmdbReadAccessTokenSave,
                         onSimklAuthorized = onSimklAuthorized,
                         onSimklDisconnect = onSimklDisconnect,
@@ -1281,6 +1265,42 @@ private fun PureGLauncherShell(
                     )
                 }
             }
+
+            TopNavigationBar(
+                currentDestination = activeDestination,
+                onSelectDestination = onSelectDestination,
+                settingsIconFocusRequester = settingsIconFocusRequester,
+                downFocusRequester = activeDownFocusRequester,
+                settingsDownFocusRequester = activeSettingsDownRequester,
+                tabFocusRequesters = topBarTabFocusRequesters,
+                nowPlaying = uiState.nowPlaying,
+                onMediaPlayPause = onMediaPlayPause,
+                onMediaSkipPrevious = onMediaSkipPrevious,
+                onMediaSkipNext = onMediaSkipNext,
+                onOpenNowPlayingApp = onOpenNowPlayingApp,
+                showWidgetsTab = uiState.widgetHostState.widgets.isNotEmpty(),
+                isVpnActive = rememberIsAnyVpnActive(),
+                onVpnClick = {
+                    val vpnApp = uiState.allVisibleApps.firstOrNull { app ->
+                        val pkg = app.packageName.lowercase()
+                        val lbl = app.label.lowercase()
+                        "vpn" in pkg || "vpn" in lbl ||
+                            "wireguard" in pkg || "openvpn" in pkg ||
+                            "tailscale" in pkg || "mullvad" in pkg
+                    }
+                    if (vpnApp != null) {
+                        onLaunchApp(vpnApp)
+                    } else {
+                        runCatching {
+                            shellContext.startActivity(
+                                Intent(android.provider.Settings.ACTION_VPN_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    }
+                },
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 }

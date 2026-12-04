@@ -175,7 +175,7 @@ object TvFocusDefaults {
             shape = shape,
         ),
         selectedBorder = Border(
-            border = BorderStroke(1.5.dp, PureGTokens.SelectedBorderBrush),
+            border = BorderStroke(1.dp, PureGTokens.BorderSubtle),
             shape = shape,
         ),
         focusedSelectedBorder = Border(

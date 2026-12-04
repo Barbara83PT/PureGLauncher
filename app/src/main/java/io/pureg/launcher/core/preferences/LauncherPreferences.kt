@@ -7,6 +7,8 @@ import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
+import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
+import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 
@@ -23,6 +25,7 @@ data class LauncherPreferences(
     val preferredLanguageTag: String = SYSTEM_LANGUAGE_TAG,
     val menuThemeMode: MenuThemeMode = MenuThemeMode.GOOGLE_TV,
     val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
+    val glassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
     val appIconShape: AppIconShape = AppIconShape.BANNER,
     val appIconSize: AppIconSize = AppIconSize.MEDIUM,
     val favoritePackages: List<String> = emptyList(),
@@ -58,6 +61,7 @@ data class LauncherPreferences(
     val showWatchNextDiagnostics: Boolean = false,
     val disabledWatchNextPackages: Set<String> = emptySet(),
     val continueWatchingHeroEnabled: Boolean = true,
+    val watchNextCardFormat: WatchNextCardFormat = WatchNextCardFormat.LANDSCAPE,
     val tmdbReadAccessToken: String = "",
     val simklAccessToken: String = "",
     val simklPlaybackTarget: String = "AUTO",

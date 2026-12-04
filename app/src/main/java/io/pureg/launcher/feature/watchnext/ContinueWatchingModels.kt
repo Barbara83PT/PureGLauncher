@@ -33,9 +33,13 @@ data class ContinueWatchingItem(
     val simklId: Long? = null,
     val mediaType: String? = null,
     val backdropUrl: String? = null,
+    val posterUrl: String? = null,
     val logoUrl: String? = null,
     val lastEngagementMillis: Long = 0L,
 ) {
     val preferredHeroBackdropUrl: String?
         get() = backdropUrl ?: fallbackImageUri
+
+    val preferredPosterUrl: String?
+        get() = posterUrl ?: fallbackImageUri ?: backdropUrl
 }

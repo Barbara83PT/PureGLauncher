@@ -472,7 +472,7 @@ object PureGTokens {
      */
     val SecondaryScreenScrimAlpha: Float
         get() = if (isMonochromeAdaptiveActive() && activeGlassDayPeriod == DayPeriod.DAY) {
-            0.86f
+            0.24f
         } else {
             0.36f
         }

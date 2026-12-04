@@ -283,6 +283,8 @@ object SimklParser {
             if (lastWatchedAt.isNotEmpty()) Instant.parse(lastWatchedAt).toEpochMilli() else 0L
         }.getOrDefault(0L)
 
+        val posterId = mediaObj.optString("poster").trim().takeIf { it.isNotEmpty() && it != "null" }
+        val posterUrl = posterId?.let { "https://simkl.in/posters/${it}_m.jpg" }
         val itemId = "simkl:${mediaType}:${simklId ?: tmdbId ?: title.lowercase()}"
         return ContinueWatchingItem(
             id = itemId,
@@ -297,6 +299,7 @@ object SimklParser {
             imdbId = imdbId,
             simklId = simklId,
             mediaType = mediaType,
+            posterUrl = posterUrl,
             lastEngagementMillis = engagementMillis,
         )
     }
@@ -349,6 +352,7 @@ class SimklDiskCache(
                             imdbId = obj.optString("imdbId").takeIf { it.isNotBlank() },
                             simklId = obj.optLong("simklId", -1L).takeIf { it > 0L },
                             mediaType = obj.optString("mediaType").takeIf { it.isNotBlank() },
+                            posterUrl = obj.optString("posterUrl").takeIf { it.isNotBlank() },
                             lastEngagementMillis = obj.optLong("lastEngagementMillis", 0L),
                         ),
                     )
@@ -374,6 +378,7 @@ class SimklDiskCache(
                         item.imdbId?.let { put("imdbId", it) }
                         item.simklId?.let { put("simklId", it) }
                         item.mediaType?.let { put("mediaType", it) }
+                        item.posterUrl?.let { put("posterUrl", it) }
                         put("lastEngagementMillis", item.lastEngagementMillis)
                     },
                 )

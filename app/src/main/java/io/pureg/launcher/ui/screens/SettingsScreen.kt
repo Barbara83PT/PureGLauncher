@@ -12,6 +12,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -116,6 +118,7 @@ import io.pureg.launcher.ui.theme.TvFocusDefaults
 
 private data class SettingsCategoryMeta(
     @StringRes val labelRes: Int,
+    @StringRes val subtitleRes: Int,
     @DrawableRes val iconRes: Int? = null,
     val iconVector: ImageVector? = null,
     val debloatOnly: Boolean = false,
@@ -124,30 +127,37 @@ private data class SettingsCategoryMeta(
 private fun SettingsSection.meta(): SettingsCategoryMeta = when (this) {
     SettingsSection.APPEARANCE -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_appearance,
+        subtitleRes = R.string.settings_menu_theme_title,
         iconRes = R.drawable.ic_apps_grid,
     )
     SettingsSection.BACKGROUND_LOCK -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_background_lock,
+        subtitleRes = R.string.settings_nav_dynamic_wallpaper,
         iconRes = R.drawable.ic_wallpaper,
     )
     SettingsSection.WATCH_NEXT -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_watch_next,
+        subtitleRes = R.string.settings_watch_next_hero_title,
         iconRes = R.drawable.ic_play_tv,
     )
     SettingsSection.PUREG_DEBLOAT -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_cleanyourtv,
+        subtitleRes = R.string.settings_nav_cleanyourtv,
         iconRes = R.drawable.ic_shield_clean,
     )
     SettingsSection.SYSTEM_PERFORMANCE -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_system_perf,
+        subtitleRes = R.string.settings_nav_system_perf,
         iconVector = Icons.Rounded.Settings,
     )
     SettingsSection.ABOUT_UPDATES -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_about_updates,
+        subtitleRes = R.string.about_brand_tagline,
         iconVector = Icons.Rounded.Info,
     )
     SettingsSection.DEV_LAB -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_dev_lab,
+        subtitleRes = R.string.settings_dev_lab_banner_desc,
         iconRes = R.drawable.ic_tv,
     )
 }
@@ -238,6 +248,7 @@ fun SettingsScreen(
     onLiquidClockToggle: (Boolean) -> Unit,
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
     onLiquidGlassVariantChange: (LiquidGlassVariant) -> Unit,
+    onGlassDayNightModeChange: (io.pureg.launcher.ui.theme.GlassDayNightMode) -> Unit = {},
     onAppIconShapeChange: (AppIconShape) -> Unit,
     onAppIconSizeChange: (AppIconSize) -> Unit,
     onWatchNextRequestPermission: () -> Unit,
@@ -245,6 +256,7 @@ fun SettingsScreen(
     onShowWatchNextDiagnosticsToggle: (Boolean) -> Unit,
     onWatchNextServiceToggle: (String, Boolean) -> Unit,
     onContinueWatchingHeroToggle: (Boolean) -> Unit,
+    onWatchNextCardFormatChange: (io.pureg.launcher.feature.watchnext.WatchNextCardFormat) -> Unit = {},
     onTmdbReadAccessTokenSave: (String) -> Unit,
     onSimklAuthorized: (String) -> Unit,
     onSimklDisconnect: () -> Unit,
@@ -377,8 +389,9 @@ fun SettingsScreen(
     }
     var firstDetailItemPlaced by remember(selectedCategory) { mutableStateOf(false) }
     var isRightPanelFocused by remember { mutableStateOf(false) }
-    // Painel do submenu aberto à esquerda do painel principal (novo layout flutuante).
-    var categoryPanelOpen by remember { mutableStateOf(false) }
+    // No layout em 3 níveis verticais, a categoria ativa está sempre aberta com o conteúdo
+    // imediatamente visível abaixo da barra horizontal de categorias.
+    var categoryPanelOpen by remember { mutableStateOf(true) }
     var isSubmenuFocused by remember { mutableStateOf(false) }
 
     val visibleCategories = remember {
@@ -504,79 +517,138 @@ fun SettingsScreen(
         stringResource(R.string.screensaver_status_not_selected, dreamConfig.enabledElementCount)
     }
 
-    CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester) {
-    // Definições em painéis flutuantes de vidro sobre o ecrã atual:
-    //   [ submenu (esquerda) ] [ painel principal (direita) ]
-    // O painel do submenu só é montado quando `categoryPanelOpen`; o principal está
-    // sempre montado para o D-pad ter sempre alvo e nunca sair das Definições.
+    // Dentro do cartão de conteúdo, CIMA no 1.º item sobe SEMPRE para a categoria ativa
+    // na barra horizontal das Definições (e daí sobe para o ícone Definições na barra superior).
+    CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides activeCategoryRequester) {
     Box(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(PureGTokens.Scrim.copy(alpha = 0.42f)),
+                .background(PureGTokens.Scrim.copy(alpha = 0.28f)),
         )
 
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 18.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.Top,
+                .padding(horizontal = 36.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // ------------------------------------------------------------- SUBMENU
-            if (categoryPanelOpen) {
-                Surface(
-                    modifier = Modifier
-                        .weight(0.58f)
-                        .fillMaxHeight()
-                        .padding(bottom = 10.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = SurfaceDefaults.colors(
-                        containerColor = PureGTokens.SurfacePanelScrim,
-                        contentColor = PureGTokens.OnSurface,
-                    ),
-                    border = Border(BorderStroke(1.dp, PureGTokens.BorderStrong)),
-                ) {
-                    Column(
+            // ------------------------------------ NÍVEL 1: BARRA HORIZONTAL DE CATEGORIAS
+            androidx.compose.foundation.lazy.LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusGroup(),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items(
+                    count = visibleCategories.size,
+                    key = { index -> visibleCategories[index].name },
+                ) { index ->
+                    val category = visibleCategories[index]
+                    val isSelected = selectedCategory == category
+                    val categoryMeta = category.meta()
+                    PureGFilterChip(
+                        label = stringResource(categoryMeta.labelRes),
+                        selected = isSelected,
+                        onClick = {
+                            selectedCategory = category
+                            categoryPanelOpen = true
+                            runCatching { rightPanelFirstItemRequester.requestFocus() }
+                        },
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(18.dp)
-                            .focusGroup()
-                            .onFocusChanged { focusState -> isSubmenuFocused = focusState.hasFocus },
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Settings,
-                                contentDescription = null,
-                                tint = PureGTokens.Primary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                text = stringResource(selectedCategory.meta().labelRes),
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 20.sp,
-                                    shadow = PureGTokens.TextShadow,
-                                ),
-                                color = PureGTokens.WallpaperText,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                            .focusRequester(categoryFocusRequesters.getValue(category))
+                            .onFocusChanged { state ->
+                                if (state.isFocused && selectedCategory != category) {
+                                    selectedCategory = category
+                                    categoryPanelOpen = true
+                                }
+                            }
+                            .focusProperties {
+                                if (topBarSettingsFocusRequester != null) {
+                                    up = topBarSettingsFocusRequester
+                                }
+                                down = rightPanelFirstItemRequester
+                                if (index == 0) {
+                                    left = FocusRequester.Cancel
+                                }
+                                if (index == visibleCategories.lastIndex) {
+                                    right = versionActionFocusRequester
+                                }
+                            },
+                    )
+                }
+            }
 
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .focusGroup()
-                                .onFocusChanged { focusState -> isRightPanelFocused = focusState.hasFocus },
-                        ) {
+            // ---------------------------- NÍVEL 2: CABEÇALHO DA CATEGORIA + ESTADO/ATUALIZAR
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(selectedCategory.meta().labelRes),
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 22.sp,
+                            shadow = PureGTokens.TextShadow,
+                        ),
+                        color = PureGTokens.WallpaperText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(selectedCategory.meta().subtitleRes),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            shadow = PureGTokens.TextShadow,
+                        ),
+                        color = PureGTokens.WallpaperTextMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                SettingsVersionRow(
+                    versionText = versionBadgeText,
+                    updateAvailable = updateAvailable,
+                    isChecking = updateChecking,
+                    onAction = onUpdateAction,
+                    actionFocusRequester = versionActionFocusRequester,
+                    upFocusRequester = topBarSettingsFocusRequester ?: activeCategoryRequester,
+                    modifier = Modifier.widthIn(min = 260.dp, max = 380.dp),
+                )
+            }
+
+            // ------------------------------ NÍVEL 3: CARTÃO PRINCIPAL ÚNICO A TODA A LARGURA
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(bottom = 8.dp),
+                shape = RoundedCornerShape(24.dp),
+                colors = SurfaceDefaults.colors(
+                    containerColor = PureGTokens.SurfacePanelScrim,
+                    contentColor = PureGTokens.OnSurface,
+                ),
+                border = Border(BorderStroke(1.dp, PureGTokens.BorderStrong)),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp, vertical = 14.dp)
+                        .focusGroup()
+                        .onFocusChanged { focusState ->
+                            isSubmenuFocused = focusState.hasFocus
+                            isRightPanelFocused = focusState.hasFocus
+                        },
+                ) {
             if (selectedCategory == SettingsSection.PUREG_DEBLOAT) {
                 debloatFeatureProvider.SettingsSectionEntry(
                     modifier = Modifier.fillMaxSize(),
@@ -672,6 +744,30 @@ fun SettingsScreen(
                                     rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                     activeCategoryRequester = activeCategoryRequester,
                                 )
+                                // Seletor Dia / Noite / Automático sempre visível e funcional na variante Monocromo.
+                                if (uiState.liquidGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE) {
+                                    SettingsChipSelectorRow(
+                                        title = stringResource(R.string.settings_glass_day_night_title),
+                                        options = io.pureg.launcher.ui.theme.GlassDayNightMode.entries,
+                                        selectedOption = uiState.glassDayNightMode,
+                                        keySelector = { it.storedValue },
+                                        labelProvider = { mode ->
+                                            when (mode) {
+                                                io.pureg.launcher.ui.theme.GlassDayNightMode.AUTO ->
+                                                    stringResource(R.string.settings_glass_day_night_auto)
+                                                io.pureg.launcher.ui.theme.GlassDayNightMode.DAY ->
+                                                    stringResource(R.string.settings_glass_day_night_day)
+                                                io.pureg.launcher.ui.theme.GlassDayNightMode.NIGHT ->
+                                                    stringResource(R.string.settings_glass_day_night_night)
+                                            }
+                                        },
+                                        onSelect = onGlassDayNightModeChange,
+                                        isFirstRow = false,
+                                        isLastRow = false,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                    )
+                                }
                             }
                             SettingsChipSelectorRow(
                                 title = stringResource(R.string.settings_icon_shape_title),
@@ -928,6 +1024,25 @@ fun SettingsScreen(
                                     activeCategoryRequester = activeCategoryRequester,
                                     onFirstItemPlaced = { firstDetailItemPlaced = true },
                                 ),
+                            )
+                            SettingsChipSelectorRow(
+                                title = stringResource(R.string.settings_watch_next_card_format_title),
+                                options = io.pureg.launcher.feature.watchnext.WatchNextCardFormat.entries,
+                                selectedOption = uiState.watchNextCardFormat,
+                                keySelector = { it.storedValue },
+                                labelProvider = { format ->
+                                    when (format) {
+                                        io.pureg.launcher.feature.watchnext.WatchNextCardFormat.LANDSCAPE ->
+                                            stringResource(R.string.settings_watch_next_card_format_landscape)
+                                        io.pureg.launcher.feature.watchnext.WatchNextCardFormat.POSTER ->
+                                            stringResource(R.string.settings_watch_next_card_format_poster)
+                                    }
+                                },
+                                onSelect = onWatchNextCardFormatChange,
+                                isFirstRow = false,
+                                isLastRow = false,
+                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                activeCategoryRequester = activeCategoryRequester,
                             )
                             val hasToken = uiState.tmdbReadAccessToken.isNotBlank()
                             SettingsActionCard(
@@ -1353,117 +1468,8 @@ fun SettingsScreen(
                             )
                         }
                     }
-                    }
-                }
-                        }
-                    }
                 }
             }
-
-            // ------------------------------------------------------ PAINEL PRINCIPAL
-            Surface(
-                modifier = Modifier
-                    .weight(0.40f)
-                    .fillMaxHeight()
-                    .padding(bottom = 10.dp),
-                shape = RoundedCornerShape(24.dp),
-                colors = SurfaceDefaults.colors(
-                    containerColor = PureGTokens.SurfacePanelScrim,
-                    contentColor = PureGTokens.OnSurface,
-                ),
-                border = Border(BorderStroke(1.dp, PureGTokens.BorderStrong)),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(14.dp)
-                        .focusGroup(),
-                ) {
-                    SettingsPanelHeader(
-                        weatherLabel = if (uiState.weatherState.isConfigured) {
-                            uiState.weatherState.temperatureCelsius?.let { temp ->
-                                stringResource(
-                                    R.string.weather_temp_format,
-                                    temp,
-                                    stringResource(uiState.weatherState.conditionLabelRes()),
-                                    uiState.weatherState.cityName,
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                        clockTickMillis = uiState.clockTickMillis,
-                        modifier = Modifier.padding(bottom = 12.dp),
-                    )
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 4.dp, vertical = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        visibleCategories.forEachIndexed { index, category ->
-                            val isFirst = index == 0
-                            val isLast = index == visibleCategories.lastIndex
-                            val prevRequester: FocusRequester? = if (!isFirst) {
-                                categoryFocusRequesters.getValue(visibleCategories[index - 1])
-                            } else {
-                                topBarSettingsFocusRequester
-                            }
-                            val nextRequester = if (!isLast) {
-                                categoryFocusRequesters.getValue(visibleCategories[index + 1])
-                            } else {
-                                versionActionFocusRequester
-                            }
-
-                            SettingsMasterItem(
-                                category = category,
-                                isSelected = selectedCategory == category,
-                                debouncer = categoryDebouncer,
-                                onSelect = {
-                                    selectedCategory = category
-                                    categoryPanelOpen = true
-                                },
-                                onMoveToSubmenu = {
-                                    pendingMoveRightToPanel = true
-                                    categoryDebouncer.confirmNow {
-                                        selectedCategory = category
-                                        categoryPanelOpen = true
-                                    }
-                                    if (selectedCategory == category && firstDetailItemPlaced) {
-                                        if (runCatching { rightPanelFirstItemRequester.requestFocus() }.isSuccess) {
-                                            pendingMoveRightToPanel = false
-                                        }
-                                    }
-                                },
-                                modifier = Modifier
-                                    .focusRequester(categoryFocusRequesters.getValue(category))
-                                    .focusProperties {
-                                        if (prevRequester != null) {
-                                            up = prevRequester
-                                        }
-                                        down = nextRequester
-                                        right = FocusRequester.Cancel
-                                    },
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    SettingsVersionRow(
-                        versionText = versionBadgeText,
-                        updateAvailable = updateAvailable,
-                        isChecking = updateChecking,
-                        onAction = onUpdateAction,
-                        actionFocusRequester = versionActionFocusRequester,
-                        upFocusRequester = categoryFocusRequesters.getValue(visibleCategories.last()),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
             }
         }

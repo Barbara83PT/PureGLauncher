@@ -28,13 +28,12 @@ class SettingsDesignContractTest {
     }
 
     @Test
-    fun `definicoes usam painel flutuante e submenu lateral`() {
+    fun `definicoes usam organizacao em 3 niveis verticais sem janela vazia`() {
         val source = read("ui/screens/SettingsScreen.kt")
-        // Scrim leve de fundo + dois painéis de vidro.
-        assertTrue(source.contains("PureGTokens.Scrim.copy(alpha = 0.42f)"))
-        assertTrue("submenu condicional", source.contains("if (categoryPanelOpen)"))
-        assertTrue("painel principal tem cabeçalho", source.contains("SettingsPanelHeader("))
-        assertTrue("rodapé com versão+atualizar", source.contains("SettingsVersionRow("))
+        assertTrue(source.contains("PureGTokens.Scrim.copy(alpha = 0.28f)"))
+        assertTrue("categoria ativa abre imediatamente visível", source.contains("mutableStateOf(true)"))
+        assertTrue("barra horizontal de categorias", source.contains("LazyRow("))
+        assertTrue("cabeçalho com versão+atualizar", source.contains("SettingsVersionRow("))
     }
 
     @Test

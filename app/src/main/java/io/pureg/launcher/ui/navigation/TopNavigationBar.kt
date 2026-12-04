@@ -323,7 +323,7 @@ private fun TopBarNavigationTab(
         border = SelectableSurfaceDefaults.border(
             border = Border.None,
             selectedBorder = Border(
-                border = BorderStroke(1.5.dp, PureGTokens.SelectedBorderBrush),
+                border = BorderStroke(1.dp, PureGTokens.BorderSubtle),
                 shape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme),
             ),
             focusedBorder = Border(
@@ -434,7 +434,7 @@ private fun SettingsIconButton(
         ),
         border = SelectableSurfaceDefaults.border(
             border = Border(BorderStroke(1.dp, PureGTokens.BorderStrong), shape = btnShape),
-            selectedBorder = Border(BorderStroke(1.5.dp, PureGTokens.SelectedBorderBrush), shape = btnShape),
+            selectedBorder = Border(BorderStroke(1.dp, PureGTokens.BorderSubtle), shape = btnShape),
             focusedBorder = Border(BorderStroke(3.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
             focusedSelectedBorder = Border(BorderStroke(3.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
         ),

@@ -456,6 +456,7 @@ class PureGDreamService : DreamService() {
     ) {
         val locale = Locale.getDefault()
         val now = Instant.ofEpochMilli(nowMs).atZone(ZoneId.systemDefault())
+        clockText?.fontFeatureSettings = "tnum"
         clockText?.text = now.format(
             DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale),
         )
@@ -463,22 +464,10 @@ class PureGDreamService : DreamService() {
             DateTimeFormatter.ofPattern("EEEE · d MMMM", locale),
         ).replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
 
-        if (advanceBurnIn) {
-            val offset = ANTI_BURN_IN_OFFSETS[burnInStep % ANTI_BURN_IN_OFFSETS.size]
-            burnInStep++
-            clockPlaque?.translationX = offset.first
-            clockPlaque?.translationY = offset.second
-            weatherPill?.translationX = offset.first * 0.5f
-            nowPlayingContainer?.translationX = -offset.first * 0.5f
-        }
-    }
-
-    companion object {
-        private val ANTI_BURN_IN_OFFSETS = listOf(
-            0f to 0f,
-            10f to -6f,
-            -10f to 6f,
-            6f to 8f,
-        )
+        // Mantém as cápsulas imóveis (zero pixel-shift/tremor) e algarismos tabulares fixos.
+        clockPlaque?.translationX = 0f
+        clockPlaque?.translationY = 0f
+        weatherPill?.translationX = 0f
+        nowPlayingContainer?.translationX = 0f
     }
 }

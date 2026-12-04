@@ -198,6 +198,20 @@ fun Modifier.liquidGlassBackground(
     val screenGeometry = LocalGlassScreenGeometry.current
     val isClearGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
         PureGTokens.activeGlassVariant == LiquidGlassVariant.CLEAR_GLASS
+    val isMonochromeAdaptive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
+        PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
+
+    // Na variante Monocromo remove o shader espelhado/metálico lateral e aplica um
+    // acabamento de vidro fosco uniforme e limpo (sem reflexo escuro→claro).
+    if (isMonochromeAdaptive) {
+        return@composed this
+            .clip(shape)
+            .background(fallbackColor, shape)
+            .border(
+                border = BorderStroke(1.dp, PureGTokens.BorderStrong),
+                shape = shape,
+            )
+    }
 
     if (!visualConfig.enableLiquidGlassShader ||
         backdrop == null ||

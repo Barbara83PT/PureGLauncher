@@ -13,6 +13,21 @@ enum class WatchNextPermissionSource {
     ADB,
 }
 
+/**
+ * Formato dos cartões na grelha/prateleiras de "Continuar a Ver".
+ */
+enum class WatchNextCardFormat(val storedValue: String) {
+    LANDSCAPE("landscape"),
+    POSTER("poster");
+
+    companion object {
+        fun fromStored(raw: String?): WatchNextCardFormat = when (raw) {
+            "poster" -> POSTER
+            else -> LANDSCAPE
+        }
+    }
+}
+
 @Immutable
 data class WatchNextProgramItem(
     val id: String,

@@ -21,6 +21,7 @@ data class TmdbEnrichedMetadata(
     val genres: List<String> = emptyList(),
     val overview: String? = null,
     val backdropUrl: String? = null,
+    val posterUrl: String? = null,
     val logoUrl: String? = null,
     val cachedAtMillis: Long = 0L,
 )
@@ -31,6 +32,7 @@ data class TmdbEnrichedMetadata(
  */
 object TmdbResponseParser {
     const val IMAGE_BASE_BACKDROP_W1280 = "https://image.tmdb.org/t/p/w1280"
+    const val IMAGE_BASE_POSTER_W342 = "https://image.tmdb.org/t/p/w342"
     const val IMAGE_BASE_LOGO_W500 = "https://image.tmdb.org/t/p/w500"
 
     private val TRAILING_YEAR_PATTERN = Regex("""\s*\(\d{4}\)\s*$""")
@@ -43,6 +45,12 @@ object TmdbResponseParser {
         val clean = backdropPath?.trim()?.takeIf { it.isNotEmpty() && it != "null" } ?: return null
         val normalizedPath = if (clean.startsWith("/")) clean else "/$clean"
         return "$IMAGE_BASE_BACKDROP_W1280$normalizedPath"
+    }
+
+    fun buildPosterW342Url(posterPath: String?): String? {
+        val clean = posterPath?.trim()?.takeIf { it.isNotEmpty() && it != "null" } ?: return null
+        val normalizedPath = if (clean.startsWith("/")) clean else "/$clean"
+        return "$IMAGE_BASE_POSTER_W342$normalizedPath"
     }
 
     fun buildLogoW500Url(logoPath: String?): String? {
@@ -111,6 +119,8 @@ object TmdbResponseParser {
         val backdropPath = details?.optString("backdrop_path")?.trim()
             ?.takeIf { it.isNotEmpty() && it != "null" }
             ?: hit.backdropPath
+        val posterPath = details?.optString("poster_path")?.trim()
+            ?.takeIf { it.isNotEmpty() && it != "null" }
 
         val logoPath = imagesJson?.let { parseBestLogoPath(it) }
 
@@ -122,6 +132,7 @@ object TmdbResponseParser {
             genres = genresList,
             overview = overview,
             backdropUrl = buildBackdropW1280Url(backdropPath),
+            posterUrl = buildPosterW342Url(posterPath),
             logoUrl = buildLogoW500Url(logoPath),
             cachedAtMillis = nowMillis,
         )
@@ -217,6 +228,7 @@ class TmdbDiskCache(
                     genres = genres,
                     overview = obj.optString("overview").takeIf { it.isNotBlank() },
                     backdropUrl = obj.optString("backdropUrl").takeIf { it.isNotBlank() },
+                    posterUrl = obj.optString("posterUrl").takeIf { it.isNotBlank() },
                     logoUrl = obj.optString("logoUrl").takeIf { it.isNotBlank() },
                     cachedAtMillis = cachedAt,
                 )
@@ -237,6 +249,7 @@ class TmdbDiskCache(
                     put("genres", JSONArray(v.genres))
                     v.overview?.let { put("overview", it) }
                     v.backdropUrl?.let { put("backdropUrl", it) }
+                    v.posterUrl?.let { put("posterUrl", it) }
                     v.logoUrl?.let { put("logoUrl", it) }
                     put("cachedAtMillis", v.cachedAtMillis)
                 }
@@ -421,6 +434,7 @@ class TmdbEnrichmentClient(
             genres = meta.genres.ifEmpty { item.genres },
             overview = meta.overview ?: item.overview,
             backdropUrl = meta.backdropUrl ?: item.backdropUrl,
+            posterUrl = meta.posterUrl ?: item.posterUrl,
             logoUrl = meta.logoUrl ?: item.logoUrl,
         )
     }
