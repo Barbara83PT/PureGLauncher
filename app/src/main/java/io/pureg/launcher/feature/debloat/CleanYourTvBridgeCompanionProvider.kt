@@ -7,7 +7,9 @@ import androidx.compose.ui.focus.FocusRequester
 import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.feature.homebutton.HomeButtonConfig
 import io.pureg.launcher.feature.watchnext.WatchNextAdbResult
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Implementação única compatível com a Google Play Store para a **PureG Launcher**.
@@ -16,12 +18,24 @@ import kotlinx.coroutines.flow.StateFlow
  */
 class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
 
-    private lateinit var client: CleanYourTvCompanionClient
+    private var appContext: Context? = null
+
+    /**
+     * Auditoria A2: a criação do client + [CleanYourTvCompanionClient.inspectQuickSync]
+     * (PackageManager.getPackageInfo) deixou de correr no onCreate da Application —
+     * passa a ser lazy no primeiro uso real, fora do caminho do 1.º frame.
+     */
+    private val client: CleanYourTvCompanionClient by lazy {
+        val context = requireNotNull(appContext) {
+            "initialize(context) tem de ser chamado antes de usar a ponte CleanYourTV"
+        }
+        CleanYourTvCompanionClient(context).also { it.inspectQuickSync() }
+    }
 
     override val capability: DebloatCapability
         get() {
-            val status = if (::client.isInitialized) {
-                client.inspectQuickSync()
+            val status = if (appContext != null) {
+                runCatching { client.inspectQuickSync() }.getOrNull() ?: CleanYourTvBridgeStatus()
             } else {
                 CleanYourTvBridgeStatus()
             }
@@ -34,11 +48,17 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
         }
 
     override val bridgeStatus: StateFlow<CleanYourTvBridgeStatus>
-        get() = client.statusFlow
+        get() {
+            if (appContext == null) {
+                return MutableStateFlow(CleanYourTvBridgeStatus()).asStateFlow()
+            }
+            return runCatching { client.statusFlow }.getOrElse {
+                MutableStateFlow(CleanYourTvBridgeStatus()).asStateFlow()
+            }
+        }
 
     override fun initialize(context: Context) {
-        client = CleanYourTvCompanionClient(context)
-        client.inspectQuickSync()
+        appContext = context.applicationContext
     }
 
     override suspend fun refreshBridgeStatus(): CleanYourTvBridgeStatus {
@@ -124,6 +144,7 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
         onOpenAppDetailsSettings: () -> Unit,
         onOpenCleanYourTv: () -> Unit,
         onDismiss: () -> Unit,
+        onDontShowAgain: (() -> Unit)?,
     ) {
         CompanionHomeButtonDialog(
             client = client,
@@ -134,6 +155,7 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
             onOpenAppDetailsSettings = onOpenAppDetailsSettings,
             onOpenCleanYourTv = onOpenCleanYourTv,
             onDismiss = onDismiss,
+            onDontShowAgain = onDontShowAgain,
         )
     }
 }

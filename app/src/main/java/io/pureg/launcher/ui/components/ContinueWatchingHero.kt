@@ -28,6 +28,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,8 +53,10 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.size.Size
 import io.pureg.launcher.R
 import io.pureg.launcher.feature.watchnext.ContinueWatchingItem
 import io.pureg.launcher.ui.glass.liquidGlassBackground
@@ -64,7 +71,14 @@ import java.util.Locale
  * Regras puras do Cinema Hero (testáveis em JVM sem Compose/Android).
  */
 object ContinueWatchingHeroLogic {
-    const val FOCUS_DEBOUNCE_MS = 380L
+    // Debounce curto (auditado em 180–220 ms): mantém o hero responsivo e evita
+    // cadenas de descodagens durante rajadas rápidas de D-Pad no Continuar a Ver.
+    const val FOCUS_DEBOUNCE_MS = 200L
+
+    // Limite de descodagem do backdrop: nunca acima de 1080p, evitando bitmaps
+    // gigantes (pressão de GC e jank) em TVs com ecrã 1920x1080.
+    const val BACKDROP_MAX_WIDTH_PX = 1920
+    const val BACKDROP_MAX_HEIGHT_PX = 1080
 
     fun shouldShowHeroBackdrop(
         heroEnabled: Boolean,
@@ -82,6 +96,20 @@ object ContinueWatchingHeroLogic {
         if (!shouldShowHeroBackdrop(heroEnabled, ultraLightActive, activeItem)) return null
         return activeItem?.preferredHeroBackdropUrl
     }
+
+    /**
+     * Tamanho explícito do pedido Coil do backdrop, limitado a 1080p.
+     * Puro para ser testável em JVM.
+     */
+    fun backdropRequestSize(
+        screenWidthPx: Int = BACKDROP_MAX_WIDTH_PX,
+        screenHeightPx: Int = BACKDROP_MAX_HEIGHT_PX,
+    ): Size {
+        return Size(
+            width = screenWidthPx.coerceAtMost(BACKDROP_MAX_WIDTH_PX),
+            height = screenHeightPx.coerceAtMost(BACKDROP_MAX_HEIGHT_PX),
+        )
+    }
 }
 
 /**
@@ -94,9 +122,12 @@ fun ContinueWatchingHeroBackdrop(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    // URL do backdrop anterior: usado como placeholderMemoryCacheKey para que o novo
+    // pedido reutilize o frame anterior em cache e nunca fique preto durante o fade.
+    var previousUrl by remember { mutableStateOf<String?>(null) }
     Crossfade(
         targetState = backdropUrl,
-        animationSpec = tween(durationMillis = 420),
+        animationSpec = tween(durationMillis = 220),
         modifier = modifier.fillMaxSize(),
         label = "continue_watching_hero_backdrop",
     ) { url ->
@@ -105,6 +136,12 @@ fun ContinueWatchingHeroBackdrop(
                 AsyncImage(
                     model = ImageRequest.Builder(context)
                         .data(url)
+                        .size(ContinueWatchingHeroLogic.backdropRequestSize())
+                        .placeholderMemoryCacheKey(
+                            previousUrl
+                                ?.takeIf { it != url }
+                                ?.let { MemoryCache.Key(it) },
+                        )
                         .crossfade(true)
                         .build(),
                     contentDescription = null,
@@ -136,6 +173,13 @@ fun ContinueWatchingHeroBackdrop(
                         ),
                 )
             }
+        }
+    }
+    // Regista o URL atual APÓS a composição: no próximo backdrop ele entra como
+    // placeholderMemoryCacheKey (frame anterior visível enquanto o novo carrega).
+    LaunchedEffect(backdropUrl) {
+        if (!backdropUrl.isNullOrBlank()) {
+            previousUrl = backdropUrl
         }
     }
 }

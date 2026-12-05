@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Dùng ADB cục bộ để ghim trực tiếp nút Trang chủ vào PureG Launcher.</string>
     <string name="home_button_dialog_title">Chuyển hướng nút Trang chủ</string>
     <string name="home_button_dialog_desc">Giữ trình khởi chạy gốc hoạt động để bảo toàn menu hệ thống và tài khoản. Trợ năng chỉ theo dõi chuyển đổi cửa sổ khi màn hình chính gốc xuất hiện, không đọc nội dung màn hình.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Trạng thái: Đang bật chuyển hướng Trang chủ</string>
     <string name="home_button_status_active_desc">Nhấn nút Trang chủ sẽ quay thẳng về PureG Launcher.</string>
     <string name="home_button_status_paused_title">Trạng thái: Đã kết nối Trợ năng, đang tạm dừng chuyển hướng</string>

@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Gunakan ADB tempatan untuk menyematkan butang Utama terus ke PureG Launcher.</string>
     <string name="home_button_dialog_title">Ubah hala butang Utama</string>
     <string name="home_button_dialog_desc">Mengekalkan pelancar asal didayakan untuk memelihara menu sistem dan akaun. Kebolehcapaian hanya memerhati peralihan tetingkap apabila Utama asal muncul, tanpa membaca kandungan skrin.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Status: Ubah hala Utama aktif</string>
     <string name="home_button_status_active_desc">Menekan Utama akan kembali terus ke PureG Launcher.</string>
     <string name="home_button_status_paused_title">Status: Kebolehcapaian disambungkan, ubah hala dijeda</string>

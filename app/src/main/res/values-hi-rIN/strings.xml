@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">होम बटन को सीधे PureG Launcher पर पिन करने के लिए स्थानीय ADB का उपयोग करें।</string>
     <string name="home_button_dialog_title">होम बटन रीडायरेक्शन</string>
     <string name="home_button_dialog_desc">सिस्टम मेन्यू और खातों को सुरक्षित रखने के लिए स्टॉक लॉन्चर को सक्षम रखता है। एक्सेसिबिलिटी स्क्रीन की सामग्री पढ़े बिना केवल स्टॉक होम दिखने पर विंडो बदलावों की निगरानी करती है।</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">स्थिति: होम रीडायरेक्शन सक्रिय</string>
     <string name="home_button_status_active_desc">होम दबाने पर सीधे PureG Launcher खुलता है।</string>
     <string name="home_button_status_paused_title">स्थिति: एक्सेसिबिलिटी जुड़ी हुई है, रीडायरेक्ट रुका हुआ है</string>

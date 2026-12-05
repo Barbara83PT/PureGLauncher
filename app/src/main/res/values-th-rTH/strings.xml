@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">ใช้ ADB ในเครื่องเพื่อปักหมุดปุ่มหน้าหลักไปยัง PureG Launcher โดยตรง</string>
     <string name="home_button_dialog_title">การเปลี่ยนเส้นทางปุ่มหน้าหลัก</string>
     <string name="home_button_dialog_desc">คงการทำงานของตัวเปิดแอปเริ่มต้นไว้เพื่อรักษาเมนูระบบและบัญชี การช่วยการเข้าถึงจะสังเกตเฉพาะการเปลี่ยนหน้าต่างเมื่อหน้าหลักเริ่มต้นปรากฏขึ้น โดยไม่อ่านเนื้อหาบนหน้าจอ</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">สถานะ: การเปลี่ยนเส้นทางหน้าหลักทำงานอยู่</string>
     <string name="home_button_status_active_desc">การกดปุ่มหน้าหลักจะกลับมาที่ PureG Launcher โดยตรง</string>
     <string name="home_button_status_paused_title">สถานะ: เชื่อมต่อการช่วยการเข้าถึงแล้ว แต่หยุดการเปลี่ยนเส้นทางชั่วคราว</string>

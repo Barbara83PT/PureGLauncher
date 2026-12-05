@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Pomocí místního ADB připněte tlačítko Domů přímo k PureG Launcher.</string>
     <string name="home_button_dialog_title">Přesměrování tlačítka Domů</string>
     <string name="home_button_dialog_desc">Ponechá výchozí launcher povolený pro zachování systémových nabídek a účtů. Usnadnění pouze sleduje přechody oken při zobrazení výchozí obrazovky, aniž by četlo obsah obrazovky.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Stav: přesměrování tlačítka Domů je aktivní</string>
     <string name="home_button_status_active_desc">Stisknutím Domů se vrátíte přímo do PureG Launcher.</string>
     <string name="home_button_status_paused_title">Stav: Usnadnění připojeno, přesměrování pozastaveno</string>

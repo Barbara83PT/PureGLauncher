@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">ಹೋಮ್ ಬಟನ್ ಅನ್ನು ನೇರವಾಗಿ PureG Launcher ಗೆ ಪಿನ್ ಮಾಡಲು ಸ್ಥಳೀಯ ADB ಬಳಸಿ.</string>
     <string name="home_button_dialog_title">ಹೋಮ್ ಬಟನ್ ಮರುನಿರ್ದೇಶನ</string>
     <string name="home_button_dialog_desc">ಸಿಸ್ಟಮ್ ಮೆನುಗಳು ಮತ್ತು ಖಾತೆಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲು ಸ್ಟಾಕ್ ಲಾಂಚರ್ ಅನ್ನು ಸಕ್ರಿಯವಾಗಿರಿಸುತ್ತದೆ. ಸ್ಟಾಕ್ ಹೋಮ್ ಕಾಣಿಸಿದಾಗ ಆ್ಯಕ್ಸೆಸಿಬಿಲಿಟಿ ಸ್ಕ್ರೀನ್ ಕಂಟೆಂಟ್ ಓದದೆ ವಿಂಡೋ ಬದಲಾವಣೆಗಳನ್ನು ಮಾತ್ರ ಗಮನಿಸುತ್ತದೆ.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">ಸ್ಥಿತಿ: ಹೋಮ್ ಮರುನಿರ್ದೇಶನ ಸಕ್ರಿಯವಾಗಿದೆ</string>
     <string name="home_button_status_active_desc">ಹೋಮ್ ಒತ್ತಿದಾಗ ನೇರವಾಗಿ PureG Launcher ಗೆ ಹಿಂತಿರುಗುತ್ತದೆ.</string>
     <string name="home_button_status_paused_title">ಸ್ಥಿತಿ: ಆ್ಯಕ್ಸೆಸಿಬಿಲಿಟಿ ಸಂಪರ್ಕಗೊಂಡಿದೆ, ಮರುನಿರ್ದೇಶನ ವಿರಾಮಗೊಂಡಿದೆ</string>

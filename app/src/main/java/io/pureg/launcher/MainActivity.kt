@@ -78,6 +78,7 @@ import io.pureg.launcher.feature.dns.ApplyDnsResult
 import io.pureg.launcher.feature.dns.DEFAULT_PRIVATE_DNS_HOST
 import io.pureg.launcher.feature.dns.PrivateDnsMode
 import io.pureg.launcher.feature.dns.PureGLocalDnsVpnService
+import io.pureg.launcher.feature.homebutton.HomeRedirectPromptPolicy
 import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
 import io.pureg.launcher.feature.homebutton.RemoteRemapStore
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
@@ -747,7 +748,18 @@ class MainActivity : ComponentActivity() {
                         (uiState.homeButtonConfig.isInterceptEnabled && !uiState.homeButtonConfig.isResolvedAsDefaultHome) ||
                             RemoteRemapStore.hasAnyMapping(this@MainActivity)
                         )
-                    if (needsRecovery) {
+                    // Auditoria M4: respeita o "Não voltar a mostrar" persistido — o modal
+                    // deixa de bloquear arranques frios; acesso manual nas Definições.
+                    val promptDismissed = LauncherPreferencesRepository
+                        .isHomeRedirectPromptDismissed(this@MainActivity)
+                    val shouldShow = HomeRedirectPromptPolicy.shouldShowOnLaunch(
+                        serviceEnabledInSystem = uiState.homeButtonConfig.isServiceEnabledInSystem,
+                        onboardingCompleted = uiState.onboardingCompleted,
+                        previouslyConnected = wasConnected,
+                        needsRecovery = needsRecovery,
+                        promptDismissed = promptDismissed,
+                    )
+                    if (shouldShow) {
                         showAccessibilityRecoveryDialog = true
                     }
                 }
@@ -780,6 +792,13 @@ class MainActivity : ComponentActivity() {
                             showCleanYourTvRecoveryOverlay = true
                         },
                         onDismiss = { showAccessibilityRecoveryDialog = false },
+                        onDontShowAgain = {
+                            LauncherPreferencesRepository.setHomeRedirectPromptDismissedSync(
+                                this@MainActivity,
+                                true,
+                            )
+                            showAccessibilityRecoveryDialog = false
+                        },
                     )
                 }
 

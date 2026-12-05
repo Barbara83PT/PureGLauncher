@@ -480,6 +480,7 @@ internal fun CompanionHomeButtonDialog(
     onOpenAppDetailsSettings: () -> Unit,
     onOpenCleanYourTv: () -> Unit,
     onDismiss: () -> Unit,
+    onDontShowAgain: (() -> Unit)? = null,
 ) {
     val status by client.statusFlow.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -492,6 +493,7 @@ internal fun CompanionHomeButtonDialog(
             onOpenAccessibilitySettings = onOpenAccessibilitySettings,
             onOpenAppDetailsSettings = onOpenAppDetailsSettings,
             onDismiss = onDismiss,
+            onDontShowAgain = onDontShowAgain,
         )
         return
     }
@@ -582,6 +584,15 @@ internal fun CompanionHomeButtonDialog(
                                 SystemIntentHelper.openHomeLauncherSettings(context)
                             },
                         )
+                        // Auditoria M4: opção explícita "Não voltar a mostrar" também no
+                        // fluxo com companion pronto.
+                        if (onDontShowAgain != null) {
+                            PureGFilterChip(
+                                label = stringResource(R.string.home_button_dont_show_again),
+                                selected = false,
+                                onClick = onDontShowAgain,
+                            )
+                        }
                         PureGFilterChip(
                             label = stringResource(R.string.app_menu_close),
                             selected = false,

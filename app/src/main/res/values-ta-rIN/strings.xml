@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Home பொத்தானை நேரடியாக PureG Launcher-க்குப் பின் செய்ய உள்ளூர் ADB-ஐப் பயன்படுத்தவும்.</string>
     <string name="home_button_dialog_title">Home பொத்தான் திசைதிருப்பல்</string>
     <string name="home_button_dialog_desc">கணினி மெனுக்கள் மற்றும் கணக்குகளைப் பாதுகாக்க இயல்புநிலை லாஞ்சரை இயக்கத்தில் வைத்திருக்கும். அணுகல்தன்மை திரையின் உள்ளடக்கத்தைப் படிக்காமல், இயல்புநிலை முகப்பு தோன்றும்போது சாளர மாற்றங்களை மட்டுமே கவனிக்கும்.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">நிலை: முகப்பு திசைதிருப்பல் செயலில்</string>
     <string name="home_button_status_active_desc">Home-ஐ அழுத்தினால் நேரடியாக PureG Launcher-க்குத் திரும்பும்.</string>
     <string name="home_button_status_paused_title">நிலை: அணுகல்தன்மை இணைக்கப்பட்டது, திசைதிருப்பல் இடைநிறுத்தப்பட்டது</string>

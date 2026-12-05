@@ -1,6 +1,7 @@
 package io.pureg.launcher.feature.watchnext
 
 import io.pureg.launcher.ui.components.ContinueWatchingHeroLogic
+import coil3.size.Size
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -137,7 +138,8 @@ class ContinueWatchingHeroTest {
             backdropUrl = "https://image.tmdb.org/t/p/w1280/a.jpg",
         )
 
-        assertTrue(ContinueWatchingHeroLogic.FOCUS_DEBOUNCE_MS in 350L..400L)
+        // Auditoria A1: debounce curto (180-220 ms) para rajadas rápidas de D-Pad.
+        assertTrue(ContinueWatchingHeroLogic.FOCUS_DEBOUNCE_MS in 180L..220L)
         assertTrue(ContinueWatchingHeroLogic.shouldShowHeroBackdrop(true, false, item))
         assertEquals(
             "https://image.tmdb.org/t/p/w1280/a.jpg",
@@ -147,5 +149,24 @@ class ContinueWatchingHeroTest {
         assertNull(ContinueWatchingHeroLogic.resolveBackdropUrl(true, true, item))
         assertFalse(ContinueWatchingHeroLogic.shouldShowHeroBackdrop(false, false, item))
         assertNull(ContinueWatchingHeroLogic.resolveBackdropUrl(false, false, item))
+    }
+
+    @Test
+    fun heroLogic_backdropRequestSize_isCappedAt1080p() {
+        // Auditoria A1: o pedido Coil do backdrop nunca descodifica acima de 1080p.
+        val defaultSize = ContinueWatchingHeroLogic.backdropRequestSize()
+        assertEquals(Size(1920, 1080), defaultSize)
+
+        val oversized = ContinueWatchingHeroLogic.backdropRequestSize(
+            screenWidthPx = 3840,
+            screenHeightPx = 2160,
+        )
+        assertEquals(Size(1920, 1080), oversized)
+
+        val small = ContinueWatchingHeroLogic.backdropRequestSize(
+            screenWidthPx = 1280,
+            screenHeightPx = 720,
+        )
+        assertEquals(Size(1280, 720), small)
     }
 }

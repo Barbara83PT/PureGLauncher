@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Usa o motor ADB local para fixar o botão Home diretamente no PureG Launcher.</string>
     <string name="home_button_dialog_title">Redirecionamento do botão Home</string>
     <string name="home_button_dialog_desc">Mantém a launcher de origem ativa para preservar contas e menus do sistema. A Acessibilidade apenas deteta a abertura do ecrã inicial stock para regressar ao PureG Launcher, sem ler conteúdos do ecrã.</string>
+    <string name="home_button_dont_show_again">Não voltar a mostrar</string>
     <string name="home_button_status_active_title">Estado: botão Home redirecionado</string>
     <string name="home_button_status_active_desc">Ao premires Home, o PureG Launcher assume o primeiro plano automaticamente.</string>
     <string name="home_button_status_paused_title">Estado: acessibilidade ligada, redirecionamento em pausa</string>

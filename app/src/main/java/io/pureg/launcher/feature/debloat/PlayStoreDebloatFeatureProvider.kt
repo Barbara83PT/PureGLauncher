@@ -68,6 +68,7 @@ class PlayStoreDebloatFeatureProvider : DebloatFeatureProvider {
         onOpenAppDetailsSettings: () -> Unit,
         onOpenCleanYourTv: () -> Unit,
         onDismiss: () -> Unit,
+        onDontShowAgain: (() -> Unit)?,
     ) {
         HomeButtonConfigDialog(
             config = config,
@@ -75,6 +76,7 @@ class PlayStoreDebloatFeatureProvider : DebloatFeatureProvider {
             onOpenAccessibilitySettings = onOpenAccessibilitySettings,
             onOpenAppDetailsSettings = onOpenAppDetailsSettings,
             onDismiss = onDismiss,
+            onDontShowAgain = onDontShowAgain,
         )
     }
 }

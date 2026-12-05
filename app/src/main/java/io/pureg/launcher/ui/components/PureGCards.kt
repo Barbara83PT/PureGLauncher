@@ -52,6 +52,12 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -300,6 +306,12 @@ fun PureGToggleRowCard(
         onClick = { onCheckedChange(!checked) },
         modifier = modifier
             .fillMaxWidth()
+            // Auditoria M2: expõe o estado real do interruptor ao TalkBack e ao uiautomator
+            // (nó merged com Role.Switch e toggleableState, sem alterar o comportamento do D-Pad).
+            .semantics(mergeDescendants = true) {
+                role = Role.Switch
+                toggleableState = ToggleableState(checked)
+            }
             .onFocusChanged { isFocused = it.isFocused },
         shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(
             shape = MaterialTheme.shapes.medium,
@@ -408,6 +420,19 @@ fun PureGSwitch(
     Box(
         modifier = modifier
             .size(width = 50.dp, height = 28.dp)
+            // Auditoria M2: quando o switch é o próprio elemento interativo (standalone),
+            // expõe Role.Switch + estado; dentro dos cards a semântica vive no card
+            // (nó merged) para não duplicar o estado no TalkBack/uiautomator.
+            .then(
+                if (onCheckedChange != null) {
+                    Modifier.semantics {
+                        role = Role.Switch
+                        toggleableState = ToggleableState(checked)
+                    }
+                } else {
+                    Modifier
+                },
+            )
             .then(trackModifier)
             .padding(3.dp),
         contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,

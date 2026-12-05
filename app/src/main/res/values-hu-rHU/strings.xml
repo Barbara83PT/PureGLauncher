@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Használj helyi ADB-t a Kezdőlap gomb közvetlen a PureG Launcherhez történő rögzítéséhez.</string>
     <string name="home_button_dialog_title">Kezdőlap gomb átirányítása</string>
     <string name="home_button_dialog_desc">Engedélyezve hagyja a gyári indítót a rendszermenük és fiókok megőrzéséhez. A Kisegítő lehetőségek csak az ablakváltásokat figyeli a gyári Kezdőlap megjelenésekor, a képernyő tartalmát nem olvassa.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Állapot: A Kezdőlap átirányítása aktív</string>
     <string name="home_button_status_active_desc">A Kezdőlap gomb megnyomása közvetlenül a PureG Launcherbe visz vissza.</string>
     <string name="home_button_status_paused_title">Állapot: Kisegítő lehetőségek csatlakoztatva, átirányítás szüneteltetve</string>

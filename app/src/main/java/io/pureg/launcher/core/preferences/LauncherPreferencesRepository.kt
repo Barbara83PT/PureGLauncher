@@ -693,6 +693,7 @@ class LauncherPreferencesRepository(context: Context) {
         private const val WATCH_NEXT_GRANTED_ADB_KEY = "watch_next_granted_adb"
         private const val FORCE_ULTRA_LIGHT_CACHE_KEY = "force_ultra_light_mode"
         private const val ACCESSIBILITY_WAS_CONNECTED_KEY = "accessibility_was_connected"
+        private const val HOME_REDIRECT_PROMPT_DISMISSED_KEY = "home_redirect_prompt_dismissed"
 
         private fun decodePackageList(raw: String?): List<String> {
             if (raw.isNullOrBlank()) return emptyList()
@@ -805,6 +806,23 @@ class LauncherPreferencesRepository(context: Context) {
             context.getSharedPreferences(LOCALE_CACHE_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean(ACCESSIBILITY_WAS_CONNECTED_KEY, connected)
+                .apply()
+        }
+
+        /**
+         * Auditoria M4: quando o utilizador escolhe "Não voltar a mostrar" no diálogo de
+         * redirecionamento do botão Home, o modal deixa de bloquear todos os arranques
+         * frios (o acesso manual continua disponível nas Definições).
+         */
+        fun isHomeRedirectPromptDismissed(context: Context): Boolean {
+            return context.getSharedPreferences(LOCALE_CACHE_NAME, Context.MODE_PRIVATE)
+                .getBoolean(HOME_REDIRECT_PROMPT_DISMISSED_KEY, false)
+        }
+
+        fun setHomeRedirectPromptDismissedSync(context: Context, dismissed: Boolean) {
+            context.getSharedPreferences(LOCALE_CACHE_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(HOME_REDIRECT_PROMPT_DISMISSED_KEY, dismissed)
                 .apply()
         }
 

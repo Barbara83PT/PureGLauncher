@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Folosește ADB local pentru a fixa butonul Acasă direct la PureG Launcher.</string>
     <string name="home_button_dialog_title">Redirecționare buton Acasă</string>
     <string name="home_button_dialog_desc">Menține lansatorul original activat pentru a păstra meniurile de sistem și conturile. Accesibilitatea observă doar tranzițiile ferestrelor când apare ecranul Acasă original, fără a citi conținutul ecranului.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Stare: redirecționare Acasă activă</string>
     <string name="home_button_status_active_desc">Apăsarea butonului Acasă revine direct la PureG Launcher.</string>
     <string name="home_button_status_paused_title">Stare: Accesibilitate conectată, redirecționare în pauză</string>

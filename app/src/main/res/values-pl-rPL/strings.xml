@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Użyj lokalnego ADB, aby przypiąć przycisk Home bezpośrednio do PureG Launcher.</string>
     <string name="home_button_dialog_title">Przekierowanie przycisku Home</string>
     <string name="home_button_dialog_desc">Pozostawia fabryczny launcher włączony, aby zachować menu systemowe i konta. Usługa ułatwień dostępu obserwuje wyłącznie przejścia okien po pojawieniu się ekranu głównego producenta, bez odczytywania zawartości ekranu.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Stan: przekierowanie przycisku Home aktywne</string>
     <string name="home_button_status_active_desc">Naciśnięcie przycisku Home przenosi bezpośrednio do PureG Launcher.</string>
     <string name="home_button_status_paused_title">Stan: ułatwienia dostępu połączone, przekierowanie wstrzymane</string>

@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">ローカル ADB を使ってホームボタンを PureG Launcher に直接固定します。</string>
     <string name="home_button_dialog_title">ホームボタンのリダイレクト</string>
     <string name="home_button_dialog_desc">システムメニューやアカウントを維持するため、標準ランチャーは有効のままにします。ユーザー補助は画面内容を読み取らず、標準ホーム画面が表示された際のウィンドウ遷移のみを検知します。</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">状態: ホームリダイレクト有効</string>
     <string name="home_button_status_active_desc">ホームボタンを押すと直接 PureG Launcher に戻ります。</string>
     <string name="home_button_status_paused_title">状態: ユーザー補助接続済み（リダイレクト一時停止中）</string>

@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Använd lokal ADB för att fästa hemknappen direkt vid PureG Launcher.</string>
     <string name="home_button_dialog_title">Omdirigering av hemknapp</string>
     <string name="home_button_dialog_desc">Behåller standardstartprogrammet aktiverat för att bevara systemmenyer och konton. Tillgänglighetstjänsten registrerar bara fönsterbyten när standardhemskärmen visas, utan att läsa skärminnehåll.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Status: Omdirigering av hemknapp aktiv</string>
     <string name="home_button_status_active_desc">Tryck på Hem för att gå direkt tillbaka till PureG Launcher.</string>
     <string name="home_button_status_paused_title">Status: Tillgänglighet ansluten, omdirigering pausad</string>

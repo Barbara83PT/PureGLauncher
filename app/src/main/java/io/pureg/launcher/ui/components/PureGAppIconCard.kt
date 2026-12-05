@@ -337,7 +337,7 @@ fun PureGAppIconCard(
                         .clip(cardShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (preferBanner) {
+                    if (preferBanner && metrics.shape == AppIconShape.BANNER) {
                         AsyncImage(
                             model = iconRequest,
                             contentDescription = app.label,
@@ -349,6 +349,35 @@ fun PureGAppIconCard(
                             },
                             modifier = Modifier.fillMaxSize(),
                         )
+                    } else if (preferBanner) {
+                        // Auditoria B2: banner wide (ex.: TizenTube) num mosaico não-16:9
+                        // (SQUARE/SQUIRCLE/SOFT_RECTANGLE/CIRCLE) passa a Fit com fundo
+                        // limpo e padding, em vez de Crop cortar as extremidades.
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    if (monochromeTile) {
+                                        MonochromeTileBackground
+                                    } else {
+                                        PureGColors.SurfaceContainer
+                                    },
+                                )
+                                .padding(horizontal = 10.dp, vertical = 12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            AsyncImage(
+                                model = iconRequest,
+                                contentDescription = app.label,
+                                contentScale = ContentScale.Fit,
+                                alignment = Alignment.Center,
+                                colorFilter = iconColorFilter,
+                                onSuccess = {
+                                    appAccents = AdaptiveAccentCache.get(app.packageName)
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                     } else if (isBannerMode) {
                         val reserveBadgeTop = !isBeingMoved && !app.hasLeanbackLauncher
                         val topIconPadding = if (reserveBadgeTop) {

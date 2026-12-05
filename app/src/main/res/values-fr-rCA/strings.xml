@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Utilisez ADB local pour associer le bouton Accueil directement à PureG Launcher.</string>
     <string name="home_button_dialog_title">Redirection du bouton Accueil</string>
     <string name="home_button_dialog_desc">Garde le lanceur d’origine activé pour préserver les menus système et les comptes. L’accessibilité observe uniquement l’ouverture de l’accueil d’origine, sans lire le contenu de l’écran.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">État : redirection de l’accueil active</string>
     <string name="home_button_status_active_desc">Appuyer sur Accueil ramène directement à PureG Launcher.</string>
     <string name="home_button_status_paused_title">État : accessibilité connectée, redirection en pause</string>

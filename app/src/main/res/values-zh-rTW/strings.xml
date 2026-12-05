@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">使用本機 ADB 將主畫面鍵直接固定至 PureG Launcher。</string>
     <string name="home_button_dialog_title">主畫面鍵重新導向</string>
     <string name="home_button_dialog_desc">保留原廠啟動器為啟用狀態，以維持系統選單與帳戶功能。無障礙服務僅在原廠主畫面出現時偵測視窗切換，不會讀取螢幕內容。</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">狀態：主畫面鍵重新導向使用中</string>
     <string name="home_button_status_active_desc">按下主畫面鍵將直接返回 PureG Launcher。</string>
     <string name="home_button_status_paused_title">狀態：已連線無障礙服務，重新導向已暫停</string>

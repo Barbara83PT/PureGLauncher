@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Použite lokálne ADB na priame priradenie tlačidla Domov k PureG Launcher.</string>
     <string name="home_button_dialog_title">Presmerovanie tlačidla Domov</string>
     <string name="home_button_dialog_desc">Ponecháva pôvodný spúšťač zapnutý na zachovanie systémových ponúk a účtov. Prístupnosť sleduje iba prechody okien pri zobrazení pôvodnej domovskej obrazovky bez čítania obsahu obrazovky.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Stav: Presmerovanie Domov je aktívne</string>
     <string name="home_button_status_active_desc">Stlačenie tlačidla Domov vráti rovno do PureG Launcher.</string>
     <string name="home_button_status_paused_title">Stav: Prístupnosť pripojená, presmerovanie pozastavené</string>

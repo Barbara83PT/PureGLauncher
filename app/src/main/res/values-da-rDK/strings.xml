@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Brug lokal ADB til at fastgøre Hjem-knappen direkte til PureG Launcher.</string>
     <string name="home_button_dialog_title">Omdirigering af Hjem-knap</string>
     <string name="home_button_dialog_desc">Holder standardlauncheren aktiveret for at bevare systemmenuer og konti. Tilgængelighed registrerer kun vinduesskift, når standardstartskærmen vises, uden at læse skærmindholdet.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Status: Omdirigering af Hjem er aktiv</string>
     <string name="home_button_status_active_desc">Tryk på Hjem vender direkte tilbage til PureG Launcher.</string>
     <string name="home_button_status_paused_title">Status: Tilgængelighed tilsluttet, omdirigering sat på pause</string>

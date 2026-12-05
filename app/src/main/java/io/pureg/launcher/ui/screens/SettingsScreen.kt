@@ -658,7 +658,9 @@ fun SettingsScreen(
                                     left = FocusRequester.Cancel
                                 }
                                 if (index == visibleCategories.lastIndex) {
-                                    right = versionActionFocusRequester
+                                    // Auditoria M1: RIGHT na última categoria não pode saltar
+                                    // para fora da linha (antes ia para "Verificar atualizações").
+                                    right = FocusRequester.Cancel
                                 }
                             },
                     )

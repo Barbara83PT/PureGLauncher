@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Nutze lokales ADB, um die Home-Taste direkt auf PureG Launcher zu legen.</string>
     <string name="home_button_dialog_title">Umleitung der Home-Taste</string>
     <string name="home_button_dialog_desc">Lässt den Standard-Launcher aktiv, um Systemmenüs und Konten zu erhalten. Die Bedienungshilfe beobachtet nur Fensterwechsel beim Öffnen der Standard-Startseite, ohne Bildschirminhalte auszulesen.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Status: Home-Umleitung aktiv</string>
     <string name="home_button_status_active_desc">Ein Druck auf Home führt direkt zu PureG Launcher zurück.</string>
     <string name="home_button_status_paused_title">Status: Bedienungshilfe verbunden, Umleitung pausiert</string>

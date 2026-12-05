@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">使用本地 ADB 将主页键直接固定为 PureG Launcher。</string>
     <string name="home_button_dialog_title">主页键重定向</string>
     <string name="home_button_dialog_desc">保持原生桌面启用以保留系统菜单和账户。无障碍服务仅在原生主屏幕出现时监测窗口切换，不会读取屏幕内容。</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">状态：主页键重定向已开启</string>
     <string name="home_button_status_active_desc">按主页键将直接返回 PureG Launcher。</string>
     <string name="home_button_status_paused_title">状态：无障碍服务已连接，重定向已暂停</string>

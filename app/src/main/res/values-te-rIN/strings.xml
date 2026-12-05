@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">హోమ్ బటన్‌ను నేరుగా PureG Launcherకు పిన్ చేయడానికి స్థానిక ADBని ఉపయోగించండి.</string>
     <string name="home_button_dialog_title">హోమ్ బటన్ దారి మళ్లింపు</string>
     <string name="home_button_dialog_desc">సిస్టమ్ మెనూలు మరియు ఖాతాలను భద్రపరచడానికి స్టాక్ లాంచర్‌ను ప్రారంభించి ఉంచుతుంది. స్క్రీన్ కంటెంట్‌ను చదవకుండానే, స్టాక్ హోమ్ కనిపించినప్పుడు మాత్రమే యాక్సెసిబిలిటీ విండో మార్పులను గమనిస్తుంది.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">స్థితి: హోమ్ దారి మళ్లింపు యాక్టివ్‌గా ఉంది</string>
     <string name="home_button_status_active_desc">హోమ్ నొక్కితే నేరుగా PureG Launcherకు తిరిగి వస్తుంది.</string>
     <string name="home_button_status_paused_title">స్థితి: యాక్సెసిబిలిటీ కనెక్ట్ అయింది, దారి మళ్లింపు పాజ్ చేయబడింది</string>

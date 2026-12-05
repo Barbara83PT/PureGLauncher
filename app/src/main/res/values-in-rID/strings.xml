@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Gunakan ADB lokal untuk menyematkan tombol Beranda langsung ke PureG Launcher.</string>
     <string name="home_button_dialog_title">Pengalihan tombol Beranda</string>
     <string name="home_button_dialog_desc">Membiarkan peluncur bawaan tetap aktif untuk menjaga menu sistem dan akun. Aksesibilitas hanya memantau perpindahan jendela saat Beranda bawaan muncul, tanpa membaca isi layar.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Status: Pengalihan Beranda aktif</string>
     <string name="home_button_status_active_desc">Menekan tombol Beranda akan langsung kembali ke PureG Launcher.</string>
     <string name="home_button_status_paused_title">Status: Aksesibilitas terhubung, pengalihan dijeda</string>

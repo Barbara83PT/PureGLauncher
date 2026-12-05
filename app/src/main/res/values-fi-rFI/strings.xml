@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Kiinnitä Koti-painike suoraan PureG Launcheriin paikallisen ADB:n avulla.</string>
     <string name="home_button_dialog_title">Koti-painikkeen uudelleenohjaus</string>
     <string name="home_button_dialog_desc">Pitää alkuperäisen käynnistimen käytössä järjestelmävalikkojen ja tilien säilyttämiseksi. Esteettömyyspalvelu tarkkailee vain ikkunasiirtymiä alkuperäisen kotinäkymän ilmestyessä lukematta näytön sisältöä.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Tila: Koti-uudelleenohjaus aktiivinen</string>
     <string name="home_button_status_active_desc">Koti-painikkeen painaminen palaa suoraan PureG Launcheriin.</string>
     <string name="home_button_status_paused_title">Tila: Esteettömyys yhdistetty, ohjaus keskeytetty</string>

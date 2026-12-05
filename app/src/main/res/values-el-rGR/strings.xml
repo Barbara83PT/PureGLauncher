@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Χρησιμοποιήστε τοπικό ADB για να καρφιτσώσετε το κουμπί Αρχικής απευθείας στο PureG Launcher.</string>
     <string name="home_button_dialog_title">Ανακατεύθυνση κουμπιού Αρχικής</string>
     <string name="home_button_dialog_desc">Διατηρεί ενεργό το εργοστασιακό launcher για να διαφυλάσσονται τα μενού συστήματος και οι λογαριασμοί. Η Προσβασιμότητα παρακολουθεί μόνο τις αλλαγές παραθύρων όταν εμφανίζεται η εργοστασιακή Αρχική, χωρίς να διαβάζει το περιεχόμενο της οθόνης.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Κατάσταση: Ανακατεύθυνση Αρχικής ενεργή</string>
     <string name="home_button_status_active_desc">Πατώντας το κουμπί Αρχικής επιστρέφετε απευθείας στο PureG Launcher.</string>
     <string name="home_button_status_paused_title">Κατάσταση: Προσβασιμότητα συνδεδεμένη, ανακατεύθυνση σε παύση</string>

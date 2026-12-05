@@ -83,5 +83,6 @@ interface DebloatFeatureProvider {
         onOpenAppDetailsSettings: () -> Unit,
         onOpenCleanYourTv: () -> Unit,
         onDismiss: () -> Unit,
+        onDontShowAgain: (() -> Unit)? = null,
     )
 }

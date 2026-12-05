@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">ഹോം ബട്ടൺ നേരിട്ട് PureG Launcher-ലേക്ക് പിൻ ചെയ്യാൻ ലോക്കൽ ADB ഉപയോഗിക്കുക.</string>
     <string name="home_button_dialog_title">ഹോം ബട്ടൺ റീഡയറക്ഷൻ</string>
     <string name="home_button_dialog_desc">സിസ്റ്റം മെനുകളും അക്കൗണ്ടുകളും നിലനിർത്താൻ സ്റ്റോക്ക് ലോഞ്ചർ പ്രവർത്തനക്ഷമമായി സൂക്ഷിക്കുന്നു. സ്ക്രീനിലെ ഉള്ളടക്കം വായിക്കാതെ, സ്റ്റോക്ക് ഹോം ദൃശ്യമാകുമ്പോൾ വിൻഡോ മാറ്റങ്ങൾ മാത്രമേ ആക്സസിബിലിറ്റി നിരീക്ഷിക്കൂ.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">നില: ഹോം റീഡയറക്ഷൻ സജീവമാണ്</string>
     <string name="home_button_status_active_desc">ഹോം അമർത്തുമ്പോൾ നേരിട്ട് PureG Launcher-ലേക്ക് മടങ്ങുന്നു.</string>
     <string name="home_button_status_paused_title">നില: ആക്സസിബിലിറ്റി കണക്റ്റുചെയ്‌തു, റീഡയറക്റ്റ് താൽക്കാലികമായി നിർത്തി</string>

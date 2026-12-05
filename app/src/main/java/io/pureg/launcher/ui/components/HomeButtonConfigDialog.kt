@@ -42,6 +42,7 @@ fun HomeButtonConfigDialog(
     onOpenAccessibilitySettings: () -> Unit,
     onOpenAppDetailsSettings: () -> Unit,
     onDismiss: () -> Unit,
+    onDontShowAgain: (() -> Unit)? = null,
 ) {
     val firstFocusRequester = remember { FocusRequester() }
 
@@ -159,6 +160,15 @@ fun HomeButtonConfigDialog(
                                 label = stringResource(R.string.home_button_open_app_details),
                                 selected = false,
                                 onClick = onOpenAppDetailsSettings,
+                            )
+                        }
+                        // Auditoria M4: opção explícita para o modal nunca mais bloquear
+                        // arranques frios (o acesso manual continua nas Definições).
+                        if (onDontShowAgain != null) {
+                            PureGFilterChip(
+                                label = stringResource(R.string.home_button_dont_show_again),
+                                selected = false,
+                                onClick = onDontShowAgain,
                             )
                         }
                         PureGFilterChip(

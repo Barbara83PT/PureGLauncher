@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Ana Ekran tuşunu doğrudan PureG Launcher\'a sabitlemek için yerel ADB kullanın.</string>
     <string name="home_button_dialog_title">Ana Ekran tuşu yönlendirmesi</string>
     <string name="home_button_dialog_desc">Sistem menülerini ve hesapları korumak için varsayılan başlatıcıyı etkin tutar. Erişilebilirlik, ekran içeriğini okumadan yalnızca varsayılan Ana Ekran göründüğünde pencere geçişlerini izler.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Durum: Ana Ekran yönlendirmesi aktif</string>
     <string name="home_button_status_active_desc">Ana Ekran tuşuna basmak doğrudan PureG Launcher\'a döndürür.</string>
     <string name="home_button_status_paused_title">Durum: Erişilebilirlik bağlı, yönlendirme duraklatıldı</string>

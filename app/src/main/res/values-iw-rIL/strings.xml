@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">השתמשו ב-ADB מקומי כדי להצמיד את כפתור הבית ישירות אל PureG Launcher.</string>
     <string name="home_button_dialog_title">הפניית כפתור הבית</string>
     <string name="home_button_dialog_desc">משאיר את המשגר המקורי פעיל כדי לשמור על תפריטי המערכת והחשבונות. שירות הנגישות מזהה רק מעברי חלונות כשמסך הבית המקורי מופיע, מבלי לקרוא את תוכן המסך.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">מצב: הפניית כפתור הבית פעילה</string>
     <string name="home_button_status_active_desc">לחיצה על כפתור הבית מחזירה ישירות אל PureG Launcher.</string>
     <string name="home_button_status_paused_title">מצב: הנגישות מחוברת, ההפניה מושהית</string>

@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">হোম বোতাম সরাসরি PureG Launcher-এ পিন করতে স্থানীয় ADB ব্যবহার করুন।</string>
     <string name="home_button_dialog_title">হোম বোতাম রিডাইরেকশন</string>
     <string name="home_button_dialog_desc">সিস্টেম মেনু ও অ্যাকাউন্ট সংরক্ষণ করতে স্টক লঞ্চার সক্রিয় রাখে। অ্যাক্সেসিবিলিটি স্ক্রিনের কোনো বিষয়বস্তু না পড়ে শুধু স্টক হোম এলে উইন্ডো পরিবর্তন পর্যবেক্ষণ করে।</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">অবস্থা: হোম রিডাইরেকশন চালু</string>
     <string name="home_button_status_active_desc">হোম চাপলে সরাসরি PureG Launcher-এ ফিরে আসে।</string>
     <string name="home_button_status_paused_title">অবস্থা: অ্যাক্সেসিবিলিটি সংযুক্ত, রিডাইরেক্ট স্থগিত</string>

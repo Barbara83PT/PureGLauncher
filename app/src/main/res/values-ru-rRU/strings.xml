@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Используйте локальный ADB, чтобы закрепить кнопку «Домой» за PureG Launcher.</string>
     <string name="home_button_dialog_title">Переназначение кнопки «Домой»</string>
     <string name="home_button_dialog_desc">Оставляет штатный лаунчер включённым для сохранения системных меню и аккаунтов. Спецвозможности отслеживают только переключение окон при появлении штатного экрана «Домой», не читая содержимое экрана.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Состояние: перенаправление «Домой» активно</string>
     <string name="home_button_status_active_desc">Нажатие кнопки «Домой» сразу возвращает в PureG Launcher.</string>
     <string name="home_button_status_paused_title">Состояние: спецвозможности подключены, перенаправление на паузе</string>

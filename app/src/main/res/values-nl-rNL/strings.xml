@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Gebruik lokale ADB om de Home-knop direct te koppelen aan PureG Launcher.</string>
     <string name="home_button_dialog_title">Omleiding van Home-knop</string>
     <string name="home_button_dialog_desc">Houdt de standaardlauncher ingeschakeld om systeemmenu\'s en accounts te behouden. Toegankelijkheid observeert alleen vensterovergangen wanneer het standaardstartscherm verschijnt, zonder scherminhoud te lezen.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Status: omleiding van Home-knop actief</string>
     <string name="home_button_status_active_desc">Op Home drukken keert direct terug naar PureG Launcher.</string>
     <string name="home_button_status_paused_title">Status: Toegankelijkheid verbonden, omleiding gepauzeerd</string>

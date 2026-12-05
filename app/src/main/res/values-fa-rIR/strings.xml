@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">برای اتصال مستقیم دکمه خانه به PureG Launcher از ADB محلی استفاده کنید.</string>
     <string name="home_button_dialog_title">هدایت دکمه خانه</string>
     <string name="home_button_dialog_desc">لانچر پیش‌فرض را برای حفظ منوها و حساب‌های سیستم فعال نگه می‌دارد. سرویس دسترسی‌پذیری فقط تغییر پنجره هنگام باز شدن صفحه خانه پیش‌فرض را تشخیص می‌دهد و محتوای صفحه را نمی‌خواند.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">وضعیت: هدایت دکمه خانه فعال است</string>
     <string name="home_button_status_active_desc">فشردن دکمه خانه مستقیماً به PureG Launcher برمی‌گردد.</string>
     <string name="home_button_status_paused_title">وضعیت: دسترسی‌پذیری متصل است، هدایت متوقف شده</string>

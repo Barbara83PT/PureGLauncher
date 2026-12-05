@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">استخدم ADB المحلي لتثبيت زر الرئيسية مباشرة على PureG Launcher.</string>
     <string name="home_button_dialog_title">إعادة توجيه زر الرئيسية</string>
     <string name="home_button_dialog_desc">يُبقي المشغّل الأصلي مُفعّلاً للحفاظ على قوائم النظام والحسابات. تراقب خدمة إمكانية الوصول انتقالات النوافذ فقط عند ظهور الشاشة الرئيسية الأصلية، دون قراءة محتوى الشاشة.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">الحالة: إعادة توجيه زر الرئيسية نشطة</string>
     <string name="home_button_status_active_desc">الضغط على زر الرئيسية يعود مباشرة إلى PureG Launcher.</string>
     <string name="home_button_status_paused_title">الحالة: إمكانية الوصول متصلة، إعادة التوجيه متوقفة مؤقتاً</string>

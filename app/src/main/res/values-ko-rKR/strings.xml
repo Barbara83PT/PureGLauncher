@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">로컬 ADB를 사용하여 홈 버튼을 PureG Launcher에 직접 고정하세요.</string>
     <string name="home_button_dialog_title">홈 버튼 리디렉션</string>
     <string name="home_button_dialog_desc">시스템 메뉴와 계정을 유지하기 위해 기본 런처를 활성 상태로 둡니다. 접근성 서비스는 화면 내용을 읽지 않고 기본 홈 화면이 나타나는 창 전환만 감지합니다.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">상태: 홈 리디렉션 활성</string>
     <string name="home_button_status_active_desc">홈 버튼을 누르면 PureG Launcher로 바로 돌아갑니다.</string>
     <string name="home_button_status_paused_title">상태: 접근성 연결됨, 리디렉션 일시 중지됨</string>

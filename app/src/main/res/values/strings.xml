@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Use local ADB to pin the Home button directly to PureG Launcher.</string>
     <string name="home_button_dialog_title">Home button redirection</string>
     <string name="home_button_dialog_desc">Keeps the stock launcher enabled to preserve system menus and accounts. Accessibility only observes window transitions when the stock Home appears, without reading screen contents.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Status: Home redirection active</string>
     <string name="home_button_status_active_desc">Pressing Home returns straight to PureG Launcher.</string>
     <string name="home_button_status_paused_title">Status: Accessibility connected, redirect paused</string>

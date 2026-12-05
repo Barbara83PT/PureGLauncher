@@ -10,9 +10,12 @@ import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
 import io.pureg.launcher.core.performance.DeviceMemoryMonitor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -51,7 +54,56 @@ class NowPlayingRepository(
             _isListenerPermissionGranted.value = connected || PureGMediaNotificationListener.isEnabled(appContext)
             mainHandler.post { syncPermissionAndSessions() }
         }
-        syncPermissionAndSessions()
+        // Auditoria A2: o arranque não pode fazer binder calls síncronos na Main Thread
+        // (Choreographer "Skipped 32-34 frames"). A leitura de Settings.Secure +
+        // getActiveSessions corre em IO; a aplicação do estado continua na Main Thread.
+        CoroutineScope(Dispatchers.IO).launch {
+            val granted = runCatching {
+                PureGMediaNotificationListener.isEnabled(appContext)
+            }.getOrDefault(false)
+            val sessions = if (granted) {
+                val component = PureGMediaNotificationListener.componentName(appContext)
+                sessionManager?.let { manager ->
+                    runCatching { manager.getActiveSessions(component) }.getOrDefault(emptyList())
+                }.orEmpty()
+            } else {
+                emptyList()
+            }
+            mainHandler.post { applyPermissionAndSessions(granted, sessions) }
+        }
+    }
+
+    /**
+     * Aplica o resultado da leitura assíncrona (binder calls já feitos em IO).
+     * Corre sempre na Main Thread (mainHandler.post).
+     */
+    private fun applyPermissionAndSessions(
+        granted: Boolean,
+        sessions: List<MediaController>,
+    ) {
+        _isListenerPermissionGranted.value = granted
+
+        val manager = sessionManager
+        if (!granted || manager == null) {
+            unregisterSessionListener()
+            clearControllers()
+            _nowPlaying.value = null
+            return
+        }
+
+        val listenerComponent = PureGMediaNotificationListener.componentName(appContext)
+        if (!listenerRegistered) {
+            runCatching {
+                manager.addOnActiveSessionsChangedListener(
+                    activeSessionsListener,
+                    listenerComponent,
+                    mainHandler,
+                )
+                listenerRegistered = true
+            }
+        }
+
+        updateControllers(sessions)
     }
 
     fun syncPermissionAndSessions() {

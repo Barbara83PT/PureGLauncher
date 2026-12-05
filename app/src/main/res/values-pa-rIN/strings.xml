@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">ਹੋਮ ਬਟਨ ਨੂੰ ਸਿੱਧਾ PureG Launcher ਨਾਲ ਪਿੰਨ ਕਰਨ ਲਈ ਲੋਕਲ ADB ਵਰਤੋ।</string>
     <string name="home_button_dialog_title">ਹੋਮ ਬਟਨ ਰੀਡਾਇਰੈਕਸ਼ਨ</string>
     <string name="home_button_dialog_desc">ਸਿਸਟਮ ਮੀਨੂ ਅਤੇ ਖਾਤਿਆਂ ਨੂੰ ਸੁਰੱਖਿਅਤ ਰੱਖਣ ਲਈ ਸਟਾਕ ਲਾਂਚਰ ਨੂੰ ਸਮਰੱਥ ਰੱਖਦਾ ਹੈ। ਪਹੁੰਚਯੋਗਤਾ (Accessibility) ਸਕ੍ਰੀਨ ਸਮੱਗਰੀ ਪੜ੍ਹੇ ਬਿਨਾਂ, ਸਿਰਫ਼ ਸਟਾਕ ਹੋਮ ਦਿਖਾਈ ਦੇਣ \'ਤੇ ਵਿੰਡੋ ਤਬਦੀਲੀਆਂ ਨੂੰ ਦੇਖਦੀ ਹੈ।</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">ਸਥਿਤੀ: ਹੋਮ ਰੀਡਾਇਰੈਕਸ਼ਨ ਸਰਗਰਮ ਹੈ</string>
     <string name="home_button_status_active_desc">ਹੋਮ ਦਬਾਉਣ \'ਤੇ ਸਿੱਧਾ PureG Launcher \'ਤੇ ਵਾਪਸ ਆਉਂਦਾ ਹੈ।</string>
     <string name="home_button_status_paused_title">ਸਥਿਤੀ: ਪਹੁੰਚਯੋਗਤਾ ਜੁੜੀ ਹੈ, ਰੀਡਾਇਰੈਕਟ ਰੁਕਿਆ ਹੋਇਆ ਹੈ</string>

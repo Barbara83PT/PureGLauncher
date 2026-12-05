@@ -235,6 +235,7 @@
     <string name="settings_home_button_adb_inactive">Usa ADB locale per associare direttamente il tasto Home a PureG Launcher.</string>
     <string name="home_button_dialog_title">Reindirizzamento tasto Home</string>
     <string name="home_button_dialog_desc">Mantiene attivo il launcher predefinito per preservare menu di sistema e account. L\'accessibilità rileva solo le transizioni delle finestre quando appare la Home predefinita, senza leggere i contenuti dello schermo.</string>
+    <string name="home_button_dont_show_again">Don\'t show again</string>
     <string name="home_button_status_active_title">Stato: reindirizzamento Home attivo</string>
     <string name="home_button_status_active_desc">Premendo Home si torna direttamente a PureG Launcher.</string>
     <string name="home_button_status_paused_title">Stato: Accessibilità connessa, reindirizzamento in pausa</string>
