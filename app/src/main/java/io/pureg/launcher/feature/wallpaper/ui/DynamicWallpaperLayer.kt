@@ -316,7 +316,7 @@ private fun bakeStaticWallpaperBitmap(
                             )
                         }
                     }
-                    if (!ultraLightActive && skyMaskBitmap != null) {
+                    if (skyMaskBitmap != null) {
                         drawImage(
                             image = skyMaskBitmap,
                             dstSize = IntSize(w, h),
@@ -383,9 +383,9 @@ private fun bakeStaticWallpaperBitmap(
             if (!ultraLightActive && scene.showWaterReflection && scene.reflectionAlpha > 0.01f) {
                 if (useLowGpuFootprint || waterMaskBitmap == null) {
                     drawWaterShimmerReflection(
-                        centerX = scene.reflectionX * w,
-                        topY = h * 0.532f,
-                        bottomY = h * 0.745f,
+                        centerX = (scene.reflectionX * w).coerceIn(w * 0.28f, w * 0.56f),
+                        topY = h * 0.445f,
+                        bottomY = h * 0.675f,
                         baseColor = Color(scene.reflectionColorArgb),
                         alpha = scene.reflectionAlpha * (if (useLowGpuFootprint) 0.72f else 1f),
                     )
@@ -401,9 +401,9 @@ private fun bakeStaticWallpaperBitmap(
                         size = sizeF,
                     ) {
                         drawWaterShimmerReflection(
-                            centerX = scene.reflectionX * w,
-                            topY = h * 0.532f,
-                            bottomY = h * 0.745f,
+                            centerX = (scene.reflectionX * w).coerceIn(w * 0.28f, w * 0.56f),
+                            topY = h * 0.445f,
+                            bottomY = h * 0.690f,
                             baseColor = Color(scene.reflectionColorArgb),
                             alpha = scene.reflectionAlpha,
                         )

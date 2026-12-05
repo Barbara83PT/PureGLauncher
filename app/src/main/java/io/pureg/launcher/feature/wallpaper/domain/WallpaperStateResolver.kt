@@ -186,7 +186,13 @@ object WallpaperStateResolver {
         val resolvedFileName = primaryUri.substringAfterLast('/')
         val isFallbackAsset = expectedExactFile != null && !resolvedFileName.equals(expectedExactFile, ignoreCase = true)
 
-        val flashUri = if (condition.isStorm) assetLookup.resolveFlashUri(season, period, condition) else null
+        // No Modo Natal não substituímos o fundo com árvore por um *_flash.webp normal;
+        // devolvendo null a UI desenha o relâmpago atmosférico recortado pela sky_mask/water_mask.
+        val flashUri = if (condition.isStorm && christmasUri == null) {
+            assetLookup.resolveFlashUri(season, period, condition)
+        } else {
+            null
+        }
         val maskUri = assetLookup.resolveForegroundMaskUri(season)
         val skyMaskUri = assetLookup.resolveSkyMaskUri()
         val waterMaskUri = assetLookup.resolveWaterMaskUri()

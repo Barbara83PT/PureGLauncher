@@ -46,7 +46,11 @@ class ChristmasWallpaperModeTest {
                 season: Season,
                 period: DayPeriod,
                 condition: WeatherCondition,
-            ): String? = null
+            ): String? = if (condition.isStorm) {
+                "file:///android_asset/wallpapers/packs/default/${season.assetKey}_${period.assetKey}_storm_wet_flash.webp"
+            } else {
+                null
+            }
 
             override fun resolveForegroundMaskUri(season: Season): String? = null
             override fun resolveMoonSpriteUri(phaseIndex: Int): String? = null
@@ -70,6 +74,31 @@ class ChristmasWallpaperModeTest {
             "file:///android_asset/wallpapers/packs/christmas/christmas_night_clear.webp",
             sceneDecAuto.primaryImageUri,
         )
+
+        val sceneDecStorm = WallpaperStateResolver.resolveScene(
+            snapshot = WeatherSnapshot(
+                cityName = "Test",
+                latitude = 38.7,
+                longitude = -9.1,
+                wmoCode = 99,
+                cloudCoverPercent = 95,
+                precipitationMm = 8.0,
+                isDay = false,
+                temperatureCelsius = 9.0,
+                sunriseEpochMillis = 0L,
+                sunsetEpochMillis = 0L,
+                timezoneId = "UTC",
+                updatedAtMillis = decNightInstant.toEpochMilli(),
+            ),
+            nowInstant = decNightInstant,
+            fallbackZoneId = ZoneOffset.UTC,
+            previewOverride = WallpaperPreviewOverride(),
+            assetLookup = fakeLookup,
+            christmasMode = ChristmasWallpaperMode.AUTO,
+        )
+        assertTrue(sceneDecStorm.isChristmasActive)
+        assertTrue(sceneDecStorm.isStormActive)
+        assertEquals(null, sceneDecStorm.flashImageUri)
 
         val sceneJulAuto = WallpaperStateResolver.resolveScene(
             snapshot = null,

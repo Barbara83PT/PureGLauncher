@@ -141,6 +141,7 @@ class PureGDreamService : DreamService() {
                     container.preferencesRepository.preferences.distinctUntilChangedBy { prefs ->
                         listOf(
                             prefs.dynamicWallpaperEnabled,
+                            prefs.dynamicWallpaperChristmasMode,
                             prefs.wallpaperRemoteManifestUrl,
                             prefs.weatherCity,
                             prefs.weatherLatitude,
