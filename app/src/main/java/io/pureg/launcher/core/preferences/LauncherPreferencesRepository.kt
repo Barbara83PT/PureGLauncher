@@ -111,7 +111,7 @@ class LauncherPreferencesRepository(context: Context) {
                 cachedSunsetEpochMillis = prefs[KEY_WEATHER_SUNSET_MS] ?: 0L,
                 cachedWeatherTimezone = prefs[KEY_WEATHER_TIMEZONE].orEmpty(),
                 dynamicWallpaperEnabled = prefs[KEY_DYNAMIC_WALLPAPER_ENABLED] ?: true,
-                dynamicWallpaperSkyOnlyHome = prefs[KEY_DYNAMIC_WALLPAPER_SKY_ONLY_HOME] ?: true,
+                dynamicWallpaperSkyOnlyHome = prefs[KEY_DYNAMIC_WALLPAPER_SKY_ONLY_HOME] ?: false,
                 dynamicWallpaperChristmasMode = prefs[KEY_DYNAMIC_WALLPAPER_CHRISTMAS_MODE] ?: "AUTO",
                 wallpaperRemoteManifestUrl = prefs[KEY_WALLPAPER_REMOTE_MANIFEST_URL].orEmpty(),
                 privateDnsMode = prefs[KEY_PRIVATE_DNS_MODE]

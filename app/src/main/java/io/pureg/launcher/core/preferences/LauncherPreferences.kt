@@ -65,7 +65,7 @@ data class LauncherPreferences(
     val cachedSunsetEpochMillis: Long = 0L,
     val cachedWeatherTimezone: String = "",
     val dynamicWallpaperEnabled: Boolean = true,
-    val dynamicWallpaperSkyOnlyHome: Boolean = true,
+    val dynamicWallpaperSkyOnlyHome: Boolean = false,
     val dynamicWallpaperChristmasMode: String = "AUTO",
     val wallpaperRemoteManifestUrl: String = "",
     val privateDnsMode: String = DEFAULT_PRIVATE_DNS_MODE,
