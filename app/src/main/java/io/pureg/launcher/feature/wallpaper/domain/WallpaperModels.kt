@@ -13,6 +13,30 @@ enum class Season(val assetKey: String) {
 }
 
 /**
+ * Política de ativação do tema natalício no fundo dinâmico:
+ * - AUTO: ativo de 1 de dezembro até ao Dia de Reis (6 de janeiro), inclusive.
+ * - ON: sempre ativo.
+ * - OFF: sempre desativado.
+ */
+enum class ChristmasWallpaperMode(val storedValue: String) {
+    AUTO("AUTO"),
+    ON("ON"),
+    OFF("OFF"),
+    ;
+
+    fun isActive(date: java.time.LocalDate): Boolean = when (this) {
+        AUTO -> SeasonCalculator.isChristmasPeriod(date)
+        ON -> true
+        OFF -> false
+    }
+
+    companion object {
+        fun fromStored(raw: String?): ChristmasWallpaperMode =
+            entries.firstOrNull { it.storedValue.equals(raw?.trim(), ignoreCase = true) } ?: AUTO
+    }
+}
+
+/**
  * Período solar diário que determina a iluminação principal da paisagem.
  */
 enum class DayPeriod(val assetKey: String) {
@@ -151,6 +175,7 @@ data class ResolvedWallpaperScene(
     val skyMaskUri: String? = null,
     val waterMaskUri: String? = null,
     val isFallbackAsset: Boolean = false,
+    val isChristmasActive: Boolean = false,
 )
 
 /**
@@ -176,4 +201,9 @@ interface WallpaperAssetLookup {
     fun resolveSkyMaskUri(): String? = null
 
     fun resolveWaterMaskUri(): String? = null
+
+    fun resolveChristmasUri(
+        period: DayPeriod,
+        condition: WeatherCondition,
+    ): String? = null
 }

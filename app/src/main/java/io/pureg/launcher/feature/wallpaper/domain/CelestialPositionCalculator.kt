@@ -10,10 +10,10 @@ import kotlin.math.sin
  */
 object CelestialPositionCalculator {
 
-    // Alinhado ao horizonte oceânico (y≈0.531) e às colinas da cena v6 em sky_mask.webp
-    const val DEFAULT_HORIZON_Y: Float = 0.525f
-    const val DEFAULT_SUN_ARC_HEIGHT: Float = 0.34f
-    const val DEFAULT_MOON_ARC_HEIGHT: Float = 0.31f
+    // Alinhado ao horizonte oceânico (y≈0.422) e às colinas da cena costeira em sky_mask.webp
+    const val DEFAULT_HORIZON_Y: Float = 0.422f
+    const val DEFAULT_SUN_ARC_HEIGHT: Float = 0.28f
+    const val DEFAULT_MOON_ARC_HEIGHT: Float = 0.26f
     const val ARC_MIN_X: Float = 0.26f
     const val ARC_MAX_X: Float = 0.78f
 

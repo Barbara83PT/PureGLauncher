@@ -574,6 +574,9 @@ class LauncherViewModel(
         val dynamicWallpaperUiState = DynamicWallpaperUiState(
             isEnabled = prefs.dynamicWallpaperEnabled,
             skyOnlyHomeEnabled = prefs.dynamicWallpaperSkyOnlyHome,
+            christmasMode = io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode.fromStored(
+                prefs.dynamicWallpaperChristmasMode,
+            ),
             scene = resolvedWallpaperScene,
             cityName = prefs.weatherCity,
             latitude = prefs.weatherLatitude,
@@ -1033,6 +1036,14 @@ class LauncherViewModel(
     fun setDynamicWallpaperSkyOnlyHome(enabled: Boolean) {
         viewModelScope.launch {
             container.preferencesRepository.setDynamicWallpaperSkyOnlyHome(enabled)
+        }
+    }
+
+    fun setDynamicWallpaperChristmasMode(
+        mode: io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode,
+    ) {
+        viewModelScope.launch {
+            container.preferencesRepository.setDynamicWallpaperChristmasMode(mode)
         }
     }
 

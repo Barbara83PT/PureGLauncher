@@ -112,6 +112,7 @@ class LauncherPreferencesRepository(context: Context) {
                 cachedWeatherTimezone = prefs[KEY_WEATHER_TIMEZONE].orEmpty(),
                 dynamicWallpaperEnabled = prefs[KEY_DYNAMIC_WALLPAPER_ENABLED] ?: true,
                 dynamicWallpaperSkyOnlyHome = prefs[KEY_DYNAMIC_WALLPAPER_SKY_ONLY_HOME] ?: true,
+                dynamicWallpaperChristmasMode = prefs[KEY_DYNAMIC_WALLPAPER_CHRISTMAS_MODE] ?: "AUTO",
                 wallpaperRemoteManifestUrl = prefs[KEY_WALLPAPER_REMOTE_MANIFEST_URL].orEmpty(),
                 privateDnsMode = prefs[KEY_PRIVATE_DNS_MODE]
                     ?: LauncherPreferences.DEFAULT_PRIVATE_DNS_MODE,
@@ -475,6 +476,12 @@ class LauncherPreferencesRepository(context: Context) {
         }
     }
 
+    suspend fun setDynamicWallpaperChristmasMode(mode: io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode) {
+        dataStore.edit { prefs ->
+            prefs[KEY_DYNAMIC_WALLPAPER_CHRISTMAS_MODE] = mode.storedValue
+        }
+    }
+
     suspend fun setOnboardingCompleted(completed: Boolean) {
         dataStore.edit { prefs ->
             prefs[KEY_ONBOARDING_COMPLETED] = completed
@@ -648,6 +655,7 @@ class LauncherPreferencesRepository(context: Context) {
         private val KEY_WEATHER_TIMEZONE = stringPreferencesKey("weather_timezone")
         private val KEY_DYNAMIC_WALLPAPER_ENABLED = booleanPreferencesKey("dynamic_wallpaper_enabled")
         private val KEY_DYNAMIC_WALLPAPER_SKY_ONLY_HOME = booleanPreferencesKey("dynamic_wallpaper_sky_only_home")
+        private val KEY_DYNAMIC_WALLPAPER_CHRISTMAS_MODE = stringPreferencesKey("dynamic_wallpaper_christmas_mode")
         private val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         private val KEY_WALLPAPER_REMOTE_MANIFEST_URL = stringPreferencesKey("wallpaper_remote_manifest_url")
         private val KEY_PRIVATE_DNS_MODE = stringPreferencesKey("private_dns_mode")

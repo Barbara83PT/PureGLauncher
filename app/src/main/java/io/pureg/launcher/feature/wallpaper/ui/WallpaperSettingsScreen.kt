@@ -90,6 +90,7 @@ fun WallpaperSettingsScreen(
     backToLeftFocusRequester: FocusRequester,
     onToggleEnabled: (Boolean) -> Unit,
     onToggleSkyOnlyHome: (Boolean) -> Unit,
+    onChristmasModeChange: (io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode) -> Unit = {},
     onOpenCityPicker: () -> Unit,
     onRefreshNow: () -> Unit,
     onUpdatePreviewOverride: (WallpaperPreviewOverride) -> Unit,
@@ -175,6 +176,25 @@ fun WallpaperSettingsScreen(
                 left = FocusRequester.Cancel
                 right = backToLeftFocusRequester
             },
+        )
+
+        // 1c. Ambiente Natalício (Automático 1 dez – 6 jan / Dia de Reis, Ligado ou Desligado)
+        WallpaperChipRow(
+            title = stringResource(R.string.dw_settings_christmas_mode_title),
+            options = io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode.entries,
+            selectedOption = uiState.christmasMode,
+            labelProvider = { mode ->
+                when (mode) {
+                    io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode.AUTO ->
+                        stringResource(R.string.dw_christmas_mode_auto)
+                    io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode.ON ->
+                        stringResource(R.string.dw_christmas_mode_on)
+                    io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode.OFF ->
+                        stringResource(R.string.dw_christmas_mode_off)
+                }
+            },
+            onSelect = onChristmasModeChange,
+            backToLeftFocusRequester = backToLeftFocusRequester,
         )
 
         // 2. Cidade & Localização (Pesquisa Open-Meteo + Deteção automática)

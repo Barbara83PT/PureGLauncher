@@ -45,6 +45,9 @@ class WallpaperPackRepository(context: Context) : WallpaperAssetLookup {
     private var defaultPackFilesCache: Set<String>? = null
 
     @Volatile
+    private var christmasPackFilesCache: Set<String>? = null
+
+    @Volatile
     private var defaultMoonFilesCache: Set<String>? = null
 
     @Volatile
@@ -71,6 +74,9 @@ class WallpaperPackRepository(context: Context) : WallpaperAssetLookup {
     private fun reloadIndexLocked() {
         defaultPackFilesCache = runCatching {
             appContext.assets.list(DEFAULT_PACK_ASSET_DIR)?.toSet().orEmpty()
+        }.getOrDefault(emptySet())
+        christmasPackFilesCache = runCatching {
+            appContext.assets.list(CHRISTMAS_PACK_ASSET_DIR)?.toSet().orEmpty()
         }.getOrDefault(emptySet())
         defaultMoonFilesCache = runCatching {
             appContext.assets.list(MOON_ASSET_DIR)?.toSet().orEmpty()
@@ -159,6 +165,32 @@ class WallpaperPackRepository(context: Context) : WallpaperAssetLookup {
     override fun resolveSkyMaskUri(): String? = resolveSharedMaskUri(SKY_MASK_FILE)
 
     override fun resolveWaterMaskUri(): String? = resolveSharedMaskUri(WATER_MASK_FILE)
+
+    override fun resolveChristmasUri(
+        period: DayPeriod,
+        condition: WeatherCondition,
+    ): String? {
+        val available = christmasPackFilesCache.orEmpty()
+        if (available.isEmpty()) return null
+
+        val periodChain = when (period) {
+            DayPeriod.DAY -> listOf(DayPeriod.DAY, DayPeriod.TWILIGHT, DayPeriod.NIGHT)
+            DayPeriod.TWILIGHT -> listOf(DayPeriod.TWILIGHT, DayPeriod.DAY, DayPeriod.NIGHT)
+            DayPeriod.NIGHT -> listOf(DayPeriod.NIGHT, DayPeriod.TWILIGHT, DayPeriod.DAY)
+        }
+        val condChain = listOf(condition, WeatherCondition.SNOW, WeatherCondition.CLEAR).distinct()
+
+        for (p in periodChain) {
+            for (c in condChain) {
+                val candidate = "christmas_${p.assetKey}_${c.assetKey}.webp"
+                if (candidate in available) {
+                    return "$ANDROID_ASSET_PREFIX$CHRISTMAS_PACK_ASSET_DIR/$candidate"
+                }
+            }
+        }
+        val first = available.sorted().firstOrNull() ?: return null
+        return "$ANDROID_ASSET_PREFIX$CHRISTMAS_PACK_ASSET_DIR/$first"
+    }
 
     private fun resolveSharedMaskUri(fileName: String): String? {
         val cachedMaskFiles = cachedFilesBySubdir[MASKS_SUBDIR].orEmpty()
@@ -317,6 +349,7 @@ class WallpaperPackRepository(context: Context) : WallpaperAssetLookup {
 
     companion object {
         private const val DEFAULT_PACK_ASSET_DIR = "wallpapers/packs/default"
+        private const val CHRISTMAS_PACK_ASSET_DIR = "wallpapers/packs/christmas"
         private const val MOON_ASSET_DIR = "wallpapers/moon"
         private const val MOON_SUBDIR = "moon"
         private const val MASKS_ASSET_DIR = "wallpapers/masks"

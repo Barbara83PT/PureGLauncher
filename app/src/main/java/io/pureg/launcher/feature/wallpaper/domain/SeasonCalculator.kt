@@ -12,6 +12,17 @@ object SeasonCalculator {
     private val SUMMER_START = MonthDay.of(6, 21)
     private val AUTUMN_START = MonthDay.of(9, 23)
     private val WINTER_START = MonthDay.of(12, 21)
+    private val CHRISTMAS_START = MonthDay.of(12, 1)
+    private val EPIPHANY_END = MonthDay.of(1, 6)
+
+    /**
+     * Devolve `true` durante a época natalícia configurada: de 1 de dezembro
+     * até ao Dia de Reis (6 de janeiro), inclusive.
+     */
+    fun isChristmasPeriod(date: LocalDate): Boolean {
+        val md = MonthDay.from(date)
+        return !md.isBefore(CHRISTMAS_START) || !md.isAfter(EPIPHANY_END)
+    }
 
     fun calculate(date: LocalDate, latitude: Double): Season {
         val md = MonthDay.from(date)

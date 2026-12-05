@@ -310,6 +310,9 @@ class DynamicWallpaperRepository(
             fallbackZoneId = fallbackZoneId,
             previewOverride = previewOverride,
             assetLookup = packRepository,
+            christmasMode = io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode.fromStored(
+                prefs.dynamicWallpaperChristmasMode,
+            ),
         )
     }
 

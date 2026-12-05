@@ -90,6 +90,7 @@ object WallpaperStateResolver {
         fallbackZoneId: ZoneId,
         previewOverride: WallpaperPreviewOverride,
         assetLookup: WallpaperAssetLookup,
+        christmasMode: ChristmasWallpaperMode = ChristmasWallpaperMode.AUTO,
     ): ResolvedWallpaperScene {
         val zoneId = snapshot?.timezoneId
             ?.takeIf { it.isNotBlank() }
@@ -168,9 +169,20 @@ object WallpaperStateResolver {
         }
         val reflectionColorArgb = if (sunDominant) celestial.sun.colorArgb else 0xFFDCEBFFL
 
-        val primaryUri = assetLookup.resolvePrimaryUri(season, period, condition)
-        val expectedExactFile = WallpaperFallbackPlanner.fileNameForPrimary(season, period, condition)
-            ?: WallpaperFallbackPlanner.buildPrimaryCandidates(season, period, condition).firstOrNull()?.second
+        val localDate = LocalDate.from(localNow)
+        val isChristmasActive = christmasMode.isActive(localDate)
+        val christmasUri = if (isChristmasActive) {
+            assetLookup.resolveChristmasUri(period, condition)
+        } else {
+            null
+        }
+        val primaryUri = christmasUri ?: assetLookup.resolvePrimaryUri(season, period, condition)
+        val expectedExactFile = if (christmasUri != null) {
+            null
+        } else {
+            WallpaperFallbackPlanner.fileNameForPrimary(season, period, condition)
+                ?: WallpaperFallbackPlanner.buildPrimaryCandidates(season, period, condition).firstOrNull()?.second
+        }
         val resolvedFileName = primaryUri.substringAfterLast('/')
         val isFallbackAsset = expectedExactFile != null && !resolvedFileName.equals(expectedExactFile, ignoreCase = true)
 
@@ -203,6 +215,7 @@ object WallpaperStateResolver {
             skyMaskUri = skyMaskUri,
             waterMaskUri = waterMaskUri,
             isFallbackAsset = isFallbackAsset,
+            isChristmasActive = christmasUri != null,
         )
     }
 

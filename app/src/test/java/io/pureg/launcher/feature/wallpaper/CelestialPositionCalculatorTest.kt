@@ -217,12 +217,12 @@ class CelestialPositionCalculatorTest {
     }
 
     @Test
-    fun `arco celeste nasce e poe-se exatamente sobre o horizonte e colinas da v6`() {
+    fun `arco celeste nasce e poe-se exatamente sobre o horizonte e colinas da paisagem`() {
         assertEquals(0.26f, CelestialPositionCalculator.ARC_MIN_X, 0.0001f)
         assertEquals(0.78f, CelestialPositionCalculator.ARC_MAX_X, 0.0001f)
-        assertEquals(0.525f, CelestialPositionCalculator.DEFAULT_HORIZON_Y, 0.0001f)
-        assertEquals(0.34f, CelestialPositionCalculator.DEFAULT_SUN_ARC_HEIGHT, 0.0001f)
-        assertEquals(0.31f, CelestialPositionCalculator.DEFAULT_MOON_ARC_HEIGHT, 0.0001f)
+        assertEquals(0.422f, CelestialPositionCalculator.DEFAULT_HORIZON_Y, 0.0001f)
+        assertEquals(0.28f, CelestialPositionCalculator.DEFAULT_SUN_ARC_HEIGHT, 0.0001f)
+        assertEquals(0.26f, CelestialPositionCalculator.DEFAULT_MOON_ARC_HEIGHT, 0.0001f)
 
         val atSunset = CelestialPositionCalculator.calculate(
             nowMinutesOfDay = 18 * 60.0,
@@ -234,7 +234,7 @@ class CelestialPositionCalculatorTest {
             cloudCoverPercent = 0,
         )
         assertEquals(0.78f, atSunset.sun.x, 0.001f)
-        assertEquals(0.525f, atSunset.sun.y, 0.001f)
+        assertEquals(0.422f, atSunset.sun.y, 0.001f)
 
         val fixedMoonAtMidnight = CelestialPositionCalculator.calculate(
             nowMinutesOfDay = 0.0,
@@ -248,6 +248,6 @@ class CelestialPositionCalculatorTest {
         )
         assertTrue(fixedMoonAtMidnight.moon.isVisible)
         assertEquals(0.52f, fixedMoonAtMidnight.moon.x, 0.01f)
-        assertEquals(0.215f, fixedMoonAtMidnight.moon.y, 0.01f)
+        assertEquals(0.162f, fixedMoonAtMidnight.moon.y, 0.01f)
     }
 }

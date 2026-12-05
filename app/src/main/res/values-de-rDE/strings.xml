@@ -686,4 +686,8 @@
     <string name="settings_summary_marked_scale">Marked Scale</string>
     <string name="settings_summary_subtle_scale">Subtle Scale</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
+    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
+    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
+    <string name="dw_christmas_mode_on">On</string>
+    <string name="dw_christmas_mode_off">Off</string>
 </resources>

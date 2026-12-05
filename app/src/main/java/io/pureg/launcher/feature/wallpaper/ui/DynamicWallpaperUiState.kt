@@ -2,6 +2,7 @@ package io.pureg.launcher.feature.wallpaper.ui
 
 import androidx.compose.runtime.Immutable
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
+import io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode
 import io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 
@@ -12,6 +13,7 @@ import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 data class DynamicWallpaperUiState(
     val isEnabled: Boolean = true,
     val skyOnlyHomeEnabled: Boolean = true,
+    val christmasMode: ChristmasWallpaperMode = ChristmasWallpaperMode.AUTO,
     val scene: ResolvedWallpaperScene? = null,
     val cityName: String = "",
     val latitude: Double? = null,
