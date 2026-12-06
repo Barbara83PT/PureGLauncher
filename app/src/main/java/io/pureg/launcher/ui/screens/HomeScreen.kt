@@ -811,6 +811,11 @@ private fun HomeFavoritesShelf(
         }
 
         if (favoriteApps.isEmpty()) {
+            val emptyUpTarget = if (hasTopRightCard && topRightCardFocusRequester != null) {
+                topRightCardFocusRequester
+            } else {
+                topBarFocusRequester
+            }
             PureGActionRowCard(
                 title = stringResource(R.string.home_favorites_empty_title),
                 subtitle = stringResource(R.string.home_favorites_empty_desc),
@@ -828,8 +833,8 @@ private fun HomeFavoritesShelf(
                         },
                     )
                     .then(
-                        if (topBarFocusRequester != null) {
-                            Modifier.focusProperties { up = topBarFocusRequester }
+                        if (emptyUpTarget != null) {
+                            Modifier.focusProperties { up = emptyUpTarget }
                         } else {
                             Modifier
                         },
@@ -851,8 +856,18 @@ private fun HomeFavoritesShelf(
                         items = favoriteApps,
                         key = { _, app -> app.packageName },
                     ) { index, app ->
-                        // Regra global de CIMA: na 1.ª linha de favoritos regressa sempre à aba ativa "Início".
-                        val upTarget = topBarFocusRequester
+                        // Quando existe cartão de mensagem motivacional/diária no topo direito,
+                        // subir a partir do 2.º favorito em diante (ou do único favorito) foca o
+                        // cartão (e daí sobe para a aba ativa "Início").
+                        val upTarget = if (
+                            hasTopRightCard &&
+                            topRightCardFocusRequester != null &&
+                            (index >= 1 || favoriteApps.size == 1)
+                        ) {
+                            topRightCardFocusRequester
+                        } else {
+                            topBarFocusRequester
+                        }
                         PureGAppIconCard(
                             app = app,
                             metrics = iconMetrics,

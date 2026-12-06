@@ -530,6 +530,7 @@ private fun UpdaterStatusBanner(state: GitHubUpdaterUiState) {
         UpdaterErrorKind.INVALID_REPO -> stringResource(R.string.updater_error_invalid_repo)
         UpdaterErrorKind.NO_COMPATIBLE_ASSET -> stringResource(R.string.updater_error_no_asset)
         UpdaterErrorKind.SHA256_MISMATCH -> stringResource(R.string.updater_error_sha256)
+        UpdaterErrorKind.SHA256_MISSING -> stringResource(R.string.updater_error_sha256_missing)
         UpdaterErrorKind.TOKEN_SAVE_FAILED -> stringResource(R.string.updater_error_token_save)
         UpdaterErrorKind.NETWORK_OR_IO -> stringResource(R.string.updater_error_network)
         UpdaterErrorKind.INSTALLER_ERROR -> stringResource(R.string.updater_error_installer)

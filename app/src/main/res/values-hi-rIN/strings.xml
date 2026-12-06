@@ -691,4 +691,5 @@
     <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
     <string name="dw_christmas_mode_on">On</string>
     <string name="dw_christmas_mode_off">Off</string>
+    <string name="updater_error_sha256_missing">डाउनलोड किए गए APK में प्रकाशित SHA-256 हैश नहीं है, इसलिए सुरक्षा कारणों से अस्वीकार कर दिया गया।</string>
 </resources>

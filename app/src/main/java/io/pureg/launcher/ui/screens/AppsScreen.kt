@@ -102,7 +102,7 @@ fun AppsScreen(
     val filterTabs = remember(uiState.allVisibleApps, uiState.appsViewMode) {
         AppOrganizer.buildFilterTabs(
             visibleApps = uiState.allVisibleApps,
-            viewMode = io.pureg.launcher.feature.apps.AppsViewMode.SOURCE,
+            viewMode = uiState.appsViewMode,
         )
     }
 

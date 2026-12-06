@@ -126,6 +126,62 @@ class GitHubUpdaterTest {
     }
 
     @Test
+    fun `parser associa o asset SHA256SUMS e extrai o hash por nome de ficheiro`() {
+        val json = """
+            {
+              "tag_name": "v1.4.0",
+              "body": "Notas sem hash no corpo",
+              "assets": [
+                {
+                  "name": "PureGLauncher-github-release.apk",
+                  "url": "https://api.github.com/repos/Barbara83PT/PureGLauncher/releases/assets/201",
+                  "size": 2100000
+                },
+                {
+                  "name": "SHA256SUMS",
+                  "url": "https://api.github.com/repos/Barbara83PT/PureGLauncher/releases/assets/202",
+                  "size": 200
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val parsed = GitHubReleaseParser.parseLatestRelease(json)
+        assertNotNull(parsed)
+        assertEquals("PureGLauncher-github-release.apk", parsed?.apkAsset?.name)
+        assertEquals(
+            "https://api.github.com/repos/Barbara83PT/PureGLauncher/releases/assets/202",
+            parsed?.apkAsset?.checksumUrl,
+        )
+        assertNull(parsed?.apkAsset?.expectedSha256)
+
+        val checksumFile = """
+            aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  PureGLauncher-github-release.apk
+            bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  PureGLauncher-playStore-release.apk
+        """.trimIndent()
+        assertEquals(
+            "a".repeat(64),
+            GitHubReleaseParser.extractSha256FromChecksumFile(
+                checksumFile,
+                "PureGLauncher-github-release.apk",
+            ),
+        )
+        assertEquals(
+            "b".repeat(64),
+            GitHubReleaseParser.extractSha256FromChecksumFile(
+                checksumFile,
+                "dist/PureGLauncher-playStore-release.apk",
+            ),
+        )
+        assertNull(
+            GitHubReleaseParser.extractSha256FromChecksumFile(
+                checksumFile,
+                "OutroApk.apk",
+            ),
+        )
+    }
+
+    @Test
     fun `sanitização e mascaramento de token removem prefixos, aspas e quebras de linha`() {
         assertEquals("", GitHubTokenVault.maskToken(null))
         assertEquals("tok_abc_1234", GitHubTokenVault.sanitizeToken("  \"Bearer tok_abc_\n1234\"  "))

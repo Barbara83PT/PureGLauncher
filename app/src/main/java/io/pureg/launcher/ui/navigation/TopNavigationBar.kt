@@ -111,6 +111,9 @@ fun TopNavigationBar(
     val homeFocusRequester = tabFocusRequesters[LauncherDestination.HOME] ?: fallbackHomeFocusRequester
     val dynamicIslandFocusRequester = remember { FocusRequester() }
     var initialFocusRequested by remember { mutableStateOf(false) }
+    var isVpnButtonFocused by remember { mutableStateOf(false) }
+    var isSettingsButtonFocused by remember { mutableStateOf(false) }
+    val isUtilityIconFocused = isVpnButtonFocused || isSettingsButtonFocused
     val navDebouncer = rememberFocusSelectionDebouncer()
 
     LaunchedEffect(Unit) {
@@ -127,9 +130,9 @@ fun TopNavigationBar(
     Box(
         modifier = modifier.fillMaxWidth(),
     ) {
-        // Gradiente vertical escuro subtil atrás da barra apenas quando definido pelo tema ativo
-        // (Monocromo nunca usa gradiente escuro->claro na barra superior).
-        if (PureGTokens.HudScrimTop != Color.Transparent) {
+        // Mantém o brilho natural do topo da imagem (idêntico ao Ecrã de Bloqueio);
+        // só aplica scrim subtil no modo cinema escuro do Hero.
+        if (darkCinemaTopBar && PureGTokens.HudScrimTop != Color.Transparent) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -223,6 +226,7 @@ fun TopNavigationBar(
                         selected = currentDestination == destination,
                         debouncer = navDebouncer,
                         darkCinemaTopBar = darkCinemaTopBar,
+                        suppressSelectedPill = isUtilityIconFocused,
                         onClick = { onSelectDestination(destination) },
                         modifier = tabModifier,
                     )
@@ -270,6 +274,13 @@ fun TopNavigationBar(
                     modifier = Modifier
                         .padding(end = 10.dp)
                         .focusRequester(vpnFocusRequester)
+                        .onFocusChanged { state ->
+                            isVpnButtonFocused = state.isFocused
+                            navDebouncer.notifyManualItemFocus(
+                                key = "topbar_vpn",
+                                isFocused = state.isFocused,
+                            )
+                        }
                         .focusProperties {
                             if (settingsDownFocusRequester != null) {
                                 down = settingsDownFocusRequester
@@ -289,7 +300,13 @@ fun TopNavigationBar(
                 Modifier.focusRequester(resolvedSettingsRequester)
             } else {
                 Modifier
-            }).focusProperties {
+            }).onFocusChanged { state ->
+                isSettingsButtonFocused = state.isFocused
+                navDebouncer.notifyManualItemFocus(
+                    key = LauncherDestination.SETTINGS,
+                    isFocused = state.isFocused,
+                )
+            }.focusProperties {
                 if (settingsDownFocusRequester != null) {
                     down = settingsDownFocusRequester
                 }
@@ -317,6 +334,7 @@ private fun TopBarNavigationTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     darkCinemaTopBar: Boolean = false,
+    suppressSelectedPill: Boolean = false,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val visuallySelected = debouncer.isVisuallySelected(
@@ -324,7 +342,7 @@ private fun TopBarNavigationTab(
         isSelected = selected,
     )
     val showGradientColor = isFocused
-    val isNeutralSelected = visuallySelected && !isFocused
+    val isNeutralSelected = visuallySelected && !isFocused && !suppressSelectedPill
     val normalTextColor = if (darkCinemaTopBar) Color(0xFFCBD5E1) else PureGColors.TopBarTabNormalText
     val selectedTextColor = if (darkCinemaTopBar) Color.White else PureGColors.TopBarTabSelectedText
     val selectedBgColor = if (darkCinemaTopBar) Color(0x2EFFFFFF) else PureGColors.TopBarTabSelectedBackground

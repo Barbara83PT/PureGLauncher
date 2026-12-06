@@ -443,42 +443,8 @@ private fun bakeStaticWallpaperBitmap(
                 }
             }
 
-            // Scrim de legibilidade e ruído anti-banding 8-bit pré-compostos no mesmo bitmap
-            val isLightScrim = scrimColor.red > 0.5f && scrimColor.green > 0.5f && scrimColor.blue > 0.5f
-            if (showReadabilityScrim) {
-                val topAlpha = when {
-                    isGlassDay -> 0.08f
-                    isLightScrim -> 0.16f
-                    else -> 0.38f
-                }
-                val midTopAlpha = when {
-                    isGlassDay -> 0.03f
-                    isLightScrim -> 0.06f
-                    else -> 0.16f
-                }
-                val midBottomAlpha = when {
-                    isGlassDay -> 0.05f
-                    isLightScrim -> 0.08f
-                    else -> 0.22f
-                }
-                val bottomAlpha = when {
-                    isGlassDay -> 0.12f
-                    isLightScrim -> 0.16f
-                    else -> 0.38f
-                }
-                val topGradient = Brush.verticalGradient(
-                    0.0f to scrimColor.copy(alpha = topAlpha),
-                    0.20f to scrimColor.copy(alpha = midTopAlpha),
-                    0.38f to Color.Transparent,
-                )
-                val bottomGradient = Brush.verticalGradient(
-                    0.54f to Color.Transparent,
-                    0.76f to scrimColor.copy(alpha = midBottomAlpha),
-                    1.0f to scrimColor.copy(alpha = bottomAlpha),
-                )
-                drawRect(brush = topGradient)
-                drawRect(brush = bottomGradient)
-            }
+            // Mantém o brilho 100% original da fotografia (idêntico ao Ecrã de Bloqueio),
+            // aplicando apenas o ruído anti-banding 8-bit sem escurecer a imagem.
             if (noiseBrush != null) {
                 drawRect(brush = noiseBrush)
             }

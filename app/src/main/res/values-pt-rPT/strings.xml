@@ -691,4 +691,5 @@
     <string name="dw_christmas_mode_auto">Auto (1 dez – Dia de Reis)</string>
     <string name="dw_christmas_mode_on">Ligado</string>
     <string name="dw_christmas_mode_off">Desligado</string>
+    <string name="updater_error_sha256_missing">O APK descarregado não tem hash SHA-256 publicado e foi rejeitado por segurança.</string>
 </resources>

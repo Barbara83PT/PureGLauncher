@@ -1,0 +1,152 @@
+name: Publicar Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Compilar, assinar e publicar APKs com hashes
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Obter código-fonte
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Dar permissão de execução ao gradlew
+        run: chmod +x gradlew
+
+      - name: Verificar paridade i18n
+        run: python3 tools/i18n_sync.py --check
+
+      - name: Executar testes unitários (github e playStore)
+        run: ./gradlew :app:testGithubDebugUnitTest :app:testPlayStoreDebugUnitTest --stacktrace
+
+      - name: Preparar keystore de release
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.PURE_G_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.PURE_G_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.PURE_G_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "::error::Segredos de assinatura em falta (PURE_G_KEYSTORE_BASE64, PURE_G_KEYSTORE_PASS, PURE_G_KEY_ALIAS)."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/pureg-launcher.keystore"
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
+      - name: Compilar APKs release assinados
+        env:
+          PURE_G_KEYSTORE: ${{ runner.temp }}/pureg-launcher.keystore
+          PURE_G_KEYSTORE_PASS: ${{ secrets.PURE_G_KEYSTORE_PASS }}
+          PURE_G_KEY_ALIAS: ${{ secrets.PURE_G_KEY_ALIAS }}
+          PURE_G_KEY_PASS: ${{ secrets.PURE_G_KEY_PASS }}
+          PUREG_WIDGET_CERT_SHA256: ${{ secrets.PUREG_WIDGET_CERT_SHA256 }}
+        run: ./gradlew :app:assembleGithubRelease :app:assemblePlayStoreRelease --stacktrace
+
+      - name: Verificar assinatura e isolamento dos flavors
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner | sort -V | tail -n 1)
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify app/build/outputs/apk/github/release/app-github-release.apk
+          "$APKSIGNER" verify app/build/outputs/apk/playStore/release/app-playStore-release.apk
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+
+          for apk in (
+              "app/build/outputs/apk/github/release/app-github-release.apk",
+              "app/build/outputs/apk/playStore/release/app-playStore-release.apk",
+          ):
+              with zipfile.ZipFile(apk) as zf:
+                  names = zf.namelist()
+                  assert not any("libconscrypt_jni.so" in n for n in names), f"libconscrypt_jni.so encontrada em {apk}"
+                  dex_bytes = b"".join(zf.read(n) for n in names if n.endswith(".dex"))
+                  for forbidden in (b"Spake25519", b"AdbConnection", b"LocalAdbEngine", b"CleanYourTvSyncRepository"):
+                      assert forbidden not in dex_bytes, f"Símbolo proibido em {apk}: {forbidden!r}"
+
+          play_manifest = Path(
+              "app/build/intermediates/merged_manifests/playStoreRelease/processPlayStoreReleaseManifest/AndroidManifest.xml"
+          ).read_text(encoding="utf-8")
+          for forbidden in ("REQUEST_INSTALL_PACKAGES", "io.pureg.cleandebloat", "updater.fileprovider"):
+              assert forbidden not in play_manifest, f"Entrada proibida no manifesto playStore release: {forbidden}"
+
+          print("OK: APKs release verificados.")
+          PY
+
+      - name: Confirmar certificado de assinatura esperado
+        if: ${{ secrets.PUREG_EXPECTED_CERT_SHA256 != '' }}
+        env:
+          EXPECTED: ${{ secrets.PUREG_EXPECTED_CERT_SHA256 }}
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner | sort -V | tail -n 1)
+          ACTUAL=$("$APKSIGNER" verify --print-certs app/build/outputs/apk/github/release/app-github-release.apk \
+            | grep -i "SHA-256 digest" | head -n1 | sed 's/.*digest: *//' | tr -d '[:space:]' | tr 'A-F' 'a-f')
+          EXPECTED_CLEAN=$(echo "$EXPECTED" | tr -d '[:space:]:' | tr 'A-F' 'a-f')
+          if [ "$ACTUAL" != "$EXPECTED_CLEAN" ]; then
+            echo "::error::Certificado inesperado. Esperado $EXPECTED_CLEAN, obtido $ACTUAL"
+            exit 1
+          fi
+          echo "OK: certificado de assinatura corresponde ao esperado."
+
+      - name: Gerar hashes SHA-256 e notas da release
+        id: hashes
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/github/release/app-github-release.apk dist/PureGLauncher-github-release.apk
+          cp app/build/outputs/apk/playStore/release/app-playStore-release.apk dist/PureGLauncher-playStore-release.apk
+          cd dist
+          sha256sum PureGLauncher-github-release.apk PureGLauncher-playStore-release.apk > SHA256SUMS
+          TAG="${GITHUB_REF_NAME}"
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' ../app/build.gradle.kts | head -n1)
+          {
+            echo "## PureG Launcher ${VERSION}"
+            echo
+            echo "### Hashes SHA-256"
+            echo
+            echo '```'
+            cat SHA256SUMS
+            echo '```'
+            echo
+            echo "O atualizador integrado verifica o hash deste ficheiro antes de instalar."
+          } > release-notes.md
+          cat SHA256SUMS
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar release no GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: PureG Launcher ${{ steps.hashes.outputs.version }}
+          body_path: dist/release-notes.md
+          draft: false
+          prerelease: false
+          files: |
+            dist/PureGLauncher-github-release.apk
+            dist/PureGLauncher-playStore-release.apk
+            dist/SHA256SUMS
+
+      - name: Remover keystore temporária
+        if: always()
+        run: rm -f "$RUNNER_TEMP/pureg-launcher.keystore"

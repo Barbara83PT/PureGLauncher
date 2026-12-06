@@ -691,4 +691,5 @@
     <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
     <string name="dw_christmas_mode_on">On</string>
     <string name="dw_christmas_mode_off">Off</string>
+    <string name="updater_error_sha256_missing">Το ληφθέν APK δεν έχει δημοσιευμένο κατακερματισμό SHA-256 και απορρίφθηκε για λόγους ασφαλείας.</string>
 </resources>

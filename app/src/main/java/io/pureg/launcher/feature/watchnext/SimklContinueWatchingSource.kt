@@ -79,7 +79,11 @@ class SimklContinueWatchingSource(
             clientId = clientId,
             appVersion = appVersion,
         )
-        val activitiesResp = runCatching { httpGet(activitiesUrl, headers) }.getOrElse { exc ->
+        val activitiesResp = try {
+            httpGet(activitiesUrl, headers)
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            throw c
+        } catch (exc: Exception) {
             return SimklSyncOutcome.NetworkError(detail = exc.javaClass.simpleName)
         }
         val newAllTimestamp = if (activitiesResp.code in 200..299 && !activitiesResp.body.isNullOrBlank()) {
@@ -112,7 +116,11 @@ class SimklContinueWatchingSource(
             appVersion = appVersion,
             extraParams = extraParams,
         )
-        val itemsResp = runCatching { httpGet(itemsUrl, headers) }.getOrElse { exc ->
+        val itemsResp = try {
+            httpGet(itemsUrl, headers)
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            throw c
+        } catch (exc: Exception) {
             return SimklSyncOutcome.NetworkError(detail = exc.javaClass.simpleName)
         }
         if (itemsResp.code !in 200..299 || itemsResp.body.isNullOrBlank()) {

@@ -39,6 +39,7 @@ object GitHubReleaseParser {
         val assetsArray = root.optJSONArray("assets") ?: return null
 
         val compatibleAssets = ArrayList<GitHubReleaseAsset>()
+        val checksumAssetUrl = findChecksumAssetUrl(assetsArray)
         for (i in 0 until assetsArray.length()) {
             val item = assetsArray.optJSONObject(i) ?: continue
             val name = item.optString("name").trim()
@@ -58,6 +59,7 @@ object GitHubReleaseParser {
                     sizeBytes = item.optLong("size", 0L),
                     contentType = item.optString("content_type", "application/vnd.android.package-archive"),
                     expectedSha256 = extractSha256ForAsset(notes, name),
+                    checksumUrl = checksumAssetUrl,
                 ),
             )
         }
@@ -86,6 +88,40 @@ object GitHubReleaseParser {
             if (targetLower !in lowerLine) continue
             val match = sha256Regex.find(line)
             if (match != null) {
+                return match.groupValues[1].lowercase(Locale.ROOT)
+            }
+        }
+        return null
+    }
+
+    /** URL do asset de hashes (`SHA256SUMS`) publicado na release, se existir. */
+    private fun findChecksumAssetUrl(assetsArray: JSONArray): String? {
+        for (i in 0 until assetsArray.length()) {
+            val item = assetsArray.optJSONObject(i) ?: continue
+            val name = item.optString("name").trim().lowercase(Locale.ROOT)
+            if (!name.startsWith("sha256sums")) continue
+            val apiUrl = item.optString("url").trim().ifEmpty {
+                item.optString("browser_download_url").trim()
+            }
+            if (apiUrl.startsWith("https://")) return apiUrl
+        }
+        return null
+    }
+
+    /**
+     * Extrai o hash de um ficheiro de hashes no formato `sha256sum` (linhas
+     * `<hash>  <ficheiro>`), aceitando também o prefixo `dist/` das notas de release.
+     */
+    fun extractSha256FromChecksumFile(checksumFile: String, assetName: String): String? {
+        if (checksumFile.isBlank() || assetName.isBlank()) return null
+        val targetName = assetName.substringAfterLast('/').lowercase(Locale.ROOT)
+        for (line in checksumFile.lineSequence()) {
+            val match = sha256Regex.find(line) ?: continue
+            val fileName = line.substringAfter(match.value).trim()
+                .removePrefix("*")
+                .substringAfterLast('/')
+                .lowercase(Locale.ROOT)
+            if (fileName == targetName) {
                 return match.groupValues[1].lowercase(Locale.ROOT)
             }
         }

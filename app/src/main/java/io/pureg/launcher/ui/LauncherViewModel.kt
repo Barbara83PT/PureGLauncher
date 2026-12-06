@@ -1290,7 +1290,17 @@ class LauncherViewModel(
                     return@launch
                 }
 
-                when (val outcome = simklSource.syncItemsWithOutcome(forceRefresh = true)) {
+                when (
+                    val outcome = kotlinx.coroutines.withTimeoutOrNull(SIMKL_SYNC_TIMEOUT_MILLIS) {
+                        simklSource.syncItemsWithOutcome(forceRefresh = true)
+                    }
+                ) {
+                    null -> {
+                        simklManualSyncStateFlow.value = SimklManualSyncState.Error(
+                            httpCode = null,
+                            detail = "Timeout",
+                        )
+                    }
                     is SimklSyncOutcome.Success -> {
                         simklItemsFlow.value = outcome.items
                         simklManualSyncStateFlow.value = SimklManualSyncState.Success(
@@ -1311,6 +1321,14 @@ class LauncherViewModel(
                         )
                     }
                 }
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                simklManualSyncStateFlow.value = SimklManualSyncState.Idle
+                throw c
+            } catch (t: Throwable) {
+                simklManualSyncStateFlow.value = SimklManualSyncState.Error(
+                    httpCode = null,
+                    detail = t.javaClass.simpleName,
+                )
             } finally {
                 simklSyncMutex.unlock()
             }
@@ -1677,6 +1695,8 @@ class LauncherViewModel(
     )
 
     companion object {
+        private const val SIMKL_SYNC_TIMEOUT_MILLIS = 45_000L
+
         fun factory(container: AppContainer): ViewModelProvider.Factory {
             return object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")

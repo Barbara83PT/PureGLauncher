@@ -223,24 +223,40 @@ object AppOrganizer {
     ): List<InstalledApp> {
         if (apps.size <= 1) return apps
         return when (sortOrder) {
-            AppsSortOrder.MOST_USED -> apps.sortedWith(
-                compareByDescending<InstalledApp> { launchCounts[it.packageName] ?: 0 }
-                    .thenBy { it.label.lowercase(Locale.ROOT) }
-                    .thenBy { it.packageName },
-            )
+            AppsSortOrder.MOST_USED -> {
+                // `lowercase()` dentro do comparador alocava uma String por comparação
+                // (~3 000 num sort de 200 apps). A chave é calculada uma única vez por app.
+                val labelKeys = appLabelKeys(apps)
+                apps.sortedWith(
+                    compareByDescending<InstalledApp> { launchCounts[it.packageName] ?: 0 }
+                        .thenBy { labelKeys[it.packageName].orEmpty() }
+                        .thenBy { it.packageName },
+                )
+            }
 
             AppsSortOrder.MANUAL -> AppSourceClassifier.orderApps(
                 apps = apps,
                 customOrder = customOrder,
             )
 
-            AppsSortOrder.ALPHABETICAL -> apps.sortedWith(
-                compareBy<InstalledApp>(
-                    { it.label.lowercase(Locale.ROOT) },
-                    { it.packageName },
-                ),
-            )
+            AppsSortOrder.ALPHABETICAL -> {
+                val labelKeys = appLabelKeys(apps)
+                apps.sortedWith(
+                    compareBy<InstalledApp>(
+                        { labelKeys[it.packageName].orEmpty() },
+                        { it.packageName },
+                    ),
+                )
+            }
         }
+    }
+
+    private fun appLabelKeys(apps: List<InstalledApp>): Map<String, String> {
+        val keys = HashMap<String, String>(apps.size)
+        for (app in apps) {
+            keys[app.packageName] = app.label.lowercase(Locale.ROOT)
+        }
+        return keys
     }
 
     /**

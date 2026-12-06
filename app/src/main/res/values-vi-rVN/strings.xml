@@ -691,4 +691,5 @@
     <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
     <string name="dw_christmas_mode_on">On</string>
     <string name="dw_christmas_mode_off">Off</string>
+    <string name="updater_error_sha256_missing">APK đã tải xuống không có mã băm SHA-256 được công bố nên đã bị từ chối vì lý do an toàn.</string>
 </resources>

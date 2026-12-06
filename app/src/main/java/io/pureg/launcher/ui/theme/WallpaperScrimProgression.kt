@@ -16,14 +16,14 @@ object WallpaperScrimProgression {
     /** DreamService / protetor de ecrã: wallpaper puro. */
     const val DREAM_SERVICE = 0f
 
-    /** Separador "Início". */
-    const val HOME = 0.24f
+    /** Separador "Início": mantém exatamente o mesmo brilho do Ecrã de Bloqueio (0 % de escurecimento). */
+    const val HOME = 0f
 
-    /** Separador "Continuar a Ver" (destaca cartões, títulos e Hero). */
-    const val WATCH_NEXT = 0.48f
+    /** Separador "Continuar a Ver": mantém o brilho natural do wallpaper (o Hero gere o seu próprio scrim). */
+    const val WATCH_NEXT = 0f
 
-    /** Restantes navegações (Aplicações, Widgets, Definições): mantém o véu de leitura. */
-    const val SECONDARY_SCREENS = 0.48f
+    /** Restantes navegações (Aplicações, Widgets, Definições): brilho consistente sem escurecer a imagem. */
+    const val SECONDARY_SCREENS = 0f
 
     /**
      * Scrim para um estado de ecrã.

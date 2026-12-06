@@ -691,4 +691,5 @@
     <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
     <string name="dw_christmas_mode_on">On</string>
     <string name="dw_christmas_mode_off">Off</string>
+    <string name="updater_error_sha256_missing">Stažený APK nemá zveřejněný hash SHA-256 a byl z bezpečnostních důvodů odmítnut.</string>
 </resources>

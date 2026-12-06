@@ -9,6 +9,7 @@ data class GitHubReleaseAsset(
     val sizeBytes: Long,
     val contentType: String,
     val expectedSha256: String? = null,
+    val checksumUrl: String? = null,
 )
 
 @Immutable
@@ -39,6 +40,7 @@ enum class UpdaterErrorKind {
     INVALID_REPO,
     NO_COMPATIBLE_ASSET,
     SHA256_MISMATCH,
+    SHA256_MISSING,
     TOKEN_SAVE_FAILED,
     NETWORK_OR_IO,
     INSTALLER_ERROR,

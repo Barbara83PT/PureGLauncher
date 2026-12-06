@@ -104,6 +104,8 @@ class DynamicWallpaperRepository(
             succeeded = executeSync(allowAutoLocation)
             lastFailedAutoSyncAtMillis = if (succeeded) 0L else System.currentTimeMillis()
             succeeded
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            throw c
         } catch (t: Throwable) {
             _lastSyncError.value = classifySyncError(t)
             lastFailedAutoSyncAtMillis = System.currentTimeMillis()

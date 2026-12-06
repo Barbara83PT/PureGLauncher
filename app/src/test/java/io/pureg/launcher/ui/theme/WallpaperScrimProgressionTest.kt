@@ -27,27 +27,28 @@ class WallpaperScrimProgressionTest {
     }
 
     @Test
-    fun `progrediu DreamService menor que Inicio menor que Continuar a Ver`() {
+    fun `inicio mantem exatamente o mesmo brilho do ecra de bloqueio`() {
         val dream = WallpaperScrimProgression.resolve(isDreamService = true, destination = null)
         val homeScrim = WallpaperScrimProgression.resolve(isDreamService = false, destination = home)
         val wnScrim = WallpaperScrimProgression.resolve(isDreamService = false, destination = watchNext)
 
-        assertTrue("DreamService ($dream) < Início ($homeScrim)", dream < homeScrim)
-        assertTrue("Início ($homeScrim) < Continuar a Ver ($wnScrim)", homeScrim < wnScrim)
+        assertEquals(0f, dream, 0.001f)
+        assertEquals(0f, homeScrim, 0.001f)
+        assertEquals(0f, wnScrim, 0.001f)
     }
 
     @Test
-    fun `valores correspondem ao contrato visual (0 - 0_24 - 0_48)`() {
+    fun `valores correspondem ao brilho natural consistente sem escurecimento`() {
         assertEquals(0f, WallpaperScrimProgression.DREAM_SERVICE, 0.001f)
-        assertEquals(0.24f, WallpaperScrimProgression.HOME, 0.001f)
-        assertEquals(0.48f, WallpaperScrimProgression.WATCH_NEXT, 0.001f)
+        assertEquals(0f, WallpaperScrimProgression.HOME, 0.001f)
+        assertEquals(0f, WallpaperScrimProgression.WATCH_NEXT, 0.001f)
         assertEquals(
-            0.24f,
+            0f,
             WallpaperScrimProgression.resolve(isDreamService = false, destination = home),
             0.001f,
         )
         assertEquals(
-            0.48f,
+            0f,
             WallpaperScrimProgression.resolve(isDreamService = false, destination = watchNext),
             0.001f,
         )

@@ -691,4 +691,5 @@
     <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
     <string name="dw_christmas_mode_on">On</string>
     <string name="dw_christmas_mode_off">Off</string>
+    <string name="updater_error_sha256_missing">다운로드한 APK에 공개된 SHA-256 해시가 없어 안전상의 이유로 거부되었습니다.</string>
 </resources>

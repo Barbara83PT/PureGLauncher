@@ -691,4 +691,5 @@
     <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
     <string name="dw_christmas_mode_on">On</string>
     <string name="dw_christmas_mode_off">Off</string>
+    <string name="updater_error_sha256_missing">Ladatulla APK-tiedostolla ei ole julkaistua SHA-256-tiivistettä, joten se hylättiin turvallisuussyistä.</string>
 </resources>
