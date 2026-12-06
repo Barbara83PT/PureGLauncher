@@ -96,10 +96,13 @@ jobs:
           PY
 
       - name: Confirmar certificado de assinatura esperado
-        if: ${{ secrets.PUREG_EXPECTED_CERT_SHA256 != '' }}
         env:
           EXPECTED: ${{ secrets.PUREG_EXPECTED_CERT_SHA256 }}
         run: |
+          if [ -z "$EXPECTED" ]; then
+            echo "PUREG_EXPECTED_CERT_SHA256 não definido; verificação opcional ignorada."
+            exit 0
+          fi
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner | sort -V | tail -n 1)
           ACTUAL=$("$APKSIGNER" verify --print-certs app/build/outputs/apk/github/release/app-github-release.apk \
             | grep -i "SHA-256 digest" | head -n1 | sed 's/.*digest: *//' | tr -d '[:space:]' | tr 'A-F' 'a-f')
