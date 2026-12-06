@@ -21,8 +21,11 @@ object PackageInstallerSpec {
     /** Equivalente a `PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE` (evitado para não repor appops). */
     const val PACKAGE_SOURCE_DOWNLOADED_FILE = 4
 
-    /** Equivalente a `PackageInstaller.SessionParams.USER_ACTION_USER_REQUIRED` (API 31+). */
-    const val USER_ACTION_USER_REQUIRED = 2
+    /** Equivalente a `PackageInstaller.SessionParams.USER_ACTION_REQUIRED` (API 31+). */
+    const val USER_ACTION_REQUIRED = 1
+
+    /** Equivalente a `PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED` (API 31+). */
+    const val USER_ACTION_NOT_REQUIRED = 2
 
     /** Buffer de streaming de 64 KB para compatibilidade com boxes de <= 2 GB RAM. */
     const val STREAM_BUFFER_BYTES = 64 * 1024
@@ -44,7 +47,7 @@ object PackageInstallerSpec {
     data class SessionConfig(
         val mode: Int = MODE_FULL_INSTALL,
         val packageSourceApi33: Int = PACKAGE_SOURCE_STORE,
-        val requireUserActionApi31: Int = USER_ACTION_USER_REQUIRED,
+        val requireUserActionApi31: Int = USER_ACTION_REQUIRED,
         val bufferSizeBytes: Int = STREAM_BUFFER_BYTES,
         val entryName: String = SESSION_ENTRY_NAME,
     )

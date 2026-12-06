@@ -83,12 +83,17 @@ class InstalledAppsRepository(context: Context) {
                     _isLoading.value = true
                 }
                 val scanned = queryInstalledApps()
-                if (currentCoroutineContext().isActive) {
-                    _rawApps.value = scanned
+                if (!currentCoroutineContext().isActive) return@withLock
+                if (scanned == null) {
+                    // Falha transitória do PackageManager: preserva a última lista boa
+                    // em vez de esvaziar a grelha de apps e os favoritos.
                     _isLoading.value = false
-                    hasCompletedInitialScan = true
-                    lastCompletedScanAtMillis = System.currentTimeMillis()
+                    return@withLock
                 }
+                _rawApps.value = scanned
+                _isLoading.value = false
+                hasCompletedInitialScan = true
+                lastCompletedScanAtMillis = System.currentTimeMillis()
             }
         }
     }
@@ -113,12 +118,14 @@ class InstalledAppsRepository(context: Context) {
         }
     }
 
-    private fun queryInstalledApps(): List<RawInstalledApp> {
+    private fun queryInstalledApps(): List<RawInstalledApp>? {
         val packageManager = appContext.packageManager
         val selfPackage = appContext.packageName
 
         val leanbackResolved = queryCategoryActivities(packageManager, Intent.CATEGORY_LEANBACK_LAUNCHER)
+            ?: return null
         val standardResolved = queryCategoryActivities(packageManager, Intent.CATEGORY_LAUNCHER)
+            ?: return null
 
         val entriesByPackage = LinkedHashMap<String, CandidateEntry>()
 
@@ -204,7 +211,7 @@ class InstalledAppsRepository(context: Context) {
     private fun queryCategoryActivities(
         packageManager: PackageManager,
         category: String,
-    ): List<ResolveInfo> {
+    ): List<ResolveInfo>? {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(category)
         return runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -216,7 +223,7 @@ class InstalledAppsRepository(context: Context) {
                 @Suppress("DEPRECATION")
                 packageManager.queryIntentActivities(intent, 0)
             }
-        }.getOrDefault(emptyList())
+        }.getOrNull()
     }
 
     private fun resolveInstallerPackageName(

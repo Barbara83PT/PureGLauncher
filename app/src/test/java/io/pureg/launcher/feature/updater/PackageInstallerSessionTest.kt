@@ -28,7 +28,7 @@ class PackageInstallerSessionTest {
         assertEquals(PackageInstallerSpec.PACKAGE_SOURCE_STORE, cfg.packageSourceApi33)
         assertNotEquals(PackageInstallerSpec.PACKAGE_SOURCE_LOCAL_FILE, cfg.packageSourceApi33)
         assertNotEquals(PackageInstallerSpec.PACKAGE_SOURCE_DOWNLOADED_FILE, cfg.packageSourceApi33)
-        assertEquals(PackageInstallerSpec.USER_ACTION_USER_REQUIRED, cfg.requireUserActionApi31)
+        assertEquals(PackageInstallerSpec.USER_ACTION_REQUIRED, cfg.requireUserActionApi31)
         assertEquals(64 * 1024, cfg.bufferSizeBytes)
         assertEquals("pureg_update.apk", cfg.entryName)
     }
@@ -88,12 +88,27 @@ class PackageInstallerSessionTest {
         val githubInstaller = appFile("src/github/java/io/pureg/launcher/feature/updater/ApkSelfInstaller.kt")
             .readText()
         assertTrue(githubInstaller.contains("PackageInstaller.SessionParams"))
-        assertTrue(githubInstaller.contains("setPackageSource(config.packageSourceApi33)"))
-        assertTrue(githubInstaller.contains("setRequireUserAction(config.requireUserActionApi31)"))
+        assertTrue(githubInstaller.contains("setRequireUserAction"))
+        assertTrue(githubInstaller.contains("PackageInstaller.SessionParams.USER_ACTION_REQUIRED"))
+        assertTrue(githubInstaller.contains("PackageInstaller.PACKAGE_SOURCE_STORE"))
         assertTrue(githubInstaller.contains("session.fsync("))
         assertTrue(githubInstaller.contains("session.commit("))
         assertTrue(githubInstaller.contains("session?.abandon()"))
         assertFalse(githubInstaller.contains("FileProvider"))
+    }
+
+    @Test
+    fun `instalador github valida o certificado do APK descarregado e falha fechado`() {
+        val githubInstaller = appFile("src/github/java/io/pureg/launcher/feature/updater/ApkSelfInstaller.kt")
+            .readText()
+        assertTrue(githubInstaller.contains("GET_SIGNING_CERTIFICATES"))
+        assertTrue(githubInstaller.contains("signingCertificates("))
+        assertTrue(githubInstaller.contains("apkCerts == installedCerts"))
+        assertTrue(githubInstaller.contains("MessageDigest.getInstance(\"SHA-256\")"))
+        assertFalse(
+            "não pode voltar a comparar apenas o packageName sem certificado",
+            githubInstaller.contains("getPackageArchiveInfo(apkFile.absolutePath, 0L)"),
+        )
     }
 
     @Test

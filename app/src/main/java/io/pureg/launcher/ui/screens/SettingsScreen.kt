@@ -643,12 +643,15 @@ fun SettingsScreen(
                         },
                         modifier = Modifier
                             .focusRequester(categoryFocusRequesters.getValue(category))
-                            .onFocusChanged { state ->
-                                if (state.isFocused && selectedCategory != category) {
+                            .autoSelectOnFocus(
+                                debouncer = categoryDebouncer,
+                                key = category,
+                                isSelected = isSelected,
+                                onSelect = {
                                     selectedCategory = category
                                     categoryPanelOpen = true
-                                }
-                            }
+                                },
+                            )
                             .focusProperties {
                                 if (topBarSettingsFocusRequester != null) {
                                     up = topBarSettingsFocusRequester

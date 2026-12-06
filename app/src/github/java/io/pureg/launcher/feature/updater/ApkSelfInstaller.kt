@@ -13,6 +13,7 @@ import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.MessageDigest
 
 /**
  * Instalador interno exclusivo do flavor `github` baseado em `PackageInstaller.Session`.
@@ -51,18 +52,83 @@ object ApkSelfInstaller {
         return false
     }
 
+    /**
+     * Valida não só o package name mas também o certificado de assinatura: um APK descarregado
+     * com o mesmo `applicationId` mas assinado por outra chave é rejeitado antes de chegar ao
+     * `PackageInstaller`. Fail-closed quando não é possível ler as assinaturas.
+     */
     fun verifyApkPackageMatches(context: Context, apkFile: File): Boolean {
         if (!apkFile.isFile) return false
-        val info: PackageInfo? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.packageManager.getPackageArchiveInfo(
+        val pm = context.packageManager
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            val info = packageArchiveInfoLegacy(pm, apkFile) ?: return false
+            return info.packageName == context.packageName
+        }
+
+        val archive = packageArchiveInfoSigning(pm, apkFile) ?: return false
+        if (archive.packageName != context.packageName) return false
+
+        val apkCerts = signingCertificates(archive)
+        val installedCerts = runCatching {
+            signingCertificates(installedPackageInfo(pm, context.packageName))
+        }.getOrNull().orEmpty()
+
+        return apkCerts.isNotEmpty() && installedCerts.isNotEmpty() && apkCerts == installedCerts
+    }
+
+    private fun packageArchiveInfoSigning(
+        pm: PackageManager,
+        apkFile: File,
+    ): PackageInfo? = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageArchiveInfo(
                 apkFile.absolutePath,
-                PackageManager.PackageInfoFlags.of(0L),
+                PackageManager.PackageInfoFlags.of(
+                    PackageManager.GET_SIGNING_CERTIFICATES.toLong(),
+                ),
             )
         } else {
-            @Suppress("DEPRECATION")
-            context.packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
+            @Suppress("DEPRECATION", "InlinedApi")
+            pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
         }
-        return info?.packageName == context.packageName
+    }.getOrNull()
+
+    private fun installedPackageInfo(pm: PackageManager, packageName: String): PackageInfo? =
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(
+                    packageName,
+                    PackageManager.PackageInfoFlags.of(
+                        PackageManager.GET_SIGNING_CERTIFICATES.toLong(),
+                    ),
+                )
+            } else {
+                @Suppress("DEPRECATION", "InlinedApi")
+                pm.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            }
+        }.getOrNull()
+
+    private fun packageArchiveInfoLegacy(pm: PackageManager, apkFile: File): PackageInfo? =
+        runCatching {
+            @Suppress("DEPRECATION")
+            pm.getPackageArchiveInfo(apkFile.absolutePath, 0)
+        }.getOrNull()
+
+    private fun signingCertificates(pkgInfo: PackageInfo?): Set<String> {
+        if (pkgInfo == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return emptySet()
+        val signingInfo = pkgInfo.signingInfo ?: return emptySet()
+        val signatures = if (signingInfo.hasMultipleSigners()) {
+            signingInfo.apkContentsSigners
+        } else {
+            signingInfo.signingCertificateHistory
+        }
+        return signatures
+            .map { sig ->
+                MessageDigest.getInstance("SHA-256")
+                    .digest(sig.toByteArray())
+                    .joinToString("") { byte -> "%02x".format(byte) }
+            }
+            .toSet()
     }
 
     internal fun createSessionParams(
@@ -74,10 +140,22 @@ object ApkSelfInstaller {
             params.setSize(apkSizeBytes)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            params.setRequireUserAction(config.requireUserActionApi31)
+            params.setRequireUserAction(
+                if (config.requireUserActionApi31 == PackageInstallerSpec.USER_ACTION_REQUIRED) {
+                    PackageInstaller.SessionParams.USER_ACTION_REQUIRED
+                } else {
+                    PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED
+                },
+            )
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            params.setPackageSource(config.packageSourceApi33)
+            params.setPackageSource(
+                if (config.packageSourceApi33 == PackageInstallerSpec.PACKAGE_SOURCE_STORE) {
+                    PackageInstaller.PACKAGE_SOURCE_STORE
+                } else {
+                    PackageInstaller.PACKAGE_SOURCE_UNSPECIFIED
+                },
+            )
         }
         return params
     }

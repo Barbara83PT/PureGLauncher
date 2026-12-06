@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -109,7 +110,6 @@ fun DynamicWallpaperLayer(
     val targetWidthPx = if (useLowGpuFootprint) 1280 else profile.maxWallpaperWidthPx.coerceAtMost(1920)
     val targetHeightPx = if (useLowGpuFootprint) 720 else profile.maxWallpaperHeightPx.coerceAtMost(1080)
     val isSkyMaskReady = scene.skyMaskUri == null || skyMaskBitmap != null
-    val quantizedScrim = (extraScrimAlpha.coerceIn(0f, 0.85f) * 100f).roundToInt()
     // Cor dos scrims sensível ao tema (em PureG Glass Dia o scrim é muito subtil para
     // manter a paisagem cristalina e nunca a lavar a branco): entra nas chaves do efeito.
     val readabilityScrimColor = PureGTokens.ReadabilityScrim
@@ -129,7 +129,6 @@ fun DynamicWallpaperLayer(
         scene.reflectionX,
         scene.reflectionColorArgb,
         scene.reflectionAlpha,
-        quantizedScrim,
         readabilityScrimColor,
         isGlassDay,
         showReadabilityScrim,
@@ -153,7 +152,6 @@ fun DynamicWallpaperLayer(
                 useLowGpuFootprint = useLowGpuFootprint,
                 skyMaskBitmap = skyMaskBitmap,
                 waterMaskBitmap = waterMaskBitmap,
-                extraScrimAlpha = extraScrimAlpha,
                 scrimColor = readabilityScrimColor,
                 isGlassDay = isGlassDay,
                 showReadabilityScrim = showReadabilityScrim,
@@ -188,6 +186,29 @@ fun DynamicWallpaperLayer(
             )
         }
 
+        // Scrim de transição desenhado fora do bake: animar `extraScrimAlpha` já não
+        // invalida o bitmap pré-composto (evita dezenas de recomposições do wallpaper).
+        val effectiveExtraScrim by remember(readabilityScrimColor, isGlassDay) {
+            derivedStateOf {
+                val raw = extraScrimAlpha.coerceIn(0f, 0.85f)
+                val isLightScrim = readabilityScrimColor.red > 0.5f &&
+                    readabilityScrimColor.green > 0.5f &&
+                    readabilityScrimColor.blue > 0.5f
+                when {
+                    isGlassDay -> (raw * 0.24f).coerceIn(0f, 0.12f)
+                    isLightScrim -> (raw * 0.30f).coerceIn(0f, 0.16f)
+                    else -> raw
+                }
+            }
+        }
+        if (effectiveExtraScrim > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(readabilityScrimColor.copy(alpha = effectiveExtraScrim)),
+            )
+        }
+
         // Relâmpago (apenas em STORM_DRY ou STORM_WET, pausável em background)
         if (scene.isStormActive) {
             StormLightningLayer(
@@ -213,7 +234,6 @@ private fun bakeStaticWallpaperBitmap(
     useLowGpuFootprint: Boolean,
     skyMaskBitmap: ImageBitmap?,
     waterMaskBitmap: ImageBitmap?,
-    extraScrimAlpha: Float,
     scrimColor: Color,
     isGlassDay: Boolean,
     showReadabilityScrim: Boolean,
@@ -458,18 +478,6 @@ private fun bakeStaticWallpaperBitmap(
                 )
                 drawRect(brush = topGradient)
                 drawRect(brush = bottomGradient)
-            }
-            if (extraScrimAlpha > 0f) {
-                // Em PureG Glass Modo Dia o scrim mantém-se muito subtil (~6-10%) para preservar
-                // a paisagem fotográfica nítida sem lavar a branco nem escurecer em excesso.
-                val effectiveExtra = when {
-                    isGlassDay -> (extraScrimAlpha * 0.24f).coerceIn(0f, 0.12f)
-                    isLightScrim -> (extraScrimAlpha * 0.30f).coerceIn(0f, 0.16f)
-                    else -> extraScrimAlpha.coerceIn(0f, 0.85f)
-                }
-                drawRect(
-                    color = scrimColor.copy(alpha = effectiveExtra),
-                )
             }
             if (noiseBrush != null) {
                 drawRect(brush = noiseBrush)

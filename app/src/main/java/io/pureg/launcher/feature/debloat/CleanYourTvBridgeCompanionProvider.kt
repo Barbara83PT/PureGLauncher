@@ -34,18 +34,40 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
 
     override val capability: DebloatCapability
         get() {
+            val cached = cachedCapability
+            if (cached != null && cachedEdition == BuildConfig.EDITION_NAME) return cached
+
             val status = if (appContext != null) {
                 runCatching { client.inspectQuickSync() }.getOrNull() ?: CleanYourTvBridgeStatus()
             } else {
                 CleanYourTvBridgeStatus()
             }
-            return DebloatCapability(
+            val computed = DebloatCapability(
                 isIncludedInBuild = false,
                 editionName = BuildConfig.EDITION_NAME,
                 isCompanionInstalled = status.isInstalled,
                 isCompanionTrusted = status.isTrusted,
             )
+            cachedCapability = computed
+            cachedEdition = BuildConfig.EDITION_NAME
+            return computed
         }
+
+    /**
+     * O getter de [capability] consultava o PackageManager (queryIntentServices, getPackageInfo
+     * e hash de certificados) em cada leitura — e era lido dentro do `combine` que constrói o
+     * estado da UI. O resultado passa a ser memoizado e invalidado quando um pacote muda.
+     */
+    @Volatile
+    private var cachedCapability: DebloatCapability? = null
+
+    @Volatile
+    private var cachedEdition: String? = null
+
+    private fun invalidateCapabilityCache() {
+        cachedCapability = null
+        cachedEdition = null
+    }
 
     override val bridgeStatus: StateFlow<CleanYourTvBridgeStatus>
         get() {
@@ -62,7 +84,9 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
     }
 
     override suspend fun refreshBridgeStatus(): CleanYourTvBridgeStatus {
-        return client.refreshStatus()
+        val status = client.refreshStatus()
+        invalidateCapabilityCache()
+        return status
     }
 
     override suspend fun tryGrantReadTvListingsViaAdb(): Boolean {
