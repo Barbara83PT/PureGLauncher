@@ -52,12 +52,16 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import android.graphics.Bitmap
 import coil3.compose.AsyncImage
 import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
+import coil3.request.allowRgb565
+import coil3.request.bitmapConfig
 import coil3.request.crossfade
 import coil3.size.Size
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.watchnext.ContinueWatchingItem
 import io.pureg.launcher.ui.glass.liquidGlassBackground
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
@@ -122,6 +126,32 @@ fun ContinueWatchingHeroBackdrop(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val profile = LocalPerformanceProfile.current
+    val preferRgb565 = profile.preferRgb565
+    val backdropSize = remember(profile.maxWallpaperWidthPx, profile.maxWallpaperHeightPx, profile.isLowRamHardware) {
+        if (profile.isLowRamHardware) {
+            ContinueWatchingHeroLogic.backdropRequestSize(1280, 720)
+        } else {
+            ContinueWatchingHeroLogic.backdropRequestSize(
+                profile.maxWallpaperWidthPx,
+                profile.maxWallpaperHeightPx,
+            )
+        }
+    }
+    val leftScrimBrush = remember {
+        Brush.horizontalGradient(
+            0.0f to Color.Black.copy(alpha = 0.86f),
+            0.45f to Color.Black.copy(alpha = 0.56f),
+            1.0f to Color.Black.copy(alpha = 0.18f),
+        )
+    }
+    val bottomScrimBrush = remember {
+        Brush.verticalGradient(
+            0.0f to Color.Transparent,
+            0.55f to Color.Black.copy(alpha = 0.35f),
+            1.0f to Color.Black.copy(alpha = 0.84f),
+        )
+    }
     // URL do backdrop anterior: usado como placeholderMemoryCacheKey para que o novo
     // pedido reutilize o frame anterior em cache e nunca fique preto durante o fade.
     var previousUrl by remember { mutableStateOf<String?>(null) }
@@ -132,18 +162,22 @@ fun ContinueWatchingHeroBackdrop(
         label = "continue_watching_hero_backdrop",
     ) { url ->
         if (!url.isNullOrBlank()) {
+            val placeholderKey = remember(url, previousUrl) {
+                previousUrl?.takeIf { it != url }?.let { MemoryCache.Key(it) }
+            }
+            val backdropRequest = remember(context, url, backdropSize, preferRgb565, placeholderKey) {
+                ImageRequest.Builder(context)
+                    .data(url)
+                    .size(backdropSize)
+                    .allowRgb565(preferRgb565)
+                    .bitmapConfig(if (preferRgb565) Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888)
+                    .placeholderMemoryCacheKey(placeholderKey)
+                    .crossfade(true)
+                    .build()
+            }
             Box(modifier = Modifier.fillMaxSize()) {
                 AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(url)
-                        .size(ContinueWatchingHeroLogic.backdropRequestSize())
-                        .placeholderMemoryCacheKey(
-                            previousUrl
-                                ?.takeIf { it != url }
-                                ?.let { MemoryCache.Key(it) },
-                        )
-                        .crossfade(true)
-                        .build(),
+                    model = backdropRequest,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
@@ -152,25 +186,13 @@ fun ContinueWatchingHeroBackdrop(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                0.0f to Color.Black.copy(alpha = 0.86f),
-                                0.45f to Color.Black.copy(alpha = 0.56f),
-                                1.0f to Color.Black.copy(alpha = 0.18f),
-                            ),
-                        ),
+                        .background(leftScrimBrush),
                 )
                 // Scrim escuro na base para contraste da linha de cartões
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0.0f to Color.Transparent,
-                                0.55f to Color.Black.copy(alpha = 0.35f),
-                                1.0f to Color.Black.copy(alpha = 0.84f),
-                            ),
-                        ),
+                        .background(bottomScrimBrush),
                 )
             }
         }
@@ -210,11 +232,15 @@ fun ContinueWatchingHeroInfoBlock(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (!current.logoUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
+                val logoRequest = remember(context, current.logoUrl) {
+                    ImageRequest.Builder(context)
                         .data(current.logoUrl)
+                        .size(720, 136)
                         .crossfade(true)
-                        .build(),
+                        .build()
+                }
+                AsyncImage(
+                    model = logoRequest,
                     contentDescription = current.title,
                     contentScale = ContentScale.Fit,
                     alignment = Alignment.CenterStart,

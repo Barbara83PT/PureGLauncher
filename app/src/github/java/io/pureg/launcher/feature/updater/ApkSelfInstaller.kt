@@ -10,7 +10,10 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
@@ -187,6 +190,7 @@ object ApkSelfInstaller {
                     apkFile.inputStream().use { inStream ->
                         val buffer = ByteArray(config.bufferSizeBytes)
                         while (true) {
+                            currentCoroutineContext().ensureActive()
                             val bytesRead = inStream.read(buffer)
                             if (bytesRead <= 0) break
                             outStream.write(buffer, 0, bytesRead)
@@ -215,6 +219,11 @@ object ApkSelfInstaller {
                 session.commit(pendingIntent.intentSender)
                 committed = true
                 true
+            } catch (ce: CancellationException) {
+                if (!committed) {
+                    runCatching { session?.abandon() }
+                }
+                throw ce
             } catch (t: Throwable) {
                 Log.w(TAG, "Erro ao criar ou submeter sessão PackageInstaller: ${t.message}", t)
                 if (!committed) {

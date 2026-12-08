@@ -39,6 +39,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +64,7 @@ import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 import io.pureg.launcher.feature.wallpaper.ui.WallpaperQaLabControls
 import io.pureg.launcher.ui.LauncherUiState
+import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -91,6 +93,7 @@ fun DevLabSettingsPane(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val layoutDirection = LocalLayoutDirection.current
     val perf = LocalPerformanceProfile.current
     var fullscreenAssetName by remember { mutableStateOf<String?>(null) }
 
@@ -150,8 +153,11 @@ fun DevLabSettingsPane(
                 modifier = Modifier
                     .focusRequester(firstItemFocusRequester)
                     .focusProperties {
-                        left = FocusRequester.Cancel
-                        right = backToLeftFocusRequester
+                        applyHorizontalFocus(
+                            layoutDirection = layoutDirection,
+                            start = FocusRequester.Cancel,
+                            end = backToLeftFocusRequester,
+                        )
                     },
             )
         }
@@ -164,8 +170,11 @@ fun DevLabSettingsPane(
                 accentColor = PureGColors.Tertiary,
                 onClick = onResetOnboardingFlag,
                 modifier = Modifier.focusProperties {
-                    left = FocusRequester.Cancel
-                    right = backToLeftFocusRequester
+                    applyHorizontalFocus(
+                        layoutDirection = layoutDirection,
+                        start = FocusRequester.Cancel,
+                        end = backToLeftFocusRequester,
+                    )
                 },
             )
         }
@@ -178,8 +187,11 @@ fun DevLabSettingsPane(
                 accentColor = PureGColors.Primary,
                 onClick = onTestScreensaverNow,
                 modifier = Modifier.focusProperties {
-                    left = FocusRequester.Cancel
-                    right = backToLeftFocusRequester
+                    applyHorizontalFocus(
+                        layoutDirection = layoutDirection,
+                        start = FocusRequester.Cancel,
+                        end = backToLeftFocusRequester,
+                    )
                 },
             )
         }
@@ -197,8 +209,11 @@ fun DevLabSettingsPane(
                 accentColor = PureGColors.Secondary,
                 onClick = { onMenuThemeModeChange(nextTheme) },
                 modifier = Modifier.focusProperties {
-                    left = FocusRequester.Cancel
-                    right = backToLeftFocusRequester
+                    applyHorizontalFocus(
+                        layoutDirection = layoutDirection,
+                        start = FocusRequester.Cancel,
+                        end = backToLeftFocusRequester,
+                    )
                 },
             )
         }
@@ -257,7 +272,7 @@ fun DevLabSettingsPane(
                                 Text(
                                     text = assetFile.removeSuffix(".webp").replace('_', ' '),
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontFamily = FontFamily.Monospace,
                                     ),
                                     color = PureGColors.OnSurface,
@@ -300,8 +315,11 @@ fun DevLabSettingsPane(
                 onCheckedChange = onShowWatchNextDiagnosticsToggle,
                 iconRes = R.drawable.ic_shield_clean,
                 modifier = Modifier.focusProperties {
-                    left = FocusRequester.Cancel
-                    right = backToLeftFocusRequester
+                    applyHorizontalFocus(
+                        layoutDirection = layoutDirection,
+                        start = FocusRequester.Cancel,
+                        end = backToLeftFocusRequester,
+                    )
                 },
             )
         }
@@ -314,8 +332,11 @@ fun DevLabSettingsPane(
                 onCheckedChange = onLiquidGlassToggle,
                 iconRes = R.drawable.ic_wallpaper,
                 modifier = Modifier.focusProperties {
-                    left = FocusRequester.Cancel
-                    right = backToLeftFocusRequester
+                    applyHorizontalFocus(
+                        layoutDirection = layoutDirection,
+                        start = FocusRequester.Cancel,
+                        end = backToLeftFocusRequester,
+                    )
                 },
             )
         }
@@ -328,8 +349,11 @@ fun DevLabSettingsPane(
                 onCheckedChange = onLiquidClockToggle,
                 iconRes = R.drawable.ic_screensaver,
                 modifier = Modifier.focusProperties {
-                    left = FocusRequester.Cancel
-                    right = backToLeftFocusRequester
+                    applyHorizontalFocus(
+                        layoutDirection = layoutDirection,
+                        start = FocusRequester.Cancel,
+                        end = backToLeftFocusRequester,
+                    )
                 },
             )
         }
@@ -342,8 +366,11 @@ fun DevLabSettingsPane(
                 accentColor = PureGColors.Primary,
                 onClick = onPersonalMessageTestSync,
                 modifier = Modifier.focusProperties {
-                    left = FocusRequester.Cancel
-                    right = backToLeftFocusRequester
+                    applyHorizontalFocus(
+                        layoutDirection = layoutDirection,
+                        start = FocusRequester.Cancel,
+                        end = backToLeftFocusRequester,
+                    )
                 },
             )
         }

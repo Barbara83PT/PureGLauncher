@@ -12,6 +12,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
@@ -425,10 +427,16 @@ fun PureGSwitch(
             // (nó merged) para não duplicar o estado no TalkBack/uiautomator.
             .then(
                 if (onCheckedChange != null) {
-                    Modifier.semantics {
-                        role = Role.Switch
-                        toggleableState = ToggleableState(checked)
-                    }
+                    Modifier
+                        .clickable(
+                            enabled = enabled,
+                            role = Role.Switch,
+                            onClick = { onCheckedChange(!checked) },
+                        )
+                        .semantics {
+                            role = Role.Switch
+                            toggleableState = ToggleableState(checked)
+                        }
                 } else {
                     Modifier
                 },
@@ -483,7 +491,13 @@ fun PureGFilterChip(
     Surface(
         selected = selected,
         onClick = onClick,
-        modifier = modifier.onFocusChanged { isFocused = it.isFocused },
+        modifier = modifier
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            )
+            .onFocusChanged { isFocused = it.isFocused },
         shape = androidx.tv.material3.SelectableSurfaceDefaults.shape(
             shape = chipShape,
         ),

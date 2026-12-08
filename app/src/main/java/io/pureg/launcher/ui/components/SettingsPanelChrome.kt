@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -156,12 +157,12 @@ fun SettingsPanelHeader(
         }
         Text(
             text = status.ramLabel,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
             color = PureGTokens.OnSurfaceSecondary.copy(alpha = 0.78f),
         )
         Text(
             text = status.storageLabel,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
             color = PureGTokens.OnSurfaceSecondary.copy(alpha = 0.78f),
         )
     }
@@ -188,6 +189,7 @@ fun SettingsVersionRow(
     leftFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
 ) {
     val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
+    val layoutDirection = LocalLayoutDirection.current
     val shape = RoundedCornerShape(if (isNothing) 12.dp else 14.dp)
     val btnShape = RoundedCornerShape(if (isNothing) 8.dp else 10.dp)
     Row(
@@ -224,10 +226,11 @@ fun SettingsVersionRow(
                     if (downFocusRequester != null) {
                         down = downFocusRequester
                     }
-                    if (leftFocusRequester != null) {
-                        left = leftFocusRequester
-                    }
-                    right = androidx.compose.ui.focus.FocusRequester.Cancel
+                    applyHorizontalFocus(
+                        layoutDirection = layoutDirection,
+                        start = leftFocusRequester,
+                        end = FocusRequester.Cancel,
+                    )
                 },
             shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = btnShape),
             colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(

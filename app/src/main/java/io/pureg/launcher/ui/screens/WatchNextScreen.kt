@@ -65,6 +65,7 @@ import coil3.request.ImageRequest
 import coil3.request.allowRgb565
 import coil3.request.bitmapConfig
 import io.pureg.launcher.R
+import io.pureg.launcher.core.coroutines.runSuspendCatching
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.AdaptiveAccentCache
 import io.pureg.launcher.feature.apps.AppIconRequest
@@ -147,18 +148,27 @@ fun WatchNextScreen(
             enrichedPosterUrls = initialMap.toMap()
         }
         if (uiState.tmdbEnrichmentEnabled && uiState.tmdbReadAccessToken.isNotBlank()) {
+            var pendingBatchCount = 0
             allPrograms.take(18).forEach { prog ->
                 if (initialMap.containsKey(prog.id)) return@forEach
                 val base = uiState.continueWatchingItems.firstOrNull { item ->
                     item.id == prog.id ||
                         (item.packageName == prog.packageName && item.title == prog.title)
                 } ?: prog.toContinueWatchingItem()
-                val enriched = runCatching { onEnrichContinueWatching(base) }.getOrNull()
+                val enriched = runSuspendCatching { onEnrichContinueWatching(base) }.getOrNull()
                 val resolvedPoster = enriched?.posterUrl?.takeIf { it.isNotBlank() }
                 if (resolvedPoster != null) {
                     initialMap[prog.id] = resolvedPoster
-                    enrichedPosterUrls = initialMap.toMap()
+                    pendingBatchCount += 1
+                    // Atualiza em lotes (a cada 6 capas) para evitar até 18 recomposições completas ([ALTO-09]).
+                    if (pendingBatchCount >= 6) {
+                        enrichedPosterUrls = initialMap.toMap()
+                        pendingBatchCount = 0
+                    }
                 }
+            }
+            if (pendingBatchCount > 0) {
+                enrichedPosterUrls = initialMap.toMap()
             }
         }
     }
@@ -188,7 +198,7 @@ fun WatchNextScreen(
         }
         activeHeroItem = baseItem
         if (uiState.tmdbEnrichmentEnabled) {
-            val enriched = runCatching { onEnrichContinueWatching(baseItem) }.getOrDefault(baseItem)
+            val enriched = runSuspendCatching { onEnrichContinueWatching(baseItem) }.getOrDefault(baseItem)
             activeHeroItem = enriched
         }
     }

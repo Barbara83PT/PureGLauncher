@@ -1,5 +1,6 @@
 package io.pureg.launcher.feature.debloat
 
+import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,7 +32,7 @@ class PlayStoreDebloatFeatureProvider : DebloatFeatureProvider {
         modifier: Modifier,
         firstItemFocusRequester: FocusRequester,
         backToLeftFocusRequester: FocusRequester,
-        onOpenCleanYourTv: () -> Unit,
+        onOpenCompanion: () -> Unit,
         onSystemPermissionUpdated: () -> Unit,
         onFirstItemPlaced: () -> Unit,
         themeModeName: String,
@@ -40,7 +41,7 @@ class PlayStoreDebloatFeatureProvider : DebloatFeatureProvider {
     ) = Unit
 
     @Composable
-    override fun CleanYourTvOverlay(
+    override fun CompanionOverlay(
         onDismiss: () -> Unit,
         onSystemPermissionUpdated: () -> Unit,
         themeModeName: String,
@@ -66,9 +67,10 @@ class PlayStoreDebloatFeatureProvider : DebloatFeatureProvider {
         onSystemModulesChanged: () -> Unit,
         onOpenAccessibilitySettings: () -> Unit,
         onOpenAppDetailsSettings: () -> Unit,
-        onOpenCleanYourTv: () -> Unit,
+        onOpenCompanion: () -> Unit,
         onDismiss: () -> Unit,
         onDontShowAgain: (() -> Unit)?,
+        onAccessibilityDisclosureDeclined: () -> Unit,
     ) {
         HomeButtonConfigDialog(
             config = config,
@@ -77,6 +79,11 @@ class PlayStoreDebloatFeatureProvider : DebloatFeatureProvider {
             onOpenAppDetailsSettings = onOpenAppDetailsSettings,
             onDismiss = onDismiss,
             onDontShowAgain = onDontShowAgain,
+            onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
         )
     }
 }
+
+fun createFlavorDebloatFeatureProvider(
+    @Suppress("UNUSED_PARAMETER") application: Application,
+): DebloatFeatureProvider = PlayStoreDebloatFeatureProvider()

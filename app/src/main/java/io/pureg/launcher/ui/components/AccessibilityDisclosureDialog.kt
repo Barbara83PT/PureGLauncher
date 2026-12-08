@@ -1,0 +1,105 @@
+package io.pureg.launcher.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import io.pureg.launcher.R
+import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
+import io.pureg.launcher.ui.glass.PureGTvDialog
+import io.pureg.launcher.ui.theme.PureGColors
+
+/**
+ * Divulgação Proeminente (*Prominent Disclosure*) obrigatória antes de abrir as definições de
+ * Acessibilidade do Android TV (`AccessibilityService`).
+ *
+ * Explica de forma transparente que o serviço apenas deteta o botão Home (e teclas remapeadas)
+ * para abrir a PureG Launcher, sem ler conteúdo do ecrã (`canRetrieveWindowContent="false"`)
+ * nem recolher dados, apresentando duas opções explícitas e igualmente focáveis por D-Pad:
+ * **Aceitar e abrir definições** e **Recusar / Agora não**.
+ */
+@Composable
+fun AccessibilityDisclosureDialog(
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
+) {
+    val acceptFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        runCatching { acceptFocusRequester.requestFocus() }
+    }
+
+    PureGTvDialog(onDismissRequest = onDecline) {
+        PureGGlassDialogSurface(
+            modifier = Modifier.widthIn(min = 520.dp, max = 760.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(R.string.accessibility_disclosure_title),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = PureGColors.OnBackground,
+                    )
+                    Text(
+                        text = stringResource(R.string.accessibility_disclosure_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = PureGColors.OnSurface,
+                    )
+                }
+
+                PureGSectionCard(
+                    title = stringResource(R.string.accessibility_disclosure_privacy_title),
+                    description = stringResource(R.string.accessibility_disclosure_privacy_body),
+                    iconRes = R.drawable.ic_shield_clean,
+                    accentColor = PureGColors.Secondary,
+                    descriptionMaxLines = Int.MAX_VALUE,
+                )
+
+                Text(
+                    text = stringResource(R.string.accessibility_disclosure_optional_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = PureGColors.OnSurfaceMuted,
+                )
+
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    PureGFilterChip(
+                        label = stringResource(R.string.accessibility_disclosure_accept),
+                        selected = true,
+                        onClick = onAccept,
+                        modifier = Modifier.focusRequester(acceptFocusRequester),
+                    )
+                    PureGFilterChip(
+                        label = stringResource(R.string.accessibility_disclosure_decline),
+                        selected = false,
+                        onClick = onDecline,
+                    )
+                }
+            }
+        }
+    }
+}

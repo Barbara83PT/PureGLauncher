@@ -26,6 +26,12 @@ object CreditsConfig {
      */
     const val DONATION_URL: String = "https://example.com/pagar-um-cafe"
 
+    /**
+     * URL HTTPS público da Política de Privacidade oficial da PureG Launcher.
+     */
+    const val PRIVACY_POLICY_URL: String =
+        "https://github.com/Barbara83PT/PureGLauncher/blob/main/PRIVACY_POLICY.md"
+
     data class CreditEntry(
         val role: String,
         val value: String,

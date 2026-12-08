@@ -147,7 +147,7 @@ fun PrivateDnsDialog(
                         descriptionMaxLines = Int.MAX_VALUE,
                     )
 
-                    if (activeTargetHost != null || state.isLocalVpnActive) {
+                    if (state.isLocalVpnSupported && (activeTargetHost != null || state.isLocalVpnActive)) {
                         val vpnTarget = activeTargetHost ?: DEFAULT_PRIVATE_DNS_HOST
                         PureGActionRowCard(
                             title = if (state.isLocalVpnActive) {

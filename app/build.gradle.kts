@@ -29,20 +29,7 @@ android {
             "\"$officialWidgetCertSha256\"",
         )
 
-        val cleanYourTvRepo = (
-            System.getenv("PUREG_CLEAN_DEBLOAT_UPDATE_REPO")
-                ?: System.getenv("CLEANYOURTV_UPDATE_REPO")
-                ?: "Barbara83PT/PureGCleanDebloat"
-            ).replace("\"", "")
-        buildConfigField(
-            "String",
-            "CLEANYOURTV_RELEASES_URL",
-            "\"https://github.com/$cleanYourTvRepo/releases\"",
-        )
         buildConfigField("boolean", "HAS_DEBLOAT_MODULE", "false")
-        val updateRepo = (System.getenv("PUREG_UPDATE_REPO") ?: "Barbara83PT/PureGLauncher")
-            .replace("\"", "")
-        buildConfigField("String", "GITHUB_UPDATE_REPO", "\"$updateRepo\"")
 
         val localProps = Properties().apply {
             val f = rootProject.file("local.properties")
@@ -61,10 +48,23 @@ android {
     productFlavors {
         create("github") {
             dimension = "distribution"
+            val cleanYourTvRepo = (
+                System.getenv("PUREG_CLEAN_DEBLOAT_UPDATE_REPO")
+                    ?: System.getenv("CLEANYOURTV_UPDATE_REPO")
+                    ?: "Barbara83PT/PureGCleanDebloat"
+                ).replace("\"", "")
+            val updateRepo = (System.getenv("PUREG_UPDATE_REPO") ?: "Barbara83PT/PureGLauncher")
+                .replace("\"", "")
             buildConfigField("String", "EDITION_NAME", "\"github\"")
             buildConfigField("boolean", "ENABLE_GITHUB_UPDATER", "true")
             buildConfigField("boolean", "ENABLE_COMPANION_BRIDGE", "true")
             buildConfigField("boolean", "ENABLE_DEV_LAB", "true")
+            buildConfigField(
+                "String",
+                "CLEANYOURTV_RELEASES_URL",
+                "\"https://github.com/$cleanYourTvRepo/releases\"",
+            )
+            buildConfigField("String", "GITHUB_UPDATE_REPO", "\"$updateRepo\"")
         }
         create("playStore") {
             dimension = "distribution"

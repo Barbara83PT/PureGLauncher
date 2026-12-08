@@ -692,4 +692,30 @@
     <string name="dw_christmas_mode_on">Ligado</string>
     <string name="dw_christmas_mode_off">Desligado</string>
     <string name="updater_error_sha256_missing">O APK descarregado não tem hash SHA-256 publicado e foi rejeitado por segurança.</string>
+    <string name="privacy_policy_title">Política de Privacidade</string>
+    <string name="privacy_policy_subtitle">Como a PureG Launcher trata definições locais, serviços opcionais e permissões do Android TV</string>
+    <string name="about_privacy_policy_card_desc">Armazenamento local, zero rastreio e transparência nas permissões (legível offline)</string>
+    <string name="about_privacy_policy_open_badge">Ler</string>
+    <string name="privacy_policy_section_local_title">1. Armazenamento Local e Zero Rastreio</string>
+    <string name="privacy_policy_section_local_body">A PureG Launcher não recolhe, não vende nem partilha dados pessoais e não inclui publicidade, Firebase Analytics nem telemetria. Preferências, pastas, aplicações ocultas e remapeamento de teclas ficam apenas na TV. Os tokens opcionais Simkl e TMDB são guardados cifrados com Android Keystore (AES-GCM).</string>
+    <string name="privacy_policy_section_network_title">2. Ligações Externas Opcionais (HTTPS)</string>
+    <string name="privacy_policy_section_network_body">Os pedidos externos ocorrem apenas para funcionalidades que ativares: Open-Meteo e get.geojs.io para localização aproximada da meteorologia, Simkl (opt-in por PIN OAuth2) para Continuar a Ver, TMDB (token pessoal opcional) para capas e um URL pessoal .txt opcional para mensagens.</string>
+    <string name="privacy_policy_section_permissions_title">3. Permissões Sensíveis</string>
+    <string name="privacy_policy_section_permissions_body">O Serviço de Acessibilidade é opcional, declara canRetrieveWindowContent=false e serve exclusivamente para detetar o botão Home e teclas remapeadas sem ler conteúdo do ecrã. O Acesso a Notificações lê apenas metadados da música/vídeo em reprodução e nunca lê notificações pessoais. QUERY_ALL_PACKAGES serve exclusivamente para listar e abrir aplicações instaladas na TV.</string>
+    <string name="privacy_policy_section_control_title">4. Controlo e Eliminação de Dados</string>
+    <string name="privacy_policy_section_control_body">Podes desassociar o Simkl, apagar o token TMDB, limpar a cidade da meteorologia, revogar permissões no Android TV ou limpar os dados da aplicação a qualquer momento.</string>
+    <string name="privacy_policy_qr_hint">Lê o QR para abrir online</string>
+    <string name="privacy_policy_url_label">Ligação pública oficial</string>
+    <string name="accessibility_disclosure_title">Divulgação do Serviço de Acessibilidade</string>
+    <string name="accessibility_disclosure_body">A PureG Launcher pede permissão opcional de Acessibilidade do Android TV exclusivamente para detetar quando primes o botão Home (e teclas do comando que escolhas remapear) para abrir a PureG Launcher.</string>
+    <string name="accessibility_disclosure_privacy_title">Sem leitura de ecrã nem recolha de dados</string>
+    <string name="accessibility_disclosure_privacy_body">Este serviço funciona com canRetrieveWindowContent=false: não consegue ler texto, palavras-passe, mensagens nem qualquer conteúdo apresentado no ecrã da TV, e nunca recolhe nem partilha dados.</string>
+    <string name="accessibility_disclosure_optional_note">Esta permissão é totalmente opcional. Se recusares, a PureG Launcher continua 100% utilizável e podes ativá-la manualmente mais tarde nas Definições.</string>
+    <string name="accessibility_disclosure_accept">Aceitar e abrir definições</string>
+    <string name="accessibility_disclosure_decline">Recusar / Agora não</string>
+    <string name="settings_acc_language_title">Idioma &amp; Região</string>
+    <string name="settings_acc_language_desc">Escolher o idioma da interface entre os 43 idiomas Android TV</string>
+    <string name="settings_simkl_pin_offline_error">Sem ligação à Internet. Verifica a rede e tenta novamente.</string>
+    <string name="dw_city_dialog_no_results_title">Nenhuma cidade encontrada</string>
+    <string name="dw_city_dialog_no_results_desc">Sem resultados ou TV sem ligação à Internet. Verifica o nome da cidade ou a ligação de rede.</string>
 </resources>

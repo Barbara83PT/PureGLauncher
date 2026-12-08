@@ -10,7 +10,10 @@ import androidx.core.content.ContextCompat
  * Lê e aplica a configuração de DNS Privado via `Settings.Global` quando `WRITE_SECURE_SETTINGS`
  * está concedida, com controlo de fallback VPN local quando não está.
  */
-class PrivateDnsManager(context: Context) {
+class PrivateDnsManager(
+    context: Context,
+    private val localDnsVpnGateway: LocalDnsVpnGateway,
+) {
     private val appContext = context.applicationContext
 
     fun hasWriteSecureSettings(): Boolean {
@@ -40,8 +43,8 @@ class PrivateDnsManager(context: Context) {
         }
 
         if (!hasWriteSecureSettings()) {
-            if (targetHost == null && PureGLocalDnsVpnService.isRunning.value) {
-                PureGLocalDnsVpnService.stop(appContext)
+            if (targetHost == null && localDnsVpnGateway.isSupported && localDnsVpnGateway.isRunning.value) {
+                localDnsVpnGateway.stop(appContext)
                 return ApplyDnsResult.LocalVpnStopped
             }
             return ApplyDnsResult.PermissionRequired
@@ -56,8 +59,8 @@ class PrivateDnsManager(context: Context) {
                 Settings.Global.putString(resolver, KEY_PRIVATE_DNS_MODE, MODE_HOSTNAME)
                 Settings.Global.putString(resolver, KEY_PRIVATE_DNS_SPECIFIER, targetHost)
             }
-            if (PureGLocalDnsVpnService.isRunning.value) {
-                PureGLocalDnsVpnService.stop(appContext)
+            if (localDnsVpnGateway.isSupported && localDnsVpnGateway.isRunning.value) {
+                localDnsVpnGateway.stop(appContext)
             }
             ApplyDnsResult.AppliedViaSystem(activeHostname = targetHost)
         } catch (_: SecurityException) {

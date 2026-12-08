@@ -1,6 +1,8 @@
 package io.pureg.launcher.feature.updater
 
 import android.app.Application
+import androidx.compose.runtime.Composable
+import io.pureg.launcher.ui.components.GitHubUpdaterDialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,6 +21,8 @@ class FlavorUpdaterGateway(application: Application) : UpdaterGateway {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val startupCheckTriggered = AtomicBoolean(false)
 
+    override val isSupported: Boolean = true
+
     override val startupNotice: StateFlow<StartupUpdateNotice> = controller.uiState
         .map { state ->
             StartupUpdateNotice(
@@ -34,12 +38,51 @@ class FlavorUpdaterGateway(application: Application) : UpdaterGateway {
             initialValue = StartupUpdateNotice(),
         )
 
+    override val uiNotice: StateFlow<UpdaterUiNotice> = controller.uiState
+        .map { state ->
+            UpdaterUiNotice(
+                isUpdateAvailable = state.phase == UpdatePhase.UPDATE_AVAILABLE,
+                isChecking = state.phase == UpdatePhase.CHECKING,
+                availableVersionTag = state.latestRelease?.tagName?.takeIf {
+                    state.phase == UpdatePhase.UPDATE_AVAILABLE
+                },
+            )
+        }
+        .stateIn(
+            scope = scope,
+            started = SharingStarted.Eagerly,
+            initialValue = UpdaterUiNotice(),
+        )
+
     override fun checkForUpdatesOnStartupOnce(autoCheckEnabled: Boolean) {
         if (!autoCheckEnabled) return
         if (!startupCheckTriggered.compareAndSet(false, true)) return
         runCatching {
             controller.checkForUpdates()
         }
+    }
+
+    override fun onSettingsPanelOpened(autoCheckEnabled: Boolean) {
+        controller.refreshCapabilities()
+        if (autoCheckEnabled && controller.uiState.value.phase == UpdatePhase.IDLE) {
+            runCatching { controller.checkForUpdates() }
+        }
+    }
+
+    override fun triggerPrimaryUpdateAction() {
+        if (controller.uiState.value.phase == UpdatePhase.UPDATE_AVAILABLE) {
+            controller.downloadAndInstall()
+        } else {
+            controller.checkForUpdates()
+        }
+    }
+
+    @Composable
+    override fun UpdaterDialog(onDismiss: () -> Unit) {
+        GitHubUpdaterDialog(
+            controller = controller,
+            onDismiss = onDismiss,
+        )
     }
 
     override fun controllerOrNull(): Any = controller

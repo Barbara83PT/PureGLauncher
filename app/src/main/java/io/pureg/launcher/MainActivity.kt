@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.VpnService
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -77,10 +76,10 @@ import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
 import io.pureg.launcher.feature.dns.ApplyDnsResult
 import io.pureg.launcher.feature.dns.DEFAULT_PRIVATE_DNS_HOST
 import io.pureg.launcher.feature.dns.PrivateDnsMode
-import io.pureg.launcher.feature.dns.PureGLocalDnsVpnService
 import io.pureg.launcher.feature.homebutton.HomeRedirectPromptPolicy
 import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
 import io.pureg.launcher.feature.homebutton.RemoteRemapStore
+import io.pureg.launcher.feature.updater.UpdaterGateway
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
@@ -122,8 +121,10 @@ import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTheme
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.WallpaperScrimProgression
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 import java.lang.ref.WeakReference
 import java.time.LocalDate
 
@@ -142,8 +143,9 @@ class MainActivity : ComponentActivity() {
     private val vpnPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
+        if (!appContainer.localDnsVpnGateway.isSupported) return@registerForActivityResult
         if (result.resultCode == Activity.RESULT_OK) {
-            PureGLocalDnsVpnService.start(this, pendingVpnHostname)
+            appContainer.localDnsVpnGateway.start(this, pendingVpnHostname)
             viewModel.refreshSystemModules()
         } else {
             showShortToast(getString(R.string.dns_vpn_permission_denied))
@@ -533,7 +535,7 @@ class MainActivity : ComponentActivity() {
                     onSimklSyncNow = viewModel::syncSimklNow,
                     onClearSimklManualSyncState = viewModel::clearSimklManualSyncState,
                     onAutoCheckUpdatesOnStartupToggle = viewModel::setAutoCheckUpdatesOnStartup,
-                    sharedUpdaterController = viewModel.sharedUpdaterControllerOrNull(),
+                    updaterGateway = appContainer.updaterGateway,
                     onPlayContinueWatching = { item ->
                         if (!viewModel.openContinueWatchingItem(this@MainActivity, item)) {
                             showShortToast(getString(R.string.settings_action_unavailable))
@@ -586,16 +588,18 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onToggleLocalDnsVpn = { hostname ->
-                        if (PureGLocalDnsVpnService.isRunning.value) {
-                            PureGLocalDnsVpnService.stop(this@MainActivity)
+                        val gateway = appContainer.localDnsVpnGateway
+                        if (!gateway.isSupported) return@PureGLauncherShell
+                        if (gateway.isRunning.value) {
+                            gateway.stop(this@MainActivity)
                             viewModel.refreshSystemModules()
                         } else {
                             pendingVpnHostname = hostname
-                            val prepareIntent = VpnService.prepare(this@MainActivity)
+                            val prepareIntent = gateway.prepareConsentIntent(this@MainActivity)
                             if (prepareIntent != null) {
                                 vpnPermissionLauncher.launch(prepareIntent)
                             } else {
-                                PureGLocalDnsVpnService.start(this@MainActivity, hostname)
+                                gateway.start(this@MainActivity, hostname)
                                 viewModel.refreshSystemModules()
                             }
                         }
@@ -619,6 +623,12 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         viewModel.setHomeButtonInterceptEnabled(enabled)
+                    },
+                    onAccessibilityDisclosureDeclined = {
+                        viewModel.setAccessibilityDisclosureDeclined(true)
+                    },
+                    onAccessibilityDisclosureAccepted = {
+                        viewModel.setAccessibilityDisclosureDeclined(false)
                     },
                     onRestoreStockLauncher = {
                         viewModel.setHomeButtonInterceptEnabled(false)
@@ -721,11 +731,12 @@ class MainActivity : ComponentActivity() {
                 }
 
                 var showAccessibilityRecoveryDialog by remember { mutableStateOf(false) }
-                var showCleanYourTvRecoveryOverlay by remember { mutableStateOf(false) }
+                var showCompanionRecoveryOverlay by remember { mutableStateOf(false) }
                 var checkedAccessibilityRecovery by remember { mutableStateOf(false) }
 
                 LaunchedEffect(
                     uiState.onboardingCompleted,
+                    uiState.accessibilityDisclosureDeclined,
                     forceShowOnboarding,
                     uiState.homeButtonConfig.isServiceEnabledInSystem,
                     uiState.homeButtonConfig.isInterceptEnabled,
@@ -741,23 +752,25 @@ class MainActivity : ComponentActivity() {
                     }
                     delay(650L)
                     checkedAccessibilityRecovery = true
-                    val wasConnected = LauncherPreferencesRepository.wasAccessibilityPreviouslyConnected(
-                        this@MainActivity,
-                    )
+                    // Auditoria A2 + M4: lê SharedPreferences fora da Main Thread.
+                    val (wasConnected, hasAnyMapping, promptDismissed) = withContext(Dispatchers.IO) {
+                        Triple(
+                            LauncherPreferencesRepository.wasAccessibilityPreviouslyConnected(this@MainActivity),
+                            RemoteRemapStore.hasAnyMapping(this@MainActivity),
+                            LauncherPreferencesRepository.isHomeRedirectPromptDismissed(this@MainActivity),
+                        )
+                    }
                     val needsRecovery = wasConnected && (
                         (uiState.homeButtonConfig.isInterceptEnabled && !uiState.homeButtonConfig.isResolvedAsDefaultHome) ||
-                            RemoteRemapStore.hasAnyMapping(this@MainActivity)
+                            hasAnyMapping
                         )
-                    // Auditoria M4: respeita o "Não voltar a mostrar" persistido — o modal
-                    // deixa de bloquear arranques frios; acesso manual nas Definições.
-                    val promptDismissed = LauncherPreferencesRepository
-                        .isHomeRedirectPromptDismissed(this@MainActivity)
                     val shouldShow = HomeRedirectPromptPolicy.shouldShowOnLaunch(
                         serviceEnabledInSystem = uiState.homeButtonConfig.isServiceEnabledInSystem,
                         onboardingCompleted = uiState.onboardingCompleted,
                         previouslyConnected = wasConnected,
                         needsRecovery = needsRecovery,
                         promptDismissed = promptDismissed,
+                        disclosureDeclined = uiState.accessibilityDisclosureDeclined,
                     )
                     if (shouldShow) {
                         showAccessibilityRecoveryDialog = true
@@ -778,6 +791,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onSystemModulesChanged = viewModel::refreshSystemModules,
                         onOpenAccessibilitySettings = {
+                            viewModel.setAccessibilityDisclosureDeclined(false)
                             if (!SystemIntentHelper.openAccessibilitySettings(this@MainActivity)) {
                                 showShortToast(getString(R.string.settings_action_unavailable))
                             }
@@ -787,9 +801,9 @@ class MainActivity : ComponentActivity() {
                                 showShortToast(getString(R.string.settings_action_unavailable))
                             }
                         },
-                        onOpenCleanYourTv = {
+                        onOpenCompanion = {
                             showAccessibilityRecoveryDialog = false
-                            showCleanYourTvRecoveryOverlay = true
+                            showCompanionRecoveryOverlay = true
                         },
                         onDismiss = { showAccessibilityRecoveryDialog = false },
                         onDontShowAgain = {
@@ -799,12 +813,16 @@ class MainActivity : ComponentActivity() {
                             )
                             showAccessibilityRecoveryDialog = false
                         },
+                        onAccessibilityDisclosureDeclined = {
+                            viewModel.setAccessibilityDisclosureDeclined(true)
+                            showAccessibilityRecoveryDialog = false
+                        },
                     )
                 }
 
-                if (showCleanYourTvRecoveryOverlay && !showScreensaverOverlay) {
-                    appContainer.debloatFeatureProvider.CleanYourTvOverlay(
-                        onDismiss = { showCleanYourTvRecoveryOverlay = false },
+                if (showCompanionRecoveryOverlay && !showScreensaverOverlay) {
+                    appContainer.debloatFeatureProvider.CompanionOverlay(
+                        onDismiss = { showCompanionRecoveryOverlay = false },
                         onSystemPermissionUpdated = viewModel::refreshSystemModules,
                         themeModeName = uiState.menuThemeMode.name,
                         languageTag = uiState.selectedLanguageTag,
@@ -835,6 +853,7 @@ class MainActivity : ComponentActivity() {
                         onDynamicWallpaperAutoDetectLocation = viewModel::autoDetectWallpaperLocation,
                         onWeatherCityChange = viewModel::setWeatherCity,
                         onOpenAccessibilitySettings = {
+                            viewModel.setAccessibilityDisclosureDeclined(false)
                             if (!SystemIntentHelper.openAccessibilitySettings(this@MainActivity)) {
                                 showShortToast(getString(R.string.settings_action_unavailable))
                             }
@@ -848,6 +867,9 @@ class MainActivity : ComponentActivity() {
                         onComplete = {
                             forceShowOnboarding = false
                             viewModel.setOnboardingCompleted(true)
+                        },
+                        onAccessibilityDisclosureDeclined = {
+                            viewModel.setAccessibilityDisclosureDeclined(true)
                         },
                     )
                 }
@@ -874,19 +896,24 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun rememberIsAnyVpnActive(): Boolean {
+private fun rememberIsAnyVpnActive(localDnsVpnActive: Boolean): Boolean {
     val context = LocalContext.current
-    val localDnsVpnActive by PureGLocalDnsVpnService.isRunning.collectAsStateWithLifecycle()
     val cm = remember(context) {
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
     }
-    var active by remember {
-        mutableStateOf(
-            cm?.allNetworks?.any { net ->
-                cm.getNetworkCapabilities(net)
-                    ?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true
-            } == true,
-        )
+    var active by remember { mutableStateOf(false) }
+    LaunchedEffect(cm) {
+        if (cm == null) return@LaunchedEffect
+        // Auditoria A2: evita IPC Binder síncrono (ConnectivityManager.allNetworks) no 1.º frame.
+        active = withContext(Dispatchers.IO) {
+            runCatching {
+                @Suppress("DEPRECATION")
+                cm.allNetworks.any { net ->
+                    cm.getNetworkCapabilities(net)
+                        ?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true
+                }
+            }.getOrDefault(false)
+        }
     }
     DisposableEffect(cm) {
         if (cm == null) return@DisposableEffect onDispose {}
@@ -980,7 +1007,7 @@ private fun PureGLauncherShell(
     onSimklSyncNow: () -> Unit,
     onClearSimklManualSyncState: () -> Unit,
     onAutoCheckUpdatesOnStartupToggle: (Boolean) -> Unit,
-    sharedUpdaterController: Any? = null,
+    updaterGateway: UpdaterGateway? = null,
     onPlayContinueWatching: (io.pureg.launcher.feature.watchnext.ContinueWatchingItem) -> Unit,
     onEnrichContinueWatching: suspend (io.pureg.launcher.feature.watchnext.ContinueWatchingItem) -> io.pureg.launcher.feature.watchnext.ContinueWatchingItem,
     onLanguageChange: (String) -> Unit,
@@ -1013,6 +1040,8 @@ private fun PureGLauncherShell(
     onDreamNowPlayingToggle: (Boolean) -> Unit,
     onSetAsSystemDream: () -> Unit,
     onHomeButtonInterceptToggle: (Boolean) -> Unit,
+    onAccessibilityDisclosureDeclined: () -> Unit,
+    onAccessibilityDisclosureAccepted: () -> Unit,
     onRestoreStockLauncher: () -> Unit,
     onRefreshSystemModules: () -> Unit,
     onActionUnavailable: () -> Unit,
@@ -1317,7 +1346,7 @@ private fun PureGLauncherShell(
                         onSimklSyncNow = onSimklSyncNow,
                         onClearSimklManualSyncState = onClearSimklManualSyncState,
                         onAutoCheckUpdatesOnStartupToggle = onAutoCheckUpdatesOnStartupToggle,
-                        sharedUpdaterController = sharedUpdaterController,
+                        updaterGateway = updaterGateway,
                         onConsumeSettingsNavigationTarget = onConsumeSettingsNavigationTarget,
                         onLanguageChange = onLanguageChange,
                         onWeatherCityChange = onWeatherCityChange,
@@ -1344,6 +1373,8 @@ private fun PureGLauncherShell(
                         onDreamNowPlayingToggle = onDreamNowPlayingToggle,
                         onSetAsSystemDream = onSetAsSystemDream,
                         onHomeButtonInterceptToggle = onHomeButtonInterceptToggle,
+                        onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
+                        onAccessibilityDisclosureAccepted = onAccessibilityDisclosureAccepted,
                         onRestoreStockLauncher = onRestoreStockLauncher,
                         onRefreshSystemModules = onRefreshSystemModules,
                         onActionUnavailable = onActionUnavailable,
@@ -1369,7 +1400,7 @@ private fun PureGLauncherShell(
                 onOpenNowPlayingApp = onOpenNowPlayingApp,
                 showWidgetsTab = uiState.showWidgetsTab,
                 showVpnButton = uiState.topBarVpnBadgeEnabled,
-                isVpnActive = rememberIsAnyVpnActive(),
+                isVpnActive = rememberIsAnyVpnActive(uiState.privateDnsState.isLocalVpnActive),
                 isWatchNextEdgeToEdge = isEdgeToEdgeWatchNext &&
                     uiState.continueWatchingHeroEnabled &&
                     uiState.watchNextShelves.isNotEmpty() &&

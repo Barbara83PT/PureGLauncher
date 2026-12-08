@@ -92,7 +92,7 @@ class ForensicAuditRegressionTest {
         val settingsComponents = appFile("src/main/java/io/pureg/launcher/ui/screens/SettingsComponents.kt").readText()
         val appsScreen = appFile("src/main/java/io/pureg/launcher/ui/screens/AppsScreen.kt").readText()
         val devLab = appFile("src/main/java/io/pureg/launcher/ui/screens/DevLabSettingsPane.kt").readText()
-        val cleanYourTv = appFile("src/main/java/io/pureg/launcher/feature/debloat/CleanYourTvCompanionUi.kt").readText()
+        val cleanYourTv = appFile("src/github/java/io/pureg/launcher/feature/debloat/CleanYourTvCompanionUi.kt").readText()
 
         assertTrue(settingsComponents.contains("contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)"))
         assertTrue(appsScreen.contains("contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)"))

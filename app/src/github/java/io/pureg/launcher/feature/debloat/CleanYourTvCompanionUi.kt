@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -40,6 +41,7 @@ import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
 import io.pureg.launcher.core.system.SystemIntentHelper
 import io.pureg.launcher.feature.homebutton.HomeButtonConfig
+import io.pureg.launcher.ui.components.AccessibilityDisclosureDialog
 import io.pureg.launcher.ui.components.HomeButtonConfigDialog
 import io.pureg.launcher.ui.components.PureGActionRowCard
 import io.pureg.launcher.ui.components.PureGFilterChip
@@ -63,6 +65,7 @@ internal fun CleanYourTvSettingsSectionContent(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val status by client.statusFlow.collectAsStateWithLifecycle()
     var isBusy by remember { mutableStateOf(false) }
@@ -81,7 +84,7 @@ internal fun CleanYourTvSettingsSectionContent(
         if (intent == null || runCatching { context.startActivity(intent) }.isFailure) {
             Toast.makeText(
                 context,
-                context.getString(R.string.settings_action_unavailable),
+                resources.getString(R.string.settings_action_unavailable),
                 Toast.LENGTH_SHORT,
             ).show()
         }
@@ -481,10 +484,12 @@ internal fun CompanionHomeButtonDialog(
     onOpenCleanYourTv: () -> Unit,
     onDismiss: () -> Unit,
     onDontShowAgain: (() -> Unit)? = null,
+    onAccessibilityDisclosureDeclined: () -> Unit = {},
 ) {
     val status by client.statusFlow.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    var showAccessibilityDisclosure by remember { mutableStateOf(false) }
 
     if (!status.isReady) {
         HomeButtonConfigDialog(
@@ -494,6 +499,7 @@ internal fun CompanionHomeButtonDialog(
             onOpenAppDetailsSettings = onOpenAppDetailsSettings,
             onDismiss = onDismiss,
             onDontShowAgain = onDontShowAgain,
+            onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
         )
         return
     }
@@ -575,7 +581,7 @@ internal fun CompanionHomeButtonDialog(
                         PureGFilterChip(
                             label = stringResource(R.string.home_button_open_accessibility),
                             selected = !config.isServiceEnabledInSystem,
-                            onClick = onOpenAccessibilitySettings,
+                            onClick = { showAccessibilityDisclosure = true },
                         )
                         PureGFilterChip(
                             label = stringResource(R.string.settings_restore_stock_open_picker),
@@ -602,6 +608,19 @@ internal fun CompanionHomeButtonDialog(
                 }
             }
         }
+    }
+
+    if (showAccessibilityDisclosure) {
+        AccessibilityDisclosureDialog(
+            onAccept = {
+                showAccessibilityDisclosure = false
+                onOpenAccessibilitySettings()
+            },
+            onDecline = {
+                showAccessibilityDisclosure = false
+                onAccessibilityDisclosureDeclined()
+            },
+        )
     }
 }
 

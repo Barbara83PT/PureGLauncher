@@ -9,16 +9,18 @@ import coil3.memory.MemoryCache
 import coil3.request.allowHardware
 import coil3.request.allowRgb565
 import coil3.request.crossfade
+import io.pureg.launcher.core.coroutines.runSuspendCatching
 import io.pureg.launcher.core.device.DeviceFormFactorDetector
 import io.pureg.launcher.core.performance.DeviceMemoryMonitor
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
 import io.pureg.launcher.feature.apps.AppIconFetcher
 import io.pureg.launcher.feature.apps.AppIconKeyer
 import io.pureg.launcher.feature.apps.InstalledAppsRepository
-import io.pureg.launcher.feature.debloat.CleanYourTvBridgeCompanionProvider
 import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
-import io.pureg.launcher.feature.debloat.PlayStoreDebloatFeatureProvider
+import io.pureg.launcher.feature.debloat.createFlavorDebloatFeatureProvider
+import io.pureg.launcher.feature.dns.LocalDnsVpnGateway
 import io.pureg.launcher.feature.dns.PrivateDnsManager
+import io.pureg.launcher.feature.dns.createFlavorLocalDnsVpnGateway
 import io.pureg.launcher.feature.homebutton.HomeButtonManager
 import io.pureg.launcher.feature.media.NowPlayingRepository
 import io.pureg.launcher.feature.personalmessage.PersonalMessageRepository
@@ -61,17 +63,13 @@ class AppContainer(application: Application) {
     val installedAppsRepository = InstalledAppsRepository(application)
     val personalMessageRepository = PersonalMessageRepository(preferencesRepository)
     val nowPlayingRepository = NowPlayingRepository(application, memoryMonitor)
-    val privateDnsManager = PrivateDnsManager(application)
+    val localDnsVpnGateway: LocalDnsVpnGateway = createFlavorLocalDnsVpnGateway()
+    val privateDnsManager = PrivateDnsManager(application, localDnsVpnGateway)
     val screensaverManager = ScreensaverManager(application)
     val homeButtonManager = HomeButtonManager(application)
     val widgetPluginHostRepository = WidgetPluginHostRepository(application)
-    val debloatFeatureProvider: DebloatFeatureProvider = if (BuildConfig.ENABLE_COMPANION_BRIDGE) {
-        CleanYourTvBridgeCompanionProvider().apply {
-            initialize(application)
-        }
-    } else {
-        PlayStoreDebloatFeatureProvider()
-    }
+    val debloatFeatureProvider: DebloatFeatureProvider =
+        createFlavorDebloatFeatureProvider(application)
     val watchNextRepository = WatchNextRepository(
         context = application,
         preferencesRepository = preferencesRepository,
@@ -89,7 +87,7 @@ class PureGApplication : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         container = AppContainer(this)
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            runCatching {
+            runSuspendCatching {
                 val enabled = container.preferencesRepository.preferences.first().dynamicWallpaperEnabled
                 WeatherSyncWorker.syncScheduling(this@PureGApplication, enabled)
             }

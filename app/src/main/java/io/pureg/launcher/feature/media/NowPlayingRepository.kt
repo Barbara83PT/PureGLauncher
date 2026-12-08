@@ -10,28 +10,93 @@ import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
 import io.pureg.launcher.core.performance.DeviceMemoryMonitor
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
+ * Núcleo puro de coordenação/serialização (testável em JVM) que garante execução estritamente
+ * sequencial de sincronizações de sessões multimédia e cache de labels de pacotes sem corridas.
+ */
+internal class NowPlayingSyncCoordinator(
+    private val labelResolver: (String) -> String,
+) {
+    private val mutex = Mutex()
+    private val labelCache = ConcurrentHashMap<String, String>()
+
+    suspend fun <T> runSerialized(block: suspend () -> T): T = mutex.withLock { block() }
+
+    fun resolveCachedLabel(packageName: String): String {
+        val clean = packageName.trim()
+        if (clean.isEmpty()) return ""
+        return labelCache.getOrPut(clean) {
+            runCatching { labelResolver(clean).trim() }.getOrNull().orEmpty().ifEmpty { clean }
+        }
+    }
+
+    fun clearLabelCache() {
+        labelCache.clear()
+    }
+
+    companion object {
+        fun computeDownscaledDimensions(
+            srcWidth: Int,
+            srcHeight: Int,
+            maxSizePx: Int,
+        ): Pair<Int, Int>? {
+            if (srcWidth <= 0 || srcHeight <= 0 || maxSizePx <= 0) return null
+            if (srcWidth <= maxSizePx && srcHeight <= maxSizePx) {
+                return srcWidth to srcHeight
+            }
+            val scale = min(
+                maxSizePx.toFloat() / srcWidth.toFloat(),
+                maxSizePx.toFloat() / srcHeight.toFloat(),
+            )
+            val targetW = max(1, (srcWidth * scale).roundToInt())
+            val targetH = max(1, (srcHeight * scale).roundToInt())
+            return targetW to targetH
+        }
+    }
+}
+
+/**
  * Observa sessões ativas do sistema via [MediaSessionManager] e fornece
  * controlos universais (Play/Pause, Anterior, Seguinte, Abrir App).
+ *
+ * Auditoria [ALTO-01]: todo o acesso a coleções mutáveis (`activeControllers`,
+ * `controllerCallbacks`, `listenerRegistered`), bem como chamadas a `PackageManager`,
+ * `ActivityManager` e `Bitmap.createScaledBitmap`, corre estritamente serializado
+ * num dispatcher de fundo fora da Main Thread (zero condições de corrida e zero jank).
  */
 class NowPlayingRepository(
     context: Context,
     private val memoryMonitor: DeviceMemoryMonitor,
+    workerDispatcher: CoroutineDispatcher = defaultWorkerDispatcher(),
 ) {
     private val appContext = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
     private val sessionManager =
         appContext.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
+
+    private val workerScope = CoroutineScope(SupervisorJob() + workerDispatcher)
+    private val coordinator = NowPlayingSyncCoordinator { pkg ->
+        val pm = appContext.packageManager
+        val info = pm.getApplicationInfo(pkg, 0)
+        pm.getApplicationLabel(info).toString().trim()
+    }
 
     private val _nowPlaying = MutableStateFlow<NowPlayingState?>(null)
     val nowPlaying: StateFlow<NowPlayingState?> = _nowPlaying.asStateFlow()
@@ -39,81 +104,65 @@ class NowPlayingRepository(
     private val _isListenerPermissionGranted = MutableStateFlow(false)
     val isListenerPermissionGranted: StateFlow<Boolean> = _isListenerPermissionGranted.asStateFlow()
 
+    // Acesso exclusivo dentro de coordinator.runSerialized (workerDispatcher)
     private var activeControllers: List<MediaController> = emptyList()
-    private var selectedController: MediaController? = null
     private var listenerRegistered = false
-
     private val controllerCallbacks = mutableMapOf<MediaController, MediaController.Callback>()
 
+    @Volatile
+    private var selectedController: MediaController? = null
+
+    @Volatile
+    private var cachedMaxArtworkSizePx: Int? = null
+
     private val activeSessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
-        updateControllers(controllers.orEmpty())
+        val snapshot = controllers.orEmpty()
+        workerScope.launch {
+            coordinator.runSerialized {
+                updateControllersLocked(snapshot)
+            }
+        }
     }
 
     init {
         PureGMediaNotificationListener.setConnectionListener { connected ->
-            _isListenerPermissionGranted.value = connected || PureGMediaNotificationListener.isEnabled(appContext)
-            mainHandler.post { syncPermissionAndSessions() }
-        }
-        // Auditoria A2: o arranque não pode fazer binder calls síncronos na Main Thread
-        // (Choreographer "Skipped 32-34 frames"). A leitura de Settings.Secure +
-        // getActiveSessions corre em IO; a aplicação do estado continua na Main Thread.
-        CoroutineScope(Dispatchers.IO).launch {
-            val granted = runCatching {
-                PureGMediaNotificationListener.isEnabled(appContext)
-            }.getOrDefault(false)
-            val sessions = if (granted) {
-                val component = PureGMediaNotificationListener.componentName(appContext)
-                sessionManager?.let { manager ->
-                    runCatching { manager.getActiveSessions(component) }.getOrDefault(emptyList())
-                }.orEmpty()
-            } else {
-                emptyList()
+            if (connected) {
+                _isListenerPermissionGranted.value = true
             }
-            mainHandler.post { applyPermissionAndSessions(granted, sessions) }
+            syncPermissionAndSessions()
         }
+        // Auditoria A2 + ALTO-01: leitura de permissões e sessões corre integralmente fora da Main Thread.
+        syncPermissionAndSessions()
     }
 
     /**
-     * Aplica o resultado da leitura assíncrona (binder calls já feitos em IO).
-     * Corre sempre na Main Thread (mainHandler.post).
+     * Sincroniza permissões e sessões ativas de forma 100% assíncrona e serializada fora da Main Thread.
+     * Seguro de invocar simultaneamente a partir de `Dispatchers.IO`, Main Thread ou callbacks de sistema.
      */
-    private fun applyPermissionAndSessions(
-        granted: Boolean,
-        sessions: List<MediaController>,
-    ) {
-        _isListenerPermissionGranted.value = granted
-
-        val manager = sessionManager
-        if (!granted || manager == null) {
-            unregisterSessionListener()
-            clearControllers()
-            _nowPlaying.value = null
-            return
-        }
-
-        val listenerComponent = PureGMediaNotificationListener.componentName(appContext)
-        if (!listenerRegistered) {
-            runCatching {
-                manager.addOnActiveSessionsChangedListener(
-                    activeSessionsListener,
-                    listenerComponent,
-                    mainHandler,
-                )
-                listenerRegistered = true
+    fun syncPermissionAndSessions() {
+        workerScope.launch {
+            try {
+                coordinator.runSerialized {
+                    syncPermissionAndSessionsLocked()
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                // Falhas transitórias de Binder/MediaSession não derrubam o observador
             }
         }
-
-        updateControllers(sessions)
     }
 
-    fun syncPermissionAndSessions() {
-        val granted = PureGMediaNotificationListener.isEnabled(appContext)
+    private fun syncPermissionAndSessionsLocked() {
+        val granted = runCatching {
+            PureGMediaNotificationListener.isEnabled(appContext)
+        }.getOrDefault(false)
         _isListenerPermissionGranted.value = granted
 
         val manager = sessionManager
         if (!granted || manager == null) {
-            unregisterSessionListener()
-            clearControllers()
+            unregisterSessionListenerLocked()
+            clearControllersLocked()
             _nowPlaying.value = null
             return
         }
@@ -134,7 +183,7 @@ class NowPlayingRepository(
             manager.getActiveSessions(listenerComponent)
         }.getOrDefault(emptyList())
 
-        updateControllers(sessions)
+        updateControllersLocked(sessions)
     }
 
     fun playPause() {
@@ -177,7 +226,7 @@ class NowPlayingRepository(
         }.getOrDefault(false)
     }
 
-    private fun unregisterSessionListener() {
+    private fun unregisterSessionListenerLocked() {
         val manager = sessionManager
         if (listenerRegistered && manager != null) {
             runCatching { manager.removeOnActiveSessionsChangedListener(activeSessionsListener) }
@@ -185,7 +234,7 @@ class NowPlayingRepository(
         }
     }
 
-    private fun clearControllers() {
+    private fun clearControllersLocked() {
         controllerCallbacks.forEach { (controller, callback) ->
             runCatching { controller.unregisterCallback(callback) }
         }
@@ -194,30 +243,44 @@ class NowPlayingRepository(
         selectedController = null
     }
 
-    private fun updateControllers(controllers: List<MediaController>) {
-        clearControllers()
+    private fun updateControllersLocked(controllers: List<MediaController>) {
+        clearControllersLocked()
         activeControllers = controllers
         controllers.forEach { controller ->
             val callback = object : MediaController.Callback() {
                 override fun onMetadataChanged(metadata: MediaMetadata?) {
-                    recomputeNowPlaying()
+                    scheduleRecompute()
                 }
 
                 override fun onPlaybackStateChanged(state: PlaybackState?) {
-                    recomputeNowPlaying()
+                    scheduleRecompute()
                 }
 
                 override fun onSessionDestroyed() {
-                    mainHandler.post { syncPermissionAndSessions() }
+                    syncPermissionAndSessions()
                 }
             }
             controllerCallbacks[controller] = callback
             runCatching { controller.registerCallback(callback, mainHandler) }
         }
-        recomputeNowPlaying()
+        recomputeNowPlayingLocked()
     }
 
-    private fun recomputeNowPlaying() {
+    private fun scheduleRecompute() {
+        workerScope.launch {
+            try {
+                coordinator.runSerialized {
+                    recomputeNowPlayingLocked()
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                // Ignora erros transitórios de sessão destruída durante recomputação
+            }
+        }
+    }
+
+    private fun recomputeNowPlayingLocked() {
         if (activeControllers.isEmpty()) {
             selectedController = null
             _nowPlaying.value = null
@@ -239,7 +302,7 @@ class NowPlayingRepository(
 
             val candidate = MediaSessionCandidate(
                 packageName = controller.packageName,
-                appLabel = resolveAppLabel(controller.packageName),
+                appLabel = coordinator.resolveCachedLabel(controller.packageName),
                 title = title,
                 artist = artist,
                 artworkUri = artworkUri,
@@ -265,7 +328,7 @@ class NowPlayingRepository(
         selectedController = matchedController
 
         val metadata = matchedController?.metadata
-        val maxArtworkSize = if (memoryMonitor.readSnapshot().isSystemLowRam) 96 else 128
+        val maxArtworkSize = resolveMaxArtworkSizePx()
         val fallbackBitmap = if (bestCandidate.artworkUri.isNullOrBlank()) {
             extractDownsampledArtwork(metadata, maxArtworkSize)
         } else {
@@ -285,29 +348,38 @@ class NowPlayingRepository(
         )
     }
 
+    private fun resolveMaxArtworkSizePx(): Int {
+        cachedMaxArtworkSizePx?.let { return it }
+        val computed = if (runCatching { memoryMonitor.readSnapshot().isSystemLowRam }.getOrDefault(false)) {
+            96
+        } else {
+            128
+        }
+        cachedMaxArtworkSizePx = computed
+        return computed
+    }
+
     private fun extractDownsampledArtwork(metadata: MediaMetadata?, maxSizePx: Int): Bitmap? {
         val raw = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
             ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
             ?: return null
 
-        if (raw.width <= maxSizePx && raw.height <= maxSizePx) {
+        val dims = NowPlayingSyncCoordinator.computeDownscaledDimensions(
+            srcWidth = raw.width,
+            srcHeight = raw.height,
+            maxSizePx = maxSizePx,
+        ) ?: return null
+        val (targetW, targetH) = dims
+        if (targetW == raw.width && targetH == raw.height) {
             return raw
         }
-        val scale = min(
-            maxSizePx.toFloat() / raw.width.toFloat(),
-            maxSizePx.toFloat() / raw.height.toFloat(),
-        )
-        val targetW = max(1, (raw.width * scale).roundToInt())
-        val targetH = max(1, (raw.height * scale).roundToInt())
         return runCatching { Bitmap.createScaledBitmap(raw, targetW, targetH, true) }.getOrNull()
     }
 
-    private fun resolveAppLabel(packageName: String): String {
-        return runCatching {
-            val pm = appContext.packageManager
-            val info = pm.getApplicationInfo(packageName, 0)
-            pm.getApplicationLabel(info).toString().trim()
-        }.getOrNull().orEmpty().ifEmpty { packageName }
+    companion object {
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private fun defaultWorkerDispatcher(): CoroutineDispatcher =
+            Dispatchers.IO.limitedParallelism(1)
     }
 }

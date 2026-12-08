@@ -1,6 +1,7 @@
 package io.pureg.launcher.feature.watchnext
 
 import android.content.Context
+import io.pureg.launcher.core.coroutines.runSuspendCatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -11,7 +12,23 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.security.MessageDigest
 import java.util.Locale
+
+/**
+ * Resultado tipado de uma chamada HTTP à API TMDB para distinguir erros de autenticação
+ * (`401`/`403`) e rate-limit (`429`) de falhas genéricas de rede.
+ */
+sealed interface TmdbHttpResult {
+    data class Success(val body: String) : TmdbHttpResult
+    data class Unauthorized(val httpCode: Int) : TmdbHttpResult
+    data class RateLimited(val retryAfterSeconds: Long? = null) : TmdbHttpResult
+    data class Error(val httpCode: Int? = null) : TmdbHttpResult
+}
+
+fun interface TmdbHttpClient {
+    suspend fun get(url: String, bearerToken: String): TmdbHttpResult
+}
 
 data class TmdbEnrichedMetadata(
     val tmdbId: Int,
@@ -267,15 +284,53 @@ class TmdbDiskCache(
 /**
  * Cliente TMDB opcional para enriquecer itens de "Continuar a Ver".
  * Sem token configurado, devolve o item original intacto sem qualquer pedido de rede.
+ *
+ * Auditoria [ALTO-06]: inclui *circuit-breaker* para HTTP `401`/`403` (interrompe imediatamente
+ * tempestades de pedidos em lote e fallbacks `en-US` quando o token é inválido/revogado,
+ * rearmando automaticamente assim que o utilizador altera/guarda um novo token) e cooldown
+ * para HTTP `429`.
  */
-class TmdbEnrichmentClient(
+class TmdbEnrichmentClient private constructor(
     private val diskCache: TmdbDiskCache,
-    private val httpGet: suspend (url: String, bearerToken: String) -> String? = ::defaultHttpGet,
-    private val nowProvider: () -> Long = { System.currentTimeMillis() },
+    private val httpClient: TmdbHttpClient,
+    private val nowProvider: () -> Long,
 ) {
+    @Volatile
+    private var blockedAuthTokenHash: String? = null
+
+    @Volatile
+    private var rateLimitedUntilMillis: Long = 0L
+
     constructor(context: Context) : this(
         diskCache = TmdbDiskCache(File(context.cacheDir, "tmdb_hero_cache.json")),
+        httpClient = TmdbHttpClient(::defaultHttpGetResult),
+        nowProvider = { System.currentTimeMillis() },
     )
+
+    constructor(
+        diskCache: TmdbDiskCache,
+        httpGet: suspend (url: String, bearerToken: String) -> String?,
+        nowProvider: () -> Long = { System.currentTimeMillis() },
+    ) : this(
+        diskCache = diskCache,
+        httpClient = TmdbHttpClient { url, token ->
+            val body = httpGet(url, token)
+            if (body != null) TmdbHttpResult.Success(body) else TmdbHttpResult.Error()
+        },
+        nowProvider = nowProvider,
+    )
+
+    fun isAuthCircuitOpen(readAccessToken: String): Boolean {
+        val clean = readAccessToken.trim()
+        if (clean.isEmpty()) return false
+        val blockedHash = blockedAuthTokenHash ?: return false
+        return blockedHash == tokenFingerprint(clean)
+    }
+
+    fun resetAuthCircuit() {
+        blockedAuthTokenHash = null
+        rateLimitedUntilMillis = 0L
+    }
 
     suspend fun enrichItem(
         item: ContinueWatchingItem,
@@ -301,6 +356,21 @@ class TmdbEnrichmentClient(
             return applyMetadata(item, cached)
         }
 
+        // Circuit-breaker ativo para este token (401/403) ou janela de rate-limit (429):
+        // evita tempestade de pedidos de rede sem bloquear a UI.
+        val tokenHash = tokenFingerprint(token)
+        if (blockedAuthTokenHash == tokenHash) {
+            return item
+        }
+        // Se o token mudou face ao bloqueado anteriormente, rearma automaticamente.
+        if (blockedAuthTokenHash != null && blockedAuthTokenHash != tokenHash) {
+            blockedAuthTokenHash = null
+            rateLimitedUntilMillis = 0L
+        }
+        if (now < rateLimitedUntilMillis) {
+            return item
+        }
+
         val fetched = (item.tmdbId?.takeIf { it > 0 }?.let { directId ->
             fetchByTmdbId(
                 tmdbId = directId,
@@ -308,6 +378,7 @@ class TmdbEnrichmentClient(
                 fallbackYear = item.releaseYear,
                 primaryLanguage = primaryLang,
                 token = token,
+                tokenHash = tokenHash,
                 now = now,
             )
         } ?: fetchFromTmdb(
@@ -315,12 +386,44 @@ class TmdbEnrichmentClient(
             year = item.releaseYear,
             primaryLanguage = primaryLang,
             token = token,
+            tokenHash = tokenHash,
             now = now,
         )) ?: return item
 
         diskCache.put(cacheKey, fetched, now)
         return applyMetadata(item, fetched)
     }
+
+    private suspend fun executeGuardedGet(
+        url: String,
+        token: String,
+        tokenHash: String,
+        now: Long,
+    ): TmdbHttpResult {
+        if (blockedAuthTokenHash == tokenHash) {
+            return TmdbHttpResult.Unauthorized(401)
+        }
+        if (now < rateLimitedUntilMillis) {
+            return TmdbHttpResult.RateLimited()
+        }
+        val result = httpClient.get(url, token)
+        when (result) {
+            is TmdbHttpResult.Unauthorized -> {
+                blockedAuthTokenHash = tokenHash
+            }
+            is TmdbHttpResult.RateLimited -> {
+                val cooldownSec = (result.retryAfterSeconds ?: DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS)
+                    .coerceIn(10L, MAX_RATE_LIMIT_COOLDOWN_SECONDS)
+                rateLimitedUntilMillis = now + cooldownSec * 1000L
+            }
+            is TmdbHttpResult.Success,
+            is TmdbHttpResult.Error -> Unit
+        }
+        return result
+    }
+
+    private fun isCircuitTripped(result: TmdbHttpResult): Boolean =
+        result is TmdbHttpResult.Unauthorized || result is TmdbHttpResult.RateLimited
 
     private fun resolveTmdbMediaType(rawType: String?): String {
         return when (rawType?.trim()?.lowercase(Locale.ROOT)) {
@@ -335,18 +438,30 @@ class TmdbEnrichmentClient(
         fallbackYear: Int?,
         primaryLanguage: String,
         token: String,
+        tokenHash: String,
         now: Long,
     ): TmdbEnrichedMetadata? = withContext(Dispatchers.IO) {
         val detailsUrl = "https://api.themoviedb.org/3/$mediaType/$tmdbId?language=$primaryLanguage"
-        var detailsJson = httpGet(detailsUrl, token)
+        val primaryResult = executeGuardedGet(detailsUrl, token, tokenHash, now)
+        if (isCircuitTripped(primaryResult)) return@withContext null
+
+        var detailsJson = (primaryResult as? TmdbHttpResult.Success)?.body
         if (detailsJson == null && !primaryLanguage.startsWith("en", ignoreCase = true)) {
-            detailsJson = httpGet("https://api.themoviedb.org/3/$mediaType/$tmdbId?language=en-US", token)
+            val fallbackResult = executeGuardedGet(
+                "https://api.themoviedb.org/3/$mediaType/$tmdbId?language=en-US",
+                token,
+                tokenHash,
+                now,
+            )
+            if (isCircuitTripped(fallbackResult)) return@withContext null
+            detailsJson = (fallbackResult as? TmdbHttpResult.Success)?.body
         }
         detailsJson ?: return@withContext null
 
         val shortLang = primaryLanguage.substringBefore("-")
         val imagesUrl = "https://api.themoviedb.org/3/$mediaType/$tmdbId/images?include_image_language=$shortLang,en,null"
-        val imagesJson = httpGet(imagesUrl, token)
+        val imagesResult = executeGuardedGet(imagesUrl, token, tokenHash, now)
+        val imagesJson = (imagesResult as? TmdbHttpResult.Success)?.body
 
         val detailsObj = runCatching { JSONObject(detailsJson) }.getOrNull()
         val dateStr = if (mediaType == "movie") {
@@ -376,16 +491,21 @@ class TmdbEnrichmentClient(
         year: Int?,
         primaryLanguage: String,
         token: String,
+        tokenHash: String,
         now: Long,
     ): TmdbEnrichedMetadata? = withContext(Dispatchers.IO) {
         val encodedQuery = URLEncoder.encode(title, "UTF-8")
         val searchUrl = "https://api.themoviedb.org/3/search/multi?query=$encodedQuery&language=$primaryLanguage&include_adult=false"
-        val searchJson = httpGet(searchUrl, token) ?: return@withContext null
+        val searchResult = executeGuardedGet(searchUrl, token, tokenHash, now)
+        if (isCircuitTripped(searchResult)) return@withContext null
+        val searchJson = (searchResult as? TmdbHttpResult.Success)?.body ?: return@withContext null
         var hit = TmdbResponseParser.parseSearchBestMatch(searchJson, year)
 
         if (hit == null && !primaryLanguage.startsWith("en", ignoreCase = true)) {
             val fallbackSearchUrl = "https://api.themoviedb.org/3/search/multi?query=$encodedQuery&language=en-US&include_adult=false"
-            val fallbackJson = httpGet(fallbackSearchUrl, token)
+            val fallbackResult = executeGuardedGet(fallbackSearchUrl, token, tokenHash, now)
+            if (isCircuitTripped(fallbackResult)) return@withContext null
+            val fallbackJson = (fallbackResult as? TmdbHttpResult.Success)?.body
             if (fallbackJson != null) {
                 hit = TmdbResponseParser.parseSearchBestMatch(fallbackJson, year)
             }
@@ -393,14 +513,24 @@ class TmdbEnrichmentClient(
         if (hit == null) return@withContext null
 
         val detailsUrl = "https://api.themoviedb.org/3/${hit.mediaType}/${hit.id}?language=$primaryLanguage"
-        var detailsJson = httpGet(detailsUrl, token)
+        val detailsResult = executeGuardedGet(detailsUrl, token, tokenHash, now)
+        if (isCircuitTripped(detailsResult)) return@withContext null
+        var detailsJson = (detailsResult as? TmdbHttpResult.Success)?.body
         if (detailsJson == null && !primaryLanguage.startsWith("en", ignoreCase = true)) {
-            detailsJson = httpGet("https://api.themoviedb.org/3/${hit.mediaType}/${hit.id}?language=en-US", token)
+            val fallbackDetailsResult = executeGuardedGet(
+                "https://api.themoviedb.org/3/${hit.mediaType}/${hit.id}?language=en-US",
+                token,
+                tokenHash,
+                now,
+            )
+            if (isCircuitTripped(fallbackDetailsResult)) return@withContext null
+            detailsJson = (fallbackDetailsResult as? TmdbHttpResult.Success)?.body
         }
 
         val shortLang = primaryLanguage.substringBefore("-")
         val imagesUrl = "https://api.themoviedb.org/3/${hit.mediaType}/${hit.id}/images?include_image_language=$shortLang,en,null"
-        val imagesJson = httpGet(imagesUrl, token)
+        val imagesResult = executeGuardedGet(imagesUrl, token, tokenHash, now)
+        val imagesJson = (imagesResult as? TmdbHttpResult.Success)?.body
 
         if (detailsJson == null) {
             return@withContext TmdbEnrichedMetadata(
@@ -440,10 +570,33 @@ class TmdbEnrichmentClient(
     }
 
     companion object {
-        private suspend fun defaultHttpGet(url: String, bearerToken: String): String? =
+        private const val DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS = 60L
+        private const val MAX_RATE_LIMIT_COOLDOWN_SECONDS = 300L
+
+        fun withTypedHttp(
+            diskCache: TmdbDiskCache,
+            httpGetResult: suspend (url: String, bearerToken: String) -> TmdbHttpResult,
+            nowProvider: () -> Long = { System.currentTimeMillis() },
+        ): TmdbEnrichmentClient = TmdbEnrichmentClient(
+            diskCache = diskCache,
+            httpClient = TmdbHttpClient { url, token -> httpGetResult(url, token) },
+            nowProvider = nowProvider,
+        )
+
+        private fun tokenFingerprint(token: String): String {
+            return runCatching {
+                MessageDigest.getInstance("SHA-256")
+                    .digest(token.toByteArray(Charsets.UTF_8))
+                    .joinToString("") { "%02x".format(it) }
+            }.getOrDefault(token.hashCode().toString())
+        }
+
+        private suspend fun defaultHttpGetResult(url: String, bearerToken: String): TmdbHttpResult =
             withContext(Dispatchers.IO) {
-                runCatching {
-                    val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                runSuspendCatching {
+                    val conn = (URL(url).openConnection() as? HttpURLConnection)
+                        ?: return@runSuspendCatching TmdbHttpResult.Error()
+                    conn.apply {
                         requestMethod = "GET"
                         connectTimeout = 6000
                         readTimeout = 6000
@@ -451,15 +604,26 @@ class TmdbEnrichmentClient(
                         setRequestProperty("Accept", "application/json")
                     }
                     try {
-                        if (conn.responseCode in 200..299) {
-                            conn.inputStream.bufferedReader().use { it.readText() }
-                        } else {
-                            null
+                        val code = conn.responseCode
+                        when {
+                            code in 200..299 -> {
+                                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                                TmdbHttpResult.Success(body)
+                            }
+                            code == HttpURLConnection.HTTP_UNAUTHORIZED ||
+                                code == HttpURLConnection.HTTP_FORBIDDEN -> {
+                                TmdbHttpResult.Unauthorized(code)
+                            }
+                            code == 429 -> {
+                                val retryAfter = conn.getHeaderField("Retry-After")?.trim()?.toLongOrNull()
+                                TmdbHttpResult.RateLimited(retryAfterSeconds = retryAfter)
+                            }
+                            else -> TmdbHttpResult.Error(httpCode = code)
                         }
                     } finally {
                         conn.disconnect()
                     }
-                }.getOrNull()
+                }.getOrDefault(TmdbHttpResult.Error())
             }
     }
 }

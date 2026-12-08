@@ -20,10 +20,11 @@ object HomeRedirectPromptPolicy {
         previouslyConnected: Boolean,
         needsRecovery: Boolean,
         promptDismissed: Boolean,
+        disclosureDeclined: Boolean = false,
     ): Boolean {
         if (serviceEnabledInSystem) return false
         if (!onboardingCompleted) return false
-        if (promptDismissed) return false
+        if (promptDismissed || disclosureDeclined) return false
         return previouslyConnected && needsRecovery
     }
 }

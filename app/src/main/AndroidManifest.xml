@@ -122,15 +122,6 @@
         </service>
 
         <service
-            android:name=".feature.dns.PureGLocalDnsVpnService"
-            android:exported="false"
-            android:permission="android.permission.BIND_VPN_SERVICE">
-            <intent-filter>
-                <action android:name="android.net.VpnService" />
-            </intent-filter>
-        </service>
-
-        <service
             android:name=".feature.homebutton.PureGHomeAccessibilityService"
             android:exported="true"
             android:label="@string/settings_home_button_title"

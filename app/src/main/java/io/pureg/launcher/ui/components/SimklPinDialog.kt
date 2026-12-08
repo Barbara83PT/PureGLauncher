@@ -5,10 +5,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,13 +21,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
@@ -33,13 +36,14 @@ import io.pureg.launcher.feature.watchnext.SimklPinAuthClient
 import io.pureg.launcher.feature.watchnext.SimklPinCode
 import io.pureg.launcher.feature.watchnext.SimklPinPollResult
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
+import io.pureg.launcher.ui.glass.PureGTvDialog
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import kotlinx.coroutines.delay
 
 /**
- * Diálogo de autenticação Simkl por PIN (OAuth TV flow) com suporte para Liquid Glass
- * e cancelamento automático das coroutines ao fechar o diálogo.
+ * Diálogo de autenticação Simkl por PIN (OAuth TV flow) com `PureGTvDialog`, scroll seguro para 720p,
+ * foco D-Pad inicial automático e mensagem amigável quando offline.
  */
 @Composable
 fun SimklPinDialog(
@@ -57,6 +61,14 @@ fun SimklPinDialog(
     var isExpired by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<SimklAuthError?>(null) }
     var retryNonce by remember { mutableIntStateOf(0) }
+    val cancelFocusRequester = remember { FocusRequester() }
+    val retryFocusRequester = remember { FocusRequester() }
+
+    val canRetry = isExpired || failure != null
+    LaunchedEffect(canRetry) {
+        val target = if (canRetry) retryFocusRequester else cancelFocusRequester
+        runCatching { target.requestFocus() }
+    }
 
     LaunchedEffect(clientId, retryNonce) {
         pinCode = null
@@ -102,12 +114,15 @@ fun SimklPinDialog(
         isExpired = true
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    PureGTvDialog(onDismissRequest = onDismiss) {
         PureGGlassDialogSurface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.widthIn(min = 500.dp, max = 720.dp),
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -120,12 +135,14 @@ fun SimklPinDialog(
                 val activePin = pinCode
                 when {
                     failure != null -> {
-                        // Distingue config em falta de falha de rede/HTTP (código visível).
                         val failureText = when (val f = failure) {
                             SimklAuthError.ClientIdMissing ->
                                 stringResource(R.string.settings_simkl_missing_client_id)
-                            is SimklAuthError.Http ->
+                            is SimklAuthError.Http -> if (f.code <= 0) {
+                                stringResource(R.string.settings_simkl_pin_offline_error)
+                            } else {
                                 stringResource(R.string.settings_simkl_pin_error_http, f.code)
+                            }
                             is SimklAuthError.Malformed ->
                                 stringResource(R.string.settings_simkl_pin_error)
                             null -> stringResource(R.string.settings_simkl_pin_error)
@@ -192,17 +209,24 @@ fun SimklPinDialog(
                     }
                 }
 
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Button(onClick = onDismiss) {
-                        Text(text = stringResource(android.R.string.cancel))
+                    if (canRetry) {
+                        PureGFilterChip(
+                            label = stringResource(R.string.settings_simkl_pin_retry),
+                            selected = true,
+                            onClick = { retryNonce += 1 },
+                            modifier = Modifier.focusRequester(retryFocusRequester),
+                        )
                     }
-                    if (isExpired || failure != null) {
-                        Button(onClick = { retryNonce += 1 }) {
-                            Text(text = stringResource(R.string.settings_simkl_pin_retry))
-                        }
-                    }
+                    PureGFilterChip(
+                        label = stringResource(android.R.string.cancel),
+                        selected = !canRetry,
+                        onClick = onDismiss,
+                        modifier = Modifier.focusRequester(cancelFocusRequester),
+                    )
                 }
             }
         }

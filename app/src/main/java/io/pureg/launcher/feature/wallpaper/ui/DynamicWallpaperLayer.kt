@@ -15,12 +15,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -61,8 +63,11 @@ import io.pureg.launcher.ui.glass.rememberAntiBandingNoiseBrush
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.PI
@@ -110,13 +115,24 @@ fun DynamicWallpaperLayer(
     val targetWidthPx = if (useLowGpuFootprint) 1280 else profile.maxWallpaperWidthPx.coerceAtMost(1920)
     val targetHeightPx = if (useLowGpuFootprint) 720 else profile.maxWallpaperHeightPx.coerceAtMost(1080)
     val isSkyMaskReady = scene.skyMaskUri == null || skyMaskBitmap != null
-    // Cor dos scrims sensível ao tema (em PureG Glass Dia o scrim é muito subtil para
-    // manter a paisagem cristalina e nunca a lavar a branco): entra nas chaves do efeito.
+    // Cor dos scrims sensível ao tema (aplicada apenas na camada leve de scrim de transição;
+    // nunca invalida o bitmap pré-composto, eliminando frames Davey na troca de tema — A3).
     val readabilityScrimColor = PureGTokens.ReadabilityScrim
     val isGlassDay = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
         PureGTokens.activeGlassDayPeriod == DayPeriod.DAY
 
-    var bakedWallpaper by remember { mutableStateOf<ImageBitmap?>(null) }
+    val recycleScope = rememberCoroutineScope()
+    var bakedWallpaper by remember { mutableStateOf<BakedWallpaperHolder?>(null) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            val toRelease = bakedWallpaper
+            bakedWallpaper = null
+            if (toRelease != null) {
+                scheduleSafeBitmapRecycle(toRelease.androidBitmap)
+            }
+        }
+    }
 
     LaunchedEffect(
         scene.primaryImageUri,
@@ -129,11 +145,9 @@ fun DynamicWallpaperLayer(
         scene.reflectionX,
         scene.reflectionColorArgb,
         scene.reflectionAlpha,
-        readabilityScrimColor,
-        isGlassDay,
-        showReadabilityScrim,
         targetWidthPx,
         targetHeightPx,
+        baseConfig,
         profile.ultraLightActive,
         useLowGpuFootprint,
         isSkyMaskReady,
@@ -148,18 +162,31 @@ fun DynamicWallpaperLayer(
                 scene = scene,
                 targetW = targetWidthPx,
                 targetH = targetHeightPx,
+                outputConfig = baseConfig,
                 ultraLightActive = profile.ultraLightActive,
                 useLowGpuFootprint = useLowGpuFootprint,
                 skyMaskBitmap = skyMaskBitmap,
                 waterMaskBitmap = waterMaskBitmap,
-                scrimColor = readabilityScrimColor,
-                isGlassDay = isGlassDay,
-                showReadabilityScrim = showReadabilityScrim,
                 noiseBrush = noiseBrush,
             )
         }
         if (composed != null) {
+            val previous = bakedWallpaper
             bakedWallpaper = composed
+            if (previous != null && previous.androidBitmap !== composed.androidBitmap) {
+                recycleScope.launch {
+                    // Aguarda 2 frames de composição + drenagem do RenderThread antes de reciclar,
+                    // garantindo 0 risco de "Canvas: trying to use a recycled bitmap".
+                    withContext(NonCancellable) {
+                        runCatching { withFrameNanos { } }
+                        runCatching { withFrameNanos { } }
+                        delay(120L)
+                        if (!previous.androidBitmap.isRecycled) {
+                            previous.androidBitmap.recycle()
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -176,10 +203,10 @@ fun DynamicWallpaperLayer(
                 }
             },
     ) {
-        val activeBitmap = bakedWallpaper
-        if (activeBitmap != null) {
+        val activeHolder = bakedWallpaper
+        if (activeHolder != null && !activeHolder.androidBitmap.isRecycled) {
             Image(
-                bitmap = activeBitmap,
+                bitmap = activeHolder.imageBitmap,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -188,8 +215,10 @@ fun DynamicWallpaperLayer(
 
         // Scrim de transição desenhado fora do bake: animar `extraScrimAlpha` já não
         // invalida o bitmap pré-composto (evita dezenas de recomposições do wallpaper).
-        val effectiveExtraScrim by remember(readabilityScrimColor, isGlassDay) {
-            derivedStateOf {
+        val effectiveExtraScrim = remember(extraScrimAlpha, readabilityScrimColor, isGlassDay, showReadabilityScrim) {
+            if (!showReadabilityScrim) {
+                0f
+            } else {
                 val raw = extraScrimAlpha.coerceIn(0f, 0.85f)
                 val isLightScrim = readabilityScrimColor.red > 0.5f &&
                     readabilityScrimColor.green > 0.5f &&
@@ -225,42 +254,67 @@ fun DynamicWallpaperLayer(
     }
 }
 
+private class BakedWallpaperHolder(
+    val androidBitmap: Bitmap,
+    val imageBitmap: ImageBitmap,
+)
+
+private fun scheduleSafeBitmapRecycle(bitmap: Bitmap) {
+    if (bitmap.isRecycled) return
+    val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    handler.postDelayed(
+        {
+            if (!bitmap.isRecycled) {
+                bitmap.recycle()
+            }
+        },
+        180L,
+    )
+}
+
 private fun bakeStaticWallpaperBitmap(
     context: Context,
     scene: ResolvedWallpaperScene,
     targetW: Int,
     targetH: Int,
+    outputConfig: Bitmap.Config,
     ultraLightActive: Boolean,
     useLowGpuFootprint: Boolean,
     skyMaskBitmap: ImageBitmap?,
     waterMaskBitmap: ImageBitmap?,
-    scrimColor: Color,
-    isGlassDay: Boolean,
-    showReadabilityScrim: Boolean,
     noiseBrush: ShaderBrush?,
-): ImageBitmap? = runCatching {
-    val w = targetW.coerceAtLeast(320)
-    val h = targetH.coerceAtLeast(180)
-    val sizeF = androidx.compose.ui.geometry.Size(w.toFloat(), h.toFloat())
-    val outAndroid = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val outImage = outAndroid.asImageBitmap()
-    val drawScope = CanvasDrawScope()
-
-    val baseAndroid = decodeScaledBitmapFromUri(context, scene.primaryImageUri, w, h)
-    val baseImage = baseAndroid?.asImageBitmap()
-
-    val sun = scene.celestial.sun
-    val moon = scene.celestial.moon
-    val hasSun = sun.isVisible && sun.alpha > 0.01f
-    val hasMoon = moon.isVisible && moon.alpha > 0.005f && moon.phaseIndex > 0
-
+): BakedWallpaperHolder? {
+    var outAndroid: Bitmap? = null
+    var baseAndroid: Bitmap? = null
     var celestialAndroid: Bitmap? = null
     var moonSpriteAndroid: Bitmap? = null
     var foregroundMaskAndroid: Bitmap? = null
     var atmoAndroid: Bitmap? = null
     var waterAndroid: Bitmap? = null
+    var succeeded = false
 
-    try {
+    return try {
+        val w = targetW.coerceAtLeast(320)
+        val h = targetH.coerceAtLeast(180)
+        val sizeF = androidx.compose.ui.geometry.Size(w.toFloat(), h.toFloat())
+        // Wallpaper pré-composto é 100% opaco: respeita RGB_565 quando `preferRgb565` está ativo (poupa 50% de RAM).
+        val targetBitmap = Bitmap.createBitmap(w, h, outputConfig).also { outAndroid = it }
+        val outImage = targetBitmap.asImageBitmap()
+        val drawScope = CanvasDrawScope()
+
+        baseAndroid = decodeScaledBitmapFromUri(
+            context = context,
+            uri = scene.primaryImageUri,
+            reqWidth = w,
+            reqHeight = h,
+            preferredConfig = outputConfig,
+        )
+
+        val sun = scene.celestial.sun
+        val moon = scene.celestial.moon
+        val hasSun = sun.isVisible && sun.alpha > 0.01f
+        val hasMoon = moon.isVisible && moon.alpha > 0.005f && moon.phaseIndex > 0
+
         drawScope.draw(
             density = Density(1f),
             layoutDirection = LayoutDirection.Ltr,
@@ -268,8 +322,13 @@ private fun bakeStaticWallpaperBitmap(
             size = sizeF,
         ) {
             drawRect(color = PureGColors.Background)
-            if (baseImage != null) {
-                drawCenterCroppedImage(baseImage, w, h)
+            val baseBmp = baseAndroid
+            if (baseBmp != null) {
+                drawCenterCroppedImage(baseBmp.asImageBitmap(), w, h)
+                // Recicla a imagem base imediatamente após a cópia para outAndroid,
+                // evitando empilhar 3 bitmaps full-screen simultâneos em RAM ([CRIT-06]).
+                baseBmp.recycle()
+                baseAndroid = null
             }
 
             // Grupo Sol + Lua (composto 1 única vez fora do loop de frames)
@@ -451,18 +510,26 @@ private fun bakeStaticWallpaperBitmap(
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            outAndroid.prepareToDraw()
+            targetBitmap.prepareToDraw()
         }
-        outImage
+        succeeded = true
+        BakedWallpaperHolder(androidBitmap = targetBitmap, imageBitmap = outImage)
+    } catch (ce: CancellationException) {
+        throw ce
+    } catch (_: Throwable) {
+        null
     } finally {
-        baseAndroid?.recycle()
-        celestialAndroid?.recycle()
-        moonSpriteAndroid?.recycle()
-        foregroundMaskAndroid?.recycle()
-        atmoAndroid?.recycle()
-        waterAndroid?.recycle()
+        if (!succeeded) {
+            outAndroid?.takeIf { !it.isRecycled }?.recycle()
+        }
+        baseAndroid?.takeIf { !it.isRecycled }?.recycle()
+        celestialAndroid?.takeIf { !it.isRecycled }?.recycle()
+        moonSpriteAndroid?.takeIf { !it.isRecycled }?.recycle()
+        foregroundMaskAndroid?.takeIf { !it.isRecycled }?.recycle()
+        atmoAndroid?.takeIf { !it.isRecycled }?.recycle()
+        waterAndroid?.takeIf { !it.isRecycled }?.recycle()
     }
-}.getOrNull()
+}
 
 private fun DrawScope.drawCenterCroppedImage(
     src: ImageBitmap,
@@ -569,6 +636,7 @@ private fun decodeScaledBitmapFromUri(
     uri: String,
     reqWidth: Int,
     reqHeight: Int,
+    preferredConfig: Bitmap.Config = Bitmap.Config.ARGB_8888,
 ): Bitmap? {
     if (uri.isBlank()) return null
     return runCatching {
@@ -584,7 +652,7 @@ private fun decodeScaledBitmapFromUri(
         }
         val decodeOpts = BitmapFactory.Options().apply {
             inSampleSize = sample
-            inPreferredConfig = Bitmap.Config.ARGB_8888
+            inPreferredConfig = preferredConfig
         }
         openUriStream(context, uri)?.use { BitmapFactory.decodeStream(it, null, decodeOpts) }
     }.getOrNull()
@@ -639,22 +707,29 @@ private fun StormLightningLayer(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val flashAlpha = remember { Animatable(0f) }
+    var isFlashing by remember { mutableStateOf(false) }
 
     LaunchedEffect(flashImageUri, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            isFlashing = false
             flashAlpha.snapTo(0f)
             while (true) {
                 val intervalMs = Random.nextLong(STORM_MIN_INTERVAL_MS, STORM_MAX_INTERVAL_MS + 1L)
                 delay(intervalMs)
-                flashAlpha.animateTo(1f, animationSpec = tween(durationMillis = 55))
-                flashAlpha.animateTo(0.25f, animationSpec = tween(durationMillis = 90))
-                flashAlpha.animateTo(0.90f, animationSpec = tween(durationMillis = 65))
-                flashAlpha.animateTo(0f, animationSpec = tween(durationMillis = 240))
+                isFlashing = true
+                try {
+                    flashAlpha.animateTo(1f, animationSpec = tween(durationMillis = 55))
+                    flashAlpha.animateTo(0.25f, animationSpec = tween(durationMillis = 90))
+                    flashAlpha.animateTo(0.90f, animationSpec = tween(durationMillis = 65))
+                    flashAlpha.animateTo(0f, animationSpec = tween(durationMillis = 240))
+                } finally {
+                    isFlashing = false
+                }
             }
         }
     }
 
-    if (flashAlpha.value <= 0.001f) return
+    if (!isFlashing) return
 
     if (flashImageUri != null) {
         val flashRequest = remember(flashImageUri, baseConfig, targetWidthPx, targetHeightPx, allowHardware) {

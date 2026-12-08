@@ -16,8 +16,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +49,7 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
 import io.pureg.launcher.ui.components.PureGStatusPill
+import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.screens.LocalSettingsTopBarFocusRequester
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
@@ -58,7 +66,9 @@ fun AboutSettingsPane(
     modifier: Modifier = Modifier,
 ) {
     val topBarFocusRequester = LocalSettingsTopBarFocusRequester.current
+    val layoutDirection = LocalLayoutDirection.current
     val showDonationCard = CreditsConfig.SHOW_DONATION_QR && !CreditsConfig.IS_PLACEHOLDER_QR
+    var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
 
     Row(
         modifier = modifier
@@ -68,12 +78,13 @@ fun AboutSettingsPane(
         horizontalArrangement = Arrangement.spacedBy(20.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        // Coluna Esquerda: Identidade PureG Launcher + Créditos
+        // Coluna Esquerda: Identidade PureG Launcher + Créditos + Política de Privacidade
         Column(
             modifier = Modifier
                 .weight(if (showDonationCard) 0.54f else 1f)
-                .fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .fillMaxHeight()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Cartão de Identidade da Marca
             Surface(
@@ -82,10 +93,11 @@ fun AboutSettingsPane(
                     .fillMaxWidth()
                     .focusRequester(firstItemFocusRequester)
                     .focusProperties {
-                        left = FocusRequester.Cancel
-                        if (!showDonationCard) {
-                            right = backToLeftFocusRequester
-                        }
+                        applyHorizontalFocus(
+                            layoutDirection = layoutDirection,
+                            start = FocusRequester.Cancel,
+                            end = if (!showDonationCard) backToLeftFocusRequester else null,
+                        )
                         if (topBarFocusRequester != null) {
                             up = topBarFocusRequester
                         }
@@ -159,10 +171,11 @@ fun AboutSettingsPane(
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusProperties {
-                        left = FocusRequester.Cancel
-                        if (!showDonationCard) {
-                            right = backToLeftFocusRequester
-                        }
+                        applyHorizontalFocus(
+                            layoutDirection = layoutDirection,
+                            start = FocusRequester.Cancel,
+                            end = if (!showDonationCard) backToLeftFocusRequester else null,
+                        )
                     },
                 shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(20.dp)),
                 colors = TvFocusDefaults.cardColors(
@@ -210,10 +223,68 @@ fun AboutSettingsPane(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = stringResource(R.string.about_tmdb_disclaimer),
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                         color = io.pureg.launcher.ui.theme.PureGColors.OnSurfaceMuted,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            // Cartão focável por D-Pad: Política de Privacidade (obrigatório para Google Play Store)
+            Surface(
+                onClick = { showPrivacyPolicyDialog = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusProperties {
+                        applyHorizontalFocus(
+                            layoutDirection = layoutDirection,
+                            start = FocusRequester.Cancel,
+                            end = if (!showDonationCard) backToLeftFocusRequester else null,
+                        )
+                    },
+                shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(18.dp)),
+                colors = TvFocusDefaults.cardColors(
+                    containerColor = PureGTokens.SurfaceCard,
+                    focusedContainerColor = PureGTokens.SurfaceCardFocused,
+                ),
+                border = TvFocusDefaults.cardBorder(RoundedCornerShape(18.dp)),
+                scale = TvFocusDefaults.cardScale(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.privacy_policy_title),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 15.sp,
+                            ),
+                            color = PureGTokens.OnSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(R.string.about_privacy_policy_card_desc),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                            color = PureGTokens.OnSurfaceSecondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    PureGStatusPill(
+                        text = stringResource(R.string.about_privacy_policy_open_badge),
+                        containerColor = PureGTokens.PrimaryContainer,
+                        contentColor = PureGTokens.TextIce,
+                        maxLines = 1,
                     )
                 }
             }
@@ -227,7 +298,10 @@ fun AboutSettingsPane(
                     .weight(0.46f)
                     .fillMaxHeight()
                     .focusProperties {
-                        right = backToLeftFocusRequester
+                        applyHorizontalFocus(
+                            layoutDirection = layoutDirection,
+                            end = backToLeftFocusRequester,
+                        )
                         if (topBarFocusRequester != null) {
                             up = topBarFocusRequester
                         }
@@ -312,6 +386,12 @@ fun AboutSettingsPane(
                 }
             }
         }
+    }
+
+    if (showPrivacyPolicyDialog) {
+        PrivacyPolicyDialog(
+            onDismiss = { showPrivacyPolicyDialog = false },
+        )
     }
 }
 

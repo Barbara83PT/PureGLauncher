@@ -58,6 +58,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -107,6 +108,7 @@ import io.pureg.launcher.ui.components.PureGScreensaverOverlay
 import io.pureg.launcher.ui.components.PureGStatusPill
 import io.pureg.launcher.ui.components.PureGSwitch
 import io.pureg.launcher.ui.components.WeatherCityDialog
+import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.navigation.SettingsSection
@@ -139,6 +141,7 @@ internal fun Modifier.settingsRightPanelItemFocus(
     onFirstItemPlaced: (() -> Unit)? = null,
 ): Modifier {
     val topBarFocusRequester = LocalSettingsTopBarFocusRequester.current
+    val panelLayoutDirection = LocalLayoutDirection.current
     return this
         .then(
             if (isFirstItem && isFirstHorizontalChip) {
@@ -161,14 +164,13 @@ internal fun Modifier.settingsRightPanelItemFocus(
         )
         .focusProperties {
             // Layout em 3 níveis verticais: o conteúdo ocupa toda a largura do cartão principal.
-            // ESQUERDA/DIREITA nos limites permanecem no cartão; CIMA no 1.º item regressa sempre
+            // Limites horizontais respeitam LTR/RTL; CIMA no 1.º item regressa sempre
             // à categoria atualmente ativa na barra horizontal das Definições.
-            if (isFirstHorizontalChip) {
-                left = FocusRequester.Cancel
-            }
-            if (isLastHorizontalChip) {
-                right = FocusRequester.Cancel
-            }
+            applyHorizontalFocus(
+                layoutDirection = panelLayoutDirection,
+                start = if (isFirstHorizontalChip) FocusRequester.Cancel else null,
+                end = if (isLastHorizontalChip) FocusRequester.Cancel else null,
+            )
             if (climbToTopBar) {
                 up = topBarFocusRequester ?: activeCategoryRequester
             }
@@ -998,7 +1000,7 @@ internal fun SettingsMaterialVariantSelectorRow(
                             )
                             Text(
                                 text = stringResource(descRes),
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                                 color = subTextColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -1137,7 +1139,7 @@ internal fun SettingsGlassVariantSelectorRow(
                             )
                             Text(
                                 text = stringResource(descRes),
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                                 color = subTextColor,
                                 maxLines = 2,
                             )
@@ -1272,7 +1274,7 @@ internal fun SettingsNothingVariantSelectorRow(
                                     text = badgeGlyph,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                     ),
                                     color = Color.White,
                                 )
@@ -1289,7 +1291,7 @@ internal fun SettingsNothingVariantSelectorRow(
                             )
                             Text(
                                 text = stringResource(descRes),
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                                 color = subTextColor,
                                 maxLines = 2,
                             )

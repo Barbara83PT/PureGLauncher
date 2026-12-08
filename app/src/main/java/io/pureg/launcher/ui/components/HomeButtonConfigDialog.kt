@@ -13,7 +13,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -43,11 +46,19 @@ fun HomeButtonConfigDialog(
     onOpenAppDetailsSettings: () -> Unit,
     onDismiss: () -> Unit,
     onDontShowAgain: (() -> Unit)? = null,
+    onAccessibilityDisclosureDeclined: () -> Unit = {},
 ) {
     val firstFocusRequester = remember { FocusRequester() }
+    val openAccessibilityFocusRequester = remember { FocusRequester() }
+    var showAccessibilityDisclosure by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        runCatching { firstFocusRequester.requestFocus() }
+        val target = if (!config.isServiceOperational) {
+            openAccessibilityFocusRequester
+        } else {
+            firstFocusRequester
+        }
+        runCatching { target.requestFocus() }
     }
 
     // Três estados reais do serviço, para além do debloat nativo.
@@ -151,7 +162,8 @@ fun HomeButtonConfigDialog(
                         PureGFilterChip(
                             label = stringResource(R.string.home_button_open_accessibility),
                             selected = !config.isServiceOperational,
-                            onClick = onOpenAccessibilitySettings,
+                            onClick = { showAccessibilityDisclosure = true },
+                            modifier = Modifier.focusRequester(openAccessibilityFocusRequester),
                         )
                         if (config.isZombie || !config.isServiceOperational) {
                             // Precisa de desligar/ligar a Acessibilidade, ou de permitir
@@ -180,5 +192,18 @@ fun HomeButtonConfigDialog(
                 }
             }
         }
+    }
+
+    if (showAccessibilityDisclosure) {
+        AccessibilityDisclosureDialog(
+            onAccept = {
+                showAccessibilityDisclosure = false
+                onOpenAccessibilitySettings()
+            },
+            onDecline = {
+                showAccessibilityDisclosure = false
+                onAccessibilityDisclosureDeclined()
+            },
+        )
     }
 }

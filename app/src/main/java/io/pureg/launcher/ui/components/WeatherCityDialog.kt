@@ -45,12 +45,15 @@ fun WeatherCityDialog(
     onDismiss: () -> Unit,
 ) {
     var query by remember(currentCity) { mutableStateOf(currentCity) }
+    var hasSearched by remember { mutableStateOf(false) }
+    val inputFocusRequester = remember { FocusRequester() }
     val searchFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(query) {
         val trimmed = query.trim()
         if (trimmed.length >= 2 && !trimmed.equals(currentCity.trim(), ignoreCase = true)) {
             kotlinx.coroutines.delay(450L)
+            hasSearched = true
             onSearch(trimmed)
         }
     }
@@ -63,7 +66,8 @@ fun WeatherCityDialog(
     )
 
     LaunchedEffect(Unit) {
-        runCatching { searchFocusRequester.requestFocus() }
+        val initialFocus = if (query.isBlank()) inputFocusRequester else searchFocusRequester
+        runCatching { initialFocus.requestFocus() }
     }
 
     PureGTvDialog(onDismissRequest = onDismiss) {
@@ -92,8 +96,15 @@ fun WeatherCityDialog(
                     value = query,
                     onValueChange = { query = it },
                     placeholder = stringResource(R.string.weather_dialog_input_placeholder),
-                    onImeDone = { onSearch(query) },
-                    modifier = Modifier.fillMaxWidth(),
+                    onImeDone = {
+                        if (query.trim().length >= 2) {
+                            hasSearched = true
+                            onSearch(query.trim())
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(inputFocusRequester),
                 )
 
                 FlowRow(
@@ -104,7 +115,12 @@ fun WeatherCityDialog(
                     PureGFilterChip(
                         label = stringResource(R.string.dw_city_dialog_search),
                         selected = true,
-                        onClick = { onSearch(query) },
+                        onClick = {
+                            if (query.trim().length >= 2) {
+                                hasSearched = true
+                                onSearch(query.trim())
+                            }
+                        },
                         modifier = Modifier.focusRequester(searchFocusRequester),
                     )
                     PureGFilterChip(
@@ -152,6 +168,13 @@ fun WeatherCityDialog(
                             )
                         }
                     }
+                } else if (hasSearched && query.trim().length >= 2) {
+                    PureGSectionCard(
+                        title = stringResource(R.string.dw_city_dialog_no_results_title),
+                        description = stringResource(R.string.dw_city_dialog_no_results_desc),
+                        accentColor = PureGColors.Tertiary,
+                        descriptionMaxLines = Int.MAX_VALUE,
+                    )
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

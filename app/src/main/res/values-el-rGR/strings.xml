@@ -692,4 +692,30 @@
     <string name="dw_christmas_mode_on">On</string>
     <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">Το ληφθέν APK δεν έχει δημοσιευμένο κατακερματισμό SHA-256 και απορρίφθηκε για λόγους ασφαλείας.</string>
+    <string name="privacy_policy_title">Privacy Policy</string>
+    <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
+    <string name="about_privacy_policy_card_desc">Local-first storage, zero tracking and transparent permission usage (readable offline)</string>
+    <string name="about_privacy_policy_open_badge">Read</string>
+    <string name="privacy_policy_section_local_title">1. Strictly Local Storage &amp; Zero Tracking</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher does not collect, sell or share personal data, and includes no ads, Firebase Analytics or telemetry. Preferences, folders, hidden apps and remote mappings stay on your TV. Optional Simkl and TMDB tokens are stored encrypted using Android Keystore (AES-GCM).</string>
+    <string name="privacy_policy_section_network_title">2. Optional External Connections (HTTPS)</string>
+    <string name="privacy_policy_section_network_body">External requests only occur for features you enable: Open-Meteo and get.geojs.io for approximate weather location, Simkl (opt-in OAuth2 PIN) for Continue Watching, TMDB (opt-in personal token) for artwork enrichment, and an optional personal .txt message URL.</string>
+    <string name="privacy_policy_section_permissions_title">3. Sensitive Permissions</string>
+    <string name="privacy_policy_section_permissions_body">AccessibilityService is optional, declares canRetrieveWindowContent=false, and is used strictly to detect the Home button and remapped remote keys without reading screen content. NotificationListenerService only reads active media playback metadata (title/artist) and never reads personal notifications. QUERY_ALL_PACKAGES is used exclusively to list and launch installed TV apps.</string>
+    <string name="privacy_policy_section_control_title">4. Your Control &amp; Data Deletion</string>
+    <string name="privacy_policy_section_control_body">You can disconnect Simkl, remove your TMDB token, clear your weather city, revoke Android TV permissions or clear app data at any time.</string>
+    <string name="privacy_policy_qr_hint">Scan to read online</string>
+    <string name="privacy_policy_url_label">Official public URL</string>
+    <string name="accessibility_disclosure_title">Accessibility Service Disclosure</string>
+    <string name="accessibility_disclosure_body">PureG Launcher requests optional Android TV Accessibility permission solely to detect when you press the Home button (and any remote keys you choose to remap) so it can open PureG Launcher.</string>
+    <string name="accessibility_disclosure_privacy_title">Zero screen reading or data collection</string>
+    <string name="accessibility_disclosure_privacy_body">This service runs with canRetrieveWindowContent=false: it cannot read text, passwords, messages or any content displayed on your TV screen, and it never collects or shares data.</string>
+    <string name="accessibility_disclosure_optional_note">This permission is completely optional. If you decline, PureG Launcher stays 100% usable and you can enable it manually later in Settings.</string>
+    <string name="accessibility_disclosure_accept">Accept and open settings</string>
+    <string name="accessibility_disclosure_decline">Decline / Not now</string>
+    <string name="settings_acc_language_title">Language &amp; Region</string>
+    <string name="settings_acc_language_desc">Choose interface language across 43 Android TV locales</string>
+    <string name="settings_simkl_pin_offline_error">No internet connection. Check your network and try again.</string>
+    <string name="dw_city_dialog_no_results_title">No cities found</string>
+    <string name="dw_city_dialog_no_results_desc">No results matched your search or your TV is offline. Check the spelling or network connection.</string>
 </resources>

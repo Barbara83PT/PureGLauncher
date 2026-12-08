@@ -1,6 +1,8 @@
 package io.pureg.launcher.feature.dns
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import io.pureg.launcher.R
 
 const val DEFAULT_PRIVATE_DNS_HOST = "dns.adguard-dns.com"
 
@@ -8,6 +10,18 @@ enum class PrivateDnsMode {
     OFF,
     ADGUARD_DEFAULT,
     CUSTOM,
+}
+
+/**
+ * Mapeia [PrivateDnsMode] para o respetivo recurso de string localizado (nunca expõe o nome cru do enum na UI).
+ */
+object PrivateDnsLabels {
+    @StringRes
+    fun modeLabelRes(mode: PrivateDnsMode): Int = when (mode) {
+        PrivateDnsMode.OFF -> R.string.dns_mode_off
+        PrivateDnsMode.ADGUARD_DEFAULT -> R.string.dns_mode_adguard
+        PrivateDnsMode.CUSTOM -> R.string.dns_mode_custom
+    }
 }
 
 @Immutable
@@ -18,6 +32,7 @@ data class PrivateDnsState(
     val hasWriteSecureSettings: Boolean = false,
     val systemMode: String? = null,
     val systemSpecifier: String? = null,
+    val isLocalVpnSupported: Boolean = false,
     val isLocalVpnActive: Boolean = false,
     val activeLocalVpnHostname: String? = null,
 ) {

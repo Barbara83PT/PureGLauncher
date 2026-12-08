@@ -92,6 +92,7 @@ data class LauncherPreferences(
     val personalMessageLastSyncMillis: Long = 0L,
     val personalMessageOpenedSignature: String = "",
     val onboardingCompleted: Boolean = false,
+    val accessibilityDisclosureDeclined: Boolean = false,
 ) {
     companion object {
         const val SYSTEM_LANGUAGE_TAG = ""

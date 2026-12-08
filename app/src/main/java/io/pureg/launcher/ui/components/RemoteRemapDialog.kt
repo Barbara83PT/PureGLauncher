@@ -77,10 +77,12 @@ fun RemoteRemapDialog(
     isAccessibilityEnabled: Boolean,
     onOpenAccessibilitySettings: () -> Unit,
     onDismiss: () -> Unit,
+    onAccessibilityDisclosureDeclined: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val detectFocusRequester = remember { FocusRequester() }
     val actionsFocusRequester = remember { FocusRequester() }
+    var showAccessibilityDisclosure by remember { mutableStateOf(false) }
 
     val keyStarLabel = stringResource(R.string.remote_remap_key_star)
     val keyTvInputLabel = stringResource(R.string.remote_remap_key_tv_input)
@@ -254,7 +256,7 @@ fun RemoteRemapDialog(
                             if (isAccessibilityEnabled) {
                                 isLearningKey = !isLearningKey
                             } else {
-                                onOpenAccessibilitySettings()
+                                showAccessibilityDisclosure = true
                             }
                         },
                         modifier = Modifier
@@ -385,6 +387,19 @@ fun RemoteRemapDialog(
                 }
             }
         }
+    }
+
+    if (showAccessibilityDisclosure) {
+        AccessibilityDisclosureDialog(
+            onAccept = {
+                showAccessibilityDisclosure = false
+                onOpenAccessibilitySettings()
+            },
+            onDecline = {
+                showAccessibilityDisclosure = false
+                onAccessibilityDisclosureDeclined()
+            },
+        )
     }
 }
 

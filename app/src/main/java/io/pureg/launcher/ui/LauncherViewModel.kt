@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.pureg.launcher.AppContainer
 import io.pureg.launcher.R
+import io.pureg.launcher.core.coroutines.runSuspendCatching
 import io.pureg.launcher.core.device.DeviceDetectionSignals
 import io.pureg.launcher.core.device.DeviceFormFactor
 import io.pureg.launcher.core.device.DeviceFormFactorState
@@ -38,7 +39,6 @@ import io.pureg.launcher.feature.dns.ApplyDnsResult
 import io.pureg.launcher.feature.dns.PrivateDnsMode
 import io.pureg.launcher.feature.dns.PrivateDnsState
 import io.pureg.launcher.feature.dns.PrivateDnsValidator
-import io.pureg.launcher.feature.dns.PureGLocalDnsVpnService
 import io.pureg.launcher.feature.homebutton.HomeButtonConfig
 import io.pureg.launcher.feature.homebutton.AccessibilityServiceState
 import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
@@ -212,6 +212,7 @@ data class LauncherUiState(
     val homeButtonConfig: HomeButtonConfig,
     val widgetHostState: WidgetHostState,
     val onboardingCompleted: Boolean = true,
+    val accessibilityDisclosureDeclined: Boolean = false,
     val clockTickMillis: Long = System.currentTimeMillis(),
 )
 
@@ -236,6 +237,9 @@ class LauncherViewModel(
             accessTokenProvider = { latestSimklToken },
             appVersionProvider = { BuildConfig.VERSION_NAME },
         )
+    }
+    private val tmdbEnrichmentClient by lazy {
+        TmdbEnrichmentClient(container.applicationContext)
     }
     private val simklItemsFlow = MutableStateFlow<List<ContinueWatchingItem>>(emptyList())
     private val simklManualSyncStateFlow = MutableStateFlow<SimklManualSyncState>(SimklManualSyncState.Idle)
@@ -338,8 +342,8 @@ class LauncherViewModel(
     }
 
     private val systemModulesFlow = combine(
-        PureGLocalDnsVpnService.isRunning,
-        PureGLocalDnsVpnService.activeHostname,
+        container.localDnsVpnGateway.isRunning,
+        container.localDnsVpnGateway.activeHostname,
         container.widgetPluginHostRepository.widgetHostState,
         PureGHomeAccessibilityService.isConnected,
         systemStatusTick,
@@ -681,7 +685,8 @@ class LauncherViewModel(
                 hasWriteSecureSettings = systemModules.hasWriteSecureSettings,
                 systemMode = systemModules.systemDnsMode,
                 systemSpecifier = systemModules.systemDnsSpecifier,
-                isLocalVpnActive = systemModules.isLocalDnsVpnActive,
+                isLocalVpnSupported = container.localDnsVpnGateway.isSupported,
+                isLocalVpnActive = container.localDnsVpnGateway.isSupported && systemModules.isLocalDnsVpnActive,
                 activeLocalVpnHostname = systemModules.activeLocalVpnHostname,
             ),
             screensaverConfig = ScreensaverConfig(
@@ -702,6 +707,7 @@ class LauncherViewModel(
             ),
             widgetHostState = systemModules.widgetHostState,
             onboardingCompleted = prefs.onboardingCompleted,
+            accessibilityDisclosureDeclined = prefs.accessibilityDisclosureDeclined,
             clockTickMillis = wallpaperSnapshot.control.clockMillis,
         )
     }.flowOn(Dispatchers.Default).stateIn(
@@ -835,7 +841,7 @@ class LauncherViewModel(
                 refreshSystemModules()
             }
             if (isColdStart && BuildConfig.ENABLE_GITHUB_UPDATER) {
-                val prefs = runCatching { container.preferencesRepository.preferences.first() }.getOrNull()
+                val prefs = runSuspendCatching { container.preferencesRepository.preferences.first() }.getOrNull()
                 if (prefs != null) {
                     container.updaterGateway.checkForUpdatesOnStartupOnce(prefs.autoCheckUpdatesOnStartup)
                 }
@@ -1234,6 +1240,7 @@ class LauncherViewModel(
     }
 
     fun setTmdbReadAccessToken(token: String) {
+        tmdbEnrichmentClient.resetAuthCircuit()
         viewModelScope.launch {
             container.preferencesRepository.setTmdbReadAccessToken(token)
         }
@@ -1277,7 +1284,7 @@ class LauncherViewModel(
             if (!simklSyncMutex.tryLock()) return@launch
             try {
                 simklManualSyncStateFlow.value = SimklManualSyncState.Syncing
-                val prefs = runCatching { container.preferencesRepository.preferences.first() }.getOrNull()
+                val prefs = runSuspendCatching { container.preferencesRepository.preferences.first() }.getOrNull()
                 val token = prefs?.simklAccessToken?.trim().orEmpty().ifEmpty { latestSimklToken.trim() }
                 latestSimklToken = token
 
@@ -1342,15 +1349,16 @@ class LauncherViewModel(
     fun sharedUpdaterControllerOrNull(): Any? = container.updaterGateway.controllerOrNull()
 
     suspend fun enrichContinueWatchingItem(
-        context: Context,
+        @Suppress("UNUSED_PARAMETER") context: Context,
         item: ContinueWatchingItem,
     ): ContinueWatchingItem {
         val currentState = uiState.value
         if (!currentState.tmdbEnrichmentEnabled) return item
         val token = currentState.tmdbReadAccessToken
         if (token.isBlank()) return item
+        if (tmdbEnrichmentClient.isAuthCircuitOpen(token)) return item
         val lang = currentState.selectedLanguageTag
-        return TmdbEnrichmentClient(context.applicationContext).enrichItem(
+        return tmdbEnrichmentClient.enrichItem(
             item = item,
             readAccessToken = token,
             languageTag = lang,
@@ -1432,6 +1440,12 @@ class LauncherViewModel(
     fun setHomeButtonInterceptEnabled(enabled: Boolean) {
         viewModelScope.launch {
             container.preferencesRepository.setHomeButtonInterceptEnabled(enabled)
+        }
+    }
+
+    fun setAccessibilityDisclosureDeclined(declined: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setAccessibilityDisclosureDeclined(declined)
         }
     }
 

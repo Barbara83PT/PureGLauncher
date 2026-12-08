@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -47,6 +48,7 @@ import io.pureg.launcher.R
 import io.pureg.launcher.feature.media.NowPlayingState
 import io.pureg.launcher.ui.components.DynamicMediaIsland
 import io.pureg.launcher.ui.components.FocusSelectionDebouncer
+import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.glass.liquidGlassBackground
@@ -202,6 +204,7 @@ fun TopNavigationBar(
                     } else {
                         null
                     }
+                    val layoutDirection = LocalLayoutDirection.current
                     val tabModifier = (if (requesterForTab != null) {
                         Modifier.focusRequester(requesterForTab)
                     } else {
@@ -212,9 +215,10 @@ fun TopNavigationBar(
                                 if (downFocusRequester != null) {
                                     down = downFocusRequester
                                 }
-                                if (targetRightRequester != null) {
-                                    right = targetRightRequester
-                                }
+                                applyHorizontalFocus(
+                                    layoutDirection = layoutDirection,
+                                    end = targetRightRequester,
+                                )
                             }
                         } else {
                             Modifier
@@ -260,7 +264,8 @@ fun TopNavigationBar(
                 }
             }
 
-            // À direita: botão circular de VPN (verde = ligada, vermelho = desligada) + Definições
+            // À direita (ou esquerda em RTL): botão circular de VPN + Definições
+            val topBarLayoutDirection = LocalLayoutDirection.current
             val leftOfRightControlsRequester = if (nowPlaying != null) {
                 dynamicIslandFocusRequester
             } else {
@@ -285,12 +290,11 @@ fun TopNavigationBar(
                             if (settingsDownFocusRequester != null) {
                                 down = settingsDownFocusRequester
                             }
-                            if (leftOfRightControlsRequester != null) {
-                                left = leftOfRightControlsRequester
-                            }
-                            if (resolvedSettingsRequester != null) {
-                                right = resolvedSettingsRequester
-                            }
+                            applyHorizontalFocus(
+                                layoutDirection = topBarLayoutDirection,
+                                start = leftOfRightControlsRequester,
+                                end = resolvedSettingsRequester,
+                            )
                         },
                 )
             }
@@ -310,9 +314,10 @@ fun TopNavigationBar(
                 if (settingsDownFocusRequester != null) {
                     down = settingsDownFocusRequester
                 }
-                if (leftOfSettingsRequester != null) {
-                    left = leftOfSettingsRequester
-                }
+                applyHorizontalFocus(
+                    layoutDirection = topBarLayoutDirection,
+                    start = leftOfSettingsRequester,
+                )
             }
             SettingsIconButton(
                 selected = currentDestination == LauncherDestination.SETTINGS,

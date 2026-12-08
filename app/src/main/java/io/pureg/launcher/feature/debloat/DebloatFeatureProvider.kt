@@ -7,14 +7,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import io.pureg.launcher.feature.homebutton.HomeButtonConfig
 import io.pureg.launcher.feature.watchnext.WatchNextAdbResult
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Descreve o estado do complemento **CleanYourTV** em relação à **PureG Launcher**.
- * A launcher mantém o núcleo 100% compatível com a Play Store e comunica com a aplicação
- * companheira autónoma `io.pureg.cleanyourtv` através de uma ponte AIDL autenticada por assinatura.
+ * Descreve o estado do módulo opcional de gestão de sistema por flavor.
+ * No flavor Google Play Store permanece permanentemente inativo e sem dependências externas.
  */
 @Immutable
 data class DebloatCapability(
@@ -28,17 +24,14 @@ data class DebloatCapability(
 }
 
 /**
- * Contrato entre o núcleo da launcher e o complemento autónomo **CleanYourTV**.
+ * Contrato neutro entre o núcleo da launcher e a implementação específica de cada flavor.
  */
 interface DebloatFeatureProvider {
     val capability: DebloatCapability
 
-    val bridgeStatus: StateFlow<CleanYourTvBridgeStatus>
-        get() = MutableStateFlow(CleanYourTvBridgeStatus()).asStateFlow()
-
     fun initialize(context: Context)
 
-    suspend fun refreshBridgeStatus(): CleanYourTvBridgeStatus = CleanYourTvBridgeStatus()
+    suspend fun refreshBridgeStatus() = Unit
 
     suspend fun tryGrantReadTvListingsViaAdb(): Boolean = false
 
@@ -51,7 +44,7 @@ interface DebloatFeatureProvider {
         modifier: Modifier,
         firstItemFocusRequester: FocusRequester,
         backToLeftFocusRequester: FocusRequester,
-        onOpenCleanYourTv: () -> Unit,
+        onOpenCompanion: () -> Unit,
         onSystemPermissionUpdated: () -> Unit,
         onFirstItemPlaced: () -> Unit,
         themeModeName: String,
@@ -60,7 +53,7 @@ interface DebloatFeatureProvider {
     )
 
     @Composable
-    fun CleanYourTvOverlay(
+    fun CompanionOverlay(
         onDismiss: () -> Unit,
         onSystemPermissionUpdated: () -> Unit,
         themeModeName: String,
@@ -81,8 +74,9 @@ interface DebloatFeatureProvider {
         onSystemModulesChanged: () -> Unit,
         onOpenAccessibilitySettings: () -> Unit,
         onOpenAppDetailsSettings: () -> Unit,
-        onOpenCleanYourTv: () -> Unit,
+        onOpenCompanion: () -> Unit,
         onDismiss: () -> Unit,
         onDontShowAgain: (() -> Unit)? = null,
+        onAccessibilityDisclosureDeclined: () -> Unit = {},
     )
 }

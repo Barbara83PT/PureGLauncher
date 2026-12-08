@@ -40,19 +40,25 @@ class SettingsDesignContractTest {
     fun `botao atualizar e inline e condicional ao estado do updater`() {
         val settings = read("ui/screens/SettingsScreen.kt")
         val chrome = read("ui/components/SettingsPanelChrome.kt")
+        val githubGatewayFile = listOf(
+            File("app/src/github/java/io/pureg/launcher/feature/updater/FlavorUpdaterGateway.kt"),
+            File("src/github/java/io/pureg/launcher/feature/updater/FlavorUpdaterGateway.kt"),
+            File("../app/src/github/java/io/pureg/launcher/feature/updater/FlavorUpdaterGateway.kt"),
+        ).first { it.isFile }
+        val githubGateway = githubGatewayFile.readText()
 
-        // Condicional ao estado real do GitHub updater (nunca sempre visível).
-        assertTrue(settings.contains("UpdatePhase.UPDATE_AVAILABLE"))
+        // Condicional ao estado real do updater (isolado em FlavorUpdaterGateway do flavor github).
+        assertTrue(settings.contains("updaterNotice?.isUpdateAvailable == true"))
         assertTrue(settings.contains("updateAvailable = updateAvailable"))
         assertTrue(settings.contains("isChecking = updateChecking"))
+        assertTrue(settings.contains("gateway.triggerPrimaryUpdateAction()"))
+        assertTrue(githubGateway.contains("UpdatePhase.UPDATE_AVAILABLE"))
+        assertTrue(githubGateway.contains("controller.downloadAndInstall()"))
 
         // O rótulo alterna entre Atualizar / Verificar atualizações / A verificar.
         assertTrue(chrome.contains("R.string.settings_update_action"))
         assertTrue(chrome.contains("R.string.settings_update_check"))
         assertTrue(chrome.contains("R.string.settings_update_checking"))
-
-        // É focável e aciona download/instalação imediata quando há atualização.
-        assertTrue(settings.contains("controller.downloadAndInstall()"))
     }
 
     @Test

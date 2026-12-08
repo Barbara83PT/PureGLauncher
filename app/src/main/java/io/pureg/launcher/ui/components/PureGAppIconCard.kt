@@ -434,6 +434,13 @@ fun PureGAppIconCard(
                                     } else {
                                         PureGColors.SurfaceContainer
                                     },
+                                )
+                                .then(
+                                    if (app.hasTvBanner) {
+                                        Modifier.padding(6.dp)
+                                    } else {
+                                        Modifier
+                                    },
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {

@@ -1,5 +1,6 @@
 package io.pureg.launcher.feature.debloat
 
+import android.app.Application
 import io.pureg.launcher.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,15 +17,19 @@ class FlavorCapabilitiesTest {
             "playStore" -> {
                 assertFalse(BuildConfig.ENABLE_GITHUB_UPDATER)
                 assertFalse(BuildConfig.ENABLE_COMPANION_BRIDGE)
-                val provider = PlayStoreDebloatFeatureProvider()
+                val provider = createFlavorDebloatFeatureProvider(Application())
                 assertFalse(provider.capability.isIncludedInBuild)
                 assertFalse(provider.capability.isCompanionReady)
                 assertEquals("playStore", provider.capability.editionName)
+                assertEquals("PlayStoreDebloatFeatureProvider", provider.javaClass.simpleName)
             }
             "github" -> {
                 assertTrue(BuildConfig.ENABLE_GITHUB_UPDATER)
                 assertTrue(BuildConfig.ENABLE_COMPANION_BRIDGE)
-                val provider = CleanYourTvBridgeCompanionProvider()
+                val provider = Class
+                    .forName("io.pureg.launcher.feature.debloat.CleanYourTvBridgeCompanionProvider")
+                    .getDeclaredConstructor()
+                    .newInstance() as DebloatFeatureProvider
                 assertFalse(provider.capability.isIncludedInBuild)
                 assertFalse(provider.capability.isCompanionReady)
                 assertEquals("github", provider.capability.editionName)

@@ -45,6 +45,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -76,6 +77,7 @@ import io.pureg.launcher.ui.components.PureGActionRowCard
 import io.pureg.launcher.ui.components.PureGAppIconCard
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.SelectFavoritesDialog
+import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.expressiveFocusChrome
 import io.pureg.launcher.ui.components.sectionTitleBackdrop
 import io.pureg.launcher.ui.glass.LiquidGlassClock
@@ -276,6 +278,7 @@ private fun HomeTopHeader(
 
         // Direita: Cartão de Mensagem Pessoal (quando ativo)
         if (cardMessage != null) {
+            val cardLayoutDirection = LocalLayoutDirection.current
             HomePersonalMessageCard(
                 message = cardMessage,
                 isRevealed = personalMessageState.isRevealed,
@@ -297,7 +300,10 @@ private fun HomeTopHeader(
                     .focusProperties {
                         if (topBarFocusRequester != null) {
                             up = topBarFocusRequester
-                            left = topBarFocusRequester
+                            applyHorizontalFocus(
+                                layoutDirection = cardLayoutDirection,
+                                start = topBarFocusRequester,
+                            )
                         }
                         if (favoritesFocusRequester != null) {
                             down = favoritesFocusRequester
@@ -905,7 +911,7 @@ private fun HomeFavoritesShelf(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 32.dp),
+                        .padding(horizontal = 48.dp),
                     shape = MaterialTheme.shapes.large,
                     colors = SurfaceDefaults.colors(
                         containerColor = PureGTokens.ShelfContainer,

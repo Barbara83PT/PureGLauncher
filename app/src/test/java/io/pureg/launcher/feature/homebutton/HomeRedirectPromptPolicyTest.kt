@@ -96,6 +96,21 @@ class HomeRedirectPromptPolicyTest {
                 previouslyConnected = true,
                 needsRecovery = true,
                 promptDismissed = false,
+                disclosureDeclined = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `recusa da divulgacao proeminente impede bloqueio em arranques frios`() {
+        assertFalse(
+            HomeRedirectPromptPolicy.shouldShowOnLaunch(
+                serviceEnabledInSystem = false,
+                onboardingCompleted = true,
+                previouslyConnected = true,
+                needsRecovery = true,
+                promptDismissed = false,
+                disclosureDeclined = true,
             ),
         )
     }

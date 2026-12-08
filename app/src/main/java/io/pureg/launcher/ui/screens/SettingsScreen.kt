@@ -54,6 +54,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,10 +85,10 @@ import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
+import io.pureg.launcher.feature.dns.PrivateDnsLabels
 import io.pureg.launcher.feature.dns.PrivateDnsMode
 import io.pureg.launcher.feature.personalmessage.PersonalMessageSyncStatus
-import io.pureg.launcher.feature.updater.GitHubUpdaterController
-import io.pureg.launcher.feature.updater.UpdatePhase
+import io.pureg.launcher.feature.updater.UpdaterGateway
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
@@ -97,7 +99,6 @@ import io.pureg.launcher.ui.LauncherUiState
 import io.pureg.launcher.ui.SimklManualSyncState
 import io.pureg.launcher.ui.about.AboutSettingsPane
 import io.pureg.launcher.ui.components.FocusSelectionDebouncer
-import io.pureg.launcher.ui.components.GitHubUpdaterDialog
 import io.pureg.launcher.ui.components.LanguageSelectorDialog
 import io.pureg.launcher.ui.components.PersonalMessageUrlDialog
 import io.pureg.launcher.ui.components.PrivateDnsDialog
@@ -110,6 +111,7 @@ import io.pureg.launcher.ui.components.RemoteRemapDialog
 import io.pureg.launcher.ui.components.SettingsPanelHeader
 import io.pureg.launcher.ui.components.SettingsVersionRow
 import io.pureg.launcher.ui.components.WeatherCityDialog
+import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.navigation.SettingsSection
@@ -287,7 +289,7 @@ fun SettingsScreen(
     onSimklSyncNow: () -> Unit = {},
     onClearSimklManualSyncState: () -> Unit = {},
     onAutoCheckUpdatesOnStartupToggle: (Boolean) -> Unit = {},
-    sharedUpdaterController: Any? = null,
+    updaterGateway: UpdaterGateway? = null,
     onConsumeSettingsNavigationTarget: () -> Unit,
     onLanguageChange: (String) -> Unit,
     onWeatherCityChange: (String) -> Unit,
@@ -314,6 +316,8 @@ fun SettingsScreen(
     onDreamNowPlayingToggle: (Boolean) -> Unit,
     onSetAsSystemDream: () -> Unit,
     onHomeButtonInterceptToggle: (Boolean) -> Unit,
+    onAccessibilityDisclosureDeclined: () -> Unit = {},
+    onAccessibilityDisclosureAccepted: () -> Unit = {},
     onRestoreStockLauncher: () -> Unit,
     onRefreshSystemModules: () -> Unit,
     onActionUnavailable: () -> Unit,
@@ -324,6 +328,8 @@ fun SettingsScreen(
     topBarSettingsFocusRequester: FocusRequester? = null,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val layoutDirection = LocalLayoutDirection.current
     var showWeatherDialog by remember { mutableStateOf(false) }
     var showPersonalMessageUrlDialog by remember { mutableStateOf(false) }
     var awaitingManualSyncToast by remember { mutableStateOf(false) }
@@ -333,40 +339,26 @@ fun SettingsScreen(
     var showScreensaverPreviewOverlay by remember { mutableStateOf(false) }
     var showHomeButtonDialog by remember { mutableStateOf(false) }
     var showRemoteRemapDialog by remember { mutableStateOf(false) }
-    var showCleanYourTvOverlay by remember { mutableStateOf(false) }
+    var showCompanionOverlay by remember { mutableStateOf(false) }
     var showRestoreStockDialog by remember { mutableStateOf(false) }
     var showUpdaterDialog by remember { mutableStateOf(false) }
     var showTmdbTokenDialog by remember { mutableStateOf(false) }
     var showSimklPinDialog by remember { mutableStateOf(false) }
-    val updaterController = remember(context, sharedUpdaterController) {
-        if (BuildConfig.ENABLE_GITHUB_UPDATER) {
-            (sharedUpdaterController as? GitHubUpdaterController)
-                ?: GitHubUpdaterController(context.applicationContext)
-        } else {
-            null
-        }
-    }
-    // Estado do updater para o botão inline "Atualizar". Verificação única ao abrir as
-    // Definições (sem polling agressivo); o download/instalação é imediato com OK.
-    val updaterState = updaterController?.uiState?.collectAsStateWithLifecycle()?.value
-    val updateAvailable = updaterState?.phase == UpdatePhase.UPDATE_AVAILABLE
-    val updateChecking = updaterState?.phase == UpdatePhase.CHECKING
+    // Estado do updater para o botão inline "Atualizar". No flavor playStore é no-op puro.
+    val updaterNotice = updaterGateway?.uiNotice?.collectAsStateWithLifecycle()?.value
+    val updateAvailable = updaterNotice?.isUpdateAvailable == true
+    val updateChecking = updaterNotice?.isChecking == true
     val onUpdateAction: () -> Unit = {
-        val controller = updaterController
-        when {
-            controller == null -> showUpdaterDialog = true
-            updateAvailable -> controller.downloadAndInstall()
-            else -> controller.checkForUpdates()
+        val gateway = updaterGateway
+        if (gateway == null || !gateway.isSupported) {
+            showUpdaterDialog = true
+        } else {
+            gateway.triggerPrimaryUpdateAction()
         }
     }
-    LaunchedEffect(updaterController, uiState.autoCheckUpdatesOnStartup) {
-        updaterController?.refreshCapabilities()
-        // Verifica uma vez ao abrir o painel apenas se o auto-check estiver ativo e ainda em IDLE.
-        if (updaterController != null &&
-            uiState.autoCheckUpdatesOnStartup &&
-            updaterController.uiState.value.phase == UpdatePhase.IDLE
-        ) {
-            runCatching { updaterController.checkForUpdates() }
+    LaunchedEffect(updaterGateway, uiState.autoCheckUpdatesOnStartup) {
+        if (updaterGateway != null && updaterGateway.isSupported) {
+            updaterGateway.onSettingsPanelOpened(uiState.autoCheckUpdatesOnStartup)
         }
     }
 
@@ -376,16 +368,16 @@ fun SettingsScreen(
             SimklManualSyncState.Idle,
             SimklManualSyncState.Syncing -> null
             is SimklManualSyncState.Success ->
-                context.getString(R.string.settings_simkl_sync_success, syncState.itemCount)
+                resources.getString(R.string.settings_simkl_sync_success, syncState.itemCount)
             SimklManualSyncState.NotConnected ->
-                context.getString(R.string.settings_simkl_sync_no_account)
+                resources.getString(R.string.settings_simkl_sync_no_account)
             SimklManualSyncState.MissingClientId ->
-                context.getString(R.string.settings_simkl_missing_client_id)
+                resources.getString(R.string.settings_simkl_missing_client_id)
             is SimklManualSyncState.Error -> {
                 val detail = syncState.httpCode?.let { "HTTP $it" }
                     ?: syncState.detail
                     ?: "Network"
-                context.getString(R.string.settings_simkl_sync_error, detail)
+                resources.getString(R.string.settings_simkl_sync_error, detail)
             }
         }
         if (toastMessage != null) {
@@ -410,22 +402,22 @@ fun SettingsScreen(
         }
 
         val toastText = when (status) {
-            is PersonalMessageSyncStatus.Success -> context.getString(
+            is PersonalMessageSyncStatus.Success -> resources.getString(
                 R.string.settings_personal_message_sync_success,
                 status.promptsCount,
                 status.messagesCount,
             )
             PersonalMessageSyncStatus.EmptyContent ->
-                context.getString(R.string.settings_personal_message_sync_empty)
+                resources.getString(R.string.settings_personal_message_sync_empty)
             PersonalMessageSyncStatus.InvalidUrl ->
-                context.getString(R.string.settings_personal_message_sync_invalid_url)
+                resources.getString(R.string.settings_personal_message_sync_invalid_url)
             is PersonalMessageSyncStatus.NetworkFailure -> if (status.httpStatusCode != null) {
-                context.getString(
+                resources.getString(
                     R.string.settings_personal_message_sync_http_error,
                     status.httpStatusCode,
                 )
             } else {
-                context.getString(R.string.settings_personal_message_sync_network_error)
+                resources.getString(R.string.settings_personal_message_sync_network_error)
             }
             PersonalMessageSyncStatus.Idle,
             PersonalMessageSyncStatus.Syncing -> null
@@ -522,7 +514,7 @@ fun SettingsScreen(
         showScreensaverPreviewOverlay ||
         showRemoteRemapDialog ||
         showHomeButtonDialog ||
-        showCleanYourTvOverlay ||
+        showCompanionOverlay ||
         showRestoreStockDialog ||
         showUpdaterDialog ||
         showTmdbTokenDialog ||
@@ -576,7 +568,7 @@ fun SettingsScreen(
 
     val dnsState = uiState.privateDnsState
     val dnsSubtitle = when {
-        dnsState.isLocalVpnActive -> stringResource(
+        dnsState.isLocalVpnSupported && dnsState.isLocalVpnActive -> stringResource(
             R.string.dns_status_vpn_active,
             dnsState.activeLocalVpnHostname
                 ?: dnsState.effectiveHostname
@@ -614,7 +606,7 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 36.dp, vertical = 14.dp),
+                .padding(horizontal = 48.dp, vertical = 27.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // ------------------------------------ NÍVEL 1: BARRA HORIZONTAL DE CATEGORIAS
@@ -657,14 +649,11 @@ fun SettingsScreen(
                                     up = topBarSettingsFocusRequester
                                 }
                                 down = rightPanelFirstItemRequester
-                                if (index == 0) {
-                                    left = FocusRequester.Cancel
-                                }
-                                if (index == visibleCategories.lastIndex) {
-                                    // Auditoria M1: RIGHT na última categoria não pode saltar
-                                    // para fora da linha (antes ia para "Verificar atualizações").
-                                    right = FocusRequester.Cancel
-                                }
+                                applyHorizontalFocus(
+                                    layoutDirection = layoutDirection,
+                                    start = if (index == 0) FocusRequester.Cancel else null,
+                                    end = if (index == visibleCategories.lastIndex) FocusRequester.Cancel else null,
+                                )
                             },
                     )
                 }
@@ -747,9 +736,9 @@ fun SettingsScreen(
                     isChecking = updateChecking,
                     onAction = onUpdateAction,
                     actionFocusRequester = versionActionFocusRequester,
-                    upFocusRequester = topBarSettingsFocusRequester ?: activeCategoryRequester,
+                    upFocusRequester = activeCategoryRequester,
                     downFocusRequester = rightPanelFirstItemRequester,
-                    leftFocusRequester = categoryFocusRequesters.getValue(visibleCategories.last()),
+                    leftFocusRequester = rightPanelFirstItemRequester,
                     modifier = Modifier.widthIn(min = 260.dp, max = 380.dp),
                 )
             }
@@ -803,7 +792,7 @@ fun SettingsScreen(
                                 .weight(1f),
                             firstItemFocusRequester = innerDebloatRequester,
                             backToLeftFocusRequester = activeCategoryRequester,
-                            onOpenCleanYourTv = { showCleanYourTvOverlay = true },
+                            onOpenCompanion = { showCompanionOverlay = true },
                             onSystemPermissionUpdated = onRefreshSystemModules,
                             onFirstItemPlaced = {},
                             themeModeName = uiState.menuThemeMode.name,
@@ -871,13 +860,21 @@ fun SettingsScreen(
                                 isOpen = updatesOpen,
                                 onToggle = { toggleSection(SettingsSection.ABOUT_UPDATES, "ab-updates") },
                                 iconVector = Icons.Rounded.Info,
-                                headerModifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = true,
-                                    isLastItem = false,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                    onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                ),
+                                headerModifier = Modifier
+                                    .settingsRightPanelItemFocus(
+                                        isFirstItem = true,
+                                        isLastItem = false,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                        isLastHorizontalChip = false,
+                                        onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                    )
+                                    .focusProperties {
+                                        applyHorizontalFocus(
+                                            layoutDirection = layoutDirection,
+                                            end = versionActionFocusRequester,
+                                        )
+                                    },
                             ) {
                                 CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
                                     SettingsInfoCard(
@@ -938,7 +935,7 @@ fun SettingsScreen(
                                     AboutSettingsPane(
                                         editionLabel = editionLabel,
                                         firstItemFocusRequester = innerAboutRequester,
-                                        backToLeftFocusRequester = activeCategoryRequester,
+                                        backToLeftFocusRequester = versionActionFocusRequester,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(340.dp),
@@ -1703,6 +1700,48 @@ fun SettingsScreen(
 
                         SettingsSection.SYSTEM_PERFORMANCE -> {
                             val dummyFirstRequester = remember { FocusRequester() }
+                            val normalizedLanguageTag = LocaleHelper.normalizeSupportedLanguageTag(
+                                uiState.selectedLanguageTag,
+                            )
+                            val automaticLabel = stringResource(R.string.device_mode_auto)
+                            val systemDefaultLabel = stringResource(R.string.settings_language_system)
+                            val languageSummary = remember(
+                                normalizedLanguageTag,
+                                automaticLabel,
+                                systemDefaultLabel,
+                            ) {
+                                LocaleHelper.formatSelectedLanguageSummary(
+                                    languageTag = normalizedLanguageTag,
+                                    automaticLabel = automaticLabel,
+                                    systemDefaultLabel = systemDefaultLabel,
+                                )
+                            }
+                            val languageOpen = isSectionOpen(SettingsSection.SYSTEM_PERFORMANCE, "sys-language")
+                            SettingsAccordionSection(
+                                title = stringResource(R.string.settings_acc_language_title),
+                                description = stringResource(R.string.settings_acc_language_desc),
+                                summary = languageSummary,
+                                isOpen = languageOpen,
+                                onToggle = { toggleSection(SettingsSection.SYSTEM_PERFORMANCE, "sys-language") },
+                                iconRes = R.drawable.ic_language,
+                                headerModifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = true,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                    onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                ),
+                            ) {
+                                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+                                    SettingsActionCard(
+                                        title = stringResource(R.string.settings_language_title),
+                                        subtitle = languageSummary,
+                                        iconRes = R.drawable.ic_language,
+                                        onClick = { showLanguageDialog = true },
+                                    )
+                                }
+                            }
+
                             val profile = uiState.memoryProfile
                             val memLabel = when (profile.memoryMode) {
                                 MemoryProfileMode.AUTO -> stringResource(R.string.settings_memory_profile_auto)
@@ -1718,11 +1757,10 @@ fun SettingsScreen(
                                 onToggle = { toggleSection(SettingsSection.SYSTEM_PERFORMANCE, "sys-ram") },
                                 iconRes = R.drawable.ic_memory,
                                 headerModifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = true,
+                                    isFirstItem = false,
                                     isLastItem = false,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    rightPanelFirstItemRequester = dummyFirstRequester,
                                     activeCategoryRequester = activeCategoryRequester,
-                                    onFirstItemPlaced = { firstDetailItemPlaced = true },
                                 ),
                             ) {
                                 CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
@@ -1750,28 +1788,6 @@ fun SettingsScreen(
                                         color = PureGTokens.OnSurfaceSecondary,
                                         modifier = Modifier.padding(horizontal = 4.dp),
                                     )
-                                    val normalizedLanguageTag = LocaleHelper.normalizeSupportedLanguageTag(
-                                        uiState.selectedLanguageTag,
-                                    )
-                                    val automaticLabel = stringResource(R.string.device_mode_auto)
-                                    val systemDefaultLabel = stringResource(R.string.settings_language_system)
-                                    val languageSummary = remember(
-                                        normalizedLanguageTag,
-                                        automaticLabel,
-                                        systemDefaultLabel,
-                                    ) {
-                                        LocaleHelper.formatSelectedLanguageSummary(
-                                            languageTag = normalizedLanguageTag,
-                                            automaticLabel = automaticLabel,
-                                            systemDefaultLabel = systemDefaultLabel,
-                                        )
-                                    }
-                                    SettingsActionCard(
-                                        title = stringResource(R.string.settings_language_title),
-                                        subtitle = languageSummary,
-                                        iconRes = R.drawable.ic_language,
-                                        onClick = { showLanguageDialog = true },
-                                    )
                                 }
                             }
 
@@ -1779,7 +1795,7 @@ fun SettingsScreen(
                             SettingsAccordionSection(
                                 title = stringResource(R.string.settings_acc_network_title),
                                 description = stringResource(R.string.settings_acc_network_desc),
-                                summary = dnsState.configuredMode.name,
+                                summary = stringResource(PrivateDnsLabels.modeLabelRes(dnsState.configuredMode)),
                                 isOpen = networkOpen,
                                 onToggle = { toggleSection(SettingsSection.SYSTEM_PERFORMANCE, "sys-network") },
                                 iconRes = R.drawable.ic_dns,
@@ -1789,7 +1805,7 @@ fun SettingsScreen(
                                         title = stringResource(R.string.settings_private_dns_title),
                                         subtitle = dnsSubtitle,
                                         iconRes = R.drawable.ic_dns,
-                                        accentColor = if (dnsState.isSystemHostnameActive || dnsState.isLocalVpnActive) {
+                                        accentColor = if (dnsState.isSystemHostnameActive || (dnsState.isLocalVpnSupported && dnsState.isLocalVpnActive)) {
                                             PureGColors.Secondary
                                         } else {
                                             PureGColors.Primary
@@ -1830,16 +1846,6 @@ fun SettingsScreen(
                                             }
                                         },
                                     )
-                                    if (BuildConfig.ENABLE_GITHUB_UPDATER) {
-                                        SettingsActionCard(
-                                            title = stringResource(R.string.settings_updater_title),
-                                            subtitle = stringResource(R.string.settings_updater_desc),
-                                            iconVector = Icons.Rounded.Refresh,
-                                            accentColor = PureGColors.Primary,
-                                            trailingBadge = "v${BuildConfig.VERSION_NAME}",
-                                            onClick = { showUpdaterDialog = true },
-                                        )
-                                    }
                                 }
                             }
 
@@ -2021,11 +2027,13 @@ fun SettingsScreen(
             installedApps = uiState.allVisibleApps,
             isAccessibilityEnabled = uiState.homeButtonConfig.isServiceEnabledInSystem,
             onOpenAccessibilitySettings = {
+                onAccessibilityDisclosureAccepted()
                 if (!SystemIntentHelper.openAccessibilitySettings(context)) {
                     onActionUnavailable()
                 }
             },
             onDismiss = { showRemoteRemapDialog = false },
+            onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
         )
     }
 
@@ -2035,6 +2043,7 @@ fun SettingsScreen(
             onToggleIntercept = onHomeButtonInterceptToggle,
             onSystemModulesChanged = onRefreshSystemModules,
             onOpenAccessibilitySettings = {
+                onAccessibilityDisclosureAccepted()
                 if (!SystemIntentHelper.openAccessibilitySettings(context)) {
                     onActionUnavailable()
                 }
@@ -2044,14 +2053,15 @@ fun SettingsScreen(
                     onActionUnavailable()
                 }
             },
-            onOpenCleanYourTv = { showCleanYourTvOverlay = true },
+            onOpenCompanion = { showCompanionOverlay = true },
             onDismiss = { showHomeButtonDialog = false },
+            onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
         )
     }
 
-    if (showCleanYourTvOverlay) {
-        debloatFeatureProvider.CleanYourTvOverlay(
-            onDismiss = { showCleanYourTvOverlay = false },
+    if (showCompanionOverlay) {
+        debloatFeatureProvider.CompanionOverlay(
+            onDismiss = { showCompanionOverlay = false },
             onSystemPermissionUpdated = onRefreshSystemModules,
             themeModeName = uiState.menuThemeMode.name,
             languageTag = uiState.selectedLanguageTag,
@@ -2066,9 +2076,8 @@ fun SettingsScreen(
         )
     }
 
-    if (BuildConfig.ENABLE_GITHUB_UPDATER && showUpdaterDialog && updaterController != null) {
-        GitHubUpdaterDialog(
-            controller = updaterController,
+    if (BuildConfig.ENABLE_GITHUB_UPDATER && showUpdaterDialog && updaterGateway?.isSupported == true) {
+        updaterGateway.UpdaterDialog(
             onDismiss = { showUpdaterDialog = false },
         )
     }

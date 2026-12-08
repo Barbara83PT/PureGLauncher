@@ -1,5 +1,6 @@
 package io.pureg.launcher.feature.debloat
 
+import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -69,7 +70,7 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
         cachedEdition = null
     }
 
-    override val bridgeStatus: StateFlow<CleanYourTvBridgeStatus>
+    val bridgeStatus: StateFlow<CleanYourTvBridgeStatus>
         get() {
             if (appContext == null) {
                 return MutableStateFlow(CleanYourTvBridgeStatus()).asStateFlow()
@@ -83,10 +84,9 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
         appContext = context.applicationContext
     }
 
-    override suspend fun refreshBridgeStatus(): CleanYourTvBridgeStatus {
-        val status = client.refreshStatus()
+    override suspend fun refreshBridgeStatus() {
+        client.refreshStatus()
         invalidateCapabilityCache()
-        return status
     }
 
     override suspend fun tryGrantReadTvListingsViaAdb(): Boolean {
@@ -109,7 +109,7 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
         modifier: Modifier,
         firstItemFocusRequester: FocusRequester,
         backToLeftFocusRequester: FocusRequester,
-        onOpenCleanYourTv: () -> Unit,
+        onOpenCompanion: () -> Unit,
         onSystemPermissionUpdated: () -> Unit,
         onFirstItemPlaced: () -> Unit,
         themeModeName: String,
@@ -130,7 +130,7 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
     }
 
     @Composable
-    override fun CleanYourTvOverlay(
+    override fun CompanionOverlay(
         onDismiss: () -> Unit,
         onSystemPermissionUpdated: () -> Unit,
         themeModeName: String,
@@ -166,9 +166,10 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
         onSystemModulesChanged: () -> Unit,
         onOpenAccessibilitySettings: () -> Unit,
         onOpenAppDetailsSettings: () -> Unit,
-        onOpenCleanYourTv: () -> Unit,
+        onOpenCompanion: () -> Unit,
         onDismiss: () -> Unit,
         onDontShowAgain: (() -> Unit)?,
+        onAccessibilityDisclosureDeclined: () -> Unit,
     ) {
         CompanionHomeButtonDialog(
             client = client,
@@ -177,9 +178,15 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
             onSystemModulesChanged = onSystemModulesChanged,
             onOpenAccessibilitySettings = onOpenAccessibilitySettings,
             onOpenAppDetailsSettings = onOpenAppDetailsSettings,
-            onOpenCleanYourTv = onOpenCleanYourTv,
+            onOpenCleanYourTv = onOpenCompanion,
             onDismiss = onDismiss,
             onDontShowAgain = onDontShowAgain,
+            onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
         )
     }
 }
+
+fun createFlavorDebloatFeatureProvider(application: Application): DebloatFeatureProvider =
+    CleanYourTvBridgeCompanionProvider().apply {
+        initialize(application)
+    }

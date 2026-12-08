@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -152,6 +153,7 @@ fun DynamicMediaIsland(
             .onFocusChanged { containerHasFocus = it.hasFocus }
             .animateContentSize(animationSpec = springSpec),
     ) {
+        val layoutDirection = LocalLayoutDirection.current
         if (!isExpanded) {
             Surface(
                 onClick = { isExpanded = true },
@@ -161,8 +163,11 @@ fun DynamicMediaIsland(
                     .focusRequester(collapsedFocusRequester)
                     .onFocusChanged { collapsedFocused = it.isFocused }
                     .focusProperties {
-                        if (leftFocusRequester != null) left = leftFocusRequester
-                        if (rightFocusRequester != null) right = rightFocusRequester
+                        applyHorizontalFocus(
+                            layoutDirection = layoutDirection,
+                            start = leftFocusRequester,
+                            end = rightFocusRequester,
+                        )
                         if (downFocusRequester != null) down = downFocusRequester
                     },
                 shape = ClickableSurfaceDefaults.shape(shape = outerShape),
@@ -224,7 +229,7 @@ fun DynamicMediaIsland(
                         Text(
                             text = subtitle,
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 lineHeight = 13.sp,
                             ),
                             color = if (collapsedFocused) focusSurfaceSecondaryColor else PureGTokens.WallpaperTextMuted,
@@ -281,7 +286,7 @@ fun DynamicMediaIsland(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             lineHeight = 13.sp,
                         ),
                         color = focusSurfaceSecondaryColor,
@@ -305,8 +310,11 @@ fun DynamicMediaIsland(
                             modifier = Modifier
                                 .focusRequester(previousFocusRequester)
                                 .focusProperties {
-                                    if (leftFocusRequester != null) left = leftFocusRequester
-                                    right = playPauseFocusRequester
+                                    applyHorizontalFocus(
+                                        layoutDirection = layoutDirection,
+                                        start = leftFocusRequester,
+                                        end = playPauseFocusRequester,
+                                    )
                                     if (downFocusRequester != null) down = downFocusRequester
                                 },
                         )
@@ -327,16 +335,11 @@ fun DynamicMediaIsland(
                         modifier = Modifier
                             .focusRequester(playPauseFocusRequester)
                             .focusProperties {
-                                if (state.canSkipPrevious) {
-                                    left = previousFocusRequester
-                                } else if (leftFocusRequester != null) {
-                                    left = leftFocusRequester
-                                }
-                                right = if (state.canSkipNext) {
-                                    nextFocusRequester
-                                } else {
-                                    openAppFocusRequester
-                                }
+                                applyHorizontalFocus(
+                                    layoutDirection = layoutDirection,
+                                    start = if (state.canSkipPrevious) previousFocusRequester else leftFocusRequester,
+                                    end = if (state.canSkipNext) nextFocusRequester else openAppFocusRequester,
+                                )
                                 if (downFocusRequester != null) down = downFocusRequester
                             },
                     )
@@ -352,8 +355,11 @@ fun DynamicMediaIsland(
                             modifier = Modifier
                                 .focusRequester(nextFocusRequester)
                                 .focusProperties {
-                                    left = playPauseFocusRequester
-                                    right = openAppFocusRequester
+                                    applyHorizontalFocus(
+                                        layoutDirection = layoutDirection,
+                                        start = playPauseFocusRequester,
+                                        end = openAppFocusRequester,
+                                    )
                                     if (downFocusRequester != null) down = downFocusRequester
                                 },
                         )
@@ -370,12 +376,11 @@ fun DynamicMediaIsland(
                         modifier = Modifier
                             .focusRequester(openAppFocusRequester)
                             .focusProperties {
-                                left = if (state.canSkipNext) {
-                                    nextFocusRequester
-                                } else {
-                                    playPauseFocusRequester
-                                }
-                                if (rightFocusRequester != null) right = rightFocusRequester
+                                applyHorizontalFocus(
+                                    layoutDirection = layoutDirection,
+                                    start = if (state.canSkipNext) nextFocusRequester else playPauseFocusRequester,
+                                    end = rightFocusRequester,
+                                )
                                 if (downFocusRequester != null) down = downFocusRequester
                             },
                     )
@@ -713,7 +718,7 @@ private fun IslandOpenAppButton(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = Color.White,

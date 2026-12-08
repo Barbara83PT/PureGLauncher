@@ -1,5 +1,6 @@
 package io.pureg.launcher.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -79,6 +80,28 @@ import io.pureg.launcher.ui.theme.TvFocusDefaults
 import kotlinx.coroutines.delay
 
 /**
+ * Política pura (testável em JVM) de navegação `BACK` e botão «Saltar» no Assistente Inicial.
+ */
+internal object OnboardingNavigationPolicy {
+    sealed interface BackOutcome {
+        data object DismissIntro : BackOutcome
+        data class GoToStep(val previousStep: Int) : BackOutcome
+        data object IgnoreAtFirstStep : BackOutcome
+    }
+
+    fun resolveBackAction(
+        currentStep: Int,
+        isMicroIntroVisible: Boolean,
+    ): BackOutcome = when {
+        isMicroIntroVisible -> BackOutcome.DismissIntro
+        currentStep > 0 -> BackOutcome.GoToStep(currentStep - 1)
+        else -> BackOutcome.IgnoreAtFirstStep
+    }
+
+    fun shouldShowSkipButton(currentStep: Int): Boolean = currentStep >= 0
+}
+
+/**
  * Assistente de configuração inicial da PureG Launcher (100% compatível com a Google Play Store):
  * - Micro-abertura animada com o logótipo PG (~2,1s, saltável com qualquer tecla)
  * - Layout PureG Launcher de ecrã inteiro em 2 colunas que reage aos 3 temas ao vivo
@@ -105,6 +128,7 @@ fun OnboardingSetupDialog(
     onRefreshSystemModules: () -> Unit,
     onComplete: () -> Unit,
     installedApps: List<InstalledApp> = emptyList(),
+    onAccessibilityDisclosureDeclined: () -> Unit = {},
 ) {
     val perf = LocalPerformanceProfile.current
     var showMicroIntro by remember { mutableStateOf(true) }
@@ -112,6 +136,7 @@ fun OnboardingSetupDialog(
     var showLanguagePicker by remember { mutableStateOf(false) }
     var showCityPicker by remember { mutableStateOf(false) }
     var showRemoteRemap by remember { mutableStateOf(false) }
+    var showAccessibilityDisclosure by remember { mutableStateOf(false) }
 
     val primaryFocusRequester = remember { FocusRequester() }
     val introFocusRequester = remember { FocusRequester() }
@@ -186,13 +211,26 @@ fun OnboardingSetupDialog(
     val fontFamily = if (selectedMenuThemeMode == MenuThemeMode.NOTHING_OS) FontFamily.Monospace else FontFamily.SansSerif
 
     Dialog(
-        onDismissRequest = {},
+        onDismissRequest = {
+            when (val outcome = OnboardingNavigationPolicy.resolveBackAction(step, showMicroIntro)) {
+                OnboardingNavigationPolicy.BackOutcome.DismissIntro -> showMicroIntro = false
+                is OnboardingNavigationPolicy.BackOutcome.GoToStep -> step = outcome.previousStep
+                OnboardingNavigationPolicy.BackOutcome.IgnoreAtFirstStep -> Unit
+            }
+        },
         properties = DialogProperties(
-            dismissOnBackPress = false,
+            dismissOnBackPress = true,
             dismissOnClickOutside = false,
             usePlatformDefaultWidth = false,
         ),
     ) {
+        BackHandler(enabled = showMicroIntro || step > 0) {
+            when (val outcome = OnboardingNavigationPolicy.resolveBackAction(step, showMicroIntro)) {
+                OnboardingNavigationPolicy.BackOutcome.DismissIntro -> showMicroIntro = false
+                is OnboardingNavigationPolicy.BackOutcome.GoToStep -> step = outcome.previousStep
+                OnboardingNavigationPolicy.BackOutcome.IgnoreAtFirstStep -> Unit
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -221,11 +259,11 @@ fun OnboardingSetupDialog(
                     ),
             )
 
-            // Layout PureG Launcher em 2 colunas
+            // Layout PureG Launcher em 2 colunas (safe area TV >= 48dp H / >= 27dp V)
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 44.dp, vertical = 34.dp),
+                    .padding(horizontal = 48.dp, vertical = 34.dp),
                 horizontalArrangement = Arrangement.spacedBy(26.dp),
             ) {
                 // Coluna Esquerda: Marca + Lista dos 5 passos
@@ -327,7 +365,7 @@ fun OnboardingSetupDialog(
                                     )
                                     Text(
                                         text = sub,
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                                         color = PureGColors.OnSurfaceMuted.copy(alpha = if (isActive) 0.95f else 0.65f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -518,7 +556,7 @@ fun OnboardingSetupDialog(
                                     stringResource(R.string.onboarding_home_privacy_hint)
                                 },
                                 selected = homeButtonConfig.isServiceEnabledInSystem,
-                                onClick = onOpenAccessibilitySettings,
+                                onClick = { showAccessibilityDisclosure = true },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .focusRequester(primaryFocusRequester),
@@ -580,12 +618,14 @@ fun OnboardingSetupDialog(
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (step == 4) {
+                            if (OnboardingNavigationPolicy.shouldShowSkipButton(step)) {
                                 OnboardingFooterButton(
                                     label = stringResource(R.string.onboarding_skip),
                                     primary = false,
                                     onClick = onComplete,
                                 )
+                            }
+                            if (step == 4) {
                                 OnboardingFooterButton(
                                     label = stringResource(R.string.onboarding_finish),
                                     primary = true,
@@ -719,6 +759,20 @@ fun OnboardingSetupDialog(
             isAccessibilityEnabled = homeButtonConfig.isServiceEnabledInSystem,
             onOpenAccessibilitySettings = onOpenAccessibilitySettings,
             onDismiss = { showRemoteRemap = false },
+            onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
+        )
+    }
+
+    if (showAccessibilityDisclosure) {
+        AccessibilityDisclosureDialog(
+            onAccept = {
+                showAccessibilityDisclosure = false
+                onOpenAccessibilitySettings()
+            },
+            onDecline = {
+                showAccessibilityDisclosure = false
+                onAccessibilityDisclosureDeclined()
+            },
         )
     }
 }

@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.pureg.launcher.core.device.DeviceModeOverride
 import io.pureg.launcher.core.performance.MemoryProfileMode
+import io.pureg.launcher.core.security.SecureTokenCipher
 import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
@@ -28,10 +29,15 @@ import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingDotDensity
 import io.pureg.launcher.ui.theme.NothingVariant
 import io.pureg.launcher.feature.wallpaper.domain.WeatherSnapshot
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 
 private val Context.launcherPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "pureg_launcher_prefs",
@@ -43,6 +49,9 @@ private val Context.launcherPreferencesDataStore: DataStore<Preferences> by pref
 class LauncherPreferencesRepository(context: Context) {
     private val appContext = context.applicationContext
     private val dataStore = appContext.launcherPreferencesDataStore
+    private val tokenCipher by lazy { SecureTokenCipher.forContext(appContext) }
+    private val migrationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val tokenMigrationStarted = AtomicBoolean(false)
 
     val preferences: Flow<LauncherPreferences> = dataStore.data
         .catch { exception ->
@@ -128,9 +137,13 @@ class LauncherPreferencesRepository(context: Context) {
                 continueWatchingHeroEnabled = prefs[KEY_CONTINUE_WATCHING_HERO_ENABLED] ?: true,
                 watchNextBackdropEdgeToEdge = prefs[KEY_WATCH_NEXT_BACKDROP_EDGE_TO_EDGE] ?: true,
                 watchNextCardFormat = WatchNextCardFormat.fromStored(prefs[KEY_WATCH_NEXT_CARD_FORMAT]),
-                tmdbReadAccessToken = prefs[KEY_TMDB_READ_ACCESS_TOKEN].orEmpty(),
+                tmdbReadAccessToken = decodeAndMigrateTokenIfNeeded(
+                    rawStored = prefs[KEY_TMDB_READ_ACCESS_TOKEN],
+                ),
                 tmdbEnrichmentEnabled = prefs[KEY_TMDB_ENRICHMENT_ENABLED] ?: true,
-                simklAccessToken = prefs[KEY_SIMKL_ACCESS_TOKEN].orEmpty(),
+                simklAccessToken = decodeAndMigrateTokenIfNeeded(
+                    rawStored = prefs[KEY_SIMKL_ACCESS_TOKEN],
+                ),
                 simklPlaybackTarget = prefs[KEY_SIMKL_PLAYBACK_TARGET] ?: "AUTO",
                 autoCheckUpdatesOnStartup = prefs[KEY_AUTO_CHECK_UPDATES_ON_STARTUP] ?: true,
                 personalMessageEnabled = prefs[KEY_PERSONAL_MESSAGE_ENABLED] ?: false,
@@ -139,6 +152,7 @@ class LauncherPreferencesRepository(context: Context) {
                 personalMessageLastSyncMillis = prefs[KEY_PERSONAL_MESSAGE_LAST_SYNC_MILLIS] ?: 0L,
                 personalMessageOpenedSignature = prefs[KEY_PERSONAL_MESSAGE_OPENED_SIGNATURE].orEmpty(),
                 onboardingCompleted = prefs[KEY_ONBOARDING_COMPLETED] ?: false,
+                accessibilityDisclosureDeclined = prefs[KEY_ACCESSIBILITY_DISCLOSURE_DECLINED] ?: false,
             )
         }
 
@@ -522,6 +536,13 @@ class LauncherPreferencesRepository(context: Context) {
         dataStore.edit { prefs -> prefs[KEY_HOME_BUTTON_INTERCEPT_ENABLED] = enabled }
     }
 
+    suspend fun setAccessibilityDisclosureDeclined(declined: Boolean) {
+        if (declined) {
+            setHomeRedirectPromptDismissedSync(appContext, true)
+        }
+        dataStore.edit { prefs -> prefs[KEY_ACCESSIBILITY_DISCLOSURE_DECLINED] = declined }
+    }
+
     suspend fun setWatchNextIncludeAppChannels(enabled: Boolean) {
         dataStore.edit { prefs -> prefs[KEY_WATCH_NEXT_INCLUDE_APP_CHANNELS] = enabled }
     }
@@ -547,7 +568,14 @@ class LauncherPreferencesRepository(context: Context) {
     }
 
     suspend fun setTmdbReadAccessToken(token: String) {
-        dataStore.edit { prefs -> prefs[KEY_TMDB_READ_ACCESS_TOKEN] = token.trim() }
+        dataStore.edit { prefs ->
+            val clean = token.trim()
+            if (clean.isEmpty()) {
+                prefs.remove(KEY_TMDB_READ_ACCESS_TOKEN)
+            } else {
+                prefs[KEY_TMDB_READ_ACCESS_TOKEN] = tokenCipher.encrypt(clean)
+            }
+        }
     }
 
     suspend fun setSimklAccessToken(token: String) {
@@ -556,7 +584,34 @@ class LauncherPreferencesRepository(context: Context) {
             if (clean.isEmpty()) {
                 prefs.remove(KEY_SIMKL_ACCESS_TOKEN)
             } else {
-                prefs[KEY_SIMKL_ACCESS_TOKEN] = clean
+                prefs[KEY_SIMKL_ACCESS_TOKEN] = tokenCipher.encrypt(clean)
+            }
+        }
+    }
+
+    private fun decodeAndMigrateTokenIfNeeded(rawStored: String?): String {
+        val raw = rawStored?.trim().orEmpty()
+        if (raw.isEmpty()) return ""
+        if (tokenCipher.needsEncryptionMigration(raw)) {
+            triggerLegacyTokensMigration()
+        }
+        return tokenCipher.decrypt(raw)
+    }
+
+    private fun triggerLegacyTokensMigration() {
+        if (!tokenMigrationStarted.compareAndSet(false, true)) return
+        migrationScope.launch {
+            runCatching {
+                dataStore.edit { prefs ->
+                    val rawTmdb = prefs[KEY_TMDB_READ_ACCESS_TOKEN].orEmpty()
+                    if (tokenCipher.needsEncryptionMigration(rawTmdb)) {
+                        prefs[KEY_TMDB_READ_ACCESS_TOKEN] = tokenCipher.encrypt(rawTmdb)
+                    }
+                    val rawSimkl = prefs[KEY_SIMKL_ACCESS_TOKEN].orEmpty()
+                    if (tokenCipher.needsEncryptionMigration(rawSimkl)) {
+                        prefs[KEY_SIMKL_ACCESS_TOKEN] = tokenCipher.encrypt(rawSimkl)
+                    }
+                }
             }
         }
     }
@@ -657,6 +712,8 @@ class LauncherPreferencesRepository(context: Context) {
         private val KEY_DYNAMIC_WALLPAPER_SKY_ONLY_HOME = booleanPreferencesKey("dynamic_wallpaper_sky_only_home")
         private val KEY_DYNAMIC_WALLPAPER_CHRISTMAS_MODE = stringPreferencesKey("dynamic_wallpaper_christmas_mode")
         private val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        private val KEY_ACCESSIBILITY_DISCLOSURE_DECLINED =
+            booleanPreferencesKey("accessibility_disclosure_declined")
         private val KEY_WALLPAPER_REMOTE_MANIFEST_URL = stringPreferencesKey("wallpaper_remote_manifest_url")
         private val KEY_PRIVATE_DNS_MODE = stringPreferencesKey("private_dns_mode")
         private val KEY_PRIVATE_DNS_CUSTOM_HOST = stringPreferencesKey("private_dns_custom_host")

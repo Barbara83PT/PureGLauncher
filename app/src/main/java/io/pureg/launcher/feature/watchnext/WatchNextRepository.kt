@@ -9,6 +9,7 @@ import android.content.pm.PermissionInfo
 import android.database.ContentObserver
 import android.database.Cursor
 import android.database.sqlite.SQLiteException
+import android.media.tv.TvContract
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -19,6 +20,7 @@ import androidx.core.content.pm.PermissionInfoCompat
 import androidx.tvprovider.media.tv.TvContractCompat
 import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
+import io.pureg.launcher.core.coroutines.runSuspendCatching
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
 import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
 import kotlinx.coroutines.CoroutineScope
@@ -196,7 +198,7 @@ class WatchNextRepository(
         val resolver: ContentResolver = appContext.contentResolver
         var accessRestricted = false
         var hasListingPerm = hasReadTvListingsPermission()
-        val includeAppChannels = runCatching {
+        val includeAppChannels = runSuspendCatching {
             preferencesRepository?.preferences?.first()?.watchNextIncludeAppChannels
         }.getOrNull() ?: true
 
@@ -208,7 +210,7 @@ class WatchNextRepository(
         // No flavor debloat, tenta conceder READ_TV_LISTINGS via ADB antes de consultar ContentResolver
         val provider = debloatFeatureProvider
         if (!hasListingPerm && provider != null && !adbCooldownActive) {
-            val grantedViaAdb = runCatching { provider.tryGrantReadTvListingsViaAdb() }.getOrDefault(false)
+            val grantedViaAdb = runSuspendCatching { provider.tryGrantReadTvListingsViaAdb() }.getOrDefault(false)
             if (grantedViaAdb) {
                 hasListingPerm = hasReadTvListingsPermission()
                 lastAdbFailureAtMillis = 0L
@@ -223,7 +225,7 @@ class WatchNextRepository(
         val rawChCounts = LinkedHashMap<String, Int>()
 
         // 1. Consulta oficial WatchNextPrograms (todos os pacotes, sem whitelists)
-        val watchNextResult = runCatching {
+        val watchNextResult = runSuspendCatching {
             queryProgramUri(
                 resolver = resolver,
                 uri = TvContractCompat.WatchNextPrograms.CONTENT_URI,
@@ -242,7 +244,7 @@ class WatchNextRepository(
         val directWatchNextItems = watchNextResult.getOrDefault(emptyList())
 
         // 2. Consulta Channels + PreviewPrograms para descoberta automática e fallback
-        val channels = runCatching {
+        val channels = runSuspendCatching {
             queryPreviewChannels(
                 resolver = resolver,
                 rawChannelCounts = rawChCounts,
@@ -251,7 +253,7 @@ class WatchNextRepository(
         }.getOrDefault(emptyList())
         val channelMap = channels.associateBy { it.channelId }
 
-        val previewResult = runCatching {
+        val previewResult = runSuspendCatching {
             queryProgramUri(
                 resolver = resolver,
                 uri = TvContractCompat.PreviewPrograms.CONTENT_URI,
@@ -320,7 +322,7 @@ class WatchNextRepository(
             lastAdbFailureAtMillis <= 0L ||
             (System.currentTimeMillis() - lastAdbFailureAtMillis) >= ADB_FAILURE_COOLDOWN_MS
         if (directWatchNextItems.isEmpty() && directPreviewItems.isEmpty() && provider != null && allowFallbackAdb) {
-            val adbResult = runCatching {
+            val adbResult = runSuspendCatching {
                 provider.queryWatchNextAdbFallback(includeAppChannels = includeAppChannels)
             }.getOrNull()
 
@@ -514,12 +516,12 @@ class WatchNextRepository(
             val idIdx = c.getColumnIndex(BaseColumns._ID)
             val pkgIdx = c.getColumnIndex(TvContractCompat.WatchNextPrograms.COLUMN_PACKAGE_NAME)
             val channelIdIdx = c.getColumnIndex(TvContractCompat.PreviewPrograms.COLUMN_CHANNEL_ID)
-            val titleIdx = c.getColumnIndex(TvContractCompat.WatchNextPrograms.COLUMN_TITLE)
-            val episodeTitleIdx = c.getColumnIndex(TvContractCompat.WatchNextPrograms.COLUMN_EPISODE_TITLE)
-            val seasonIdx = c.getColumnIndex(TvContractCompat.WatchNextPrograms.COLUMN_SEASON_DISPLAY_NUMBER)
-            val episodeIdx = c.getColumnIndex(TvContractCompat.WatchNextPrograms.COLUMN_EPISODE_DISPLAY_NUMBER)
-            val posterIdx = c.getColumnIndex(TvContractCompat.WatchNextPrograms.COLUMN_POSTER_ART_URI)
-            val thumbIdx = c.getColumnIndex(TvContractCompat.WatchNextPrograms.COLUMN_THUMBNAIL_URI)
+            val titleIdx = c.getColumnIndex(TvContract.Programs.COLUMN_TITLE)
+            val episodeTitleIdx = c.getColumnIndex(TvContract.Programs.COLUMN_EPISODE_TITLE)
+            val seasonIdx = c.getColumnIndex(TvContract.Programs.COLUMN_SEASON_DISPLAY_NUMBER)
+            val episodeIdx = c.getColumnIndex(TvContract.Programs.COLUMN_EPISODE_DISPLAY_NUMBER)
+            val posterIdx = c.getColumnIndex(TvContract.Programs.COLUMN_POSTER_ART_URI)
+            val thumbIdx = c.getColumnIndex(TvContract.Programs.COLUMN_THUMBNAIL_URI)
             val intentIdx = c.getColumnIndex(TvContractCompat.WatchNextPrograms.COLUMN_INTENT_URI)
             val durationIdx = c.getColumnIndex(TvContractCompat.WatchNextPrograms.COLUMN_DURATION_MILLIS)
             val posIdx = c.getColumnIndex(TvContractCompat.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS)
@@ -740,12 +742,12 @@ class WatchNextRepository(
         private val WATCH_NEXT_PROJECTION = arrayOf(
             BaseColumns._ID,
             TvContractCompat.WatchNextPrograms.COLUMN_PACKAGE_NAME,
-            TvContractCompat.WatchNextPrograms.COLUMN_TITLE,
-            TvContractCompat.WatchNextPrograms.COLUMN_EPISODE_TITLE,
-            TvContractCompat.WatchNextPrograms.COLUMN_SEASON_DISPLAY_NUMBER,
-            TvContractCompat.WatchNextPrograms.COLUMN_EPISODE_DISPLAY_NUMBER,
-            TvContractCompat.WatchNextPrograms.COLUMN_POSTER_ART_URI,
-            TvContractCompat.WatchNextPrograms.COLUMN_THUMBNAIL_URI,
+            TvContract.Programs.COLUMN_TITLE,
+            TvContract.Programs.COLUMN_EPISODE_TITLE,
+            TvContract.Programs.COLUMN_SEASON_DISPLAY_NUMBER,
+            TvContract.Programs.COLUMN_EPISODE_DISPLAY_NUMBER,
+            TvContract.Programs.COLUMN_POSTER_ART_URI,
+            TvContract.Programs.COLUMN_THUMBNAIL_URI,
             TvContractCompat.WatchNextPrograms.COLUMN_INTENT_URI,
             TvContractCompat.WatchNextPrograms.COLUMN_DURATION_MILLIS,
             TvContractCompat.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,
@@ -757,9 +759,9 @@ class WatchNextRepository(
         private val WATCH_NEXT_MINIMAL_PROJECTION = arrayOf(
             BaseColumns._ID,
             TvContractCompat.WatchNextPrograms.COLUMN_PACKAGE_NAME,
-            TvContractCompat.WatchNextPrograms.COLUMN_TITLE,
-            TvContractCompat.WatchNextPrograms.COLUMN_POSTER_ART_URI,
-            TvContractCompat.WatchNextPrograms.COLUMN_THUMBNAIL_URI,
+            TvContract.Programs.COLUMN_TITLE,
+            TvContract.Programs.COLUMN_POSTER_ART_URI,
+            TvContract.Programs.COLUMN_THUMBNAIL_URI,
             TvContractCompat.WatchNextPrograms.COLUMN_INTENT_URI,
             TvContractCompat.WatchNextPrograms.COLUMN_DURATION_MILLIS,
             TvContractCompat.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,
@@ -771,12 +773,12 @@ class WatchNextRepository(
             BaseColumns._ID,
             TvContractCompat.PreviewPrograms.COLUMN_CHANNEL_ID,
             TvContractCompat.PreviewPrograms.COLUMN_PACKAGE_NAME,
-            TvContractCompat.PreviewPrograms.COLUMN_TITLE,
-            TvContractCompat.PreviewPrograms.COLUMN_EPISODE_TITLE,
-            TvContractCompat.PreviewPrograms.COLUMN_SEASON_DISPLAY_NUMBER,
-            TvContractCompat.PreviewPrograms.COLUMN_EPISODE_DISPLAY_NUMBER,
-            TvContractCompat.PreviewPrograms.COLUMN_POSTER_ART_URI,
-            TvContractCompat.PreviewPrograms.COLUMN_THUMBNAIL_URI,
+            TvContract.Programs.COLUMN_TITLE,
+            TvContract.Programs.COLUMN_EPISODE_TITLE,
+            TvContract.Programs.COLUMN_SEASON_DISPLAY_NUMBER,
+            TvContract.Programs.COLUMN_EPISODE_DISPLAY_NUMBER,
+            TvContract.Programs.COLUMN_POSTER_ART_URI,
+            TvContract.Programs.COLUMN_THUMBNAIL_URI,
             TvContractCompat.PreviewPrograms.COLUMN_INTENT_URI,
             TvContractCompat.PreviewPrograms.COLUMN_DURATION_MILLIS,
             TvContractCompat.PreviewPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,
@@ -787,9 +789,9 @@ class WatchNextRepository(
             BaseColumns._ID,
             TvContractCompat.PreviewPrograms.COLUMN_CHANNEL_ID,
             TvContractCompat.PreviewPrograms.COLUMN_PACKAGE_NAME,
-            TvContractCompat.PreviewPrograms.COLUMN_TITLE,
-            TvContractCompat.PreviewPrograms.COLUMN_POSTER_ART_URI,
-            TvContractCompat.PreviewPrograms.COLUMN_THUMBNAIL_URI,
+            TvContract.Programs.COLUMN_TITLE,
+            TvContract.Programs.COLUMN_POSTER_ART_URI,
+            TvContract.Programs.COLUMN_THUMBNAIL_URI,
             TvContractCompat.PreviewPrograms.COLUMN_INTENT_URI,
             TvContractCompat.PreviewPrograms.COLUMN_DURATION_MILLIS,
             TvContractCompat.PreviewPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,

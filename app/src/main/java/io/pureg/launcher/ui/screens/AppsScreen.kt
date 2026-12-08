@@ -1,7 +1,10 @@
 package io.pureg.launcher.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +70,18 @@ import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 
 /**
+ * Política pura (testável em JVM) de navegação `BACK` em [AppsScreen]:
+ * fecha primeiro a vista de Aplicações Ocultas (regressando à grelha principal)
+ * antes de permitir sair do ecrã de Aplicações para o Início.
+ */
+internal object AppsScreenBackPolicy {
+    fun shouldCloseHiddenAppsOnBack(
+        showHiddenApps: Boolean,
+        hasOpenedFolder: Boolean,
+    ): Boolean = showHiddenApps && !hasOpenedFolder
+}
+
+/**
  * Ecrã Aplicações (AppsScreen) redesenhado:
  * - Sem título grande duplicado abaixo da TopBar para ganhar espaço vertical
  * - Barra única do organizador: filtros inteligentes (sem abas vazias e com seleção automática
@@ -93,7 +108,15 @@ fun AppsScreen(
     var showHiddenApps by rememberSaveable { mutableStateOf(false) }
     var openedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val filterDebouncer = rememberFocusSelectionDebouncer()
+    BackHandler(
+        enabled = AppsScreenBackPolicy.shouldCloseHiddenAppsOnBack(
+            showHiddenApps = showHiddenApps,
+            hasOpenedFolder = openedFolderId != null,
+        ),
+    ) {
+        showHiddenApps = false
+    }
+
     val normalGridState = rememberLazyGridState()
     val hiddenGridState = rememberLazyGridState()
     val selectedFilterFocusRequester = remember { FocusRequester() }
@@ -191,7 +214,7 @@ fun AppsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(start = 38.dp, end = 38.dp, top = 8.dp, bottom = 16.dp),
+            .padding(start = 48.dp, end = 48.dp, top = 8.dp, bottom = 27.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // 1. Barra Única do Organizador: filtros inteligentes à esquerda + 3 controlos compactos à direita
@@ -223,10 +246,6 @@ fun AppsScreen(
                         tab.count,
                     )
                     val isSelected = !showHiddenApps && activeFilter == tab.filter
-                    val visuallySelected = filterDebouncer.isVisuallySelected(
-                        key = tab.filter,
-                        isSelected = isSelected,
-                    )
                     val selectFilter = {
                         if (moveMode != null) {
                             onFinishMoveMode()
@@ -258,12 +277,18 @@ fun AppsScreen(
                         }
                     Surface(
                         selected = isSelected,
-                        onClick = { filterDebouncer.confirmNow(selectFilter) },
+                        onClick = selectFilter,
                         shape = SelectableSurfaceDefaults.shape(shape = CircleShape),
                         colors = TvFocusDefaults.chipColors(),
                         border = TvFocusDefaults.chipBorder(shape = CircleShape),
                         scale = TvFocusDefaults.chipScale(),
-                        modifier = baseModifier.onFocusChanged { chipFocused = it.isFocused },
+                        modifier = baseModifier
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = selectFilter,
+                            )
+                            .onFocusChanged { chipFocused = it.isFocused },
                     ) {
                         Box(
                             modifier = Modifier
@@ -305,33 +330,25 @@ fun AppsScreen(
                     label = stringResource(uiState.appsSortOrder.labelRes),
                     iconRes = R.drawable.ic_sort,
                     onClick = {
-                        filterDebouncer.confirmNow {
-                            if (moveMode != null) {
-                                onFinishMoveMode()
-                            }
-                            onCycleSortOrder()
+                        if (moveMode != null) {
+                            onFinishMoveMode()
+                        }
+                        onCycleSortOrder()
+                    },
+                    modifier = Modifier.focusProperties {
+                        if (topBarFocusRequester != null) {
+                            up = topBarFocusRequester
                         }
                     },
-                    modifier = Modifier
-                        .focusProperties {
-                            if (topBarFocusRequester != null) {
-                                up = topBarFocusRequester
-                            }
-                        }
-                        .onFocusChanged {
-                            filterDebouncer.notifyManualItemFocus("apps_sort", it.isFocused)
-                        },
                 )
 
                 OrganizerHiddenAppsIconButton(
-                    selected = filterDebouncer.isVisuallySelected("apps_hidden", showHiddenApps),
+                    selected = showHiddenApps,
                     onClick = {
-                        filterDebouncer.confirmNow {
-                            if (moveMode != null) {
-                                onFinishMoveMode()
-                            }
-                            showHiddenApps = !showHiddenApps
+                        if (moveMode != null) {
+                            onFinishMoveMode()
                         }
+                        showHiddenApps = !showHiddenApps
                     },
                     modifier = Modifier
                         .focusRequester(hiddenButtonFocusRequester)
@@ -339,9 +356,6 @@ fun AppsScreen(
                             if (topBarFocusRequester != null) {
                                 up = topBarFocusRequester
                             }
-                        }
-                        .onFocusChanged {
-                            filterDebouncer.notifyManualItemFocus("apps_hidden", it.isFocused)
                         },
                 )
             }
