@@ -11,24 +11,26 @@ jobs:
   build:
     name: Validar i18n, testes e compilar flavors (github e playStore)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Obter código-fonte
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Configurar JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Configurar Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
       - name: Configurar Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Dar permissão de execução ao gradlew
         run: chmod +x gradlew
@@ -72,14 +74,6 @@ jobs:
 
           print("OK: APKs github e playStore isolados e manifesto playStore 100% limpo.")
           PY
-
-      - name: Publicar artefactos debug
-        uses: actions/upload-artifact@v4
-        with:
-          name: pureg-launcher-debug-apks
-          path: |
-            app/build/outputs/apk/github/debug/*.apk
-            app/build/outputs/apk/playStore/debug/*.apk
 
       - name: Preparar keystore de release (quando configurada nos secrets)
         id: signing
@@ -146,11 +140,17 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/pureg-launcher.keystore"
 
-      - name: Publicar artefactos release
-        if: steps.signing.outputs.enabled == 'true'
-        uses: actions/upload-artifact@v4
+      - name: Publicar APKs na pre-release dev-latest
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
         with:
-          name: pureg-launcher-release-apks
-          path: |
+          tag_name: dev-latest
+          name: Latest Dev Build
+          prerelease: true
+          make_latest: false
+          fail_on_unmatched_files: false
+          files: |
+            app/build/outputs/apk/github/debug/*.apk
+            app/build/outputs/apk/playStore/debug/*.apk
             app/build/outputs/apk/github/release/*.apk
             app/build/outputs/apk/playStore/release/*.apk
