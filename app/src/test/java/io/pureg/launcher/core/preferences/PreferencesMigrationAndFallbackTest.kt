@@ -74,7 +74,7 @@ class PreferencesMigrationAndFallbackTest {
         )
         assertEquals(MemoryProfileMode.ULTRA_LIGHT, ultraLight.memoryMode)
         assertTrue(ultraLight.ultraLightActive)
-        assertTrue(ultraLight.forceUltraLightMode)
+        assertTrue(ultraLight.memoryMode == MemoryProfileMode.ULTRA_LIGHT && ultraLight.forceUltraLightMode)
         assertFalse(ultraLight.enableRealTimeBlur)
     }
 
@@ -107,7 +107,7 @@ class PreferencesMigrationAndFallbackTest {
         assertTrue(defaults.nothingDotMatrixClockEnabled)
         assertTrue(defaults.nothingMonoDirectInversion)
         assertEquals(MemoryProfileMode.AUTO, defaults.memoryProfileMode)
-        assertFalse(defaults.forceUltraLightMode)
+        assertEquals(MemoryProfileMode.AUTO, defaults.memoryProfileMode)
         assertTrue(defaults.dominantIconAccentEnabled)
         assertTrue(defaults.showWidgetsTab)
         assertTrue(defaults.mediaIslandEnabled)

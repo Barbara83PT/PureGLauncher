@@ -1,7 +1,6 @@
 package io.pureg.launcher.core.preferences
 
 import androidx.compose.runtime.Immutable
-import io.pureg.launcher.core.device.DeviceModeOverride
 import io.pureg.launcher.core.performance.MemoryProfileMode
 import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.feature.apps.AppFolder
@@ -10,8 +9,11 @@ import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
+import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
 import io.pureg.launcher.ui.theme.GlassDayNightMode
+import io.pureg.launcher.ui.theme.GlyphAccentPalette
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.PrismaAccentPalette
 import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingDotDensity
@@ -22,10 +24,7 @@ import io.pureg.launcher.ui.theme.NothingVariant
  */
 @Immutable
 data class LauncherPreferences(
-    val deviceModeOverride: DeviceModeOverride = DeviceModeOverride.AUTO,
-    val tvShortcutsEnabled: Boolean = true,
     val memoryProfileMode: MemoryProfileMode = MemoryProfileMode.AUTO,
-    val forceUltraLightMode: Boolean = false,
     val liquidGlassEnabled: Boolean = true,
     val liquidClockEnabled: Boolean = true,
     val preferredLanguageTag: String = SYSTEM_LANGUAGE_TAG,
@@ -37,6 +36,9 @@ data class LauncherPreferences(
     val nothingMonoDirectInversion: Boolean = true,
     val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
     val glassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
+    val expressiveAccentPalette: ExpressiveAccentPalette = ExpressiveAccentPalette.PUREG,
+    val prismaAccentPalette: PrismaAccentPalette = PrismaAccentPalette.AURORA_PG,
+    val glyphAccentPalette: GlyphAccentPalette = GlyphAccentPalette.CLASSICO,
     val appIconShape: AppIconShape = AppIconShape.BANNER,
     val appIconSize: AppIconSize = AppIconSize.MEDIUM,
     val dominantIconAccentEnabled: Boolean = true,
@@ -67,7 +69,6 @@ data class LauncherPreferences(
     val dynamicWallpaperEnabled: Boolean = true,
     val dynamicWallpaperSkyOnlyHome: Boolean = false,
     val dynamicWallpaperChristmasMode: String = "AUTO",
-    val wallpaperRemoteManifestUrl: String = "",
     val privateDnsMode: String = DEFAULT_PRIVATE_DNS_MODE,
     val privateDnsCustomHost: String = "",
     val dreamShowClock: Boolean = true,

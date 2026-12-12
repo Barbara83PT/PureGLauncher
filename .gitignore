@@ -22,3 +22,7 @@ wallpapers_temp/
 __pycache__/
 *.pyc
 auditoria/
+.claude/
+*.zip
+stitch_pureg_launcher_temas_variantes_dia_noite_alpha.zip
+*.aab

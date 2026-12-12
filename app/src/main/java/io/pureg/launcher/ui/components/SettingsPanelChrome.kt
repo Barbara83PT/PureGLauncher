@@ -39,6 +39,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -188,26 +189,28 @@ fun SettingsVersionRow(
     downFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
     leftFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
     val layoutDirection = LocalLayoutDirection.current
     val shape = RoundedCornerShape(if (isNothing) 12.dp else 14.dp)
     val btnShape = RoundedCornerShape(if (isNothing) 8.dp else 10.dp)
     Row(
         modifier = modifier
-            .fillMaxWidth()
-            .background(PureGTokens.SurfaceElevated.copy(alpha = 0.65f), shape)
-            .border(1.dp, PureGTokens.BorderSubtle, shape)
+            .background(scheme.cardSurface, shape)
+            .border(1.dp, scheme.outlineVariant, shape)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
             text = versionText,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = PureGTokens.OnSurfaceSecondary,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = scheme.labelFont,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = scheme.onSurfaceVariant,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
+            softWrap = false,
         )
         Surface(
             onClick = onAction,
@@ -234,14 +237,14 @@ fun SettingsVersionRow(
                 },
             shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = btnShape),
             colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
-                containerColor = if (updateAvailable) PureGColors.PrimaryContainer else PureGTokens.SurfaceElevated,
-                contentColor = if (updateAvailable) PureGColors.Primary else PureGTokens.OnSurfaceSecondary,
-                focusedContainerColor = PureGTokens.FocusSurface,
-                focusedContentColor = PureGTokens.FocusContent,
+                containerColor = if (updateAvailable) scheme.primaryContainer else scheme.surfaceContainerHigh,
+                contentColor = if (updateAvailable) scheme.onPrimaryContainer else scheme.onSurface,
+                focusedContainerColor = scheme.activeAccent,
+                focusedContentColor = scheme.onActiveAccent,
             ),
             border = androidx.tv.material3.ClickableSurfaceDefaults.border(
                 border = Border(
-                    BorderStroke(1.dp, PureGTokens.BorderSubtle),
+                    BorderStroke(1.dp, scheme.outlineVariant),
                     shape = btnShape,
                 ),
                 focusedBorder = Border(

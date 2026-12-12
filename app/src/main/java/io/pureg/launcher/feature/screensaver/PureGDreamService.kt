@@ -18,6 +18,7 @@ import coil3.request.allowRgb565
 import coil3.request.bitmapConfig
 import coil3.request.target
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.content.res.ResourcesCompat
 import io.pureg.launcher.PureGApplication
 import io.pureg.launcher.R
 import io.pureg.launcher.core.preferences.LauncherPreferences
@@ -28,11 +29,9 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperStateResolver
 import io.pureg.launcher.feature.weather.WeatherState
-import io.pureg.launcher.ui.theme.GlassPalette
-import io.pureg.launcher.ui.theme.LiquidGlassVariant
-import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.resolveDreamCapsuleColorsGlass
-import io.pureg.launcher.ui.theme.resolveGlassPalette
+import io.pureg.launcher.ui.theme.PureGDesignProfile
+import io.pureg.launcher.ui.theme.resolveDesignProfile
+import io.pureg.launcher.ui.theme.resolveVisualScheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -66,7 +65,7 @@ class PureGDreamService : DreamService() {
 
     @Volatile
     private var lastDayPeriod: DayPeriod = DayPeriod.DAY
-    private var lastAppliedStyleKey: Triple<MenuThemeMode, LiquidGlassVariant, DayPeriod>? = null
+    private var lastAppliedStyleKey: Pair<PureGDesignProfile, DayPeriod>? = null
 
     private var wallpaperImage: ImageView? = null
     private var clockPlaque: LinearLayout? = null
@@ -142,7 +141,6 @@ class PureGDreamService : DreamService() {
                         listOf(
                             prefs.dynamicWallpaperEnabled,
                             prefs.dynamicWallpaperChristmasMode,
-                            prefs.wallpaperRemoteManifestUrl,
                             prefs.weatherCity,
                             prefs.weatherLatitude,
                             prefs.weatherLongitude,
@@ -286,13 +284,19 @@ class PureGDreamService : DreamService() {
         updateClockAndAntiBurnIn(nowMs = System.currentTimeMillis(), advanceBurnIn = false)
     }
 
-    /** Re-aplica o estilo apenas quando tema, variante de vidro ou Dia/Noite mudarem. */
+    /** Re-aplica o estilo apenas quando perfil visual ou Dia/Noite mudarem. */
     private fun maybeApplyThemeStyling(prefs: LauncherPreferences) {
         val effectivePeriod = prefs.glassDayNightMode.resolveDayPeriod(lastDayPeriod)
-        val styleKey = Triple(prefs.menuThemeMode, prefs.liquidGlassVariant, effectivePeriod)
+        val profile = resolveDesignProfile(
+            menuThemeMode = prefs.menuThemeMode,
+            materialVariant = prefs.materialVariant,
+            liquidGlassVariant = prefs.liquidGlassVariant,
+            nothingVariant = prefs.nothingVariant,
+        )
+        val styleKey = profile to effectivePeriod
         if (styleKey == lastAppliedStyleKey) return
         lastAppliedStyleKey = styleKey
-        applyThemeStyling(prefs.menuThemeMode, prefs.liquidGlassVariant, effectivePeriod)
+        applyThemeStyling(profile, effectivePeriod)
     }
 
     /** Dia/Noite quando não há cena de wallpaper dinâmico (limites solares por omissão). */
@@ -307,93 +311,51 @@ class PureGDreamService : DreamService() {
     }
 
     private fun applyThemeStyling(
-        theme: MenuThemeMode,
-        variant: LiquidGlassVariant,
+        profile: PureGDesignProfile,
         period: DayPeriod,
     ) {
+        val scheme = resolveVisualScheme(profile, period)
         val strokePx = dpToPx(1f).toInt().coerceAtLeast(1)
 
-        val surfaceColor: Int
-        val borderColor: Int
-        val plaqueRadiusDp: Float
-        val pillRadiusDp: Float
-        val badgeBgColor: Int
-        val badgeBorderColor: Int
-        val badgeRadiusDp: Float
-
-        when (theme) {
-            MenuThemeMode.GOOGLE_TV -> {
-                surfaceColor = 0xC2090C11.toInt()
-                borderColor = 0x38EDF2FF.toInt()
-                plaqueRadiusDp = 28f
-                pillRadiusDp = 999f
-                badgeBgColor = 0xFF1D2C4D.toInt()
-                badgeBorderColor = 0x47EDF2FF.toInt()
-                badgeRadiusDp = 999f
-            }
-            MenuThemeMode.LIQUID_GLASS -> {
-                val palette = resolveGlassPalette(variant, period)
-                val dreamColors = resolveDreamCapsuleColorsGlass(palette)
-                // Cápsula branca leitosa em Modo Dia (texto antracite legível sobre qualquer
-                // céu) e vidro fumado à noite — mesma política do overlay Compose.
-                surfaceColor = dreamColors.surface.toArgb()
-                borderColor = dreamColors.border.toArgb()
-                plaqueRadiusDp = 32f
-                pillRadiusDp = 999f
-                badgeBgColor = dreamColors.iconBadgeContainer.toArgb()
-                badgeBorderColor = dreamColors.iconBadgeBorder.toArgb()
-                badgeRadiusDp = 999f
-            }
-            MenuThemeMode.NOTHING_OS -> {
-                surfaceColor = 0xE606080B.toInt()
-                borderColor = 0x66FFFFFF.toInt()
-                plaqueRadiusDp = 14f
-                pillRadiusDp = 10f
-                badgeBgColor = 0xFF141820.toInt()
-                badgeBorderColor = 0x66FFFFFF.toInt()
-                badgeRadiusDp = 8f
-            }
+        val surfaceColor = when {
+            profile.isGlass && scheme.isDay -> scheme.surfaceContainerLowest.copy(alpha = 0.80f).toArgb()
+            profile.isGlass -> scheme.surface.copy(alpha = 0.62f).toArgb()
+            profile == PureGDesignProfile.MATERIAL_OLED || profile.isNothing ->
+                scheme.surfaceDim.copy(alpha = 0.92f).toArgb()
+            profile == PureGDesignProfile.MATERIAL_EXPRESSIVE ->
+                scheme.surfaceContainerHigh.copy(alpha = 0.95f).toArgb()
+            else -> scheme.surfaceContainerLow.copy(alpha = 0.95f).toArgb()
         }
-
-        // Cores de texto: o PureG Glass inverte com o Dia/Noite;
-        // os restantes temas mantêm o branco original do layout.
-        val primaryTextColor: Int
-        val weekdayTextColor: Int
-        val subtitleTextColor: Int
-        // Sombra do texto: em Modo Dia (cápsula clara) a sombra escura do XML produziria um
-        // borrão sujo; usa um halo branco suave (mesma política de PureGTokens.TextShadow).
-        val textShadowColor: Int
-        val textShadowRadius: Float
-        var textShadowDy = 2f
-        if (theme == MenuThemeMode.LIQUID_GLASS) {
-            val glassPalette: GlassPalette = resolveGlassPalette(variant, period)
-            val dreamColors = resolveDreamCapsuleColorsGlass(glassPalette)
-            primaryTextColor = dreamColors.contentPrimary.toArgb()
-            weekdayTextColor = dreamColors.contentSecondary.toArgb()
-            subtitleTextColor = dreamColors.contentSecondary.toArgb()
-            musicBadge?.imageTintList = ColorStateList.valueOf(dreamColors.iconBadgeTint.toArgb())
-            if (glassPalette.isLightCapsuleSurface) {
-                textShadowColor = 0x59FFFFFF.toInt()
-                textShadowRadius = 4f
-                textShadowDy = 1f
-            } else {
-                textShadowColor = 0xE608090C.toInt()
-                textShadowRadius = 6f
-            }
+        val borderColor = if (profile.isGlass && scheme.isDay) {
+            0xCCFFFFFF.toInt()
         } else {
-            primaryTextColor = 0xFFFFFFFF.toInt()
-            weekdayTextColor = 0xEBFFFFFF.toInt()
-            subtitleTextColor = 0xD1FFFFFF.toInt()
-            musicBadge?.imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
-            textShadowColor = 0x8C080B14.toInt()
-            textShadowRadius = 8f
+            scheme.outlineVariant.copy(alpha = 0.65f).toArgb()
         }
+        val plaqueRadiusDp = when {
+            profile == PureGDesignProfile.NOTHING_MONO -> 8f
+            profile.isNothing -> 14f
+            profile == PureGDesignProfile.MATERIAL_EXPRESSIVE || profile.isGlass -> 28f
+            else -> 18f
+        }
+        val pillRadiusDp = if (profile == PureGDesignProfile.NOTHING_MONO) 8f else 999f
+        val badgeBgColor = scheme.primaryContainer.toArgb()
+        val badgeBorderColor = scheme.primary.copy(alpha = 0.45f).toArgb()
+        val badgeRadiusDp = if (profile.isNothing) 8f else 999f
+
+        val primaryTextColor = scheme.onSurface.toArgb()
+        val weekdayTextColor = scheme.onSurfaceVariant.toArgb()
+        val subtitleTextColor = scheme.onSurfaceVariant.toArgb()
+        musicBadge?.imageTintList = ColorStateList.valueOf(scheme.onPrimaryContainer.toArgb())
+
+        val textShadowColor = if (scheme.isDay) 0x40FFFFFF else 0x80080B14.toInt()
+        val textShadowRadius = if (scheme.isDay) 3f else 6f
+        val textShadowDy = if (scheme.isDay) 1f else 2f
+
         clockText?.setTextColor(primaryTextColor)
         weekdayText?.setTextColor(weekdayTextColor)
         weatherText?.setTextColor(primaryTextColor)
         nowPlayingTitle?.setTextColor(primaryTextColor)
         nowPlayingSubtitle?.setTextColor(subtitleTextColor)
-        // Sombra coerente com a cápsula (halo branco em Modo Dia, sombra escura à noite/restantes).
         listOf(clockText, weekdayText, weatherText, nowPlayingTitle, nowPlayingSubtitle)
             .filterNotNull()
             .forEach { textView ->
@@ -425,24 +387,54 @@ class PureGDreamService : DreamService() {
             setStroke(strokePx, badgeBorderColor)
         }
 
-        if (theme == MenuThemeMode.NOTHING_OS) {
-            nothingDot?.visibility = View.VISIBLE
-            nothingDot?.background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(0xFFF420A6.toInt())
+        when {
+            profile == PureGDesignProfile.NOTHING_DOT -> {
+                nothingDot?.visibility = View.VISIBLE
+                nothingDot?.background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(scheme.error.toArgb())
+                }
+                val dotFont = ResourcesCompat.getFont(this, R.font.tiny5_regular) ?: Typeface.MONOSPACE
+                val bodyFont = ResourcesCompat.getFont(this, R.font.space_grotesk_medium) ?: Typeface.SANS_SERIF
+                val monoFont = ResourcesCompat.getFont(this, R.font.spline_sans_mono_regular) ?: Typeface.MONOSPACE
+                clockText?.typeface = dotFont
+                weekdayText?.typeface = monoFont
+                weatherText?.typeface = monoFont
+                nowPlayingTitle?.typeface = bodyFont
+                nowPlayingSubtitle?.typeface = monoFont
             }
-            clockText?.typeface = Typeface.MONOSPACE
-            weekdayText?.typeface = Typeface.MONOSPACE
-            weatherText?.typeface = Typeface.MONOSPACE
-            nowPlayingTitle?.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-            nowPlayingSubtitle?.typeface = Typeface.MONOSPACE
-        } else {
-            nothingDot?.visibility = View.GONE
-            clockText?.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-            weekdayText?.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            weatherText?.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            nowPlayingTitle?.typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            nowPlayingSubtitle?.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            profile.isNothing -> {
+                nothingDot?.visibility = if (profile == PureGDesignProfile.NOTHING_GLYPH) View.VISIBLE else View.GONE
+                nothingDot?.background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(scheme.onSurface.toArgb())
+                }
+                val bodyFont = ResourcesCompat.getFont(this, R.font.space_grotesk_bold) ?: Typeface.SANS_SERIF
+                val monoFont = ResourcesCompat.getFont(this, R.font.spline_sans_mono_regular) ?: Typeface.MONOSPACE
+                clockText?.typeface = if (profile == PureGDesignProfile.NOTHING_MONO) monoFont else bodyFont
+                weekdayText?.typeface = monoFont
+                weatherText?.typeface = monoFont
+                nowPlayingTitle?.typeface = bodyFont
+                nowPlayingSubtitle?.typeface = monoFont
+            }
+            profile.isGlass -> {
+                nothingDot?.visibility = View.GONE
+                val displayFont = ResourcesCompat.getFont(this, R.font.wix_madefor_display_bold) ?: Typeface.SANS_SERIF
+                val bodyFont = ResourcesCompat.getFont(this, R.font.instrument_sans_regular) ?: Typeface.SANS_SERIF
+                clockText?.typeface = displayFont
+                weekdayText?.typeface = bodyFont
+                weatherText?.typeface = bodyFont
+                nowPlayingTitle?.typeface = displayFont
+                nowPlayingSubtitle?.typeface = bodyFont
+            }
+            else -> {
+                nothingDot?.visibility = View.GONE
+                clockText?.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                weekdayText?.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                weatherText?.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                nowPlayingTitle?.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                nowPlayingSubtitle?.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            }
         }
     }
 

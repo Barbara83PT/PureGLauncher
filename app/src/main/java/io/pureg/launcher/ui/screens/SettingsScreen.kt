@@ -8,10 +8,15 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,11 +26,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
@@ -38,19 +47,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -73,6 +81,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.delay
 import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
@@ -105,7 +114,6 @@ import io.pureg.launcher.ui.components.PrivateDnsDialog
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.PureGSectionCard
 import io.pureg.launcher.ui.components.PureGScreensaverOverlay
-import io.pureg.launcher.ui.components.PureGStatusPill
 import io.pureg.launcher.ui.components.PureGSwitch
 import io.pureg.launcher.ui.components.RemoteRemapDialog
 import io.pureg.launcher.ui.components.SettingsPanelHeader
@@ -116,12 +124,16 @@ import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingDotDensity
 import io.pureg.launcher.ui.theme.NothingVariant
+import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
+import io.pureg.launcher.ui.theme.prismaGlassBrush
 import io.pureg.launcher.ui.theme.chipShapeForTheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 
@@ -137,7 +149,7 @@ private fun SettingsSection.meta(): SettingsCategoryMeta = when (this) {
     SettingsSection.APPEARANCE -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_appearance,
         subtitleRes = R.string.settings_menu_theme_title,
-        iconRes = R.drawable.ic_apps_grid,
+        iconRes = R.drawable.ic_palette,
     )
     SettingsSection.BACKGROUND_LOCK -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_background_lock,
@@ -147,31 +159,31 @@ private fun SettingsSection.meta(): SettingsCategoryMeta = when (this) {
     SettingsSection.WATCH_NEXT -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_watch_next,
         subtitleRes = R.string.settings_watch_next_hero_title,
-        iconRes = R.drawable.ic_play_tv,
+        iconRes = R.drawable.ic_play_circle,
     )
     SettingsSection.PUREG_DEBLOAT -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_cleanyourtv,
         subtitleRes = R.string.settings_nav_cleanyourtv,
-        iconRes = R.drawable.ic_shield_clean,
+        iconRes = R.drawable.ic_verified_user,
     )
     SettingsSection.SYSTEM_PERFORMANCE -> SettingsCategoryMeta(
-        labelRes = R.string.settings_nav_system_perf,
+        labelRes = R.string.settings_nav_system,
         subtitleRes = R.string.settings_nav_system_perf,
-        iconVector = Icons.Rounded.Settings,
+        iconRes = R.drawable.ic_tune,
     )
     SettingsSection.ABOUT_UPDATES -> SettingsCategoryMeta(
-        labelRes = R.string.settings_nav_about_updates,
+        labelRes = R.string.settings_about_privacy_updates_btn,
         subtitleRes = R.string.about_brand_tagline,
         iconVector = Icons.Rounded.Info,
     )
     SettingsSection.DEV_LAB -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_dev_lab,
         subtitleRes = R.string.settings_dev_lab_banner_desc,
-        iconRes = R.drawable.ic_tv,
+        iconRes = R.drawable.ic_science,
     )
 }
 
-private const val SETTINGS_CATEGORY_FOCUS_DEBOUNCE_MS = 45L
+private const val SETTINGS_CATEGORY_FOCUS_DEBOUNCE_MS = 160L
 
 /** Chaves dos itens focáveis da secção "Continuar a Ver" das Definições. */
 internal object WatchNextFocusKeys {
@@ -248,6 +260,27 @@ internal fun buildWatchNextFocusItems(serviceCount: Int): List<WatchNextFocusIte
     }
 }
 
+/** Bloco plano direto (sem acordeao legado): titulo + conteudo em cartao do tema ativo. */
+@Composable
+internal fun SettingsFlatBlock(title: String, content: @Composable () -> Unit) {
+    val scheme = LocalPureGVisualScheme.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(scheme.cardSurface, RoundedCornerShape(scheme.cardRadius))
+            .border(1.dp, scheme.sheetBorder, RoundedCornerShape(scheme.cardRadius))
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(fontFamily = scheme.headlineFont),
+            color = scheme.onSurface,
+        )
+        content()
+    }
+}
+
 @Composable
 fun SettingsScreen(
     uiState: LauncherUiState,
@@ -266,6 +299,9 @@ fun SettingsScreen(
     onNothingMonoDirectInversion: (Boolean) -> Unit = {},
     onLiquidGlassVariantChange: (LiquidGlassVariant) -> Unit,
     onGlassDayNightModeChange: (io.pureg.launcher.ui.theme.GlassDayNightMode) -> Unit = {},
+    onExpressiveAccentPaletteChange: (io.pureg.launcher.ui.theme.ExpressiveAccentPalette) -> Unit = {},
+    onPrismaAccentPaletteChange: (io.pureg.launcher.ui.theme.PrismaAccentPalette) -> Unit = {},
+    onGlyphAccentPaletteChange: (io.pureg.launcher.ui.theme.GlyphAccentPalette) -> Unit = {},
     onAppIconShapeChange: (AppIconShape) -> Unit,
     onAppIconSizeChange: (AppIconSize) -> Unit,
     onDominantIconAccentEnabled: (Boolean) -> Unit = {},
@@ -442,17 +478,29 @@ fun SettingsScreen(
     var categoryPanelOpen by remember { mutableStateOf(true) }
     var isSubmenuFocused by remember { mutableStateOf(false) }
 
-    // Secções expansíveis (estilo Nuvio): 1.ª secção de cada categoria aberta desde o início.
+    // Folha de detalhes aberta por omissão sem barreiras de acordeões fechados.
     var openSections by remember {
         mutableStateOf(
             mapOf(
-                SettingsSection.APPEARANCE to setOf("app-theme"),
-                SettingsSection.BACKGROUND_LOCK to setOf("wp-engine"),
-                SettingsSection.WATCH_NEXT to setOf("wn-hero"),
+                SettingsSection.APPEARANCE to setOf(
+                    "app-theme",
+                    "app-nothing-matrix",
+                    "app-icons",
+                    "app-topbar",
+                    "app-motion",
+                    "app-personal-msg",
+                ),
+                SettingsSection.BACKGROUND_LOCK to setOf("wp-engine", "wp-dream"),
+                SettingsSection.WATCH_NEXT to setOf("wn-hero", "wn-simkl", "wn-services"),
                 SettingsSection.PUREG_DEBLOAT to setOf("db-bridge"),
-                SettingsSection.SYSTEM_PERFORMANCE to setOf("sys-ram"),
+                SettingsSection.SYSTEM_PERFORMANCE to setOf(
+                    "sys-language",
+                    "sys-ram",
+                    "sys-network",
+                    "sys-launcher",
+                ),
                 SettingsSection.DEV_LAB to setOf("dev-lab"),
-                SettingsSection.ABOUT_UPDATES to setOf("ab-updates"),
+                SettingsSection.ABOUT_UPDATES to setOf("ab-updates", "ab-credits"),
             ),
         )
     }
@@ -469,12 +517,14 @@ fun SettingsScreen(
     val visibleCategories = remember {
         SettingsSection.entries.filter { section ->
             when (section) {
+                SettingsSection.ABOUT_UPDATES -> false
                 SettingsSection.PUREG_DEBLOAT -> BuildConfig.ENABLE_COMPANION_BRIDGE
                 SettingsSection.DEV_LAB -> BuildConfig.ENABLE_DEV_LAB
                 else -> true
             }
         }
     }
+    var showAboutModal by remember { mutableStateOf(false) }
 
     if (selectedCategory !in visibleCategories) {
         selectedCategory = visibleCategories.first()
@@ -491,7 +541,17 @@ fun SettingsScreen(
     }
     val activeCategoryRequester = categoryFocusRequesters.getValue(selectedCategory)
     val rightPanelFirstItemRequester = remember { FocusRequester() }
-    val versionActionFocusRequester = remember { FocusRequester() }
+    val appearanceFocusRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    fun appearanceFocusRequester(key: String): FocusRequester =
+        appearanceFocusRequesters.getOrPut(key) { FocusRequester() }
+    var pendingRestoreAppearanceFocusKey by remember { mutableStateOf<String?>(null) }
+    // Blindagem de foco: contentor estavel acima do when(designProfile) que nunca e
+    // destruido ao trocar familia/variante/modo. Antes de cada troca o foco vai para ca;
+    // o LaunchedEffect de retry devolve-o depois para o botao exato do novo ramo.
+    val stableSettingsFocusRequester = remember { FocusRequester() }
+    fun parkFocusOnStableSettings() {
+        runCatching { stableSettingsFocusRequester.requestFocus() }
+    }
     // Painel direito em Column rolável (não LazyColumn): todos os itens focáveis permanecem
     // compostos, pelo que o D-Pad sobe sempre até aos cartões do topo e o verticalScroll faz
     // bringIntoView automático. Uma lista preguiçosa desmontava Hero/TMDB/Simkl ao descer e
@@ -593,179 +653,149 @@ fun SettingsScreen(
         stringResource(R.string.screensaver_status_not_selected, dreamConfig.enabledElementCount)
     }
 
-    // Dentro do cartão de conteúdo, CIMA no 1.º item sobe SEMPRE para a categoria ativa
-    // na barra horizontal das Definições (e daí sobe para o ícone Definições na barra superior).
-    CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides activeCategoryRequester) {
-    Box(modifier = modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(PureGTokens.Scrim.copy(alpha = 0.28f)),
-        )
+    val activeThemeLabel = when (uiState.menuThemeMode) {
+        MenuThemeMode.GOOGLE_TV -> {
+            val varLabel = when (uiState.materialVariant) {
+                MaterialVariant.TONAL -> stringResource(R.string.settings_material_variant_tonal)
+                MaterialVariant.EXPRESSIVE -> stringResource(R.string.settings_material_variant_expressive)
+                MaterialVariant.OLED -> stringResource(R.string.settings_material_variant_oled)
+            }
+            val modeLabel = stringResource(
+                if (uiState.dayPeriod == DayPeriod.DAY) R.string.dw_period_day else R.string.dw_period_night,
+            )
+            "${stringResource(R.string.settings_menu_theme_google_tv)} · $varLabel · $modeLabel"
+        }
+        MenuThemeMode.LIQUID_GLASS -> {
+            val varLabel = when (uiState.liquidGlassVariant) {
+                LiquidGlassVariant.MONOCHROME_ADAPTIVE -> stringResource(R.string.settings_glass_variant_monochrome)
+                LiquidGlassVariant.CLEAR_GLASS -> stringResource(R.string.settings_glass_variant_cristal)
+                LiquidGlassVariant.OBSIDIAN_ORIGINAL -> stringResource(R.string.settings_glass_variant_prisma)
+            }
+            "${stringResource(R.string.settings_menu_theme_liquid_glass)} · $varLabel"
+        }
+        MenuThemeMode.NOTHING_OS -> {
+            val varLabel = when (uiState.nothingVariant) {
+                NothingVariant.DOT -> stringResource(R.string.settings_nothing_variant_dot)
+                NothingVariant.GLYPH -> stringResource(R.string.settings_nothing_variant_glyph)
+                NothingVariant.MONO -> stringResource(R.string.settings_nothing_variant_mono)
+            }
+            val modeLabel = stringResource(
+                if (uiState.dayPeriod == DayPeriod.DAY) R.string.dw_period_day else R.string.dw_period_night,
+            )
+            "${stringResource(R.string.settings_menu_theme_nothing_os)} · $varLabel · $modeLabel"
+        }
+    }
 
+    val scheme = LocalPureGVisualScheme.current
+    val designProfile = scheme.profile
+    LaunchedEffect(designProfile, scheme.isDay, pendingRestoreAppearanceFocusKey) {
+        val focusKey = pendingRestoreAppearanceFocusKey ?: return@LaunchedEffect
+        // Ao trocar de família/variante/modo muda o ramo do when(designProfile) e o nó focado
+        // pode ainda não estar anexado: tenta em vários frames até existir e só então limpa.
+        var restored = false
+        repeat(12) { attempt ->
+            withFrameNanos { }
+            if (attempt > 0) delay(16L)
+            val requester = appearanceFocusRequesters[focusKey]
+            if (requester != null && runCatching { requester.requestFocus() }.isSuccess) {
+                restored = true
+                return@repeat
+            }
+        }
+        if (restored) {
+            pendingRestoreAppearanceFocusKey = null
+        }
+    }
+    val selectedCategoryIndex = visibleCategories.indexOf(selectedCategory).coerceAtLeast(0)
+    val footerAboutFocusRequester = remember { FocusRequester() }
+    val settingsFooter: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = "${stringResource(R.string.app_name)} · v${BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont),
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Surface(
+                onClick = { showAboutModal = true },
+                modifier = Modifier
+                    .focusRequester(footerAboutFocusRequester)
+                    .focusProperties {
+                        down = FocusRequester.Cancel
+                        applyHorizontalFocus(
+                            layoutDirection = layoutDirection,
+                            start = FocusRequester.Cancel,
+                            end = FocusRequester.Cancel,
+                        )
+                    },
+                shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(999.dp)),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = scheme.cardSurface,
+                    contentColor = scheme.onSurfaceVariant,
+                    focusedContainerColor = scheme.itemFocusedBg,
+                    focusedContentColor = scheme.itemFocusedText,
+                ),
+                border = ClickableSurfaceDefaults.border(
+                    border = Border(BorderStroke(1.dp, scheme.sheetBorder.copy(alpha = 0.40f)), shape = RoundedCornerShape(999.dp)),
+                    focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = RoundedCornerShape(999.dp)),
+                ),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = null,
+                        tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_about_privacy_updates_btn),
+                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont),
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+    @Composable
+    fun categoryLiveSubtitle(category: SettingsSection): String = when (category) {
+        SettingsSection.APPEARANCE -> activeThemeLabel
+        SettingsSection.BACKGROUND_LOCK -> dreamSubtitle
+        SettingsSection.WATCH_NEXT -> if (uiState.watchNextServices.isNotEmpty()) {
+            "${uiState.watchNextServices.count { it.isEnabled }} / ${uiState.watchNextServices.size}"
+        } else {
+            stringResource(category.meta().subtitleRes)
+        }
+        SettingsSection.PUREG_DEBLOAT -> stringResource(R.string.settings_summary_bridge_ready)
+        SettingsSection.SYSTEM_PERFORMANCE -> dnsSubtitle
+        SettingsSection.ABOUT_UPDATES -> versionBadgeText
+        SettingsSection.DEV_LAB -> BuildConfig.EDITION_NAME
+    }
+
+    // Conteúdo partilhado das categorias (evita duplicação entre os 9 layouts temáticos de Definições).
+    val settingsCategoryContent: @Composable ColumnScope.() -> Unit = {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 48.dp, vertical = 27.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .focusGroup()
+                .onFocusChanged { focusState ->
+                    isSubmenuFocused = focusState.hasFocus
+                    isRightPanelFocused = focusState.hasFocus
+                },
         ) {
-            // ------------------------------------ NÍVEL 1: BARRA HORIZONTAL DE CATEGORIAS
-            androidx.compose.foundation.lazy.LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusGroup(),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                items(
-                    count = visibleCategories.size,
-                    key = { index -> visibleCategories[index].name },
-                ) { index ->
-                    val category = visibleCategories[index]
-                    val isSelected = selectedCategory == category
-                    val categoryMeta = category.meta()
-                    PureGFilterChip(
-                        label = stringResource(categoryMeta.labelRes),
-                        selected = isSelected,
-                        onClick = {
-                            selectedCategory = category
-                            categoryPanelOpen = true
-                            runCatching { rightPanelFirstItemRequester.requestFocus() }
-                        },
-                        modifier = Modifier
-                            .focusRequester(categoryFocusRequesters.getValue(category))
-                            .autoSelectOnFocus(
-                                debouncer = categoryDebouncer,
-                                key = category,
-                                isSelected = isSelected,
-                                onSelect = {
-                                    selectedCategory = category
-                                    categoryPanelOpen = true
-                                },
-                            )
-                            .focusProperties {
-                                if (topBarSettingsFocusRequester != null) {
-                                    up = topBarSettingsFocusRequester
-                                }
-                                down = rightPanelFirstItemRequester
-                                applyHorizontalFocus(
-                                    layoutDirection = layoutDirection,
-                                    start = if (index == 0) FocusRequester.Cancel else null,
-                                    end = if (index == visibleCategories.lastIndex) FocusRequester.Cancel else null,
-                                )
-                            },
-                    )
-                }
-            }
-
-            // ---------------------------- NÍVEL 2: CABEÇALHO DA CATEGORIA + ESTADO/ATUALIZAR
-            val activeThemeLabel = when (uiState.menuThemeMode) {
-                MenuThemeMode.GOOGLE_TV -> {
-                    val varLabel = when (uiState.materialVariant) {
-                        MaterialVariant.TONAL -> stringResource(R.string.settings_material_variant_tonal)
-                        MaterialVariant.EXPRESSIVE -> stringResource(R.string.settings_material_variant_expressive)
-                        MaterialVariant.OLED -> stringResource(R.string.settings_material_variant_oled)
-                    }
-                    val modeLabel = stringResource(
-                        if (uiState.dayPeriod == DayPeriod.DAY) R.string.dw_period_day else R.string.dw_period_night,
-                    )
-                    "${stringResource(R.string.settings_menu_theme_google_tv)} · $varLabel · $modeLabel"
-                }
-                MenuThemeMode.LIQUID_GLASS -> {
-                    val varLabel = when (uiState.liquidGlassVariant) {
-                        LiquidGlassVariant.MONOCHROME_ADAPTIVE -> stringResource(R.string.settings_glass_variant_monochrome)
-                        LiquidGlassVariant.CLEAR_GLASS -> stringResource(R.string.settings_glass_variant_cristal)
-                        LiquidGlassVariant.OBSIDIAN_ORIGINAL -> stringResource(R.string.settings_glass_variant_prisma)
-                    }
-                    "${stringResource(R.string.settings_menu_theme_liquid_glass)} · $varLabel"
-                }
-                MenuThemeMode.NOTHING_OS -> {
-                    val varLabel = when (uiState.nothingVariant) {
-                        NothingVariant.DOT -> stringResource(R.string.settings_nothing_variant_dot)
-                        NothingVariant.GLYPH -> stringResource(R.string.settings_nothing_variant_glyph)
-                        NothingVariant.MONO -> stringResource(R.string.settings_nothing_variant_mono)
-                    }
-                    val modeLabel = stringResource(
-                        if (uiState.dayPeriod == DayPeriod.DAY) R.string.dw_period_day else R.string.dw_period_night,
-                    )
-                    "${stringResource(R.string.settings_menu_theme_nothing_os)} · $varLabel · $modeLabel"
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = stringResource(selectedCategory.meta().labelRes),
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 26.sp,
-                            shadow = PureGTokens.TextShadow,
-                        ),
-                        color = PureGTokens.WallpaperText,
-                        maxLines = 2,
-                    )
-                    Text(
-                        text = stringResource(selectedCategory.meta().subtitleRes),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            shadow = PureGTokens.TextShadow,
-                        ),
-                        color = PureGTokens.WallpaperTextMuted,
-                        maxLines = 2,
-                    )
-                }
-
-                PureGStatusPill(
-                    text = activeThemeLabel,
-                    containerColor = PureGTokens.SurfaceElevated,
-                    contentColor = PureGTokens.TextIce,
-                )
-
-                SettingsVersionRow(
-                    versionText = versionBadgeText,
-                    updateAvailable = updateAvailable,
-                    isChecking = updateChecking,
-                    onAction = onUpdateAction,
-                    actionFocusRequester = versionActionFocusRequester,
-                    upFocusRequester = activeCategoryRequester,
-                    downFocusRequester = rightPanelFirstItemRequester,
-                    leftFocusRequester = rightPanelFirstItemRequester,
-                    modifier = Modifier.widthIn(min = 260.dp, max = 380.dp),
-                )
-            }
-
-            // ------------------------------ NÍVEL 3: CARTÃO PRINCIPAL ÚNICO A TODA A LARGURA
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(bottom = 8.dp),
-                shape = MaterialTheme.shapes.large,
-                colors = SurfaceDefaults.colors(
-                    containerColor = PureGTokens.SurfacePanelScrim,
-                    contentColor = PureGTokens.OnSurface,
-                ),
-                border = Border(BorderStroke(1.dp, PureGTokens.BorderStrong), shape = MaterialTheme.shapes.large),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                        .focusGroup()
-                        .onFocusChanged { focusState ->
-                            isSubmenuFocused = focusState.hasFocus
-                            isRightPanelFocused = focusState.hasFocus
-                        },
-                ) {
             if (selectedCategory == SettingsSection.PUREG_DEBLOAT) {
                 val dbOpen = isSectionOpen(SettingsSection.PUREG_DEBLOAT, "db-bridge")
                 SettingsAccordionSection(
@@ -849,228 +879,483 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when (selectedCategory) {
-                        SettingsSection.PUREG_DEBLOAT, SettingsSection.DEV_LAB -> Unit
-
-                        SettingsSection.ABOUT_UPDATES -> {
-                            val updatesOpen = isSectionOpen(SettingsSection.ABOUT_UPDATES, "ab-updates")
-                            SettingsAccordionSection(
-                                title = stringResource(R.string.settings_acc_updates_title),
-                                description = stringResource(R.string.settings_acc_updates_desc),
-                                summary = "v${BuildConfig.VERSION_NAME}",
-                                isOpen = updatesOpen,
-                                onToggle = { toggleSection(SettingsSection.ABOUT_UPDATES, "ab-updates") },
-                                iconVector = Icons.Rounded.Info,
-                                headerModifier = Modifier
-                                    .settingsRightPanelItemFocus(
-                                        isFirstItem = true,
-                                        isLastItem = false,
-                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                        activeCategoryRequester = activeCategoryRequester,
-                                        isLastHorizontalChip = false,
-                                        onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                    )
-                                    .focusProperties {
-                                        applyHorizontalFocus(
-                                            layoutDirection = layoutDirection,
-                                            end = versionActionFocusRequester,
-                                        )
-                                    },
-                            ) {
-                                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-                                    SettingsInfoCard(
-                                        title = editionLabel,
-                                        description = stringResource(
-                                            R.string.updater_current_version_format,
-                                            "v${BuildConfig.VERSION_NAME}",
-                                        ),
-                                        iconVector = Icons.Rounded.Info,
-                                    )
-                                    if (BuildConfig.ENABLE_GITHUB_UPDATER) {
-                                        SettingsActionCard(
-                                            title = stringResource(R.string.settings_updater_title),
-                                            subtitle = stringResource(R.string.settings_updater_desc),
-                                            iconVector = Icons.Rounded.Refresh,
-                                            accentColor = if (updateAvailable) PureGColors.Secondary else PureGColors.Primary,
-                                            trailingBadge = when {
-                                                updateChecking -> stringResource(R.string.settings_update_checking)
-                                                updateAvailable -> stringResource(R.string.settings_update_action)
-                                                else -> "v${BuildConfig.VERSION_NAME}"
-                                            },
-                                            onClick = { showUpdaterDialog = true },
-                                            modifier = Modifier.settingsRightPanelItemFocus(
-                                                isFirstItem = false,
-                                                isLastItem = false,
-                                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                                activeCategoryRequester = activeCategoryRequester,
-                                            ),
-                                        )
-                                        SettingsToggleCard(
-                                            title = stringResource(R.string.settings_auto_update_check_title),
-                                            subtitle = stringResource(R.string.settings_auto_update_check_desc),
-                                            checked = uiState.autoCheckUpdatesOnStartup,
-                                            onCheckedChange = onAutoCheckUpdatesOnStartupToggle,
-                                            iconRes = R.drawable.ic_refresh,
-                                        )
-                                    }
-                                }
-                            }
-
-                            val creditsOpen = isSectionOpen(SettingsSection.ABOUT_UPDATES, "ab-credits")
-                            SettingsAccordionSection(
-                                title = stringResource(R.string.settings_acc_credits_title),
-                                description = stringResource(R.string.settings_acc_credits_desc),
-                                summary = stringResource(R.string.app_name),
-                                isOpen = creditsOpen,
-                                onToggle = { toggleSection(SettingsSection.ABOUT_UPDATES, "ab-credits") },
-                                iconRes = R.drawable.ic_tv,
-                                headerModifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = !creditsOpen,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                ),
-                            ) {
-                                val innerAboutRequester = remember { FocusRequester() }
-                                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-                                    AboutSettingsPane(
-                                        editionLabel = editionLabel,
-                                        firstItemFocusRequester = innerAboutRequester,
-                                        backToLeftFocusRequester = versionActionFocusRequester,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(340.dp),
-                                    )
-                                }
-                            }
-                        }
+                        SettingsSection.PUREG_DEBLOAT, SettingsSection.DEV_LAB, SettingsSection.ABOUT_UPDATES -> Unit
 
                         SettingsSection.APPEARANCE -> {
                             val dummyFirstRequester = remember { FocusRequester() }
-                            val lumSummary = when (uiState.glassDayNightMode) {
-                                io.pureg.launcher.ui.theme.GlassDayNightMode.AUTO -> stringResource(
-                                    R.string.settings_glass_day_night_auto,
-                                )
-                                io.pureg.launcher.ui.theme.GlassDayNightMode.DAY -> stringResource(
-                                    R.string.settings_glass_day_night_day,
-                                )
-                                io.pureg.launcher.ui.theme.GlassDayNightMode.NIGHT -> stringResource(
-                                    R.string.settings_glass_day_night_night,
+                            @Composable
+                            fun appearanceCard(title: String, content: @Composable () -> Unit) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(scheme.cardSurface, RoundedCornerShape(scheme.cardRadius))
+                                        .border(1.dp, scheme.sheetBorder, RoundedCornerShape(scheme.cardRadius))
+                                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Text(
+                                        text = title,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = scheme.headlineFont),
+                                        color = scheme.onSurface,
+                                    )
+                                    content()
+                                }
+                            }
+                            @Composable
+                            fun appearanceOledRow(title: String, content: @Composable () -> Unit) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(scheme.surfaceContainerLowest, RoundedCornerShape(12.dp))
+                                        .border(1.dp, scheme.outline, RoundedCornerShape(12.dp))
+                                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                ) {
+                                    Text(
+                                        text = title,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = scheme.headlineFont),
+                                        color = scheme.onSurface,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Box(modifier = Modifier.weight(1.4f)) { content() }
+                                }
+                            }
+                            @Composable
+                            fun appearanceDayNightRow(titleRes: Int) {
+                                SettingsChipSelectorRow(
+                                    title = null,
+                                    options = io.pureg.launcher.ui.theme.GlassDayNightMode.entries,
+                                    selectedOption = uiState.glassDayNightMode,
+                                    keySelector = { it.storedValue },
+                                    labelProvider = { mode ->
+                                        when (mode) {
+                                            io.pureg.launcher.ui.theme.GlassDayNightMode.AUTO ->
+                                                stringResource(R.string.settings_glass_day_night_auto)
+                                            io.pureg.launcher.ui.theme.GlassDayNightMode.DAY ->
+                                                stringResource(R.string.settings_glass_day_night_day)
+                                            io.pureg.launcher.ui.theme.GlassDayNightMode.NIGHT ->
+                                                stringResource(R.string.settings_glass_day_night_night)
+                                        }
+                                    },
+                                    onSelect = { mode ->
+                                        pendingRestoreAppearanceFocusKey = "daynight_${mode.storedValue}"
+                                        parkFocusOnStableSettings()
+                                        onGlassDayNightModeChange(mode)
+                                    },
+                                    isFirstRow = false,
+                                    isLastRow = false,
+                                    rightPanelFirstItemRequester = dummyFirstRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                    segmented = true,
+                                    itemFocusRequesters = { mode -> appearanceFocusRequester("daynight_${mode.storedValue}") },
                                 )
                             }
-                            val themeOpen = isSectionOpen(SettingsSection.APPEARANCE, "app-theme")
-                            SettingsAccordionSection(
-                                title = stringResource(R.string.settings_acc_theme_title),
-                                description = stringResource(R.string.settings_acc_theme_desc),
-                                summary = lumSummary,
-                                isOpen = themeOpen,
-                                onToggle = { toggleSection(SettingsSection.APPEARANCE, "app-theme") },
-                                iconRes = R.drawable.ic_apps_grid,
-                                headerModifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = true,
-                                    isLastItem = false,
+                            @Composable
+                            fun appearanceFamilyRow() {
+                                SettingsChipSelectorRow(
+                                    title = null,
+                                    options = MenuThemeMode.entries,
+                                    selectedOption = uiState.menuThemeMode,
+                                    keySelector = { it.storedValue },
+                                    labelProvider = { mode ->
+                                        when (mode) {
+                                            MenuThemeMode.GOOGLE_TV -> stringResource(R.string.settings_family_material_short)
+                                            MenuThemeMode.LIQUID_GLASS -> stringResource(R.string.settings_family_glass_short)
+                                            MenuThemeMode.NOTHING_OS -> stringResource(R.string.settings_family_nothing_short)
+                                        }
+                                    },
+                                    onSelect = { mode ->
+                                        pendingRestoreAppearanceFocusKey = "theme_${mode.storedValue}"
+                                        parkFocusOnStableSettings()
+                                        onMenuThemeModeChange(mode)
+                                    },
+                                    isFirstRow = true,
+                                    isLastRow = false,
                                     rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                     activeCategoryRequester = activeCategoryRequester,
                                     onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                ),
-                            ) {
-                                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-                                    SettingsChipSelectorRow(
-                                        title = stringResource(R.string.settings_menu_theme_title),
-                                        options = MenuThemeMode.entries,
-                                        selectedOption = uiState.menuThemeMode,
-                                        keySelector = { it.storedValue },
-                                        labelProvider = { mode ->
-                                            when (mode) {
-                                                MenuThemeMode.GOOGLE_TV -> stringResource(R.string.settings_menu_theme_google_tv)
-                                                MenuThemeMode.LIQUID_GLASS -> stringResource(R.string.settings_menu_theme_liquid_glass)
-                                                MenuThemeMode.NOTHING_OS -> stringResource(R.string.settings_menu_theme_nothing_os)
-                                            }
+                                    segmented = true,
+                                    itemFocusRequesters = { mode -> appearanceFocusRequester("theme_${mode.storedValue}") },
+                                )
+                            }
+                            @Composable
+                            fun appearanceVariantRow() {
+                                if (uiState.menuThemeMode == MenuThemeMode.GOOGLE_TV) {
+                                    SettingsMaterialVariantSelectorRow(
+                                        title = null,
+                                        selectedVariant = uiState.materialVariant,
+                                        onSelect = { variant ->
+                                            pendingRestoreAppearanceFocusKey = "mat_${variant.name}"
+                                            parkFocusOnStableSettings()
+                                            onMaterialVariantChange(variant)
                                         },
-                                        onSelect = onMenuThemeModeChange,
                                         isFirstRow = false,
                                         isLastRow = false,
                                         rightPanelFirstItemRequester = dummyFirstRequester,
                                         activeCategoryRequester = activeCategoryRequester,
+                                        variantFocusRequesters = MaterialVariant.entries.associateWith {
+                                            appearanceFocusRequester("mat_${it.name}")
+                                        },
                                     )
-                                    if (uiState.menuThemeMode == MenuThemeMode.GOOGLE_TV) {
-                                        SettingsMaterialVariantSelectorRow(
-                                            title = stringResource(R.string.settings_material_variant_title),
-                                            selectedVariant = uiState.materialVariant,
-                                            onSelect = onMaterialVariantChange,
-                                            isFirstRow = false,
-                                            isLastRow = false,
-                                            rightPanelFirstItemRequester = dummyFirstRequester,
-                                            activeCategoryRequester = activeCategoryRequester,
-                                        )
-                                    }
-                                    if (uiState.menuThemeMode == MenuThemeMode.NOTHING_OS) {
-                                        SettingsNothingVariantSelectorRow(
-                                            title = stringResource(R.string.settings_nothing_variant_title),
-                                            selectedVariant = uiState.nothingVariant,
-                                            onSelect = onNothingVariantChange,
-                                            isFirstRow = false,
-                                            isLastRow = false,
-                                            rightPanelFirstItemRequester = dummyFirstRequester,
-                                            activeCategoryRequester = activeCategoryRequester,
-                                        )
-                                    }
-                                    if (uiState.menuThemeMode == MenuThemeMode.LIQUID_GLASS) {
-                                        SettingsChipSelectorRow(
-                                            title = stringResource(R.string.settings_glass_variant_title),
-                                            options = LiquidGlassVariant.entries,
-                                            selectedOption = uiState.liquidGlassVariant,
+                                    if (uiState.materialVariant == MaterialVariant.EXPRESSIVE) {
+                                        SettingsAccentPaletteRow(
+                                            title = null,
+                                            options = io.pureg.launcher.ui.theme.ExpressiveAccentPalette.entries,
+                                            selectedOption = uiState.expressiveAccentPalette,
                                             keySelector = { it.storedValue },
-                                            labelProvider = { variant ->
-                                                when (variant) {
-                                                    LiquidGlassVariant.MONOCHROME_ADAPTIVE ->
-                                                        stringResource(R.string.settings_glass_variant_monochrome)
-                                                    LiquidGlassVariant.CLEAR_GLASS ->
-                                                        stringResource(R.string.settings_glass_variant_cristal)
-                                                    LiquidGlassVariant.OBSIDIAN_ORIGINAL ->
-                                                        stringResource(R.string.settings_glass_variant_prisma)
+                                            labelProvider = { palette ->
+                                                when (palette) {
+                                                    io.pureg.launcher.ui.theme.ExpressiveAccentPalette.PUREG ->
+                                                        stringResource(R.string.settings_expressive_palette_pureg)
+                                                    io.pureg.launcher.ui.theme.ExpressiveAccentPalette.GLACIAL ->
+                                                        stringResource(R.string.settings_expressive_palette_glacial)
+                                                    io.pureg.launcher.ui.theme.ExpressiveAccentPalette.CORAL ->
+                                                        stringResource(R.string.settings_expressive_palette_coral)
                                                 }
                                             },
-                                            onSelect = onLiquidGlassVariantChange,
+                                            swatchColors = { palette ->
+                                                if (scheme.isDay) {
+                                                    listOf(palette.dayPrimary, palette.daySecondary, palette.dayTertiary)
+                                                } else {
+                                                    listOf(palette.nightPrimary, palette.nightSecondary, palette.nightTertiary)
+                                                }
+                                            },
+                                            onSelect = { palette ->
+                                                pendingRestoreAppearanceFocusKey = "exp_palette_${palette.storedValue}"
+                                                parkFocusOnStableSettings()
+                                                onExpressiveAccentPaletteChange(palette)
+                                            },
                                             isFirstRow = false,
                                             isLastRow = false,
                                             rightPanelFirstItemRequester = dummyFirstRequester,
                                             activeCategoryRequester = activeCategoryRequester,
+                                            itemFocusRequesters = { palette ->
+                                                appearanceFocusRequester("exp_palette_${palette.storedValue}")
+                                            },
                                         )
                                     }
-                                    SettingsChipSelectorRow(
-                                        title = stringResource(R.string.settings_glass_day_night_title),
-                                        options = io.pureg.launcher.ui.theme.GlassDayNightMode.entries,
-                                        selectedOption = uiState.glassDayNightMode,
-                                        keySelector = { it.storedValue },
-                                        labelProvider = { mode ->
-                                            when (mode) {
-                                                io.pureg.launcher.ui.theme.GlassDayNightMode.AUTO ->
-                                                    stringResource(R.string.settings_glass_day_night_auto)
-                                                io.pureg.launcher.ui.theme.GlassDayNightMode.DAY ->
-                                                    stringResource(R.string.settings_glass_day_night_day)
-                                                io.pureg.launcher.ui.theme.GlassDayNightMode.NIGHT ->
-                                                    stringResource(R.string.settings_glass_day_night_night)
-                                            }
+                                }
+                                if (uiState.menuThemeMode == MenuThemeMode.NOTHING_OS) {
+                                    SettingsNothingVariantSelectorRow(
+                                        title = null,
+                                        selectedVariant = uiState.nothingVariant,
+                                        onSelect = { variant ->
+                                            pendingRestoreAppearanceFocusKey = "nothing_${variant.name}"
+                                            parkFocusOnStableSettings()
+                                            onNothingVariantChange(variant)
                                         },
-                                        onSelect = onGlassDayNightModeChange,
                                         isFirstRow = false,
                                         isLastRow = false,
                                         rightPanelFirstItemRequester = dummyFirstRequester,
                                         activeCategoryRequester = activeCategoryRequester,
+                                        variantFocusRequesters = NothingVariant.entries.associateWith {
+                                            appearanceFocusRequester("nothing_${it.name}")
+                                        },
                                     )
+                                    if (uiState.nothingVariant == NothingVariant.GLYPH) {
+                                        SettingsAccentPaletteRow(
+                                            title = null,
+                                            options = io.pureg.launcher.ui.theme.GlyphAccentPalette.entries,
+                                            selectedOption = uiState.glyphAccentPalette,
+                                            keySelector = { it.storedValue },
+                                            labelProvider = { palette ->
+                                                when (palette) {
+                                                    io.pureg.launcher.ui.theme.GlyphAccentPalette.CLASSICO ->
+                                                        stringResource(R.string.settings_glyph_palette_classico)
+                                                    io.pureg.launcher.ui.theme.GlyphAccentPalette.CIANO_PUREG ->
+                                                        stringResource(R.string.settings_glyph_palette_ciano)
+                                                    io.pureg.launcher.ui.theme.GlyphAccentPalette.CARMESIM ->
+                                                        stringResource(R.string.settings_glyph_palette_carmesim)
+                                                }
+                                            },
+                                            swatchColors = { palette ->
+                                                if (scheme.isDay) {
+                                                    listOf(palette.dayPrimary, palette.dayAccent)
+                                                } else {
+                                                    listOf(palette.nightPrimary, palette.nightAccent)
+                                                }
+                                            },
+                                            onSelect = { palette ->
+                                                pendingRestoreAppearanceFocusKey = "glyph_palette_${palette.storedValue}"
+                                                parkFocusOnStableSettings()
+                                                onGlyphAccentPaletteChange(palette)
+                                            },
+                                            isFirstRow = false,
+                                            isLastRow = false,
+                                            rightPanelFirstItemRequester = dummyFirstRequester,
+                                            activeCategoryRequester = activeCategoryRequester,
+                                            itemFocusRequesters = { palette ->
+                                                appearanceFocusRequester("glyph_palette_${palette.storedValue}")
+                                            },
+                                        )
+                                    }
+                                }
+                                if (uiState.menuThemeMode == MenuThemeMode.LIQUID_GLASS) {
+                                    SettingsGlassVariantSelectorRow(
+                                        title = null,
+                                        selectedVariant = uiState.liquidGlassVariant,
+                                        onSelect = { variant ->
+                                            pendingRestoreAppearanceFocusKey = "glass_${variant.name}"
+                                            parkFocusOnStableSettings()
+                                            onLiquidGlassVariantChange(variant)
+                                        },
+                                        isFirstRow = false,
+                                        isLastRow = false,
+                                        rightPanelFirstItemRequester = dummyFirstRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                        variantFocusRequesters = LiquidGlassVariant.entries.associateWith {
+                                            appearanceFocusRequester("glass_${it.name}")
+                                        },
+                                    )
+                                    if (uiState.liquidGlassVariant == LiquidGlassVariant.OBSIDIAN_ORIGINAL) {
+                                        SettingsAccentPaletteRow(
+                                            title = null,
+                                            options = io.pureg.launcher.ui.theme.PrismaAccentPalette.entries,
+                                            selectedOption = uiState.prismaAccentPalette,
+                                            keySelector = { it.storedValue },
+                                            labelProvider = { palette ->
+                                                when (palette) {
+                                                    io.pureg.launcher.ui.theme.PrismaAccentPalette.AURORA_PG ->
+                                                        stringResource(R.string.settings_prisma_palette_aurora)
+                                                    io.pureg.launcher.ui.theme.PrismaAccentPalette.ESMERALDA ->
+                                                        stringResource(R.string.settings_prisma_palette_esmeralda)
+                                                    io.pureg.launcher.ui.theme.PrismaAccentPalette.OCASO ->
+                                                        stringResource(R.string.settings_prisma_palette_ocaso)
+                                                }
+                                            },
+                                            swatchColors = { palette ->
+                                                if (scheme.isDay) {
+                                                    listOf(palette.dayPrimary, palette.daySecondary, palette.dayTertiary)
+                                                } else {
+                                                    listOf(palette.nightPrimary, palette.nightSecondary, palette.nightTertiary)
+                                                }
+                                            },
+                                            onSelect = { palette ->
+                                                pendingRestoreAppearanceFocusKey = "prisma_palette_${palette.storedValue}"
+                                                parkFocusOnStableSettings()
+                                                onPrismaAccentPaletteChange(palette)
+                                            },
+                                            isFirstRow = false,
+                                            isLastRow = false,
+                                            rightPanelFirstItemRequester = dummyFirstRequester,
+                                            activeCategoryRequester = activeCategoryRequester,
+                                            itemFocusRequesters = { palette ->
+                                                appearanceFocusRequester("prisma_palette_${palette.storedValue}")
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                            when (designProfile) {
+                                PureGDesignProfile.MATERIAL_EXPRESSIVE -> {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                                        ) {
+                                            Box(modifier = Modifier.weight(8f)) {
+                                                appearanceCard(stringResource(R.string.settings_menu_theme_title)) { appearanceFamilyRow() }
+                                            }
+                                            Box(modifier = Modifier.weight(4f)) {
+                                                if (uiState.materialVariant == MaterialVariant.EXPRESSIVE) {
+                                                    SettingsAccentPaletteRow(
+                                                        title = null,
+                                                        options = io.pureg.launcher.ui.theme.ExpressiveAccentPalette.entries,
+                                                        selectedOption = uiState.expressiveAccentPalette,
+                                                        keySelector = { it.storedValue },
+                                                        labelProvider = { palette ->
+                                                            when (palette) {
+                                                                io.pureg.launcher.ui.theme.ExpressiveAccentPalette.PUREG ->
+                                                                    stringResource(R.string.settings_expressive_palette_pureg)
+                                                                io.pureg.launcher.ui.theme.ExpressiveAccentPalette.GLACIAL ->
+                                                                    stringResource(R.string.settings_expressive_palette_glacial)
+                                                                io.pureg.launcher.ui.theme.ExpressiveAccentPalette.CORAL ->
+                                                                    stringResource(R.string.settings_expressive_palette_coral)
+                                                            }
+                                                        },
+                                                        swatchColors = { palette ->
+                                                            if (scheme.isDay) {
+                                                                listOf(palette.dayPrimary, palette.daySecondary, palette.dayTertiary)
+                                                            } else {
+                                                                listOf(palette.nightPrimary, palette.nightSecondary, palette.nightTertiary)
+                                                            }
+                                                        },
+                                                        onSelect = { palette ->
+                                                            pendingRestoreAppearanceFocusKey = "exp_palette_${palette.storedValue}"
+                                                            parkFocusOnStableSettings()
+                                                            onExpressiveAccentPaletteChange(palette)
+                                                        },
+                                                        isFirstRow = false,
+                                                        isLastRow = false,
+                                                        rightPanelFirstItemRequester = dummyFirstRequester,
+                                                        activeCategoryRequester = activeCategoryRequester,
+                                                        itemFocusRequesters = { palette ->
+                                                            appearanceFocusRequester("exp_palette_${palette.storedValue}")
+                                                        },
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                                        ) {
+                                            Box(modifier = Modifier.weight(7f)) {
+                                                appearanceCard(stringResource(R.string.settings_material_variant_title)) {
+                                                SettingsMaterialVariantSelectorRow(
+                                                    title = null,
+                                                    selectedVariant = uiState.materialVariant,
+                                                    onSelect = { variant ->
+                                                        pendingRestoreAppearanceFocusKey = "mat_${variant.name}"
+                                                        parkFocusOnStableSettings()
+                                                        onMaterialVariantChange(variant)
+                                                    },
+                                                    isFirstRow = false,
+                                                    isLastRow = false,
+                                                    rightPanelFirstItemRequester = dummyFirstRequester,
+                                                    activeCategoryRequester = activeCategoryRequester,
+                                                    variantFocusRequesters = MaterialVariant.entries.associateWith {
+                                                        appearanceFocusRequester("mat_${it.name}")
+                                                    },
+                                                )
+                                                }
+                                            }
+                                            Box(modifier = Modifier.weight(5f)) {
+                                                appearanceCard(stringResource(R.string.settings_lighting_short_title)) {
+                                                    appearanceDayNightRow(R.string.settings_lighting_short_title)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                PureGDesignProfile.GLASS_PRISMA -> {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                        ) {
+                                            Box(modifier = Modifier.weight(1f)) {
+                                                appearanceCard(stringResource(R.string.settings_menu_theme_title)) { appearanceFamilyRow() }
+                                            }
+                                            Box(modifier = Modifier.weight(1f)) {
+                                                appearanceCard(stringResource(R.string.settings_variant_short_title)) { appearanceVariantRow() }
+                                            }
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                        ) {
+                                            Box(modifier = Modifier.weight(1f)) {
+                                                appearanceCard(stringResource(R.string.settings_glass_day_night_title)) {
+                                                    appearanceDayNightRow(R.string.settings_glass_day_night_title)
+                                                }
+                                            }
+                                            Box(modifier = Modifier.weight(1f)) {
+                                                appearanceCard(stringResource(R.string.settings_acc_icons_title)) {
+                                                    Text(
+                                                        text = stringResource(R.string.settings_icons_short_desc),
+                                                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont),
+                                                        color = scheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                PureGDesignProfile.MATERIAL_OLED -> {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                                    ) {
+                                        appearanceOledRow(stringResource(R.string.settings_menu_theme_title)) { appearanceFamilyRow() }
+                                        appearanceOledRow(stringResource(R.string.settings_material_variant_title)) { appearanceVariantRow() }
+                                        appearanceOledRow(stringResource(R.string.settings_glass_day_night_title)) {
+                                            appearanceDayNightRow(R.string.settings_glass_day_night_title)
+                                        }
+                                        appearanceOledRow(stringResource(R.string.settings_acc_icons_title)) {
+                                            Text(
+                                                text = stringResource(R.string.settings_icons_short_desc),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont),
+                                                color = scheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                }
+                                PureGDesignProfile.NOTHING_MONO -> {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                                    ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(
+                                                text = stringResource(R.string.settings_shelf_theme_title),
+                                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont, letterSpacing = 1.2.sp),
+                                                color = scheme.onSurfaceVariant,
+                                            )
+                                            appearanceFamilyRow()
+                                        }
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth().height(1.dp).background(scheme.sheetBorder),
+                                        )
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(
+                                                text = stringResource(R.string.settings_shelf_variant_nothing_title),
+                                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont, letterSpacing = 1.2.sp),
+                                                color = scheme.onSurfaceVariant,
+                                            )
+                                            appearanceVariantRow()
+                                        }
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth().height(1.dp).background(scheme.sheetBorder),
+                                        )
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(
+                                                text = stringResource(R.string.settings_shelf_lighting_title),
+                                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont, letterSpacing = 1.2.sp),
+                                                color = scheme.onSurfaceVariant,
+                                            )
+                                            appearanceDayNightRow(R.string.settings_shelf_lighting_title)
+                                        }
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth().height(1.dp).background(scheme.sheetBorder),
+                                        )
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(
+                                                text = stringResource(R.string.settings_shelf_personalization_title),
+                                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont, letterSpacing = 1.2.sp),
+                                                color = scheme.onSurfaceVariant,
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.settings_icons_short_desc),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont),
+                                                color = scheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                }
+                                else -> {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                                    ) {
+                                        appearanceFamilyRow()
+                                        appearanceVariantRow()
+                                        appearanceDayNightRow(R.string.settings_glass_day_night_title)
+                                    }
                                 }
                             }
 
-                            if (uiState.menuThemeMode == MenuThemeMode.NOTHING_OS) {
+                            if (designProfile == PureGDesignProfile.NOTHING_DOT) {
                                 val nothingMatrixOpen = isSectionOpen(SettingsSection.APPEARANCE, "app-nothing-matrix")
-                                SettingsAccordionSection(
-                                    title = stringResource(R.string.settings_acc_nothing_matrix_title),
-                                    description = stringResource(R.string.settings_acc_nothing_matrix_desc),
-                                    summary = stringResource(uiState.nothingDotDensity.labelRes),
-                                    isOpen = nothingMatrixOpen,
-                                    onToggle = { toggleSection(SettingsSection.APPEARANCE, "app-nothing-matrix") },
-                                    iconRes = R.drawable.ic_apps_grid,
-                                ) {
+                                SettingsFlatBlock(stringResource(R.string.settings_acc_nothing_matrix_title)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
                                         SettingsChipSelectorRow(
                                             title = stringResource(R.string.settings_nothing_density_title),
@@ -1092,19 +1377,14 @@ fun SettingsScreen(
                                             iconRes = R.drawable.ic_screensaver,
                                         )
                                     }
+                                    }
                                 }
                             }
 
                             val iconsOpen = isSectionOpen(SettingsSection.APPEARANCE, "app-icons")
                             val iconsSummary = "${stringResource(uiState.appIconShape.labelRes)} · ${stringResource(uiState.appIconSize.labelRes)}"
-                            SettingsAccordionSection(
-                                title = stringResource(R.string.settings_acc_icons_title),
-                                description = stringResource(R.string.settings_acc_icons_desc),
-                                summary = iconsSummary,
-                                isOpen = iconsOpen,
-                                onToggle = { toggleSection(SettingsSection.APPEARANCE, "app-icons") },
-                                iconRes = R.drawable.ic_apps_grid,
-                            ) {
+                            SettingsFlatBlock(stringResource(R.string.settings_acc_icons_title)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
                                     SettingsChipSelectorRow(
                                         title = stringResource(R.string.settings_icon_shape_title),
@@ -1138,149 +1418,25 @@ fun SettingsScreen(
                                         iconRes = R.drawable.ic_apps_grid,
                                     )
                                 }
-                            }
-
-                            val topbarOpen = isSectionOpen(SettingsSection.APPEARANCE, "app-topbar")
-                            SettingsAccordionSection(
-                                title = stringResource(R.string.settings_acc_topbar_title),
-                                description = stringResource(R.string.settings_acc_topbar_desc),
-                                summary = stringResource(
-                                    if (uiState.mediaIslandEnabled) {
-                                        R.string.settings_summary_island_active
-                                    } else {
-                                        R.string.settings_summary_minimal
-                                    },
-                                ),
-                                isOpen = topbarOpen,
-                                onToggle = { toggleSection(SettingsSection.APPEARANCE, "app-topbar") },
-                                iconRes = R.drawable.ic_tv,
-                            ) {
-                                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-                                    SettingsToggleCard(
-                                        title = stringResource(R.string.settings_show_widgets_tab_title),
-                                        subtitle = stringResource(R.string.settings_show_widgets_tab_desc),
-                                        checked = uiState.showWidgetsTab,
-                                        onCheckedChange = onShowWidgetsTab,
-                                        iconRes = R.drawable.ic_apps_grid,
-                                    )
-                                    SettingsToggleCard(
-                                        title = stringResource(R.string.settings_media_island_title),
-                                        subtitle = stringResource(R.string.settings_media_island_desc),
-                                        checked = uiState.mediaIslandEnabled,
-                                        onCheckedChange = onMediaIslandEnabled,
-                                        iconRes = R.drawable.ic_music_note,
-                                    )
-                                    SettingsToggleCard(
-                                        title = stringResource(R.string.settings_topbar_vpn_badge_title),
-                                        subtitle = stringResource(R.string.settings_topbar_vpn_badge_desc),
-                                        checked = uiState.topBarVpnBadgeEnabled,
-                                        onCheckedChange = onTopBarVpnBadgeEnabled,
-                                        iconRes = R.drawable.ic_dns,
-                                    )
                                 }
                             }
 
-                            val motionOpen = isSectionOpen(SettingsSection.APPEARANCE, "app-motion")
-                            SettingsAccordionSection(
-                                title = stringResource(R.string.settings_acc_motion_title),
-                                description = stringResource(R.string.settings_acc_motion_desc),
-                                summary = stringResource(
-                                    if (uiState.expressiveFocusScaleEnabled) {
-                                        R.string.settings_summary_marked_scale
-                                    } else {
-                                        R.string.settings_summary_subtle_scale
-                                    },
-                                ),
-                                isOpen = motionOpen,
-                                onToggle = { toggleSection(SettingsSection.APPEARANCE, "app-motion") },
-                                iconRes = R.drawable.ic_remote,
-                            ) {
-                                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-                                    if (uiState.menuThemeMode == MenuThemeMode.NOTHING_OS) {
-                                        SettingsToggleCard(
-                                            title = stringResource(R.string.settings_nothing_mono_invert_title),
-                                            subtitle = stringResource(R.string.settings_nothing_mono_invert_desc),
-                                            checked = uiState.nothingMonoDirectInversion,
-                                            onCheckedChange = onNothingMonoDirectInversion,
-                                            iconRes = R.drawable.ic_remote,
-                                        )
-                                    }
-                                    SettingsToggleCard(
-                                        title = stringResource(R.string.settings_expressive_focus_scale_title),
-                                        subtitle = stringResource(R.string.settings_expressive_focus_scale_desc),
-                                        checked = uiState.expressiveFocusScaleEnabled,
-                                        onCheckedChange = onExpressiveFocusScaleEnabled,
-                                        iconRes = R.drawable.ic_remote,
-                                    )
-                                }
-                            }
-
-                            val pmOpen = isSectionOpen(SettingsSection.APPEARANCE, "app-personal-msg")
-                            val pmSubtitle = when {
-                                !personalMessageState.isEnabled ->
-                                    stringResource(R.string.settings_personal_message_desc_disabled)
-                                personalMessageState.feedUrl.isBlank() ->
-                                    stringResource(R.string.settings_personal_message_desc_unset)
-                                else ->
-                                    stringResource(
-                                        R.string.settings_personal_message_desc_configured,
-                                        personalMessageState.stats.promptsCount,
-                                        personalMessageState.stats.totalMessagesCount,
-                                    )
-                            }
-                            SettingsAccordionSection(
-                                title = stringResource(R.string.settings_section_personal_message),
-                                description = stringResource(R.string.settings_acc_personal_msg_desc),
-                                summary = stringResource(
-                                    if (personalMessageState.isEnabled) R.string.common_active else R.string.common_disabled,
-                                ),
-                                isOpen = pmOpen,
-                                onToggle = { toggleSection(SettingsSection.APPEARANCE, "app-personal-msg") },
-                                iconRes = R.drawable.ic_message_envelope,
-                                headerModifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = !pmOpen,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                ),
-                            ) {
-                                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-                                    SettingsToggleCard(
-                                        title = stringResource(R.string.settings_personal_message_title),
-                                        subtitle = pmSubtitle,
-                                        checked = personalMessageState.isEnabled,
-                                        onCheckedChange = onPersonalMessageEnabledToggle,
-                                        iconRes = R.drawable.ic_message_envelope,
-                                        modifier = Modifier.settingsRightPanelItemFocus(
-                                            isFirstItem = false,
-                                            isLastItem = !personalMessageState.isEnabled,
-                                            rightPanelFirstItemRequester = dummyFirstRequester,
-                                            activeCategoryRequester = activeCategoryRequester,
-                                        ),
-                                    )
-                                    if (personalMessageState.isEnabled) {
-                                        val hasUrl = personalMessageState.feedUrl.isNotBlank()
-                                        SettingsActionCard(
-                                            title = stringResource(R.string.settings_personal_message_url_title),
-                                            subtitle = if (hasUrl) {
-                                                stringResource(R.string.settings_personal_message_url_desc_set)
-                                            } else {
-                                                stringResource(R.string.settings_personal_message_url_desc_unset)
-                                            },
-                                            iconRes = R.drawable.ic_message_envelope,
-                                            accentColor = if (hasUrl) PureGColors.Secondary else PureGColors.Primary,
-                                            trailingBadge = if (hasUrl) stringResource(R.string.common_active) else null,
-                                            onClick = { showPersonalMessageUrlDialog = true },
-                                            modifier = Modifier.settingsRightPanelItemFocus(
-                                                isFirstItem = false,
-                                                isLastItem = true,
-                                                rightPanelFirstItemRequester = dummyFirstRequester,
-                                                activeCategoryRequester = activeCategoryRequester,
-                                            ),
-                                        )
+                            if (designProfile == PureGDesignProfile.NOTHING_MONO) {
+                                SettingsFlatBlock(stringResource(R.string.settings_acc_motion_title)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+                                            SettingsToggleCard(
+                                                title = stringResource(R.string.settings_nothing_mono_invert_title),
+                                                subtitle = stringResource(R.string.settings_nothing_mono_invert_desc),
+                                                checked = uiState.nothingMonoDirectInversion,
+                                                onCheckedChange = onNothingMonoDirectInversion,
+                                                iconRes = R.drawable.ic_remote,
+                                            )
+                                        }
                                     }
                                 }
                             }
+
                         }
 
                         SettingsSection.BACKGROUND_LOCK -> {
@@ -1416,20 +1572,6 @@ fun SettingsScreen(
                                         onCheckedChange = onDreamWeatherToggle,
                                         iconRes = R.drawable.ic_weather,
                                     )
-                                    SettingsActionCard(
-                                        title = stringResource(R.string.settings_weather_title),
-                                        subtitle = if (uiState.weatherState.isConfigured) {
-                                            stringResource(
-                                                R.string.settings_weather_desc_configured,
-                                                uiState.weatherState.cityName,
-                                            )
-                                        } else {
-                                            stringResource(R.string.settings_weather_desc_unset)
-                                        },
-                                        iconRes = R.drawable.ic_weather,
-                                        trailingBadge = uiState.weatherState.cityName.takeIf { it.isNotBlank() },
-                                        onClick = { showWeatherDialog = true },
-                                    )
                                     SettingsToggleCard(
                                         title = stringResource(R.string.screensaver_toggle_now_playing),
                                         subtitle = stringResource(R.string.screensaver_toggle_now_playing_desc),
@@ -1443,6 +1585,89 @@ fun SettingsScreen(
                                             activeCategoryRequester = activeCategoryRequester,
                                         ),
                                     )
+                                }
+                            }
+                            val topbarOpen = isSectionOpen(SettingsSection.APPEARANCE, "app-topbar")
+                            SettingsFlatBlock(stringResource(R.string.settings_section_home_topbar_title)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+                                    SettingsToggleCard(
+                                        title = stringResource(R.string.settings_show_widgets_tab_title),
+                                        subtitle = stringResource(R.string.settings_show_widgets_tab_desc),
+                                        checked = uiState.showWidgetsTab,
+                                        onCheckedChange = onShowWidgetsTab,
+                                        iconRes = R.drawable.ic_apps_grid,
+                                    )
+                                    SettingsToggleCard(
+                                        title = stringResource(R.string.settings_media_island_title),
+                                        subtitle = stringResource(R.string.settings_media_island_desc),
+                                        checked = uiState.mediaIslandEnabled,
+                                        onCheckedChange = onMediaIslandEnabled,
+                                        iconRes = R.drawable.ic_music_note,
+                                    )
+                                    if (BuildConfig.ENABLE_GITHUB_UPDATER) {
+                                    SettingsToggleCard(
+                                        title = stringResource(R.string.settings_topbar_vpn_badge_title),
+                                        subtitle = stringResource(R.string.settings_topbar_vpn_badge_desc),
+                                        checked = uiState.topBarVpnBadgeEnabled,
+                                        onCheckedChange = onTopBarVpnBadgeEnabled,
+                                        iconRes = R.drawable.ic_dns,
+                                    )
+                                    }
+                                }
+                                }
+                            }
+                            val pmOpen = isSectionOpen(SettingsSection.APPEARANCE, "app-personal-msg")
+                            val pmSubtitle = when {
+                                !personalMessageState.isEnabled ->
+                                    stringResource(R.string.settings_personal_message_desc_disabled)
+                                personalMessageState.feedUrl.isBlank() ->
+                                    stringResource(R.string.settings_personal_message_desc_unset)
+                                else ->
+                                    stringResource(
+                                        R.string.settings_personal_message_desc_configured,
+                                        personalMessageState.stats.promptsCount,
+                                        personalMessageState.stats.totalMessagesCount,
+                                    )
+                            }
+                            SettingsFlatBlock(stringResource(R.string.settings_section_home_topbar_title)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+                                    SettingsToggleCard(
+                                        title = stringResource(R.string.settings_personal_message_title),
+                                        subtitle = pmSubtitle,
+                                        checked = personalMessageState.isEnabled,
+                                        onCheckedChange = onPersonalMessageEnabledToggle,
+                                        iconRes = R.drawable.ic_message_envelope,
+                                        modifier = Modifier.settingsRightPanelItemFocus(
+                                            isFirstItem = false,
+                                            isLastItem = !personalMessageState.isEnabled,
+                                            rightPanelFirstItemRequester = dummyFirstRequester,
+                                            activeCategoryRequester = activeCategoryRequester,
+                                        ),
+                                    )
+                                    if (personalMessageState.isEnabled) {
+                                        val hasUrl = personalMessageState.feedUrl.isNotBlank()
+                                        SettingsActionCard(
+                                            title = stringResource(R.string.settings_personal_message_url_title),
+                                            subtitle = if (hasUrl) {
+                                                stringResource(R.string.settings_personal_message_url_desc_set)
+                                            } else {
+                                                stringResource(R.string.settings_personal_message_url_desc_unset)
+                                            },
+                                            iconRes = R.drawable.ic_message_envelope,
+                                            accentColor = if (hasUrl) PureGColors.Secondary else PureGColors.Primary,
+                                            trailingBadge = if (hasUrl) stringResource(R.string.common_active) else null,
+                                            onClick = { showPersonalMessageUrlDialog = true },
+                                            modifier = Modifier.settingsRightPanelItemFocus(
+                                                isFirstItem = false,
+                                                isLastItem = true,
+                                                rightPanelFirstItemRequester = dummyFirstRequester,
+                                                activeCategoryRequester = activeCategoryRequester,
+                                            ),
+                                        )
+                                    }
+                                }
                                 }
                             }
                         }
@@ -1565,6 +1790,7 @@ fun SettingsScreen(
                                             }
                                         },
                                     )
+                                    if (isConnected) {
                                     SettingsActionCard(
                                         title = if (isSimklSyncing) {
                                             stringResource(R.string.settings_simkl_syncing)
@@ -1607,6 +1833,7 @@ fun SettingsScreen(
                                         rightPanelFirstItemRequester = dummyFirstRequester,
                                         activeCategoryRequester = activeCategoryRequester,
                                     )
+                                    }
                                 }
                             }
 
@@ -1890,6 +2117,20 @@ fun SettingsScreen(
                                         trailingBadge = if (homeActive) stringResource(R.string.common_active) else null,
                                         onClick = { showHomeButtonDialog = true },
                                     )
+                            val motionOpen = isSectionOpen(SettingsSection.APPEARANCE, "app-motion")
+                            SettingsFlatBlock(stringResource(R.string.settings_acc_motion_title)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+                                    SettingsToggleCard(
+                                        title = stringResource(R.string.settings_expressive_focus_scale_title),
+                                        subtitle = stringResource(R.string.settings_expressive_focus_scale_desc),
+                                        checked = uiState.expressiveFocusScaleEnabled,
+                                        onCheckedChange = onExpressiveFocusScaleEnabled,
+                                        iconRes = R.drawable.ic_remote,
+                                    )
+                                }
+                                }
+                            }
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                                         BuildConfig.ENABLE_GITHUB_UPDATER &&
                                         !homeConfig.isServiceOperational &&
@@ -1939,10 +2180,748 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
+    }
+
+    val horizontalCategoryStrip: @Composable (Modifier) -> Unit = { stripModifier ->
+        Row(
+            modifier = stripModifier
+                .horizontalScroll(rememberScrollState())
+                .focusGroup()
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            visibleCategories.forEachIndexed { index, category ->
+                val isSelected = selectedCategory == category
+                PureGFilterChip(
+                    label = stringResource(category.meta().labelRes),
+                    selected = isSelected,
+                    onClick = {
+                        selectedCategory = category
+                        categoryPanelOpen = true
+                        runCatching { rightPanelFirstItemRequester.requestFocus() }
+                    },
+                    modifier = Modifier
+                        .focusRequester(categoryFocusRequesters.getValue(category))
+                        .autoSelectOnFocus(
+                            debouncer = categoryDebouncer,
+                            key = category,
+                            isSelected = isSelected,
+                            onSelect = {
+                                selectedCategory = category
+                                categoryPanelOpen = true
+                            },
+                        )
+                        .focusProperties {
+                            if (topBarSettingsFocusRequester != null) {
+                                up = topBarSettingsFocusRequester
+                            }
+                            down = rightPanelFirstItemRequester
+                            applyHorizontalFocus(
+                                layoutDirection = layoutDirection,
+                                start = if (index == 0) FocusRequester.Cancel else null,
+                                end = if (index == visibleCategories.lastIndex) FocusRequester.Cancel else null,
+                            )
+                        },
+                )
+            }
+        }
+    }
+
+    val sheetShape = RoundedCornerShape(scheme.cardRadius)
+    val sheetHeader: @Composable (String?) -> Unit = { eyebrow ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                if (!eyebrow.isNullOrBlank()) {
+                    Text(
+                        text = eyebrow,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = scheme.labelFont,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.8.sp,
+                        ),
+                        color = scheme.focusRingColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = stringResource(selectedCategory.meta().labelRes),
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontFamily = scheme.displayFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp,
+                    ),
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = if (selectedCategory == SettingsSection.APPEARANCE) {
+                        activeThemeLabel
+                    } else {
+                        stringResource(selectedCategory.meta().subtitleRes)
+                    },
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = scheme.bodyFont,
+                        fontSize = 13.sp,
+                    ),
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(scheme.sheetBorder),
+        )
+    }
+
+    // Dentro do cartão de conteúdo direito: CIMA no 1.º item sobe para o ícone de Definições
+    // na barra superior; ESQUERDA (`start`) regressa à categoria ativa.
+    CompositionLocalProvider(
+        LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester,
+        LocalSettingsActiveCategoryFocusRequester provides activeCategoryRequester,
+        LocalSettingsFooterFocusRequester provides footerAboutFocusRequester,
+    ) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .focusRequester(stableSettingsFocusRequester)
+            .focusTarget()
+            .nothingDotMatrixBackground(
+                enabled = designProfile == PureGDesignProfile.NOTHING_DOT,
+                dotColor = if (scheme.isDay) Color(0x221A1B21) else Color(0x26FFFFFF),
+            ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(PureGTokens.Scrim.copy(alpha = 0.28f)),
+        )
+
+        val outerModifier = Modifier
+            .fillMaxSize()
+            .padding(start = 48.dp, end = 48.dp, top = 12.dp, bottom = 27.dp)
+
+        when (designProfile) {
+            // 1) Material Expressive & Nothing Dot: faixa superior de categorias + folha (Stitch, sem split legado)
+            PureGDesignProfile.MATERIAL_EXPRESSIVE,
+            PureGDesignProfile.NOTHING_DOT -> {
+                val isDot = designProfile == PureGDesignProfile.NOTHING_DOT
+                Column(
+                    modifier = outerModifier,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = if (isDot) stringResource(R.string.nav_settings).uppercase() else stringResource(R.string.nav_settings),
+                                style = MaterialTheme.typography.headlineLarge.copy(
+                                    fontFamily = scheme.displayFont,
+                                    fontSize = 26.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    shadow = if (scheme.isDay) null else PureGTokens.TextShadow,
+                                ),
+                                color = if (scheme.isDay) scheme.onSurface else Color.White,
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_subtitle),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont, fontSize = 13.sp),
+                                color = if (scheme.isDay) scheme.onSurfaceVariant else Color.White.copy(alpha = 0.80f),
+                                maxLines = 1,
+                            )
+                        }
+                        if (isDot) {
+                            Text(
+                                text = "%02d / %02d".format(selectedCategoryIndex + 1, visibleCategories.size),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = scheme.labelFont,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = if (scheme.isDay) scheme.onSurfaceVariant else Color.White.copy(alpha = 0.78f),
+                            )
+                        }
+                    }
+                    horizontalCategoryStrip(Modifier.fillMaxWidth())
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        shape = sheetShape,
+                        colors = SurfaceDefaults.colors(
+                            containerColor = scheme.sheetSurface,
+                            contentColor = scheme.onSurface,
+                        ),
+                        border = Border(BorderStroke(scheme.borderWidth, scheme.sheetBorder), shape = sheetShape),
+                    ) {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            sheetHeader(if (isDot) stringResource(R.string.settings_eyebrow_dot_matrix) else null)
+                            settingsCategoryContent()
+                            settingsFooter()
+                        }
+                    }
+                }
+            }
+
+            // 2) Glass Monocromo & Nothing Glyph: Cartão Contextual à Esquerda + Folha Direita
+            PureGDesignProfile.GLASS_MONOCHROME,
+            PureGDesignProfile.NOTHING_GLYPH -> {
+                val isGlyph = designProfile == PureGDesignProfile.NOTHING_GLYPH
+                Column(
+                    modifier = outerModifier,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (isGlyph) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(scheme.sheetSurface)
+                                .border(1.dp, scheme.sheetBorder, RoundedCornerShape(999.dp))
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            horizontalCategoryStrip(Modifier.fillMaxWidth())
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(22.dp),
+                    ) {
+                        // Cartão Editorial / Técnico à Esquerda
+                        Surface(
+                            modifier = Modifier
+                                .weight(0.35f)
+                                .fillMaxHeight(),
+                            shape = sheetShape,
+                            colors = SurfaceDefaults.colors(
+                                containerColor = scheme.sheetSurface,
+                                contentColor = scheme.onSurface,
+                            ),
+                            border = Border(
+                                BorderStroke(
+                                    if (isGlyph) 1.5.dp else scheme.borderWidth,
+                                    if (isGlyph) scheme.onSurface.copy(alpha = 0.55f) else scheme.sheetBorder,
+                                ),
+                                shape = sheetShape,
+                            ),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(24.dp),
+                                verticalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(52.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(scheme.cardSurface)
+                                            .border(1.dp, scheme.sheetBorder, RoundedCornerShape(16.dp)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        val meta = selectedCategory.meta()
+                                        if (meta.iconVector != null) {
+                                            Icon(imageVector = meta.iconVector, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(26.dp))
+                                        } else if (meta.iconRes != null) {
+                                            Icon(painter = painterResource(meta.iconRes), contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(26.dp))
+                                        }
+                                    }
+                                    Text(
+                                            text = stringResource(if (isGlyph) R.string.settings_eyebrow_glyph_interface else R.string.settings_eyebrow_glass_mono),
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = scheme.labelFont,
+                                            fontWeight = FontWeight.SemiBold,
+                                            letterSpacing = 0.9.sp,
+                                        ),
+                                        color = scheme.focusRingColor,
+                                    )
+                                    Text(
+                                        text = stringResource(selectedCategory.meta().labelRes),
+                                        style = MaterialTheme.typography.headlineMedium.copy(
+                                            fontFamily = scheme.displayFont,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                        color = scheme.onSurface,
+                                    )
+                                    Text(
+                                        text = if (selectedCategory == SettingsSection.APPEARANCE) {
+                                            activeThemeLabel
+                                        } else {
+                                            stringResource(selectedCategory.meta().subtitleRes)
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFamily = scheme.bodyFont,
+                                        ),
+                                        color = scheme.onSurfaceVariant,
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(scheme.cardSurface)
+                                        .border(1.dp, scheme.sheetBorder, RoundedCornerShape(999.dp))
+                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                ) {
+                                    Text(
+                                        text = activeThemeLabel,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont),
+                                        color = scheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+
+                        // Folha de Controlos à Direita
+                        Surface(
+                            modifier = Modifier
+                                .weight(0.65f)
+                                .fillMaxHeight(),
+                            shape = sheetShape,
+                            colors = SurfaceDefaults.colors(
+                                containerColor = scheme.sheetSurface,
+                                contentColor = scheme.onSurface,
+                            ),
+                            border = Border(BorderStroke(scheme.borderWidth, scheme.sheetBorder), shape = sheetShape),
+                        ) {
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                if (!isGlyph) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 18.dp, vertical = 12.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .background(scheme.cardSurface)
+                                                .border(1.dp, scheme.sheetBorder, RoundedCornerShape(999.dp))
+                                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                                        ) {
+                                            horizontalCategoryStrip(Modifier.fillMaxWidth())
+                                        }
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(1.dp)
+                                            .background(scheme.sheetBorder),
+                                    )
+                                } else {
+                                    sheetHeader(null)
+                                }
+                                settingsCategoryContent()
+                                settingsFooter()
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3) Glass Prisma: Popover Prismático com Rail Compacto de Ícones à Esquerda
+            PureGDesignProfile.GLASS_PRISMA -> {
+                Box(
+                    modifier = outerModifier,
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .widthIn(max = 1160.dp)
+                            .fillMaxSize(),
+                        shape = sheetShape,
+                        colors = SurfaceDefaults.colors(
+                            containerColor = scheme.sheetSurface,
+                            contentColor = scheme.onSurface,
+                        ),
+                        border = Border(BorderStroke(1.5.dp, scheme.sheetBorder), shape = sheetShape),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(prismaGlassBrush(scheme.isDay)),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .width(96.dp)
+                                    .fillMaxHeight()
+                                    .padding(horizontal = 14.dp, vertical = 18.dp)
+                                    .verticalScroll(rememberScrollState())
+                                    .focusGroup(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                visibleCategories.forEachIndexed { index, category ->
+                                    val isSelected = selectedCategory == category
+                                    val meta = category.meta()
+                                    val railShape = RoundedCornerShape(16.dp)
+                                    var railFocused by remember { mutableStateOf(false) }
+                                    Surface(
+                                        selected = isSelected,
+                                        onClick = {
+                                            selectedCategory = category
+                                            categoryPanelOpen = true
+                                            runCatching { rightPanelFirstItemRequester.requestFocus() }
+                                        },
+                                        modifier = Modifier
+                                            .size(56.dp)
+                                            .focusRequester(categoryFocusRequesters.getValue(category))
+                                            .onFocusChanged { railFocused = it.isFocused }
+                                            .autoSelectOnFocus(
+                                                debouncer = categoryDebouncer,
+                                                key = category,
+                                                isSelected = isSelected,
+                                                onSelect = {
+                                                    selectedCategory = category
+                                                    categoryPanelOpen = true
+                                                },
+                                            )
+                                            .focusProperties {
+                                                if (index == 0 && topBarSettingsFocusRequester != null) {
+                                                    up = topBarSettingsFocusRequester
+                                                }
+                                                if (index == visibleCategories.lastIndex) {
+                                                    down = FocusRequester.Cancel
+                                                }
+                                                applyHorizontalFocus(
+                                                    layoutDirection = layoutDirection,
+                                                    start = FocusRequester.Cancel,
+                                                    end = rightPanelFirstItemRequester,
+                                                )
+                                            },
+                                        shape = SelectableSurfaceDefaults.shape(shape = railShape),
+                                        colors = SelectableSurfaceDefaults.colors(
+                                            containerColor = scheme.cardSurface,
+                                            contentColor = scheme.onSurfaceVariant,
+                                            focusedContainerColor = scheme.itemFocusedBg,
+                                            focusedContentColor = scheme.itemFocusedText,
+                                            pressedContainerColor = scheme.itemFocusedBg,
+                                            pressedContentColor = scheme.itemFocusedText,
+                                            selectedContainerColor = scheme.itemSelectedBg,
+                                            selectedContentColor = scheme.itemSelectedText,
+                                            focusedSelectedContainerColor = scheme.itemFocusedBg,
+                                            focusedSelectedContentColor = scheme.itemFocusedText,
+                                            pressedSelectedContainerColor = scheme.itemFocusedBg,
+                                            pressedSelectedContentColor = scheme.itemFocusedText,
+                                        ),
+                                        border = SelectableSurfaceDefaults.border(
+                                            border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = railShape),
+                                            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = railShape),
+                                            selectedBorder = Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = railShape),
+                                            focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = railShape),
+                                        ),
+                                        scale = SelectableSurfaceDefaults.scale(
+                                            focusedScale = scheme.focusScale,
+                                            selectedScale = 1.0f,
+                                            focusedSelectedScale = scheme.focusScale,
+                                        ),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            val tint = when {
+                                                railFocused -> scheme.itemFocusedText
+                                                isSelected -> scheme.itemSelectedText
+                                                else -> scheme.onSurfaceVariant
+                                            }
+                                            if (meta.iconVector != null) {
+                                                Icon(
+                                                    imageVector = meta.iconVector,
+                                                    contentDescription = stringResource(meta.labelRes),
+                                                    tint = tint,
+                                                    modifier = Modifier.size(24.dp),
+                                                )
+                                            } else if (meta.iconRes != null) {
+                                                Icon(
+                                                    painter = painterResource(meta.iconRes),
+                                                    contentDescription = stringResource(meta.labelRes),
+                                                    tint = tint,
+                                                    modifier = Modifier.size(24.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                Text(
+                                    text = "v${BuildConfig.VERSION_NAME}",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = scheme.labelFont),
+                                    color = scheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 6.dp),
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .fillMaxHeight()
+                                    .background(scheme.sheetBorder),
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                            ) {
+                                sheetHeader(stringResource(R.string.settings_eyebrow_glass_prisma))
+                                settingsCategoryContent()
+                                settingsFooter()
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4a) Material Tonal: faixa horizontal centrada no topo (full-width) + coluna central max-w-5xl.
+            PureGDesignProfile.MATERIAL_TONAL -> {
+                Column(
+                    modifier = outerModifier,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(scheme.surfaceContainerLow)
+                            .padding(horizontal = 24.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        horizontalCategoryStrip(Modifier.widthIn(max = 1120.dp))
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(scheme.outlineVariant.copy(alpha = 0.40f)),
+                    )
+                    Surface(
+                        modifier = Modifier
+                            .widthIn(max = 1024.dp)
+                            .fillMaxWidth()
+                            .weight(1f),
+                        shape = sheetShape,
+                        colors = SurfaceDefaults.colors(
+                            containerColor = scheme.sheetSurface,
+                            contentColor = scheme.onSurface,
+                        ),
+                        border = Border(BorderStroke(scheme.borderWidth, scheme.sheetBorder), shape = sheetShape),
+                    ) {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            sheetHeader(null)
+                            settingsCategoryContent()
+                            settingsFooter()
+                        }
+                    }
+                }
+            }
+
+            // 4b) Material OLED / Slate: dock de alto contraste com bordas apenas em cima/baixo.
+            PureGDesignProfile.MATERIAL_OLED -> {
+                Column(
+                    modifier = outerModifier
+                        .drawBehind {
+                            val stroke = 1.dp.toPx()
+                            drawLine(
+                                color = scheme.outline,
+                                start = Offset(0f, 0f),
+                                end = Offset(size.width, 0f),
+                                strokeWidth = stroke,
+                            )
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .widthIn(max = 1120.dp)
+                            .fillMaxWidth()
+                            .background(scheme.surfaceContainerLowest)
+                            .border(1.dp, scheme.outline, RoundedCornerShape(16.dp))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        horizontalCategoryStrip(Modifier.weight(1f))
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .widthIn(max = 1024.dp)
+                            .fillMaxWidth()
+                            .weight(1f),
+                        shape = sheetShape,
+                        colors = SurfaceDefaults.colors(
+                            containerColor = scheme.sheetSurface,
+                            contentColor = scheme.onSurface,
+                        ),
+                        border = Border(BorderStroke(1.5.dp, scheme.outline), shape = sheetShape),
+                    ) {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            sheetHeader(stringResource(R.string.settings_eyebrow_oled_slate))
+                            settingsCategoryContent()
+                            settingsFooter()
+                        }
+                    }
+                }
+            }
+
+            // 4c) Glass Cristal: sheet tvOS centrada max-w-3xl com cabeçalho interno.
+            PureGDesignProfile.GLASS_CRISTAL -> {
+                Box(
+                    modifier = outerModifier,
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .widthIn(max = 768.dp)
+                            .fillMaxHeight(),
+                        shape = sheetShape,
+                        colors = SurfaceDefaults.colors(
+                            containerColor = scheme.sheetSurface,
+                            contentColor = scheme.onSurface,
+                        ),
+                        border = Border(BorderStroke(scheme.borderWidth, scheme.sheetBorder), shape = sheetShape),
+                    ) {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text(
+                                    text = activeThemeLabel,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = scheme.labelFont,
+                                    ),
+                                    color = scheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(scheme.cardSurface)
+                                        .border(1.dp, scheme.sheetBorder, RoundedCornerShape(999.dp))
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                ) {
+                                    horizontalCategoryStrip(Modifier.fillMaxWidth())
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(scheme.sheetBorder),
+                            )
+                            settingsCategoryContent()
+                            settingsFooter()
+                        }
+                    }
+                }
+            }
+
+            // 4d) Nothing Mono: prateleiras horizontais de largura total (max-w-6xl), sem contentor.
+            PureGDesignProfile.NOTHING_MONO -> {
+                Column(
+                    modifier = outerModifier,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .widthIn(max = 1152.dp)
+                            .fillMaxWidth(),
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(selectedCategory.meta().labelRes),
+                                style = MaterialTheme.typography.headlineLarge.copy(
+                                    fontFamily = scheme.displayFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 32.sp,
+                                ),
+                                color = scheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = activeThemeLabel,
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont),
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Text(
+                            text = "%02d · %s".format(
+                                selectedCategoryIndex + 1,
+                                stringResource(selectedCategory.meta().labelRes).uppercase(),
+                            ),
+                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont),
+                            color = if (scheme.isDay) scheme.onSurface else Color.White,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .widthIn(max = 1152.dp)
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(scheme.sheetBorder),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .widthIn(max = 1152.dp)
+                            .fillMaxWidth()
+                            .weight(1f),
+                    ) {
+                        horizontalCategoryStrip(Modifier.fillMaxWidth())
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            settingsCategoryContent()
+                            settingsFooter()
+                        }
+                    }
                 }
             }
         }
     }
+    }
+
+    if (showAboutModal) {
+        io.pureg.launcher.ui.about.AboutSettingsModal(
+            editionLabel = editionLabel,
+            updaterGateway = updaterGateway,
+            autoCheckUpdatesOnStartup = uiState.autoCheckUpdatesOnStartup,
+            onAutoCheckUpdatesOnStartupToggle = onAutoCheckUpdatesOnStartupToggle,
+            onDismiss = { showAboutModal = false },
+            onClosedFocusRequester = footerAboutFocusRequester,
+        )
     }
 
     if (showWeatherDialog) {
@@ -2102,139 +3081,6 @@ fun SettingsScreen(
             },
             onDismiss = { showSimklPinDialog = false },
         )
-    }
-}
-
-@Composable
-private fun SettingsMasterItem(
-    category: SettingsSection,
-    isSelected: Boolean,
-    debouncer: FocusSelectionDebouncer,
-    onSelect: () -> Unit,
-    onMoveToSubmenu: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val categoryMeta = category.meta()
-    var isFocused by remember { mutableStateOf(false) }
-    val visuallySelected = debouncer.isVisuallySelected(
-        key = category,
-        isSelected = isSelected,
-    )
-    val useBrandFill = visuallySelected || isFocused
-    val itemShape = RoundedCornerShape(14.dp)
-
-    Surface(
-        selected = visuallySelected,
-        onClick = { onMoveToSubmenu() },
-        modifier = modifier
-            .fillMaxWidth()
-            .height(46.dp)
-            .onPreviewKeyEvent { keyEvent ->
-                if (keyEvent.type == KeyEventType.KeyDown &&
-                    keyEvent.key == Key.DirectionLeft
-                ) {
-                    onMoveToSubmenu()
-                    true
-                } else {
-                    false
-                }
-            }
-            .autoSelectOnFocus(
-                debouncer = debouncer,
-                key = category,
-                isSelected = isSelected,
-                onFocusStateChange = { isFocused = it },
-                onSelect = onSelect,
-            ),
-        shape = SelectableSurfaceDefaults.shape(shape = itemShape),
-        colors = SelectableSurfaceDefaults.colors(
-            containerColor = Color.Transparent,
-            contentColor = PureGTokens.OnSurfaceSecondary,
-            focusedContainerColor = PureGTokens.FocusSurface,
-            focusedContentColor = PureGTokens.FocusContent,
-            pressedContainerColor = PureGTokens.FocusSurface,
-            pressedContentColor = PureGTokens.FocusContent,
-            selectedContainerColor = if (PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS) {
-                PureGTokens.PrimaryContainer
-            } else {
-                PureGTokens.SurfaceSelected
-            },
-            selectedContentColor = PureGTokens.OnSurface,
-            focusedSelectedContainerColor = PureGTokens.FocusSurface,
-            focusedSelectedContentColor = PureGTokens.FocusContent,
-            pressedSelectedContainerColor = PureGTokens.FocusSurface,
-            pressedSelectedContentColor = PureGTokens.FocusContent,
-        ),
-        border = SelectableSurfaceDefaults.border(
-            border = Border.None,
-            focusedBorder = Border(BorderStroke(2.dp, PureGTokens.FocusBorderBrush), shape = itemShape),
-            selectedBorder = Border(BorderStroke(1.5.dp, PureGTokens.SelectedBorderBrush), shape = itemShape),
-            focusedSelectedBorder = Border(BorderStroke(2.dp, PureGTokens.FocusBorderBrush), shape = itemShape),
-        ),
-        scale = SelectableSurfaceDefaults.scale(
-            focusedScale = 1.0f,
-            selectedScale = 1.0f,
-            focusedSelectedScale = 1.0f,
-        ),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val iconBoxShape = MaterialTheme.shapes.extraSmall
-            val iconTint = when {
-                isFocused -> PureGTokens.FocusContent
-                isSelected -> PureGTokens.Primary
-                else -> PureGTokens.OnSurface
-            }
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .then(
-                        if (isFocused) {
-                            Modifier.background(PureGTokens.FocusContent.copy(alpha = 0.14f), iconBoxShape)
-                        } else {
-                            Modifier
-                                .background(PureGTokens.IconBadgeContainer, iconBoxShape)
-                                .border(1.dp, PureGTokens.IconBadgeBorder, iconBoxShape)
-                        },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (categoryMeta.iconVector != null) {
-                    Icon(
-                        imageVector = categoryMeta.iconVector,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(16.dp),
-                    )
-                } else if (categoryMeta.iconRes != null) {
-                    Icon(
-                        painter = painterResource(categoryMeta.iconRes),
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-            Text(
-                text = stringResource(categoryMeta.labelRes),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = if (useBrandFill) FontWeight.SemiBold else FontWeight.Medium,
-                    fontSize = 15.sp,
-                ),
-                color = when {
-                    isFocused -> PureGTokens.FocusContent
-                    isSelected -> PureGTokens.OnSurface
-                    else -> PureGTokens.OnSurfaceSecondary
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 

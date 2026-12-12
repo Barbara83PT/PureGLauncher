@@ -41,6 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
@@ -73,7 +75,15 @@ import io.pureg.launcher.feature.homebutton.HomeButtonConfig
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperUiState
 import io.pureg.launcher.feature.weather.WeatherState
+import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
+import io.pureg.launcher.ui.theme.GlassDayNightMode
+import io.pureg.launcher.ui.theme.GlyphAccentPalette
+import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.theme.NothingVariant
+import io.pureg.launcher.ui.theme.PrismaAccentPalette
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
@@ -129,6 +139,20 @@ fun OnboardingSetupDialog(
     onComplete: () -> Unit,
     installedApps: List<InstalledApp> = emptyList(),
     onAccessibilityDisclosureDeclined: () -> Unit = {},
+    selectedMaterialVariant: MaterialVariant = MaterialVariant.TONAL,
+    selectedLiquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.CLEAR_GLASS,
+    selectedNothingVariant: NothingVariant = NothingVariant.DOT,
+    onMaterialVariantChange: (MaterialVariant) -> Unit = {},
+    onLiquidGlassVariantChange: (LiquidGlassVariant) -> Unit = {},
+    onNothingVariantChange: (NothingVariant) -> Unit = {},
+    selectedGlassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
+    selectedExpressiveAccentPalette: ExpressiveAccentPalette = ExpressiveAccentPalette.PUREG,
+    selectedPrismaAccentPalette: PrismaAccentPalette = PrismaAccentPalette.AURORA_PG,
+    selectedGlyphAccentPalette: GlyphAccentPalette = GlyphAccentPalette.CLASSICO,
+    onGlassDayNightModeChange: (GlassDayNightMode) -> Unit = {},
+    onExpressiveAccentPaletteChange: (ExpressiveAccentPalette) -> Unit = {},
+    onPrismaAccentPaletteChange: (PrismaAccentPalette) -> Unit = {},
+    onGlyphAccentPaletteChange: (GlyphAccentPalette) -> Unit = {},
 ) {
     val perf = LocalPerformanceProfile.current
     var showMicroIntro by remember { mutableStateOf(true) }
@@ -140,6 +164,30 @@ fun OnboardingSetupDialog(
 
     val primaryFocusRequester = remember { FocusRequester() }
     val introFocusRequester = remember { FocusRequester() }
+    // Blindagem Passo 2: contentor estavel acima da troca de tema (nunca destruido),
+    // foco estacionado antes de cada callback e restaurado ao botao exato com retry.
+    val stableOnboardingFocusRequester = remember { FocusRequester() }
+    val step2FocusRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    fun step2FocusRequester(key: String): FocusRequester =
+        step2FocusRequesters.getOrPut(key) { FocusRequester() }
+    var pendingStep2FocusKey by remember { mutableStateOf<String?>(null) }
+    fun parkOnStableOnboarding() {
+        runCatching { stableOnboardingFocusRequester.requestFocus() }
+    }
+    LaunchedEffect(step, pendingStep2FocusKey, selectedMenuThemeMode, selectedMaterialVariant, selectedLiquidGlassVariant, selectedNothingVariant, selectedGlassDayNightMode) {
+        val focusKey = pendingStep2FocusKey ?: return@LaunchedEffect
+        var restored = false
+        repeat(12) { attempt ->
+            withFrameNanos { }
+            if (attempt > 0) delay(16L)
+            val requester = step2FocusRequesters[focusKey]
+            if (requester != null && runCatching { requester.requestFocus() }.isSuccess) {
+                restored = true
+                return@repeat
+            }
+        }
+        if (restored) pendingStep2FocusKey = null
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     // Micro-abertura GPU leve (mais curta em Modo Ultra-Leve)
@@ -191,24 +239,38 @@ fun OnboardingSetupDialog(
         }
     }
     val currentThemeLabel = when (selectedMenuThemeMode) {
-        MenuThemeMode.GOOGLE_TV -> stringResource(R.string.settings_menu_theme_google_tv)
-        MenuThemeMode.LIQUID_GLASS -> stringResource(R.string.settings_menu_theme_liquid_glass)
-        MenuThemeMode.NOTHING_OS -> stringResource(R.string.settings_menu_theme_nothing_os)
+        MenuThemeMode.GOOGLE_TV -> {
+            val vLabel = when (selectedMaterialVariant) {
+                MaterialVariant.TONAL -> stringResource(R.string.settings_material_variant_tonal)
+                MaterialVariant.EXPRESSIVE -> stringResource(R.string.settings_material_variant_expressive)
+                MaterialVariant.OLED -> stringResource(R.string.settings_material_variant_oled)
+            }
+            "${stringResource(R.string.settings_menu_theme_google_tv)} · $vLabel"
+        }
+        MenuThemeMode.LIQUID_GLASS -> {
+            val vLabel = when (selectedLiquidGlassVariant) {
+                LiquidGlassVariant.MONOCHROME_ADAPTIVE -> stringResource(R.string.settings_glass_variant_monochrome)
+                LiquidGlassVariant.CLEAR_GLASS -> stringResource(R.string.settings_glass_variant_cristal)
+                LiquidGlassVariant.OBSIDIAN_ORIGINAL -> stringResource(R.string.settings_glass_variant_prisma)
+            }
+            "${stringResource(R.string.settings_menu_theme_liquid_glass)} · $vLabel"
+        }
+        MenuThemeMode.NOTHING_OS -> {
+            val vLabel = when (selectedNothingVariant) {
+                NothingVariant.DOT -> stringResource(R.string.settings_nothing_variant_dot)
+                NothingVariant.GLYPH -> stringResource(R.string.settings_nothing_variant_glyph)
+                NothingVariant.MONO -> stringResource(R.string.settings_nothing_variant_mono)
+            }
+            "${stringResource(R.string.settings_menu_theme_nothing_os)} · $vLabel"
+        }
     }
     val currentCityLabel = weatherState.cityName.ifBlank { stringResource(R.string.dw_settings_city_unset) }
 
-    val cardShape = when (selectedMenuThemeMode) {
-        MenuThemeMode.GOOGLE_TV -> RoundedCornerShape(26.dp)
-        MenuThemeMode.LIQUID_GLASS -> RoundedCornerShape(30.dp)
-        MenuThemeMode.NOTHING_OS -> RoundedCornerShape(14.dp)
-    }
-    val cardBg = when (selectedMenuThemeMode) {
-        MenuThemeMode.GOOGLE_TV -> Color(0xDB0F141E)
-        MenuThemeMode.LIQUID_GLASS -> Color(0x940F1A2C)
-        MenuThemeMode.NOTHING_OS -> Color(0xEB06080B)
-    }
-    val cardBorder = PureGTokens.HudBorder
-    val fontFamily = if (selectedMenuThemeMode == MenuThemeMode.NOTHING_OS) FontFamily.Monospace else FontFamily.SansSerif
+    val scheme = LocalPureGVisualScheme.current
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
+    val cardBg = scheme.sheetSurface
+    val cardBorder = scheme.sheetBorder
+    val fontFamily = scheme.displayFont
 
     Dialog(
         onDismissRequest = {
@@ -234,7 +296,9 @@ fun OnboardingSetupDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF090C11)),
+                .focusRequester(stableOnboardingFocusRequester)
+                .focusTarget()
+                .background(scheme.surfaceDim),
         ) {
             // Fundo vivo com wallpaper dinâmico da PureG
             val wpUri = dynamicWallpaper.scene?.primaryImageUri
@@ -497,43 +561,297 @@ fun OnboardingSetupDialog(
                                 )
                             }
 
-                            // Passo 2: 3 Temas PureG (com reação ao vivo!)
-                            1 -> Row(
+                            // Passo 2: Familia + Variante + Paleta + Iluminacao ao vivo (Stitch)
+                            1 -> Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                OnboardingChoiceTile(
-                                    title = stringResource(R.string.settings_menu_theme_google_tv),
-                                    subtitle = stringResource(R.string.onboarding_theme_google_tv_desc),
-                                    selected = selectedMenuThemeMode == MenuThemeMode.GOOGLE_TV,
-                                    onClick = {
-                                        onMenuThemeModeChange(MenuThemeMode.GOOGLE_TV)
-                                        step = 2
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .focusRequester(primaryFocusRequester),
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    OnboardingChoiceTile(
+                                        title = stringResource(R.string.settings_menu_theme_google_tv),
+                                        subtitle = stringResource(R.string.onboarding_theme_google_tv_desc),
+                                        selected = selectedMenuThemeMode == MenuThemeMode.GOOGLE_TV,
+                                        onClick = {
+                                            pendingStep2FocusKey = "family_material"
+                                            parkOnStableOnboarding()
+                                            onMenuThemeModeChange(MenuThemeMode.GOOGLE_TV)
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .focusRequester(step2FocusRequester("family_material")),
+                                    )
+                                    OnboardingChoiceTile(
+                                        title = stringResource(R.string.settings_menu_theme_liquid_glass),
+                                        subtitle = stringResource(R.string.onboarding_theme_liquid_glass_desc),
+                                        selected = selectedMenuThemeMode == MenuThemeMode.LIQUID_GLASS,
+                                        onClick = {
+                                            pendingStep2FocusKey = "family_glass"
+                                            parkOnStableOnboarding()
+                                            onMenuThemeModeChange(MenuThemeMode.LIQUID_GLASS)
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .focusRequester(step2FocusRequester("family_glass")),
+                                    )
+                                    OnboardingChoiceTile(
+                                        title = stringResource(R.string.settings_menu_theme_nothing_os),
+                                        subtitle = stringResource(R.string.onboarding_theme_nothing_os_desc),
+                                        selected = selectedMenuThemeMode == MenuThemeMode.NOTHING_OS,
+                                        onClick = {
+                                            pendingStep2FocusKey = "family_nothing"
+                                            parkOnStableOnboarding()
+                                            onMenuThemeModeChange(MenuThemeMode.NOTHING_OS)
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .focusRequester(step2FocusRequester("family_nothing")),
+                                    )
+                                }
+
+                                val variantSectionTitle = when (selectedMenuThemeMode) {
+                                    MenuThemeMode.GOOGLE_TV -> stringResource(R.string.settings_material_variant_title)
+                                    MenuThemeMode.LIQUID_GLASS -> stringResource(R.string.settings_glass_variant_title)
+                                    MenuThemeMode.NOTHING_OS -> stringResource(R.string.settings_nothing_variant_title)
+                                }
+                                Text(
+                                    text = variantSectionTitle.uppercase(),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = scheme.labelFont,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.sp,
+                                    ),
+                                    color = scheme.primary,
                                 )
-                                OnboardingChoiceTile(
-                                    title = stringResource(R.string.settings_menu_theme_liquid_glass),
-                                    subtitle = stringResource(R.string.onboarding_theme_liquid_glass_desc),
-                                    selected = selectedMenuThemeMode == MenuThemeMode.LIQUID_GLASS,
-                                    onClick = {
-                                        onMenuThemeModeChange(MenuThemeMode.LIQUID_GLASS)
-                                        step = 2
-                                    },
-                                    modifier = Modifier.weight(1f),
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    when (selectedMenuThemeMode) {
+                                        MenuThemeMode.GOOGLE_TV -> {
+                                            OnboardingChoiceTile(
+                                                title = stringResource(R.string.settings_material_variant_tonal),
+                                                subtitle = stringResource(R.string.settings_material_variant_tonal_desc),
+                                                selected = selectedMaterialVariant == MaterialVariant.TONAL,
+                                                onClick = {
+                                                    pendingStep2FocusKey = "mat_TONAL"
+                                                    parkOnStableOnboarding()
+                                                    onMaterialVariantChange(MaterialVariant.TONAL)
+                                                },
+                                                modifier = Modifier.weight(1f).focusRequester(step2FocusRequester("mat_TONAL")),
+                                            )
+                                            OnboardingChoiceTile(
+                                                title = stringResource(R.string.settings_material_variant_expressive),
+                                                subtitle = stringResource(R.string.settings_material_variant_expressive_desc),
+                                                selected = selectedMaterialVariant == MaterialVariant.EXPRESSIVE,
+                                                onClick = {
+                                                    pendingStep2FocusKey = "mat_EXPRESSIVE"
+                                                    parkOnStableOnboarding()
+                                                    onMaterialVariantChange(MaterialVariant.EXPRESSIVE)
+                                                },
+                                                modifier = Modifier.weight(1f).focusRequester(step2FocusRequester("mat_EXPRESSIVE")),
+                                            )
+                                            OnboardingChoiceTile(
+                                                title = stringResource(R.string.settings_material_variant_oled),
+                                                subtitle = stringResource(R.string.settings_material_variant_oled_desc),
+                                                selected = selectedMaterialVariant == MaterialVariant.OLED,
+                                                onClick = {
+                                                    pendingStep2FocusKey = "mat_OLED"
+                                                    parkOnStableOnboarding()
+                                                    onMaterialVariantChange(MaterialVariant.OLED)
+                                                },
+                                                modifier = Modifier.weight(1f).focusRequester(step2FocusRequester("mat_OLED")),
+                                            )
+                                        }
+                                        MenuThemeMode.LIQUID_GLASS -> {
+                                            OnboardingChoiceTile(
+                                                title = stringResource(R.string.settings_glass_variant_monochrome),
+                                                subtitle = stringResource(R.string.settings_glass_variant_monochrome_desc),
+                                                selected = selectedLiquidGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE,
+                                                onClick = {
+                                                    pendingStep2FocusKey = "glass_MONO"
+                                                    parkOnStableOnboarding()
+                                                    onLiquidGlassVariantChange(LiquidGlassVariant.MONOCHROME_ADAPTIVE)
+                                                },
+                                                modifier = Modifier.weight(1f).focusRequester(step2FocusRequester("glass_MONO")),
+                                            )
+                                            OnboardingChoiceTile(
+                                                title = stringResource(R.string.settings_glass_variant_cristal),
+                                                subtitle = stringResource(R.string.settings_glass_variant_cristal_desc),
+                                                selected = selectedLiquidGlassVariant == LiquidGlassVariant.CLEAR_GLASS,
+                                                onClick = {
+                                                    pendingStep2FocusKey = "glass_CRI"
+                                                    parkOnStableOnboarding()
+                                                    onLiquidGlassVariantChange(LiquidGlassVariant.CLEAR_GLASS)
+                                                },
+                                                modifier = Modifier.weight(1f).focusRequester(step2FocusRequester("glass_CRI")),
+                                            )
+                                            OnboardingChoiceTile(
+                                                title = stringResource(R.string.settings_glass_variant_prisma),
+                                                subtitle = stringResource(R.string.settings_glass_variant_prisma_desc),
+                                                selected = selectedLiquidGlassVariant == LiquidGlassVariant.OBSIDIAN_ORIGINAL,
+                                                onClick = {
+                                                    pendingStep2FocusKey = "glass_PRI"
+                                                    parkOnStableOnboarding()
+                                                    onLiquidGlassVariantChange(LiquidGlassVariant.OBSIDIAN_ORIGINAL)
+                                                },
+                                                modifier = Modifier.weight(1f).focusRequester(step2FocusRequester("glass_PRI")),
+                                            )
+                                        }
+                                        MenuThemeMode.NOTHING_OS -> {
+                                            OnboardingChoiceTile(
+                                                title = stringResource(R.string.settings_nothing_variant_dot),
+                                                subtitle = stringResource(R.string.settings_nothing_variant_dot_desc),
+                                                selected = selectedNothingVariant == NothingVariant.DOT,
+                                                onClick = {
+                                                    pendingStep2FocusKey = "nothing_DOT"
+                                                    parkOnStableOnboarding()
+                                                    onNothingVariantChange(NothingVariant.DOT)
+                                                },
+                                                modifier = Modifier.weight(1f).focusRequester(step2FocusRequester("nothing_DOT")),
+                                            )
+                                            OnboardingChoiceTile(
+                                                title = stringResource(R.string.settings_nothing_variant_glyph),
+                                                subtitle = stringResource(R.string.settings_nothing_variant_glyph_desc),
+                                                selected = selectedNothingVariant == NothingVariant.GLYPH,
+                                                onClick = {
+                                                    pendingStep2FocusKey = "nothing_GLYPH"
+                                                    parkOnStableOnboarding()
+                                                    onNothingVariantChange(NothingVariant.GLYPH)
+                                                },
+                                                modifier = Modifier.weight(1f).focusRequester(step2FocusRequester("nothing_GLYPH")),
+                                            )
+                                            OnboardingChoiceTile(
+                                                title = stringResource(R.string.settings_nothing_variant_mono),
+                                                subtitle = stringResource(R.string.settings_nothing_variant_mono_desc),
+                                                selected = selectedNothingVariant == NothingVariant.MONO,
+                                                onClick = {
+                                                    pendingStep2FocusKey = "nothing_MONO"
+                                                    parkOnStableOnboarding()
+                                                    onNothingVariantChange(NothingVariant.MONO)
+                                                },
+                                                modifier = Modifier.weight(1f).focusRequester(step2FocusRequester("nothing_MONO")),
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Paleta de acento (so na variante dona) + iluminacao ao vivo
+                                val showExpressivePalette = selectedMenuThemeMode == MenuThemeMode.GOOGLE_TV && selectedMaterialVariant == MaterialVariant.EXPRESSIVE
+                                val showPrismaPalette = selectedMenuThemeMode == MenuThemeMode.LIQUID_GLASS && selectedLiquidGlassVariant == LiquidGlassVariant.OBSIDIAN_ORIGINAL
+                                val showGlyphPalette = selectedMenuThemeMode == MenuThemeMode.NOTHING_OS && selectedNothingVariant == NothingVariant.GLYPH
+                                if (showExpressivePalette || showPrismaPalette || showGlyphPalette) {
+                                    Text(
+                                        text = stringResource(R.string.settings_accent_palette_title).uppercase(),
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = scheme.labelFont,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 1.sp,
+                                        ),
+                                        color = scheme.primary,
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        if (showExpressivePalette) {
+                                            ExpressiveAccentPalette.entries.forEach { palette ->
+                                                val lbl = when (palette) {
+                                                    ExpressiveAccentPalette.PUREG -> stringResource(R.string.settings_expressive_palette_pureg)
+                                                    ExpressiveAccentPalette.GLACIAL -> stringResource(R.string.settings_expressive_palette_glacial)
+                                                    ExpressiveAccentPalette.CORAL -> stringResource(R.string.settings_expressive_palette_coral)
+                                                }
+                                                OnboardingChoiceTile(
+                                                    title = lbl,
+                                                    subtitle = "",
+                                                    selected = selectedExpressiveAccentPalette == palette,
+                                                    onClick = {
+                                                        pendingStep2FocusKey = "exp_palette_${palette.storedValue}"
+                                                        parkOnStableOnboarding()
+                                                        onExpressiveAccentPaletteChange(palette)
+                                                    },
+                                                    modifier = Modifier.weight(1f).focusRequester(step2FocusRequester("exp_palette_${palette.storedValue}")),
+                                                )
+                                            }
+                                        }
+                                        if (showPrismaPalette) {
+                                            PrismaAccentPalette.entries.forEach { palette ->
+                                                val lbl = when (palette) {
+                                                    PrismaAccentPalette.AURORA_PG -> stringResource(R.string.settings_prisma_palette_aurora)
+                                                    PrismaAccentPalette.ESMERALDA -> stringResource(R.string.settings_prisma_palette_esmeralda)
+                                                    PrismaAccentPalette.OCASO -> stringResource(R.string.settings_prisma_palette_ocaso)
+                                                }
+                                                OnboardingChoiceTile(
+                                                    title = lbl,
+                                                    subtitle = "",
+                                                    selected = selectedPrismaAccentPalette == palette,
+                                                    onClick = {
+                                                        pendingStep2FocusKey = "prisma_palette_${palette.storedValue}"
+                                                        parkOnStableOnboarding()
+                                                        onPrismaAccentPaletteChange(palette)
+                                                    },
+                                                    modifier = Modifier.weight(1f).focusRequester(step2FocusRequester("prisma_palette_${palette.storedValue}")),
+                                                )
+                                            }
+                                        }
+                                        if (showGlyphPalette) {
+                                            GlyphAccentPalette.entries.forEach { palette ->
+                                                val lbl = when (palette) {
+                                                    GlyphAccentPalette.CLASSICO -> stringResource(R.string.settings_glyph_palette_classico)
+                                                    GlyphAccentPalette.CIANO_PUREG -> stringResource(R.string.settings_glyph_palette_ciano)
+                                                    GlyphAccentPalette.CARMESIM -> stringResource(R.string.settings_glyph_palette_carmesim)
+                                                }
+                                                OnboardingChoiceTile(
+                                                    title = lbl,
+                                                    subtitle = "",
+                                                    selected = selectedGlyphAccentPalette == palette,
+                                                    onClick = {
+                                                        pendingStep2FocusKey = "glyph_palette_${palette.storedValue}"
+                                                        parkOnStableOnboarding()
+                                                        onGlyphAccentPaletteChange(palette)
+                                                    },
+                                                    modifier = Modifier.weight(1f).focusRequester(step2FocusRequester("glyph_palette_${palette.storedValue}")),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Text(
+                                    text = stringResource(R.string.settings_glass_day_night_title).uppercase(),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = scheme.labelFont,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.sp,
+                                    ),
+                                    color = scheme.primary,
                                 )
-                                OnboardingChoiceTile(
-                                    title = stringResource(R.string.settings_menu_theme_nothing_os),
-                                    subtitle = stringResource(R.string.onboarding_theme_nothing_os_desc),
-                                    selected = selectedMenuThemeMode == MenuThemeMode.NOTHING_OS,
-                                    onClick = {
-                                        onMenuThemeModeChange(MenuThemeMode.NOTHING_OS)
-                                        step = 2
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    GlassDayNightMode.entries.forEach { mode ->
+                                        val lbl = when (mode) {
+                                            GlassDayNightMode.AUTO -> stringResource(R.string.settings_glass_day_night_auto)
+                                            GlassDayNightMode.DAY -> stringResource(R.string.settings_glass_day_night_day)
+                                            GlassDayNightMode.NIGHT -> stringResource(R.string.settings_glass_day_night_night)
+                                        }
+                                        OnboardingChoiceTile(
+                                            title = lbl,
+                                            subtitle = if (mode == GlassDayNightMode.AUTO) stringResource(R.string.settings_auto_solar_note) else "",
+                                            selected = selectedGlassDayNightMode == mode,
+                                            onClick = {
+                                                pendingStep2FocusKey = "daynight_${mode.storedValue}"
+                                                parkOnStableOnboarding()
+                                                onGlassDayNightModeChange(mode)
+                                            },
+                                            modifier = Modifier.weight(1f).focusRequester(step2FocusRequester("daynight_${mode.storedValue}")),
+                                        )
+                                    }
+                                }
                             }
 
                             // Passo 3: Localidade (Escrever cidade com sugestões automáticas)
@@ -757,7 +1075,7 @@ fun OnboardingSetupDialog(
         RemoteRemapDialog(
             installedApps = installedApps,
             isAccessibilityEnabled = homeButtonConfig.isServiceEnabledInSystem,
-            onOpenAccessibilitySettings = onOpenAccessibilitySettings,
+            onOpenAccessibilitySettings = { showAccessibilityDisclosure = true },
             onDismiss = { showRemoteRemap = false },
             onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
         )
@@ -785,22 +1103,25 @@ private fun OnboardingChoiceTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val scheme = LocalPureGVisualScheme.current
+    val shape = RoundedCornerShape(scheme.cardRadius)
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) PureGColors.SurfaceSelected else PureGColors.SurfaceContainer,
-            focusedContainerColor = PureGColors.SurfaceFocused,
-            contentColor = PureGColors.OnSurface,
-            focusedContentColor = PureGColors.OnPrimary,
+            containerColor = if (selected) scheme.itemSelectedBg else scheme.itemNormalBg,
+            focusedContainerColor = scheme.itemFocusedBg,
+            contentColor = if (selected) scheme.itemSelectedText else scheme.onSurface,
+            focusedContentColor = scheme.itemFocusedText,
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border(
-                BorderStroke(1.dp, if (selected) PureGColors.BorderSelected else PureGColors.BorderSubtle),
+                border = BorderStroke(if (selected) scheme.selectedBorderWidth else 1.dp, if (selected) scheme.itemSelectedBorder else scheme.itemNormalBorder),
+                shape = shape,
             ),
-            focusedBorder = Border(BorderStroke(2.dp, PureGColors.BorderFocused), shape = shape),
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
         ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale),
         modifier = modifier,
     ) {
         Column(
@@ -809,16 +1130,20 @@ private fun OnboardingChoiceTile(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall.copy(fontFamily = scheme.headlineFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp),
+                color = if (selected) scheme.itemSelectedText else scheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Visible,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             if (subtitle.isNotBlank()) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont, fontSize = 12.sp, lineHeight = 16.sp),
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Visible,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
             }
         }
@@ -831,20 +1156,22 @@ private fun OnboardingFooterButton(
     primary: Boolean,
     onClick: () -> Unit,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     val shape = RoundedCornerShape(999.dp)
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (primary) PureGColors.SurfaceSelected else PureGColors.SurfaceContainer,
-            focusedContainerColor = PureGColors.SurfaceFocused,
-            contentColor = PureGColors.OnSurface,
-            focusedContentColor = PureGColors.OnPrimary,
+            containerColor = if (primary) scheme.itemSelectedBg else scheme.itemNormalBg,
+            focusedContainerColor = scheme.itemFocusedBg,
+            contentColor = if (primary) scheme.itemSelectedText else scheme.onSurface,
+            focusedContentColor = scheme.itemFocusedText,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, if (primary) PureGColors.BorderSelected else PureGColors.BorderSubtle)),
-            focusedBorder = Border(BorderStroke(2.dp, PureGColors.BorderFocused), shape = shape),
+            border = Border(BorderStroke(if (primary) scheme.selectedBorderWidth else 1.dp, if (primary) scheme.itemSelectedBorder else scheme.itemNormalBorder), shape = shape),
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
         ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale),
     ) {
         Text(
             text = label,

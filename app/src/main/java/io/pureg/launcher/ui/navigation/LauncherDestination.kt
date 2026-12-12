@@ -29,7 +29,8 @@ enum class LauncherDestination(
  * 4. [PUREG_DEBLOAT] — acesso ao PureG Clean Debloat (sem toggles duplicados).
  * 5. [SYSTEM_PERFORMANCE] — Modo Ultra-Leve, Acessibilidade, Definições do Android.
  * 6. [DEV_LAB] — Laboratório Dev (apenas flavor github).
- * 7. [ABOUT_UPDATES] — versão + botão "Atualizar" inline (rodapé do painel).
+ * Sobre · Privacidade · Atualizações NÃO é categoria da barra: abre um modal temático
+ * a partir do botão de rodapé em todos os temas (ver AboutSettingsModal).
  */
 enum class SettingsSection {
     APPEARANCE,
@@ -43,8 +44,7 @@ enum class SettingsSection {
 
     companion object {
         /**
-         * Seções reais, na ordem do painel principal.
-         * [ABOUT_UPDATES] é sempre o último (rodapé) e [DEV_LAB] só existe no flavor github.
+         * Seções reais da barra principal (sem Sobre): GitHub 6, Play Store exatamente 4.
          */
         fun visibleOrder(
             includeDebloat: Boolean,
@@ -56,7 +56,6 @@ enum class SettingsSection {
             if (includeDebloat) add(PUREG_DEBLOAT)
             add(SYSTEM_PERFORMANCE)
             if (includeDevLab) add(DEV_LAB)
-            add(ABOUT_UPDATES)
         }
 
         /**

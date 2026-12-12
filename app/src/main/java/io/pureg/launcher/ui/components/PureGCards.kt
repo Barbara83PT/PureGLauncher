@@ -13,13 +13,16 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -66,6 +69,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
@@ -78,6 +82,7 @@ import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.ui.theme.LocalGlassPalette
 import io.pureg.launcher.ui.theme.LocalNothingPalette
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGPillShape
@@ -465,81 +470,81 @@ fun PureGFilterChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    fillContainer: Boolean = false,
 ) {
     var isFocused by remember { mutableStateOf(false) }
+    val scheme = LocalPureGVisualScheme.current
     val chipShape = chipShapeForTheme(PureGTokens.activeTheme)
-    val isMaterial = PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV
-    val selectedBg = when {
-        PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS -> PureGTokens.PrimaryContainer
-        isMaterial -> io.pureg.launcher.ui.theme.LocalMaterialPalette.current.surfaceChipSelected
-        else -> PureGTokens.SurfaceSelected
-    }
-    val selectedTextColor = if (isMaterial &&
-        io.pureg.launcher.ui.theme.LocalMaterialPalette.current.variant == io.pureg.launcher.ui.theme.MaterialVariant.OLED &&
-        !io.pureg.launcher.ui.theme.LocalMaterialPalette.current.isNight
-    ) {
-        Color.White
-    } else {
-        PureGTokens.OnSurface
-    }
-    val unselectedContainer = if (isMaterial) {
-        io.pureg.launcher.ui.theme.LocalMaterialPalette.current.surfaceChip
-    } else {
-        PureGTokens.SurfaceElevated
-    }
+    val selectedBg = scheme.itemSelectedBg
+    val selectedTextColor = scheme.itemSelectedText
+    val unselectedContainer = scheme.cardSurface
 
     Surface(
         selected = selected,
         onClick = onClick,
         modifier = modifier
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            )
+            .pointerInput(onClick) {
+                detectTapGestures { onClick() }
+            }
             .onFocusChanged { isFocused = it.isFocused },
         shape = androidx.tv.material3.SelectableSurfaceDefaults.shape(
             shape = chipShape,
         ),
         colors = androidx.tv.material3.SelectableSurfaceDefaults.colors(
             containerColor = unselectedContainer,
-            contentColor = PureGTokens.OnSurfaceSecondary,
-            focusedContainerColor = PureGTokens.FocusSurface,
-            focusedContentColor = PureGTokens.FocusContent,
-            pressedContainerColor = PureGTokens.FocusSurface,
-            pressedContentColor = PureGTokens.FocusContent,
+            contentColor = scheme.onSurfaceVariant,
+            focusedContainerColor = scheme.itemFocusedBg,
+            focusedContentColor = scheme.itemFocusedText,
+            pressedContainerColor = scheme.itemFocusedBg,
+            pressedContentColor = scheme.itemFocusedText,
             selectedContainerColor = selectedBg,
             selectedContentColor = selectedTextColor,
-            focusedSelectedContainerColor = PureGTokens.FocusSurface,
-            focusedSelectedContentColor = PureGTokens.FocusContent,
-            pressedSelectedContainerColor = PureGTokens.FocusSurface,
-            pressedSelectedContentColor = PureGTokens.FocusContent,
+            focusedSelectedContainerColor = scheme.itemFocusedBg,
+            focusedSelectedContentColor = scheme.itemFocusedText,
+            pressedSelectedContainerColor = scheme.itemFocusedBg,
+            pressedSelectedContentColor = scheme.itemFocusedText,
         ),
-        border = TvFocusDefaults.chipBorder(shape = chipShape),
-        scale = TvFocusDefaults.chipScale(),
+        border = androidx.tv.material3.SelectableSurfaceDefaults.border(
+            border = androidx.tv.material3.Border(
+                border = BorderStroke(1.dp, scheme.itemNormalBorder),
+                shape = chipShape,
+            ),
+            focusedBorder = androidx.tv.material3.Border(
+                border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                shape = chipShape,
+            ),
+            selectedBorder = androidx.tv.material3.Border(
+                border = BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder),
+                shape = chipShape,
+            ),
+            focusedSelectedBorder = androidx.tv.material3.Border(
+                border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                shape = chipShape,
+            ),
+        ),
+        scale = androidx.tv.material3.SelectableSurfaceDefaults.scale(
+            focusedScale = scheme.focusScale,
+            selectedScale = 1.0f,
+            focusedSelectedScale = scheme.focusScale,
+        ),
     ) {
         Box(
             modifier = Modifier
-                .then(
-                    if (isFocused) {
-                        Modifier.background(PureGTokens.FocusChipBackgroundBrush, chipShape)
-                    } else {
-                        Modifier
-                    },
-                )
-                .padding(horizontal = 18.dp, vertical = 10.dp),
+                .then(if (fillContainer) Modifier.fillMaxSize() else Modifier)
+                .padding(horizontal = if (fillContainer) 10.dp else 18.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, lineHeight = 18.sp),
                 color = when {
-                    isFocused -> PureGTokens.FocusContent
+                    isFocused -> scheme.itemFocusedText
                     selected -> selectedTextColor
-                    else -> PureGTokens.OnSurfaceSecondary
+                    else -> scheme.onSurfaceVariant
                 },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                maxLines = 2,
+                overflow = TextOverflow.Visible,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
     }

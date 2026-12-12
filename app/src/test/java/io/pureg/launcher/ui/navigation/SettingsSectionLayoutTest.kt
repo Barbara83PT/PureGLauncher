@@ -13,10 +13,10 @@ import org.junit.Test
 class SettingsSectionLayoutTest {
 
     @Test
-    fun `painel principal tem sete seccoes unicas (sem duplicados)`() {
+    fun `painel principal tem seis seccoes unicas no GitHub (sem duplicados)`() {
         val order = SettingsSection.visibleOrder(includeDebloat = true, includeDevLab = true)
         assertEquals(order.size, order.distinct().size)
-        assertEquals(7, order.size)
+        assertEquals(6, order.size)
     }
 
     @Test
@@ -29,17 +29,16 @@ class SettingsSectionLayoutTest {
                 SettingsSection.PUREG_DEBLOAT,
                 SettingsSection.SYSTEM_PERFORMANCE,
                 SettingsSection.DEV_LAB,
-                SettingsSection.ABOUT_UPDATES,
             ),
             SettingsSection.visibleOrder(includeDebloat = true, includeDevLab = true),
         )
     }
 
     @Test
-    fun `acerca e atualizacoes e sempre o ultimo item (rodape)`() {
+    fun `sobre nao e categoria da barra em nenhum flavor`() {
         listOf(false to false, false to true, true to false, true to true).forEach { (debloat, devLab) ->
             val order = SettingsSection.visibleOrder(includeDebloat = debloat, includeDevLab = devLab)
-            assertEquals(SettingsSection.ABOUT_UPDATES, order.last())
+            assertFalse("ABOUT_UPDATES nao pode estar na barra", SettingsSection.ABOUT_UPDATES in order)
         }
     }
 
@@ -52,8 +51,8 @@ class SettingsSectionLayoutTest {
         assertTrue(SettingsSection.BACKGROUND_LOCK in playStore)
         assertTrue(SettingsSection.WATCH_NEXT in playStore)
         assertTrue(SettingsSection.SYSTEM_PERFORMANCE in playStore)
-        assertTrue(SettingsSection.ABOUT_UPDATES in playStore)
-        assertEquals(5, playStore.size)
+        assertFalse(SettingsSection.ABOUT_UPDATES in playStore)
+        assertEquals(4, playStore.size)
     }
 
     @Test

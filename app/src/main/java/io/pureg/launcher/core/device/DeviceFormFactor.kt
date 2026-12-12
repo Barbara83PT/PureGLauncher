@@ -11,15 +11,6 @@ enum class DeviceFormFactor {
 }
 
 /**
- * Controlo manual nas definições da launcher para sobrepor a deteção automática.
- */
-enum class DeviceModeOverride {
-    AUTO,
-    FORCE_TV,
-    FORCE_BOX,
-}
-
-/**
  * Sinais de hardware e sistema recolhidos para distinguir uma Smart TV de uma Android TV Box.
  */
 @Immutable
@@ -40,17 +31,8 @@ data class DeviceDetectionSignals(
 @Immutable
 data class DeviceFormFactorState(
     val detected: DeviceFormFactor,
-    val overrideMode: DeviceModeOverride,
-    val tvShortcutsEnabled: Boolean,
     val signals: DeviceDetectionSignals,
 ) {
     val effectiveFormFactor: DeviceFormFactor
-        get() = when (overrideMode) {
-            DeviceModeOverride.AUTO -> detected
-            DeviceModeOverride.FORCE_TV -> DeviceFormFactor.TV
-            DeviceModeOverride.FORCE_BOX -> DeviceFormFactor.BOX
-        }
-
-    val showTvHardwareShortcuts: Boolean
-        get() = effectiveFormFactor == DeviceFormFactor.TV && tvShortcutsEnabled
+        get() = detected
 }

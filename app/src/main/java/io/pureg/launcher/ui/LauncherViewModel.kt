@@ -13,7 +13,6 @@ import io.pureg.launcher.core.coroutines.runSuspendCatching
 import io.pureg.launcher.core.device.DeviceDetectionSignals
 import io.pureg.launcher.core.device.DeviceFormFactor
 import io.pureg.launcher.core.device.DeviceFormFactorState
-import io.pureg.launcher.core.device.DeviceModeOverride
 import io.pureg.launcher.core.performance.DeviceMemoryMonitor
 import io.pureg.launcher.core.performance.DeviceMemoryProfile
 import io.pureg.launcher.core.performance.MemoryProfileMode
@@ -77,9 +76,12 @@ import io.pureg.launcher.feature.widgets.VerifiedWidgetCardData
 import io.pureg.launcher.feature.widgets.WidgetHostState
 import io.pureg.launcher.ui.navigation.LauncherDestination
 import io.pureg.launcher.ui.navigation.SettingsSection
+import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
 import io.pureg.launcher.ui.theme.ExpressiveVisualConfig
 import io.pureg.launcher.ui.theme.GlassDayNightMode
+import io.pureg.launcher.ui.theme.GlyphAccentPalette
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.PrismaAccentPalette
 import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingDotDensity
@@ -162,6 +164,9 @@ data class LauncherUiState(
     val nothingMonoDirectInversion: Boolean = true,
     val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
     val glassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
+    val expressiveAccentPalette: ExpressiveAccentPalette = ExpressiveAccentPalette.PUREG,
+    val prismaAccentPalette: PrismaAccentPalette = PrismaAccentPalette.AURORA_PG,
+    val glyphAccentPalette: GlyphAccentPalette = GlyphAccentPalette.CLASSICO,
     val dayPeriod: DayPeriod = DayPeriod.DAY,
     val appIconShape: AppIconShape,
     val appIconSize: AppIconSize,
@@ -422,8 +427,6 @@ class LauncherViewModel(
         )
         val formFactorState = DeviceFormFactorState(
             detected = detectedHardware.first,
-            overrideMode = prefs.deviceModeOverride,
-            tvShortcutsEnabled = prefs.tvShortcutsEnabled,
             signals = detectedHardware.second,
         )
 
@@ -610,6 +613,9 @@ class LauncherViewModel(
             nothingMonoDirectInversion = prefs.nothingMonoDirectInversion,
             liquidGlassVariant = prefs.liquidGlassVariant,
             glassDayNightMode = prefs.glassDayNightMode,
+            expressiveAccentPalette = prefs.expressiveAccentPalette,
+            prismaAccentPalette = prefs.prismaAccentPalette,
+            glyphAccentPalette = prefs.glyphAccentPalette,
             dayPeriod = dayPeriod,
             appIconShape = prefs.appIconShape,
             appIconSize = prefs.appIconSize,
@@ -736,8 +742,6 @@ class LauncherViewModel(
             visualConfig = initialVisualConfig,
             formFactorState = DeviceFormFactorState(
                 detected = detectedHardware.first,
-                overrideMode = defaultPrefs.deviceModeOverride,
-                tvShortcutsEnabled = defaultPrefs.tvShortcutsEnabled,
                 signals = detectedHardware.second,
             ),
             clockTickMillis = wallpaperClockTickMillis.value,
@@ -750,6 +754,9 @@ class LauncherViewModel(
             nothingDotMatrixClockEnabled = defaultPrefs.nothingDotMatrixClockEnabled,
             nothingMonoDirectInversion = defaultPrefs.nothingMonoDirectInversion,
             liquidGlassVariant = defaultPrefs.liquidGlassVariant,
+            expressiveAccentPalette = defaultPrefs.expressiveAccentPalette,
+            prismaAccentPalette = defaultPrefs.prismaAccentPalette,
+            glyphAccentPalette = defaultPrefs.glyphAccentPalette,
             dayPeriod = DayPeriod.DAY,
             appIconShape = defaultPrefs.appIconShape,
             appIconSize = defaultPrefs.appIconSize,
@@ -858,17 +865,7 @@ class LauncherViewModel(
         }
     }
 
-    fun setDeviceModeOverride(mode: DeviceModeOverride) {
-        viewModelScope.launch {
-            container.preferencesRepository.setDeviceModeOverride(mode)
-        }
-    }
 
-    fun setTvShortcutsEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            container.preferencesRepository.setTvShortcutsEnabled(enabled)
-        }
-    }
 
     fun setMemoryProfileMode(mode: MemoryProfileMode) {
         viewModelScope.launch {
@@ -876,11 +873,6 @@ class LauncherViewModel(
         }
     }
 
-    fun setForceUltraLightMode(enabled: Boolean) {
-        viewModelScope.launch {
-            container.preferencesRepository.setForceUltraLightMode(enabled)
-        }
-    }
 
     fun setMaterialVariant(variant: MaterialVariant) {
         viewModelScope.launch {
@@ -985,6 +977,24 @@ class LauncherViewModel(
     fun setGlassDayNightMode(mode: GlassDayNightMode) {
         viewModelScope.launch {
             container.preferencesRepository.setGlassDayNightMode(mode)
+        }
+    }
+
+    fun setExpressiveAccentPalette(palette: ExpressiveAccentPalette) {
+        viewModelScope.launch {
+            container.preferencesRepository.setExpressiveAccentPalette(palette)
+        }
+    }
+
+    fun setPrismaAccentPalette(palette: PrismaAccentPalette) {
+        viewModelScope.launch {
+            container.preferencesRepository.setPrismaAccentPalette(palette)
+        }
+    }
+
+    fun setGlyphAccentPalette(palette: GlyphAccentPalette) {
+        viewModelScope.launch {
+            container.preferencesRepository.setGlyphAccentPalette(palette)
         }
     }
 

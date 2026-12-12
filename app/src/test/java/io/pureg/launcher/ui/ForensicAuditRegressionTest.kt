@@ -49,8 +49,8 @@ class ForensicAuditRegressionTest {
             src.contains("embedInParentScroll = true"),
         )
         assertTrue(
-            "O último item das Definições deve ligar down ao botão de atualização no rodapé",
-            src.contains("actionFocusRequester = versionActionFocusRequester"),
+            "Aba Sobre & Atualizações deve estar disponível nas Definições",
+            src.contains("showAboutModal"),
         )
     }
 

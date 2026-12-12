@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-class SettingsInitialStateAndNuvioContractTest {
+class SettingsInitialStateAndStitchContractTest {
 
     private fun readSource(relative: String): String {
         val candidates = listOf(
@@ -35,33 +35,38 @@ class SettingsInitialStateAndNuvioContractTest {
         )
         assertTrue(
             "1.ª secção de Aparência (app-theme) deve abrir imediatamente",
-            settingsSrc.contains("SettingsSection.APPEARANCE to setOf(\"app-theme\")"),
+            settingsSrc.contains("\"app-theme\","),
         )
     }
 
     @Test
-    fun `layout Nuvio usa seccoes expansiveis no cartao unico e mantem regra D-pad CIMA`() {
+    fun `layout Stitch usa blocos planos e mantem regra D-pad CIMA e Esquerda`() {
         val settingsSrc = readSource("ui/screens/SettingsScreen.kt")
         val componentsSrc = readSource("ui/screens/SettingsComponents.kt")
 
-        assertTrue(componentsSrc.contains("internal fun SettingsAccordionSection("))
+        assertTrue(componentsSrc.contains("internal fun SettingsFlatBlock(") || settingsSrc.contains("SettingsFlatBlock("))
         assertTrue(componentsSrc.contains("R.string.settings_section_state_open"))
-        assertTrue(componentsSrc.contains("R.string.settings_section_state_closed"))
-        assertTrue(settingsSrc.contains("SettingsAccordionSection("))
+        assertTrue(settingsSrc.contains("SettingsFlatBlock("))
         assertTrue(settingsSrc.contains("SettingsMaterialVariantSelectorRow("))
         assertTrue(settingsSrc.contains("SettingsNothingVariantSelectorRow("))
         assertTrue(settingsSrc.contains("uiState.menuThemeMode == MenuThemeMode.NOTHING_OS"))
 
-        // Regra D-pad CIMA nas Definições e Aplicações
+        // Regra D-pad CIMA nas Definições (topo sobe para versão/top bar) e Esquerda regressa ao rail
         assertTrue(settingsSrc.contains("up = topBarSettingsFocusRequester"))
-        assertTrue(settingsSrc.contains("LocalSettingsTopBarFocusRequester provides activeCategoryRequester"))
+        assertTrue(settingsSrc.contains("LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester"))
+        assertTrue(componentsSrc.contains("start = if (isFirstHorizontalChip) activeCategoryRequester else prevSiblingFocusRequester"))
 
         val appsSrc = readSource("ui/screens/AppsScreen.kt")
         assertTrue(appsSrc.contains("up = activeFilterTarget"))
         assertTrue(appsSrc.contains("up = topBarFocusRequester"))
 
         val topBarSrc = readSource("ui/navigation/TopNavigationBar.kt")
-        assertTrue("Selected tab without focus must not show focus border", topBarSrc.contains("selectedBorder = Border.None"))
+        assertTrue(
+            "Selected tab without focus must use 1dp selected border and never focus border",
+            topBarSrc.contains("selectedBorder = if (suppressSelectedPill) normalBorder else selectedBorder") &&
+                topBarSrc.contains("scheme.selectedBorderWidth") &&
+                topBarSrc.contains("scheme.focusBorderWidth"),
+        )
         assertFalse(settingsSrc.contains("material-preview-strip"))
     }
 }

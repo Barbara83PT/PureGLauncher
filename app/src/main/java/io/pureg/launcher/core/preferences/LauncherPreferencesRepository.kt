@@ -12,7 +12,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import io.pureg.launcher.core.device.DeviceModeOverride
+import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.core.performance.MemoryProfileMode
 import io.pureg.launcher.core.security.SecureTokenCipher
 import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
@@ -22,8 +22,11 @@ import io.pureg.launcher.feature.apps.AppOrganizer
 import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
+import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
 import io.pureg.launcher.ui.theme.GlassDayNightMode
+import io.pureg.launcher.ui.theme.GlyphAccentPalette
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.PrismaAccentPalette
 import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingDotDensity
@@ -62,11 +65,9 @@ class LauncherPreferencesRepository(context: Context) {
             }
         }
         .map { prefs ->
-            val modeName = prefs[KEY_DEVICE_MODE_OVERRIDE]
-            val parsedMode = runCatching {
-                if (modeName != null) DeviceModeOverride.valueOf(modeName) else DeviceModeOverride.AUTO
-            }.getOrDefault(DeviceModeOverride.AUTO)
-
+            // Leitura legada tolerante: chaves antigas (device_mode_override,
+            // tv_shortcuts_enabled, force_ultra_light_mode, wallpaper_remote_manifest_url)
+            // podem existir em disco e sao simplesmente ignoradas, sem crash.
             val legacyForceUltraLight = prefs[KEY_FORCE_ULTRA_LIGHT_MODE] ?: false
             val memoryProfileMode = MemoryProfileMode.fromStored(
                 raw = prefs[KEY_MEMORY_PROFILE_MODE],
@@ -76,10 +77,7 @@ class LauncherPreferencesRepository(context: Context) {
             syncCachedForceUltraLightModeIfNeeded(appContext, forceUltraLight)
 
             LauncherPreferences(
-                deviceModeOverride = parsedMode,
-                tvShortcutsEnabled = prefs[KEY_TV_SHORTCUTS_ENABLED] ?: true,
                 memoryProfileMode = memoryProfileMode,
-                forceUltraLightMode = forceUltraLight,
                 liquidGlassEnabled = prefs[KEY_LIQUID_GLASS_ENABLED] ?: true,
                 liquidClockEnabled = prefs[KEY_LIQUID_CLOCK_ENABLED] ?: true,
                 preferredLanguageTag = prefs[KEY_PREFERRED_LANGUAGE_TAG]
@@ -92,12 +90,15 @@ class LauncherPreferencesRepository(context: Context) {
                 nothingMonoDirectInversion = prefs[KEY_NOTHING_MONO_DIRECT_INVERSION] ?: true,
                 liquidGlassVariant = LiquidGlassVariant.fromStored(prefs[KEY_LIQUID_GLASS_VARIANT]),
                 glassDayNightMode = GlassDayNightMode.fromStored(prefs[KEY_GLASS_DAY_NIGHT_MODE]),
+                expressiveAccentPalette = ExpressiveAccentPalette.fromStored(prefs[KEY_EXPRESSIVE_ACCENT_PALETTE]),
+                prismaAccentPalette = PrismaAccentPalette.fromStored(prefs[KEY_PRISMA_ACCENT_PALETTE]),
+                glyphAccentPalette = GlyphAccentPalette.fromStored(prefs[KEY_GLYPH_ACCENT_PALETTE]),
                 appIconShape = AppIconShape.fromStored(prefs[KEY_APP_ICON_SHAPE]),
                 appIconSize = AppIconSize.fromStored(prefs[KEY_APP_ICON_SIZE]),
                 dominantIconAccentEnabled = prefs[KEY_DOMINANT_ICON_ACCENT_ENABLED] ?: true,
                 showWidgetsTab = prefs[KEY_SHOW_WIDGETS_TAB] ?: true,
                 mediaIslandEnabled = prefs[KEY_MEDIA_ISLAND_ENABLED] ?: true,
-                topBarVpnBadgeEnabled = prefs[KEY_TOPBAR_VPN_BADGE_ENABLED] ?: true,
+                topBarVpnBadgeEnabled = BuildConfig.ENABLE_GITHUB_UPDATER && (prefs[KEY_TOPBAR_VPN_BADGE_ENABLED] ?: true),
                 expressiveFocusScaleEnabled = prefs[KEY_EXPRESSIVE_FOCUS_SCALE_ENABLED] ?: true,
                 staticWallpaperStyle = StaticWallpaperStyle.fromStored(prefs[KEY_STATIC_WALLPAPER_STYLE]),
                 favoritePackages = decodePackageList(prefs[KEY_FAVORITE_PACKAGES]),
@@ -122,7 +123,6 @@ class LauncherPreferencesRepository(context: Context) {
                 dynamicWallpaperEnabled = prefs[KEY_DYNAMIC_WALLPAPER_ENABLED] ?: true,
                 dynamicWallpaperSkyOnlyHome = prefs[KEY_DYNAMIC_WALLPAPER_SKY_ONLY_HOME] ?: false,
                 dynamicWallpaperChristmasMode = prefs[KEY_DYNAMIC_WALLPAPER_CHRISTMAS_MODE] ?: "AUTO",
-                wallpaperRemoteManifestUrl = prefs[KEY_WALLPAPER_REMOTE_MANIFEST_URL].orEmpty(),
                 privateDnsMode = prefs[KEY_PRIVATE_DNS_MODE]
                     ?: LauncherPreferences.DEFAULT_PRIVATE_DNS_MODE,
                 privateDnsCustomHost = prefs[KEY_PRIVATE_DNS_CUSTOM_HOST].orEmpty(),
@@ -156,15 +156,28 @@ class LauncherPreferencesRepository(context: Context) {
             )
         }
 
-    suspend fun setDeviceModeOverride(mode: DeviceModeOverride) {
-        dataStore.edit { prefs ->
-            prefs[KEY_DEVICE_MODE_OVERRIDE] = mode.name
-        }
-    }
 
     suspend fun setGlassDayNightMode(mode: GlassDayNightMode) {
         dataStore.edit { prefs ->
             prefs[KEY_GLASS_DAY_NIGHT_MODE] = mode.storedValue
+        }
+    }
+
+    suspend fun setExpressiveAccentPalette(palette: ExpressiveAccentPalette) {
+        dataStore.edit { prefs ->
+            prefs[KEY_EXPRESSIVE_ACCENT_PALETTE] = palette.storedValue
+        }
+    }
+
+    suspend fun setPrismaAccentPalette(palette: PrismaAccentPalette) {
+        dataStore.edit { prefs ->
+            prefs[KEY_PRISMA_ACCENT_PALETTE] = palette.storedValue
+        }
+    }
+
+    suspend fun setGlyphAccentPalette(palette: GlyphAccentPalette) {
+        dataStore.edit { prefs ->
+            prefs[KEY_GLYPH_ACCENT_PALETTE] = palette.storedValue
         }
     }
 
@@ -174,11 +187,6 @@ class LauncherPreferencesRepository(context: Context) {
         }
     }
 
-    suspend fun setTvShortcutsEnabled(enabled: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[KEY_TV_SHORTCUTS_ENABLED] = enabled
-        }
-    }
 
     suspend fun setMemoryProfileMode(mode: MemoryProfileMode) {
         val ultraLight = mode == MemoryProfileMode.ULTRA_LIGHT
@@ -189,11 +197,6 @@ class LauncherPreferencesRepository(context: Context) {
         }
     }
 
-    suspend fun setForceUltraLightMode(enabled: Boolean) {
-        setMemoryProfileMode(
-            if (enabled) MemoryProfileMode.ULTRA_LIGHT else MemoryProfileMode.AUTO,
-        )
-    }
 
     suspend fun setMaterialVariant(variant: MaterialVariant) {
         dataStore.edit { prefs ->
@@ -502,11 +505,6 @@ class LauncherPreferencesRepository(context: Context) {
         }
     }
 
-    suspend fun setWallpaperRemoteManifestUrl(url: String) {
-        dataStore.edit { prefs ->
-            prefs[KEY_WALLPAPER_REMOTE_MANIFEST_URL] = url.trim()
-        }
-    }
 
     suspend fun setPrivateDnsConfig(modeName: String, customHost: String) {
         dataStore.edit { prefs ->
@@ -729,6 +727,9 @@ class LauncherPreferencesRepository(context: Context) {
         private val KEY_CONTINUE_WATCHING_HERO_ENABLED = booleanPreferencesKey("continue_watching_hero_enabled")
         private val KEY_WATCH_NEXT_BACKDROP_EDGE_TO_EDGE = booleanPreferencesKey("watch_next_backdrop_edge_to_edge")
         private val KEY_GLASS_DAY_NIGHT_MODE = stringPreferencesKey("glass_day_night_mode")
+        private val KEY_EXPRESSIVE_ACCENT_PALETTE = stringPreferencesKey("expressive_accent_palette")
+        private val KEY_PRISMA_ACCENT_PALETTE = stringPreferencesKey("prisma_accent_palette")
+        private val KEY_GLYPH_ACCENT_PALETTE = stringPreferencesKey("glyph_accent_palette")
         private val KEY_WATCH_NEXT_CARD_FORMAT = stringPreferencesKey("watch_next_card_format")
         private val KEY_TMDB_READ_ACCESS_TOKEN = stringPreferencesKey("tmdb_read_access_token")
         private val KEY_TMDB_ENRICHMENT_ENABLED = booleanPreferencesKey("tmdb_enrichment_enabled")

@@ -57,7 +57,7 @@ class DeviceFormFactorDetectorTest {
     }
 
     @Test
-    fun `override manual e toggle controlam exibicao dos atalhos de hardware da TV`() {
+    fun `deteccao automatica define o fator de forma sem override`() {
         val baseSignals = DeviceDetectionSignals(
             hasLiveTvFeature = true,
             hasHardwareTvInputs = false,
@@ -69,29 +69,16 @@ class DeviceFormFactorDetectorTest {
             device = "sabrina",
         )
 
-        val autoBox = DeviceFormFactorState(
+        val box = DeviceFormFactorState(
             detected = DeviceFormFactor.BOX,
-            overrideMode = DeviceModeOverride.AUTO,
-            tvShortcutsEnabled = true,
             signals = baseSignals,
         )
-        assertEquals(DeviceFormFactor.BOX, autoBox.effectiveFormFactor)
-        assertFalse(autoBox.showTvHardwareShortcuts)
+        assertEquals(DeviceFormFactor.BOX, box.effectiveFormFactor)
 
-        val forcedTv = autoBox.copy(overrideMode = DeviceModeOverride.FORCE_TV)
-        assertEquals(DeviceFormFactor.TV, forcedTv.effectiveFormFactor)
-        assertTrue(forcedTv.showTvHardwareShortcuts)
-
-        val forcedTvHiddenShortcuts = forcedTv.copy(tvShortcutsEnabled = false)
-        assertFalse(forcedTvHiddenShortcuts.showTvHardwareShortcuts)
-
-        val forcedBox = DeviceFormFactorState(
+        val tv = DeviceFormFactorState(
             detected = DeviceFormFactor.TV,
-            overrideMode = DeviceModeOverride.FORCE_BOX,
-            tvShortcutsEnabled = true,
             signals = baseSignals,
         )
-        assertEquals(DeviceFormFactor.BOX, forcedBox.effectiveFormFactor)
-        assertFalse(forcedBox.showTvHardwareShortcuts)
+        assertEquals(DeviceFormFactor.TV, tv.effectiveFormFactor)
     }
 }

@@ -10,14 +10,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,14 +37,18 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
+import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.SelectableSurfaceDefaults
@@ -51,25 +61,20 @@ import io.pureg.launcher.ui.components.FocusSelectionDebouncer
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
-import io.pureg.launcher.ui.glass.liquidGlassBackground
-import io.pureg.launcher.ui.theme.LiquidGlassVariant
-import io.pureg.launcher.ui.theme.LocalGlassPalette
-import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGTokens
-import io.pureg.launcher.ui.theme.topBarCapsuleShapeForTheme
-import io.pureg.launcher.ui.theme.TvFocusDefaults
+import io.pureg.launcher.ui.theme.PureGVisualScheme
+import io.pureg.launcher.ui.theme.prismaNavBrush
 
 /**
- * Barra de navegação superior (TopBar) redesenhada estilo tvOS / Expressive:
- * - Gradiente vertical (#090C12 -> transparente, 88.dp) atrás da barra para o scroll desaparecer suavemente
- * - Padding horizontal global de 48.dp
- * - Cápsula flutuante à esquerda (CircleShape, #151B26 a 88%) com Início, Continuar a Ver, Widgets, Aplicações
- * - 3 estados visuais nítidos por aba e para o botão de Definições:
- *   1) Normal (sem foco nem seleção): texto/ícone discreto, fundo neutro/transparente
- *   2) Selecionada sem foco (foco nos conteúdos abaixo): destaque neutro discreto, sem cor gradiente permanente
- *   3) Focada pelo comando: cápsula com gradiente PureG (`ActionGradient`), texto/ícone branco e contorno nítido (`BorderFocused`)
- * - À direita isolado: botão circular com ícone de Definições (sem texto)
+ * Barra de navegação superior fiel aos 9 temas (Dia/Noite) do Stitch:
+ * - Zero texto/logótipo «PureG» à esquerda (Regra 3; apenas ponto indicador em Dot/Glyph)
+ * - Barra centrada com os 4 separadores obrigatórios: Início · Continuar a Ver · Aplicações · Widgets
+ * - Acabamento próprio por família e variante (Material solto/pílula, Glass translúcido/Prisma,
+ *   Nothing técnico com linha horizontal atrás e ícones + Spline Sans Mono em maiúsculas)
+ * - Distinção estrita D-Pad (Regra 7): Selecionado (1.dp tonal sem anel) vs Focado (3.dp alto contraste + escala 1.03x)
+ * - Botão VPN + Definições sempre presentes à direita em todos os separadores principais.
  */
 @Composable
 fun TopNavigationBar(
@@ -92,20 +97,8 @@ fun TopNavigationBar(
     isWatchNextEdgeToEdge: Boolean = false,
     hasAvailableUpdateBadge: Boolean = false,
 ) {
-    val glassPalette = LocalGlassPalette.current
-    val darkCinemaTopBar = isWatchNextEdgeToEdge &&
-        PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
-        !glassPalette.isNight
-    val resolvedCapsuleBg = if (darkCinemaTopBar) {
-        Color(0xB80E121C)
-    } else {
-        PureGColors.TopBarFloatingBackground
-    }
-    val resolvedCapsuleBorder = if (darkCinemaTopBar) {
-        Color(0x42FFFFFF)
-    } else {
-        PureGTokens.BorderStrong
-    }
+    val scheme = LocalPureGVisualScheme.current
+    val darkCinemaTopBar = isWatchNextEdgeToEdge && !scheme.isDay
     val primaryTabs = remember(showWidgetsTab) {
         LauncherDestination.primaryTabs.filter { it != LauncherDestination.WIDGETS || showWidgetsTab }
     }
@@ -129,16 +122,28 @@ fun TopNavigationBar(
         navDebouncer.cancel()
     }
 
+    val headerContainerModifier = when (scheme.profile) {
+        PureGDesignProfile.NOTHING_DOT -> Modifier.background(
+            if (scheme.isDay) scheme.surface.copy(alpha = 0.90f) else scheme.surfaceDim.copy(alpha = 0.90f),
+        )
+        PureGDesignProfile.NOTHING_MONO -> if (scheme.isDay) {
+            Modifier.background(scheme.surfaceContainerLowest.copy(alpha = 0.95f))
+        } else {
+            Modifier
+        }
+        else -> Modifier
+    }
+
     Box(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(headerContainerModifier),
     ) {
-        // Mantém o brilho natural do topo da imagem (idêntico ao Ecrã de Bloqueio);
-        // só aplica scrim subtil no modo cinema escuro do Hero.
         if (darkCinemaTopBar && PureGTokens.HudScrimTop != Color.Transparent) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(96.dp)
+                    .height(92.dp)
                     .background(
                         brush = Brush.verticalGradient(
                             colors = listOf(
@@ -150,14 +155,11 @@ fun TopNavigationBar(
             )
         }
 
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 48.dp, end = 48.dp, top = 28.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(start = 48.dp, end = 48.dp, top = 24.dp),
         ) {
-            // Cápsula flutuante à esquerda (Liquid Glass 2.0 em API 33+, tonal leve no fallback)
             val resolvedSettingsRequester = settingsIconFocusRequester ?: tabFocusRequesters[LauncherDestination.SETTINGS]
             val vpnFocusRequester = remember { FocusRequester() }
             val rightOfLeftClusterRequester = if (showVpnButton) vpnFocusRequester else resolvedSettingsRequester
@@ -169,165 +171,313 @@ fun TopNavigationBar(
             } else {
                 null
             }
-
-            val capsuleShape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)
-            Row(
-                modifier = Modifier
-                    .liquidGlassBackground(
-                        shape = capsuleShape,
-                        cornerRadius = if (PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS) 12.dp else 24.dp,
-                        isCircle = false,
-                        fallbackColor = resolvedCapsuleBg,
-                        baseTintColor = PureGTokens.SurfacePanel,
-                        interiorAlpha = 0.84f,
-                        interiorMix = 0.66f,
-                        bezelDp = 12.dp,
-                        refractDp = 12.dp,
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = resolvedCapsuleBorder,
-                        shape = capsuleShape,
-                    )
-                    .padding(all = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                primaryTabs.forEach { destination ->
-                    val requesterForTab = if (destination == LauncherDestination.HOME) {
-                        homeFocusRequester
-                    } else {
-                        tabFocusRequesters[destination]
-                    }
-                    val targetRightRequester = if (destination == lastPrimaryDestination) {
-                        if (nowPlaying != null) dynamicIslandFocusRequester else rightOfLeftClusterRequester
-                    } else {
-                        null
-                    }
-                    val layoutDirection = LocalLayoutDirection.current
-                    val tabModifier = (if (requesterForTab != null) {
-                        Modifier.focusRequester(requesterForTab)
-                    } else {
-                        Modifier
-                    }).then(
-                        if (downFocusRequester != null || targetRightRequester != null) {
-                            Modifier.focusProperties {
-                                if (downFocusRequester != null) {
-                                    down = downFocusRequester
-                                }
-                                applyHorizontalFocus(
-                                    layoutDirection = layoutDirection,
-                                    end = targetRightRequester,
-                                )
-                            }
-                        } else {
-                            Modifier
-                        },
-                    )
-
-                    TopBarNavigationTab(
-                        destination = destination,
-                        selected = currentDestination == destination,
-                        debouncer = navDebouncer,
-                        darkCinemaTopBar = darkCinemaTopBar,
-                        suppressSelectedPill = isUtilityIconFocused,
-                        onClick = { onSelectDestination(destination) },
-                        modifier = tabModifier,
-                    )
-                }
-            }
-
-            // Ilha Dinâmica global ao centro da barra superior quando houver media ativo
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = nowPlaying != null,
-                    enter = fadeIn() + scaleIn(initialScale = 0.92f),
-                    exit = fadeOut() + scaleOut(targetScale = 0.92f),
-                ) {
-                    val activeMedia = nowPlaying ?: return@AnimatedVisibility
-                    DynamicMediaIsland(
-                        state = activeMedia,
-                        onPlayPause = onMediaPlayPause,
-                        onSkipPrevious = onMediaSkipPrevious,
-                        onSkipNext = onMediaSkipNext,
-                        onOpenApp = onOpenNowPlayingApp,
-                        collapsedFocusRequester = dynamicIslandFocusRequester,
-                        leftFocusRequester = lastPrimaryTabRequester,
-                        rightFocusRequester = rightOfLeftClusterRequester,
-                        downFocusRequester = downFocusRequester,
-                    )
-                }
-            }
-
-            // À direita (ou esquerda em RTL): botão circular de VPN + Definições
             val topBarLayoutDirection = LocalLayoutDirection.current
             val leftOfRightControlsRequester = if (nowPlaying != null) {
                 dynamicIslandFocusRequester
             } else {
                 lastPrimaryTabRequester
             }
-            if (showVpnButton) {
-                TopBarVpnIconButton(
-                    isVpnActive = isVpnActive,
-                    onClick = onVpnClick,
-                    darkCinemaTopBar = darkCinemaTopBar,
-                    modifier = Modifier
-                        .padding(end = 10.dp)
-                        .focusRequester(vpnFocusRequester)
-                        .onFocusChanged { state ->
-                            isVpnButtonFocused = state.isFocused
-                            navDebouncer.notifyManualItemFocus(
-                                key = "topbar_vpn",
-                                isFocused = state.isFocused,
-                            )
-                        }
-                        .focusProperties {
-                            if (settingsDownFocusRequester != null) {
-                                down = settingsDownFocusRequester
-                            }
-                            applyHorizontalFocus(
-                                layoutDirection = topBarLayoutDirection,
-                                start = leftOfRightControlsRequester,
-                                end = resolvedSettingsRequester,
-                            )
-                        },
-                )
-            }
 
-            val leftOfSettingsRequester = if (showVpnButton) vpnFocusRequester else leftOfRightControlsRequester
-            val settingsModifier = (if (resolvedSettingsRequester != null) {
-                Modifier.focusRequester(resolvedSettingsRequester)
-            } else {
-                Modifier
-            }).onFocusChanged { state ->
-                isSettingsButtonFocused = state.isFocused
-                navDebouncer.notifyManualItemFocus(
-                    key = LauncherDestination.SETTINGS,
-                    isFocused = state.isFocused,
-                )
-            }.focusProperties {
-                if (settingsDownFocusRequester != null) {
-                    down = settingsDownFocusRequester
+            val leftSpacerWeight = if (nowPlaying != null) 0.25f else 1f
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // 1. Esquerda: espaço livre (Regra 3 — sem texto PureG) ou ponto técnico discreto em Dot/Glyph
+                Box(
+                    modifier = Modifier.weight(leftSpacerWeight),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    when (scheme.profile) {
+                        PureGDesignProfile.NOTHING_DOT -> Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .background(scheme.error, CircleShape),
+                        )
+                        PureGDesignProfile.NOTHING_GLYPH -> Box(
+                            modifier = Modifier
+                                .size(12.dp)
+                                .background(scheme.onSurface, CircleShape),
+                        )
+                        else -> Spacer(modifier = Modifier.height(1.dp))
+                    }
                 }
-                applyHorizontalFocus(
-                    layoutDirection = topBarLayoutDirection,
-                    start = leftOfSettingsRequester,
+
+                // 2. Centro: Barra de navegação adaptada à família e variante ativa
+                TopBarNavigationCluster(
+                    primaryTabs = primaryTabs,
+                    currentDestination = currentDestination,
+                    homeFocusRequester = homeFocusRequester,
+                    tabFocusRequesters = tabFocusRequesters,
+                    lastPrimaryDestination = lastPrimaryDestination,
+                    dynamicIslandFocusRequester = dynamicIslandFocusRequester,
+                    rightOfLeftClusterRequester = rightOfLeftClusterRequester,
+                    downFocusRequester = downFocusRequester,
+                    hasNowPlaying = nowPlaying != null,
+                    topBarLayoutDirection = topBarLayoutDirection,
+                    navDebouncer = navDebouncer,
+                    scheme = scheme,
+                    darkCinemaTopBar = darkCinemaTopBar,
+                    suppressSelectedPill = false,
+                    onSelectDestination = onSelectDestination,
                 )
+
+                // 3. Direita: Ilha Dinâmica (quando ativa) + VPN + Definições
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                ) {
+                    AnimatedVisibility(
+                        visible = nowPlaying != null,
+                        enter = fadeIn() + scaleIn(initialScale = 0.92f),
+                        exit = fadeOut() + scaleOut(targetScale = 0.92f),
+                    ) {
+                        val activeMedia = nowPlaying ?: return@AnimatedVisibility
+                        DynamicMediaIsland(
+                            state = activeMedia,
+                            onPlayPause = onMediaPlayPause,
+                            onSkipPrevious = onMediaSkipPrevious,
+                            onSkipNext = onMediaSkipNext,
+                            onOpenApp = onOpenNowPlayingApp,
+                            collapsedFocusRequester = dynamicIslandFocusRequester,
+                            leftFocusRequester = lastPrimaryTabRequester,
+                            rightFocusRequester = rightOfLeftClusterRequester,
+                            downFocusRequester = downFocusRequester,
+                        )
+                    }
+
+                    if (showVpnButton) {
+                        TopBarVpnIconButton(
+                            isVpnActive = isVpnActive,
+                            onClick = onVpnClick,
+                            scheme = scheme,
+                            darkCinemaTopBar = darkCinemaTopBar,
+                            modifier = Modifier
+                                .focusRequester(vpnFocusRequester)
+                                .onFocusChanged { state ->
+                                    isVpnButtonFocused = state.isFocused
+                                    navDebouncer.notifyManualItemFocus(
+                                        key = "topbar_vpn",
+                                        isFocused = state.isFocused,
+                                    )
+                                }
+                                .focusProperties {
+                                    if (settingsDownFocusRequester != null) {
+                                        down = settingsDownFocusRequester
+                                    }
+                                    applyHorizontalFocus(
+                                        layoutDirection = topBarLayoutDirection,
+                                        start = leftOfRightControlsRequester,
+                                        end = resolvedSettingsRequester,
+                                    )
+                                },
+                        )
+                    }
+
+                    val leftOfSettingsRequester = if (showVpnButton) vpnFocusRequester else leftOfRightControlsRequester
+                    val settingsModifier = (if (resolvedSettingsRequester != null) {
+                        Modifier.focusRequester(resolvedSettingsRequester)
+                    } else {
+                        Modifier
+                    }).onFocusChanged { state ->
+                        isSettingsButtonFocused = state.isFocused
+                        navDebouncer.notifyManualItemFocus(
+                            key = LauncherDestination.SETTINGS,
+                            isFocused = state.isFocused,
+                        )
+                    }.focusProperties {
+                        if (settingsDownFocusRequester != null) {
+                            down = settingsDownFocusRequester
+                        }
+                        applyHorizontalFocus(
+                            layoutDirection = topBarLayoutDirection,
+                            start = leftOfSettingsRequester,
+                        )
+                    }
+                    SettingsIconButton(
+                        selected = currentDestination == LauncherDestination.SETTINGS,
+                        debouncer = navDebouncer,
+                        scheme = scheme,
+                        darkCinemaTopBar = darkCinemaTopBar,
+                        hasAvailableUpdateBadge = hasAvailableUpdateBadge,
+                        onClick = { onSelectDestination(LauncherDestination.SETTINGS) },
+                        modifier = settingsModifier,
+                    )
+                }
             }
-            SettingsIconButton(
-                selected = currentDestination == LauncherDestination.SETTINGS,
-                debouncer = navDebouncer,
-                darkCinemaTopBar = darkCinemaTopBar,
-                hasAvailableUpdateBadge = hasAvailableUpdateBadge,
-                onClick = { onSelectDestination(LauncherDestination.SETTINGS) },
-                modifier = settingsModifier,
+        }
+
+        // Linha divisória inferior apenas nos temas Nothing Dot e Nothing Mono (conforme Definições Stitch)
+        if (scheme.profile == PureGDesignProfile.NOTHING_DOT || scheme.profile == PureGDesignProfile.NOTHING_MONO) {
+            val dividerColor = when {
+                scheme.profile == PureGDesignProfile.NOTHING_DOT && !scheme.isDay -> Color(0xFF3F484E)
+                scheme.profile == PureGDesignProfile.NOTHING_MONO && !scheme.isDay -> Color(0xFF282A2F)
+                else -> scheme.outlineVariant
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(dividerColor),
             )
         }
+    }
+}
+
+@Composable
+private fun TopBarNavigationCluster(
+    primaryTabs: List<LauncherDestination>,
+    currentDestination: LauncherDestination,
+    homeFocusRequester: FocusRequester,
+    tabFocusRequesters: Map<LauncherDestination, FocusRequester>,
+    lastPrimaryDestination: LauncherDestination?,
+    dynamicIslandFocusRequester: FocusRequester,
+    rightOfLeftClusterRequester: FocusRequester?,
+    downFocusRequester: FocusRequester?,
+    hasNowPlaying: Boolean,
+    topBarLayoutDirection: androidx.compose.ui.unit.LayoutDirection,
+    navDebouncer: FocusSelectionDebouncer,
+    scheme: PureGVisualScheme,
+    darkCinemaTopBar: Boolean,
+    suppressSelectedPill: Boolean,
+    onSelectDestination: (LauncherDestination) -> Unit,
+) {
+    val isNothing = scheme.profile.isNothing
+    val isGlass = scheme.profile.isGlass
+    val hasOuterCapsule = isGlass || (scheme.profile.isMaterial && (scheme.isDay || darkCinemaTopBar))
+
+    val capsuleModifier = if (hasOuterCapsule) {
+        val capsuleShape = CircleShape
+        val bgModifier = when (scheme.profile) {
+            PureGDesignProfile.GLASS_MONOCHROME -> Modifier
+                .background(
+                    if (scheme.isDay) Color.White.copy(alpha = 0.45f) else scheme.onSurface.copy(alpha = 0.15f),
+                    capsuleShape,
+                )
+                .border(
+                    1.dp,
+                    if (scheme.isDay) Color.White.copy(alpha = 0.75f) else scheme.onSurface.copy(alpha = 0.25f),
+                    capsuleShape,
+                )
+            PureGDesignProfile.GLASS_CRISTAL -> Modifier
+                .background(
+                    if (scheme.isDay) Color.White.copy(alpha = 0.35f) else scheme.surface.copy(alpha = 0.55f),
+                    capsuleShape,
+                )
+                .border(
+                    1.dp,
+                    if (scheme.isDay) Color.White.copy(alpha = 0.75f) else scheme.onSurface.copy(alpha = 0.40f),
+                    capsuleShape,
+                )
+            PureGDesignProfile.GLASS_PRISMA -> Modifier
+                .background(prismaNavBrush(scheme.isDay), capsuleShape)
+                .border(
+                    1.dp,
+                    if (scheme.isDay) Color(0xD9FFFFFF) else Color(0x59C8E1FF),
+                    capsuleShape,
+                )
+            else -> Modifier
+                .background(
+                    if (darkCinemaTopBar && !scheme.isDay) Color(0xC20E121C) else scheme.surfaceContainerLowest.copy(alpha = 0.90f),
+                    capsuleShape,
+                )
+                .border(
+                    1.dp,
+                    if (darkCinemaTopBar && !scheme.isDay) Color(0x33FFFFFF) else scheme.outlineVariant.copy(alpha = 0.60f),
+                    capsuleShape,
+                )
+        }
+        bgModifier.padding(horizontal = 6.dp, vertical = 4.dp)
+    } else {
+        Modifier
+    }
+
+    val renderTabsRow: @Composable () -> Unit = {
+        Row(
+            modifier = capsuleModifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(
+                when {
+                    isNothing -> 10.dp
+                    hasOuterCapsule -> 6.dp
+                    else -> 14.dp
+                },
+            ),
+        ) {
+            primaryTabs.forEachIndexed { index, destination ->
+                val requesterForTab = if (destination == LauncherDestination.HOME) {
+                    homeFocusRequester
+                } else {
+                    tabFocusRequesters[destination]
+                }
+                val prevTab = primaryTabs.getOrNull(index - 1)
+                val nextTab = primaryTabs.getOrNull(index + 1)
+                val targetLeftRequester = when (prevTab) {
+                    null -> FocusRequester.Cancel
+                    LauncherDestination.HOME -> homeFocusRequester
+                    else -> tabFocusRequesters[prevTab]
+                }
+                val targetRightRequester = when {
+                    nextTab == LauncherDestination.HOME -> homeFocusRequester
+                    nextTab != null -> tabFocusRequesters[nextTab]
+                    destination == lastPrimaryDestination ->
+                        if (hasNowPlaying) dynamicIslandFocusRequester else rightOfLeftClusterRequester
+                    else -> null
+                }
+                val tabModifier = (if (requesterForTab != null) {
+                    Modifier.focusRequester(requesterForTab)
+                } else {
+                    Modifier
+                }).then(
+                    Modifier.focusProperties {
+                        if (downFocusRequester != null) {
+                            down = downFocusRequester
+                        }
+                        applyHorizontalFocus(
+                            layoutDirection = topBarLayoutDirection,
+                            start = targetLeftRequester,
+                            end = targetRightRequester,
+                        )
+                    },
+                )
+
+                TopBarNavigationTab(
+                    destination = destination,
+                    selected = currentDestination == destination,
+                    debouncer = navDebouncer,
+                    scheme = scheme,
+                    inCapsule = hasOuterCapsule,
+                    darkCinemaTopBar = darkCinemaTopBar,
+                    suppressSelectedPill = suppressSelectedPill,
+                    onClick = { onSelectDestination(destination) },
+                    // Blindagem: foco de emergencia (ex.: desmontagem interna nas Definicoes)
+                    // nunca deve auto-selecionar outro separador; so OK/D-pad manual navegam.
+                    autoSelectEnabled = currentDestination == LauncherDestination.HOME || destination == currentDestination,
+                    modifier = tabModifier,
+                )
+            }
+        }
+    }
+
+    if (isNothing) {
+        Box(
+            modifier = Modifier.width(IntrinsicSize.Max),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(if (scheme.isDay) scheme.outlineVariant else Color(0xFF3F484E)),
+            )
+            renderTabsRow()
+        }
+    } else {
+        renderTabsRow()
     }
 }
 
@@ -336,10 +486,13 @@ private fun TopBarNavigationTab(
     destination: LauncherDestination,
     selected: Boolean,
     debouncer: FocusSelectionDebouncer,
+    scheme: PureGVisualScheme,
+    inCapsule: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     darkCinemaTopBar: Boolean = false,
     suppressSelectedPill: Boolean = false,
+    autoSelectEnabled: Boolean = true,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val visuallySelected = debouncer.isVisuallySelected(
@@ -348,77 +501,112 @@ private fun TopBarNavigationTab(
     )
     val showGradientColor = isFocused
     val isNeutralSelected = visuallySelected && !isFocused && !suppressSelectedPill
-    val normalTextColor = if (darkCinemaTopBar) Color(0xFFCBD5E1) else PureGColors.TopBarTabNormalText
-    val selectedTextColor = if (darkCinemaTopBar) Color.White else PureGColors.TopBarTabSelectedText
-    val selectedBgColor = if (darkCinemaTopBar) Color(0x2EFFFFFF) else PureGColors.TopBarTabSelectedBackground
-    val focusedTextColor = PureGColors.TopBarTabFocusedText
+    val isNothing = scheme.profile.isNothing
+
+    val normalBgColor = when {
+        !isNothing -> Color.Transparent
+        scheme.profile == PureGDesignProfile.NOTHING_DOT && !scheme.isDay -> scheme.surfaceContainerLow
+        scheme.isDay && scheme.profile == PureGDesignProfile.NOTHING_MONO -> scheme.surfaceContainerLow
+        scheme.isDay -> scheme.surfaceContainerLowest
+        else -> scheme.surface
+    }
+    val normalTextColor = when {
+        isNothing -> scheme.onSurfaceVariant
+        darkCinemaTopBar && !inCapsule -> Color(0xE6FFFFFF)
+        scheme.profile.isGlass && !scheme.isDay -> scheme.onSurface.copy(alpha = 0.85f)
+        scheme.profile.isGlass && scheme.isDay -> scheme.onSurface
+        inCapsule -> scheme.onSurfaceVariant
+        else -> PureGTokens.WallpaperText.copy(alpha = 0.90f)
+    }
+
+    val tabShape = if (isNothing) RoundedCornerShape(8.dp) else CircleShape
+    val normalBorder = if (isNothing) {
+        Border(BorderStroke(1.dp, if (scheme.isDay) scheme.outlineVariant else Color(0xFF3F484E)), shape = tabShape)
+    } else {
+        Border.None
+    }
+    val selectedBorder = Border(
+        border = BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder),
+        shape = tabShape,
+    )
+    val focusedBorder = Border(
+        border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+        shape = tabShape,
+    )
+
+    val textColor = when {
+        showGradientColor -> scheme.itemFocusedText
+        isNeutralSelected -> scheme.itemSelectedText
+        else -> normalTextColor
+    }
 
     Surface(
         selected = visuallySelected,
         onClick = { debouncer.confirmNow(onClick) },
-        modifier = modifier.autoSelectOnFocus(
-            debouncer = debouncer,
-            key = destination,
-            isSelected = selected,
-            onFocusStateChange = { isFocused = it },
-            onSelect = onClick,
-        ),
-        shape = SelectableSurfaceDefaults.shape(shape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)),
+        modifier = if (autoSelectEnabled) {
+            modifier.autoSelectOnFocus(
+                debouncer = debouncer,
+                key = destination,
+                isSelected = selected,
+                onFocusStateChange = { isFocused = it },
+                onSelect = onClick,
+            )
+        } else {
+            modifier.onFocusChanged { isFocused = it.isFocused }
+        },
+        shape = SelectableSurfaceDefaults.shape(shape = tabShape),
         colors = SelectableSurfaceDefaults.colors(
-            containerColor = Color.Transparent,
+            containerColor = normalBgColor,
             contentColor = normalTextColor,
-            selectedContainerColor = Color.Transparent,
-            selectedContentColor = selectedTextColor,
-            focusedContainerColor = Color.Transparent,
-            focusedContentColor = focusedTextColor,
-            focusedSelectedContainerColor = Color.Transparent,
-            focusedSelectedContentColor = focusedTextColor,
-            pressedContainerColor = Color.Transparent,
-            pressedContentColor = focusedTextColor,
-            pressedSelectedContainerColor = Color.Transparent,
-            pressedSelectedContentColor = focusedTextColor,
+            selectedContainerColor = if (suppressSelectedPill) normalBgColor else scheme.itemSelectedBg,
+            selectedContentColor = if (suppressSelectedPill) normalTextColor else scheme.itemSelectedText,
+            focusedContainerColor = scheme.itemFocusedBg,
+            focusedContentColor = scheme.itemFocusedText,
+            focusedSelectedContainerColor = scheme.itemFocusedBg,
+            focusedSelectedContentColor = scheme.itemFocusedText,
+            pressedContainerColor = scheme.itemFocusedBg,
+            pressedContentColor = scheme.itemFocusedText,
+            pressedSelectedContainerColor = scheme.itemFocusedBg,
+            pressedSelectedContentColor = scheme.itemFocusedText,
         ),
         border = SelectableSurfaceDefaults.border(
-            border = Border.None,
-            selectedBorder = Border.None,
-            focusedBorder = Border(
-                border = BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush),
-                shape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme),
-            ),
-            focusedSelectedBorder = Border(
-                border = BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush),
-                shape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme),
-            ),
+            border = normalBorder,
+            selectedBorder = if (suppressSelectedPill) normalBorder else selectedBorder,
+            focusedBorder = focusedBorder,
+            focusedSelectedBorder = focusedBorder,
         ),
         scale = SelectableSurfaceDefaults.scale(
-            focusedScale = 1.0f,
+            focusedScale = scheme.focusScale,
             selectedScale = 1.0f,
-            focusedSelectedScale = 1.0f,
+            focusedSelectedScale = scheme.focusScale,
         ),
     ) {
-        val tabShape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)
-        Box(
-            modifier = Modifier
-                .then(
-                    when {
-                        showGradientColor -> Modifier.background(PureGTokens.FocusChipBackgroundBrush, tabShape)
-                        isNeutralSelected -> Modifier.background(selectedBgColor, tabShape)
-                        else -> Modifier
-                    },
-                )
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-            contentAlignment = Alignment.Center,
+        val tabLabel = stringResource(destination.labelRes)
+        val useTextShadow = !inCapsule && !isNothing && !showGradientColor && !isNeutralSelected
+        Row(
+            modifier = Modifier.padding(
+                horizontal = if (isNothing) 12.dp else 16.dp,
+                vertical = if (isNothing) 7.dp else 8.dp,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            if (isNothing) {
+                TopBarNothingDestinationIcon(
+                    destination = destination,
+                    tint = textColor,
+                )
+            }
             Text(
-                text = stringResource(destination.labelRes),
+                text = if (isNothing) tabLabel.uppercase() else tabLabel,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = if (isNothing) scheme.labelFont else scheme.displayFont,
+                    fontSize = if (isNothing) 12.sp else 15.sp,
+                    fontWeight = if (isNeutralSelected || showGradientColor) FontWeight.SemiBold else FontWeight.Medium,
+                    letterSpacing = if (isNothing) 0.5.sp else 0.sp,
+                    shadow = if (useTextShadow) PureGTokens.TextShadow else Shadow.None,
                 ),
-                color = when {
-                    showGradientColor -> focusedTextColor
-                    isNeutralSelected -> selectedTextColor
-                    else -> normalTextColor
-                },
+                color = textColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -427,9 +615,49 @@ private fun TopBarNavigationTab(
 }
 
 @Composable
+private fun TopBarNothingDestinationIcon(
+    destination: LauncherDestination,
+    tint: Color,
+) {
+    when (destination) {
+        LauncherDestination.HOME -> Icon(
+            imageVector = Icons.Rounded.Home,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(16.dp),
+        )
+        LauncherDestination.WATCH_NEXT -> Icon(
+            painter = painterResource(id = R.drawable.ic_play_circle),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(16.dp),
+        )
+        LauncherDestination.APPS -> Icon(
+            painter = painterResource(id = R.drawable.ic_apps_grid),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(16.dp),
+        )
+        LauncherDestination.WIDGETS -> Icon(
+            painter = painterResource(id = R.drawable.ic_widgets),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(16.dp),
+        )
+        LauncherDestination.SETTINGS -> Icon(
+            imageVector = Icons.Rounded.Settings,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(16.dp),
+        )
+    }
+}
+
+@Composable
 private fun SettingsIconButton(
     selected: Boolean,
     debouncer: FocusSelectionDebouncer,
+    scheme: PureGVisualScheme,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     darkCinemaTopBar: Boolean = false,
@@ -440,102 +668,85 @@ private fun SettingsIconButton(
         key = LauncherDestination.SETTINGS,
         isSelected = selected,
     )
-    val showGradientColor = isFocused
-    val isNeutralSelected = visuallySelected && !isFocused
-    val normalTextColor = if (darkCinemaTopBar) Color(0xFFCBD5E1) else PureGColors.TopBarTabNormalText
-    val selectedTextColor = if (darkCinemaTopBar) Color.White else PureGColors.TopBarTabSelectedText
-    val baseBgColor = if (darkCinemaTopBar) Color(0xB80E121C) else PureGColors.TopBarFloatingBackground
-    val selectedBgColor = if (darkCinemaTopBar) Color(0x2EFFFFFF) else PureGColors.TopBarTabSelectedBackground
-    val borderColor = if (darkCinemaTopBar) Color(0x42FFFFFF) else PureGTokens.BorderStrong
+    val isNothing = scheme.profile.isNothing
+    val btnShape = if (isNothing) RoundedCornerShape(8.dp) else CircleShape
+    val btnSize = if (isNothing) 38.dp else 40.dp
 
-    val btnShape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)
-    val isCircleBtn = PureGTokens.activeTheme != MenuThemeMode.NOTHING_OS
+    val normalBg = when {
+        darkCinemaTopBar && !scheme.isDay -> Color(0xB80E121C)
+        scheme.profile == PureGDesignProfile.GLASS_MONOCHROME ->
+            if (scheme.isDay) Color.White.copy(alpha = 0.45f) else scheme.onSurface.copy(alpha = 0.15f)
+        scheme.profile == PureGDesignProfile.GLASS_CRISTAL ->
+            if (scheme.isDay) Color.White.copy(alpha = 0.45f) else scheme.surface.copy(alpha = 0.55f)
+        scheme.profile == PureGDesignProfile.GLASS_PRISMA ->
+            if (scheme.isDay) Color.White.copy(alpha = 0.65f) else scheme.surfaceContainer
+        scheme.profile == PureGDesignProfile.NOTHING_DOT && !scheme.isDay -> scheme.surfaceContainerLow
+        isNothing && scheme.isDay -> scheme.surfaceContainerLowest
+        isNothing -> scheme.surface
+        else -> scheme.surfaceContainer.copy(alpha = 0.90f)
+    }
+    val normalBorderColor = when {
+        darkCinemaTopBar && !scheme.isDay -> Color(0x42FFFFFF)
+        scheme.profile.isGlass && scheme.isDay -> Color.White.copy(alpha = 0.75f)
+        scheme.profile.isGlass && !scheme.isDay -> scheme.onSurface.copy(alpha = 0.30f)
+        else -> scheme.outlineVariant
+    }
+    val normalIconColor = if (darkCinemaTopBar && !scheme.isDay) Color(0xFFE2E2E9) else scheme.onSurface
+
+    val iconTint = when {
+        isFocused -> scheme.itemFocusedText
+        visuallySelected -> scheme.settingsSelectedIcon
+        else -> normalIconColor
+    }
 
     Surface(
         selected = visuallySelected,
         onClick = { debouncer.confirmNow(onClick) },
         modifier = modifier
-            .size(46.dp)
-            .then(
-                if (!showGradientColor) {
-                    Modifier.liquidGlassBackground(
-                        shape = btnShape,
-                        isCircle = isCircleBtn,
-                        fallbackColor = if (isNeutralSelected) {
-                            selectedBgColor
-                        } else {
-                            baseBgColor
-                        },
-                        baseTintColor = PureGTokens.SurfacePanel,
-                        interiorAlpha = 0.84f,
-                        interiorMix = 0.66f,
-                        bezelDp = 10.dp,
-                        refractDp = 10.dp,
-                    )
-                } else {
-                    Modifier
-                },
-            )
-            .onFocusChanged { focusState ->
-                isFocused = focusState.isFocused
-            },
+            .size(btnSize)
+            .onFocusChanged { isFocused = it.isFocused },
         shape = SelectableSurfaceDefaults.shape(shape = btnShape),
         colors = SelectableSurfaceDefaults.colors(
-            containerColor = Color.Transparent,
-            contentColor = normalTextColor,
-            selectedContainerColor = Color.Transparent,
-            selectedContentColor = selectedTextColor,
-            focusedContainerColor = Color.Transparent,
-            focusedContentColor = PureGColors.TopBarTabFocusedText,
-            focusedSelectedContainerColor = Color.Transparent,
-            focusedSelectedContentColor = PureGColors.TopBarTabFocusedText,
-            pressedContainerColor = Color.Transparent,
-            pressedContentColor = PureGColors.TopBarTabFocusedText,
-            pressedSelectedContainerColor = Color.Transparent,
-            pressedSelectedContentColor = PureGColors.TopBarTabFocusedText,
+            containerColor = normalBg,
+            contentColor = normalIconColor,
+            selectedContainerColor = scheme.settingsSelectedBg,
+            selectedContentColor = scheme.settingsSelectedIcon,
+            focusedContainerColor = scheme.itemFocusedBg,
+            focusedContentColor = scheme.itemFocusedText,
+            focusedSelectedContainerColor = scheme.itemFocusedBg,
+            focusedSelectedContentColor = scheme.itemFocusedText,
+            pressedContainerColor = scheme.itemFocusedBg,
+            pressedContentColor = scheme.itemFocusedText,
+            pressedSelectedContainerColor = scheme.itemFocusedBg,
+            pressedSelectedContentColor = scheme.itemFocusedText,
         ),
         border = SelectableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, borderColor), shape = btnShape),
-            selectedBorder = Border.None,
-            focusedBorder = Border(BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
-            focusedSelectedBorder = Border(BorderStroke(2.5.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
+            border = Border(BorderStroke(1.dp, normalBorderColor), shape = btnShape),
+            selectedBorder = Border(BorderStroke(1.5.dp, scheme.settingsSelectedBorder), shape = btnShape),
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = btnShape),
+            focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = btnShape),
         ),
         scale = SelectableSurfaceDefaults.scale(
-            focusedScale = 1.0f,
+            focusedScale = scheme.focusScale,
             selectedScale = 1.0f,
-            focusedSelectedScale = 1.0f,
+            focusedSelectedScale = scheme.focusScale,
         ),
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    when {
-                        showGradientColor -> Modifier.background(PureGTokens.FocusChipBackgroundBrush, btnShape)
-                        isNeutralSelected -> Modifier.background(
-                            selectedBgColor.copy(alpha = 0.65f),
-                            btnShape,
-                        )
-                        else -> Modifier
-                    },
-                ),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Rounded.Settings,
                 contentDescription = stringResource(R.string.nav_settings),
-                tint = when {
-                    showGradientColor -> PureGColors.TopBarTabFocusedText
-                    isNeutralSelected -> selectedTextColor
-                    else -> normalTextColor
-                },
-                modifier = Modifier.size(22.dp),
+                tint = iconTint,
+                modifier = Modifier.size(21.dp),
             )
             if (hasAvailableUpdateBadge) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 7.dp, end = 7.dp)
+                        .padding(top = 6.dp, end = 6.dp)
                         .size(8.dp)
                         .background(Color(0xFF22C55E), CircleShape)
                         .border(1.dp, Color.White, CircleShape),
@@ -549,70 +760,99 @@ private fun SettingsIconButton(
 private fun TopBarVpnIconButton(
     isVpnActive: Boolean,
     onClick: () -> Unit,
+    scheme: PureGVisualScheme,
     modifier: Modifier = Modifier,
     darkCinemaTopBar: Boolean = false,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val btnShape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)
-    val isLightDaySurface = !darkCinemaTopBar &&
-        PureGTokens.activeGlassDayPeriod == io.pureg.launcher.feature.wallpaper.domain.DayPeriod.DAY
-    val glassPalette = LocalGlassPalette.current
-    val isPrismaFocus = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS && glassPalette.usePrismaGradientFocus
-    val focusedBg = PureGColors.TopBarTabFocusedBackground
-    val focusedBgIsLight = if (isPrismaFocus) {
-        false
-    } else {
-        (0.2126f * focusedBg.red + 0.7152f * focusedBg.green + 0.0722f * focusedBg.blue) > 0.5f
-    }
-    val useDarkSemanticIcon = if (isFocused) focusedBgIsLight else isLightDaySurface
+    val isNothing = scheme.profile.isNothing
+    val btnShape = if (isNothing) RoundedCornerShape(8.dp) else CircleShape
+    val isLightSurface = !darkCinemaTopBar && scheme.isDay
 
-    // Preserva sempre as cores semânticas de estado da VPN (verde ligada / vermelho desligada)
-    // em todos os temas — incluindo Monocromo, Nothing Mono e Material Dia/Noite —
-    // ajustando a luminosidade para contraste WCAG tanto em foco como em repouso.
+    val focusedBgLuminance = (
+        0.2126f * scheme.itemFocusedBg.red +
+            0.7152f * scheme.itemFocusedBg.green +
+            0.0722f * scheme.itemFocusedBg.blue
+        )
+    val useDarkSemantic = if (isFocused) focusedBgLuminance > 0.45f else isLightSurface
+
     val statusColor = when {
-        isVpnActive && useDarkSemanticIcon -> Color(0xFF15803D)
-        isVpnActive -> Color(0xFF22C55E)
-        useDarkSemanticIcon -> Color(0xFFDC2626)
-        else -> Color(0xFFEF4444)
+        isVpnActive && useDarkSemantic -> Color(0xFF15803D)
+        isVpnActive -> Color(0xFF6EE7B7)
+        useDarkSemantic -> Color(0xFFBA1A1A)
+        else -> Color(0xFFFFB4AB)
     }
-    val baseBg = if (darkCinemaTopBar) Color(0xB80E121C) else PureGColors.TopBarFloatingBackground
-    androidx.tv.material3.Surface(
+
+    val containerColor = when {
+        darkCinemaTopBar && !scheme.isDay -> Color(0xB80E121C)
+        scheme.profile == PureGDesignProfile.GLASS_MONOCHROME ->
+            if (scheme.isDay) Color.White.copy(alpha = 0.45f) else scheme.onSurface.copy(alpha = 0.15f)
+        scheme.profile == PureGDesignProfile.GLASS_CRISTAL ->
+            if (scheme.isDay) Color.White.copy(alpha = 0.45f) else scheme.surface.copy(alpha = 0.55f)
+        scheme.profile == PureGDesignProfile.GLASS_PRISMA ->
+            if (scheme.isDay) Color.White.copy(alpha = 0.65f) else scheme.surfaceContainer
+        scheme.profile == PureGDesignProfile.NOTHING_DOT && !scheme.isDay -> scheme.surfaceContainerLow
+        isNothing && scheme.isDay -> scheme.surfaceContainerLowest
+        isNothing -> scheme.surface
+        !isVpnActive && scheme.profile.isMaterial -> scheme.errorContainer
+        else -> scheme.surfaceContainer.copy(alpha = 0.90f)
+    }
+    val restingTextColor = when {
+        !isVpnActive && scheme.profile.isMaterial && !darkCinemaTopBar -> scheme.onErrorContainer
+        else -> statusColor
+    }
+    val restingBorderColor = when {
+        isNothing -> if (scheme.isDay) scheme.outlineVariant else Color(0xFF3F484E)
+        scheme.profile.isGlass && scheme.isDay -> Color.White.copy(alpha = 0.75f)
+        scheme.profile.isGlass && !scheme.isDay -> Color.White.copy(alpha = 0.30f)
+        else -> statusColor.copy(alpha = 0.45f)
+    }
+
+    Surface(
         onClick = onClick,
-        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = btnShape),
-        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
-            containerColor = baseBg,
-            focusedContainerColor = focusedBg,
-            contentColor = statusColor,
-            focusedContentColor = statusColor,
+        shape = ClickableSurfaceDefaults.shape(shape = btnShape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = containerColor,
+            focusedContainerColor = scheme.itemFocusedBg,
+            contentColor = restingTextColor,
+            focusedContentColor = scheme.itemFocusedText,
         ),
-        border = androidx.tv.material3.ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.2.dp, statusColor.copy(alpha = 0.78f)), shape = btnShape),
-            focusedBorder = Border(BorderStroke(3.dp, PureGTokens.FocusBorderBrush), shape = btnShape),
+        border = ClickableSurfaceDefaults.border(
+            border = Border(BorderStroke(1.dp, restingBorderColor), shape = btnShape),
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = btnShape),
         ),
-        scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(
-            focusedScale = 1.0f,
+        scale = ClickableSurfaceDefaults.scale(
+            focusedScale = scheme.focusScale,
         ),
         modifier = modifier
-            .size(44.dp)
+            .height(if (isNothing) 38.dp else 40.dp)
             .onFocusChanged { isFocused = it.isFocused },
     ) {
-        Box(
+        val isPrismaNav = scheme.profile == PureGDesignProfile.GLASS_PRISMA && !isFocused
+        Row(
             modifier = Modifier
-                .fillMaxSize()
                 .then(
-                    if (isFocused && isPrismaFocus) {
-                        Modifier.background(PureGTokens.FocusChipBackgroundBrush, btnShape)
-                    } else {
-                        Modifier
-                    },
-                ),
-            contentAlignment = Alignment.Center,
+                    if (isPrismaNav) Modifier.background(prismaNavBrush(scheme.isDay), btnShape) else Modifier,
+                )
+                .padding(horizontal = if (isNothing) 12.dp else 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            androidx.tv.material3.Icon(
-                painter = androidx.compose.ui.res.painterResource(R.drawable.ic_shield_clean),
-                contentDescription = "VPN",
-                tint = statusColor,
-                modifier = Modifier.size(21.dp),
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .background(statusColor, CircleShape),
+            )
+            Text(
+                text = stringResource(R.string.top_bar_vpn_label),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = scheme.labelFont,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = if (isNothing) 0.6.sp else 0.2.sp,
+                ),
+                color = if (isFocused) scheme.itemFocusedText else restingTextColor,
+                maxLines = 1,
             )
         }
     }

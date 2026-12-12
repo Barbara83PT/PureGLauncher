@@ -28,17 +28,20 @@ class SettingsDesignContractTest {
     }
 
     @Test
-    fun `definicoes usam organizacao em 3 niveis verticais sem janela vazia`() {
+    fun `definicoes Stitch 6-4 categorias com modal Sobre e sem legado Nuvio`() {
         val source = read("ui/screens/SettingsScreen.kt")
         assertTrue(source.contains("PureGTokens.Scrim.copy(alpha = 0.28f)"))
         assertTrue("categoria ativa abre imediatamente visível", source.contains("mutableStateOf(true)"))
-        assertTrue("barra horizontal de categorias", source.contains("LazyRow("))
-        assertTrue("cabeçalho com versão+atualizar", source.contains("SettingsVersionRow("))
+        assertFalse("sem split legado Nuvio 0.34f", source.contains(".weight(0.34f)"))
+        assertFalse("sem split legado Nuvio 0.66f", source.contains(".weight(0.66f)"))
+        assertFalse("sem SettingsMasterItem legado", source.contains("SettingsMasterItem("))
+        assertTrue("Sobre sai da barra para modal tematico", source.contains("showAboutModal"))
+        assertTrue("blindagem de foco acima do when", source.contains("stableSettingsFocusRequester") && source.contains(".focusTarget()"))
     }
 
     @Test
     fun `botao atualizar e inline e condicional ao estado do updater`() {
-        val settings = read("ui/screens/SettingsScreen.kt")
+        val settings = read("ui/screens/SettingsScreen.kt") + read("ui/about/AboutSettingsModal.kt")
         val chrome = read("ui/components/SettingsPanelChrome.kt")
         val githubGatewayFile = listOf(
             File("app/src/github/java/io/pureg/launcher/feature/updater/FlavorUpdaterGateway.kt"),
@@ -49,9 +52,9 @@ class SettingsDesignContractTest {
 
         // Condicional ao estado real do updater (isolado em FlavorUpdaterGateway do flavor github).
         assertTrue(settings.contains("updaterNotice?.isUpdateAvailable == true"))
-        assertTrue(settings.contains("updateAvailable = updateAvailable"))
-        assertTrue(settings.contains("isChecking = updateChecking"))
-        assertTrue(settings.contains("gateway.triggerPrimaryUpdateAction()"))
+        assertTrue(settings.contains("updateAvailable -> stringResource(R.string.settings_update_action)"))
+        assertTrue(settings.contains("updateChecking -> stringResource(R.string.settings_update_checking)"))
+        assertTrue(settings.contains("updaterGateway.UpdaterDialog"))
         assertTrue(githubGateway.contains("UpdatePhase.UPDATE_AVAILABLE"))
         assertTrue(githubGateway.contains("controller.downloadAndInstall()"))
 
@@ -113,7 +116,7 @@ class SettingsDesignContractTest {
     fun `nao existem seccoes duplicadas no painel`() {
         val source = read("ui/screens/SettingsScreen.kt")
         // Cada secção aparece uma única vez no 'when' de conteúdo.
-        // `meta()` (1×) + `when` de conteúdo (1×) = no máximo 2 ocorrências por secção.
+        // `meta()` (1×) + `liveSubtitle` no rail esquerdo (1×) + `when` de conteúdo (1×) = no máximo 3 ocorrências.
         listOf(
             "SettingsSection.APPEARANCE ->",
             "SettingsSection.BACKGROUND_LOCK ->",
@@ -121,7 +124,7 @@ class SettingsDesignContractTest {
             "SettingsSection.SYSTEM_PERFORMANCE ->",
         ).forEach { marker ->
             val count = source.lineSequence().count { it.contains(marker) && it.trimStart().startsWith(marker) }
-            assertTrue("$marker aparece $count vezes (esperado <= 2)", count <= 2)
+            assertTrue("$marker aparece $count vezes (esperado <= 3)", count <= 3)
         }
     }
 }

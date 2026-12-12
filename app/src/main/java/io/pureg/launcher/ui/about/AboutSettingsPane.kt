@@ -67,7 +67,7 @@ fun AboutSettingsPane(
 ) {
     val topBarFocusRequester = LocalSettingsTopBarFocusRequester.current
     val layoutDirection = LocalLayoutDirection.current
-    val showDonationCard = CreditsConfig.SHOW_DONATION_QR && !CreditsConfig.IS_PLACEHOLDER_QR
+    val showDonationCard = BuildConfig.ENABLE_GITHUB_UPDATER && CreditsConfig.SHOW_DONATION_QR && !CreditsConfig.IS_PLACEHOLDER_QR
     var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
 
     Row(
@@ -95,8 +95,8 @@ fun AboutSettingsPane(
                     .focusProperties {
                         applyHorizontalFocus(
                             layoutDirection = layoutDirection,
-                            start = FocusRequester.Cancel,
-                            end = if (!showDonationCard) backToLeftFocusRequester else null,
+                            start = backToLeftFocusRequester,
+                            end = if (!showDonationCard) FocusRequester.Cancel else null,
                         )
                         if (topBarFocusRequester != null) {
                             up = topBarFocusRequester
@@ -173,8 +173,8 @@ fun AboutSettingsPane(
                     .focusProperties {
                         applyHorizontalFocus(
                             layoutDirection = layoutDirection,
-                            start = FocusRequester.Cancel,
-                            end = if (!showDonationCard) backToLeftFocusRequester else null,
+                            start = backToLeftFocusRequester,
+                            end = if (!showDonationCard) FocusRequester.Cancel else null,
                         )
                     },
                 shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(20.dp)),
@@ -239,8 +239,8 @@ fun AboutSettingsPane(
                     .focusProperties {
                         applyHorizontalFocus(
                             layoutDirection = layoutDirection,
-                            start = FocusRequester.Cancel,
-                            end = if (!showDonationCard) backToLeftFocusRequester else null,
+                            start = backToLeftFocusRequester,
+                            end = if (!showDonationCard) FocusRequester.Cancel else null,
                         )
                     },
                 shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(18.dp)),
@@ -300,7 +300,7 @@ fun AboutSettingsPane(
                     .focusProperties {
                         applyHorizontalFocus(
                             layoutDirection = layoutDirection,
-                            end = backToLeftFocusRequester,
+                            end = FocusRequester.Cancel,
                         )
                         if (topBarFocusRequester != null) {
                             up = topBarFocusRequester

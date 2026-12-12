@@ -41,7 +41,8 @@ class MenuThemeModeTest {
         assertNotEquals(shapesForTheme(MenuThemeMode.LIQUID_GLASS), shapesForTheme(MenuThemeMode.NOTHING_OS))
 
         assertNotEquals(typographyForTheme(MenuThemeMode.GOOGLE_TV), typographyForTheme(MenuThemeMode.NOTHING_OS))
-        assertEquals(typographyForTheme(MenuThemeMode.GOOGLE_TV), typographyForTheme(MenuThemeMode.LIQUID_GLASS))
+        assertNotEquals(typographyForTheme(MenuThemeMode.GOOGLE_TV), typographyForTheme(MenuThemeMode.LIQUID_GLASS))
+        assertNotEquals(typographyForTheme(MenuThemeMode.LIQUID_GLASS), typographyForTheme(MenuThemeMode.NOTHING_OS))
 
         assertNotEquals(chipShapeForTheme(MenuThemeMode.GOOGLE_TV), chipShapeForTheme(MenuThemeMode.NOTHING_OS))
         assertNotEquals(topBarCapsuleShapeForTheme(MenuThemeMode.LIQUID_GLASS), topBarCapsuleShapeForTheme(MenuThemeMode.NOTHING_OS))

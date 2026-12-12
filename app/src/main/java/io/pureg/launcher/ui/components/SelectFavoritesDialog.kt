@@ -48,6 +48,7 @@ import io.pureg.launcher.R
 import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -82,10 +83,12 @@ fun SelectFavoritesDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        val scheme = LocalPureGVisualScheme.current
+        val dialogShape = RoundedCornerShape(scheme.cardRadius)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xEE090C11))
+                .background(PureGTokens.Scrim.copy(alpha = 0.52f))
                 .padding(horizontal = 44.dp, vertical = 30.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -94,9 +97,9 @@ fun SelectFavoritesDialog(
                     .widthIn(max = 980.dp)
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(PureGColors.SurfaceLow)
-                    .border(BorderStroke(1.dp, PureGColors.BorderSubtle), RoundedCornerShape(24.dp))
+                    .clip(dialogShape)
+                    .background(scheme.sheetSurface)
+                    .border(BorderStroke(1.dp, scheme.sheetBorder), dialogShape)
                     .padding(26.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -108,13 +111,16 @@ fun SelectFavoritesDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.home_favorites_title),
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White,
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontFamily = scheme.headlineFont,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                            color = scheme.onSurface,
                         )
                         Text(
                             text = "${selectedPackages.size} / ${sortedApps.size}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = PureGTokens.Accent,
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.labelFont),
+                            color = scheme.primary,
                         )
                     }
 
@@ -153,19 +159,20 @@ fun SelectFavoritesDialog(
                             },
                             shape = ClickableSurfaceDefaults.shape(shape = shape),
                             colors = ClickableSurfaceDefaults.colors(
-                                containerColor = if (isSelected) PureGColors.SurfaceSelected else PureGColors.SurfaceContainer,
-                                focusedContainerColor = PureGColors.SurfaceFocused,
-                                contentColor = PureGColors.OnSurface,
-                                focusedContentColor = PureGColors.OnPrimary,
+                                containerColor = if (isSelected) scheme.itemSelectedBg else scheme.itemNormalBg,
+                                focusedContainerColor = scheme.itemFocusedBg,
+                                contentColor = if (isSelected) scheme.itemSelectedText else scheme.onSurface,
+                                focusedContentColor = scheme.itemFocusedText,
                             ),
                             border = ClickableSurfaceDefaults.border(
                                 border = Border(
                                     BorderStroke(
-                                        1.dp,
-                                        if (isSelected) PureGColors.BorderSelected else PureGColors.BorderSubtle,
+                                        if (isSelected) scheme.selectedBorderWidth else 1.dp,
+                                        if (isSelected) scheme.itemSelectedBorder else scheme.itemNormalBorder,
                                     ),
+                                    shape = shape,
                                 ),
-                                focusedBorder = Border(BorderStroke(2.dp, PureGColors.BorderFocused), shape = shape),
+                                focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
                             ),
                         ) {
                             Row(
@@ -224,19 +231,26 @@ private fun FavoritesDialogButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(999.dp)
+    val scheme = LocalPureGVisualScheme.current
+    val shape = RoundedCornerShape(scheme.pillRadius)
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (primary) PureGColors.SurfaceSelected else PureGColors.SurfaceContainer,
-            focusedContainerColor = PureGColors.SurfaceFocused,
-            contentColor = PureGColors.OnSurface,
-            focusedContentColor = PureGColors.OnPrimary,
+            containerColor = if (primary) scheme.itemSelectedBg else scheme.itemNormalBg,
+            focusedContainerColor = scheme.itemFocusedBg,
+            contentColor = if (primary) scheme.itemSelectedText else scheme.onSurface,
+            focusedContentColor = scheme.itemFocusedText,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, if (primary) PureGColors.BorderSelected else PureGColors.BorderSubtle)),
-            focusedBorder = Border(BorderStroke(2.dp, PureGColors.BorderFocused), shape = shape),
+            border = Border(
+                BorderStroke(
+                    if (primary) scheme.selectedBorderWidth else 1.dp,
+                    if (primary) scheme.itemSelectedBorder else scheme.itemNormalBorder,
+                ),
+                shape = shape,
+            ),
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
         ),
         modifier = modifier,
     ) {

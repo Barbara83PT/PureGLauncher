@@ -188,15 +188,8 @@ class DynamicWallpaperRepository(
         )
         preferencesRepository.saveFullWeatherSnapshot(snapshot)
 
-        val manifestUrl = prefs.wallpaperRemoteManifestUrl.trim()
-        if (manifestUrl.isNotEmpty()) {
-            val targetZone = forecast.timezoneId
-                .takeIf { it.isNotBlank() }
-                ?.let { runCatching { ZoneId.of(it) }.getOrNull() }
-                ?: ZoneId.systemDefault()
-            val activeSeason = SeasonCalculator.calculate(LocalDate.now(targetZone), location.latitude)
-            packRepository.syncRemoteSeasonPack(manifestUrl, activeSeason)
-        }
+        // wallpaperRemoteManifestUrl removido: packs remotos por URL ja nao sao
+        // configuraveis nem sincronizados a partir das preferencias.
         return true
     }
 

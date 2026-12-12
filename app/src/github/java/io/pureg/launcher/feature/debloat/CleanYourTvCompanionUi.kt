@@ -100,7 +100,7 @@ internal fun CleanYourTvSettingsSectionContent(
                 val ver = status.companionVersionName.ifBlank { "1.0" }
                 val adbLabel = status.adbStatus.ifBlank { "DISCONNECTED" }
                 SettingsActionCard(
-                    title = stringResource(R.string.companion_connected_title),
+                    title = stringResource(R.string.companion_open_app_btn),
                     subtitle = stringResource(R.string.companion_connected_desc, ver, adbLabel),
                     iconRes = R.drawable.ic_shield_clean,
                     accentColor = if (status.isConnected) PureGColors.Secondary else PureGColors.Primary,
@@ -120,21 +120,6 @@ internal fun CleanYourTvSettingsSectionContent(
                 )
             }
 
-            item(key = "cy_open") {
-                SettingsActionCard(
-                    title = stringResource(R.string.companion_open_app_btn),
-                    subtitle = stringResource(R.string.companion_open_app_desc),
-                    iconRes = R.drawable.ic_shield_clean,
-                    accentColor = PureGColors.Primary,
-                    onClick = { launchCleanYourTv(CleanYourTvBridgeContract.TAB_PACKAGES) },
-                    modifier = Modifier.settingsRightPanelItemFocus(
-                        isFirstItem = false,
-                        isLastItem = false,
-                        rightPanelFirstItemRequester = firstItemFocusRequester,
-                        activeCategoryRequester = backToLeftFocusRequester,
-                    ),
-                )
-            }
 
             item(key = "cy_sync") {
                 SettingsActionCard(

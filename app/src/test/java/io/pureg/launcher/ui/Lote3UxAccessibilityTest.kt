@@ -77,8 +77,10 @@ class Lote3UxAccessibilityTest {
         assertEquals("CANCEL", rtlLast.left)
 
         val settings = appFile("src/main/java/io/pureg/launcher/ui/screens/SettingsScreen.kt").readText()
-        assertTrue(settings.contains("end = if (index == visibleCategories.lastIndex) FocusRequester.Cancel else null"))
-        assertTrue(settings.contains("end = versionActionFocusRequester"))
+        assertTrue(settings.contains("start = FocusRequester.Cancel"))
+        assertTrue(settings.contains("end = rightPanelFirstItemRequester"))
+        assertTrue(settings.contains("down = FocusRequester.Cancel"))
+        assertTrue(settings.contains("showAboutModal"))
         assertTrue(settings.contains("R.string.settings_acc_language_title"))
     }
 

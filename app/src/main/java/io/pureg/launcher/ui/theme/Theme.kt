@@ -64,6 +64,9 @@ fun PureGTheme(
     nothingMonoDirectInversion: Boolean = true,
     nothingDotMatrixClockEnabled: Boolean = true,
     liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
+    expressiveAccentPalette: ExpressiveAccentPalette = ExpressiveAccentPalette.PUREG,
+    prismaAccentPalette: PrismaAccentPalette = PrismaAccentPalette.AURORA_PG,
+    glyphAccentPalette: GlyphAccentPalette = GlyphAccentPalette.CLASSICO,
     dayPeriod: DayPeriod = DayPeriod.DAY,
     expressiveFocusScaleEnabled: Boolean = true,
     dominantIconAccentEnabled: Boolean = true,
@@ -165,6 +168,24 @@ fun PureGTheme(
     val resolvedGlassPalette = remember(liquidGlassVariant, dayPeriod) {
         resolveGlassPalette(liquidGlassVariant, dayPeriod)
     }
+    val designProfile = remember(menuThemeMode, materialVariant, liquidGlassVariant, nothingVariant) {
+        resolveDesignProfile(
+            menuThemeMode = menuThemeMode,
+            materialVariant = materialVariant,
+            liquidGlassVariant = liquidGlassVariant,
+            nothingVariant = nothingVariant,
+        )
+    }
+    val accentSelection = remember(expressiveAccentPalette, prismaAccentPalette, glyphAccentPalette) {
+        AccentPaletteSelection(
+            expressive = expressiveAccentPalette,
+            prisma = prismaAccentPalette,
+            glyph = glyphAccentPalette,
+        )
+    }
+    val visualScheme = remember(designProfile, dayPeriod, accentSelection) {
+        resolveVisualScheme(profile = designProfile, dayPeriod = dayPeriod, accents = accentSelection)
+    }
 
     CompositionLocalProvider(
         LocalPerformanceProfile provides performanceProfile,
@@ -174,13 +195,14 @@ fun PureGTheme(
         LocalNothingPalette provides nothingPalette,
         LocalNothingDotMatrixClockEnabled provides nothingDotMatrixClockEnabled,
         LocalGlassPalette provides resolvedGlassPalette,
+        LocalPureGVisualScheme provides visualScheme,
         LocalExpressiveFocusScaleEnabled provides expressiveFocusScaleEnabled,
         LocalDominantIconAccentEnabled provides dominantIconAccentEnabled,
     ) {
         MaterialTheme(
             colorScheme = buildPureGColorScheme(),
             shapes = shapesForTheme(menuThemeMode, materialVariant),
-            typography = typographyForTheme(menuThemeMode),
+            typography = typographyForProfile(designProfile),
             content = content,
         )
     }

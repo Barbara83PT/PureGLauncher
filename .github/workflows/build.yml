@@ -151,6 +151,4 @@ jobs:
           fail_on_unmatched_files: false
           files: |
             app/build/outputs/apk/github/debug/*.apk
-            app/build/outputs/apk/playStore/debug/*.apk
             app/build/outputs/apk/github/release/*.apk
-            app/build/outputs/apk/playStore/release/*.apk

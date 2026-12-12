@@ -5,10 +5,13 @@ import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -29,9 +33,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Brush
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGPillShape
 import io.pureg.launcher.ui.theme.iconBadgeShapeForTheme
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
@@ -128,6 +134,8 @@ import io.pureg.launcher.ui.theme.TvFocusDefaults
  * do painel direito permita regressar diretamente para cima por D-Pad.
  */
 internal val LocalSettingsTopBarFocusRequester = staticCompositionLocalOf<FocusRequester?> { null }
+internal val LocalSettingsActiveCategoryFocusRequester = staticCompositionLocalOf<FocusRequester?> { null }
+internal val LocalSettingsFooterFocusRequester = staticCompositionLocalOf<FocusRequester?> { null }
 
 @Composable
 internal fun Modifier.settingsRightPanelItemFocus(
@@ -138,9 +146,12 @@ internal fun Modifier.settingsRightPanelItemFocus(
     isFirstHorizontalChip: Boolean = true,
     isLastHorizontalChip: Boolean = true,
     climbToTopBar: Boolean = isFirstItem,
+    prevSiblingFocusRequester: FocusRequester? = null,
+    nextSiblingFocusRequester: FocusRequester? = null,
     onFirstItemPlaced: (() -> Unit)? = null,
 ): Modifier {
     val topBarFocusRequester = LocalSettingsTopBarFocusRequester.current
+    val footerFocusRequester = LocalSettingsFooterFocusRequester.current
     val panelLayoutDirection = LocalLayoutDirection.current
     return this
         .then(
@@ -163,19 +174,19 @@ internal fun Modifier.settingsRightPanelItemFocus(
             },
         )
         .focusProperties {
-            // Layout em 3 níveis verticais: o conteúdo ocupa toda a largura do cartão principal.
-            // Limites horizontais respeitam LTR/RTL; CIMA no 1.º item regressa sempre
-            // à categoria atualmente ativa na barra horizontal das Definições.
+            // Layout em 2 colunas Master-Detail: na folha de detalhes direita, ESQUERDA (`start`)
+            // regressa sempre à categoria ativa na coluna esquerda (ou ao irmão anterior);
+            // CIMA no 1.º item sobe para o cabeçalho de atualização / barra superior.
             applyHorizontalFocus(
                 layoutDirection = panelLayoutDirection,
-                start = if (isFirstHorizontalChip) FocusRequester.Cancel else null,
-                end = if (isLastHorizontalChip) FocusRequester.Cancel else null,
+                start = if (isFirstHorizontalChip) activeCategoryRequester else prevSiblingFocusRequester,
+                end = if (isLastHorizontalChip) FocusRequester.Cancel else nextSiblingFocusRequester,
             )
             if (climbToTopBar) {
                 up = topBarFocusRequester ?: activeCategoryRequester
             }
             if (isLastItem) {
-                down = FocusRequester.Cancel
+                down = footerFocusRequester ?: FocusRequester.Cancel
             }
         }
 }
@@ -230,10 +241,22 @@ internal fun SettingsActionCard(
         PureGColors.SurfaceHigh
     }
 
+    val panelLayoutDirection = LocalLayoutDirection.current
+    val fallbackCategoryRequester = LocalSettingsActiveCategoryFocusRequester.current
+
     Surface(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
+            .focusProperties {
+                if (fallbackCategoryRequester != null) {
+                    applyHorizontalFocus(
+                        layoutDirection = panelLayoutDirection,
+                        start = fallbackCategoryRequester,
+                        end = FocusRequester.Cancel,
+                    )
+                }
+            }
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
@@ -359,10 +382,22 @@ internal fun SettingsToggleCard(
         PureGColors.SurfaceHigh
     }
 
+    val panelLayoutDirection = LocalLayoutDirection.current
+    val fallbackCategoryRequester = LocalSettingsActiveCategoryFocusRequester.current
+
     Surface(
         onClick = { onCheckedChange(!checked) },
         modifier = modifier
             .fillMaxWidth()
+            .focusProperties {
+                if (fallbackCategoryRequester != null) {
+                    applyHorizontalFocus(
+                        layoutDirection = panelLayoutDirection,
+                        start = fallbackCategoryRequester,
+                        end = FocusRequester.Cancel,
+                    )
+                }
+            }
             // Auditoria M2: expõe Role.Switch + estado ao TalkBack/uiautomator no nó merged.
             .semantics(mergeDescendants = true) {
                 role = Role.Switch
@@ -646,7 +681,7 @@ internal fun SettingsInfoCard(
 
 @Composable
 internal fun <T> SettingsChipSelectorRow(
-    title: String,
+    title: String? = null,
     options: List<T>,
     selectedOption: T?,
     keySelector: (T) -> String,
@@ -658,18 +693,62 @@ internal fun <T> SettingsChipSelectorRow(
     activeCategoryRequester: FocusRequester,
     modifier: Modifier = Modifier,
     onFirstItemPlaced: (() -> Unit)? = null,
+    segmented: Boolean = false,
+    itemFocusRequesters: ((T) -> FocusRequester)? = null,
 ) {
+    val scheme = LocalPureGVisualScheme.current
+    val fallbackRequesters = remember(options.size) { List(options.size) { FocusRequester() } }
+    val resolvedRequesters = options.mapIndexed { index, option ->
+        itemFocusRequesters?.invoke(option) ?: fallbackRequesters[index]
+    }
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium.copy(
-                shadow = PureGTokens.TextShadow,
-            ),
-            color = PureGTokens.WallpaperText,
-        )
+        if (!title.isNullOrBlank()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = scheme.headlineFont,
+                ),
+                color = scheme.onSurface,
+            )
+        }
+        if (segmented) {
+            // Faixa segmentada de largura total (layout Stitch): opções com o mesmo peso.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                options.forEachIndexed { index, option ->
+                    PureGFilterChip(
+                        label = labelProvider(option),
+                        selected = option == selectedOption,
+                        onClick = { onSelect(option) },
+                        fillContainer = true,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(60.dp)
+                            .focusRequester(resolvedRequesters[index])
+                            .settingsRightPanelItemFocus(
+                                isFirstItem = isFirstRow,
+                                isLastItem = isLastRow,
+                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                activeCategoryRequester = activeCategoryRequester,
+                                isFirstHorizontalChip = index == 0,
+                                isLastHorizontalChip = index == options.lastIndex,
+                                climbToTopBar = isFirstRow,
+                                prevSiblingFocusRequester = resolvedRequesters.getOrNull(index - 1),
+                                nextSiblingFocusRequester = resolvedRequesters.getOrNull(index + 1),
+                                onFirstItemPlaced = onFirstItemPlaced,
+                            ),
+                    )
+                }
+            }
+            return@Column
+        }
         LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
@@ -685,19 +764,20 @@ internal fun <T> SettingsChipSelectorRow(
                     label = labelProvider(option),
                     selected = option == selectedOption,
                     onClick = { onSelect(option) },
-                    modifier = Modifier.settingsRightPanelItemFocus(
-                        isFirstItem = isFirstRow,
-                        isLastItem = isLastRow,
-                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                        activeCategoryRequester = activeCategoryRequester,
-                        isFirstHorizontalChip = index == 0,
-                        isLastHorizontalChip = index == options.lastIndex,
-                        // Apenas o primeiro chip de uma fila que abre a secção sobe à barra
-                        // superior. Os restantes sobem para o item anterior (a própria fila),
-                        // evitando que o OK/destaque fique desalinhado do chip focado.
-                        climbToTopBar = isFirstRow && index == 0,
-                        onFirstItemPlaced = onFirstItemPlaced,
-                    ),
+                    modifier = Modifier
+                        .focusRequester(resolvedRequesters[index])
+                        .settingsRightPanelItemFocus(
+                            isFirstItem = isFirstRow,
+                            isLastItem = isLastRow,
+                            rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                            activeCategoryRequester = activeCategoryRequester,
+                            isFirstHorizontalChip = index == 0,
+                            isLastHorizontalChip = index == options.lastIndex,
+                            climbToTopBar = isFirstRow,
+                            prevSiblingFocusRequester = resolvedRequesters.getOrNull(index - 1),
+                            nextSiblingFocusRequester = resolvedRequesters.getOrNull(index + 1),
+                            onFirstItemPlaced = onFirstItemPlaced,
+                        ),
                 )
             }
         }
@@ -723,22 +803,23 @@ internal fun SettingsAccordionSection(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var headerFocused by remember { mutableStateOf(false) }
+    val scheme = LocalPureGVisualScheme.current
     val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
     val isGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
     val nothingPalette = LocalNothingPalette.current
     val glassPalette = LocalGlassPalette.current
     val sectionShape = if (isGlass) RoundedCornerShape(glassPalette.radiusSection) else MaterialTheme.shapes.medium
-    val containerColor = if (isOpen) PureGTokens.SurfaceElevated else PureGTokens.SurfacePanel
-    val borderColor = if (isOpen) PureGTokens.BorderStrong else PureGTokens.BorderSoft
+    val containerColor = if (isOpen) scheme.cardSurface else scheme.surfaceContainerLow
+    val borderColor = if (isOpen) scheme.outlineVariant else scheme.sheetBorder
     val titleColor = when {
         headerFocused && isNothing -> PureGTokens.FocusContent
         headerFocused && isGlass -> glassPalette.focusText
-        else -> PureGTokens.OnSurface
+        else -> scheme.onSurface
     }
     val descColor = when {
         headerFocused && isNothing -> nothingPalette.focusSubtext
         headerFocused && isGlass -> glassPalette.focusSubtext
-        else -> PureGTokens.OnSurfaceSecondary
+        else -> scheme.onSurfaceVariant
     }
 
     Column(
@@ -755,8 +836,8 @@ internal fun SettingsAccordionSection(
             shape = ClickableSurfaceDefaults.shape(shape = sectionShape),
             colors = TvFocusDefaults.cardColors(
                 containerColor = Color.Transparent,
-                focusedContainerColor = PureGTokens.SurfaceCardFocused,
-                pressedContainerColor = PureGTokens.SurfaceCardFocused,
+                focusedContainerColor = scheme.surfaceContainerHigh,
+                pressedContainerColor = scheme.surfaceContainerHigh,
             ),
             border = TvFocusDefaults.cardBorder(shape = sectionShape),
             scale = TvFocusDefaults.cardScale(isListRow = true),
@@ -877,7 +958,7 @@ internal fun SettingsAccordionSection(
  */
 @Composable
 internal fun SettingsMaterialVariantSelectorRow(
-    title: String,
+    title: String? = null,
     selectedVariant: MaterialVariant,
     onSelect: (MaterialVariant) -> Unit,
     isFirstRow: Boolean,
@@ -885,30 +966,36 @@ internal fun SettingsMaterialVariantSelectorRow(
     rightPanelFirstItemRequester: FocusRequester,
     activeCategoryRequester: FocusRequester,
     modifier: Modifier = Modifier,
+    variantFocusRequesters: Map<MaterialVariant, FocusRequester> = emptyMap(),
 ) {
     val isMaterial = PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV
     val materialPalette = LocalMaterialPalette.current
+    val scheme = LocalPureGVisualScheme.current
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium.copy(shadow = PureGTokens.TextShadow),
-            color = PureGTokens.WallpaperText,
-        )
-        LazyRow(
+        if (!title.isNullOrBlank()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = scheme.headlineFont,
+                ),
+                color = scheme.onSurface,
+            )
+        }
+        val fallbackRequesters = remember { List(MaterialVariant.entries.size) { FocusRequester() } }
+        val variantRequesters = MaterialVariant.entries.mapIndexed { index, variant ->
+            variantFocusRequesters[variant] ?: fallbackRequesters[index]
+        }
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            itemsIndexed(
-                items = MaterialVariant.entries,
-                key = { _, variant -> variant.storedValue },
-            ) { index, variant ->
+            MaterialVariant.entries.forEachIndexed { index, variant ->
                 val isSelected = variant == selectedVariant
                 val swatchBrush = when (variant) {
                     MaterialVariant.TONAL -> Brush.linearGradient(
@@ -926,18 +1013,23 @@ internal fun SettingsMaterialVariantSelectorRow(
                     MaterialVariant.EXPRESSIVE -> R.string.settings_material_variant_expressive to R.string.settings_material_variant_expressive_desc
                     MaterialVariant.OLED -> R.string.settings_material_variant_oled to R.string.settings_material_variant_oled_desc
                 }
-                val cardShape = MaterialTheme.shapes.small
+                val cardShape = RoundedCornerShape(scheme.cardRadius)
                 var isFocused by remember { mutableStateOf(false) }
-                val focusWidth = if (isMaterial) materialPalette.focusRingWidth else 2.5.dp
-                val oledDaySelected = isMaterial &&
-                    materialPalette.variant == MaterialVariant.OLED &&
-                    !materialPalette.isNight
+                val variantIconRes = when (variant) {
+                    MaterialVariant.TONAL -> R.drawable.ic_layers
+                    MaterialVariant.EXPRESSIVE -> R.drawable.ic_auto_awesome
+                    MaterialVariant.OLED -> R.drawable.ic_contrast
+                }
 
                 Surface(
                     selected = isSelected,
                     onClick = { onSelect(variant) },
                     modifier = Modifier
-                        .widthIn(min = 240.dp)
+                        .weight(1f)
+                        .pointerInput(variant) {
+                            detectTapGestures { onSelect(variant) }
+                        }
+                        .focusRequester(variantRequesters[index])
                         .onFocusChanged { isFocused = it.isFocused }
                         .settingsRightPanelItemFocus(
                             isFirstItem = isFirstRow,
@@ -946,200 +1038,91 @@ internal fun SettingsMaterialVariantSelectorRow(
                             activeCategoryRequester = activeCategoryRequester,
                             isFirstHorizontalChip = index == 0,
                             isLastHorizontalChip = index == MaterialVariant.entries.lastIndex,
-                            climbToTopBar = isFirstRow && index == 0,
+                            climbToTopBar = isFirstRow,
+                            prevSiblingFocusRequester = variantRequesters.getOrNull(index - 1),
+                            nextSiblingFocusRequester = variantRequesters.getOrNull(index + 1),
                         ),
                     shape = SelectableSurfaceDefaults.shape(shape = cardShape),
-                    colors = TvFocusDefaults.chipColors(),
-                    border = SelectableSurfaceDefaults.border(
-                        border = Border(BorderStroke(1.dp, PureGTokens.BorderSoft), shape = cardShape),
-                        selectedBorder = Border.None,
-                        focusedBorder = Border(BorderStroke(focusWidth, PureGTokens.FocusBorderBrush), shape = cardShape),
-                        focusedSelectedBorder = Border(BorderStroke(focusWidth, PureGTokens.FocusBorderBrush), shape = cardShape),
+                    colors = SelectableSurfaceDefaults.colors(
+                        containerColor = scheme.itemNormalBg,
+                        contentColor = scheme.itemNormalText,
+                        selectedContainerColor = scheme.itemSelectedBg,
+                        selectedContentColor = scheme.itemSelectedText,
+                        focusedContainerColor = scheme.itemFocusedBg,
+                        focusedContentColor = scheme.itemFocusedText,
+                        focusedSelectedContainerColor = scheme.itemFocusedBg,
+                        focusedSelectedContentColor = scheme.itemFocusedText,
                     ),
-                    scale = TvFocusDefaults.chipScale(),
+                    border = SelectableSurfaceDefaults.border(
+                        border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = cardShape),
+                        selectedBorder = Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = cardShape),
+                        focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
+                        focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
+                    ),
+                    scale = SelectableSurfaceDefaults.scale(
+                        focusedScale = scheme.focusScale,
+                        selectedScale = 1.0f,
+                        focusedSelectedScale = scheme.focusScale,
+                    ),
                 ) {
                     val primaryTextColor = when {
-                        isFocused -> PureGTokens.FocusContent
-                        isSelected && oledDaySelected -> Color.White
-                        isSelected -> PureGTokens.OnSurface
-                        else -> PureGTokens.OnSurfaceSecondary
+                        isFocused -> scheme.itemFocusedText
+                        isSelected -> scheme.itemSelectedText
+                        else -> scheme.onSurface
                     }
                     val subTextColor = when {
-                        isFocused -> PureGTokens.FocusContent.copy(alpha = 0.85f)
-                        isSelected && oledDaySelected -> Color(0xFFCBD5E1)
-                        else -> PureGTokens.TextSecondaryMuted
+                        isFocused -> scheme.itemFocusedText.copy(alpha = 0.85f)
+                        isSelected -> scheme.itemSelectedText.copy(alpha = 0.85f)
+                        else -> scheme.onSurfaceVariant
                     }
-                    Row(
+                    Column(
                         modifier = Modifier
-                            .then(
-                                if (isFocused) {
-                                    Modifier.background(PureGTokens.FocusChipBackgroundBrush, cardShape)
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(26.dp)
-                                .background(swatchBrush, CircleShape)
-                                .border(1.dp, Color.White.copy(alpha = 0.30f), CircleShape),
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = stringResource(labelRes),
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp,
-                                ),
-                                color = primaryTextColor,
-                                maxLines = 1,
-                            )
-                            Text(
-                                text = stringResource(descRes),
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = subTextColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .background(swatchBrush, RoundedCornerShape(12.dp))
+                                    .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(variantIconRes),
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = scheme.primary,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
                         }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * Seletor visual das 3 variantes do **PureG Glass** (`Monocromo`, `Cristal`, `Prisma`),
- * com amostra cromática fiel a `glass-lab.html` e sem truncagem em tipografia monospace.
- * - **Monocromo**: vidro fosco limpo e uniforme (sem efeito espelhado/metálico)
- * - **Cristal**: translucidez leve estilo tvOS com texto #181818 em cápsulas claras de Dia
- * - **Prisma**: reflexo cromático subtil PureG nas arestas e contraste AAA
- */
-@Composable
-internal fun SettingsGlassVariantSelectorRow(
-    title: String,
-    selectedVariant: LiquidGlassVariant,
-    onSelect: (LiquidGlassVariant) -> Unit,
-    isFirstRow: Boolean,
-    isLastRow: Boolean,
-    rightPanelFirstItemRequester: FocusRequester,
-    activeCategoryRequester: FocusRequester,
-    modifier: Modifier = Modifier,
-) {
-    val dummyFirstRequester = remember { FocusRequester() }
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium.copy(shadow = PureGTokens.TextShadow),
-            color = PureGTokens.WallpaperText,
-        )
-        LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            itemsIndexed(
-                items = LiquidGlassVariant.entries,
-                key = { _, variant -> variant.storedValue },
-            ) { index, variant ->
-                val isSelected = variant == selectedVariant
-                val swatchBrush = when (variant) {
-                    LiquidGlassVariant.MONOCHROME_ADAPTIVE -> Brush.linearGradient(
-                        listOf(Color(0xFFEAEAEA), Color(0xFF181818)),
-                    )
-                    LiquidGlassVariant.CLEAR_GLASS -> Brush.linearGradient(
-                        listOf(Color(0xFF0E1116), Color(0xFFFFFFFF)),
-                    )
-                    LiquidGlassVariant.OBSIDIAN_ORIGINAL -> Brush.linearGradient(
-                        listOf(Color(0xFF3359D4), Color(0xFF4F118C), Color(0xFFF420A6), Color(0xFFFA6E5F), Color(0xFF3BB8CC)),
-                    )
-                }
-                val (labelRes, descRes) = when (variant) {
-                    LiquidGlassVariant.MONOCHROME_ADAPTIVE -> R.string.settings_glass_variant_monochrome to R.string.settings_glass_variant_monochrome_desc
-                    LiquidGlassVariant.CLEAR_GLASS -> R.string.settings_glass_variant_cristal to R.string.settings_glass_variant_cristal_desc
-                    LiquidGlassVariant.OBSIDIAN_ORIGINAL -> R.string.settings_glass_variant_prisma to R.string.settings_glass_variant_prisma_desc
-                }
-                val cardShape = RoundedCornerShape(10.dp)
-                var isFocused by remember { mutableStateOf(false) }
-                val glassPalette = LocalGlassPalette.current
-                val focusWidth = glassPalette.focusRingWidth
-
-                Surface(
-                    selected = isSelected,
-                    onClick = { onSelect(variant) },
-                    modifier = Modifier
-                        .widthIn(min = 250.dp)
-                        .onFocusChanged { isFocused = it.isFocused }
-                        .settingsRightPanelItemFocus(
-                            isFirstItem = isFirstRow,
-                            isLastItem = isLastRow,
-                            rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                            activeCategoryRequester = activeCategoryRequester,
-                            isFirstHorizontalChip = index == 0,
-                            isLastHorizontalChip = index == LiquidGlassVariant.entries.lastIndex,
-                            climbToTopBar = isFirstRow && index == 0,
-                        ),
-                    shape = SelectableSurfaceDefaults.shape(shape = cardShape),
-                    colors = TvFocusDefaults.chipColors(),
-                    border = SelectableSurfaceDefaults.border(
-                        border = Border(BorderStroke(1.dp, PureGTokens.BorderSoft), shape = cardShape),
-                        selectedBorder = Border.None,
-                        focusedBorder = Border(BorderStroke(focusWidth, PureGTokens.FocusBorderBrush), shape = cardShape),
-                        focusedSelectedBorder = Border(BorderStroke(focusWidth, PureGTokens.FocusBorderBrush), shape = cardShape),
-                    ),
-                    scale = TvFocusDefaults.chipScale(),
-                ) {
-                    val primaryTextColor = when {
-                        isFocused -> PureGTokens.FocusContent
-                        isSelected -> PureGTokens.OnSurface
-                        else -> PureGTokens.OnSurfaceSecondary
-                    }
-                    val subTextColor = when {
-                        isFocused -> if (PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS) LocalNothingPalette.current.focusSubtext else PureGTokens.FocusContent.copy(alpha = 0.85f)
-                        else -> PureGTokens.TextSecondaryMuted
-                    }
-                    Row(
-                        modifier = Modifier
-                            .then(
-                                if (isFocused) {
-                                    Modifier.background(PureGTokens.FocusChipBackgroundBrush, cardShape)
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .background(swatchBrush, RoundedCornerShape(6.dp))
-                                .border(1.dp, PureGTokens.BorderStrong, RoundedCornerShape(6.dp)),
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 text = stringResource(labelRes),
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = scheme.headlineFont,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 18.sp,
                                 ),
                                 color = primaryTextColor,
+                                maxLines = 1,
                             )
                             Text(
                                 text = stringResource(descRes),
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont, fontSize = 13.sp),
                                 color = subTextColor,
                                 maxLines = 2,
                             )
@@ -1157,7 +1140,7 @@ internal fun SettingsGlassVariantSelectorRow(
  */
 @Composable
 internal fun SettingsNothingVariantSelectorRow(
-    title: String,
+    title: String? = null,
     selectedVariant: NothingVariant,
     onSelect: (NothingVariant) -> Unit,
     isFirstRow: Boolean,
@@ -1165,30 +1148,36 @@ internal fun SettingsNothingVariantSelectorRow(
     rightPanelFirstItemRequester: FocusRequester,
     activeCategoryRequester: FocusRequester,
     modifier: Modifier = Modifier,
+    variantFocusRequesters: Map<NothingVariant, FocusRequester> = emptyMap(),
 ) {
     val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
     val nothingPalette = LocalNothingPalette.current
+    val scheme = LocalPureGVisualScheme.current
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium.copy(shadow = PureGTokens.TextShadow),
-            color = PureGTokens.WallpaperText,
-        )
-        LazyRow(
+        if (!title.isNullOrBlank()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = scheme.headlineFont,
+                ),
+                color = scheme.onSurface,
+            )
+        }
+        val fallbackRequesters = remember { List(NothingVariant.entries.size) { FocusRequester() } }
+        val variantRequesters = NothingVariant.entries.mapIndexed { index, variant ->
+            variantFocusRequesters[variant] ?: fallbackRequesters[index]
+        }
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            itemsIndexed(
-                items = NothingVariant.entries,
-                key = { _, variant -> variant.storedValue },
-            ) { index, variant ->
+            NothingVariant.entries.forEachIndexed { index, variant ->
                 val isSelected = variant == selectedVariant
                 val swatchBrush = when (variant) {
                     NothingVariant.DOT -> Brush.radialGradient(
@@ -1206,15 +1195,23 @@ internal fun SettingsNothingVariantSelectorRow(
                     NothingVariant.GLYPH -> R.string.settings_nothing_variant_glyph to R.string.settings_nothing_variant_glyph_desc
                     NothingVariant.MONO -> R.string.settings_nothing_variant_mono to R.string.settings_nothing_variant_mono_desc
                 }
-                val cardShape = RoundedCornerShape(10.dp)
+                val cardShape = RoundedCornerShape(scheme.cardRadius)
                 var isFocused by remember { mutableStateOf(false) }
-                val focusWidth = if (isNothing) nothingPalette.focusRingWidth else 2.5.dp
+                val nothingIconRes = when (variant) {
+                    NothingVariant.DOT -> R.drawable.ic_layers
+                    NothingVariant.GLYPH -> R.drawable.ic_auto_awesome
+                    NothingVariant.MONO -> R.drawable.ic_contrast
+                }
 
                 Surface(
                     selected = isSelected,
                     onClick = { onSelect(variant) },
                     modifier = Modifier
-                        .widthIn(min = 250.dp)
+                        .weight(1f)
+                        .pointerInput(variant) {
+                            detectTapGestures { onSelect(variant) }
+                        }
+                        .focusRequester(variantRequesters[index])
                         .onFocusChanged { isFocused = it.isFocused }
                         .settingsRightPanelItemFocus(
                             isFirstItem = isFirstRow,
@@ -1223,77 +1220,405 @@ internal fun SettingsNothingVariantSelectorRow(
                             activeCategoryRequester = activeCategoryRequester,
                             isFirstHorizontalChip = index == 0,
                             isLastHorizontalChip = index == NothingVariant.entries.lastIndex,
-                            climbToTopBar = isFirstRow && index == 0,
+                            climbToTopBar = isFirstRow,
+                            prevSiblingFocusRequester = variantRequesters.getOrNull(index - 1),
+                            nextSiblingFocusRequester = variantRequesters.getOrNull(index + 1),
                         ),
                     shape = SelectableSurfaceDefaults.shape(shape = cardShape),
-                    colors = TvFocusDefaults.chipColors(),
-                    border = SelectableSurfaceDefaults.border(
-                        border = Border(BorderStroke(1.dp, PureGTokens.BorderSoft), shape = cardShape),
-                        selectedBorder = Border.None,
-                        focusedBorder = Border(BorderStroke(focusWidth, PureGTokens.FocusBorderBrush), shape = cardShape),
-                        focusedSelectedBorder = Border(BorderStroke(focusWidth, PureGTokens.FocusBorderBrush), shape = cardShape),
+                    colors = SelectableSurfaceDefaults.colors(
+                        containerColor = scheme.itemNormalBg,
+                        contentColor = scheme.itemNormalText,
+                        selectedContainerColor = scheme.itemSelectedBg,
+                        selectedContentColor = scheme.itemSelectedText,
+                        focusedContainerColor = scheme.itemFocusedBg,
+                        focusedContentColor = scheme.itemFocusedText,
+                        focusedSelectedContainerColor = scheme.itemFocusedBg,
+                        focusedSelectedContentColor = scheme.itemFocusedText,
                     ),
-                    scale = TvFocusDefaults.chipScale(),
+                    border = SelectableSurfaceDefaults.border(
+                        border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = cardShape),
+                        selectedBorder = Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = cardShape),
+                        focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
+                        focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
+                    ),
+                    scale = SelectableSurfaceDefaults.scale(
+                        focusedScale = scheme.focusScale,
+                        selectedScale = 1.0f,
+                        focusedSelectedScale = scheme.focusScale,
+                    ),
                 ) {
                     val primaryTextColor = when {
-                        isFocused -> PureGTokens.FocusContent
-                        isSelected -> PureGTokens.OnSurface
-                        else -> PureGTokens.OnSurfaceSecondary
+                        isFocused -> scheme.itemFocusedText
+                        isSelected -> scheme.itemSelectedText
+                        else -> scheme.onSurface
                     }
                     val subTextColor = when {
-                        isFocused -> if (isNothing) nothingPalette.focusSubtext else PureGTokens.FocusContent.copy(alpha = 0.85f)
-                        else -> PureGTokens.TextSecondaryMuted
+                        isFocused -> scheme.itemFocusedText.copy(alpha = 0.85f)
+                        isSelected -> scheme.itemSelectedText.copy(alpha = 0.85f)
+                        else -> scheme.onSurfaceVariant
                     }
-                    Row(
+                    Column(
                         modifier = Modifier
-                            .then(
-                                if (isFocused) {
-                                    Modifier.background(PureGTokens.FocusChipBackgroundBrush, cardShape)
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .background(swatchBrush, RoundedCornerShape(6.dp))
-                                .border(1.dp, PureGTokens.BorderStrong, RoundedCornerShape(6.dp)),
-                            contentAlignment = Alignment.Center,
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            val badgeGlyph = when (variant) {
-                                NothingVariant.DOT -> "::"
-                                NothingVariant.GLYPH -> "G"
-                                NothingVariant.MONO -> ""
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .background(swatchBrush, RoundedCornerShape(10.dp))
+                                    .border(1.dp, PureGTokens.BorderStrong, RoundedCornerShape(10.dp)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(nothingIconRes),
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                )
                             }
-                            if (badgeGlyph.isNotEmpty()) {
-                                Text(
-                                    text = badgeGlyph,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 12.sp,
-                                    ),
-                                    color = Color.White,
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = scheme.primary,
+                                    modifier = Modifier.size(24.dp),
                                 )
                             }
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = stringResource(labelRes),
-                                style = MaterialTheme.typography.titleSmall.copy(
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = scheme.headlineFont,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
+                                    fontSize = 16.sp,
                                 ),
                                 color = primaryTextColor,
+                                maxLines = 1,
                             )
                             Text(
                                 text = stringResource(descRes),
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont, fontSize = 12.sp),
                                 color = subTextColor,
                                 maxLines = 2,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Seletor visual das 3 variantes do **PureG Glass** (`Monocromo`, `Cristal`, `Prisma`),
+ * com cartão de ícone + título + descrição + visto, espelhando Material/Nothing.
+ */
+@Composable
+internal fun SettingsGlassVariantSelectorRow(
+    title: String? = null,
+    selectedVariant: LiquidGlassVariant,
+    onSelect: (LiquidGlassVariant) -> Unit,
+    isFirstRow: Boolean,
+    isLastRow: Boolean,
+    rightPanelFirstItemRequester: FocusRequester,
+    activeCategoryRequester: FocusRequester,
+    modifier: Modifier = Modifier,
+    variantFocusRequesters: Map<LiquidGlassVariant, FocusRequester> = emptyMap(),
+) {
+    val scheme = LocalPureGVisualScheme.current
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (!title.isNullOrBlank()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = scheme.headlineFont,
+                ),
+                color = scheme.onSurface,
+            )
+        }
+        val fallbackRequesters = remember { List(LiquidGlassVariant.entries.size) { FocusRequester() } }
+        val variantRequesters = LiquidGlassVariant.entries.mapIndexed { index, variant ->
+            variantFocusRequesters[variant] ?: fallbackRequesters[index]
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            LiquidGlassVariant.entries.forEachIndexed { index, variant ->
+                val isSelected = variant == selectedVariant
+                val swatchBrush = when (variant) {
+                    LiquidGlassVariant.MONOCHROME_ADAPTIVE -> Brush.linearGradient(
+                        listOf(Color(0xFF141C2B), Color(0xFF8A93A3), Color(0xFFFFFFFF)),
+                    )
+                    LiquidGlassVariant.CLEAR_GLASS -> Brush.linearGradient(
+                        listOf(Color(0xFF7BD1FA), Color(0xFF3BB8CC), Color(0xFFFFFFFF)),
+                    )
+                    LiquidGlassVariant.OBSIDIAN_ORIGINAL -> Brush.linearGradient(
+                        listOf(Color(0xFF3359D4), Color(0xFF4F118C), Color(0xFFF420A6)),
+                    )
+                }
+                val (labelRes, descRes) = when (variant) {
+                    LiquidGlassVariant.MONOCHROME_ADAPTIVE -> R.string.settings_glass_variant_monochrome to R.string.settings_glass_variant_monochrome_desc
+                    LiquidGlassVariant.CLEAR_GLASS -> R.string.settings_glass_variant_cristal to R.string.settings_glass_variant_cristal_desc
+                    LiquidGlassVariant.OBSIDIAN_ORIGINAL -> R.string.settings_glass_variant_prisma to R.string.settings_glass_variant_prisma_desc
+                }
+                val glassIconRes = when (variant) {
+                    LiquidGlassVariant.MONOCHROME_ADAPTIVE -> R.drawable.ic_layers
+                    LiquidGlassVariant.CLEAR_GLASS -> R.drawable.ic_auto_awesome
+                    LiquidGlassVariant.OBSIDIAN_ORIGINAL -> R.drawable.ic_palette
+                }
+                val cardShape = RoundedCornerShape(scheme.cardRadius)
+                var isFocused by remember { mutableStateOf(false) }
+
+                Surface(
+                    selected = isSelected,
+                    onClick = { onSelect(variant) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .pointerInput(variant) {
+                            detectTapGestures { onSelect(variant) }
+                        }
+                        .focusRequester(variantRequesters[index])
+                        .onFocusChanged { isFocused = it.isFocused }
+                        .settingsRightPanelItemFocus(
+                            isFirstItem = isFirstRow,
+                            isLastItem = isLastRow,
+                            rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                            activeCategoryRequester = activeCategoryRequester,
+                            isFirstHorizontalChip = index == 0,
+                            isLastHorizontalChip = index == LiquidGlassVariant.entries.lastIndex,
+                            climbToTopBar = isFirstRow,
+                            prevSiblingFocusRequester = variantRequesters.getOrNull(index - 1),
+                            nextSiblingFocusRequester = variantRequesters.getOrNull(index + 1),
+                        ),
+                    shape = SelectableSurfaceDefaults.shape(shape = cardShape),
+                    colors = SelectableSurfaceDefaults.colors(
+                        containerColor = scheme.itemNormalBg,
+                        contentColor = scheme.itemNormalText,
+                        selectedContainerColor = scheme.itemSelectedBg,
+                        selectedContentColor = scheme.itemSelectedText,
+                        focusedContainerColor = scheme.itemFocusedBg,
+                        focusedContentColor = scheme.itemFocusedText,
+                        focusedSelectedContainerColor = scheme.itemFocusedBg,
+                        focusedSelectedContentColor = scheme.itemFocusedText,
+                    ),
+                    border = SelectableSurfaceDefaults.border(
+                        border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = cardShape),
+                        selectedBorder = Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = cardShape),
+                        focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
+                        focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
+                    ),
+                    scale = SelectableSurfaceDefaults.scale(
+                        focusedScale = scheme.focusScale,
+                        selectedScale = 1.0f,
+                        focusedSelectedScale = scheme.focusScale,
+                    ),
+                ) {
+                    val primaryTextColor = when {
+                        isFocused -> scheme.itemFocusedText
+                        isSelected -> scheme.itemSelectedText
+                        else -> scheme.onSurface
+                    }
+                    val subTextColor = when {
+                        isFocused -> scheme.itemFocusedText.copy(alpha = 0.85f)
+                        isSelected -> scheme.itemSelectedText.copy(alpha = 0.85f)
+                        else -> scheme.onSurfaceVariant
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .background(swatchBrush, RoundedCornerShape(12.dp))
+                                    .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(glassIconRes),
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = scheme.primary,
+                                    modifier = Modifier.size(26.dp),
+                                )
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = stringResource(labelRes),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = scheme.headlineFont,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 17.sp,
+                                ),
+                                color = primaryTextColor,
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = stringResource(descRes),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont, fontSize = 12.sp),
+                                color = subTextColor,
+                                maxLines = 2,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Seletor de paleta de acento (3 amostras circulares + rótulo), reutilizado pelas
+ * variantes Expressive (`PureG/Glacial/Coral`), Prisma (`Aurora PG/Esmeralda/Ocaso`)
+ * e Glyph LED (`Clássico/Ciano/Carmesim`), com tokens Selecionado/Focado do perfil.
+ */
+@Composable
+internal fun <T> SettingsAccentPaletteRow(
+    title: String? = null,
+    options: List<T>,
+    selectedOption: T,
+    keySelector: (T) -> String,
+    labelProvider: @Composable (T) -> String,
+    swatchColors: (T) -> List<Color>,
+    onSelect: (T) -> Unit,
+    isFirstRow: Boolean,
+    isLastRow: Boolean,
+    rightPanelFirstItemRequester: FocusRequester,
+    activeCategoryRequester: FocusRequester,
+    modifier: Modifier = Modifier,
+    itemFocusRequesters: ((T) -> FocusRequester)? = null,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val fallbackRequesters = remember(options.size) { List(options.size) { FocusRequester() } }
+    val resolvedRequesters = options.mapIndexed { index, option ->
+        itemFocusRequesters?.invoke(option) ?: fallbackRequesters[index]
+    }
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (!title.isNullOrBlank()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = scheme.headlineFont),
+                color = scheme.onSurface,
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            options.forEachIndexed { index, option ->
+                val isSelected = option == selectedOption
+                val chipShape = RoundedCornerShape(999.dp)
+                var isFocused by remember(option) { mutableStateOf(false) }
+                Surface(
+                    selected = isSelected,
+                    onClick = { onSelect(option) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(resolvedRequesters[index])
+                        .onFocusChanged { isFocused = it.isFocused }
+                        .settingsRightPanelItemFocus(
+                            isFirstItem = isFirstRow,
+                            isLastItem = isLastRow,
+                            rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                            activeCategoryRequester = activeCategoryRequester,
+                            isFirstHorizontalChip = index == 0,
+                            isLastHorizontalChip = index == options.lastIndex,
+                            climbToTopBar = isFirstRow,
+                            prevSiblingFocusRequester = resolvedRequesters.getOrNull(index - 1),
+                            nextSiblingFocusRequester = resolvedRequesters.getOrNull(index + 1),
+                        ),
+                    shape = SelectableSurfaceDefaults.shape(shape = chipShape),
+                    colors = SelectableSurfaceDefaults.colors(
+                        containerColor = scheme.itemNormalBg,
+                        contentColor = scheme.itemNormalText,
+                        selectedContainerColor = scheme.itemSelectedBg,
+                        selectedContentColor = scheme.itemSelectedText,
+                        focusedContainerColor = scheme.itemFocusedBg,
+                        focusedContentColor = scheme.itemFocusedText,
+                        focusedSelectedContainerColor = scheme.itemFocusedBg,
+                        focusedSelectedContentColor = scheme.itemFocusedText,
+                    ),
+                    border = SelectableSurfaceDefaults.border(
+                        border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = chipShape),
+                        selectedBorder = Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = chipShape),
+                        focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = chipShape),
+                        focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = chipShape),
+                    ),
+                    scale = SelectableSurfaceDefaults.scale(
+                        focusedScale = scheme.focusScale,
+                        selectedScale = 1.0f,
+                        focusedSelectedScale = scheme.focusScale,
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy((-4).dp)) {
+                            swatchColors(option).forEach { swatch ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .background(swatch, CircleShape)
+                                        .border(1.dp, Color.White.copy(alpha = 0.40f), CircleShape),
+                                )
+                            }
+                        }
+                        Text(
+                            text = labelProvider(option),
+                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = scheme.labelFont),
+                            color = when {
+                                isFocused -> scheme.itemFocusedText
+                                isSelected -> scheme.itemSelectedText
+                                else -> scheme.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = scheme.primary,
+                                modifier = Modifier.size(18.dp),
                             )
                         }
                     }

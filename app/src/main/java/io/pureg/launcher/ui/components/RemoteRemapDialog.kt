@@ -51,6 +51,7 @@ import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
 import io.pureg.launcher.feature.homebutton.RemoteKeyAction
 import io.pureg.launcher.feature.homebutton.RemoteKeyMapping
 import io.pureg.launcher.feature.homebutton.RemoteRemapStore
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 
@@ -194,10 +195,12 @@ fun RemoteRemapDialog(
         BackHandler(enabled = isLearningKey) {
             isLearningKey = false
         }
+        val scheme = LocalPureGVisualScheme.current
+        val dialogShape = RoundedCornerShape(scheme.cardRadius)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xEE090C11))
+                .background(PureGTokens.Scrim.copy(alpha = 0.52f))
                 .padding(horizontal = 48.dp, vertical = 34.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -206,9 +209,9 @@ fun RemoteRemapDialog(
                     .widthIn(max = 780.dp)
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(PureGColors.SurfaceLow)
-                    .border(BorderStroke(1.dp, PureGColors.BorderSubtle), RoundedCornerShape(24.dp))
+                    .clip(dialogShape)
+                    .background(scheme.sheetSurface)
+                    .border(BorderStroke(1.dp, scheme.sheetBorder), dialogShape)
                     .padding(28.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -225,8 +228,11 @@ fun RemoteRemapDialog(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.settings_remote_remap_title),
-                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White,
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontFamily = scheme.headlineFont,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                color = scheme.onSurface,
                             )
                             Text(
                                 text = if (!isAccessibilityEnabled) {
@@ -234,8 +240,8 @@ fun RemoteRemapDialog(
                                 } else {
                                     stringResource(R.string.settings_remote_remap_desc)
                                 },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (!isAccessibilityEnabled) PureGTokens.BrandCoral else PureGColors.OnSurfaceMuted,
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont),
+                                color = if (!isAccessibilityEnabled) scheme.error else scheme.onSurfaceVariant,
                             )
                         }
                         RemapActionButton(
@@ -303,8 +309,11 @@ fun RemoteRemapDialog(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = activeKey.label,
-                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                color = Color.White,
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontFamily = scheme.headlineFont,
+                                    fontWeight = FontWeight.ExtraBold,
+                                ),
+                                color = scheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -312,7 +321,7 @@ fun RemoteRemapDialog(
                                 text = "keyCode=${activeKey.keyCode}" +
                                     if (activeKey.scanCode > 0) " · scan=${activeKey.scanCode}" else "",
                                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                                color = PureGTokens.TextOnDarkScrim,
+                                color = scheme.onSurfaceVariant,
                             )
                         }
 
@@ -411,21 +420,26 @@ private fun RemapSelectableRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     val shape = RoundedCornerShape(12.dp)
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) PureGColors.SurfaceSelected else PureGColors.SurfaceContainer,
-            focusedContainerColor = PureGColors.SurfaceFocused,
-            contentColor = PureGColors.OnSurface,
-            focusedContentColor = PureGColors.OnPrimary,
+            containerColor = if (selected) scheme.itemSelectedBg else scheme.itemNormalBg,
+            focusedContainerColor = scheme.itemFocusedBg,
+            contentColor = if (selected) scheme.itemSelectedText else scheme.onSurface,
+            focusedContentColor = scheme.itemFocusedText,
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border(
-                BorderStroke(1.dp, if (selected) PureGColors.BorderSelected else PureGColors.BorderSubtle),
+                BorderStroke(
+                    if (selected) scheme.selectedBorderWidth else 1.dp,
+                    if (selected) scheme.itemSelectedBorder else scheme.itemNormalBorder,
+                ),
+                shape = shape,
             ),
-            focusedBorder = Border(BorderStroke(2.dp, PureGColors.BorderFocused), shape = shape),
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
         ),
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -450,7 +464,6 @@ private fun RemapSelectableRow(
                 Text(
                     text = badge,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    color = PureGTokens.TextOnDarkScrim,
                 )
             }
         }
@@ -464,21 +477,26 @@ private fun RemapActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(999.dp)
+    val scheme = LocalPureGVisualScheme.current
+    val shape = RoundedCornerShape(scheme.pillRadius)
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (highlighted) PureGColors.SurfaceSelected else PureGColors.SurfaceContainer,
-            focusedContainerColor = PureGColors.SurfaceFocused,
-            contentColor = PureGColors.OnSurface,
-            focusedContentColor = PureGColors.OnPrimary,
+            containerColor = if (highlighted) scheme.itemSelectedBg else scheme.itemNormalBg,
+            focusedContainerColor = scheme.itemFocusedBg,
+            contentColor = if (highlighted) scheme.itemSelectedText else scheme.onSurface,
+            focusedContentColor = scheme.itemFocusedText,
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border(
-                BorderStroke(1.dp, if (highlighted) PureGTokens.BrandPink else PureGColors.BorderSubtle),
+                BorderStroke(
+                    width = if (highlighted) scheme.selectedBorderWidth else 1.dp,
+                    color = if (highlighted) scheme.itemSelectedBorder else scheme.itemNormalBorder,
+                ),
+                shape = shape,
             ),
-            focusedBorder = Border(BorderStroke(2.dp, PureGColors.BorderFocused), shape = shape),
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
         ),
         modifier = modifier,
     ) {

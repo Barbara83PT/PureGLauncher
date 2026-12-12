@@ -155,8 +155,8 @@ fun DevLabSettingsPane(
                     .focusProperties {
                         applyHorizontalFocus(
                             layoutDirection = layoutDirection,
-                            start = FocusRequester.Cancel,
-                            end = backToLeftFocusRequester,
+                            start = backToLeftFocusRequester,
+                            end = FocusRequester.Cancel,
                         )
                     },
             )
@@ -172,8 +172,8 @@ fun DevLabSettingsPane(
                 modifier = Modifier.focusProperties {
                     applyHorizontalFocus(
                         layoutDirection = layoutDirection,
-                        start = FocusRequester.Cancel,
-                        end = backToLeftFocusRequester,
+                        start = backToLeftFocusRequester,
+                        end = FocusRequester.Cancel,
                     )
                 },
             )
@@ -189,8 +189,8 @@ fun DevLabSettingsPane(
                 modifier = Modifier.focusProperties {
                     applyHorizontalFocus(
                         layoutDirection = layoutDirection,
-                        start = FocusRequester.Cancel,
-                        end = backToLeftFocusRequester,
+                        start = backToLeftFocusRequester,
+                        end = FocusRequester.Cancel,
                     )
                 },
             )
@@ -204,15 +204,19 @@ fun DevLabSettingsPane(
             }
             SettingsActionCard(
                 title = stringResource(R.string.settings_dev_lab_cycle_theme_title),
-                subtitle = uiState.menuThemeMode.storedValue,
+                subtitle = when (uiState.menuThemeMode) {
+                    MenuThemeMode.GOOGLE_TV -> stringResource(R.string.settings_menu_theme_google_tv)
+                    MenuThemeMode.LIQUID_GLASS -> stringResource(R.string.settings_menu_theme_liquid_glass)
+                    MenuThemeMode.NOTHING_OS -> stringResource(R.string.settings_menu_theme_nothing_os)
+                },
                 iconRes = R.drawable.ic_apps_grid,
                 accentColor = PureGColors.Secondary,
                 onClick = { onMenuThemeModeChange(nextTheme) },
                 modifier = Modifier.focusProperties {
                     applyHorizontalFocus(
                         layoutDirection = layoutDirection,
-                        start = FocusRequester.Cancel,
-                        end = backToLeftFocusRequester,
+                        start = backToLeftFocusRequester,
+                        end = FocusRequester.Cancel,
                     )
                 },
             )
@@ -317,8 +321,8 @@ fun DevLabSettingsPane(
                 modifier = Modifier.focusProperties {
                     applyHorizontalFocus(
                         layoutDirection = layoutDirection,
-                        start = FocusRequester.Cancel,
-                        end = backToLeftFocusRequester,
+                        start = backToLeftFocusRequester,
+                        end = FocusRequester.Cancel,
                     )
                 },
             )
@@ -334,8 +338,8 @@ fun DevLabSettingsPane(
                 modifier = Modifier.focusProperties {
                     applyHorizontalFocus(
                         layoutDirection = layoutDirection,
-                        start = FocusRequester.Cancel,
-                        end = backToLeftFocusRequester,
+                        start = backToLeftFocusRequester,
+                        end = FocusRequester.Cancel,
                     )
                 },
             )
@@ -351,8 +355,8 @@ fun DevLabSettingsPane(
                 modifier = Modifier.focusProperties {
                     applyHorizontalFocus(
                         layoutDirection = layoutDirection,
-                        start = FocusRequester.Cancel,
-                        end = backToLeftFocusRequester,
+                        start = backToLeftFocusRequester,
+                        end = FocusRequester.Cancel,
                     )
                 },
             )
@@ -368,8 +372,8 @@ fun DevLabSettingsPane(
                 modifier = Modifier.focusProperties {
                     applyHorizontalFocus(
                         layoutDirection = layoutDirection,
-                        start = FocusRequester.Cancel,
-                        end = backToLeftFocusRequester,
+                        start = backToLeftFocusRequester,
+                        end = FocusRequester.Cancel,
                     )
                 },
             )

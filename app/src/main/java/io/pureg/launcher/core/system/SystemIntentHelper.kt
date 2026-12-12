@@ -54,8 +54,11 @@ object SystemIntentHelper {
         )
     }
 
-    fun openAppDetailsSettings(context: Context): Boolean {
-        val packageUri = Uri.fromParts("package", context.packageName, null)
+    fun openAppDetailsSettings(
+        context: Context,
+        packageName: String = context.packageName,
+    ): Boolean {
+        val packageUri = Uri.fromParts("package", packageName, null)
         return launchFirstAvailable(
             context = context,
             intents = listOf(

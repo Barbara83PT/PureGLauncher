@@ -16,21 +16,21 @@ jobs:
 
     steps:
       - name: Obter código-fonte
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Configurar JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Configurar Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
       - name: Configurar Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Dar permissão de execução ao gradlew
         run: chmod +x gradlew
@@ -118,9 +118,8 @@ jobs:
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/github/release/app-github-release.apk dist/PureGLauncher-github-release.apk
-          cp app/build/outputs/apk/playStore/release/app-playStore-release.apk dist/PureGLauncher-playStore-release.apk
           cd dist
-          sha256sum PureGLauncher-github-release.apk PureGLauncher-playStore-release.apk > SHA256SUMS
+          sha256sum PureGLauncher-github-release.apk > SHA256SUMS
           TAG="${GITHUB_REF_NAME}"
           VERSION=$(grep -oP 'versionName = "\K[^"]+' ../app/build.gradle.kts | head -n1)
           {
@@ -147,7 +146,6 @@ jobs:
           prerelease: false
           files: |
             dist/PureGLauncher-github-release.apk
-            dist/PureGLauncher-playStore-release.apk
             dist/SHA256SUMS
 
       - name: Remover keystore temporária

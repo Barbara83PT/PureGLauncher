@@ -77,8 +77,8 @@ class GoogleTvStreamerFixesTest {
             settingsSrc.contains("var categoryPanelOpen by remember { mutableStateOf(true) }"),
         )
         assertTrue(
-            "LocalSettingsTopBarFocusRequester deve apontar para activeCategoryRequester no conteúdo",
-            settingsSrc.contains("LocalSettingsTopBarFocusRequester provides activeCategoryRequester"),
+            "LocalSettingsTopBarFocusRequester deve ligar o topo do painel direito à barra superior",
+            settingsSrc.contains("LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester"),
         )
         assertTrue(
             "Seletor Dia/Noite/Automático deve estar presente em Aparência para Monocromo",

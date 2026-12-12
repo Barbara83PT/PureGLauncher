@@ -115,9 +115,14 @@ import io.pureg.launcher.ui.screens.SettingsScreen
 import io.pureg.launcher.ui.screens.WatchNextScreen
 import io.pureg.launcher.ui.screens.WidgetsScreen
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
+import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
+import io.pureg.launcher.ui.theme.GlyphAccentPalette
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.theme.PrismaAccentPalette
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGTheme
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.WallpaperScrimProgression
@@ -334,6 +339,9 @@ class MainActivity : ComponentActivity() {
                 nothingMonoDirectInversion = uiState.nothingMonoDirectInversion,
                 nothingDotMatrixClockEnabled = uiState.nothingDotMatrixClockEnabled,
                 liquidGlassVariant = uiState.liquidGlassVariant,
+                expressiveAccentPalette = uiState.expressiveAccentPalette,
+                prismaAccentPalette = uiState.prismaAccentPalette,
+                glyphAccentPalette = uiState.glyphAccentPalette,
                 dayPeriod = uiState.dayPeriod,
                 expressiveFocusScaleEnabled = uiState.expressiveFocusScaleEnabled,
                 dominantIconAccentEnabled = uiState.dominantIconAccentEnabled,
@@ -501,7 +509,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onOpenWatchNextSettings = viewModel::openWatchNextSettings,
                     onConsumeSettingsNavigationTarget = viewModel::consumeSettingsNavigationTarget,
-                    onUltraLightToggle = viewModel::setForceUltraLightMode,
+                    onUltraLightToggle = { enabled -> viewModel.setMemoryProfileMode(if (enabled) io.pureg.launcher.core.performance.MemoryProfileMode.ULTRA_LIGHT else io.pureg.launcher.core.performance.MemoryProfileMode.AUTO) },
                     onMemoryProfileModeChange = viewModel::setMemoryProfileMode,
                     onLiquidGlassToggle = viewModel::setLiquidGlassEnabled,
                     onLiquidClockToggle = viewModel::setLiquidClockEnabled,
@@ -513,6 +521,9 @@ class MainActivity : ComponentActivity() {
                     onNothingMonoDirectInversion = viewModel::setNothingMonoDirectInversion,
                     onLiquidGlassVariantChange = viewModel::setLiquidGlassVariant,
                     onGlassDayNightModeChange = viewModel::setGlassDayNightMode,
+                    onExpressiveAccentPaletteChange = viewModel::setExpressiveAccentPalette,
+                    onPrismaAccentPaletteChange = viewModel::setPrismaAccentPalette,
+                    onGlyphAccentPaletteChange = viewModel::setGlyphAccentPalette,
                     onAppIconShapeChange = viewModel::setAppIconShape,
                     onAppIconSizeChange = viewModel::setAppIconSize,
                     onDominantIconAccentEnabled = viewModel::setDominantIconAccentEnabled,
@@ -658,6 +669,14 @@ class MainActivity : ComponentActivity() {
                         app = menuTarget.app,
                         currentFolderName = currentFolderName,
                         onDismiss = viewModel::dismissContextMenu,
+                        onOpenApp = {
+                            viewModel.dismissContextMenu()
+                            if (AppLaunchHelper.launchApp(this@MainActivity, menuTarget.app)) {
+                                viewModel.recordAppLaunch(menuTarget.app.packageName)
+                            } else {
+                                showShortToast(getString(R.string.apps_launch_error, menuTarget.app.label))
+                            }
+                        },
                         onToggleFavorite = { viewModel.toggleFavorite(menuTarget.app.packageName) },
                         onMove = { viewModel.startMoveMode(menuTarget.app, menuTarget.source) },
                         onMoveToFolder = { viewModel.openMoveToFolderDialog(menuTarget.app) },
@@ -666,6 +685,12 @@ class MainActivity : ComponentActivity() {
                                 packageName = menuTarget.app.packageName,
                                 hidden = !menuTarget.app.isHidden,
                             )
+                        },
+                        onOpenAppInfo = {
+                            viewModel.dismissContextMenu()
+                            if (!SystemIntentHelper.openAppDetailsSettings(this@MainActivity, menuTarget.app.packageName)) {
+                                showShortToast(getString(R.string.settings_action_unavailable))
+                            }
                         },
                         onUninstall = {
                             viewModel.dismissContextMenu()
@@ -846,6 +871,20 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onMenuThemeModeChange = viewModel::setMenuThemeMode,
+                        selectedMaterialVariant = uiState.materialVariant,
+                        selectedLiquidGlassVariant = uiState.liquidGlassVariant,
+                        selectedNothingVariant = uiState.nothingVariant,
+                        onMaterialVariantChange = viewModel::setMaterialVariant,
+                        onLiquidGlassVariantChange = viewModel::setLiquidGlassVariant,
+                        onNothingVariantChange = viewModel::setNothingVariant,
+                        selectedGlassDayNightMode = uiState.glassDayNightMode,
+                        selectedExpressiveAccentPalette = uiState.expressiveAccentPalette,
+                        selectedPrismaAccentPalette = uiState.prismaAccentPalette,
+                        selectedGlyphAccentPalette = uiState.glyphAccentPalette,
+                        onGlassDayNightModeChange = viewModel::setGlassDayNightMode,
+                        onExpressiveAccentPaletteChange = viewModel::setExpressiveAccentPalette,
+                        onPrismaAccentPaletteChange = viewModel::setPrismaAccentPalette,
+                        onGlyphAccentPaletteChange = viewModel::setGlyphAccentPalette,
                         onDynamicWallpaperSearchCities = viewModel::searchWallpaperCities,
                         onDynamicWallpaperSelectCity = viewModel::selectWallpaperCity,
                         onDynamicWallpaperSelectQuickCity = viewModel::selectQuickWallpaperCity,
@@ -961,6 +1000,9 @@ private fun PureGLauncherShell(
     onNothingMonoDirectInversion: (Boolean) -> Unit,
     onLiquidGlassVariantChange: (LiquidGlassVariant) -> Unit,
     onGlassDayNightModeChange: (io.pureg.launcher.ui.theme.GlassDayNightMode) -> Unit,
+    onExpressiveAccentPaletteChange: (ExpressiveAccentPalette) -> Unit = {},
+    onPrismaAccentPaletteChange: (PrismaAccentPalette) -> Unit = {},
+    onGlyphAccentPaletteChange: (GlyphAccentPalette) -> Unit = {},
     onLaunchApp: (InstalledApp) -> Unit,
     onOpenAppMenu: (InstalledApp, AppTileSource) -> Unit,
     onMoveFavoriteDelta: (Int) -> Unit,
@@ -1059,6 +1101,7 @@ private fun PureGLauncherShell(
     val homeRightCardFocusRequester = remember { FocusRequester() }
     val watchNextContentFocusRequester = remember { FocusRequester() }
     val watchNextActionsFocusRequester = remember { FocusRequester() }
+    val widgetsContentFocusRequester = remember { FocusRequester() }
     val appsFirstFilterFocusRequester = remember { FocusRequester() }
     val dynamicWallpaper = uiState.dynamicWallpaperUiState
 
@@ -1201,8 +1244,14 @@ private fun PureGLauncherShell(
             return@Box
         }
 
-        val hasHomeRightCard = uiState.personalMessageState.activeMessage != null &&
-            uiState.personalMessageState.isEnabled
+        val activeProfile = LocalPureGVisualScheme.current.profile
+        val hasHomeUpNextCard = activeProfile == PureGDesignProfile.MATERIAL_EXPRESSIVE ||
+            activeProfile == PureGDesignProfile.GLASS_PRISMA ||
+            activeProfile == PureGDesignProfile.NOTHING_GLYPH
+        val hasHomeRightCard = hasHomeUpNextCard || (
+            uiState.personalMessageState.activeMessage != null &&
+                uiState.personalMessageState.isEnabled
+            )
         val watchNextHasShelves = uiState.watchNextShelves.isNotEmpty()
         // BAIXO na barra superior acompanha a navegação espacial: só desce ao conteúdo
         // quando existe um alvo único e previsível. Aplica-se o mesmo destino aos grupos
@@ -1214,6 +1263,7 @@ private fun PureGLauncherShell(
             } else {
                 watchNextActionsFocusRequester
             }
+            LauncherDestination.WIDGETS -> widgetsContentFocusRequester
             LauncherDestination.APPS -> appsFirstFilterFocusRequester
             LauncherDestination.SETTINGS -> settingsMenuFocusRequester
             else -> null
@@ -1268,6 +1318,8 @@ private fun PureGLauncherShell(
                             (selected - current).forEach { pkg -> onToggleFavorite(pkg) }
                             (current - selected).forEach { pkg -> onToggleFavorite(pkg) }
                         },
+                        onOpenWatchNextProgram = onOpenWatchNextProgram,
+                        onOpenWatchNextTab = { onSelectDestination(LauncherDestination.WATCH_NEXT) },
                         topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.HOME),
                         firstFavoriteFocusRequester = homeContentFocusRequester,
                         topRightCardFocusRequester = homeRightCardFocusRequester,
@@ -1293,6 +1345,11 @@ private fun PureGLauncherShell(
                         uiState = uiState,
                         onRefreshWidgets = onRefreshWidgets,
                         onOpenWidget = onOpenWidget,
+                        onNavigateToWatchNext = { onSelectDestination(LauncherDestination.WATCH_NEXT) },
+                        onOpenVpnSettings = { onSelectDestination(LauncherDestination.SETTINGS) },
+                        onOpenNowPlayingApp = onOpenNowPlayingApp,
+                        topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.WIDGETS),
+                        firstContentFocusRequester = widgetsContentFocusRequester,
                     )
 
                     LauncherDestination.APPS -> AppsScreen(
@@ -1323,6 +1380,9 @@ private fun PureGLauncherShell(
                         onNothingMonoDirectInversion = onNothingMonoDirectInversion,
                         onLiquidGlassVariantChange = onLiquidGlassVariantChange,
                         onGlassDayNightModeChange = onGlassDayNightModeChange,
+                        onExpressiveAccentPaletteChange = onExpressiveAccentPaletteChange,
+                        onPrismaAccentPaletteChange = onPrismaAccentPaletteChange,
+                        onGlyphAccentPaletteChange = onGlyphAccentPaletteChange,
                         onAppIconShapeChange = onAppIconShapeChange,
                         onAppIconSizeChange = onAppIconSizeChange,
                         onDominantIconAccentEnabled = onDominantIconAccentEnabled,
@@ -1399,7 +1459,7 @@ private fun PureGLauncherShell(
                 onMediaSkipNext = onMediaSkipNext,
                 onOpenNowPlayingApp = onOpenNowPlayingApp,
                 showWidgetsTab = uiState.showWidgetsTab,
-                showVpnButton = uiState.topBarVpnBadgeEnabled,
+                showVpnButton = BuildConfig.ENABLE_GITHUB_UPDATER && uiState.topBarVpnBadgeEnabled,
                 isVpnActive = rememberIsAnyVpnActive(uiState.privateDnsState.isLocalVpnActive),
                 isWatchNextEdgeToEdge = isEdgeToEdgeWatchNext &&
                     uiState.continueWatchingHeroEnabled &&
