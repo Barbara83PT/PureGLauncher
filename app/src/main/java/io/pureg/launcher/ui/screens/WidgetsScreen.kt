@@ -80,6 +80,7 @@ fun WidgetsScreen(
     onOpenNowPlayingApp: () -> Unit = {},
     topBarFocusRequester: FocusRequester? = null,
     firstContentFocusRequester: FocusRequester? = null,
+    onWidgetLayoutChange: (List<io.pureg.launcher.feature.widgets.WidgetLayoutEntry>) -> Unit = {},
 ) {
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
@@ -128,6 +129,18 @@ fun WidgetsScreen(
     )
 
     val isOled = scheme.profile == PureGDesignProfile.MATERIAL_OLED
+    var showManageWidgets by remember { mutableStateOf(false) }
+    val manageWidgetsFocusRequester = remember { FocusRequester() }
+
+    val visibleWidgetIds = remember(uiState.widgetLayout) {
+        uiState.widgetLayout.filter { it.enabled }.map { it.id }.toSet()
+    }
+    val widgetSizeById = remember(uiState.widgetLayout) {
+        uiState.widgetLayout.associate { it.id to it.size }
+    }
+    val orderedActiveWidgets = remember(uiState.widgetLayout) {
+        uiState.widgetLayout.filter { it.enabled }
+    }
 
     Column(
         modifier = modifier
@@ -147,7 +160,7 @@ fun WidgetsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
@@ -170,6 +183,12 @@ fun WidgetsScreen(
             }
 
             WidgetsRefreshButton(
+                label = stringResource(R.string.widgets_manage_title),
+                onClick = { showManageWidgets = true },
+                modifier = Modifier.focusRequester(manageWidgetsFocusRequester),
+            )
+
+            WidgetsRefreshButton(
                 label = stringResource(R.string.widgets_refresh),
                 onClick = onRefreshWidgets,
                 modifier = Modifier.focusProperties {
@@ -183,6 +202,14 @@ fun WidgetsScreen(
             )
         }
 
+        if (visibleWidgetIds.isEmpty()) {
+            Text(
+                text = stringResource(R.string.widgets_manage_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = scheme.headlineFont, fontSize = 18.sp),
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 48.dp, vertical = 24.dp),
+            )
+        } else {
         val clockTile: @Composable (Modifier, Color?, Color?) -> Unit = { m, bgOverride, fgOverride ->
             val entryModifier = m
                 .then(
@@ -298,350 +325,91 @@ fun WidgetsScreen(
                 .weight(1f),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            when (scheme.profile) {
-                PureGDesignProfile.MATERIAL_EXPRESSIVE -> {
-                    // Material Expressive: Hero Meteorologia/Relógio (tertiaryContainer) + A Tocar (primaryContainer) + Sistema/Rede (secondaryContainer)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(0.48f)
-                                .fillMaxHeight(),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            clockTile(
-                                Modifier.weight(0.58f).fillMaxWidth(),
-                                scheme.tertiaryContainer,
-                                scheme.onTertiaryContainer,
-                            )
-                            weatherTile(
-                                Modifier.weight(0.42f).fillMaxWidth(),
-                                scheme.surfaceContainerHigh,
-                                scheme.onSurface,
-                            )
-                        }
-                        Column(
-                            modifier = Modifier
-                                .weight(0.52f)
-                                .fillMaxHeight(),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            mediaTile(
-                                Modifier.weight(0.36f).fillMaxWidth(),
-                                scheme.primaryContainer,
-                                scheme.onPrimaryContainer,
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(0.32f),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            ) {
-                                networkTile(
-                                    Modifier.weight(1f).fillMaxHeight(),
-                                    scheme.secondaryContainer,
-                                    scheme.onSecondaryContainer,
-                                )
-                                storageTile(
-                                    Modifier.weight(1f).fillMaxHeight(),
-                                    scheme.secondaryContainer,
-                                    scheme.onSecondaryContainer,
-                                )
-                            }
-                            ramTile(
-                                Modifier.weight(0.32f).fillMaxWidth(),
-                                scheme.surfaceContainer,
-                                scheme.onSurface,
-                            )
-                        }
-                    }
+            // Grelha responsiva ordenada pela ordem real persistida (sem buracos):
+            // Compacto = 1 coluna (span 1/2), Largo = linha inteira (span 2/2). Envolve para a linha seguinte.
+            val widgetTileById: Map<io.pureg.launcher.feature.widgets.BuiltinWidgetId, @Composable (Modifier, Color?, Color?) -> Unit> = mapOf(
+                io.pureg.launcher.feature.widgets.BuiltinWidgetId.CLOCK to clockTile,
+                io.pureg.launcher.feature.widgets.BuiltinWidgetId.WEATHER to weatherTile,
+                io.pureg.launcher.feature.widgets.BuiltinWidgetId.MEDIA to mediaTile,
+                io.pureg.launcher.feature.widgets.BuiltinWidgetId.NETWORK to networkTile,
+                io.pureg.launcher.feature.widgets.BuiltinWidgetId.STORAGE to storageTile,
+                io.pureg.launcher.feature.widgets.BuiltinWidgetId.RAM to ramTile,
+            )
+            fun paletteFor(id: io.pureg.launcher.feature.widgets.BuiltinWidgetId): Pair<Color?, Color?> = when (scheme.profile) {
+                PureGDesignProfile.MATERIAL_EXPRESSIVE -> when (id) {
+                    io.pureg.launcher.feature.widgets.BuiltinWidgetId.CLOCK -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+                    io.pureg.launcher.feature.widgets.BuiltinWidgetId.MEDIA -> scheme.primaryContainer to scheme.onPrimaryContainer
+                    io.pureg.launcher.feature.widgets.BuiltinWidgetId.NETWORK,
+                    io.pureg.launcher.feature.widgets.BuiltinWidgetId.STORAGE -> scheme.secondaryContainer to scheme.onSecondaryContainer
+                    else -> scheme.surfaceContainer to scheme.onSurface
                 }
-
-                PureGDesignProfile.MATERIAL_OLED -> {
-                    // Material OLED: Relógio & Meteorologia centrados no topo + 4 cartões em baixo
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(0.50f),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                text = timeText,
-                                style = MaterialTheme.typography.displayLarge.copy(
-                                    fontFamily = scheme.displayFont,
-                                    fontSize = 68.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFeatureSettings = "tnum",
-                                ),
-                                color = scheme.onSurface,
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "$dateText · $weatherTemp · $weatherDetail",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = scheme.headlineFont,
-                                    fontWeight = FontWeight.Medium,
-                                ),
-                                color = scheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(0.50f),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            mediaTile(
-                                Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .then(
-                                        if (firstContentFocusRequester != null) {
-                                            Modifier.focusRequester(firstContentFocusRequester)
-                                        } else {
-                                            Modifier
-                                        },
-                                    )
-                                    .then(
-                                        if (topBarFocusRequester != null) {
-                                            Modifier.focusProperties { up = topBarFocusRequester }
-                                        } else {
-                                            Modifier
-                                        },
-                                    ),
-                                scheme.surfaceContainerLow,
-                                scheme.onSurface,
-                            )
-                            networkTile(Modifier.weight(1f).fillMaxHeight(), scheme.surfaceContainerLow, scheme.onSurface)
-                            storageTile(Modifier.weight(1f).fillMaxHeight(), scheme.surfaceContainerLow, scheme.onSurface)
-                            ramTile(Modifier.weight(1f).fillMaxHeight(), scheme.surfaceContainerLow, scheme.onSurface)
-                        }
-                    }
+                PureGDesignProfile.MATERIAL_TONAL -> null to null
+                PureGDesignProfile.MATERIAL_OLED -> scheme.surfaceContainerLow to scheme.onSurface
+                PureGDesignProfile.GLASS_MONOCHROME -> null to null
+                PureGDesignProfile.GLASS_CRISTAL -> if (id == io.pureg.launcher.feature.widgets.BuiltinWidgetId.CLOCK) scheme.itemSelectedBg to scheme.itemSelectedText else null to null
+                PureGDesignProfile.GLASS_PRISMA -> null to null
+                PureGDesignProfile.NOTHING_DOT -> null to null
+                PureGDesignProfile.NOTHING_GLYPH -> null to null
+                PureGDesignProfile.NOTHING_MONO -> if (id == io.pureg.launcher.feature.widgets.BuiltinWidgetId.CLOCK) scheme.itemSelectedBg to scheme.itemSelectedText else null to null
+            }
+            val rows = mutableListOf<List<io.pureg.launcher.feature.widgets.WidgetLayoutEntry>>()
+            var currentRow = mutableListOf<io.pureg.launcher.feature.widgets.WidgetLayoutEntry>()
+            var usedCols = 0
+            for (entry in orderedActiveWidgets) {
+                val cols = if (entry.size == io.pureg.launcher.feature.widgets.WidgetSize.WIDE) 2 else 1
+                if (cols == 2 && usedCols == 1) {
+                    rows += currentRow
+                    currentRow = mutableListOf()
+                    usedCols = 0
                 }
-
-                PureGDesignProfile.GLASS_MONOCHROME -> {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(0.48f)
-                                .fillMaxHeight(),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            clockTile(Modifier.weight(0.55f).fillMaxWidth(), null, null)
-                            weatherTile(Modifier.weight(0.45f).fillMaxWidth(), null, null)
-                        }
-                        Column(
-                            modifier = Modifier
-                                .weight(0.52f)
-                                .fillMaxHeight(),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            mediaTile(Modifier.weight(1f).fillMaxWidth(), null, null)
-                            networkTile(Modifier.weight(1f).fillMaxWidth(), null, null)
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                storageTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                                ramTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                            }
-                        }
-                    }
+                currentRow += entry
+                usedCols += cols
+                if (usedCols >= 2) {
+                    rows += currentRow
+                    currentRow = mutableListOf()
+                    usedCols = 0
                 }
-
-                PureGDesignProfile.GLASS_CRISTAL -> {
-                    // Glass Cristal: Wallpaper acima + Bottom Sheet cristalina com 4 widgets integrados
-                    Spacer(modifier = Modifier.weight(0.24f))
-                    val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(0.76f)
-                            .background(scheme.sheetSurface, sheetShape)
-                            .border(1.dp, scheme.sheetBorder, sheetShape)
-                            .padding(horizontal = 20.dp, vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(48.dp)
-                                .height(4.dp)
-                                .clip(CircleShape)
-                                .background(scheme.onSurface.copy(alpha = 0.36f))
-                                .align(Alignment.CenterHorizontally),
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            clockTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                            weatherTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                            mediaTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                            networkTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                        }
-                    }
-                }
-
-                PureGDesignProfile.GLASS_PRISMA -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(0.58f),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            clockTile(Modifier.weight(0.66f).fillMaxHeight(), null, null)
-                            networkTile(Modifier.weight(0.34f).fillMaxHeight(), null, null)
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(0.42f),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            weatherTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                            mediaTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                            storageTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                            ramTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                        }
-                    }
-                }
-
-                PureGDesignProfile.NOTHING_DOT -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            clockTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                            weatherTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            mediaTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                            networkTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                        }
-                    }
-                }
-
-                PureGDesignProfile.NOTHING_GLYPH -> {
+            }
+            if (currentRow.isNotEmpty()) rows += currentRow
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                rows.forEach { rowEntries ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(0.42f)
-                                .fillMaxHeight(),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            clockTile(Modifier.weight(0.60f).fillMaxWidth(), null, null)
-                            weatherTile(Modifier.weight(0.40f).fillMaxWidth(), null, null)
-                        }
-                        Column(
-                            modifier = Modifier
-                                .weight(0.58f)
-                                .fillMaxHeight(),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            mediaTile(Modifier.weight(1f).fillMaxWidth(), null, null)
-                            networkTile(Modifier.weight(1f).fillMaxWidth(), null, null)
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                storageTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                                ramTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                            }
+                        rowEntries.forEach { entry ->
+                            val tile = widgetTileById.getValue(entry.id)
+                            val (bg, fg) = paletteFor(entry.id)
+                            val isFirstActive = orderedActiveWidgets.firstOrNull()?.id == entry.id
+                            val entryModifier = Modifier
+                                .weight(if (entry.size == io.pureg.launcher.feature.widgets.WidgetSize.WIDE) 2f else 1f)
+                                .fillMaxHeight()
+                                .then(
+                                    if (isFirstActive && firstContentFocusRequester != null) {
+                                        Modifier.focusRequester(firstContentFocusRequester)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .then(
+                                    if (isFirstActive && topBarFocusRequester != null) {
+                                        Modifier.focusProperties { up = topBarFocusRequester }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                            tile(entryModifier, bg, fg)
                         }
                     }
                 }
-
-                PureGDesignProfile.NOTHING_MONO -> {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        clockTile(Modifier.weight(1f).fillMaxHeight(), scheme.itemSelectedBg, scheme.itemSelectedText)
-                        weatherTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                        mediaTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                        networkTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                    }
-                }
-
-                PureGDesignProfile.MATERIAL_TONAL -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            clockTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                            weatherTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                            mediaTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            networkTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                            storageTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                            ramTile(Modifier.weight(1f).fillMaxHeight(), null, null)
-                        }
-                    }
-                }
+            }
             }
 
             Row(
@@ -659,6 +427,15 @@ fun WidgetsScreen(
                 )
             }
         }
+    }
+
+    if (showManageWidgets) {
+        io.pureg.launcher.ui.components.ManageWidgetsDialog(
+            layout = uiState.widgetLayout,
+            onLayoutChange = onWidgetLayoutChange,
+            onDismiss = { showManageWidgets = false },
+            onClosedFocusRequester = manageWidgetsFocusRequester,
+        )
     }
 }
 

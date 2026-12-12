@@ -106,8 +106,8 @@ fun AppContextMenuDialog(
                             fontWeight = FontWeight.Bold,
                         ),
                         color = scheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
+                        overflow = TextOverflow.Visible,
                     )
                     Text(
                         text = "${stringResource(R.string.app_menu_title)} · ${app.packageName}",
@@ -115,8 +115,8 @@ fun AppContextMenuDialog(
                             fontFamily = scheme.bodyFont,
                         ),
                         color = scheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
+                        overflow = TextOverflow.Visible,
                     )
                 }
 
@@ -310,8 +310,8 @@ private fun AppContextMenuActionRow(
                         fontWeight = FontWeight.SemiBold,
                     ),
                     color = fg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 2,
+                    overflow = TextOverflow.Visible,
                 )
                 if (subtitle.isNotBlank()) {
                     Text(
@@ -320,8 +320,8 @@ private fun AppContextMenuActionRow(
                             fontFamily = scheme.bodyFont,
                         ),
                         color = mutedFg,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
+                        overflow = TextOverflow.Visible,
                     )
                 }
             }

@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -91,6 +92,9 @@ fun TopNavigationBar(
     onMediaSkipNext: () -> Unit = {},
     onOpenNowPlayingApp: () -> Unit = {},
     showWidgetsTab: Boolean = true,
+    showSearchButton: Boolean = true,
+    onSearchClick: () -> Unit = {},
+    searchFocusRequester: FocusRequester? = null,
     showVpnButton: Boolean = true,
     isVpnActive: Boolean = false,
     onVpnClick: () -> Unit = {},
@@ -277,7 +281,25 @@ fun TopNavigationBar(
                         )
                     }
 
-                    val leftOfSettingsRequester = if (showVpnButton) vpnFocusRequester else leftOfRightControlsRequester
+                    if (showSearchButton) {
+                        TopBarSearchIconButton(
+                            scheme = scheme,
+                            onClick = onSearchClick,
+                            modifier = Modifier
+                                .then(if (searchFocusRequester != null) Modifier.focusRequester(searchFocusRequester) else Modifier)
+                                .focusProperties {
+                                    if (settingsDownFocusRequester != null) {
+                                        down = settingsDownFocusRequester
+                                    }
+                                    applyHorizontalFocus(
+                                        layoutDirection = topBarLayoutDirection,
+                                        start = leftOfRightControlsRequester,
+                                        end = if (showVpnButton) vpnFocusRequester else resolvedSettingsRequester,
+                                    )
+                                },
+                        )
+                    }
+                    val leftOfSettingsRequester = when { showSearchButton -> searchFocusRequester ?: vpnFocusRequester; showVpnButton -> vpnFocusRequester; else -> leftOfRightControlsRequester }
                     val settingsModifier = (if (resolvedSettingsRequester != null) {
                         Modifier.focusRequester(resolvedSettingsRequester)
                     } else {
@@ -853,6 +875,48 @@ private fun TopBarVpnIconButton(
                 ),
                 color = if (isFocused) scheme.itemFocusedText else restingTextColor,
                 maxLines = 1,
+            )
+        }
+    }
+}
+
+
+@Composable
+private fun TopBarSearchIconButton(
+    scheme: PureGVisualScheme,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val isNothing = scheme.profile.isNothing
+    val btnShape = if (isNothing) RoundedCornerShape(8.dp) else CircleShape
+    val btnSize = if (isNothing) 38.dp else 40.dp
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .size(btnSize)
+            .onFocusChanged { isFocused = it.isFocused },
+        shape = ClickableSurfaceDefaults.shape(shape = btnShape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = scheme.cardSurface,
+            contentColor = scheme.onSurface,
+            focusedContainerColor = scheme.itemFocusedBg,
+            focusedContentColor = scheme.itemFocusedText,
+            pressedContainerColor = scheme.itemFocusedBg,
+            pressedContentColor = scheme.itemFocusedText,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = btnShape),
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = btnShape),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale),
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = stringResource(R.string.search_title),
+                tint = if (isFocused) scheme.itemFocusedText else scheme.onSurface,
+                modifier = Modifier.size(21.dp),
             )
         }
     }

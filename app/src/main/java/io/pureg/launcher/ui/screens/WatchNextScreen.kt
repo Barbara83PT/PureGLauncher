@@ -2457,8 +2457,8 @@ private fun WatchNextPanoramicCard(
                             fontSize = 13.sp,
                         ),
                         color = resolvedTextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
+                        overflow = TextOverflow.Visible,
                     )
                 }
 

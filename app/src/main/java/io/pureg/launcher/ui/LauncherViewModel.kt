@@ -173,6 +173,7 @@ data class LauncherUiState(
     val appIconMetrics: AppIconMetrics,
     val dominantIconAccentEnabled: Boolean = true,
     val showWidgetsTab: Boolean = true,
+    val widgetLayout: List<io.pureg.launcher.feature.widgets.WidgetLayoutEntry> = io.pureg.launcher.feature.widgets.WidgetLayoutPolicy.defaultLayout,
     val mediaIslandEnabled: Boolean = true,
     val topBarVpnBadgeEnabled: Boolean = true,
     val expressiveFocusScaleEnabled: Boolean = true,
@@ -622,6 +623,7 @@ class LauncherViewModel(
             appIconMetrics = AppIconStyleResolver.metricsFor(prefs.appIconShape, prefs.appIconSize),
             dominantIconAccentEnabled = prefs.dominantIconAccentEnabled,
             showWidgetsTab = prefs.showWidgetsTab,
+            widgetLayout = prefs.widgetLayout,
             mediaIslandEnabled = prefs.mediaIslandEnabled,
             topBarVpnBadgeEnabled = prefs.topBarVpnBadgeEnabled,
             expressiveFocusScaleEnabled = prefs.expressiveFocusScaleEnabled,
@@ -766,6 +768,7 @@ class LauncherViewModel(
             ),
             dominantIconAccentEnabled = defaultPrefs.dominantIconAccentEnabled,
             showWidgetsTab = defaultPrefs.showWidgetsTab,
+            widgetLayout = defaultPrefs.widgetLayout,
             mediaIslandEnabled = defaultPrefs.mediaIslandEnabled,
             topBarVpnBadgeEnabled = defaultPrefs.topBarVpnBadgeEnabled,
             expressiveFocusScaleEnabled = defaultPrefs.expressiveFocusScaleEnabled,
@@ -916,6 +919,12 @@ class LauncherViewModel(
         }
         viewModelScope.launch {
             container.preferencesRepository.setShowWidgetsTab(enabled)
+        }
+    }
+
+    fun setWidgetLayout(layout: List<io.pureg.launcher.feature.widgets.WidgetLayoutEntry>) {
+        viewModelScope.launch {
+            container.preferencesRepository.setWidgetLayout(layout)
         }
     }
 
@@ -1209,6 +1218,19 @@ class LauncherViewModel(
             AppInteractionState(
                 settingsNavigationTarget = SettingsNavigationTarget(
                     section = SettingsSection.WATCH_NEXT,
+                    focusDetailPanel = true,
+                    nonce = System.nanoTime(),
+                ),
+            )
+        }
+        currentDestination.value = LauncherDestination.SETTINGS
+    }
+
+    fun openSettingsSection(section: io.pureg.launcher.ui.navigation.SettingsSection) {
+        interactionState.update {
+            AppInteractionState(
+                settingsNavigationTarget = SettingsNavigationTarget(
+                    section = section,
                     focusDetailPanel = true,
                     nonce = System.nanoTime(),
                 ),

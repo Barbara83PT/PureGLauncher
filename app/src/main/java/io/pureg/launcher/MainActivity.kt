@@ -3,6 +3,7 @@ package io.pureg.launcher
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.view.KeyEvent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.Toast
@@ -493,6 +494,7 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onRefreshWidgets = viewModel::refreshWidgets,
+                    onOpenSettingsSection = viewModel::openSettingsSection,
                     onRefreshWatchNext = viewModel::refreshWatchNext,
                     onRequestWatchNextPermission = ::requestOrOpenWatchNextPermission,
                     onOpenWatchNextPermissionSettings = {
@@ -661,6 +663,7 @@ class MainActivity : ComponentActivity() {
                     } // fecha ExpressiveModalBackdropHost
 
                 val menuTarget = uiState.contextMenuTarget
+                var appInfoTarget by remember { mutableStateOf<io.pureg.launcher.feature.apps.InstalledApp?>(null) }
                 if (menuTarget != null) {
                     val currentFolderName = uiState.appFolders
                         .firstOrNull { menuTarget.app.packageName in it.packageNames }
@@ -687,10 +690,8 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         onOpenAppInfo = {
+                            appInfoTarget = menuTarget.app
                             viewModel.dismissContextMenu()
-                            if (!SystemIntentHelper.openAppDetailsSettings(this@MainActivity, menuTarget.app.packageName)) {
-                                showShortToast(getString(R.string.settings_action_unavailable))
-                            }
                         },
                         onUninstall = {
                             viewModel.dismissContextMenu()
@@ -713,6 +714,50 @@ class MainActivity : ComponentActivity() {
                         },
                         showMoveAction = true,
                     )
+
+                val infoTarget = appInfoTarget
+                if (infoTarget != null) {
+                    val infoVersion = remember(infoTarget.packageName) {
+                        runCatching {
+                            this@MainActivity.packageManager.getPackageInfo(infoTarget.packageName, 0).versionName
+                        }.getOrNull()
+                    }
+                    io.pureg.launcher.ui.components.AppInfoDialog(
+                        app = infoTarget,
+                        versionName = infoVersion,
+                        onDismiss = { appInfoTarget = null },
+                        onOpenApp = {
+                            appInfoTarget = null
+                            if (AppLaunchHelper.launchApp(this@MainActivity, infoTarget)) {
+                                viewModel.recordAppLaunch(infoTarget.packageName)
+                            } else {
+                                showShortToast(getString(R.string.apps_launch_error, infoTarget.label))
+                            }
+                        },
+                        onToggleFavorite = { viewModel.toggleFavorite(infoTarget.packageName) },
+                        onToggleHidden = {
+                            viewModel.setAppHidden(
+                                packageName = infoTarget.packageName,
+                                hidden = !infoTarget.isHidden,
+                            )
+                            appInfoTarget = null
+                        },
+                        onOpenSystemInfo = {
+                            appInfoTarget = null
+                            if (!SystemIntentHelper.openAppDetailsSettings(this@MainActivity, infoTarget.packageName)) {
+                                showShortToast(getString(R.string.settings_action_unavailable))
+                            }
+                        },
+                        onUninstallConfirmed = {
+                            appInfoTarget = null
+                            if (infoTarget.isSystemApp) {
+                                showShortToast(getString(R.string.app_info_uninstall_system_unavailable, infoTarget.label))
+                            } else if (!AppLaunchHelper.requestUninstall(this@MainActivity, infoTarget.packageName)) {
+                                showShortToast(getString(R.string.apps_uninstall_error, infoTarget.label))
+                            }
+                        },
+                    )
+                }
                 }
 
                 val moveFolderTarget = uiState.moveFolderTarget
@@ -928,7 +973,16 @@ class MainActivity : ComponentActivity() {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
-    private companion object {
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_SEARCH) {
+            searchRequestedState.value = true
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    companion object {
+        val searchRequestedState = kotlinx.coroutines.flow.MutableStateFlow(false)
         private const val KEY_PENDING_VPN_HOSTNAME = "pending_vpn_hostname"
         private var activeInstanceRef: WeakReference<MainActivity>? = null
     }
@@ -1017,6 +1071,8 @@ private fun PureGLauncherShell(
     onOpenNowPlayingApp: () -> Unit,
     onOpenWidget: (VerifiedWidgetCardData) -> Unit,
     onRefreshWidgets: () -> Unit,
+    onWidgetLayoutChange: (List<io.pureg.launcher.feature.widgets.WidgetLayoutEntry>) -> Unit = {},
+    onOpenSettingsSection: (io.pureg.launcher.ui.navigation.SettingsSection) -> Unit = {},
     onRefreshWatchNext: () -> Unit,
     onRequestWatchNextPermission: () -> Unit,
     onOpenWatchNextPermissionSettings: () -> Unit,
@@ -1097,6 +1153,15 @@ private fun PureGLauncherShell(
     }
     val settingsIconFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.SETTINGS)
     val settingsMenuFocusRequester = remember { FocusRequester() }
+    var showGlobalSearch by remember { mutableStateOf(false) }
+    val searchRequested by MainActivity.searchRequestedState.collectAsStateWithLifecycle()
+    LaunchedEffect(searchRequested) {
+        if (searchRequested) {
+            showGlobalSearch = true
+            MainActivity.searchRequestedState.value = false
+        }
+    }
+    val searchButtonFocusRequester = remember { FocusRequester() }
     val homeContentFocusRequester = remember { FocusRequester() }
     val homeRightCardFocusRequester = remember { FocusRequester() }
     val watchNextContentFocusRequester = remember { FocusRequester() }
@@ -1344,6 +1409,7 @@ private fun PureGLauncherShell(
                     LauncherDestination.WIDGETS -> WidgetsScreen(
                         uiState = uiState,
                         onRefreshWidgets = onRefreshWidgets,
+                        onWidgetLayoutChange = onWidgetLayoutChange,
                         onOpenWidget = onOpenWidget,
                         onNavigateToWatchNext = { onSelectDestination(LauncherDestination.WATCH_NEXT) },
                         onOpenVpnSettings = { onSelectDestination(LauncherDestination.SETTINGS) },
@@ -1459,6 +1525,9 @@ private fun PureGLauncherShell(
                 onMediaSkipNext = onMediaSkipNext,
                 onOpenNowPlayingApp = onOpenNowPlayingApp,
                 showWidgetsTab = uiState.showWidgetsTab,
+                showSearchButton = true,
+                onSearchClick = { showGlobalSearch = true },
+                searchFocusRequester = searchButtonFocusRequester,
                 showVpnButton = BuildConfig.ENABLE_GITHUB_UPDATER && uiState.topBarVpnBadgeEnabled,
                 isVpnActive = rememberIsAnyVpnActive(uiState.privateDnsState.isLocalVpnActive),
                 isWatchNextEdgeToEdge = isEdgeToEdgeWatchNext &&
@@ -1487,6 +1556,37 @@ private fun PureGLauncherShell(
                 },
                 modifier = Modifier.align(Alignment.TopCenter),
             )
+
+            val appsLaunchErrorTemplate = stringResource(R.string.apps_launch_error, "")
+            if (showGlobalSearch) {
+                val continueItems = uiState.watchNextShelves.flatMap { it.items }
+                io.pureg.launcher.ui.components.GlobalSearchDialog(
+                    apps = uiState.allVisibleApps,
+                    continueItems = continueItems,
+                    onDismiss = { showGlobalSearch = false },
+                    onOpenApp = { app ->
+                        showGlobalSearch = false
+                        if (AppLaunchHelper.launchApp(shellContext, app)) {
+                            // registo via ViewModel fica no fluxo normal de Apps/Home
+                        } else {
+                            android.widget.Toast.makeText(shellContext, appsLaunchErrorTemplate.replace("%%", app.label).ifBlank { app.label }, android.widget.Toast.LENGTH_SHORT).show() // lint-ok: shell fora de composicao de recurso direta
+                        }
+                    },
+                    onOpenAppMenu = { app ->
+                        showGlobalSearch = false
+                        onOpenAppMenu(app, AppTileSource.APPS_GRID)
+                    },
+                    onOpenContinueItem = { item ->
+                        showGlobalSearch = false
+                        onOpenWatchNextProgram(item)
+                    },
+                    onOpenSettingsSection = { section ->
+                        showGlobalSearch = false
+                        onOpenSettingsSection(section)
+                    },
+                    onClosedFocusRequester = searchButtonFocusRequester,
+                )
+            }
         }
     }
 }

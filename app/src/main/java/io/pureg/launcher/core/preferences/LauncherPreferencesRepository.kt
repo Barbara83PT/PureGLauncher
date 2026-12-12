@@ -22,6 +22,7 @@ import io.pureg.launcher.feature.apps.AppOrganizer
 import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
+import io.pureg.launcher.feature.widgets.WidgetLayoutPolicy
 import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.GlyphAccentPalette
@@ -97,6 +98,18 @@ class LauncherPreferencesRepository(context: Context) {
                 appIconSize = AppIconSize.fromStored(prefs[KEY_APP_ICON_SIZE]),
                 dominantIconAccentEnabled = prefs[KEY_DOMINANT_ICON_ACCENT_ENABLED] ?: true,
                 showWidgetsTab = prefs[KEY_SHOW_WIDGETS_TAB] ?: true,
+                widgetLayout = WidgetLayoutPolicy.normalize(
+                    storedOrder = decodePackageList(prefs[KEY_WIDGET_ORDER]),
+                    storedDisabled = prefs[KEY_WIDGET_DISABLED]?.toSet().orEmpty(),
+                    storedSizes = prefs[KEY_WIDGET_SIZES]
+                        ?.split(",")
+                        ?.mapNotNull { part ->
+                            val kv = part.split("=", limit = 2)
+                            if (kv.size == 2) kv[0].trim() to kv[1].trim() else null
+                        }
+                        ?.toMap()
+                        .orEmpty(),
+                ),
                 mediaIslandEnabled = prefs[KEY_MEDIA_ISLAND_ENABLED] ?: true,
                 topBarVpnBadgeEnabled = BuildConfig.ENABLE_GITHUB_UPDATER && (prefs[KEY_TOPBAR_VPN_BADGE_ENABLED] ?: true),
                 expressiveFocusScaleEnabled = prefs[KEY_EXPRESSIVE_FOCUS_SCALE_ENABLED] ?: true,
@@ -237,6 +250,19 @@ class LauncherPreferencesRepository(context: Context) {
     suspend fun setShowWidgetsTab(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[KEY_SHOW_WIDGETS_TAB] = enabled
+        }
+    }
+
+    suspend fun setWidgetLayout(layout: List<io.pureg.launcher.feature.widgets.WidgetLayoutEntry>) {
+        val normalized = WidgetLayoutPolicy.normalize(
+            storedOrder = WidgetLayoutPolicy.encodeOrder(layout),
+            storedDisabled = WidgetLayoutPolicy.encodeDisabled(layout),
+            storedSizes = WidgetLayoutPolicy.encodeSizes(layout),
+        )
+        dataStore.edit { prefs ->
+            prefs[KEY_WIDGET_ORDER] = encodePackageList(WidgetLayoutPolicy.encodeOrder(normalized))
+            prefs[KEY_WIDGET_DISABLED] = WidgetLayoutPolicy.encodeDisabled(normalized)
+            prefs[KEY_WIDGET_SIZES] = WidgetLayoutPolicy.encodeSizes(normalized).entries.joinToString(",") { "${it.key}=${it.value}" }
         }
     }
 
@@ -683,6 +709,9 @@ class LauncherPreferencesRepository(context: Context) {
         private val KEY_APP_ICON_SIZE = stringPreferencesKey("app_icon_size")
         private val KEY_DOMINANT_ICON_ACCENT_ENABLED = booleanPreferencesKey("dominant_icon_accent_enabled")
         private val KEY_SHOW_WIDGETS_TAB = booleanPreferencesKey("show_widgets_tab")
+        private val KEY_WIDGET_ORDER = stringPreferencesKey("widget_order")
+        private val KEY_WIDGET_DISABLED = stringSetPreferencesKey("widget_disabled")
+        private val KEY_WIDGET_SIZES = stringPreferencesKey("widget_sizes")
         private val KEY_MEDIA_ISLAND_ENABLED = booleanPreferencesKey("media_island_enabled")
         private val KEY_TOPBAR_VPN_BADGE_ENABLED = booleanPreferencesKey("topbar_vpn_badge_enabled")
         private val KEY_EXPRESSIVE_FOCUS_SCALE_ENABLED = booleanPreferencesKey("expressive_focus_scale_enabled")

@@ -1552,13 +1552,8 @@ private fun HomeFavoritesShelf(
             } else {
                 topBarFocusRequester
             }
-            PureGActionRowCard(
-                title = stringResource(R.string.home_favorites_empty_title),
-                subtitle = stringResource(R.string.home_favorites_empty_desc),
-                iconVector = Icons.Rounded.Star,
-                trailingText = stringResource(R.string.home_favorites_browse_apps),
-                accentColor = PureGColors.Secondary,
-                onClick = onBrowseApps,
+            io.pureg.launcher.ui.components.FavoritesEmptyState(
+                onBrowseApps = onBrowseApps,
                 modifier = Modifier
                     .padding(horizontal = 48.dp)
                     .then(

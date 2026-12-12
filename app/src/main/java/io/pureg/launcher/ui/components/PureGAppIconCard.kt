@@ -605,8 +605,8 @@ fun PureGAppIconCard(
             ),
             color = resolvedLabelColor,
             textAlign = if (isBannerMode) TextAlign.Start else TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            maxLines = 2,
+            overflow = TextOverflow.Visible,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp),

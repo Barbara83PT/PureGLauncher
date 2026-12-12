@@ -9,6 +9,8 @@ import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
+import io.pureg.launcher.feature.widgets.WidgetLayoutEntry
+import io.pureg.launcher.feature.widgets.WidgetLayoutPolicy
 import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.GlyphAccentPalette
@@ -43,6 +45,7 @@ data class LauncherPreferences(
     val appIconSize: AppIconSize = AppIconSize.MEDIUM,
     val dominantIconAccentEnabled: Boolean = true,
     val showWidgetsTab: Boolean = true,
+    val widgetLayout: List<WidgetLayoutEntry> = WidgetLayoutPolicy.defaultLayout,
     val mediaIslandEnabled: Boolean = true,
     val topBarVpnBadgeEnabled: Boolean = true,
     val expressiveFocusScaleEnabled: Boolean = true,
