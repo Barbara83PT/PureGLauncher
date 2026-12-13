@@ -486,7 +486,7 @@ fun OnboardingSetupDialog(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = fontFamily,
                             ),
-                            color = Color.White,
+                            color = scheme.onSurface,
                         )
                         Text(
                             text = when (step) {

@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -82,6 +85,8 @@ fun ProfilesParentalDialog(
     var working by remember(profiles, activeProfileId) { mutableStateOf(profiles) }
     var workingActive by remember(activeProfileId) { mutableStateOf(activeProfileId) }
     var pinMode by remember { mutableStateOf<PinMode?>(null) }
+    // Perfil destino aguardando desbloqueio por PIN (voltar para o Administrador).
+    var pendingSwitchProfileId by remember { mutableStateOf<String?>(null) }
     var configuringId by remember { mutableStateOf<String?>(null) }
     var pinMessage by remember { mutableStateOf<String?>(null) }
     var localFailed by remember(failedAttempts) { mutableStateOf(failedAttempts) }
@@ -107,7 +112,10 @@ fun ProfilesParentalDialog(
 
     BackHandler {
         when {
-            pinMode != null -> pinMode = null
+            pinMode != null -> {
+                pinMode = null
+                pendingSwitchProfileId = null
+            }
             configuringId != null -> configuringId = null
             else -> close()
         }
@@ -131,17 +139,32 @@ fun ProfilesParentalDialog(
                         .padding(horizontal = 24.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(
-                        text = stringResource(R.string.profiles_title),
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = scheme.headlineFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp,
-                        ),
-                        color = scheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Visible,
-                    )
+                    // Cabeçalho com saída sempre visível e focável (TV: nunca prender o foco
+                    // sem uma forma óbvia de sair). O chip "Fechar" vem antes da lista, por
+                    // isso o foco inicial (firstFocus) aterra aqui e o D-pad o encontra sempre.
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.profiles_title),
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontFamily = scheme.headlineFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 22.sp,
+                            ),
+                            color = scheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Visible,
+                            modifier = Modifier.weight(1f),
+                        )
+                        ProfileActionChip(
+                            label = stringResource(R.string.app_menu_close),
+                            onClick = { close() },
+                            modifier = Modifier.focusRequester(firstFocus),
+                        )
+                    }
 
                     if (pinMode != null) {
                         PinKeypadDialogContent(
@@ -150,6 +173,7 @@ fun ProfilesParentalDialog(
                             locked = localLockedUntil > System.currentTimeMillis(),
                             message = pinMessage,
                             onCancel = { pinMode = null; pinMessage = null },
+                            onCloseAll = { close() },
                             onComplete = { pin ->
                                 if (pinBusy) return@PinKeypadDialogContent
                                 pinBusy = true
@@ -175,8 +199,26 @@ fun ProfilesParentalDialog(
                                                     }
                                                     if (verified) {
                                                         localFailed = 0; localLockedUntil = 0L
-                                                        onSetPin(if (pinMode == PinMode.DISABLE_CURRENT) null else currentPinHashEncoded, 0, 0L)
-                                                        if (pinMode == PinMode.CHANGE_CURRENT) pinMode = PinMode.CHANGE_NEW else pinMode = null
+                                                        when (pinMode) {
+                                                            PinMode.DISABLE_CURRENT -> {
+                                                                onSetPin(null, 0, 0L)
+                                                                pinMode = null
+                                                            }
+                                                            PinMode.UNLOCK -> {
+                                                                // Desbloqueio para voltar ao Administrador:
+                                                                // só agora se troca de perfil ativo.
+                                                                val targetId = pendingSwitchProfileId
+                                                                pendingSwitchProfileId = null
+                                                                pinMode = null
+                                                                if (targetId != null) {
+                                                                    persist(working, targetId)
+                                                                }
+                                                            }
+                                                            else -> {
+                                                                onSetPin(currentPinHashEncoded, 0, 0L)
+                                                                if (pinMode == PinMode.CHANGE_CURRENT) pinMode = PinMode.CHANGE_NEW else pinMode = null
+                                                            }
+                                                        }
                                                         pinMessage = null
                                                     } else {
                                                         val next = state.onFailure(now)
@@ -198,11 +240,27 @@ fun ProfilesParentalDialog(
                     } else {
                         working.forEach { profile ->
                             val isActive = profile.id == workingActive
+                            // Perfil atualmente ativo (fonte do gate); derivado do working local.
+                            val activeProfile = working.firstOrNull { it.id == workingActive }
                             ProfileRow(
                                 profile = profile,
                                 isActive = isActive,
                                 configuring = configuringId == profile.id,
-                                onSwitch = { persist(working, profile.id) },
+                                onSwitch = {
+                                    val needsUnlock = activeProfile != null &&
+                                        ProfilePinPolicy.requiresPinUnlock(
+                                            activeProfile = activeProfile,
+                                            hasPin = hasPin,
+                                            targetIsRestricted = profile.isRestricted,
+                                            enteringSettings = false,
+                                        )
+                                    if (needsUnlock) {
+                                        pendingSwitchProfileId = profile.id
+                                        pinMode = PinMode.UNLOCK
+                                    } else {
+                                        persist(working, profile.id)
+                                    }
+                                },
                                 onConfigure = { configuringId = if (configuringId == profile.id) null else profile.id },
                                 onRemove = {
                                     if (profile.kind != ProfileKind.ADMIN) {
@@ -221,7 +279,7 @@ fun ProfilesParentalDialog(
                                     }
                                     persist(next, workingActive)
                                 },
-                                first = profile == working.firstOrNull(),
+                                first = false,
                                 firstFocusRequester = firstFocus,
                             )
                         }
@@ -257,6 +315,15 @@ fun ProfilesParentalDialog(
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont, fontSize = 12.sp),
                             color = scheme.onSurfaceVariant,
                         )
+                        if (hasPin) {
+                            Text(
+                                text = stringResource(R.string.profiles_pin_forgotten_note),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont, fontSize = 12.sp),
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 3,
+                                overflow = TextOverflow.Visible,
+                            )
+                        }
                         if (localLockedUntil > System.currentTimeMillis()) {
                             Text(
                                 text = stringResource(R.string.profiles_pin_locked),
@@ -271,7 +338,7 @@ fun ProfilesParentalDialog(
     }
 }
 
-private enum class PinMode { SET_NEW, CHANGE_NEW, CHANGE_CURRENT, DISABLE_CURRENT, UNLOCK }
+internal enum class PinMode { SET_NEW, CHANGE_NEW, CHANGE_CURRENT, DISABLE_CURRENT, UNLOCK }
 
 @Composable
 private fun ProfileActionChip(
@@ -386,36 +453,46 @@ private fun ProfileRow(
                 color = scheme.onSurface,
             )
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                apps.take(30).forEach { app ->
-                    val blocked = app.packageName in profile.blockedPackages
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text(
-                            text = app.label,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont, fontSize = 13.sp),
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Visible,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Surface(
-                            onClick = { onToggleBlocked(app.packageName, !blocked) },
-                            modifier = Modifier.semantics(mergeDescendants = true) {
-                                role = Role.Switch
-                                toggleableState = ToggleableState(blocked)
-                            },
-                            shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(999.dp)),
-                            colors = ClickableSurfaceDefaults.colors(
-                                containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                                contentColor = scheme.onSurface,
-                                focusedContainerColor = scheme.itemFocusedBg,
-                                focusedContentColor = scheme.itemFocusedText,
-                            ),
+                // Lista preguiçosa com altura limitada: TODAS as apps instaladas são
+                // bloqueáveis (sem teto silencioso) sem compor centenas de linhas nem
+                // penalizar a RAM em boxes ≤2 GB.
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 320.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    items(apps, key = { it.packageName }) { app ->
+                        val blocked = app.packageName in profile.blockedPackages
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Switch(checked = blocked, onCheckedChange = null)
+                            Text(
+                                text = app.label,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont, fontSize = 13.sp),
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Visible,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Surface(
+                                onClick = { onToggleBlocked(app.packageName, !blocked) },
+                                modifier = Modifier.semantics(mergeDescendants = true) {
+                                    role = Role.Switch
+                                    toggleableState = ToggleableState(blocked)
+                                },
+                                shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(999.dp)),
+                                colors = ClickableSurfaceDefaults.colors(
+                                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                                    contentColor = scheme.onSurface,
+                                    focusedContainerColor = scheme.itemFocusedBg,
+                                    focusedContentColor = scheme.itemFocusedText,
+                                ),
+                            ) {
+                                Switch(checked = blocked, onCheckedChange = null)
+                            }
                         }
                     }
                 }
@@ -428,13 +505,14 @@ private fun ProfileRow(
 }
 
 @Composable
-private fun PinKeypadDialogContent(
+internal fun PinKeypadDialogContent(
     mode: PinMode,
     hasPin: Boolean,
     locked: Boolean,
     message: String?,
     onCancel: () -> Unit,
     onComplete: (String) -> Unit,
+    onCloseAll: (() -> Unit)? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
     var pin by remember(mode) { mutableStateOf("") }
@@ -478,6 +556,7 @@ private fun PinKeypadDialogContent(
                     PinKeyButton(
                         label = key,
                         isFirst = rowIndex == 0 && colIndex == 0,
+                        enabled = !locked,
                         firstFocusRequester = firstKey,
                         onClick = {
                             if (!locked && pin.length < 4) {
@@ -490,13 +569,23 @@ private fun PinKeypadDialogContent(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Apagar o último dígito; só volta à lista quando o PIN está vazio.
             ProfileActionChip(
-                label = stringResource(R.string.profiles_cancel),
+                label = stringResource(R.string.search_backspace),
                 onClick = {
-                    if (pin.isNotEmpty()) pin = pin.dropLast(1) else onCancel()
+                    if (pin.isNotEmpty()) {
+                        pin = pin.dropLast(1)
+                    } else {
+                        onCancel()
+                    }
                 },
             )
-            ProfileActionChip(label = stringResource(R.string.profiles_cancel), onClick = onCancel)
+            // Saída explícita do ecrã de PIN: fecha o diálogo inteiro (e não só o modo PIN),
+            // para nunca prender o utilizador no keypad. Sem onCloseAll, volta à lista.
+            ProfileActionChip(
+                label = stringResource(R.string.app_menu_close),
+                onClick = { if (onCloseAll != null) onCloseAll() else onCancel() },
+            )
         }
     }
 }
@@ -507,12 +596,14 @@ private fun PinKeyButton(
     isFirst: Boolean,
     firstFocusRequester: FocusRequester,
     onClick: () -> Unit,
+    enabled: Boolean = true,
 ) {
     val scheme = LocalPureGVisualScheme.current
     var isFocused by remember(label) { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
     Surface(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier
             .widthPinKey()
             .height(56.dp)
@@ -526,6 +617,8 @@ private fun PinKeyButton(
             focusedContentColor = scheme.itemFocusedText,
             pressedContainerColor = scheme.itemFocusedBg,
             pressedContentColor = scheme.itemFocusedText,
+            disabledContainerColor = scheme.itemNormalBg.copy(alpha = 0.45f),
+            disabledContentColor = scheme.onSurfaceVariant.copy(alpha = 0.55f),
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = shape),

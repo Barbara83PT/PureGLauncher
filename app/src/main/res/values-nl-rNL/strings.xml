@@ -885,6 +885,8 @@
     <string name="profiles_pin_mismatch">PINs do not match</string>
     <string name="profiles_pin_wrong">Incorrect PIN</string>
     <string name="profiles_pin_locked">Too many attempts. Wait a moment and try again.</string>
+    <string name="profiles_pin_forgotten_note">PIN is stored only on this TV. If you forget it, clear the PureG Launcher app data in Android Settings to remove it.</string>
+    <string name="token_encrypt_failed">Could not save the token securely on this TV. Please try again.</string>
     <string name="profiles_blocked_apps">Blocked apps</string>
     <string name="profiles_name">Name</string>
     <string name="profiles_save">Save</string>

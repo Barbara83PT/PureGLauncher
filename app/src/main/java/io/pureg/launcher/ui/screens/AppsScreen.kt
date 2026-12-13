@@ -31,6 +31,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -138,6 +140,12 @@ fun AppsScreen(
     val hiddenGridState = rememberLazyGridState()
     val selectedFilterFocusRequester = remember { FocusRequester() }
     val hiddenButtonFocusRequester = remember { FocusRequester() }
+    // Linha de filtros de Aplicações: dono do requester de descida da TopBar é o
+    // primeiro filtro visível (ou o selecionado); nunca depende do índice 0 desmontado.
+    val filterRowState = rememberLazyListState()
+    val firstVisibleFilterIndex by remember(filterRowState) {
+        derivedStateOf { filterRowState.firstVisibleItemIndex }
+    }
 
     val filterTabs = remember(uiState.allVisibleApps, uiState.appsViewMode) {
         AppOrganizer.buildFilterTabs(
@@ -256,6 +264,7 @@ fun AppsScreen(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             LazyRow(
+                state = filterRowState,
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -285,8 +294,8 @@ fun AppsScreen(
                         activeFilter = tab.filter
                     }
                     val targetFocusRequester = when {
-                        isSelected -> firstFilterFocusRequester ?: selectedFilterFocusRequester
-                        showHiddenApps && index == 0 -> firstFilterFocusRequester
+                        isSelected || index == firstVisibleFilterIndex -> firstFilterFocusRequester ?: selectedFilterFocusRequester
+                        showHiddenApps && index == firstVisibleFilterIndex -> firstFilterFocusRequester
                         else -> null
                     }
                     val baseModifier = (if (targetFocusRequester != null) {

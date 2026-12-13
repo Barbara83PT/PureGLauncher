@@ -224,7 +224,10 @@ fun DynamicWallpaperLayer(
                     readabilityScrimColor.green > 0.5f &&
                     readabilityScrimColor.blue > 0.5f
                 when {
-                    isGlassDay -> (raw * 0.24f).coerceIn(0f, 0.12f)
+                    // Glass em Dia: véu suficiente para texto branco ≥4.5:1 sobre céus
+                    // claros (antes teto 12% lavava a paisagem e o texto). Sem forçar
+                    // preto-e-branco: o véu é escuro translúcido sobre a foto viva.
+                    isGlassDay -> (raw * 0.55f).coerceIn(0f, 0.36f)
                     isLightScrim -> (raw * 0.30f).coerceIn(0f, 0.16f)
                     else -> raw
                 }

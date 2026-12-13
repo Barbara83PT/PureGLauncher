@@ -76,14 +76,15 @@ class SecureTokenCipherTest {
     }
 
     @Test
-    fun `fallback seguro preserva token sem excecao quando o Keystore falha`() {
+    fun `falha de cifra e fail-closed sem nunca gravar texto limpo`() {
         val failingProvider = InMemoryAesKeyProvider(throwOnEncrypt = true)
         val cipher = SecureTokenCipher(failingProvider)
         val token = "<TOKEN_DE_TESTE>_fallback"
 
         val stored = cipher.encrypt(token)
-        assertEquals(token, stored)
-        assertEquals(token, cipher.decrypt(stored))
+        assertEquals("", stored)
+        assertFalse(stored.contains(token))
+        assertTrue(cipher.lastEncryptFailure != null)
     }
 
     @Test

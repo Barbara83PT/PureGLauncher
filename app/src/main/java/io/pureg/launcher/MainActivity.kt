@@ -350,6 +350,15 @@ class MainActivity : ComponentActivity() {
             ) {
                 var showScreensaverOverlay by remember { mutableStateOf(false) }
                 var forceShowOnboarding by remember { mutableStateOf(false) }
+                // Feedback de falha de cifragem de token (fail-closed): toast localizado
+                // apenas quando o nonce muda (nunca em cada recomposição).
+                var lastTokenEncryptErrorSeen by remember { mutableIntStateOf(0) }
+                LaunchedEffect(uiState.tokenEncryptErrorNonce) {
+                    if (uiState.tokenEncryptErrorNonce > lastTokenEncryptErrorSeen) {
+                        lastTokenEncryptErrorSeen = uiState.tokenEncryptErrorNonce
+                        showShortToast(getString(R.string.token_encrypt_failed))
+                    }
+                }
                 val remapRoute by pendingRemapRoute.collectAsStateWithLifecycle()
                 LaunchedEffect(remapRoute) {
                     when (remapRoute) {
@@ -422,15 +431,11 @@ class MainActivity : ComponentActivity() {
                             homeBackReturnNonce += 1
                         }
                         else -> {
-                            // No ecrã de início: passar para o protetor de ecrã
-                            val systemDreamStarted = if (uiState.screensaverConfig.isSelectedInSystem) {
-                                SystemIntentHelper.startSystemScreensaver(this@MainActivity)
-                            } else {
-                                false
-                            }
-                            if (!systemDreamStarted) {
-                                showScreensaverOverlay = true
-                            }
+                            // No Início (sem modais nem prévia em ecrã cheio): BACK apenas
+                            // devolve o foco ao início do conteúdo de forma previsível.
+                            // NUNCA abre o protetor de ecrã por acidente — o gesto universal
+                            // de saída não pode transformar-se numa sequela BACK→dream→BACK.
+                            homeBackReturnNonce += 1
                         }
                     }
                 }
@@ -537,6 +542,10 @@ class MainActivity : ComponentActivity() {
                     // O estado do modal vive dentro de PureGLauncherShell; aqui apenas se
                     // sinaliza a abertura via nonce (incremento = pedido de abertura).
                     onOpenProfiles = { profilesOpenNonce += 1 },
+                    onSaveProfiles = viewModel::setProfiles,
+                    onSetAccessPin = viewModel::setAccessPin,
+                    onCompletePinUnlock = viewModel::completePinUnlock,
+                    onCancelPinUnlock = viewModel::cancelPinUnlock,
                     onExpressiveFocusScaleEnabled = viewModel::setExpressiveFocusScaleEnabled,
                     onStaticWallpaperStyle = viewModel::setStaticWallpaperStyle,
                     onWatchNextIncludeAppChannelsToggle = viewModel::setWatchNextIncludeAppChannels,
@@ -1082,6 +1091,8 @@ private fun PureGLauncherShell(
     onOpenProfiles: () -> Unit = {},
     onSaveProfiles: (List<io.pureg.launcher.feature.profiles.LauncherProfile>, String) -> Unit = { _, _ -> },
     onSetAccessPin: (String?, Int, Long) -> Unit = { _, _, _ -> },
+    onCompletePinUnlock: () -> Unit = {},
+    onCancelPinUnlock: () -> Unit = {},
     onRefreshWatchNext: () -> Unit,
     onRequestWatchNextPermission: () -> Unit,
     onOpenWatchNextPermissionSettings: () -> Unit,
@@ -1167,6 +1178,13 @@ private fun PureGLauncherShell(
     var showProfilesInternal by remember { mutableStateOf(false) }
     LaunchedEffect(profilesOpenNonce) {
         if (profilesOpenNonce > 0) showProfilesInternal = true
+    }
+    // Desbloqueio por PIN para entrar nas Definições a partir de um perfil restrito.
+    var showPinUnlock by remember { mutableStateOf(false) }
+    LaunchedEffect(uiState.pinUnlockNonce) {
+        if (uiState.pinUnlockNonce > 0 && uiState.pendingPinUnlock != null) {
+            showPinUnlock = true
+        }
     }
     val notificationsFocusRequester = remember { FocusRequester() }
     val profileTopFocusRequester = remember { FocusRequester() }
@@ -1664,6 +1682,23 @@ private fun PureGLauncherShell(
                     },
                     onDismiss = { showProfilesInternal = false },
                     onClosedFocusRequester = profileTopFocusRequester,
+                )
+            }
+            if (showPinUnlock) {
+                io.pureg.launcher.ui.components.PinUnlockDialog(
+                    currentPinHashEncoded = uiState.pinHashEncoded,
+                    failedAttempts = uiState.pinFailedAttempts,
+                    lockedUntilMillis = uiState.pinLockedUntilMillis,
+                    onUnlocked = {
+                        showPinUnlock = false
+                        onCompletePinUnlock()
+                    },
+                    onDismiss = {
+                        showPinUnlock = false
+                        onCancelPinUnlock()
+                    },
+                    onSetPin = onSetAccessPin,
+                    onClosedFocusRequester = settingsIconFocusRequester,
                 )
             }
         }

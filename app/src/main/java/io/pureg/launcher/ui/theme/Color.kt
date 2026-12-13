@@ -540,11 +540,12 @@ object PureGTokens {
 
     /**
      * Véu de legibilidade das navegações que não o Início.
-     * Em PureG Glass Dia mantém o véu muito subtil para não lavar a paisagem fotográfica a branco.
+     * Em PureG Glass Dia o véu é reforçado (0.36) para garantir contraste ≥4.5:1 do texto
+     * branco sobre céus claros, mantendo o wallpaper fotográfico visível por trás.
      */
     val SecondaryScreenScrimAlpha: Float
         get() = when {
-            activeTheme == MenuThemeMode.LIQUID_GLASS && activeGlassDayPeriod == DayPeriod.DAY -> 0.12f
+            activeTheme == MenuThemeMode.LIQUID_GLASS && activeGlassDayPeriod == DayPeriod.DAY -> 0.36f
             isMaterialDayActive() || isNothingDayActive() -> 0.22f
             else -> 0.36f
         }

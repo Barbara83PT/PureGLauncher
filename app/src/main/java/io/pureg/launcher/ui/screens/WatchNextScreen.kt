@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -138,6 +140,13 @@ fun WatchNextScreen(
     var focusedProgram by remember { mutableStateOf<WatchNextProgramItem?>(null) }
     var activeHeroItem by remember { mutableStateOf<ContinueWatchingItem?>(null) }
     var enrichedPosterUrls by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    // Dono do requester de descida da TopBar (WatchNext): PRIMEIRO item visível da
+    // grelha ativa. Um único estado partilhado mantém as grelhas dos vários perfis
+    // sincronizadas; after scroll, o item 0 pode sair da composição e perder o foco.
+    val watchNextGridState = rememberLazyGridState()
+    val firstVisibleWatchNextIndex by remember(watchNextGridState) {
+        derivedStateOf { watchNextGridState.firstVisibleItemIndex }
+    }
 
     LaunchedEffect(
         cardFormat,
@@ -880,6 +889,7 @@ fun WatchNextScreen(
                                 }
                             }
                             LazyVerticalGrid(
+                                state = watchNextGridState,
                                 columns = GridCells.Fixed(2),
                                 modifier = Modifier
                                     .weight(0.74f)
@@ -902,7 +912,7 @@ fun WatchNextScreen(
                                         useSchemeSurface = true,
                                         onClick = { onOpenProgram(program) },
                                         surfaceModifier = Modifier
-                                            .then(if (idx == 0 && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
+                                            .then(if (idx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
                                             .then(if (idx == 0) Modifier.focusRequester(gridFocus) else Modifier)
                                             .onFocusChanged { if (it.isFocused) focusedProgram = program }
                                             .focusProperties {
@@ -991,6 +1001,7 @@ fun WatchNextScreen(
                                     )
                                 }
                                 LazyVerticalGrid(
+                                    state = watchNextGridState,
                                     columns = GridCells.Fixed(2),
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1012,7 +1023,7 @@ fun WatchNextScreen(
                                             useSchemeSurface = true,
                                             onClick = { onOpenProgram(program) },
                                             surfaceModifier = Modifier
-                                                .then(if (idx == 0 && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
+                                                .then(if (idx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
                                                 .onFocusChanged {
                                                     if (it.isFocused) {
                                                         activeQueueIndex = idx
@@ -1114,6 +1125,7 @@ fun WatchNextScreen(
                                 }
                             }
                             LazyVerticalGrid(
+                                state = watchNextGridState,
                                 columns = GridCells.Fixed(2),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1135,7 +1147,7 @@ fun WatchNextScreen(
                                         useSchemeSurface = true,
                                         onClick = { onOpenProgram(program) },
                                         surfaceModifier = Modifier
-                                            .then(if (idx == 0 && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
+                                            .then(if (idx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
                                             .onFocusChanged { if (it.isFocused) focusedProgram = program }
                                             .focusProperties {
                                                 if (idx < 2) {
@@ -1156,6 +1168,7 @@ fun WatchNextScreen(
                         // Nothing Dot: Consola Dot-Matrix 2×2 com barra segmentada de 6 blocos
                         val ultraLight = LocalPerformanceProfile.current.ultraLightActive
                         LazyVerticalGrid(
+                            state = watchNextGridState,
                             columns = GridCells.Fixed(2),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1178,7 +1191,7 @@ fun WatchNextScreen(
                                     ultraLight = ultraLight,
                                     onClick = { onOpenProgram(program) },
                                     modifier = Modifier
-                                        .then(if (idx == 0 && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
+                                        .then(if (idx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
                                         .onFocusChanged {
                                             if (it.isFocused) {
                                                 activeQueueIndex = idx
@@ -1198,6 +1211,7 @@ fun WatchNextScreen(
                         val cols = flatQueueEntries.size.coerceIn(1, 2)
                         val ultraLight = LocalPerformanceProfile.current.ultraLightActive
                         LazyVerticalGrid(
+                            state = watchNextGridState,
                             columns = GridCells.Fixed(cols),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1219,7 +1233,7 @@ fun WatchNextScreen(
                                     ultraLight = ultraLight,
                                     onClick = { onOpenProgram(program) },
                                     modifier = Modifier
-                                        .then(if (idx == 0 && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
+                                        .then(if (idx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
                                         .onFocusChanged {
                                             if (it.isFocused) {
                                                 activeQueueIndex = idx
@@ -1393,7 +1407,7 @@ fun WatchNextScreen(
                                         onClick = { onOpenProgram(program) },
                                         modifier = Modifier
                                             .focusRequester(rowFocusReq)
-                                            .then(if (idx == 0 && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
+                                            .then(if (idx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
                                             .onFocusChanged {
                                                 if (it.isFocused) {
                                                     activeQueueIndex = idx
@@ -1474,6 +1488,7 @@ fun WatchNextScreen(
                                 }
 
                                 LazyVerticalGrid(
+                                    state = watchNextGridState,
                                     columns = GridCells.Fixed(2),
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1498,7 +1513,7 @@ fun WatchNextScreen(
                                             surfaceModifier = Modifier
                                                 .focusRequester(rowFocusReq)
                                                 .then(
-                                                    if (idx == 0 && firstContentFocusRequester != null) {
+                                                    if (idx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) {
                                                         Modifier.focusRequester(firstContentFocusRequester)
                                                     } else {
                                                         Modifier

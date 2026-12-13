@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -145,6 +146,11 @@ fun HomeScreen(
     val moveMode = uiState.moveModeState?.takeIf { it.source == AppTileSource.HOME_FAVORITES }
     val personalMessageState = uiState.personalMessageState
     val favoritesRowState = rememberLazyListState()
+    // Dono do requester de descida da TopBar: PRIMEIRO item visível (não o índice 0).
+    // Após scroll horizontal, o índice 0 sai da composição e o foco ficava sem alvo.
+    val firstVisibleFavoriteIndex by remember(favoritesRowState) {
+        derivedStateOf { favoritesRowState.firstVisibleItemIndex }
+    }
     var readerDialogMessage by remember { mutableStateOf<ResolvedPersonalMessage?>(null) }
     var showSelectFavoritesDialog by remember { mutableStateOf(false) }
 
@@ -252,6 +258,7 @@ fun HomeScreen(
                 iconMetrics = uiState.appIconMetrics,
                 moveMode = moveMode,
                 favoritesRowState = favoritesRowState,
+                firstVisibleFavoriteIndex = firstVisibleFavoriteIndex,
                 onLaunchApp = onLaunchApp,
                 onOpenAppMenu = onOpenAppMenu,
                 onMoveFavoriteDelta = onMoveFavoriteDelta,
@@ -1470,6 +1477,7 @@ private fun HomeFavoritesShelf(
     firstFavoriteFocusRequester: FocusRequester? = null,
     topRightCardFocusRequester: FocusRequester? = null,
     hasTopRightCard: Boolean = false,
+    firstVisibleFavoriteIndex: Int = 0,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val isNothing = scheme.profile.isNothing
@@ -1574,13 +1582,15 @@ private fun HomeFavoritesShelf(
         } else {
             val isDock = archetype == HomeArchetype.TRIO_DOCK
             val hasShelfTray = isDock || scheme.profile.isGlass || scheme.isDay
-            val rowHorizontalPadding = if (hasShelfTray) 18.dp else 48.dp
+            // Safe area TV padrão (48.dp H / 27.dp V): a tray não pode encostar às bordas
+            // (overscan + escala de foco cortavam o primeiro/último ícone).
+            val rowHorizontalPadding = 48.dp
 
             val favoritesRow: @Composable () -> Unit = {
                 LazyRow(
                     state = favoritesRowState,
                     modifier = if (isDock) Modifier else Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = rowHorizontalPadding, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = rowHorizontalPadding, vertical = 27.dp),
                     horizontalArrangement = Arrangement.spacedBy(iconMetrics.rowSpacing),
                 ) {
                     itemsIndexed(
@@ -1612,7 +1622,7 @@ private fun HomeFavoritesShelf(
                             focusedLabelColorOverride = if (hasShelfTray) scheme.onSurface else Color.White,
                             surfaceModifier = Modifier
                                 .then(
-                                    if (index == 0 && firstFavoriteFocusRequester != null) {
+                                    if (index == firstVisibleFavoriteIndex && firstFavoriteFocusRequester != null) {
                                         Modifier.focusRequester(firstFavoriteFocusRequester)
                                     } else {
                                         Modifier

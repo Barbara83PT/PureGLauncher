@@ -613,26 +613,40 @@ class LauncherPreferencesRepository(context: Context) {
     }
 
     suspend fun setTmdbReadAccessToken(token: String) {
-        dataStore.edit { prefs ->
-            val clean = token.trim()
-            if (clean.isEmpty()) {
-                prefs.remove(KEY_TMDB_READ_ACCESS_TOKEN)
-            } else {
-                prefs[KEY_TMDB_READ_ACCESS_TOKEN] = tokenCipher.encrypt(clean)
-            }
+        val clean = token.trim()
+        if (clean.isEmpty()) {
+            dataStore.edit { prefs -> prefs.remove(KEY_TMDB_READ_ACCESS_TOKEN) }
+            return
         }
+        // Fail-closed: se a cifra falhar, NÃO gravar nada (nem texto limpo) e sinalizar.
+        val encrypted = tokenCipher.encrypt(clean)
+        if (encrypted.isEmpty()) {
+            lastTokenEncryptFailure = tokenCipher.lastEncryptFailure ?: "unknown"
+            return
+        }
+        lastTokenEncryptFailure = null
+        dataStore.edit { prefs -> prefs[KEY_TMDB_READ_ACCESS_TOKEN] = encrypted }
     }
 
     suspend fun setSimklAccessToken(token: String) {
-        dataStore.edit { prefs ->
-            val clean = token.trim()
-            if (clean.isEmpty()) {
-                prefs.remove(KEY_SIMKL_ACCESS_TOKEN)
-            } else {
-                prefs[KEY_SIMKL_ACCESS_TOKEN] = tokenCipher.encrypt(clean)
-            }
+        val clean = token.trim()
+        if (clean.isEmpty()) {
+            dataStore.edit { prefs -> prefs.remove(KEY_SIMKL_ACCESS_TOKEN) }
+            return
         }
+        val encrypted = tokenCipher.encrypt(clean)
+        if (encrypted.isEmpty()) {
+            lastTokenEncryptFailure = tokenCipher.lastEncryptFailure ?: "unknown"
+            return
+        }
+        lastTokenEncryptFailure = null
+        dataStore.edit { prefs -> prefs[KEY_SIMKL_ACCESS_TOKEN] = encrypted }
     }
+
+    /** Última falha de cifragem ao guardar token (`null` = última gravação OK). */
+    @Volatile
+    var lastTokenEncryptFailure: String? = null
+        private set
 
     private fun decodeAndMigrateTokenIfNeeded(rawStored: String?): String {
         val raw = rawStored?.trim().orEmpty()
@@ -648,13 +662,20 @@ class LauncherPreferencesRepository(context: Context) {
         migrationScope.launch {
             runCatching {
                 dataStore.edit { prefs ->
+                    // Fail-closed na migração: só substitui por texto cifrado quando a
+                    // cifra tiver sucesso; em falha mantém o legado (sem apagar por engano)
+                    // e regista a falha para feedback. Nunca escreve claro "novo".
                     val rawTmdb = prefs[KEY_TMDB_READ_ACCESS_TOKEN].orEmpty()
                     if (tokenCipher.needsEncryptionMigration(rawTmdb)) {
-                        prefs[KEY_TMDB_READ_ACCESS_TOKEN] = tokenCipher.encrypt(rawTmdb)
+                        val encTmdb = tokenCipher.encrypt(rawTmdb)
+                        if (encTmdb.isNotEmpty()) prefs[KEY_TMDB_READ_ACCESS_TOKEN] = encTmdb
+                        else lastTokenEncryptFailure = tokenCipher.lastEncryptFailure ?: "unknown"
                     }
                     val rawSimkl = prefs[KEY_SIMKL_ACCESS_TOKEN].orEmpty()
                     if (tokenCipher.needsEncryptionMigration(rawSimkl)) {
-                        prefs[KEY_SIMKL_ACCESS_TOKEN] = tokenCipher.encrypt(rawSimkl)
+                        val encSimkl = tokenCipher.encrypt(rawSimkl)
+                        if (encSimkl.isNotEmpty()) prefs[KEY_SIMKL_ACCESS_TOKEN] = encSimkl
+                        else lastTokenEncryptFailure = tokenCipher.lastEncryptFailure ?: "unknown"
                     }
                 }
             }

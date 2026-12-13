@@ -137,6 +137,21 @@ data class AppInteractionState(
     val settingsNavigationTarget: SettingsNavigationTarget? = null,
 )
 
+/** Ação adiada à espera de desbloqueio por PIN (destino ou secção de Definições). */
+@Immutable
+data class PendingPinUnlock(
+    val destination: LauncherDestination? = null,
+    val section: io.pureg.launcher.ui.navigation.SettingsSection? = null,
+)
+
+/** Estado agrupado do gate de PIN + feedback de cifragem (um único flow para o `combine`). */
+@Immutable
+private data class PinGateSnapshot(
+    val pending: PendingPinUnlock? = null,
+    val unlockNonce: Int = 0,
+    val tokenEncryptErrorNonce: Int = 0,
+)
+
 @Immutable
 sealed interface SimklManualSyncState {
     data object Idle : SimklManualSyncState
@@ -179,6 +194,10 @@ data class LauncherUiState(
     val pinHashEncoded: String? = null,
     val pinFailedAttempts: Int = 0,
     val pinLockedUntilMillis: Long = 0L,
+    val pendingPinUnlock: PendingPinUnlock? = null,
+    val pinUnlockNonce: Int = 0,
+    /** Falha de cifragem de token (fail-closed); `null` = sem falha pendente de feedback. */
+    val tokenEncryptErrorNonce: Int = 0,
     val mediaIslandEnabled: Boolean = true,
     val topBarVpnBadgeEnabled: Boolean = true,
     val expressiveFocusScaleEnabled: Boolean = true,
@@ -235,6 +254,9 @@ class LauncherViewModel(
     val activeDestinationFlow: StateFlow<LauncherDestination> = currentDestination.asStateFlow()
     private val activeDateFlow = MutableStateFlow(LocalDate.now())
     private val interactionState = MutableStateFlow(AppInteractionState())
+    // Ação adiada à espera de desbloqueio por PIN (sobrevive aos rebuilds de uiState).
+    // Agrupada num único snapshot porque `combine` tipado aceita no máximo 5 flows.
+    private val pinGateFlow = MutableStateFlow(PinGateSnapshot())
     private val systemStatusTick = MutableStateFlow(0L)
     private val wallpaperClockTickMillis = MutableStateFlow(System.currentTimeMillis())
     private val wallpaperPreviewOverride = MutableStateFlow(WallpaperPreviewOverride())
@@ -302,13 +324,17 @@ class LauncherViewModel(
         container.preferencesRepository.preferences,
         appsSnapshotFlow,
         interactionState,
-    ) { destination, prefs, appsSnapshot, interaction ->
+        pinGateFlow,
+    ) { destination, prefs, appsSnapshot, interaction, pinGate ->
         CoreSnapshot(
             destination = destination,
             prefs = prefs,
             wallpaperSpec = WallpaperSpec.DEFAULT_STATIC_GRADIENT,
             appsSnapshot = appsSnapshot,
             interaction = interaction,
+            pendingPinUnlock = pinGate.pending,
+            pinUnlockNonce = pinGate.unlockNonce,
+            tokenEncryptErrorNonce = pinGate.tokenEncryptErrorNonce,
         )
     }
 
@@ -636,6 +662,9 @@ class LauncherViewModel(
             pinHashEncoded = prefs.pinHashEncoded,
             pinFailedAttempts = prefs.pinFailedAttempts,
             pinLockedUntilMillis = prefs.pinLockedUntilMillis,
+            pendingPinUnlock = core.pendingPinUnlock,
+            pinUnlockNonce = core.pinUnlockNonce,
+            tokenEncryptErrorNonce = core.tokenEncryptErrorNonce,
             mediaIslandEnabled = prefs.mediaIslandEnabled,
             topBarVpnBadgeEnabled = prefs.topBarVpnBadgeEnabled,
             expressiveFocusScaleEnabled = prefs.expressiveFocusScaleEnabled,
@@ -825,9 +854,13 @@ class LauncherViewModel(
 
     fun selectDestination(destination: LauncherDestination) {
         if (destination == LauncherDestination.SETTINGS && isSettingsPinRequired()) {
-            currentDestination.value = LauncherDestination.HOME
+            // Em vez de falhar em silêncio: adia a entrada nas Definições e pede PIN.
+            requestPinUnlock(
+                PendingPinUnlock(destination = LauncherDestination.SETTINGS),
+            )
             return
         }
+        pinGateFlow.update { it.copy(pending = null) }
         interactionState.update { AppInteractionState() }
         currentDestination.value = destination
         activeDateFlow.value = LocalDate.now()
@@ -838,6 +871,55 @@ class LauncherViewModel(
             LauncherDestination.APPS,
             LauncherDestination.SETTINGS -> Unit
         }
+    }
+
+    /** Pede desbloqueio por PIN para uma ação adiada (abre o keypad via nonce no shell). */
+    private fun requestPinUnlock(pending: PendingPinUnlock) {
+        pinGateFlow.update { it.copy(pending = pending, unlockNonce = it.unlockNonce + 1) }
+    }
+
+    /**
+     * Conclui um desbloqueio bem-sucedido: executa a ação adiada (ir para Definições,
+     * opcionalmente uma secção concreta). Chamado pelo shell após `verifyPin` OK.
+     */
+    fun completePinUnlock() {
+        val pending = pinGateFlow.value.pending ?: return
+        pinGateFlow.update { it.copy(pending = null) }
+        val destination = pending.destination ?: LauncherDestination.SETTINGS
+        val section = pending.section
+        currentDestination.value = destination
+        if (section != null) {
+            interactionState.update {
+                AppInteractionState(
+                    settingsNavigationTarget = SettingsNavigationTarget(
+                        section = section,
+                        focusDetailPanel = true,
+                        nonce = System.nanoTime(),
+                    ),
+                )
+            }
+        } else {
+            interactionState.update { AppInteractionState() }
+        }
+        activeDateFlow.value = LocalDate.now()
+    }
+
+    /** Cancela um desbloqueio pendente (teclado fechado sem PIN correto) — fica no ecrã atual. */
+    fun cancelPinUnlock() {
+        pinGateFlow.update { it.copy(pending = null) }
+    }
+
+    /** Verdadeiro quando mudar de perfil ativo exige PIN (gate puro em [ProfilePinPolicy]). */
+    fun requiresPinForProfileSwitch(targetProfileId: String): Boolean {
+        val st = uiState.value
+        val active = st.profiles.firstOrNull { it.id == st.activeProfileId } ?: return false
+        val target = st.profiles.firstOrNull { it.id == targetProfileId } ?: return false
+        return io.pureg.launcher.feature.profiles.ProfilePinPolicy.requiresPinUnlock(
+            activeProfile = active,
+            hasPin = !st.pinHashEncoded.isNullOrBlank(),
+            targetIsRestricted = target.isRestricted,
+            enteringSettings = false,
+        )
     }
 
     private var firstResumeCompleted = false
@@ -1254,6 +1336,15 @@ class LauncherViewModel(
     }
 
     fun openWatchNextSettings() {
+        if (isSettingsPinRequired()) {
+            requestPinUnlock(
+                PendingPinUnlock(
+                    destination = LauncherDestination.SETTINGS,
+                    section = SettingsSection.WATCH_NEXT,
+                ),
+            )
+            return
+        }
         interactionState.update {
             AppInteractionState(
                 settingsNavigationTarget = SettingsNavigationTarget(
@@ -1267,7 +1358,15 @@ class LauncherViewModel(
     }
 
     fun openSettingsSection(section: io.pureg.launcher.ui.navigation.SettingsSection) {
-        if (isSettingsPinRequired()) return
+        if (isSettingsPinRequired()) {
+            requestPinUnlock(
+                PendingPinUnlock(
+                    destination = LauncherDestination.SETTINGS,
+                    section = section,
+                ),
+            )
+            return
+        }
         interactionState.update {
             AppInteractionState(
                 settingsNavigationTarget = SettingsNavigationTarget(
@@ -1316,6 +1415,9 @@ class LauncherViewModel(
         tmdbEnrichmentClient.resetAuthCircuit()
         viewModelScope.launch {
             container.preferencesRepository.setTmdbReadAccessToken(token)
+            if (container.preferencesRepository.lastTokenEncryptFailure != null) {
+                pinGateFlow.update { it.copy(tokenEncryptErrorNonce = it.tokenEncryptErrorNonce + 1) }
+            }
         }
     }
 
@@ -1327,9 +1429,15 @@ class LauncherViewModel(
 
     fun setSimklAccessToken(token: String) {
         val clean = token.trim()
-        latestSimklToken = clean
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             container.preferencesRepository.setSimklAccessToken(clean)
+            if (container.preferencesRepository.lastTokenEncryptFailure != null) {
+                // Fail-closed: não manter o token em memória nem sincronizar.
+                pinGateFlow.update { it.copy(tokenEncryptErrorNonce = it.tokenEncryptErrorNonce + 1) }
+                latestSimklToken = ""
+                return@launch
+            }
+            latestSimklToken = clean
             if (clean.isNotBlank() && BuildConfig.SIMKL_CLIENT_ID.isNotBlank()) {
                 simklItemsFlow.value = simklSource.syncItems(forceRefresh = true)
             }
@@ -1735,6 +1843,9 @@ class LauncherViewModel(
         val wallpaperSpec: WallpaperSpec,
         val appsSnapshot: AppsSnapshot,
         val interaction: AppInteractionState,
+        val pendingPinUnlock: PendingPinUnlock? = null,
+        val pinUnlockNonce: Int = 0,
+        val tokenEncryptErrorNonce: Int = 0,
     )
 
     private data class PersonalMessageSnapshot(

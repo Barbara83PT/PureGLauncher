@@ -102,6 +102,14 @@ fun FavoritesEmptyState(
     )
 }
 
+/**
+ * Cartão de estado vazio com alvo de foco **efetivamente focável**.
+ *
+ * O `firstFocusRequester` NÃO pode viver num `Surface` sem `onClick` (sem nó de foco,
+ * o pedido de foco falha em silêncio e a tecla BAIXO da barra superior fica morta na
+ * Home vazia). Por isso o requester é aplicado ao botão de ação (focável) e o cartão
+ * inteiro continua a reagir visualmente ao foco do botão.
+ */
 @Composable
 fun EmptyStateCard(
     title: String,
@@ -119,9 +127,7 @@ fun EmptyStateCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (firstFocusRequester != null) Modifier.focusRequester(firstFocusRequester) else Modifier)
-            .then(if (upFocusRequester != null) Modifier.focusProperties { up = upFocusRequester } else Modifier)
-            .onFocusChanged { focused = it.isFocused },
+            .then(if (upFocusRequester != null) Modifier.focusProperties { up = upFocusRequester } else Modifier),
         shape = shape,
         colors = SurfaceDefaults.colors(
             containerColor = scheme.sheetSurface,
@@ -180,6 +186,8 @@ fun EmptyStateCard(
             EmptyStateActionButton(
                 label = actionLabel,
                 onClick = onAction,
+                focusRequester = firstFocusRequester,
+                onFocusChanged = { focused = it },
                 modifier = Modifier.padding(top = 18.dp),
             )
         }
@@ -191,13 +199,20 @@ private fun EmptyStateActionButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    focusRequester: FocusRequester? = null,
+    onFocusChanged: ((Boolean) -> Unit)? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
     var isFocused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(999.dp)
     Surface(
         onClick = onClick,
-        modifier = modifier.onFocusChanged { isFocused = it.isFocused },
+        modifier = modifier
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .onFocusChanged {
+                isFocused = it.isFocused
+                onFocusChanged?.invoke(it.isFocused)
+            },
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = scheme.itemSelectedBg,

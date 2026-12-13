@@ -32,13 +32,19 @@ interface TokenKeyProvider {
  * - Formato versionado em texto: `enc:v1:<slot>:<iv_base64>:<ciphertext_base64>`;
  * - Migração transparente: valores legados em texto simples (sem prefixo `enc:v1:`) são lidos
  *   sem interromper sessões ativas e sinalizados via [needsEncryptionMigration] para reescrita;
- * - Fallback seguro: se o Android Keystore falhar numa box TV com HAL instável, cai primeiro para
- *   chave AES-256 em `noBackupFilesDir` e, em último caso, preserva o valor sem crashar a app.
+ * - **Fail-closed ao cifrar**: se todos os fornecedores de chave falharem (Keystore + fallback
+ *   local), `encrypt` devolve `""` e regista [lastEncryptFailure] — **nunca** devolve o token
+ *   em texto limpo para gravar em DataStore. Quem chama deve mostrar feedback ao utilizador.
  */
 class SecureTokenCipher(
     private val keyProvider: TokenKeyProvider,
     private val secureRandom: SecureRandom = SecureRandom(),
 ) {
+
+    /** Última falha de cifragem (classe da exceção), para feedback na UI. `null` se OK. */
+    @Volatile
+    var lastEncryptFailure: String? = null
+        private set
 
     fun isEncrypted(storedValue: String?): Boolean {
         val raw = storedValue?.trim().orEmpty()
@@ -52,16 +58,23 @@ class SecureTokenCipher(
 
     /**
      * Cifra [plainToken] em formato `enc:v1:...`.
-     * Se o token estiver vazio devolve `""`. Se todos os fornecedores de chave falharem,
-     * devolve o próprio texto limpo para nunca perder a sessão do utilizador nem lançar exceção.
+     * Se o token estiver vazio devolve `""`. **Fail-closed**: se todos os fornecedores de
+     * chave falharem, devolve `""` e regista [lastEncryptFailure] — nunca texto limpo,
+     * para jamais persistir um segredo sem cifrar em DataStore.
      */
     fun encrypt(plainToken: String): String {
         val clean = plainToken.trim()
         if (clean.isEmpty()) return ""
         if (isEncrypted(clean)) return clean
 
-        val keyEntry = runCatching { keyProvider.getOrCreateEncryptKey() }.getOrNull()
-            ?: return clean
+        lastEncryptFailure = null
+        val keyEntry = runCatching { keyProvider.getOrCreateEncryptKey() }.getOrElse { error ->
+            lastEncryptFailure = "keyProvider: ${error.javaClass.simpleName}"
+            null
+        } ?: run {
+            if (lastEncryptFailure == null) lastEncryptFailure = "keyProvider: unavailable"
+            return ""
+        }
 
         return runCatching {
             val (slot, key) = keyEntry
@@ -78,8 +91,9 @@ class SecureTokenCipher(
             val ivB64 = Base64.getEncoder().encodeToString(iv)
             val ctB64 = Base64.getEncoder().encodeToString(ciphertext)
             "$PREFIX_V1$slot:$ivB64:$ctB64"
-        }.getOrElse {
-            clean
+        }.getOrElse { error ->
+            lastEncryptFailure = "cipher: ${error.javaClass.simpleName}"
+            ""
         }
     }
 

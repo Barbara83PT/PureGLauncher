@@ -131,6 +131,23 @@ object ProfilePinPolicy {
 
     fun isSearchSettingsVisible(active: LauncherProfile, hasPin: Boolean): Boolean =
         !active.isRestricted || !hasPin
+
+    /**
+     * Gate puro de desbloqueio por PIN: é necessário PIN quando há um PIN definido e a
+     * ação pedida sai do âmbito restrito — voltar para o perfil **Administrador** ou
+     * entrar nas **Definições** a partir de um perfil restrito. Sem PIN definido, nenhuma
+     * ação pede desbloqueio (não há segredo a proteger). Função pura e testável na JVM.
+     */
+    fun requiresPinUnlock(
+        activeProfile: LauncherProfile,
+        hasPin: Boolean,
+        targetIsRestricted: Boolean,
+        enteringSettings: Boolean,
+    ): Boolean {
+        if (!hasPin) return false
+        if (enteringSettings && activeProfile.isRestricted) return true
+        return activeProfile.isRestricted && !targetIsRestricted
+    }
 }
 
 /** Notificacao real derivada de estado existente (nunca ficticia). */
