@@ -63,7 +63,12 @@ fun AppInfoDialog(
     onToggleHidden: () -> Unit,
     onOpenSystemInfo: () -> Unit,
     onUninstallConfirmed: () -> Unit,
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
+    fun close() {
+        onDismiss()
+        runCatching { onClosedFocusRequester?.requestFocus() }
+    }
     val scheme = LocalPureGVisualScheme.current
     val firstFocus = remember(app.packageName) { FocusRequester() }
     var confirmingUninstall by remember(app.packageName) { mutableStateOf(false) }
@@ -72,7 +77,7 @@ fun AppInfoDialog(
         runCatching { firstFocus.requestFocus() }
     }
 
-    PureGTvDialog(onDismissRequest = onDismiss) {
+    PureGTvDialog(onDismissRequest = { close() }) {
         PureGGlassDialogSurface(
             shape = RoundedCornerShape(scheme.cardRadius),
             cornerRadius = scheme.cardRadius,
@@ -205,7 +210,7 @@ fun AppInfoDialog(
                         subtitle = app.label,
                         icon = { tint -> Icon(Icons.Rounded.Close, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) },
                         accent = scheme.onSurfaceVariant,
-                        onClick = onDismiss,
+                        onClick = { close() },
                     )
                 }
             }

@@ -466,6 +466,9 @@ fun WatchNextScreen(
                 when (scheme.profile) {
                     PureGDesignProfile.MATERIAL_EXPRESSIVE -> {
                         // Expressive: Destaque Central (3 colunas Anterior | Em Foco | Seguinte) + contador
+                        // Dono do hero: sempre o controlo primário visível do ramo (centro/play).
+                        // firstContent (TopBar) tem prioridade; previewPlay é o dono local
+                        // quando o requester externo não chega — nunca fica sem alvo montado.
                         val heroCenterFocusRequester = firstContentFocusRequester ?: previewPlayFocusRequester
                         val prevFocusRequester = remember { FocusRequester() }
                         val nextFocusRequester = remember { FocusRequester() }
@@ -738,6 +741,7 @@ fun WatchNextScreen(
                                 horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                // Idem no ramo OLED: dono = botão Play visível do hero.
                                 val heroPlayRequester = firstContentFocusRequester ?: previewPlayFocusRequester
                                 val prevFocus = remember { FocusRequester() }
                                 val nextFocus = remember { FocusRequester() }

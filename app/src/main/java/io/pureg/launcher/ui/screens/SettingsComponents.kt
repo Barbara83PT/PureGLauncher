@@ -176,14 +176,15 @@ internal fun Modifier.settingsRightPanelItemFocus(
         .focusProperties {
             // Layout em 2 colunas Master-Detail: na folha de detalhes direita, ESQUERDA (`start`)
             // regressa sempre à categoria ativa na coluna esquerda (ou ao irmão anterior);
-            // CIMA no 1.º item sobe para o cabeçalho de atualização / barra superior.
+            // CIMA no 1.º item regressa à categoria ativa na strip — NUNCA salta diretamente
+            // para a engrenagem da TopBar (a TopBar só se alcança com CIMA a partir da strip).
             applyHorizontalFocus(
                 layoutDirection = panelLayoutDirection,
                 start = if (isFirstHorizontalChip) activeCategoryRequester else prevSiblingFocusRequester,
                 end = if (isLastHorizontalChip) FocusRequester.Cancel else nextSiblingFocusRequester,
             )
             if (climbToTopBar) {
-                up = topBarFocusRequester ?: activeCategoryRequester
+                up = activeCategoryRequester
             }
             if (isLastItem) {
                 down = footerFocusRequester ?: FocusRequester.Cancel
@@ -780,174 +781,6 @@ internal fun <T> SettingsChipSelectorRow(
                         ),
                 )
             }
-        }
-    }
-}
-
-/**
- * Secção expansível estilo Nuvio dentro do cartão único de Definições:
- * - Cabeçalho focável com ícone, título, descrição, chip de resumo e estado (`Aberta ⌄` / `Fechada ›`).
- * - Quando aberta, exibe o conteúdo interno com padding generoso para nunca cortar anéis de foco.
- */
-@Composable
-internal fun SettingsAccordionSection(
-    title: String,
-    description: String,
-    summary: String,
-    isOpen: Boolean,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-    headerModifier: Modifier = Modifier,
-    @DrawableRes iconRes: Int? = null,
-    iconVector: ImageVector? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    var headerFocused by remember { mutableStateOf(false) }
-    val scheme = LocalPureGVisualScheme.current
-    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
-    val isGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
-    val nothingPalette = LocalNothingPalette.current
-    val glassPalette = LocalGlassPalette.current
-    val sectionShape = if (isGlass) RoundedCornerShape(glassPalette.radiusSection) else MaterialTheme.shapes.medium
-    val containerColor = if (isOpen) scheme.cardSurface else scheme.surfaceContainerLow
-    val borderColor = if (isOpen) scheme.outlineVariant else scheme.sheetBorder
-    val titleColor = when {
-        headerFocused && isNothing -> PureGTokens.FocusContent
-        headerFocused && isGlass -> glassPalette.focusText
-        else -> scheme.onSurface
-    }
-    val descColor = when {
-        headerFocused && isNothing -> nothingPalette.focusSubtext
-        headerFocused && isGlass -> glassPalette.focusSubtext
-        else -> scheme.onSurfaceVariant
-    }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(containerColor, sectionShape)
-            .border(1.dp, borderColor, sectionShape),
-    ) {
-        Surface(
-            onClick = onToggle,
-            modifier = headerModifier
-                .fillMaxWidth()
-                .onFocusChanged { headerFocused = it.isFocused },
-            shape = ClickableSurfaceDefaults.shape(shape = sectionShape),
-            colors = TvFocusDefaults.cardColors(
-                containerColor = Color.Transparent,
-                focusedContainerColor = scheme.surfaceContainerHigh,
-                pressedContainerColor = scheme.surfaceContainerHigh,
-            ),
-            border = TvFocusDefaults.cardBorder(shape = sectionShape),
-            scale = TvFocusDefaults.cardScale(isListRow = true),
-            glow = ClickableSurfaceDefaults.glow(glow = Glow.None, focusedGlow = Glow.None),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(
-                        if (headerFocused && isGlass && glassPalette.usePrismaGradientFocus) {
-                            Modifier.background(PureGTokens.FocusChipBackgroundBrush, sectionShape)
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                val badgeShape = iconBadgeShapeForTheme(PureGTokens.activeTheme)
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(PureGTokens.IconBadgeContainer, badgeShape)
-                        .border(1.dp, PureGTokens.IconBadgeBorder, badgeShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (iconVector != null) {
-                        Icon(
-                            imageVector = iconVector,
-                            contentDescription = null,
-                            tint = PureGTokens.IconBadgeTint,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    } else if (iconRes != null) {
-                        Icon(
-                            painter = painterResource(iconRes),
-                            contentDescription = null,
-                            tint = PureGTokens.IconBadgeTint,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp,
-                        ),
-                        color = titleColor,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                        color = descColor,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                PureGStatusPill(
-                    text = summary,
-                    containerColor = if (headerFocused && isNothing) {
-                        nothingPalette.focusContent.copy(alpha = 0.14f)
-                    } else {
-                        PureGTokens.SurfacePanel
-                    },
-                    contentColor = if (headerFocused && isNothing) {
-                        nothingPalette.focusContent
-                    } else {
-                        PureGTokens.TextIce
-                    },
-                )
-                PureGStatusPill(
-                    text = stringResource(
-                        if (isOpen) R.string.settings_section_state_open else R.string.settings_section_state_closed,
-                    ),
-                    containerColor = when {
-                        headerFocused && isNothing -> nothingPalette.focusContent.copy(alpha = 0.18f)
-                        isOpen -> PureGTokens.PrimaryContainer
-                        else -> PureGTokens.SurfacePanel
-                    },
-                    contentColor = when {
-                        headerFocused && isNothing -> nothingPalette.focusContent
-                        isOpen -> PureGTokens.PrimaryFixed
-                        else -> PureGTokens.OnSurfaceSecondary
-                    },
-                )
-            }
-        }
-
-        if (isOpen) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(PureGTokens.BorderSoft),
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                content = content,
-            )
         }
     }
 }

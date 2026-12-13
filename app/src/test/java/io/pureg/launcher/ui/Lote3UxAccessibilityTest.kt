@@ -28,13 +28,13 @@ class Lote3UxAccessibilityTest {
     }
 
     @Test
-    fun `onboarding BACK recua nos passos 2 a 5 e Saltar esta disponivel desde o passo 1`() {
+    fun `onboarding BACK sai no passo 0, recua nos passos 2 a 5 e Saltar esta disponivel desde o passo 1`() {
         assertEquals(
             OnboardingNavigationPolicy.BackOutcome.DismissIntro,
             OnboardingNavigationPolicy.resolveBackAction(currentStep = 0, isMicroIntroVisible = true),
         )
         assertEquals(
-            OnboardingNavigationPolicy.BackOutcome.IgnoreAtFirstStep,
+            OnboardingNavigationPolicy.BackOutcome.ExitOnboarding,
             OnboardingNavigationPolicy.resolveBackAction(currentStep = 0, isMicroIntroVisible = false),
         )
         for (step in 1..4) {
@@ -66,7 +66,9 @@ class Lote3UxAccessibilityTest {
 
         val settings = appFile("src/main/java/io/pureg/launcher/ui/screens/SettingsScreen.kt").readText()
         assertFalse("SettingsScreen não pode expor enum cru dnsState.configuredMode.name", settings.contains("dnsState.configuredMode.name"))
-        assertTrue(settings.contains("PrivateDnsLabels.modeLabelRes(dnsState.configuredMode)"))
+        // Resumo localizado via dnsSubtitle (sem nome cru do enum) em vez de modeLabelRes no cabeçalho.
+        assertTrue(settings.contains("R.string.dns_status_disabled"))
+        assertTrue(settings.contains("dnsSubtitle"))
     }
 
     @Test
@@ -77,11 +79,14 @@ class Lote3UxAccessibilityTest {
         assertEquals("CANCEL", rtlLast.left)
 
         val settings = appFile("src/main/java/io/pureg/launcher/ui/screens/SettingsScreen.kt").readText()
-        assertTrue(settings.contains("start = FocusRequester.Cancel"))
-        assertTrue(settings.contains("end = rightPanelFirstItemRequester"))
+        // Strip: extremos trancados com Cancel via applyHorizontalFocus; BAIXO entra no conteúdo.
+        assertTrue(settings.contains("start = if (index == 0) FocusRequester.Cancel else null"))
+        assertTrue(settings.contains("end = if (index == visibleCategories.lastIndex) FocusRequester.Cancel else null"))
+        assertTrue(settings.contains("down = rightPanelFirstItemRequester"))
         assertTrue(settings.contains("down = FocusRequester.Cancel"))
         assertTrue(settings.contains("showAboutModal"))
-        assertTrue(settings.contains("R.string.settings_acc_language_title"))
+        // Sem acordeão legado: o título de idioma vive num cartão direto.
+        assertTrue(settings.contains("R.string.settings_language_title"))
     }
 
     @Test

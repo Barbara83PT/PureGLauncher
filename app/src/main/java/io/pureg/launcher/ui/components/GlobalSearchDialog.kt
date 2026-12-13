@@ -1,5 +1,7 @@
 package io.pureg.launcher.ui.components
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -153,14 +155,8 @@ fun GlobalSearchDialog(
         runCatching { onClosedFocusRequester?.requestFocus() }
     }
 
-    BackHandler {
-        if (hasQuery) {
-            query = ""
-            runCatching { keyboardFirstRequester.requestFocus() }
-        } else {
-            close()
-        }
-    }
+    // BACK fecha sempre o diálogo (limpar a query fica no botão "Limpar" do cabeçalho).
+    BackHandler { close() }
 
     Dialog(
         onDismissRequest = { close() },
@@ -232,6 +228,11 @@ fun GlobalSearchDialog(
                             query = ""
                             runCatching { keyboardFirstRequester.requestFocus() }
                         },
+                    )
+                    SearchHeaderButton(
+                        label = stringResource(R.string.app_menu_close),
+                        icon = Icons.Rounded.Close,
+                        onClick = { close() },
                     )
                 }
 
@@ -605,6 +606,7 @@ private fun SearchKeyButton(
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
+    val layoutDirection = LocalLayoutDirection.current
     var isFocused by remember(label) { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
     Surface(
@@ -613,15 +615,16 @@ private fun SearchKeyButton(
             .height(52.dp)
             .then(if (isFirst) Modifier.focusRequester(firstFocusRequester) else Modifier)
             .focusProperties {
+                // Ponte teclado->resultados respeitando RTL: em RTL usa ESQUERDA fisica.
                 if (onRightEdge && resultsFocusRequester != null) {
-                    right = resultsFocusRequester
+                    applyHorizontalFocus(
+                        layoutDirection = layoutDirection,
+                        end = resultsFocusRequester,
+                    )
                 }
             }
             .onFocusChanged { state ->
                 isFocused = state.isFocused
-                if (state.isFocused && onRightEdge) {
-                    // DIREITA a partir da ultima tecla salta para os resultados (via onRight no clique OK de "Ir" tambem disponivel)
-                }
             },
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(

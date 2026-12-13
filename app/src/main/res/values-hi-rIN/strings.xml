@@ -663,8 +663,6 @@
     <string name="settings_memory_profile_balanced">Balanced</string>
     <string name="settings_memory_profile_ultra_light">Ultra-Light</string>
     <string name="settings_memory_profile_ram_desc">Device RAM: %1$d MB · Ultra-Light disables heavy blur and animations</string>
-    <string name="settings_section_state_open">Open ⌄</string>
-    <string name="settings_section_state_closed">Closed ›</string>
     <string name="settings_acc_theme_title">Theme &amp; Brightness</string>
     <string name="settings_acc_theme_desc">Choose visual style, variant and Day/Night mode</string>
     <string name="settings_acc_icons_title">App Icons &amp; Tiles</string>

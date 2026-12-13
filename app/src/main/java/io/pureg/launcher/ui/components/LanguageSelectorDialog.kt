@@ -55,7 +55,12 @@ fun LanguageSelectorDialog(
     selectedLanguageTag: String,
     onSelectLanguage: (String) -> Unit,
     onDismiss: () -> Unit,
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
+    fun close() {
+        onDismiss()
+        runCatching { onClosedFocusRequester?.requestFocus() }
+    }
     val normalizedSelectedTag = remember(selectedLanguageTag) {
         LocaleHelper.normalizeSupportedLanguageTag(selectedLanguageTag)
     }
@@ -84,7 +89,7 @@ fun LanguageSelectorDialog(
         }
     }
 
-    PureGTvDialog(onDismissRequest = onDismiss) {
+    PureGTvDialog(onDismissRequest = { close() }) {
         PureGGlassDialogSurface(
             modifier = Modifier.widthIn(min = 580.dp, max = 780.dp),
         ) {
@@ -148,7 +153,7 @@ fun LanguageSelectorDialog(
                     PureGFilterChip(
                         label = stringResource(R.string.app_menu_close),
                         selected = false,
-                        onClick = onDismiss,
+                        onClick = { close() },
                     )
                 }
             }

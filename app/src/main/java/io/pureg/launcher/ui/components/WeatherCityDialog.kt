@@ -43,7 +43,12 @@ fun WeatherCityDialog(
     onAutoDetect: () -> Unit,
     onClearCity: () -> Unit,
     onDismiss: () -> Unit,
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
+    fun close() {
+        onDismiss()
+        runCatching { onClosedFocusRequester?.requestFocus() }
+    }
     var query by remember(currentCity) { mutableStateOf(currentCity) }
     var hasSearched by remember { mutableStateOf(false) }
     val inputFocusRequester = remember { FocusRequester() }
@@ -70,7 +75,7 @@ fun WeatherCityDialog(
         runCatching { initialFocus.requestFocus() }
     }
 
-    PureGTvDialog(onDismissRequest = onDismiss) {
+    PureGTvDialog(onDismissRequest = { close() }) {
         PureGGlassDialogSurface(
             modifier = Modifier.widthIn(min = 500.dp, max = 720.dp),
         ) {
@@ -139,7 +144,7 @@ fun WeatherCityDialog(
                     PureGFilterChip(
                         label = stringResource(R.string.app_menu_close),
                         selected = false,
-                        onClick = onDismiss,
+                        onClick = { close() },
                     )
                 }
 

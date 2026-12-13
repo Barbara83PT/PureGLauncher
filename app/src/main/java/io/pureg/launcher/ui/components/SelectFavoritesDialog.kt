@@ -63,7 +63,12 @@ fun SelectFavoritesDialog(
     initialFavoritePackages: Set<String>,
     onApply: (Set<String>) -> Unit,
     onDismiss: () -> Unit,
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
+    fun close() {
+        onDismiss()
+        runCatching { onClosedFocusRequester?.requestFocus() }
+    }
     val applyFocusRequester = remember { FocusRequester() }
     var selectedPackages by remember(initialFavoritePackages) {
         mutableStateOf(initialFavoritePackages)
@@ -75,12 +80,14 @@ fun SelectFavoritesDialog(
     val isMonochromeAdaptive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
         PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
 
+    // Foco inicial na primeira app (nunca em "Concluir": um OK acidental não aplica).
+    val firstAppFocusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
-        runCatching { applyFocusRequester.requestFocus() }
+        runCatching { firstAppFocusRequester.requestFocus() }
     }
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { close() },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         val scheme = LocalPureGVisualScheme.current
@@ -128,7 +135,7 @@ fun SelectFavoritesDialog(
                         FavoritesDialogButton(
                             label = stringResource(R.string.onboarding_back),
                             primary = false,
-                            onClick = onDismiss,
+                            onClick = { close() },
                         )
                         FavoritesDialogButton(
                             label = stringResource(R.string.onboarding_finish),
@@ -147,6 +154,7 @@ fun SelectFavoritesDialog(
                     contentPadding = PaddingValues(vertical = 4.dp),
                 ) {
                     items(sortedApps, key = { it.packageName }) { app ->
+                        val isFirstApp = sortedApps.firstOrNull()?.packageName == app.packageName
                         val isSelected = app.packageName in selectedPackages
                         val shape = RoundedCornerShape(14.dp)
                         Surface(
@@ -157,6 +165,7 @@ fun SelectFavoritesDialog(
                                     selectedPackages + app.packageName
                                 }
                             },
+                            modifier = if (isFirstApp) Modifier.focusRequester(firstAppFocusRequester) else Modifier,
                             shape = ClickableSurfaceDefaults.shape(shape = shape),
                             colors = ClickableSurfaceDefaults.colors(
                                 containerColor = if (isSelected) scheme.itemSelectedBg else scheme.itemNormalBg,

@@ -289,6 +289,7 @@ fun HomeScreen(
                     onApplyFavorites(selected)
                 },
                 onDismiss = { showSelectFavoritesDialog = false },
+                onClosedFocusRequester = firstFavoriteFocusRequester,
             )
         }
     }

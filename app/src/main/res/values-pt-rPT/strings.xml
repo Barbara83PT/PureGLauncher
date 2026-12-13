@@ -663,8 +663,6 @@
     <string name="settings_memory_profile_balanced">Equilibrado</string>
     <string name="settings_memory_profile_ultra_light">Ultra-Leve</string>
     <string name="settings_memory_profile_ram_desc">RAM detetada: %1$d MB · Ultra-Leve desativa desfoque e animações pesadas</string>
-    <string name="settings_section_state_open">Aberta ⌄</string>
-    <string name="settings_section_state_closed">Fechada ›</string>
     <string name="settings_acc_theme_title">Tema &amp; Luminosidade</string>
     <string name="settings_acc_theme_desc">Escolhe a personalidade visual, variante e modo Dia/Noite</string>
     <string name="settings_acc_icons_title">Ícones &amp; Mosaicos de Aplicações</string>

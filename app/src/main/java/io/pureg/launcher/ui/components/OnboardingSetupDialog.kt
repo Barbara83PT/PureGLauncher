@@ -96,7 +96,8 @@ internal object OnboardingNavigationPolicy {
     sealed interface BackOutcome {
         data object DismissIntro : BackOutcome
         data class GoToStep(val previousStep: Int) : BackOutcome
-        data object IgnoreAtFirstStep : BackOutcome
+        /** Passo 0: BACK sai do onboarding (equivalente a Saltar) — nunca é tecla morta. */
+        data object ExitOnboarding : BackOutcome
     }
 
     fun resolveBackAction(
@@ -105,7 +106,7 @@ internal object OnboardingNavigationPolicy {
     ): BackOutcome = when {
         isMicroIntroVisible -> BackOutcome.DismissIntro
         currentStep > 0 -> BackOutcome.GoToStep(currentStep - 1)
-        else -> BackOutcome.IgnoreAtFirstStep
+        else -> BackOutcome.ExitOnboarding
     }
 
     fun shouldShowSkipButton(currentStep: Int): Boolean = currentStep >= 0
@@ -277,7 +278,7 @@ fun OnboardingSetupDialog(
             when (val outcome = OnboardingNavigationPolicy.resolveBackAction(step, showMicroIntro)) {
                 OnboardingNavigationPolicy.BackOutcome.DismissIntro -> showMicroIntro = false
                 is OnboardingNavigationPolicy.BackOutcome.GoToStep -> step = outcome.previousStep
-                OnboardingNavigationPolicy.BackOutcome.IgnoreAtFirstStep -> Unit
+                OnboardingNavigationPolicy.BackOutcome.ExitOnboarding -> onComplete()
             }
         },
         properties = DialogProperties(
@@ -286,11 +287,11 @@ fun OnboardingSetupDialog(
             usePlatformDefaultWidth = false,
         ),
     ) {
-        BackHandler(enabled = showMicroIntro || step > 0) {
+        BackHandler(enabled = true) {
             when (val outcome = OnboardingNavigationPolicy.resolveBackAction(step, showMicroIntro)) {
                 OnboardingNavigationPolicy.BackOutcome.DismissIntro -> showMicroIntro = false
                 is OnboardingNavigationPolicy.BackOutcome.GoToStep -> step = outcome.previousStep
-                OnboardingNavigationPolicy.BackOutcome.IgnoreAtFirstStep -> Unit
+                OnboardingNavigationPolicy.BackOutcome.ExitOnboarding -> onComplete()
             }
         }
         Box(

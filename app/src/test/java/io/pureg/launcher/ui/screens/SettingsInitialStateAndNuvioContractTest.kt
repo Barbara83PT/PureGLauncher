@@ -34,24 +34,34 @@ class SettingsInitialStateAndStitchContractTest {
             settingsSrc.contains("uiState.settingsNavigationTarget?.section ?: SettingsSection.APPEARANCE"),
         )
         assertTrue(
-            "1.ª secção de Aparência (app-theme) deve abrir imediatamente",
-            settingsSrc.contains("\"app-theme\","),
+            "selectedCategory deve sobreviver a recreate() via rememberSaveable",
+            settingsSrc.contains("rememberSaveable("),
         )
     }
 
     @Test
-    fun `layout Stitch usa blocos planos e mantem regra D-pad CIMA e Esquerda`() {
+    fun `layout Stitch usa blocos planos sem acordeoes nem estado Aberto Fechado`() {
         val settingsSrc = readSource("ui/screens/SettingsScreen.kt")
         val componentsSrc = readSource("ui/screens/SettingsComponents.kt")
 
         assertTrue(componentsSrc.contains("internal fun SettingsFlatBlock(") || settingsSrc.contains("SettingsFlatBlock("))
-        assertTrue(componentsSrc.contains("R.string.settings_section_state_open"))
+        assertFalse(
+            "não pode existir o componente expansível legado",
+            componentsSrc.contains("SettingsAccordionSection") || settingsSrc.contains("SettingsAccordionSection("),
+        )
+        assertFalse(
+            "não pode existir o mapa de secções abertas",
+            settingsSrc.contains("openSections") || settingsSrc.contains("toggleSection("),
+        )
+        assertFalse(componentsSrc.contains("R.string.settings_section_state_open"))
         assertTrue(settingsSrc.contains("SettingsFlatBlock("))
         assertTrue(settingsSrc.contains("SettingsMaterialVariantSelectorRow("))
         assertTrue(settingsSrc.contains("SettingsNothingVariantSelectorRow("))
         assertTrue(settingsSrc.contains("uiState.menuThemeMode == MenuThemeMode.NOTHING_OS"))
 
-        // Regra D-pad CIMA nas Definições (topo sobe para versão/top bar) e Esquerda regressa ao rail
+        // Regra D-pad CIMA atualizada: conteúdo volta à categoria ativa (strip);
+        // só a strip sobe para a TopBar. Esquerda regressa ao rail.
+        assertTrue(componentsSrc.contains("up = activeCategoryRequester"))
         assertTrue(settingsSrc.contains("up = topBarSettingsFocusRequester"))
         assertTrue(settingsSrc.contains("LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester"))
         assertTrue(componentsSrc.contains("start = if (isFirstHorizontalChip) activeCategoryRequester else prevSiblingFocusRequester"))

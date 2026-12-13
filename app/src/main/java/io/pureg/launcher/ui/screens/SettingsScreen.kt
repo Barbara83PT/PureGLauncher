@@ -45,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.withFrameNanos
@@ -260,12 +261,20 @@ internal fun buildWatchNextFocusItems(serviceCount: Int): List<WatchNextFocusIte
     }
 }
 
-/** Bloco plano direto (sem acordeao legado): titulo + conteudo em cartao do tema ativo. */
+/**
+ * Bloco plano direto (padrão Stitch): titulo + conteudo sempre visivel, sem
+ * cabecalho clicavel nem estado de expansao. [modifier] permite preservar o
+ * encadeamento de foco (settingsRightPanelItemFocus) do antigo acordeao.
+ */
 @Composable
-internal fun SettingsFlatBlock(title: String, content: @Composable () -> Unit) {
+internal fun SettingsFlatBlock(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     val scheme = LocalPureGVisualScheme.current
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(scheme.cardSurface, RoundedCornerShape(scheme.cardRadius))
             .border(1.dp, scheme.sheetBorder, RoundedCornerShape(scheme.cardRadius))
@@ -466,7 +475,16 @@ fun SettingsScreen(
         sawManualSyncRunning = false
     }
 
-    var selectedCategory by remember {
+    var selectedCategory by rememberSaveable(
+        stateSaver = androidx.compose.runtime.saveable.listSaver<SettingsSection, String>(
+            save = { listOf(it.name) },
+            restore = { saved ->
+                saved.firstOrNull()?.let { name ->
+                    runCatching { SettingsSection.valueOf(name) }.getOrNull()
+                } ?: SettingsSection.APPEARANCE
+            },
+        ),
+    ) {
         mutableStateOf(uiState.settingsNavigationTarget?.section ?: SettingsSection.APPEARANCE)
     }
     var pendingMoveRightToPanel by remember {
@@ -474,46 +492,12 @@ fun SettingsScreen(
     }
     var firstDetailItemPlaced by remember(selectedCategory) { mutableStateOf(false) }
     var isRightPanelFocused by remember { mutableStateOf(false) }
+    // Rodapé "Sobre" focado conta como "painel" para o BACK de 2 estágios (volta à strip).
+    var isFooterFocused by remember { mutableStateOf(false) }
     // No layout em 3 níveis verticais, a categoria ativa está sempre aberta com o conteúdo
     // imediatamente visível abaixo da barra horizontal de categorias.
     var categoryPanelOpen by remember { mutableStateOf(true) }
     var isSubmenuFocused by remember { mutableStateOf(false) }
-
-    // Folha de detalhes aberta por omissão sem barreiras de acordeões fechados.
-    var openSections by remember {
-        mutableStateOf(
-            mapOf(
-                SettingsSection.APPEARANCE to setOf(
-                    "app-theme",
-                    "app-nothing-matrix",
-                    "app-icons",
-                    "app-topbar",
-                    "app-motion",
-                    "app-personal-msg",
-                ),
-                SettingsSection.BACKGROUND_LOCK to setOf("wp-engine", "wp-dream"),
-                SettingsSection.WATCH_NEXT to setOf("wn-hero", "wn-simkl", "wn-services"),
-                SettingsSection.PUREG_DEBLOAT to setOf("db-bridge"),
-                SettingsSection.SYSTEM_PERFORMANCE to setOf(
-                    "sys-language",
-                    "sys-ram",
-                    "sys-network",
-                    "sys-launcher",
-                ),
-                SettingsSection.DEV_LAB to setOf("dev-lab"),
-                SettingsSection.ABOUT_UPDATES to setOf("ab-updates", "ab-credits"),
-            ),
-        )
-    }
-
-    fun isSectionOpen(category: SettingsSection, sectionId: String): Boolean =
-        sectionId in openSections[category].orEmpty()
-
-    fun toggleSection(category: SettingsSection, sectionId: String) {
-        val current = openSections[category].orEmpty()
-        val next = if (sectionId in current) current - sectionId else current + sectionId
-        openSections = openSections + (category to next)
-    }
 
     val visibleCategories = remember {
         SettingsSection.entries.filter { section ->
@@ -584,7 +568,8 @@ fun SettingsScreen(
 
     // 1.º «Voltar atrás» nos submenus regressa à categoria ativa na barra lateral esquerda;
     // 2.º «Voltar atrás» (com foco já na barra lateral) sai das Definições pelo BackHandler principal.
-    BackHandler(enabled = isRightPanelFocused && !hasModalOpen) {
+    // O rodapé "Sobre" está incluído no 1.º estágio (volta ao conteúdo/strip, nunca abandona).
+    BackHandler(enabled = (isRightPanelFocused || isFooterFocused) && !hasModalOpen) {
         runCatching { activeCategoryRequester.requestFocus() }
     }
 
@@ -596,12 +581,11 @@ fun SettingsScreen(
 
     LaunchedEffect(uiState.settingsNavigationTarget?.nonce) {
         val target = uiState.settingsNavigationTarget ?: return@LaunchedEffect
-        if (target.section in visibleCategories) {
+        if (target.section == SettingsSection.ABOUT_UPDATES) {
+            // "Sobre" vive no modal dedicado (rodapé), não num painel: abre-o direto.
+            showAboutModal = true
+        } else if (target.section in visibleCategories) {
             selectedCategory = target.section
-            if (target.section == SettingsSection.WATCH_NEXT && target.focusDetailPanel) {
-                val cur = openSections[SettingsSection.WATCH_NEXT].orEmpty()
-                openSections = openSections + (SettingsSection.WATCH_NEXT to (cur + "wn-services"))
-            }
             pendingMoveRightToPanel = target.focusDetailPanel
             runCatching { categoryFocusRequesters.getValue(target.section).requestFocus() }
         }
@@ -728,7 +712,11 @@ fun SettingsScreen(
                 onClick = { showAboutModal = true },
                 modifier = Modifier
                     .focusRequester(footerAboutFocusRequester)
+                    .onFocusChanged { isFooterFocused = it.isFocused }
                     .focusProperties {
+                        // CIMA regressa ao conteúdo da categoria ativa (nunca fica em bolso);
+                        // BAIXO/ESQ/DIR terminam aqui de forma previsível.
+                        up = rightPanelFirstItemRequester
                         down = FocusRequester.Cancel
                         applyHorizontalFocus(
                             layoutDirection = layoutDirection,
@@ -798,18 +786,10 @@ fun SettingsScreen(
                 },
         ) {
             if (selectedCategory == SettingsSection.PUREG_DEBLOAT) {
-                val dbOpen = isSectionOpen(SettingsSection.PUREG_DEBLOAT, "db-bridge")
-                SettingsAccordionSection(
+                SettingsFlatBlock(
                     title = stringResource(R.string.settings_acc_debloat_title),
-                    description = stringResource(R.string.settings_acc_debloat_desc),
-                    summary = stringResource(R.string.settings_summary_bridge_ready),
-                    isOpen = dbOpen,
-                    onToggle = { toggleSection(SettingsSection.PUREG_DEBLOAT, "db-bridge") },
-                    iconRes = R.drawable.ic_shield_clean,
-                    modifier = if (dbOpen) Modifier.weight(1f) else Modifier,
-                    headerModifier = Modifier.settingsRightPanelItemFocus(
-                        isFirstItem = true,
-                        isLastItem = !dbOpen,
+                    modifier = Modifier.weight(1f).settingsRightPanelItemFocus(isFirstItem = true,
+                        isLastItem = false,
                         rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                         activeCategoryRequester = activeCategoryRequester,
                         onFirstItemPlaced = { firstDetailItemPlaced = true },
@@ -833,18 +813,10 @@ fun SettingsScreen(
                     }
                 }
             } else if (selectedCategory == SettingsSection.DEV_LAB && BuildConfig.ENABLE_DEV_LAB) {
-                val devOpen = isSectionOpen(SettingsSection.DEV_LAB, "dev-lab")
-                SettingsAccordionSection(
+                SettingsFlatBlock(
                     title = stringResource(R.string.settings_nav_dev_lab),
-                    description = stringResource(R.string.settings_dev_lab_banner_desc),
-                    summary = BuildConfig.EDITION_NAME,
-                    isOpen = devOpen,
-                    onToggle = { toggleSection(SettingsSection.DEV_LAB, "dev-lab") },
-                    iconRes = R.drawable.ic_tv,
-                    modifier = if (devOpen) Modifier.weight(1f) else Modifier,
-                    headerModifier = Modifier.settingsRightPanelItemFocus(
-                        isFirstItem = true,
-                        isLastItem = !devOpen,
+                    modifier = Modifier.weight(1f).settingsRightPanelItemFocus(isFirstItem = true,
+                        isLastItem = false,
                         rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                         activeCategoryRequester = activeCategoryRequester,
                         onFirstItemPlaced = { firstDetailItemPlaced = true },
@@ -880,6 +852,9 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when (selectedCategory) {
+                        // Debloat e Dev Lab são tratados antes deste `when` (painéis
+                        // próprios). ABOUT_UPDATES não tem painel: vive no modal, e
+                        // deep-links para ela abrem-no diretamente (ver efeito acima).
                         SettingsSection.PUREG_DEBLOAT, SettingsSection.DEV_LAB, SettingsSection.ABOUT_UPDATES -> Unit
 
                         SettingsSection.APPEARANCE -> {
@@ -1354,7 +1329,6 @@ fun SettingsScreen(
                             }
 
                             if (designProfile == PureGDesignProfile.NOTHING_DOT) {
-                                val nothingMatrixOpen = isSectionOpen(SettingsSection.APPEARANCE, "app-nothing-matrix")
                                 SettingsFlatBlock(stringResource(R.string.settings_acc_nothing_matrix_title)) {
                                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
@@ -1382,7 +1356,6 @@ fun SettingsScreen(
                                 }
                             }
 
-                            val iconsOpen = isSectionOpen(SettingsSection.APPEARANCE, "app-icons")
                             val iconsSummary = "${stringResource(uiState.appIconShape.labelRes)} · ${stringResource(uiState.appIconSize.labelRes)}"
                             SettingsFlatBlock(stringResource(R.string.settings_acc_icons_title)) {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1442,21 +1415,14 @@ fun SettingsScreen(
 
                         SettingsSection.BACKGROUND_LOCK -> {
                             val dummyFirstRequester = remember { FocusRequester() }
-                            val wpOpen = isSectionOpen(SettingsSection.BACKGROUND_LOCK, "wp-engine")
                             val wpSummary = if (uiState.dynamicWallpaperUiState.isEnabled) {
                                 stringResource(R.string.settings_summary_dynamic_sky)
                             } else {
                                 stringResource(uiState.staticWallpaperStyle.labelRes)
                             }
-                            SettingsAccordionSection(
+                            SettingsFlatBlock(
                                 title = stringResource(R.string.settings_nav_dynamic_wallpaper),
-                                description = stringResource(R.string.settings_acc_wp_engine_desc),
-                                summary = wpSummary,
-                                isOpen = wpOpen,
-                                onToggle = { toggleSection(SettingsSection.BACKGROUND_LOCK, "wp-engine") },
-                                iconRes = R.drawable.ic_wallpaper,
-                                headerModifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = true,
+                                modifier = Modifier.settingsRightPanelItemFocus(isFirstItem = true,
                                     isLastItem = false,
                                     rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                     activeCategoryRequester = activeCategoryRequester,
@@ -1495,21 +1461,10 @@ fun SettingsScreen(
                                 }
                             }
 
-                            val dreamOpen = isSectionOpen(SettingsSection.BACKGROUND_LOCK, "wp-dream")
-                            SettingsAccordionSection(
+                            SettingsFlatBlock(
                                 title = stringResource(R.string.settings_acc_dream_title),
-                                description = stringResource(R.string.settings_acc_dream_desc),
-                                summary = if (dreamConfig.isSelectedInSystem) {
-                                    stringResource(R.string.common_active)
-                                } else {
-                                    "${dreamConfig.enabledElementCount}/4"
-                                },
-                                isOpen = dreamOpen,
-                                onToggle = { toggleSection(SettingsSection.BACKGROUND_LOCK, "wp-dream") },
-                                iconRes = R.drawable.ic_screensaver,
-                                headerModifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = !dreamOpen,
+                                modifier = Modifier.settingsRightPanelItemFocus(isFirstItem = false,
+                                    isLastItem = false,
                                     rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
@@ -1588,7 +1543,6 @@ fun SettingsScreen(
                                     )
                                 }
                             }
-                            val topbarOpen = isSectionOpen(SettingsSection.APPEARANCE, "app-topbar")
                             SettingsFlatBlock(stringResource(R.string.settings_section_home_topbar_title)) {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
@@ -1618,7 +1572,6 @@ fun SettingsScreen(
                                 }
                                 }
                             }
-                            val pmOpen = isSectionOpen(SettingsSection.APPEARANCE, "app-personal-msg")
                             val pmSubtitle = when {
                                 !personalMessageState.isEnabled ->
                                     stringResource(R.string.settings_personal_message_desc_disabled)
@@ -1631,7 +1584,7 @@ fun SettingsScreen(
                                         personalMessageState.stats.totalMessagesCount,
                                     )
                             }
-                            SettingsFlatBlock(stringResource(R.string.settings_section_home_topbar_title)) {
+                            SettingsFlatBlock(stringResource(R.string.settings_personal_message_title)) {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
                                     SettingsToggleCard(
@@ -1675,22 +1628,15 @@ fun SettingsScreen(
 
                         SettingsSection.WATCH_NEXT -> {
                             val dummyFirstRequester = remember { FocusRequester() }
-                            val wnHeroOpen = isSectionOpen(SettingsSection.WATCH_NEXT, "wn-hero")
                             val formatLabel = when (uiState.watchNextCardFormat) {
                                 io.pureg.launcher.feature.watchnext.WatchNextCardFormat.LANDSCAPE ->
                                     stringResource(R.string.settings_watch_next_card_format_landscape)
                                 io.pureg.launcher.feature.watchnext.WatchNextCardFormat.POSTER ->
                                     stringResource(R.string.settings_watch_next_card_format_poster)
                             }
-                            SettingsAccordionSection(
+                            SettingsFlatBlock(
                                 title = stringResource(R.string.settings_acc_wn_hero_title),
-                                description = stringResource(R.string.settings_acc_wn_hero_desc),
-                                summary = formatLabel,
-                                isOpen = wnHeroOpen,
-                                onToggle = { toggleSection(SettingsSection.WATCH_NEXT, "wn-hero") },
-                                iconRes = R.drawable.ic_play_tv,
-                                headerModifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = true,
+                                modifier = Modifier.settingsRightPanelItemFocus(isFirstItem = true,
                                     isLastItem = false,
                                     rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                     activeCategoryRequester = activeCategoryRequester,
@@ -1754,16 +1700,9 @@ fun SettingsScreen(
                                 }
                             }
 
-                            val wnSimklOpen = isSectionOpen(SettingsSection.WATCH_NEXT, "wn-simkl")
-                            SettingsAccordionSection(
+                            SettingsFlatBlock(
                                 title = stringResource(R.string.settings_acc_wn_simkl_title),
-                                description = stringResource(R.string.settings_acc_wn_simkl_desc),
-                                summary = stringResource(
-                                    if (uiState.isSimklConnected) R.string.common_active else R.string.settings_watch_next_status_pending,
-                                ),
-                                isOpen = wnSimklOpen,
-                                onToggle = { toggleSection(SettingsSection.WATCH_NEXT, "wn-simkl") },
-                                iconRes = R.drawable.ic_play_tv,
+                                modifier = Modifier,
                             ) {
                                 CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
                                     val hasClientId = BuildConfig.SIMKL_CLIENT_ID.isNotBlank()
@@ -1838,18 +1777,11 @@ fun SettingsScreen(
                                 }
                             }
 
-                            val wnServicesOpen = isSectionOpen(SettingsSection.WATCH_NEXT, "wn-services")
                             val watchNext = uiState.watchNextData
-                            SettingsAccordionSection(
+                            SettingsFlatBlock(
                                 title = stringResource(R.string.settings_watch_next_services_title),
-                                description = stringResource(R.string.settings_acc_wn_services_desc),
-                                summary = "${uiState.watchNextServices.size}",
-                                isOpen = wnServicesOpen,
-                                onToggle = { toggleSection(SettingsSection.WATCH_NEXT, "wn-services") },
-                                iconRes = R.drawable.ic_tv,
-                                headerModifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = !wnServicesOpen,
+                                modifier = Modifier.settingsRightPanelItemFocus(isFirstItem = false,
+                                    isLastItem = false,
                                     rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
@@ -1927,30 +1859,22 @@ fun SettingsScreen(
                         }
 
                         SettingsSection.SYSTEM_PERFORMANCE -> {
-                            val profilesOpen = isSectionOpen(SettingsSection.SYSTEM_PERFORMANCE, "sys-profiles")
-                            SettingsAccordionSection(
-                                title = stringResource(R.string.profiles_title),
-                                description = stringResource(R.string.profiles_pin_required),
-                                summary = uiState.profiles.firstOrNull { it.id == uiState.activeProfileId }?.name ?: "",
-                                isOpen = profilesOpen,
-                                onToggle = { toggleSection(SettingsSection.SYSTEM_PERFORMANCE, "sys-profiles") },
-                                iconRes = R.drawable.ic_person,
-                                headerModifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = true,
-                                    isLastItem = false,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                    onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                ),
-                            ) {
-                                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-                                    SettingsActionCard(
-                                        title = stringResource(R.string.profiles_title),
-                                        subtitle = stringResource(R.string.profiles_pin_required),
-                                        iconRes = R.drawable.ic_person,
-                                        onClick = { onOpenProfiles() },
-                                    )
-                                }
+                            // Cartão direto (sem invólucro expansível): um único OK abre o
+                            // diálogo de Perfis. O foco inicial do painel aterra aqui.
+                            CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+                                SettingsActionCard(
+                                    title = stringResource(R.string.profiles_title),
+                                    subtitle = stringResource(R.string.profiles_pin_required),
+                                    iconRes = R.drawable.ic_person,
+                                    onClick = { onOpenProfiles() },
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = true,
+                                        isLastItem = false,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                        onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                    ),
+                                )
                             }
                             val dummyFirstRequester = remember { FocusRequester() }
                             val normalizedLanguageTag = LocaleHelper.normalizeSupportedLanguageTag(
@@ -1969,29 +1893,21 @@ fun SettingsScreen(
                                     systemDefaultLabel = systemDefaultLabel,
                                 )
                             }
-                            val languageOpen = isSectionOpen(SettingsSection.SYSTEM_PERFORMANCE, "sys-language")
-                            SettingsAccordionSection(
-                                title = stringResource(R.string.settings_acc_language_title),
-                                description = stringResource(R.string.settings_acc_language_desc),
-                                summary = languageSummary,
-                                isOpen = languageOpen,
-                                onToggle = { toggleSection(SettingsSection.SYSTEM_PERFORMANCE, "sys-language") },
-                                iconRes = R.drawable.ic_language,
-                                headerModifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = false,
-                                    rightPanelFirstItemRequester = dummyFirstRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                ),
-                            ) {
-                                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-                                    SettingsActionCard(
-                                        title = stringResource(R.string.settings_language_title),
-                                        subtitle = languageSummary,
-                                        iconRes = R.drawable.ic_language,
-                                        onClick = { showLanguageDialog = true },
-                                    )
-                                }
+                            // Cartão direto de idioma (sem camada expansível intermédia):
+                            // um único OK abre o seletor de idioma temático.
+                            CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+                                SettingsActionCard(
+                                    title = stringResource(R.string.settings_language_title),
+                                    subtitle = languageSummary,
+                                    iconRes = R.drawable.ic_language,
+                                    onClick = { showLanguageDialog = true },
+                                    modifier = Modifier.settingsRightPanelItemFocus(
+                                        isFirstItem = false,
+                                        isLastItem = false,
+                                        rightPanelFirstItemRequester = dummyFirstRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                    ),
+                                )
                             }
 
                             val profile = uiState.memoryProfile
@@ -2000,16 +1916,9 @@ fun SettingsScreen(
                                 MemoryProfileMode.BALANCED -> stringResource(R.string.settings_memory_profile_balanced)
                                 MemoryProfileMode.ULTRA_LIGHT -> stringResource(R.string.settings_memory_profile_ultra_light)
                             }
-                            val ramOpen = isSectionOpen(SettingsSection.SYSTEM_PERFORMANCE, "sys-ram")
-                            SettingsAccordionSection(
+                            SettingsFlatBlock(
                                 title = stringResource(R.string.settings_acc_ram_title),
-                                description = stringResource(R.string.settings_acc_ram_desc),
-                                summary = memLabel,
-                                isOpen = ramOpen,
-                                onToggle = { toggleSection(SettingsSection.SYSTEM_PERFORMANCE, "sys-ram") },
-                                iconRes = R.drawable.ic_memory,
-                                headerModifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
+                                modifier = Modifier.settingsRightPanelItemFocus(isFirstItem = false,
                                     isLastItem = false,
                                     rightPanelFirstItemRequester = dummyFirstRequester,
                                     activeCategoryRequester = activeCategoryRequester,
@@ -2043,14 +1952,9 @@ fun SettingsScreen(
                                 }
                             }
 
-                            val networkOpen = isSectionOpen(SettingsSection.SYSTEM_PERFORMANCE, "sys-network")
-                            SettingsAccordionSection(
+                            SettingsFlatBlock(
                                 title = stringResource(R.string.settings_acc_network_title),
-                                description = stringResource(R.string.settings_acc_network_desc),
-                                summary = stringResource(PrivateDnsLabels.modeLabelRes(dnsState.configuredMode)),
-                                isOpen = networkOpen,
-                                onToggle = { toggleSection(SettingsSection.SYSTEM_PERFORMANCE, "sys-network") },
-                                iconRes = R.drawable.ic_dns,
+                                modifier = Modifier,
                             ) {
                                 CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
                                     SettingsActionCard(
@@ -2101,20 +2005,13 @@ fun SettingsScreen(
                                 }
                             }
 
-                            val launcherOpen = isSectionOpen(SettingsSection.SYSTEM_PERFORMANCE, "sys-launcher")
                             val homeConfig = uiState.homeButtonConfig
                             val hasCompanionAdb = uiState.debloatCapability.isCompanionReady
                             val homeActive = homeConfig.isResolvedAsDefaultHome || homeConfig.isEffectivelyActive
-                            SettingsAccordionSection(
+                            SettingsFlatBlock(
                                 title = stringResource(R.string.settings_acc_launcher_title),
-                                description = stringResource(R.string.settings_acc_launcher_desc),
-                                summary = stringResource(if (homeActive) R.string.common_active else R.string.settings_watch_next_status_pending),
-                                isOpen = launcherOpen,
-                                onToggle = { toggleSection(SettingsSection.SYSTEM_PERFORMANCE, "sys-launcher") },
-                                iconRes = R.drawable.ic_remote,
-                                headerModifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = false,
-                                    isLastItem = !launcherOpen,
+                                modifier = Modifier.settingsRightPanelItemFocus(isFirstItem = false,
+                                    isLastItem = false,
                                     rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                     activeCategoryRequester = activeCategoryRequester,
                                 ),
@@ -2142,7 +2039,6 @@ fun SettingsScreen(
                                         trailingBadge = if (homeActive) stringResource(R.string.common_active) else null,
                                         onClick = { showHomeButtonDialog = true },
                                     )
-                            val motionOpen = isSectionOpen(SettingsSection.APPEARANCE, "app-motion")
                             SettingsFlatBlock(stringResource(R.string.settings_acc_motion_title)) {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
@@ -2976,6 +2872,7 @@ fun SettingsScreen(
                 onDynamicWallpaperClearCitySearch()
                 showWeatherDialog = false
             },
+            onClosedFocusRequester = stableSettingsFocusRequester,
         )
     }
 
@@ -3010,6 +2907,7 @@ fun SettingsScreen(
                 showLanguageDialog = false
             },
             onDismiss = { showLanguageDialog = false },
+            onClosedFocusRequester = stableSettingsFocusRequester,
         )
     }
 

@@ -37,14 +37,19 @@ import io.pureg.launcher.ui.theme.PureGColors
 fun AccessibilityDisclosureDialog(
     onAccept: () -> Unit,
     onDecline: () -> Unit,
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
+    fun declineWithRestore() {
+        onDecline()
+        runCatching { onClosedFocusRequester?.requestFocus() }
+    }
     val acceptFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
         runCatching { acceptFocusRequester.requestFocus() }
     }
 
-    PureGTvDialog(onDismissRequest = onDecline) {
+    PureGTvDialog(onDismissRequest = { declineWithRestore() }) {
         PureGGlassDialogSurface(
             modifier = Modifier.widthIn(min = 520.dp, max = 760.dp),
         ) {
@@ -96,7 +101,7 @@ fun AccessibilityDisclosureDialog(
                     PureGFilterChip(
                         label = stringResource(R.string.accessibility_disclosure_decline),
                         selected = false,
-                        onClick = onDecline,
+                        onClick = { declineWithRestore() },
                     )
                 }
             }

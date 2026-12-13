@@ -90,7 +90,7 @@ fun NotificationsCenterDialog(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.notifications_title),
@@ -107,6 +107,10 @@ fun NotificationsCenterDialog(
                         NotificationsChip(
                             label = stringResource(R.string.notifications_clear_all),
                             onClick = { dismissed = kinds.toSet() },
+                        )
+                        NotificationsChip(
+                            label = stringResource(R.string.app_menu_close),
+                            onClick = { close() },
                             modifier = Modifier.focusRequester(firstFocus),
                         )
                     }

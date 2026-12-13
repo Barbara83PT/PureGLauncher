@@ -101,10 +101,6 @@ fun WallpaperSettingsScreen(
     embedInParentScroll: Boolean = false,
 ) {
     val context = LocalContext.current
-    var qaExpanded by remember(uiState.previewOverride.enabled) {
-        mutableStateOf(uiState.previewOverride.enabled)
-    }
-
     val formattedLastSync = remember(uiState.lastSyncMillis, context) {
         if (uiState.lastSyncMillis <= 0L) {
             null

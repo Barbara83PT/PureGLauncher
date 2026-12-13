@@ -71,7 +71,12 @@ fun AppContextMenuDialog(
     onOpenAppInfo: () -> Unit = {},
     onUninstall: () -> Unit,
     showMoveAction: Boolean = true,
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
+    fun close() {
+        onDismiss()
+        runCatching { onClosedFocusRequester?.requestFocus() }
+    }
     val firstActionFocusRequester = remember(app.packageName) { FocusRequester() }
     val confirmKeyGuard = remember(app.packageName) { DpadConfirmKeyGuard() }
     val scheme = LocalPureGVisualScheme.current
@@ -82,7 +87,7 @@ fun AppContextMenuDialog(
         runCatching { firstActionFocusRequester.requestFocus() }
     }
 
-    PureGTvDialog(onDismissRequest = onDismiss) {
+    PureGTvDialog(onDismissRequest = { close() }) {
         PureGGlassDialogSurface(
             shape = RoundedCornerShape(scheme.cardRadius),
             cornerRadius = scheme.cardRadius,
@@ -214,7 +219,7 @@ fun AppContextMenuDialog(
                     accentColor = scheme.onSurfaceVariant,
                     scheme = scheme,
                     ultraLight = ultraLight,
-                    onClick = onDismiss,
+                    onClick = { close() },
                 )
             }
         }

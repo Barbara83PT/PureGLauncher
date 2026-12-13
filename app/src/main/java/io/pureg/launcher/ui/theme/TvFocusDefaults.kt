@@ -117,14 +117,26 @@ object TvFocusDefaults {
             cardBorder(shape = shape)
         }
 
+    // Escalas focadas UNIFICADAS (único caminho): expressive usa scheme.focusScale;
+    // ultra-leve/desativado usa valores discretos nomeados abaixo. Sem escalas por paleta.
+    const val SCALE_ULTRA_BANNER: Float = 1.02f
+    const val SCALE_ULTRA_CARD: Float = 1.015f
+    const val SCALE_ULTRA_LIST_ROW: Float = 1.015f
+    const val SCALE_DISCRETE_LIST_ROW: Float = 1.008f
+    const val SCALE_DISCRETE_CARD: Float = 1.02f
+    const val SCALE_HIGHLIGHT_BANNER_ULTRA: Float = 1.04f
+    const val SCALE_HIGHLIGHT_ROW_ULTRA: Float = 1.03f
+    const val SCALE_HIGHLIGHT_BANNER: Float = 1.08f
+    const val SCALE_HIGHLIGHT_ROW: Float = 1.06f
+
     @Composable
     fun bannerScale(): ClickableSurfaceScale {
         val ultraLight = LocalPerformanceProfile.current.ultraLightActive
         val expressiveScale = LocalExpressiveFocusScaleEnabled.current
         val scheme = LocalPureGVisualScheme.current
         val targetFocused = when {
-            ultraLight -> 1.02f
-            !expressiveScale -> 1.02f
+            ultraLight -> SCALE_ULTRA_BANNER
+            !expressiveScale -> SCALE_ULTRA_BANNER
             else -> scheme.focusScale
         }
         return ClickableSurfaceDefaults.scale(
@@ -142,9 +154,9 @@ object TvFocusDefaults {
         val expressiveScale = LocalExpressiveFocusScaleEnabled.current
         val scheme = LocalPureGVisualScheme.current
         val targetFocusedScale = when {
-            ultraLight -> if (isBanner) 1.02f else 1.015f
-            !expressiveScale -> if (isListRow) 1.008f else 1.02f
-            isListRow -> 1.015f
+            ultraLight -> if (isBanner) SCALE_ULTRA_BANNER else SCALE_ULTRA_CARD
+            !expressiveScale -> if (isListRow) SCALE_DISCRETE_LIST_ROW else SCALE_DISCRETE_CARD
+            isListRow -> SCALE_ULTRA_LIST_ROW
             else -> scheme.focusScale
         }
         return ClickableSurfaceDefaults.scale(
@@ -235,8 +247,8 @@ object TvFocusDefaults {
         val expressiveScale = LocalExpressiveFocusScaleEnabled.current
         val scheme = LocalPureGVisualScheme.current
         val focusedScale = when {
-            ultraLight -> 1.015f
-            !expressiveScale -> 1.02f
+            ultraLight -> SCALE_ULTRA_CARD
+            !expressiveScale -> SCALE_DISCRETE_CARD
             else -> scheme.focusScale
         }
         return SelectableSurfaceDefaults.scale(
@@ -265,9 +277,9 @@ fun Modifier.tvFocusHighlight(
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val targetScale = if (isFocused) {
         if (ultraLight) {
-            if (isBanner) 1.04f else 1.03f
+            if (isBanner) TvFocusDefaults.SCALE_HIGHLIGHT_BANNER_ULTRA else TvFocusDefaults.SCALE_HIGHLIGHT_ROW_ULTRA
         } else {
-            if (isBanner) 1.08f else 1.06f
+            if (isBanner) TvFocusDefaults.SCALE_HIGHLIGHT_BANNER else TvFocusDefaults.SCALE_HIGHLIGHT_ROW
         }
     } else {
         1.0f

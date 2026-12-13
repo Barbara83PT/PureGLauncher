@@ -47,7 +47,12 @@ fun HomeButtonConfigDialog(
     onDismiss: () -> Unit,
     onDontShowAgain: (() -> Unit)? = null,
     onAccessibilityDisclosureDeclined: () -> Unit = {},
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
+    fun close() {
+        onDismiss()
+        runCatching { onClosedFocusRequester?.requestFocus() }
+    }
     val firstFocusRequester = remember { FocusRequester() }
     val openAccessibilityFocusRequester = remember { FocusRequester() }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
@@ -76,7 +81,7 @@ fun HomeButtonConfigDialog(
     }
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { close() },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Box(
@@ -186,7 +191,7 @@ fun HomeButtonConfigDialog(
                         PureGFilterChip(
                             label = stringResource(R.string.app_menu_close),
                             selected = false,
-                            onClick = onDismiss,
+                            onClick = { close() },
                         )
                     }
                 }

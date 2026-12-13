@@ -203,12 +203,31 @@ fun WidgetsScreen(
         }
 
         if (visibleWidgetIds.isEmpty()) {
-            Text(
-                text = stringResource(R.string.widgets_manage_title),
-                style = MaterialTheme.typography.titleMedium.copy(fontFamily = scheme.headlineFont, fontSize = 18.sp),
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 48.dp, vertical = 24.dp),
-            )
+            // Sem widgets: o dono do requester de descida da TopBar fica no botão
+            // "Gerir Widgets" (focável logo acima) — BAIXO nunca fica sem alvo.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 48.dp, vertical = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.widgets_manage_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = scheme.headlineFont, fontSize = 18.sp),
+                    color = scheme.onSurfaceVariant,
+                )
+                if (firstContentFocusRequester != null) {
+                    WidgetsRefreshButton(
+                        label = stringResource(R.string.widgets_manage_title),
+                        onClick = { showManageWidgets = true },
+                        modifier = Modifier
+                            .focusRequester(firstContentFocusRequester)
+                            .focusProperties {
+                                if (topBarFocusRequester != null) up = topBarFocusRequester
+                            },
+                    )
+                }
+            }
         } else {
         val clockTile: @Composable (Modifier, Color?, Color?) -> Unit = { m, bgOverride, fgOverride ->
             val entryModifier = m
