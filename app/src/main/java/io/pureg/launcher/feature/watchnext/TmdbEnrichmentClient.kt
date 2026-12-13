@@ -2,6 +2,7 @@ package io.pureg.launcher.feature.watchnext
 
 import android.content.Context
 import io.pureg.launcher.core.coroutines.runSuspendCatching
+import io.pureg.launcher.core.network.BoundedHttpReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -607,7 +608,10 @@ class TmdbEnrichmentClient private constructor(
                         val code = conn.responseCode
                         when {
                             code in 200..299 -> {
-                                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                                val body = BoundedHttpReader.readBoundedUtf8(
+                                    connection = conn,
+                                    maxBytes = BoundedHttpReader.MAX_JSON_BYTES,
+                                ) ?: return@runSuspendCatching TmdbHttpResult.Error(httpCode = code)
                                 TmdbHttpResult.Success(body)
                             }
                             code == HttpURLConnection.HTTP_UNAUTHORIZED ||

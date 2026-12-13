@@ -2,6 +2,7 @@ package io.pureg.launcher.feature.watchnext
 
 import android.content.Context
 import android.util.Log
+import io.pureg.launcher.core.network.BoundedHttpReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -535,8 +536,13 @@ class SimklPinAuthClient(
                     conn.outputStream.use { it.write(jsonBody.toByteArray(Charsets.UTF_8)) }
                 }
                 val code = conn.responseCode
-                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                SimklHttpResponse(code = code, body = stream?.bufferedReader()?.use { it.readText() })
+                val isSuccess = code in 200..299
+                val body = BoundedHttpReader.readBoundedUtf8(
+                    connection = conn,
+                    maxBytes = BoundedHttpReader.MAX_JSON_BYTES,
+                    errorBody = !isSuccess,
+                )
+                SimklHttpResponse(code = code, body = body)
             } finally {
                 conn.disconnect()
             }

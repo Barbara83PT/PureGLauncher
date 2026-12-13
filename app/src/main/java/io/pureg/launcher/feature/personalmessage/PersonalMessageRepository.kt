@@ -1,5 +1,6 @@
 package io.pureg.launcher.feature.personalmessage
 
+import io.pureg.launcher.core.network.BoundedHttpReader
 import io.pureg.launcher.core.preferences.LauncherPreferences
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
 import kotlinx.coroutines.CoroutineScope
@@ -14,7 +15,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
@@ -203,7 +203,8 @@ class PersonalMessageRepository(
                     return FetchOutcome.HttpError(statusCode)
                 }
 
-                val body = readBoundedUtf8(connection)
+                val body = BoundedHttpReader.readBoundedUtf8(connection, MAX_FEED_BYTES)
+                    ?: return FetchOutcome.NetworkError
                 return FetchOutcome.Success(body)
             } catch (_: IOException) {
                 return FetchOutcome.NetworkError
@@ -214,21 +215,6 @@ class PersonalMessageRepository(
             }
         }
         return FetchOutcome.NetworkError
-    }
-
-    private fun readBoundedUtf8(connection: HttpURLConnection): String {
-        connection.inputStream.use { input ->
-            val out = ByteArrayOutputStream()
-            val buffer = ByteArray(4096)
-            var remaining = MAX_FEED_BYTES
-            while (remaining > 0) {
-                val read = input.read(buffer, 0, minOf(buffer.size, remaining))
-                if (read <= 0) break
-                out.write(buffer, 0, read)
-                remaining -= read
-            }
-            return out.toString(Charsets.UTF_8.name())
-        }
     }
 
     companion object {

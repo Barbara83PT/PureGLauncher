@@ -95,6 +95,13 @@ fun TopNavigationBar(
     showSearchButton: Boolean = true,
     onSearchClick: () -> Unit = {},
     searchFocusRequester: FocusRequester? = null,
+    showNotificationsButton: Boolean = true,
+    onNotificationsClick: () -> Unit = {},
+    notificationsFocusRequester: FocusRequester? = null,
+    notificationsBadgeCount: Int = 0,
+    showProfileButton: Boolean = true,
+    onProfileClick: () -> Unit = {},
+    profileFocusRequester: FocusRequester? = null,
     showVpnButton: Boolean = true,
     isVpnActive: Boolean = false,
     onVpnClick: () -> Unit = {},
@@ -275,7 +282,7 @@ fun TopNavigationBar(
                                     applyHorizontalFocus(
                                         layoutDirection = topBarLayoutDirection,
                                         start = leftOfRightControlsRequester,
-                                        end = resolvedSettingsRequester,
+                                        end = if (showSearchButton) searchFocusRequester else resolvedSettingsRequester,
                                     )
                                 },
                         )
@@ -293,13 +300,51 @@ fun TopNavigationBar(
                                     }
                                     applyHorizontalFocus(
                                         layoutDirection = topBarLayoutDirection,
-                                        start = leftOfRightControlsRequester,
-                                        end = if (showVpnButton) vpnFocusRequester else resolvedSettingsRequester,
+                                        start = if (showVpnButton) vpnFocusRequester else leftOfRightControlsRequester,
+                                        end = if (showNotificationsButton) notificationsFocusRequester else if (showProfileButton) profileFocusRequester else resolvedSettingsRequester,
                                     )
                                 },
                         )
                     }
-                    val leftOfSettingsRequester = when { showSearchButton -> searchFocusRequester ?: vpnFocusRequester; showVpnButton -> vpnFocusRequester; else -> leftOfRightControlsRequester }
+                    if (showNotificationsButton) {
+                        TopBarUtilityIconButton(
+                            scheme = scheme,
+                            iconRes = R.drawable.ic_notifications,
+                            contentDescription = stringResource(R.string.notifications_title),
+                            badgeCount = notificationsBadgeCount,
+                            onClick = onNotificationsClick,
+                            modifier = Modifier
+                                .then(if (notificationsFocusRequester != null) Modifier.focusRequester(notificationsFocusRequester) else Modifier)
+                                .focusProperties {
+                                    if (settingsDownFocusRequester != null) down = settingsDownFocusRequester
+                                    applyHorizontalFocus(
+                                        layoutDirection = topBarLayoutDirection,
+                                        start = if (showSearchButton) searchFocusRequester else if (showVpnButton) vpnFocusRequester else leftOfRightControlsRequester,
+                                        end = if (showProfileButton) profileFocusRequester else resolvedSettingsRequester,
+                                    )
+                                },
+                        )
+                    }
+                    if (showProfileButton) {
+                        TopBarUtilityIconButton(
+                            scheme = scheme,
+                            iconRes = R.drawable.ic_person,
+                            contentDescription = stringResource(R.string.profiles_title),
+                            badgeCount = 0,
+                            onClick = onProfileClick,
+                            modifier = Modifier
+                                .then(if (profileFocusRequester != null) Modifier.focusRequester(profileFocusRequester) else Modifier)
+                                .focusProperties {
+                                    if (settingsDownFocusRequester != null) down = settingsDownFocusRequester
+                                    applyHorizontalFocus(
+                                        layoutDirection = topBarLayoutDirection,
+                                        start = if (showNotificationsButton) notificationsFocusRequester else if (showSearchButton) searchFocusRequester else if (showVpnButton) vpnFocusRequester else leftOfRightControlsRequester,
+                                        end = resolvedSettingsRequester,
+                                    )
+                                },
+                        )
+                    }
+                    val leftOfSettingsRequester = when { showProfileButton -> profileFocusRequester ?: notificationsFocusRequester ?: searchFocusRequester ?: vpnFocusRequester; showNotificationsButton -> notificationsFocusRequester ?: searchFocusRequester ?: vpnFocusRequester; showSearchButton -> searchFocusRequester ?: vpnFocusRequester; showVpnButton -> vpnFocusRequester; else -> leftOfRightControlsRequester }
                     val settingsModifier = (if (resolvedSettingsRequester != null) {
                         Modifier.focusRequester(resolvedSettingsRequester)
                     } else {
@@ -918,6 +963,65 @@ private fun TopBarSearchIconButton(
                 tint = if (isFocused) scheme.itemFocusedText else scheme.onSurface,
                 modifier = Modifier.size(21.dp),
             )
+        }
+    }
+}
+
+
+@Composable
+private fun TopBarUtilityIconButton(
+    scheme: PureGVisualScheme,
+    iconRes: Int,
+    contentDescription: String,
+    badgeCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val isNothing = scheme.profile.isNothing
+    val btnShape = if (isNothing) RoundedCornerShape(8.dp) else CircleShape
+    val btnSize = if (isNothing) 38.dp else 40.dp
+    Surface(
+        onClick = onClick,
+        modifier = modifier.size(btnSize).onFocusChanged { isFocused = it.isFocused },
+        shape = ClickableSurfaceDefaults.shape(shape = btnShape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = scheme.cardSurface,
+            contentColor = scheme.onSurface,
+            focusedContainerColor = scheme.itemFocusedBg,
+            focusedContentColor = scheme.itemFocusedText,
+            pressedContainerColor = scheme.itemFocusedBg,
+            pressedContentColor = scheme.itemFocusedText,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = btnShape),
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = btnShape),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale),
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = contentDescription,
+                tint = if (isFocused) scheme.itemFocusedText else scheme.onSurface,
+                modifier = Modifier.size(21.dp),
+            )
+            if (badgeCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 2.dp, end = 2.dp)
+                        .size(14.dp)
+                        .background(scheme.error, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = badgeCount.toString(),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        color = scheme.onError,
+                    )
+                }
+            }
         }
     }
 }

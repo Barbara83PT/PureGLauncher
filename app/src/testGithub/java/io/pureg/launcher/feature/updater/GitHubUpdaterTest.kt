@@ -313,4 +313,114 @@ class GitHubUpdaterTest {
         assertEquals("v1.0.4", parsed!!.tagName)
         assertEquals("PureGLauncher-v1.0.4-standard.apk", parsed.apkAsset.name)
     }
+
+    // ------------------------------------------------------------------ digest da API
+    // A API de Releases do GitHub expõe o SHA-256 de cada asset no campo `digest`
+    // (formato `sha256:<hex>`), preenchido pelo próprio GitHub no upload. Isso permite
+    // validar o download sem depender de hashes escritos nas notas nem do asset
+    // SHA256SUMS — e sem fail-closed quando esse campo está ausente (releases antigas).
+
+    @Test
+    fun `extractDigestSha256 aceita sha256 com prefixo e hex puro`() {
+        val hex64 = "a".repeat(64)
+        assertEquals(hex64, GitHubReleaseParser.extractDigestSha256("sha256:$hex64"))
+        assertEquals(hex64, GitHubReleaseParser.extractDigestSha256("SHA256:${"A".repeat(64)}"))
+        assertEquals(hex64, GitHubReleaseParser.extractDigestSha256(hex64))
+        assertEquals(hex64, GitHubReleaseParser.extractDigestSha256("  sha256:$hex64  "))
+    }
+
+    @Test
+    fun `extractDigestSha256 rejeita valores invalidos sem lancar`() {
+        assertNull(GitHubReleaseParser.extractDigestSha256(null))
+        assertNull(GitHubReleaseParser.extractDigestSha256(""))
+        assertNull(GitHubReleaseParser.extractDigestSha256("   "))
+        assertNull(GitHubReleaseParser.extractDigestSha256("md5:${"a".repeat(32)}"))
+        assertNull(GitHubReleaseParser.extractDigestSha256("sha1:${"a".repeat(40)}"))
+        assertNull(GitHubReleaseParser.extractDigestSha256("sha256:${"g".repeat(64)}"))
+        assertNull(GitHubReleaseParser.extractDigestSha256("sha256:curto"))
+        assertNull(GitHubReleaseParser.extractDigestSha256("sha256:"))
+    }
+
+    @Test
+    fun `parser usa o digest da API como hash esperado prioritario`() {
+        val apiHash = "c".repeat(64)
+        val notesHash = "d".repeat(64)
+        val json = """
+            {
+              "tag_name": "v2.0.0",
+              "name": "PureG Launcher v2.0.0",
+              "published_at": "2026-01-01T00:00:00Z",
+              "body": "Checksums:\n$notesHash  PureGLauncher-github-release.apk",
+              "assets": [
+                {
+                  "name": "PureGLauncher-github-release.apk",
+                  "url": "https://api.github.com/repos/Barbara83PT/PureGLauncher/releases/assets/501",
+                  "size": 2100000,
+                  "content_type": "application/vnd.android.package-archive",
+                  "digest": "sha256:$apiHash"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val parsed = GitHubReleaseParser.parseLatestRelease(json)
+        assertNotNull(parsed)
+        // O digest da API (fonte do GitHub) tem prioridade sobre o hash das notas.
+        assertEquals(apiHash, parsed?.apkAsset?.expectedSha256)
+    }
+
+    @Test
+    fun `parser cai para as notas quando a API nao expoe digest`() {
+        val notesHash = "e".repeat(64)
+        val json = """
+            {
+              "tag_name": "v1.9.0",
+              "body": "$notesHash  PureGLauncher-github-release.apk",
+              "assets": [
+                {
+                  "name": "PureGLauncher-github-release.apk",
+                  "url": "https://api.github.com/repos/Barbara83PT/PureGLauncher/releases/assets/502",
+                  "size": 2100000
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val parsed = GitHubReleaseParser.parseLatestRelease(json)
+        assertNotNull(parsed)
+        assertEquals(notesHash, parsed?.apkAsset?.expectedSha256)
+    }
+
+    @Test
+    fun `sem digest nem notas o hash fica nulo e o update nao e bloqueado`() {
+        val json = """
+            {
+              "tag_name": "v1.8.0",
+              "body": "Notas sem qualquer hash",
+              "assets": [
+                {
+                  "name": "PureGLauncher-github-release.apk",
+                  "url": "https://api.github.com/repos/Barbara83PT/PureGLauncher/releases/assets/503",
+                  "size": 2100000
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val parsed = GitHubReleaseParser.parseLatestRelease(json)
+        assertNotNull(parsed)
+        // Ausente => null (download prossegue; integridade pelo certificado no instalador).
+        assertNull(parsed?.apkAsset?.expectedSha256)
+    }
+
+    @Test
+    fun `fingerprint de release esta fixada e bem formada`() {
+        val fp = ApkSelfInstaller.RELEASE_CERT_SHA256_HEX
+        assertEquals(64, fp.length)
+        assertTrue(fp.all { it in '0'..'9' || it in 'a'..'f' })
+        assertEquals(
+            "9b0e8fd9e0d158232584200b66a6d8498e605968112e2d3472e0269adc323263",
+            fp,
+        )
+    }
 }

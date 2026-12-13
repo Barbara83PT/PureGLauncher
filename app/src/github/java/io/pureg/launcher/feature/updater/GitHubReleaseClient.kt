@@ -301,16 +301,11 @@ class GitHubReleaseClient {
 
                 val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
                 val expectedSha = resolveExpectedSha256(asset, cleanedToken)
-                if (expectedSha == null) {
-                    // Fail-closed: sem hash publicado pela release não há como validar a
-                    // integridade do APK, pelo que o download é rejeitado.
-                    partFile.delete()
-                    return@runCatching AssetDownloadResult.Failure(
-                        UpdaterErrorKind.SHA256_MISSING,
-                        detail = "release sem SHA-256",
-                    )
-                }
-                if (actualSha256 != expectedSha) {
+                // Quando a release não publica hash (digest da API / notas / SHA256SUMS),
+                // NÃO bloqueia o update: a integridade final é garantida pela verificação
+                // criptográfica do certificado no PackageInstaller (ApkSelfInstaller), que
+                // rejeita APKs assinados por outra chave. Faz fail-closed apenas em mismatch.
+                if (expectedSha != null && actualSha256 != expectedSha) {
                     partFile.delete()
                     return@runCatching AssetDownloadResult.Failure(UpdaterErrorKind.SHA256_MISMATCH)
                 }
@@ -338,8 +333,9 @@ class GitHubReleaseClient {
 
     /**
      * Resolve o hash esperado do APK: usa o asset `SHA256SUMS` publicado na release e, só
-     * como fallback, o hash escrito no corpo da release. Devolve `null` quando nenhum existe,
-     * caso em que o download é rejeitado (fail-closed).
+     * como fallback, o `digest` da API / hash do corpo da release já extraídos pelo parser.
+     * Devolve `null` quando nenhum existe; nesse caso o download prossegue e a integridade
+     * é garantida pela verificação de certificado no instalador (sem bloquear updates).
      */
     private fun resolveExpectedSha256(asset: GitHubReleaseAsset, token: String?): String? {
         asset.expectedSha256?.lowercase()?.let { return it }

@@ -399,6 +399,7 @@ class MainActivity : ComponentActivity() {
                     extraScrimAlpha = backdropExtraScrim,
                 )
                 val rootView = LocalView.current
+                var profilesOpenNonce by remember { mutableStateOf(0) }
                 var screenGeometry by remember { mutableStateOf(GlassScreenGeometry()) }
 
                 LaunchedEffect(homePressCount) {
@@ -460,6 +461,7 @@ class MainActivity : ComponentActivity() {
                     uiState = uiState,
                     activeDestination = activeDestination,
                     homeBackReturnNonce = homeBackReturnNonce,
+                    profilesOpenNonce = profilesOpenNonce,
                     debloatFeatureProvider = appContainer.debloatFeatureProvider,
                     onSelectDestination = viewModel::selectDestination,
                     onLaunchApp = { app ->
@@ -532,6 +534,9 @@ class MainActivity : ComponentActivity() {
                     onShowWidgetsTab = viewModel::setShowWidgetsTab,
                     onMediaIslandEnabled = viewModel::setMediaIslandEnabled,
                     onTopBarVpnBadgeEnabled = viewModel::setTopBarVpnBadgeEnabled,
+                    // O estado do modal vive dentro de PureGLauncherShell; aqui apenas se
+                    // sinaliza a abertura via nonce (incremento = pedido de abertura).
+                    onOpenProfiles = { profilesOpenNonce += 1 },
                     onExpressiveFocusScaleEnabled = viewModel::setExpressiveFocusScaleEnabled,
                     onStaticWallpaperStyle = viewModel::setStaticWallpaperStyle,
                     onWatchNextIncludeAppChannelsToggle = viewModel::setWatchNextIncludeAppChannels,
@@ -1073,6 +1078,10 @@ private fun PureGLauncherShell(
     onRefreshWidgets: () -> Unit,
     onWidgetLayoutChange: (List<io.pureg.launcher.feature.widgets.WidgetLayoutEntry>) -> Unit = {},
     onOpenSettingsSection: (io.pureg.launcher.ui.navigation.SettingsSection) -> Unit = {},
+    profilesOpenNonce: Int = 0,
+    onOpenProfiles: () -> Unit = {},
+    onSaveProfiles: (List<io.pureg.launcher.feature.profiles.LauncherProfile>, String) -> Unit = { _, _ -> },
+    onSetAccessPin: (String?, Int, Long) -> Unit = { _, _, _ -> },
     onRefreshWatchNext: () -> Unit,
     onRequestWatchNextPermission: () -> Unit,
     onOpenWatchNextPermissionSettings: () -> Unit,
@@ -1154,6 +1163,13 @@ private fun PureGLauncherShell(
     val settingsIconFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.SETTINGS)
     val settingsMenuFocusRequester = remember { FocusRequester() }
     var showGlobalSearch by remember { mutableStateOf(false) }
+    var showNotifications by remember { mutableStateOf(false) }
+    var showProfilesInternal by remember { mutableStateOf(false) }
+    LaunchedEffect(profilesOpenNonce) {
+        if (profilesOpenNonce > 0) showProfilesInternal = true
+    }
+    val notificationsFocusRequester = remember { FocusRequester() }
+    val profileTopFocusRequester = remember { FocusRequester() }
     val searchRequested by MainActivity.searchRequestedState.collectAsStateWithLifecycle()
     LaunchedEffect(searchRequested) {
         if (searchRequested) {
@@ -1455,6 +1471,7 @@ private fun PureGLauncherShell(
                         onShowWidgetsTab = onShowWidgetsTab,
                         onMediaIslandEnabled = onMediaIslandEnabled,
                         onTopBarVpnBadgeEnabled = onTopBarVpnBadgeEnabled,
+                        onOpenProfiles = onOpenProfiles,
                         onExpressiveFocusScaleEnabled = onExpressiveFocusScaleEnabled,
                         onStaticWallpaperStyle = onStaticWallpaperStyle,
                         onWatchNextRequestPermission = onRequestWatchNextPermission,
@@ -1512,6 +1529,18 @@ private fun PureGLauncherShell(
                 }
             }
 
+            val activeProfile = uiState.profiles.firstOrNull { it.id == uiState.activeProfileId }
+            val notificationKinds = remember(uiState.nowPlaying, uiState.isMediaListenerEnabled, uiState.isSimklConnected, uiState.homeButtonConfig, uiState.startupUpdateNotice, uiState.debloatCapability) {
+                io.pureg.launcher.feature.profiles.NotificationPolicy.buildKinds(
+                    hasNowPlaying = uiState.nowPlaying != null,
+                    hasContinueWatchingPermission = uiState.isMediaListenerEnabled || uiState.watchNextShelves.isNotEmpty(),
+                    isSimklConnected = uiState.isSimklConnected,
+                    isAccessibilityActive = uiState.homeButtonConfig.isEffectivelyActive,
+                    hasUpdateAvailable = uiState.startupUpdateNotice.isUpdateAvailable,
+                    isDebloatIncluded = uiState.debloatCapability.isIncludedInBuild,
+                    isDebloatReady = uiState.debloatCapability.isCompanionReady,
+                )
+            }
             TopNavigationBar(
                 currentDestination = activeDestination,
                 onSelectDestination = onSelectDestination,
@@ -1527,6 +1556,13 @@ private fun PureGLauncherShell(
                 showWidgetsTab = uiState.showWidgetsTab,
                 showSearchButton = true,
                 onSearchClick = { showGlobalSearch = true },
+                showNotificationsButton = true,
+                onNotificationsClick = { showNotifications = true },
+                notificationsFocusRequester = notificationsFocusRequester,
+                notificationsBadgeCount = notificationKinds.size,
+                showProfileButton = true,
+                onProfileClick = { showProfilesInternal = true },
+                profileFocusRequester = profileTopFocusRequester,
                 searchFocusRequester = searchButtonFocusRequester,
                 showVpnButton = BuildConfig.ENABLE_GITHUB_UPDATER && uiState.topBarVpnBadgeEnabled,
                 isVpnActive = rememberIsAnyVpnActive(uiState.privateDnsState.isLocalVpnActive),
@@ -1562,6 +1598,7 @@ private fun PureGLauncherShell(
                 val continueItems = uiState.watchNextShelves.flatMap { it.items }
                 io.pureg.launcher.ui.components.GlobalSearchDialog(
                     apps = uiState.allVisibleApps,
+                    blockedPackages = activeProfile?.blockedPackages ?: emptySet(),
                     continueItems = continueItems,
                     onDismiss = { showGlobalSearch = false },
                     onOpenApp = { app ->
@@ -1585,6 +1622,48 @@ private fun PureGLauncherShell(
                         onOpenSettingsSection(section)
                     },
                     onClosedFocusRequester = searchButtonFocusRequester,
+                )
+            }
+
+            if (showNotifications) {
+                io.pureg.launcher.ui.components.NotificationsCenterDialog(
+                    kinds = notificationKinds,
+                    nowPlayingTitle = uiState.nowPlaying?.title,
+                    updateVersionTag = uiState.startupUpdateNotice.availableVersionTag,
+                    onOpenKind = { kind ->
+                        showNotifications = false
+                        when (kind) {
+                            io.pureg.launcher.feature.profiles.NotificationKind.NOW_PLAYING -> onOpenNowPlayingApp()
+                            io.pureg.launcher.feature.profiles.NotificationKind.CONTINUE_WATCHING_PERMISSION,
+                            io.pureg.launcher.feature.profiles.NotificationKind.SIMKL_NOT_CONNECTED -> onSelectDestination(LauncherDestination.WATCH_NEXT)
+                            io.pureg.launcher.feature.profiles.NotificationKind.ACCESSIBILITY -> onOpenSettingsSection(io.pureg.launcher.ui.navigation.SettingsSection.SYSTEM_PERFORMANCE)
+                            io.pureg.launcher.feature.profiles.NotificationKind.UPDATE_AVAILABLE -> onOpenSettingsSection(io.pureg.launcher.ui.navigation.SettingsSection.ABOUT_UPDATES)
+                            io.pureg.launcher.feature.profiles.NotificationKind.DEBLOAT_BRIDGE -> onOpenSettingsSection(io.pureg.launcher.ui.navigation.SettingsSection.PUREG_DEBLOAT)
+                        }
+                    },
+                    onDismiss = { showNotifications = false },
+                    onClosedFocusRequester = notificationsFocusRequester,
+                )
+            }
+            if (showProfilesInternal) {
+                io.pureg.launcher.ui.components.ProfilesParentalDialog(
+                    profiles = uiState.profiles,
+                    activeProfileId = uiState.activeProfileId,
+                    hasPin = !uiState.pinHashEncoded.isNullOrBlank(),
+                    currentPinHashEncoded = uiState.pinHashEncoded,
+                    failedAttempts = uiState.pinFailedAttempts,
+                    lockedUntilMillis = uiState.pinLockedUntilMillis,
+                    apps = uiState.allVisibleApps,
+                    onSaveProfiles = onSaveProfiles,
+                    onSetPin = onSetAccessPin,
+                    onVerifyPin = { pin ->
+                        io.pureg.launcher.feature.profiles.ProfilePinPolicy.verifyPin(
+                            pin,
+                            io.pureg.launcher.feature.profiles.ProfilePinPolicy.StoredPin.decode(uiState.pinHashEncoded),
+                        )
+                    },
+                    onDismiss = { showProfilesInternal = false },
+                    onClosedFocusRequester = profileTopFocusRequester,
                 )
             }
         }

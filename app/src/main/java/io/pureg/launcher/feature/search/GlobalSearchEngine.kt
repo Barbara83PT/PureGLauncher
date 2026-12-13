@@ -56,10 +56,10 @@ object GlobalSearchEngine {
         }
     }
 
-    fun searchApps(query: String, apps: List<InstalledApp>): List<SearchResult.AppResult> {
+    fun searchApps(query: String, apps: List<InstalledApp>, blockedPackages: Set<String> = emptySet()): List<SearchResult.AppResult> {
         if (normalize(query).isBlank()) return emptyList()
         return apps.filter { app ->
-            !app.isHidden && matches(query, app.label, app.packageName)
+            !app.isHidden && app.packageName !in blockedPackages && matches(query, app.label, app.packageName)
         }.map { SearchResult.AppResult(it) }
     }
 

@@ -28,6 +28,14 @@ import java.security.MessageDigest
 object ApkSelfInstaller {
     private const val TAG = "PureGApkSelfInstaller"
 
+    /**
+     * Fingerprint SHA-256 (hex minúsculo, sem separadores) do certificado de release
+     * **PureG Dev** (`CN=PureG Launcher, OU=PureG Dev`). Só é exigida em builds
+     * não-debug; em debug é ignorada para não partir builds locais.
+     */
+    internal const val RELEASE_CERT_SHA256_HEX: String =
+        "9b0e8fd9e0d158232584200b66a6d8498e605968112e2d3472e0269adc323263"
+
     fun canRequestPackageInstalls(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
         return runCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(false)
@@ -59,6 +67,11 @@ object ApkSelfInstaller {
      * Valida não só o package name mas também o certificado de assinatura: um APK descarregado
      * com o mesmo `applicationId` mas assinado por outra chave é rejeitado antes de chegar ao
      * `PackageInstaller`. Fail-closed quando não é possível ler as assinaturas.
+     *
+     * Em builds **não-debug** (`!BuildConfig.DEBUG`) exige ainda que o certificado corresponda
+     * à fingerprint de release PureG Dev fixada abaixo — defesa em profundidade caso a app
+     * instalada tenha sido substituída/subvertida. Builds debug continuam a validar apenas
+     * contra o certificado da app instalada, para não partir o desenvolvimento local.
      */
     fun verifyApkPackageMatches(context: Context, apkFile: File): Boolean {
         if (!apkFile.isFile) return false
@@ -76,7 +89,14 @@ object ApkSelfInstaller {
             signingCertificates(installedPackageInfo(pm, context.packageName))
         }.getOrNull().orEmpty()
 
-        return apkCerts.isNotEmpty() && installedCerts.isNotEmpty() && apkCerts == installedCerts
+        if (apkCerts.isEmpty() || installedCerts.isEmpty() || apkCerts != installedCerts) return false
+
+        // Fingerprint fixa de release: só em builds de produção, nunca em debug.
+        if (!io.pureg.launcher.BuildConfig.DEBUG) {
+            val expected = RELEASE_CERT_SHA256_HEX
+            if (expected.isNotBlank() && expected !in apkCerts) return false
+        }
+        return true
     }
 
     private fun packageArchiveInfoSigning(

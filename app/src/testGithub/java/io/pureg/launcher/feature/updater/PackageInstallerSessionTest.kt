@@ -103,8 +103,12 @@ class PackageInstallerSessionTest {
             .readText()
         assertTrue(githubInstaller.contains("GET_SIGNING_CERTIFICATES"))
         assertTrue(githubInstaller.contains("signingCertificates("))
-        assertTrue(githubInstaller.contains("apkCerts == installedCerts"))
+        // Comparação dos certificados do APK com os da app instalada (fail-closed).
+        assertTrue(githubInstaller.contains("apkCerts != installedCerts"))
         assertTrue(githubInstaller.contains("MessageDigest.getInstance(\"SHA-256\")"))
+        // Fingerprint de release fixada apenas em builds não-debug.
+        assertTrue(githubInstaller.contains("RELEASE_CERT_SHA256_HEX"))
+        assertTrue(githubInstaller.contains("BuildConfig.DEBUG"))
         assertFalse(
             "não pode voltar a comparar apenas o packageName sem certificado",
             githubInstaller.contains("getPackageArchiveInfo(apkFile.absolutePath, 0L)"),

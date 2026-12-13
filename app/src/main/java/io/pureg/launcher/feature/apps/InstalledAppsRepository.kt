@@ -107,11 +107,14 @@ class InstalledAppsRepository(context: Context) {
             addDataScheme("package")
         }
         runCatching {
+            // Os broadcasts de pacotes são protegidos pelo sistema (só o sistema os pode
+            // emitir), pelo que não é preciso exportar o receiver: RECEIVER_NOT_EXPORTED
+            // continua a recebê-los e reduz a superfície de ataque.
             ContextCompat.registerReceiver(
                 appContext,
                 packageReceiver,
                 filter,
-                ContextCompat.RECEIVER_EXPORTED,
+                ContextCompat.RECEIVER_NOT_EXPORTED,
             )
         }.onSuccess {
             isReceiverRegistered = true

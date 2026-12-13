@@ -75,6 +75,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun GlobalSearchDialog(
     apps: List<InstalledApp>,
+    blockedPackages: Set<String> = emptySet(),
     continueItems: List<WatchNextProgramItem>,
     onDismiss: () -> Unit,
     onOpenApp: (InstalledApp) -> Unit,
@@ -98,7 +99,7 @@ fun GlobalSearchDialog(
     val keyboardFirstRequester = remember { FocusRequester() }
     val resultsFirstRequester = remember { FocusRequester() }.also { resultsFirstRequesterRef = it }
 
-    val appResults = remember(query, apps) { GlobalSearchEngine.searchApps(query, apps) }
+    val appResults = remember(query, apps) { GlobalSearchEngine.searchApps(query, apps, blockedPackages) }
     val contResults = remember(query, continueItems) { GlobalSearchEngine.searchContinueWatching(query, continueItems) }
     val labelAppearance = stringResource(R.string.settings_nav_appearance)
     val labelBackground = stringResource(R.string.settings_nav_background_lock)

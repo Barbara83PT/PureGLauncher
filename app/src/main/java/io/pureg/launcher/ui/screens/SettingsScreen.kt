@@ -308,6 +308,7 @@ fun SettingsScreen(
     onShowWidgetsTab: (Boolean) -> Unit = {},
     onMediaIslandEnabled: (Boolean) -> Unit = {},
     onTopBarVpnBadgeEnabled: (Boolean) -> Unit = {},
+    onOpenProfiles: () -> Unit = {},
     onExpressiveFocusScaleEnabled: (Boolean) -> Unit = {},
     onStaticWallpaperStyle: (StaticWallpaperStyle) -> Unit = {},
     onWatchNextRequestPermission: () -> Unit,
@@ -1926,6 +1927,31 @@ fun SettingsScreen(
                         }
 
                         SettingsSection.SYSTEM_PERFORMANCE -> {
+                            val profilesOpen = isSectionOpen(SettingsSection.SYSTEM_PERFORMANCE, "sys-profiles")
+                            SettingsAccordionSection(
+                                title = stringResource(R.string.profiles_title),
+                                description = stringResource(R.string.profiles_pin_required),
+                                summary = uiState.profiles.firstOrNull { it.id == uiState.activeProfileId }?.name ?: "",
+                                isOpen = profilesOpen,
+                                onToggle = { toggleSection(SettingsSection.SYSTEM_PERFORMANCE, "sys-profiles") },
+                                iconRes = R.drawable.ic_person,
+                                headerModifier = Modifier.settingsRightPanelItemFocus(
+                                    isFirstItem = true,
+                                    isLastItem = false,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                    onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                ),
+                            ) {
+                                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+                                    SettingsActionCard(
+                                        title = stringResource(R.string.profiles_title),
+                                        subtitle = stringResource(R.string.profiles_pin_required),
+                                        iconRes = R.drawable.ic_person,
+                                        onClick = { onOpenProfiles() },
+                                    )
+                                }
+                            }
                             val dummyFirstRequester = remember { FocusRequester() }
                             val normalizedLanguageTag = LocaleHelper.normalizeSupportedLanguageTag(
                                 uiState.selectedLanguageTag,
@@ -1952,11 +1978,10 @@ fun SettingsScreen(
                                 onToggle = { toggleSection(SettingsSection.SYSTEM_PERFORMANCE, "sys-language") },
                                 iconRes = R.drawable.ic_language,
                                 headerModifier = Modifier.settingsRightPanelItemFocus(
-                                    isFirstItem = true,
+                                    isFirstItem = false,
                                     isLastItem = false,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    rightPanelFirstItemRequester = dummyFirstRequester,
                                     activeCategoryRequester = activeCategoryRequester,
-                                    onFirstItemPlaced = { firstDetailItemPlaced = true },
                                 ),
                             ) {
                                 CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {

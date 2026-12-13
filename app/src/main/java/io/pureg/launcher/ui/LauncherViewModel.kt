@@ -174,6 +174,11 @@ data class LauncherUiState(
     val dominantIconAccentEnabled: Boolean = true,
     val showWidgetsTab: Boolean = true,
     val widgetLayout: List<io.pureg.launcher.feature.widgets.WidgetLayoutEntry> = io.pureg.launcher.feature.widgets.WidgetLayoutPolicy.defaultLayout,
+    val profiles: List<io.pureg.launcher.feature.profiles.LauncherProfile> = io.pureg.launcher.feature.profiles.ProfilePinPolicy.decodeProfiles(null),
+    val activeProfileId: String = "admin",
+    val pinHashEncoded: String? = null,
+    val pinFailedAttempts: Int = 0,
+    val pinLockedUntilMillis: Long = 0L,
     val mediaIslandEnabled: Boolean = true,
     val topBarVpnBadgeEnabled: Boolean = true,
     val expressiveFocusScaleEnabled: Boolean = true,
@@ -464,12 +469,14 @@ class LauncherViewModel(
             )
         }
 
+        val activeProfileForFilter = prefs.profiles.firstOrNull { it.id == prefs.activeProfileId }
+        val blockedPkgs = activeProfileForFilter?.blockedPackages.orEmpty()
         val appsByPackage = classifiedApps.associateBy { it.packageName }
         val favoriteApps = prefs.favoritePackages.mapNotNull { pkg ->
-            appsByPackage[pkg]?.takeIf { !it.isHidden }
+            appsByPackage[pkg]?.takeIf { !it.isHidden && pkg !in blockedPkgs }
         }
         val allVisibleApps = AppOrganizer.sortApps(
-            apps = classifiedApps.filterNot { it.isHidden },
+            apps = classifiedApps.filterNot { it.isHidden || it.packageName in blockedPkgs },
             sortOrder = prefs.appsSortOrder,
             customOrder = prefs.customAppOrder,
             launchCounts = prefs.appLaunchCounts,
@@ -478,7 +485,7 @@ class LauncherViewModel(
         val grouped = classifiedApps.groupBy { it.category }
         val appsByCategory = AppCategory.entries.associateWith { category ->
             AppOrganizer.sortApps(
-                apps = grouped[category].orEmpty(),
+                apps = grouped[category].orEmpty().filterNot { it.packageName in blockedPkgs },
                 sortOrder = prefs.appsSortOrder,
                 customOrder = prefs.customAppOrder,
                 launchCounts = prefs.appLaunchCounts,
@@ -624,6 +631,11 @@ class LauncherViewModel(
             dominantIconAccentEnabled = prefs.dominantIconAccentEnabled,
             showWidgetsTab = prefs.showWidgetsTab,
             widgetLayout = prefs.widgetLayout,
+            profiles = prefs.profiles,
+            activeProfileId = prefs.activeProfileId,
+            pinHashEncoded = prefs.pinHashEncoded,
+            pinFailedAttempts = prefs.pinFailedAttempts,
+            pinLockedUntilMillis = prefs.pinLockedUntilMillis,
             mediaIslandEnabled = prefs.mediaIslandEnabled,
             topBarVpnBadgeEnabled = prefs.topBarVpnBadgeEnabled,
             expressiveFocusScaleEnabled = prefs.expressiveFocusScaleEnabled,
@@ -769,6 +781,11 @@ class LauncherViewModel(
             dominantIconAccentEnabled = defaultPrefs.dominantIconAccentEnabled,
             showWidgetsTab = defaultPrefs.showWidgetsTab,
             widgetLayout = defaultPrefs.widgetLayout,
+            profiles = defaultPrefs.profiles,
+            activeProfileId = defaultPrefs.activeProfileId,
+            pinHashEncoded = defaultPrefs.pinHashEncoded,
+            pinFailedAttempts = defaultPrefs.pinFailedAttempts,
+            pinLockedUntilMillis = defaultPrefs.pinLockedUntilMillis,
             mediaIslandEnabled = defaultPrefs.mediaIslandEnabled,
             topBarVpnBadgeEnabled = defaultPrefs.topBarVpnBadgeEnabled,
             expressiveFocusScaleEnabled = defaultPrefs.expressiveFocusScaleEnabled,
@@ -807,6 +824,10 @@ class LauncherViewModel(
     }
 
     fun selectDestination(destination: LauncherDestination) {
+        if (destination == LauncherDestination.SETTINGS && isSettingsPinRequired()) {
+            currentDestination.value = LauncherDestination.HOME
+            return
+        }
         interactionState.update { AppInteractionState() }
         currentDestination.value = destination
         activeDateFlow.value = LocalDate.now()
@@ -926,6 +947,25 @@ class LauncherViewModel(
         viewModelScope.launch {
             container.preferencesRepository.setWidgetLayout(layout)
         }
+    }
+
+    fun setProfiles(profiles: List<io.pureg.launcher.feature.profiles.LauncherProfile>, activeProfileId: String) {
+        viewModelScope.launch {
+            container.preferencesRepository.setProfiles(profiles, activeProfileId)
+        }
+    }
+
+    fun setAccessPin(encoded: String?, failedAttempts: Int, lockedUntilMillis: Long) {
+        viewModelScope.launch {
+            container.preferencesRepository.setAccessPin(encoded, failedAttempts, lockedUntilMillis)
+        }
+    }
+
+    /** PIN exigido para Definições/mudar para Admin quando ativo restrito tem PIN definido. */
+    fun isSettingsPinRequired(): Boolean {
+        val st = uiState.value
+        val active = st.profiles.firstOrNull { it.id == st.activeProfileId } ?: return false
+        return active.isRestricted && !st.pinHashEncoded.isNullOrBlank()
     }
 
     fun setMediaIslandEnabled(enabled: Boolean) {
@@ -1227,6 +1267,7 @@ class LauncherViewModel(
     }
 
     fun openSettingsSection(section: io.pureg.launcher.ui.navigation.SettingsSection) {
+        if (isSettingsPinRequired()) return
         interactionState.update {
             AppInteractionState(
                 settingsNavigationTarget = SettingsNavigationTarget(

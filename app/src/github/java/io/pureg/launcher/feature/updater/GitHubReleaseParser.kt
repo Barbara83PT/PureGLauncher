@@ -58,7 +58,13 @@ object GitHubReleaseParser {
                     apiUrl = apiUrl,
                     sizeBytes = item.optLong("size", 0L),
                     contentType = item.optString("content_type", "application/vnd.android.package-archive"),
-                    expectedSha256 = extractSha256ForAsset(notes, name),
+                    // Ordem de preferência do hash esperado:
+                    // 1) `digest` da própria API (sha256:... — preenchido pelo GitHub a partir
+                    //    do upload, logo presente em releases atuais sem tocar nas antigas);
+                    // 2) hash escrito no corpo/notas da release;
+                    // 3) asset SHA256SUMS resolvido no download (GitHubReleaseClient).
+                    expectedSha256 = extractDigestSha256(item.optString("digest"))
+                        ?: extractSha256ForAsset(notes, name),
                     checksumUrl = checksumAssetUrl,
                 ),
             )
@@ -92,6 +98,22 @@ object GitHubReleaseParser {
             }
         }
         return null
+    }
+
+    /**
+     * Extrai o SHA-256 do campo `digest` da API de Releases do GitHub
+     * (formato `sha256:<hex>`). Devolve `null` para valores vazios, outros algoritmos
+     * (`md5:...`, `sha1:...`) ou hex malformado — nunca lança.
+     */
+    fun extractDigestSha256(digestRaw: String?): String? {
+        if (digestRaw.isNullOrBlank()) return null
+        val trimmed = digestRaw.trim()
+        val hex = when {
+            trimmed.startsWith("sha256:", ignoreCase = true) -> trimmed.substringAfter(':').trim()
+            sha256Regex.matches(trimmed) -> trimmed
+            else -> return null
+        }
+        return if (sha256Regex.matches(hex)) hex.lowercase(Locale.ROOT) else null
     }
 
     /** URL do asset de hashes (`SHA256SUMS`) publicado na release, se existir. */
