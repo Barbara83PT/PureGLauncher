@@ -66,6 +66,7 @@ import io.pureg.launcher.feature.search.GlobalSearchEngine
 import io.pureg.launcher.feature.search.SearchResult
 import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
 import io.pureg.launcher.ui.navigation.SettingsSection
+import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import kotlinx.coroutines.delay
 
@@ -168,11 +169,15 @@ fun GlobalSearchDialog(
                 .background(scheme.surfaceDim.copy(alpha = 0.92f))
                 .padding(horizontal = 48.dp, vertical = 27.dp),
         ) {
+            PureGGlassDialogSurface(
+                shape = RoundedCornerShape(scheme.cardRadius),
+                cornerRadius = scheme.cardRadius,
+                fallbackContainerColor = scheme.sheetSurface,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(scheme.sheetSurface, RoundedCornerShape(scheme.cardRadius))
-                    .border(1.dp, scheme.sheetBorder, RoundedCornerShape(scheme.cardRadius))
                     .padding(horizontal = 28.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -359,6 +364,7 @@ fun GlobalSearchDialog(
                         }
                     }
                 }
+            }
             }
         }
     }

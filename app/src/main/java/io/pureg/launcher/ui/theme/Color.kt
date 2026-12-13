@@ -489,16 +489,25 @@ object PureGTokens {
 
     // Legibilidade direta sobre fotografia/céu do wallpaper dinâmico ou fundo sólido
     val WallpaperText: Color
-        get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> SmokedGlassTextPrimary
-            MenuThemeMode.LIQUID_GLASS -> activeGlassPalette().onWallpaper
-            MenuThemeMode.NOTHING_OS -> activeNothingPalette().textPrimary
+        get() = when {
+            // Glass em Dia: tinta escura sobre halo claro localizado (≥4.5:1 mesmo sobre
+            // céus claros, sem véu global a 0,55 nem PB forçado). O halo vive em
+            // SectionTitleBackdrop/relógios; aqui só a tinta muda de par.
+            activeTheme == MenuThemeMode.LIQUID_GLASS && activeGlassDayPeriod == DayPeriod.DAY ->
+                Color(0xFF14161B)
+            activeTheme == MenuThemeMode.GOOGLE_TV -> SmokedGlassTextPrimary
+            activeTheme == MenuThemeMode.LIQUID_GLASS -> activeGlassPalette().onWallpaper
+            activeTheme == MenuThemeMode.NOTHING_OS -> activeNothingPalette().textPrimary
+            else -> Color(0xFFFFFFFF)
         }
     val WallpaperTextMuted: Color
-        get() = when (activeTheme) {
-            MenuThemeMode.GOOGLE_TV -> SmokedGlassTextIce
-            MenuThemeMode.LIQUID_GLASS -> activeGlassPalette().onWallpaperMuted
-            MenuThemeMode.NOTHING_OS -> activeNothingPalette().textSecondary
+        get() = when {
+            activeTheme == MenuThemeMode.LIQUID_GLASS && activeGlassDayPeriod == DayPeriod.DAY ->
+                Color(0xFF454B57)
+            activeTheme == MenuThemeMode.GOOGLE_TV -> SmokedGlassTextIce
+            activeTheme == MenuThemeMode.LIQUID_GLASS -> activeGlassPalette().onWallpaperMuted
+            activeTheme == MenuThemeMode.NOTHING_OS -> activeNothingPalette().textSecondary
+            else -> Color(0xFFC6CAD2)
         }
     val WallpaperTextShadow: Color
         get() = when (activeTheme) {
@@ -510,8 +519,10 @@ object PureGTokens {
      * Sombra do texto desenhado sobre o wallpaper.
      */
     val TextShadow: Shadow
-        get() = if (isNothingDayActive()) {
-            Shadow(color = Color(0x9AFFFFFF), offset = Offset(0f, 1f), blurRadius = 6f)
+        get() = if (isGlassDayForWallpaperText() || isNothingDayActive()) {
+            // Dia (Glass/Nothing): halo claro atrás da tinta escura — mantém leitura
+            // sobre zonas escuras da foto sem véu global.
+            Shadow(color = Color(0xB8FFFFFF), offset = Offset(0f, 1f), blurRadius = 6f)
         } else {
             Shadow(color = WallpaperTextShadow, offset = Offset(0f, 2f), blurRadius = 8f)
         }
@@ -520,10 +531,13 @@ object PureGTokens {
      * Cor do rótulo de uma app/pasta quando o cartão está focado diretamente sobre o wallpaper.
      */
     val FocusedWallpaperText: Color
-        get() = if (activeTheme == MenuThemeMode.NOTHING_OS && activeGlassDayPeriod == DayPeriod.DAY) {
-            activeNothingPalette().textPrimary
-        } else {
-            Color(0xFFFFFFFF)
+        get() = when {
+            activeTheme == MenuThemeMode.NOTHING_OS && activeGlassDayPeriod == DayPeriod.DAY ->
+                activeNothingPalette().textPrimary
+            // Glass Dia: tinta escura (par com o halo claro), nunca branco sobre céu claro.
+            activeTheme == MenuThemeMode.LIQUID_GLASS && activeGlassDayPeriod == DayPeriod.DAY ->
+                Color(0xFF14161B)
+            else -> Color(0xFFFFFFFF)
         }
 
     /**
@@ -552,10 +566,12 @@ object PureGTokens {
 
     /**
      * Halo de legibilidade atrás de títulos de secção desenhados diretamente sobre o wallpaper.
+     * Nothing Dia e Glass Dia: véu branco translúcido (par da tinta escura em Glass Dia).
      */
     val SectionTitleBackdrop: Color
-        get() = if (activeTheme == MenuThemeMode.NOTHING_OS &&
-            activeGlassDayPeriod == DayPeriod.DAY
+        get() = if ((activeTheme == MenuThemeMode.NOTHING_OS &&
+                activeGlassDayPeriod == DayPeriod.DAY) ||
+            (activeTheme == MenuThemeMode.LIQUID_GLASS && activeGlassDayPeriod == DayPeriod.DAY)
         ) {
             Color(0xCCFFFFFF)
         } else {
@@ -607,6 +623,11 @@ private fun isMaterialDayActive(): Boolean =
 /** Verdadeiro quando PureG Nothing está em modo Dia. */
 private fun isNothingDayActive(): Boolean =
     PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS &&
+        PureGTokens.activeGlassDayPeriod == DayPeriod.DAY
+
+/** Verdadeiro quando PureG Glass está em modo Dia (texto direto sobre wallpaper claro). */
+private fun isGlassDayForWallpaperText(): Boolean =
+    PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
         PureGTokens.activeGlassDayPeriod == DayPeriod.DAY
 
 /** Verdadeiro quando PureG Nothing está na variante Mono (100% monocromática exceto VPN). */

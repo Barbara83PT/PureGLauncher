@@ -137,7 +137,7 @@ fun AboutSettingsModal(
                             title = editionLabel,
                             description = stringResource(
                                 R.string.updater_current_version_format,
-                                "v${BuildConfig.VERSION_NAME}",
+                                stringResource(R.string.app_version_format, BuildConfig.VERSION_NAME),
                             ),
                             iconVector = Icons.Rounded.Info,
                         )
@@ -149,7 +149,7 @@ fun AboutSettingsModal(
                             trailingBadge = when {
                                 updateChecking -> stringResource(R.string.settings_update_checking)
                                 updateAvailable -> stringResource(R.string.settings_update_action)
-                                else -> "v${BuildConfig.VERSION_NAME}"
+                                else -> stringResource(R.string.app_version_format, BuildConfig.VERSION_NAME)
                             },
                             onClick = { showUpdaterDialog = true },
                         )

@@ -321,7 +321,7 @@ internal fun SettingsActionCard(
                     ),
                     color = titleColor,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Visible,
                 )
                 if (subtitle.isNotBlank()) {
                     Text(
@@ -331,7 +331,7 @@ internal fun SettingsActionCard(
                         ),
                         color = subColor,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Visible,
                     )
                 }
             }
@@ -467,7 +467,7 @@ internal fun SettingsToggleCard(
                     ),
                     color = titleColor,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Visible,
                 )
                 if (subtitle.isNotBlank()) {
                     Text(
@@ -477,7 +477,7 @@ internal fun SettingsToggleCard(
                         ),
                         color = subColor,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Visible,
                     )
                 }
             }
@@ -587,7 +587,7 @@ internal fun SettingsServiceToggleCard(
                     ),
                     color = titleColor,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Visible,
                 )
                 Text(
                     text = subtitle,
@@ -596,7 +596,7 @@ internal fun SettingsServiceToggleCard(
                     ),
                     color = subColor,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Visible,
                 )
             }
             PureGSwitch(
@@ -1443,7 +1443,7 @@ internal fun <T> SettingsAccentPaletteRow(
                                 else -> scheme.onSurfaceVariant
                             },
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Visible,
                             modifier = Modifier.weight(1f),
                         )
                         if (isSelected) {

@@ -1,7 +1,10 @@
 package io.pureg.launcher.ui.components
 
+import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -95,6 +98,7 @@ fun GitHubUpdaterDialog(
         }
     }
 
+    val scheme = io.pureg.launcher.ui.theme.LocalPureGVisualScheme.current
     Dialog(
         onDismissRequest = {
             controller.stopPhoneTokenBridge()
@@ -102,17 +106,19 @@ fun GitHubUpdaterDialog(
         },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            colors = SurfaceDefaults.colors(
-                containerColor = PureGColors.Background,
-                contentColor = PureGColors.OnBackground,
-            ),
+        Box(
+            modifier = Modifier.padding(horizontal = 48.dp, vertical = 27.dp),
         ) {
+            PureGGlassDialogSurface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(scheme.cardRadius),
+                cornerRadius = scheme.cardRadius,
+                fallbackContainerColor = scheme.sheetSurface,
+                modifier = Modifier.fillMaxSize(),
+            ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 44.dp, vertical = 24.dp),
+                    .padding(horizontal = 28.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Row(
@@ -127,14 +133,14 @@ fun GitHubUpdaterDialog(
                         Text(
                             text = stringResource(R.string.updater_dialog_title),
                             style = MaterialTheme.typography.headlineMedium,
-                            color = PureGColors.OnBackground,
+                            color = scheme.onSurface,
                         )
                         Text(
                             text = stringResource(R.string.updater_dialog_subtitle),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = PureGColors.OnSurfaceMuted,
+                            color = scheme.onSurfaceVariant,
                             maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Visible,
                         )
                     }
 
@@ -515,6 +521,7 @@ fun GitHubUpdaterDialog(
                         }
                     }
                 }
+            }
             }
         }
     }

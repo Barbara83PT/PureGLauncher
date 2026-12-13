@@ -155,6 +155,14 @@
     <string name="app_menu_unhide">Ikon megjelenítése</string>
     <string name="app_menu_uninstall">Eltávolítás</string>
     <string name="app_menu_close">Bezárás</string>
+    <string name="app_version_format">v%1$s</string>
+    <string name="app_version_badge_format">%1$s · v%2$s</string>
+    <string name="app_version_line_format">%1$s · v%2$s</string>
+    <string name="remote_remap_detected_hint">Choose what this key should do.</string>
+    <string name="error_permission_needed_title">Permission needed</string>
+    <string name="error_permission_needed_desc">Allow access in Android Settings, then try again.</string>
+    <string name="error_connect_hint">Check your connection and try again.</string>
+    <string name="error_adb_hint_github">Open Android Settings and allow restricted settings for PureG Launcher, then try again.</string>
     <string name="apps_move_mode_banner">Áthelyezési mód aktív (%1$s): rendezd a nyilakkal, majd nyomd meg az OK vagy a Vissza gombot.</string>
     <string name="apps_move_mode_indicator">Áthelyezés</string>
     <string name="apps_move_mode_done">Kész</string>

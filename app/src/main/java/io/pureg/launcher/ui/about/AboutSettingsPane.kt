@@ -145,10 +145,10 @@ fun AboutSettingsPane(
                                 ),
                                 color = PureGTokens.OnSurface,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                overflow = TextOverflow.Visible,
                             )
                             PureGStatusPill(
-                                text = "v${BuildConfig.VERSION_NAME}",
+                                text = stringResource(R.string.app_version_format, BuildConfig.VERSION_NAME),
                                 containerColor = PureGTokens.PrimaryContainer,
                                 contentColor = PureGTokens.TextIce,
                                 maxLines = 1,
@@ -158,7 +158,7 @@ fun AboutSettingsPane(
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                                 color = PureGTokens.OnSurfaceSecondary,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
+                                overflow = TextOverflow.Visible,
                             )
                         }
                     }
@@ -209,14 +209,14 @@ fun AboutSettingsPane(
                                 ),
                                 color = PureGTokens.Accent,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                overflow = TextOverflow.Visible,
                             )
                             Text(
                                 text = entry.value,
                                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
                                 color = PureGTokens.OnSurfaceSecondary,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
+                                overflow = TextOverflow.Visible,
                             )
                         }
                     }
@@ -226,7 +226,7 @@ fun AboutSettingsPane(
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                         color = io.pureg.launcher.ui.theme.PureGColors.OnSurfaceMuted,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Visible,
                     )
                 }
             }
@@ -270,14 +270,14 @@ fun AboutSettingsPane(
                             ),
                             color = PureGTokens.OnSurface,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Visible,
                         )
                         Text(
                             text = stringResource(R.string.about_privacy_policy_card_desc),
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                             color = PureGTokens.OnSurfaceSecondary,
                             maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Visible,
                         )
                     }
                     PureGStatusPill(
@@ -347,7 +347,7 @@ fun AboutSettingsPane(
                             color = PureGTokens.OnSurfaceSecondary,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Visible,
                         )
 
                         // Contentor QR com fundo branco sólido e quiet zone >= 12.dp
@@ -378,7 +378,7 @@ fun AboutSettingsPane(
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 color = PureGTokens.Accent,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                overflow = TextOverflow.Visible,
                                 textAlign = TextAlign.Center,
                             )
                         }

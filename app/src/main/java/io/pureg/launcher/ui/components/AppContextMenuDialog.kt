@@ -239,7 +239,7 @@ private fun AppContextMenuActionRow(
     iconVector: ImageVector? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val rowShape = RoundedCornerShape(14.dp)
+    val rowShape = RoundedCornerShape(scheme.cardRadius)
     val fg = if (isFocused) scheme.itemFocusedText else scheme.onSurface
     val mutedFg = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.85f) else scheme.onSurfaceVariant
 

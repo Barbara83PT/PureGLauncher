@@ -48,6 +48,7 @@ import io.pureg.launcher.R
 import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
+import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGColors
@@ -93,21 +94,17 @@ fun SelectFavoritesDialog(
         val scheme = LocalPureGVisualScheme.current
         val dialogShape = RoundedCornerShape(scheme.cardRadius)
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(PureGTokens.Scrim.copy(alpha = 0.52f))
-                .padding(horizontal = 44.dp, vertical = 30.dp),
+            modifier = Modifier.padding(horizontal = 48.dp, vertical = 27.dp),
             contentAlignment = Alignment.Center,
         ) {
+            PureGGlassDialogSurface(
+                shape = dialogShape,
+                cornerRadius = scheme.cardRadius,
+                fallbackContainerColor = scheme.sheetSurface,
+                modifier = Modifier.widthIn(max = 980.dp).fillMaxWidth().fillMaxHeight(),
+            ) {
             Column(
-                modifier = Modifier
-                    .widthIn(max = 980.dp)
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-                    .clip(dialogShape)
-                    .background(scheme.sheetSurface)
-                    .border(BorderStroke(1.dp, scheme.sheetBorder), dialogShape)
-                    .padding(26.dp),
+                modifier = Modifier.padding(26.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Row(
@@ -156,7 +153,7 @@ fun SelectFavoritesDialog(
                     items(sortedApps, key = { it.packageName }) { app ->
                         val isFirstApp = sortedApps.firstOrNull()?.packageName == app.packageName
                         val isSelected = app.packageName in selectedPackages
-                        val shape = RoundedCornerShape(14.dp)
+                        val shape = RoundedCornerShape(scheme.cardRadius)
                         Surface(
                             onClick = {
                                 selectedPackages = if (isSelected) {
@@ -228,6 +225,7 @@ fun SelectFavoritesDialog(
                         }
                     }
                 }
+            }
             }
         }
     }

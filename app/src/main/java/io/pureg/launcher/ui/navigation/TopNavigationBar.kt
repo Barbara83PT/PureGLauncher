@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -449,7 +450,7 @@ private fun TopBarNavigationCluster(
                 )
             else -> Modifier
                 .background(
-                    if (darkCinemaTopBar && !scheme.isDay) Color(0xC20E121C) else scheme.surfaceContainerLowest.copy(alpha = 0.90f),
+                    if (darkCinemaTopBar && !scheme.isDay) scheme.surfaceContainerLowest.copy(alpha = 0.76f) else scheme.surfaceContainerLowest.copy(alpha = 0.90f),
                     capsuleShape,
                 )
                 .border(
@@ -1011,14 +1012,16 @@ private fun TopBarUtilityIconButton(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 2.dp, end = 2.dp)
-                        .size(14.dp)
-                        .background(scheme.error, CircleShape),
+                        // Cápsula ≥12.sp: legível a 2–3 m para 1 e 2 dígitos.
+                        .defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
+                        .background(scheme.error, RoundedCornerShape(999.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = badgeCount.toString(),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                         color = scheme.onError,
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
                     )
                 }
             }

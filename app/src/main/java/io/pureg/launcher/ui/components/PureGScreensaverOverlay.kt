@@ -187,7 +187,7 @@ fun PureGScreensaverOverlay(
                     if (transparentBackground) {
                         Modifier
                     } else {
-                        Modifier.background(Color(0xFF090C11))
+                        Modifier.background(scheme.surfaceDim)
                     },
                 )
                 .then(
@@ -448,7 +448,7 @@ private fun BloqueioMaterialTonal(
                         media = media,
                         containerColor = scheme.primaryContainer,
                         contentColor = scheme.onPrimaryContainer,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(scheme.cardRadius),
                         sizeDp = 44.dp,
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -634,8 +634,8 @@ private fun BloqueioMaterialOled(
             Column(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .background(bg, RoundedCornerShape(12.dp))
-                    .border(1.dp, scheme.primary.copy(alpha = 0.70f), RoundedCornerShape(12.dp))
+                    .background(bg, RoundedCornerShape(scheme.cardRadius))
+                    .border(1.dp, scheme.primary.copy(alpha = 0.70f), RoundedCornerShape(scheme.cardRadius))
                     .padding(horizontal = 24.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -1085,8 +1085,8 @@ private fun BloqueioNothingDot(
             Column(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .background(bg, RoundedCornerShape(12.dp))
-                    .border(1.dp, border, RoundedCornerShape(12.dp))
+                    .background(bg, RoundedCornerShape(scheme.cardRadius))
+                    .border(1.dp, border, RoundedCornerShape(scheme.cardRadius))
                     .padding(horizontal = 24.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(6.dp),

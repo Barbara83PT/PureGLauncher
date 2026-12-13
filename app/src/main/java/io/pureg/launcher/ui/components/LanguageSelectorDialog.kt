@@ -61,6 +61,7 @@ fun LanguageSelectorDialog(
         onDismiss()
         runCatching { onClosedFocusRequester?.requestFocus() }
     }
+    val scheme = io.pureg.launcher.ui.theme.LocalPureGVisualScheme.current
     val normalizedSelectedTag = remember(selectedLanguageTag) {
         LocaleHelper.normalizeSupportedLanguageTag(selectedLanguageTag)
     }
@@ -110,7 +111,7 @@ fun LanguageSelectorDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         color = PureGColors.Primary,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Visible,
                     )
                 }
 
@@ -169,7 +170,8 @@ private fun LanguageDialogOptionItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val itemShape = RoundedCornerShape(14.dp)
+    val scheme = io.pureg.launcher.ui.theme.LocalPureGVisualScheme.current
+    val itemShape = RoundedCornerShape(scheme.cardRadius)
     val subtitleText = when {
         !automaticSubtitle.isNullOrBlank() -> automaticSubtitle
         entry.nativeName.isNotBlank() &&
@@ -225,14 +227,14 @@ private fun LanguageDialogOptionItem(
                         },
                     ),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Visible,
                 )
                 if (subtitleText != null) {
                     Text(
                         text = subtitleText,
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Visible,
                     )
                 }
             }

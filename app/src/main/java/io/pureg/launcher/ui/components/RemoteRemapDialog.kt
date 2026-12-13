@@ -51,6 +51,7 @@ import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
 import io.pureg.launcher.feature.homebutton.RemoteKeyAction
 import io.pureg.launcher.feature.homebutton.RemoteKeyMapping
 import io.pureg.launcher.feature.homebutton.RemoteRemapStore
+import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -198,21 +199,17 @@ fun RemoteRemapDialog(
         val scheme = LocalPureGVisualScheme.current
         val dialogShape = RoundedCornerShape(scheme.cardRadius)
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(PureGTokens.Scrim.copy(alpha = 0.52f))
-                .padding(horizontal = 48.dp, vertical = 34.dp),
+            modifier = Modifier.padding(horizontal = 48.dp, vertical = 27.dp),
             contentAlignment = Alignment.Center,
         ) {
+            PureGGlassDialogSurface(
+                shape = dialogShape,
+                cornerRadius = scheme.cardRadius,
+                fallbackContainerColor = scheme.sheetSurface,
+                modifier = Modifier.widthIn(max = 780.dp).fillMaxWidth().fillMaxHeight(),
+            ) {
             Column(
-                modifier = Modifier
-                    .widthIn(max = 780.dp)
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-                    .clip(dialogShape)
-                    .background(scheme.sheetSurface)
-                    .border(BorderStroke(1.dp, scheme.sheetBorder), dialogShape)
-                    .padding(28.dp),
+                modifier = Modifier.padding(28.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 val activeKey = detectedKey
@@ -318,10 +315,11 @@ fun RemoteRemapDialog(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "keyCode=${activeKey.keyCode}" +
-                                    if (activeKey.scanCode > 0) " · scan=${activeKey.scanCode}" else "",
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                text = stringResource(R.string.remote_remap_detected_hint),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont),
                                 color = scheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Visible,
                             )
                         }
 
@@ -395,6 +393,7 @@ fun RemoteRemapDialog(
                     }
                 }
             }
+            }
         }
     }
 
@@ -421,7 +420,7 @@ private fun RemapSelectableRow(
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(scheme.cardRadius)
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = shape),

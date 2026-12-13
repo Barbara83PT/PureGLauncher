@@ -609,7 +609,7 @@ fun SettingsScreen(
         uiState.debloatCapability.isCompanionTrusted -> stringResource(R.string.edition_debloat)
         else -> stringResource(R.string.edition_github)
     }
-    val versionBadgeText = "$editionLabel · v${BuildConfig.VERSION_NAME}"
+    val versionBadgeText = stringResource(R.string.app_version_badge_format, editionLabel, BuildConfig.VERSION_NAME)
 
     val dnsState = uiState.privateDnsState
     val dnsSubtitle = when {
@@ -702,11 +702,11 @@ fun SettingsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "${stringResource(R.string.app_name)} · v${BuildConfig.VERSION_NAME}",
+                text = stringResource(R.string.app_version_line_format, stringResource(R.string.app_name), BuildConfig.VERSION_NAME),
                 style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont),
                 color = scheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Visible,
             )
             Surface(
                 onClick = { showAboutModal = true },
@@ -2173,7 +2173,7 @@ fun SettingsScreen(
                         ),
                         color = scheme.focusRingColor,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Visible,
                     )
                 }
                 Text(
@@ -2185,7 +2185,7 @@ fun SettingsScreen(
                     ),
                     color = scheme.onSurface,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Visible,
                 )
                 Text(
                     text = if (selectedCategory == SettingsSection.APPEARANCE) {
@@ -2199,7 +2199,7 @@ fun SettingsScreen(
                     ),
                     color = scheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Visible,
                 )
             }
         }
@@ -2410,7 +2410,7 @@ fun SettingsScreen(
                                         style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont),
                                         color = scheme.onSurface,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                        overflow = TextOverflow.Visible,
                                     )
                                 }
                             }
@@ -2588,7 +2588,7 @@ fun SettingsScreen(
                                     }
                                 }
                                 Text(
-                                    text = "v${BuildConfig.VERSION_NAME}",
+                                    text = stringResource(R.string.app_version_format, BuildConfig.VERSION_NAME),
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = scheme.labelFont),
                                     color = scheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = 6.dp),
@@ -2737,7 +2737,7 @@ fun SettingsScreen(
                                     ),
                                     color = scheme.primary,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    overflow = TextOverflow.Visible,
                                 )
                                 Box(
                                     modifier = Modifier
@@ -2790,14 +2790,14 @@ fun SettingsScreen(
                                 ),
                                 color = scheme.onSurface,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                overflow = TextOverflow.Visible,
                             )
                             Text(
                                 text = activeThemeLabel,
                                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont),
                                 color = scheme.onSurfaceVariant,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                overflow = TextOverflow.Visible,
                             )
                         }
                         Text(

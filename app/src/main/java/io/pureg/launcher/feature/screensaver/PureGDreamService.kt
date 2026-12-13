@@ -93,6 +93,16 @@ class PureGDreamService : DreamService() {
         isScreenBright = true
         setContentView(R.layout.dream_screensaver)
 
+        // Fundo inicial por período (sem flash "Material Noite" em temas Dia):
+        // uiMode tem precedência; sem leitura segura, assume Dia solar por omissão.
+        // O styling completo por perfil aplica-se logo a seguir via applyThemeStyling.
+        val isNightUi = resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        findViewById<View>(R.id.dreamRoot)?.setBackgroundColor(
+            if (isNightUi) 0xFF090C11.toInt() else 0xFFF3F3FA.toInt(),
+        )
+
         wallpaperImage = findViewById(R.id.dreamWallpaperImage)
         clockPlaque = findViewById(R.id.dreamClockPlaque)
         clockText = findViewById(R.id.dreamClockText)

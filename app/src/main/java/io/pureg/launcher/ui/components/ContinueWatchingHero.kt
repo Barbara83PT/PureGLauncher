@@ -638,7 +638,7 @@ private fun HeroMetaBadge(
                 ) {
                     if (darkTextSurface) scheme.onSurface else PureGTokens.TextOnDarkScrim
                 } else {
-                    if (darkTextSurface) scheme.primary else Color(0xFFFFD54F)
+                    if (darkTextSurface) scheme.primary else scheme.tertiary
                 },
                 modifier = Modifier.size(13.dp),
             )
