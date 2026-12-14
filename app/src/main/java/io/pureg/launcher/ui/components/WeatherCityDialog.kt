@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.feature.wallpaper.data.DynamicWallpaperRepository
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
@@ -38,6 +39,7 @@ fun WeatherCityDialog(
     currentCity: String,
     searchResults: List<OpenMeteoClient.GeocodingCity>,
     isSearching: Boolean,
+    searchError: String? = null,
     onSearch: (String) -> Unit,
     onSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit,
     onClearCity: () -> Unit,
@@ -160,6 +162,20 @@ fun WeatherCityDialog(
                             )
                         }
                     }
+                } else if (searchError != null) {
+                    val errorDesc = when (searchError) {
+                        DynamicWallpaperRepository.ERROR_OFFLINE ->
+                            stringResource(R.string.dw_settings_sync_error_offline)
+                        DynamicWallpaperRepository.ERROR_TIMEOUT ->
+                            stringResource(R.string.dw_settings_sync_error_timeout)
+                        else -> stringResource(R.string.dw_settings_sync_error)
+                    }
+                    PureGSectionCard(
+                        title = stringResource(R.string.dw_settings_sync_error),
+                        description = errorDesc,
+                        accentColor = PureGColors.Error,
+                        descriptionMaxLines = Int.MAX_VALUE,
+                    )
                 } else if (hasSearched && query.trim().length >= 2) {
                     PureGSectionCard(
                         title = stringResource(R.string.dw_city_dialog_no_results_title),

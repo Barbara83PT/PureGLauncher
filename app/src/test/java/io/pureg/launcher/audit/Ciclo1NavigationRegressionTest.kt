@@ -65,12 +65,11 @@ class Ciclo1NavigationRegressionTest {
     @Test
     fun `rodape Sobre tem up de volta e BACK de 2 fases cobre o rodape`() {
         val settings = read("ui/screens/SettingsScreen.kt")
-        assertTrue(settings.contains("up = rightPanelFirstItemRequester") ||
-            settings.contains(".onFocusChanged { isFooterFocused = it.isFocused }"))
+        assertTrue(settings.contains("rightPanelLastItemRequester"))
         assertTrue(settings.contains("isFooterFocused"))
         assertTrue(settings.contains("(isRightPanelFocused || isFooterFocused)"))
         // deep-link Sobre abre o modal em vez de renderizar painel vazio:
-        assertTrue(settings.contains("target.section == SettingsSection.ABOUT_UPDATES"))
+        assertTrue(settings.contains("target.openAboutModal"))
         assertTrue(settings.contains("showAboutModal = true"))
     }
 
@@ -87,8 +86,9 @@ class Ciclo1NavigationRegressionTest {
         // nem MainActivity nem TopBar os invocam (ficheiros podem existir dormentes).
         assertFalse(read("MainActivity.kt").contains("showGlobalSearch = true"))
         val topbar = read("ui/navigation/TopNavigationBar.kt")
-        assertFalse(topbar.contains("testTag = \"topbar_search\"") && topbar.contains("showSearchButton: Boolean = true"))
-        assertFalse(topbar.contains("showProfileButton: Boolean = true"))
+        assertFalse(topbar.contains("topbar_search"))
+        assertFalse(topbar.contains("showSearchButton"))
+        assertFalse(topbar.contains("showProfileButton"))
     }
 
     @Test

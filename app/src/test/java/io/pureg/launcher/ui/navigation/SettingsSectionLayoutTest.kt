@@ -35,10 +35,12 @@ class SettingsSectionLayoutTest {
     }
 
     @Test
-    fun `sobre nao e categoria da barra em nenhum flavor`() {
+    fun `sobre foi removido do enum de categorias da barra em qualquer flavor`() {
+        val names = SettingsSection.entries.map { it.name }
+        assertFalse("ABOUT_UPDATES nao pode existir no enum", "ABOUT_UPDATES" in names)
         listOf(false to false, false to true, true to false, true to true).forEach { (debloat, devLab) ->
             val order = SettingsSection.visibleOrder(includeDebloat = debloat, includeDevLab = devLab)
-            assertFalse("ABOUT_UPDATES nao pode estar na barra", SettingsSection.ABOUT_UPDATES in order)
+            assertTrue(order.all { it in SettingsSection.entries })
         }
     }
 
@@ -51,7 +53,6 @@ class SettingsSectionLayoutTest {
         assertTrue(SettingsSection.BACKGROUND_LOCK in playStore)
         assertTrue(SettingsSection.WATCH_NEXT in playStore)
         assertTrue(SettingsSection.SYSTEM_PERFORMANCE in playStore)
-        assertFalse(SettingsSection.ABOUT_UPDATES in playStore)
         assertEquals(4, playStore.size)
     }
 
@@ -69,7 +70,7 @@ class SettingsSectionLayoutTest {
         assertEquals(SettingsSection.BACKGROUND_LOCK, SettingsSection.migrateLegacySection("SCREENSAVER"))
         assertEquals(SettingsSection.PUREG_DEBLOAT, SettingsSection.migrateLegacySection("CLEANYOURTV"))
         assertEquals(SettingsSection.SYSTEM_PERFORMANCE, SettingsSection.migrateLegacySection("SYSTEM"))
-        assertEquals(SettingsSection.ABOUT_UPDATES, SettingsSection.migrateLegacySection("ABOUT"))
+        assertEquals(null, SettingsSection.migrateLegacySection("ABOUT"))
         assertEquals(SettingsSection.APPEARANCE, SettingsSection.migrateLegacySection("appearance"))
         assertNotEquals(null, SettingsSection.migrateLegacySection("WATCH_NEXT"))
         assertEquals(null, SettingsSection.migrateLegacySection("SECCAO_INEXISTENTE"))

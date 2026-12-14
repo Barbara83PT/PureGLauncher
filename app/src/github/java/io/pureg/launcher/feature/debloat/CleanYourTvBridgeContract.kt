@@ -2,11 +2,11 @@ package io.pureg.launcher.feature.debloat
 
 import android.os.Bundle
 import androidx.compose.runtime.Immutable
+import io.pureg.launcher.core.system.PackageTrustHelper
 import io.pureg.launcher.feature.watchnext.WatchNextAdbResult
 import io.pureg.launcher.feature.watchnext.WatchNextMapper
 import io.pureg.launcher.feature.watchnext.WatchNextOrigin
 import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
-import io.pureg.launcher.feature.widgets.WidgetSignatureVerifier
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -63,7 +63,7 @@ data class CleanYourTvBridgeStatus(
     val hasWriteSecureSettings: Boolean = false,
     val hasReadTvListings: Boolean = false,
     val isPureGDefaultHome: Boolean = false,
-    val trustError: WidgetSignatureVerifier.WidgetTrustResult? = null,
+    val trustError: PackageTrustHelper.SignatureTrustResult? = null,
     val matchedFingerprint: String? = null,
 ) {
     val isReady: Boolean

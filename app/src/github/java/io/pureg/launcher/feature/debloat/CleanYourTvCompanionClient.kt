@@ -13,7 +13,6 @@ import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.MainActivity
 import io.pureg.launcher.core.system.PackageTrustHelper
 import io.pureg.launcher.feature.watchnext.WatchNextAdbResult
-import io.pureg.launcher.feature.widgets.WidgetSignatureVerifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -175,7 +174,7 @@ class CleanYourTvCompanionClient(context: Context) {
                     isInstalled = true,
                     isTrusted = false,
                     companionPackage = installedPkg,
-                    trustError = WidgetSignatureVerifier.WidgetTrustResult.RejectedMissingSignaturePermission,
+                    trustError = PackageTrustHelper.SignatureTrustResult.RejectedMissingSignaturePermission,
                 ),
                 componentName = null,
             )
@@ -196,9 +195,9 @@ class CleanYourTvCompanionClient(context: Context) {
             packageName = pkg,
         )
 
-        val trustResult = WidgetSignatureVerifier.verifyPluginTrust(
+        val trustResult = PackageTrustHelper.verifySignatureTrust(
             hostFingerprints = hostFingerprints,
-            pluginFingerprints = companionFingerprints,
+            partnerFingerprints = companionFingerprints,
             pinnedOfficialFingerprint = BuildConfig.OFFICIAL_WIDGET_CERT_SHA256,
             requiresSignaturePermission =
                 serviceInfo.permission == CleanYourTvBridgeContract.PERMISSION_BRIDGE_SERVICE,
@@ -216,7 +215,7 @@ class CleanYourTvCompanionClient(context: Context) {
             pkgInfo.versionCode.toLong()
         }
 
-        val isTrusted = trustResult is WidgetSignatureVerifier.WidgetTrustResult.Trusted
+        val isTrusted = trustResult is PackageTrustHelper.SignatureTrustResult.Trusted
         return CompanionInspection(
             status = CleanYourTvBridgeStatus(
                 isInstalled = true,
@@ -225,7 +224,7 @@ class CleanYourTvCompanionClient(context: Context) {
                 companionVersionName = versionName,
                 companionVersionCode = versionCode,
                 trustError = if (isTrusted) null else trustResult,
-                matchedFingerprint = (trustResult as? WidgetSignatureVerifier.WidgetTrustResult.Trusted)
+                matchedFingerprint = (trustResult as? PackageTrustHelper.SignatureTrustResult.Trusted)
                     ?.matchedFingerprint,
             ),
             componentName = if (isTrusted) ComponentName(pkg, serviceInfo.name) else null,

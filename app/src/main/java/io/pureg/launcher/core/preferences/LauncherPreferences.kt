@@ -10,8 +10,6 @@ import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.feature.widgets.WidgetLayoutEntry
-import io.pureg.launcher.feature.profiles.LauncherProfile
-import io.pureg.launcher.feature.profiles.ProfilePinPolicy
 import io.pureg.launcher.feature.widgets.WidgetLayoutPolicy
 import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
 import io.pureg.launcher.ui.theme.GlassDayNightMode
@@ -48,11 +46,6 @@ data class LauncherPreferences(
     val dominantIconAccentEnabled: Boolean = true,
     val showWidgetsTab: Boolean = true,
     val widgetLayout: List<WidgetLayoutEntry> = WidgetLayoutPolicy.defaultLayout,
-    val profiles: List<LauncherProfile> = ProfilePinPolicy.decodeProfiles(null),
-    val activeProfileId: String = "admin",
-    val pinHashEncoded: String? = null,
-    val pinFailedAttempts: Int = 0,
-    val pinLockedUntilMillis: Long = 0L,
     val mediaIslandEnabled: Boolean = true,
     val topBarVpnBadgeEnabled: Boolean = true,
     val expressiveFocusScaleEnabled: Boolean = true,

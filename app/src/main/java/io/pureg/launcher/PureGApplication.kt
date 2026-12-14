@@ -33,7 +33,6 @@ import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.data.WallpaperPackRepository
 import io.pureg.launcher.feature.wallpaper.data.WeatherSyncWorker
 import io.pureg.launcher.feature.watchnext.WatchNextRepository
-import io.pureg.launcher.feature.widgets.WidgetPluginHostRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -67,7 +66,6 @@ class AppContainer(application: Application) {
     val privateDnsManager = PrivateDnsManager(application, localDnsVpnGateway)
     val screensaverManager = ScreensaverManager(application)
     val homeButtonManager = HomeButtonManager(application)
-    val widgetPluginHostRepository = WidgetPluginHostRepository(application)
     val debloatFeatureProvider: DebloatFeatureProvider =
         createFlavorDebloatFeatureProvider(application)
     val watchNextRepository = WatchNextRepository(

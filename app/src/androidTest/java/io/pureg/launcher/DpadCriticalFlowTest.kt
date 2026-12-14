@@ -22,9 +22,6 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.onRoot
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
-import io.pureg.launcher.feature.profiles.LauncherProfile
-import io.pureg.launcher.feature.profiles.ProfileKind
-import io.pureg.launcher.feature.profiles.ProfilePinPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -59,11 +56,6 @@ class DpadCriticalFlowTest {
         get() = (context.applicationContext as PureGApplication).container.preferencesRepository
 
     private var prevFavorites: List<String> = emptyList()
-    private var prevProfiles: List<LauncherProfile> = emptyList()
-    private var prevActiveProfileId: String = "admin"
-    private var prevPinHash: String? = null
-    private var prevPinFailed: Int = 0
-    private var prevPinLockedUntil: Long = 0L
 
     @Before
     fun captureState() {
@@ -84,11 +76,6 @@ class DpadCriticalFlowTest {
         runBlocking {
             val prefs = repo.preferences.first()
             prevFavorites = prefs.favoritePackages
-            prevProfiles = prefs.profiles
-            prevActiveProfileId = prefs.activeProfileId
-            prevPinHash = prefs.pinHashEncoded
-            prevPinFailed = prefs.pinFailedAttempts
-            prevPinLockedUntil = prefs.pinLockedUntilMillis
         }
     }
 
@@ -97,11 +84,7 @@ class DpadCriticalFlowTest {
         runCatching { scenario?.close() }
         scenario = null
         runBlocking {
-            repo.setProfiles(prevProfiles, prevActiveProfileId)
-            repo.setAccessPin(prevPinHash, prevPinFailed, prevPinLockedUntil)
-            val now = repo.preferences.first().favoritePackages
-            (now - prevFavorites.toSet()).forEach { repo.toggleFavorite(it) }
-            (prevFavorites - now.toSet()).forEach { repo.toggleFavorite(it) }
+            repo.setFavorites(prevFavorites)
         }
     }
 

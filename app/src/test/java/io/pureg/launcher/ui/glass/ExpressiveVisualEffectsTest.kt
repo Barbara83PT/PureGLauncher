@@ -95,39 +95,6 @@ class ExpressiveVisualEffectsTest {
     }
 
     @Test
-    fun `gerador de bisel do relogio produz mapa de normais na borda do glifo`() {
-        val w = 24
-        val h = 24
-        val pixels = IntArray(w * h)
-        for (y in 8..15) {
-            for (x in 8..15) {
-                pixels[y * w + x] = 0xFFFFFFFF.toInt()
-            }
-        }
-
-        val maps = LiquidClockBevelBuilder.computeSlopeAndShadow(
-            coverArgb = pixels,
-            width = w,
-            height = h,
-            bevelRadius = 2,
-            shadowRadius = 4,
-        )
-        assertEquals(w * h, maps.slopeArgb.size)
-        assertEquals(w * h, maps.shadowArgb.size)
-
-        val leftEdge = maps.slopeArgb[12 * w + 7]
-        val leftR = (leftEdge ushr 16) and 0xFF
-        assertTrue("Borda esquerda deve inclinar positivamente em X (r=$leftR)", leftR > 128)
-
-        val rightEdge = maps.slopeArgb[12 * w + 16]
-        val rightR = (rightEdge ushr 16) and 0xFF
-        assertTrue("Borda direita deve inclinar negativamente em X (r=$rightR)", rightR < 128)
-
-        val cornerShadowAlpha = (maps.shadowArgb[5 * w + 12] ushr 24) and 0xFF
-        assertTrue("Sombra suave deve projetar-se fora do retangulo do glifo", cornerShadowAlpha > 0)
-    }
-
-    @Test
     fun `boxBlurRgb suaviza transicoes e extractWallpaperSeedRgb captura cor dominante`() {
         val w = 16
         val h = 16

@@ -39,7 +39,6 @@ enum class SettingsSection {
     PUREG_DEBLOAT,
     SYSTEM_PERFORMANCE,
     DEV_LAB,
-    ABOUT_UPDATES,
     ;
 
     companion object {
@@ -69,7 +68,6 @@ enum class SettingsSection {
             "CLEANYOURTV", "PUREG_DEBLOAT" -> PUREG_DEBLOAT
             "SYSTEM", "SYSTEM_PERFORMANCE" -> SYSTEM_PERFORMANCE
             "DEV_LAB" -> DEV_LAB
-            "ABOUT", "ABOUT_UPDATES" -> ABOUT_UPDATES
             else -> null
         }
     }

@@ -1,16 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
-
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Permite instalar variantes debug lado a lado com a release na mesma box Android TV. -->
-    <permission
-        android:name="io.pureg.launcher.permission.BIND_WIDGET_PLUGIN"
-        tools:node="remove" />
-
-    <permission
-        android:name="${applicationId}.permission.BIND_WIDGET_PLUGIN"
-        android:protectionLevel="signature" />
-
-    <uses-permission android:name="${applicationId}.permission.BIND_WIDGET_PLUGIN" />
-
 </manifest>

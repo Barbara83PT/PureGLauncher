@@ -49,11 +49,15 @@ class DynamicWallpaperRepository(
     private val _lastSyncError = MutableStateFlow<String?>(null)
     val lastSyncError: StateFlow<String?> = _lastSyncError.asStateFlow()
 
-    private val _citySearchResults = MutableStateFlow<List<OpenMeteoClient.GeocodingCity>>(emptyList())
-    val citySearchResults: StateFlow<List<OpenMeteoClient.GeocodingCity>> = _citySearchResults.asStateFlow()
+    private val citySearchCoordinator = CitySearchCoordinator(
+        openMeteoClient = openMeteoClient,
+        isOffline = ::isDeviceOffline,
+        classifyError = ::classifySyncError,
+    )
 
-    private val _isSearchingCities = MutableStateFlow(false)
-    val isSearchingCities: StateFlow<Boolean> = _isSearchingCities.asStateFlow()
+    val citySearchResults: StateFlow<List<OpenMeteoClient.GeocodingCity>> = citySearchCoordinator.results
+    val isSearchingCities: StateFlow<Boolean> = citySearchCoordinator.isSearching
+    val citySearchError: StateFlow<String?> = citySearchCoordinator.error
 
     suspend fun syncWeatherIfConfigured(): Boolean {
         val prefs = preferencesRepository.preferences.first()
@@ -194,21 +198,11 @@ class DynamicWallpaperRepository(
     }
 
     suspend fun searchCities(query: String) {
-        val cleaned = query.trim()
-        if (cleaned.length < 2) {
-            _citySearchResults.value = emptyList()
-            return
-        }
-        _isSearchingCities.value = true
-        try {
-            _citySearchResults.value = openMeteoClient.searchCities(cleaned)
-        } finally {
-            _isSearchingCities.value = false
-        }
+        citySearchCoordinator.search(query)
     }
 
     fun clearCitySearchResults() {
-        _citySearchResults.value = emptyList()
+        citySearchCoordinator.clear()
     }
 
     suspend fun selectCity(city: OpenMeteoClient.GeocodingCity): Boolean {
@@ -217,30 +211,8 @@ class DynamicWallpaperRepository(
             latitude = city.latitude,
             longitude = city.longitude,
         )
-        _citySearchResults.value = emptyList()
+        citySearchCoordinator.clear()
         return syncNow(allowAutoLocation = false)
-    }
-
-    suspend fun selectQuickCity(cityName: String): Boolean {
-        if (isDeviceOffline()) {
-            _lastSyncError.value = ERROR_OFFLINE
-            preferencesRepository.setWeatherCity(cityName)
-            return false
-        }
-        val searchResult = openMeteoClient.searchCitiesResult(cityName)
-        if (searchResult.isFailure) {
-            _lastSyncError.value = classifySyncError(searchResult.exceptionOrNull())
-            preferencesRepository.setWeatherCity(cityName)
-            return false
-        }
-        val first = searchResult.getOrNull()?.firstOrNull()
-        return if (first != null) {
-            selectCity(first)
-        } else {
-            _lastSyncError.value = ERROR_CITY_NOT_FOUND
-            preferencesRepository.setWeatherCity(cityName)
-            false
-        }
     }
 
     suspend fun autoDetectLocationAndSync(): LocationResolver.ResolvedLocation {
@@ -320,18 +292,8 @@ class DynamicWallpaperRepository(
         return !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    private fun classifySyncError(error: Throwable?): String {
-        if (isDeviceOffline()) return ERROR_OFFLINE
-        return when (error) {
-            is SocketTimeoutException -> ERROR_TIMEOUT
-            is UnknownHostException,
-            is ConnectException,
-            is NoRouteToHostException,
-            is SocketException,
-            -> ERROR_OFFLINE
-            else -> error?.message?.trim()?.take(60)?.ifBlank { null } ?: ERROR_REMOTE
-        }
-    }
+    private fun classifySyncError(error: Throwable?): String =
+        Companion.classifyError(error, isDeviceOffline = isDeviceOffline())
 
     companion object {
         const val ERROR_OFFLINE = "offline"
@@ -340,5 +302,75 @@ class DynamicWallpaperRepository(
         const val ERROR_REMOTE = "sync_failed"
         private const val SYNC_TTL_MILLIS = 10L * 60L * 1000L
         private const val FAILED_AUTO_RETRY_COOLDOWN_MILLIS = 5L * 60L * 1000L
+
+        internal fun classifyError(
+            error: Throwable?,
+            isDeviceOffline: Boolean = false,
+        ): String {
+            if (isDeviceOffline) return ERROR_OFFLINE
+            return when (error) {
+                is SocketTimeoutException -> ERROR_TIMEOUT
+                is UnknownHostException,
+                is ConnectException,
+                is NoRouteToHostException,
+                is SocketException,
+                -> ERROR_OFFLINE
+                else -> error?.message?.trim()?.take(60)?.ifBlank { null } ?: ERROR_REMOTE
+            }
+        }
+    }
+}
+
+/**
+ * Coordena pesquisas de cidade no Open-Meteo mantendo distinção explícita entre
+ * dispositivo sem ligação/erro de rede e ausência real de resultados.
+ */
+internal class CitySearchCoordinator(
+    private val openMeteoClient: OpenMeteoClient,
+    private val isOffline: () -> Boolean,
+    private val classifyError: (Throwable?) -> String = { error ->
+        DynamicWallpaperRepository.classifyError(error, isDeviceOffline = isOffline())
+    },
+) {
+    private val _results = MutableStateFlow<List<OpenMeteoClient.GeocodingCity>>(emptyList())
+    val results: StateFlow<List<OpenMeteoClient.GeocodingCity>> = _results.asStateFlow()
+
+    private val _isSearching = MutableStateFlow(false)
+    val isSearching: StateFlow<Boolean> = _isSearching.asStateFlow()
+
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error.asStateFlow()
+
+    suspend fun search(query: String) {
+        val cleaned = query.trim()
+        if (cleaned.length < 2) {
+            _results.value = emptyList()
+            _error.value = null
+            return
+        }
+        if (isOffline()) {
+            _results.value = emptyList()
+            _error.value = DynamicWallpaperRepository.ERROR_OFFLINE
+            return
+        }
+        _isSearching.value = true
+        _error.value = null
+        try {
+            val result = openMeteoClient.searchCitiesResult(cleaned)
+            if (result.isSuccess) {
+                _results.value = result.getOrDefault(emptyList())
+                _error.value = null
+            } else {
+                _results.value = emptyList()
+                _error.value = classifyError(result.exceptionOrNull())
+            }
+        } finally {
+            _isSearching.value = false
+        }
+    }
+
+    fun clear() {
+        _results.value = emptyList()
+        _error.value = null
     }
 }

@@ -136,6 +136,8 @@ import io.pureg.launcher.ui.theme.TvFocusDefaults
 internal val LocalSettingsTopBarFocusRequester = staticCompositionLocalOf<FocusRequester?> { null }
 internal val LocalSettingsActiveCategoryFocusRequester = staticCompositionLocalOf<FocusRequester?> { null }
 internal val LocalSettingsFooterFocusRequester = staticCompositionLocalOf<FocusRequester?> { null }
+internal val LocalSettingsPanelLastItemFocusRequester = staticCompositionLocalOf<FocusRequester?> { null }
+internal val LocalSettingsOnLastItemPlaced = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 @Composable
 internal fun Modifier.settingsRightPanelItemFocus(
@@ -152,6 +154,8 @@ internal fun Modifier.settingsRightPanelItemFocus(
 ): Modifier {
     val topBarFocusRequester = LocalSettingsTopBarFocusRequester.current
     val footerFocusRequester = LocalSettingsFooterFocusRequester.current
+    val lastItemFocusRequester = LocalSettingsPanelLastItemFocusRequester.current
+    val onLastItemPlaced = LocalSettingsOnLastItemPlaced.current
     val panelLayoutDirection = LocalLayoutDirection.current
     return this
         .then(
@@ -163,6 +167,25 @@ internal fun Modifier.settingsRightPanelItemFocus(
                             Modifier.onGloballyPositioned { coords ->
                                 if (coords.isAttached) {
                                     onFirstItemPlaced()
+                                }
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
+            } else {
+                Modifier
+            },
+        )
+        .then(
+            if (isLastItem && isLastHorizontalChip && lastItemFocusRequester != null) {
+                Modifier
+                    .focusRequester(lastItemFocusRequester)
+                    .then(
+                        if (onLastItemPlaced != null) {
+                            Modifier.onGloballyPositioned { coords ->
+                                if (coords.isAttached) {
+                                    onLastItemPlaced()
                                 }
                             }
                         } else {

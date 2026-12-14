@@ -48,6 +48,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +72,9 @@ import io.pureg.launcher.feature.wallpaper.domain.WeatherCondition
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.PureGStatusPill
 import io.pureg.launcher.ui.components.PureGSwitch
+import io.pureg.launcher.ui.components.ResolvedHorizontalFocusTargets
+import io.pureg.launcher.ui.components.DpadRtlFocusResolver
+import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
@@ -78,6 +82,34 @@ import io.pureg.launcher.ui.screens.LocalSettingsTopBarFocusRequester
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+
+/**
+ * Política pura (testável em JVM) de navegação horizontal D-Pad nos controlos do painel
+ * de Wallpaper Dinâmico: `start` regressa à barra lateral/categorias e `end` termina.
+ */
+internal object WallpaperSettingsFocusPolicy {
+    fun <T> resolveCardHorizontalFocus(
+        isRtl: Boolean,
+        backToCategories: T,
+        stopTarget: T,
+    ): ResolvedHorizontalFocusTargets<T> = DpadRtlFocusResolver.resolveHorizontal(
+        isRtl = isRtl,
+        start = backToCategories,
+        end = stopTarget,
+    )
+
+    fun <T> resolveChipHorizontalFocus(
+        isRtl: Boolean,
+        index: Int,
+        lastIndex: Int,
+        backToCategories: T,
+        stopTarget: T,
+    ): ResolvedHorizontalFocusTargets<T> = DpadRtlFocusResolver.resolveHorizontal(
+        isRtl = isRtl,
+        start = if (index == 0) backToCategories else null,
+        end = if (index == lastIndex) stopTarget else null,
+    )
+}
 
 /**
  * Painel de configuração e simulador QA 24h do Wallpaper Fotorrealista Dinâmico.
@@ -112,6 +144,7 @@ fun WallpaperSettingsScreen(
         }
     }
 
+    val layoutDirection = LocalLayoutDirection.current
     val preview = uiState.previewOverride
     val activeScene = uiState.scene
     val activeModeSummary = if (activeScene != null) {
@@ -149,8 +182,11 @@ fun WallpaperSettingsScreen(
                     }
                 }
                 .focusProperties {
-                    left = FocusRequester.Cancel
-                    right = backToLeftFocusRequester
+                    applyHorizontalFocus(
+                        layoutDirection = layoutDirection,
+                        start = backToLeftFocusRequester,
+                        end = FocusRequester.Cancel,
+                    )
                     if (topBarFocusRequester != null) {
                         up = topBarFocusRequester
                     }
@@ -169,8 +205,11 @@ fun WallpaperSettingsScreen(
             onCheckedChange = onToggleSkyOnlyHome,
             iconRes = R.drawable.ic_screensaver,
             modifier = Modifier.focusProperties {
-                left = FocusRequester.Cancel
-                right = backToLeftFocusRequester
+                applyHorizontalFocus(
+                    layoutDirection = layoutDirection,
+                    start = backToLeftFocusRequester,
+                    end = FocusRequester.Cancel,
+                )
             },
         )
 
@@ -213,8 +252,11 @@ fun WallpaperSettingsScreen(
             trailingBadge = uiState.cityName.takeIf { it.isNotBlank() },
             onClick = onOpenCityPicker,
             modifier = Modifier.focusProperties {
-                left = FocusRequester.Cancel
-                right = backToLeftFocusRequester
+                applyHorizontalFocus(
+                    layoutDirection = layoutDirection,
+                    start = backToLeftFocusRequester,
+                    end = FocusRequester.Cancel,
+                )
             },
         )
 
@@ -249,8 +291,11 @@ fun WallpaperSettingsScreen(
             },
             onClick = { if (!uiState.isSyncing) onRefreshNow() },
             modifier = Modifier.focusProperties {
-                left = FocusRequester.Cancel
-                right = backToLeftFocusRequester
+                applyHorizontalFocus(
+                    layoutDirection = layoutDirection,
+                    start = backToLeftFocusRequester,
+                    end = FocusRequester.Cancel,
+                )
                 if (!embedInParentScroll) {
                     down = FocusRequester.Cancel
                 }
@@ -295,6 +340,7 @@ fun WallpaperQaLabControls(
     onResetPreviewOverride: () -> Unit,
     onEnterFullScreenPreview: () -> Unit,
 ) {
+    val layoutDirection = LocalLayoutDirection.current
     val preview = uiState.previewOverride
     val activeScene = uiState.scene
     val activeModeSummary = if (activeScene != null) {
@@ -324,8 +370,11 @@ fun WallpaperQaLabControls(
             },
             iconRes = R.drawable.ic_wallpaper,
             modifier = Modifier.focusProperties {
-                left = FocusRequester.Cancel
-                right = backToLeftFocusRequester
+                applyHorizontalFocus(
+                    layoutDirection = layoutDirection,
+                    start = backToLeftFocusRequester,
+                    end = FocusRequester.Cancel,
+                )
             },
         )
 
@@ -404,8 +453,11 @@ fun WallpaperQaLabControls(
                 onEnterFullScreenPreview()
             },
             modifier = Modifier.focusProperties {
-                left = FocusRequester.Cancel
-                right = backToLeftFocusRequester
+                applyHorizontalFocus(
+                    layoutDirection = layoutDirection,
+                    start = backToLeftFocusRequester,
+                    end = FocusRequester.Cancel,
+                )
             },
         )
 
@@ -417,8 +469,11 @@ fun WallpaperQaLabControls(
                 accentColor = PureGColors.Secondary,
                 onClick = onResetPreviewOverride,
                 modifier = Modifier.focusProperties {
-                    left = FocusRequester.Cancel
-                    right = backToLeftFocusRequester
+                    applyHorizontalFocus(
+                        layoutDirection = layoutDirection,
+                        start = backToLeftFocusRequester,
+                        end = FocusRequester.Cancel,
+                    )
                 },
             )
         }
@@ -439,6 +494,7 @@ private fun DpadTimeSliderCard(
         sunsetMinutesOfDay = WallpaperStateResolver.DEFAULT_SUNSET_MINUTES,
     )
     val cardShape = RoundedCornerShape(18.dp)
+    val layoutDirection = LocalLayoutDirection.current
 
     Surface(
         onClick = {
@@ -448,8 +504,11 @@ private fun DpadTimeSliderCard(
         modifier = Modifier
             .fillMaxWidth()
             .focusProperties {
-                left = if (clamped == 0) FocusRequester.Cancel else FocusRequester.Default
-                right = if (clamped >= 1439) backToLeftFocusRequester else FocusRequester.Default
+                applyHorizontalFocus(
+                    layoutDirection = layoutDirection,
+                    start = if (clamped == 0) backToLeftFocusRequester else FocusRequester.Default,
+                    end = FocusRequester.Cancel,
+                )
             }
             .onPreviewKeyEvent { keyEvent ->
                 if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -579,6 +638,7 @@ private fun <T> WallpaperChipRow(
             color = PureGTokens.WallpaperText,
             modifier = Modifier.padding(start = 4.dp),
         )
+        val chipLayoutDirection = LocalLayoutDirection.current
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -590,12 +650,11 @@ private fun <T> WallpaperChipRow(
                     selected = option == selectedOption,
                     onClick = { onSelect(option) },
                     modifier = Modifier.focusProperties {
-                        if (index == 0) {
-                            left = FocusRequester.Cancel
-                        }
-                        if (index == options.lastIndex) {
-                            right = backToLeftFocusRequester
-                        }
+                        applyHorizontalFocus(
+                            layoutDirection = chipLayoutDirection,
+                            start = if (index == 0) backToLeftFocusRequester else null,
+                            end = if (index == options.lastIndex) FocusRequester.Cancel else null,
+                        )
                     },
                 )
             }

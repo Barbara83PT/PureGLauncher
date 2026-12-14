@@ -174,11 +174,6 @@ private fun SettingsSection.meta(): SettingsCategoryMeta = when (this) {
         subtitleRes = R.string.settings_nav_system_perf,
         iconRes = R.drawable.ic_tune,
     )
-    SettingsSection.ABOUT_UPDATES -> SettingsCategoryMeta(
-        labelRes = R.string.settings_about_privacy_updates_btn,
-        subtitleRes = R.string.about_brand_tagline,
-        iconVector = Icons.Rounded.Info,
-    )
     SettingsSection.DEV_LAB -> SettingsCategoryMeta(
         labelRes = R.string.settings_nav_dev_lab,
         subtitleRes = R.string.settings_dev_lab_banner_desc,
@@ -347,7 +342,6 @@ fun SettingsScreen(
     onDynamicWallpaperRefreshNow: () -> Unit,
     onDynamicWallpaperSearchCities: (String) -> Unit,
     onDynamicWallpaperSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit,
-    onDynamicWallpaperSelectQuickCity: (String) -> Unit,
     onDynamicWallpaperClearCitySearch: () -> Unit,
     onDynamicWallpaperAutoDetectLocation: () -> Unit,
     onDynamicWallpaperPreviewChange: (WallpaperPreviewOverride) -> Unit,
@@ -493,6 +487,7 @@ fun SettingsScreen(
         mutableStateOf(uiState.settingsNavigationTarget?.focusDetailPanel == true)
     }
     var firstDetailItemPlaced by remember(selectedCategory) { mutableStateOf(false) }
+    var lastDetailItemPlaced by remember(selectedCategory) { mutableStateOf(false) }
     var isRightPanelFocused by remember { mutableStateOf(false) }
     // Rodapé "Sobre" focado conta como "painel" para o BACK de 2 estágios (volta à strip).
     var isFooterFocused by remember { mutableStateOf(false) }
@@ -504,7 +499,6 @@ fun SettingsScreen(
     val visibleCategories = remember {
         SettingsSection.entries.filter { section ->
             when (section) {
-                SettingsSection.ABOUT_UPDATES -> false
                 SettingsSection.PUREG_DEBLOAT -> BuildConfig.ENABLE_COMPANION_BRIDGE
                 SettingsSection.DEV_LAB -> BuildConfig.ENABLE_DEV_LAB
                 else -> true
@@ -528,6 +522,7 @@ fun SettingsScreen(
     }
     val activeCategoryRequester = categoryFocusRequesters.getValue(selectedCategory)
     val rightPanelFirstItemRequester = remember { FocusRequester() }
+    val rightPanelLastItemRequester = remember(selectedCategory) { FocusRequester() }
     val appearanceFocusRequesters = remember { mutableMapOf<String, FocusRequester>() }
     fun appearanceFocusRequester(key: String): FocusRequester =
         appearanceFocusRequesters.getOrPut(key) { FocusRequester() }
@@ -583,8 +578,7 @@ fun SettingsScreen(
 
     LaunchedEffect(uiState.settingsNavigationTarget?.nonce) {
         val target = uiState.settingsNavigationTarget ?: return@LaunchedEffect
-        if (target.section == SettingsSection.ABOUT_UPDATES) {
-            // "Sobre" vive no modal dedicado (rodapé), não num painel: abre-o direto.
+        if (target.openAboutModal) {
             showAboutModal = true
         } else if (target.section in visibleCategories) {
             selectedCategory = target.section
@@ -722,9 +716,9 @@ fun SettingsScreen(
                     .focusRequester(footerAboutFocusRequester)
                     .onFocusChanged { isFooterFocused = it.isFocused }
                     .focusProperties {
-                        // CIMA regressa ao conteúdo da categoria ativa (nunca fica em bolso);
+                        // CIMA regressa ao último item visível da categoria ativa (fallback no 1.º item);
                         // BAIXO/ESQ/DIR terminam aqui de forma previsível.
-                        up = rightPanelFirstItemRequester
+                        up = if (lastDetailItemPlaced) rightPanelLastItemRequester else rightPanelFirstItemRequester
                         down = FocusRequester.Cancel
                         applyHorizontalFocus(
                             layoutDirection = layoutDirection,
@@ -776,7 +770,6 @@ fun SettingsScreen(
         }
         SettingsSection.PUREG_DEBLOAT -> stringResource(R.string.settings_summary_bridge_ready)
         SettingsSection.SYSTEM_PERFORMANCE -> dnsSubtitle
-        SettingsSection.ABOUT_UPDATES -> versionBadgeText
         SettingsSection.DEV_LAB -> BuildConfig.EDITION_NAME
     }
 
@@ -860,10 +853,8 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when (selectedCategory) {
-                        // Debloat e Dev Lab são tratados antes deste `when` (painéis
-                        // próprios). ABOUT_UPDATES não tem painel: vive no modal, e
-                        // deep-links para ela abrem-no diretamente (ver efeito acima).
-                        SettingsSection.PUREG_DEBLOAT, SettingsSection.DEV_LAB, SettingsSection.ABOUT_UPDATES -> Unit
+                        // Debloat e Dev Lab são tratados antes deste `when`.
+                        SettingsSection.PUREG_DEBLOAT, SettingsSection.DEV_LAB -> Unit
 
                         SettingsSection.APPEARANCE -> {
                             val dummyFirstRequester = remember { FocusRequester() }
@@ -2001,6 +1992,20 @@ fun SettingsScreen(
                                 }
                             }
 
+                            SettingsFlatBlock(stringResource(R.string.settings_acc_motion_title)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+                                        SettingsToggleCard(
+                                            title = stringResource(R.string.settings_expressive_focus_scale_title),
+                                            subtitle = stringResource(R.string.settings_expressive_focus_scale_desc),
+                                            checked = uiState.expressiveFocusScaleEnabled,
+                                            onCheckedChange = onExpressiveFocusScaleEnabled,
+                                            iconRes = R.drawable.ic_remote,
+                                        )
+                                    }
+                                }
+                            }
+
                             val homeConfig = uiState.homeButtonConfig
                             val hasCompanionAdb = uiState.debloatCapability.isCompanionReady
                             val homeActive = homeConfig.isResolvedAsDefaultHome || homeConfig.isEffectivelyActive
@@ -2035,19 +2040,6 @@ fun SettingsScreen(
                                         trailingBadge = if (homeActive) stringResource(R.string.common_active) else null,
                                         onClick = { showHomeButtonDialog = true },
                                     )
-                            SettingsFlatBlock(stringResource(R.string.settings_acc_motion_title)) {
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-                                    SettingsToggleCard(
-                                        title = stringResource(R.string.settings_expressive_focus_scale_title),
-                                        subtitle = stringResource(R.string.settings_expressive_focus_scale_desc),
-                                        checked = uiState.expressiveFocusScaleEnabled,
-                                        onCheckedChange = onExpressiveFocusScaleEnabled,
-                                        iconRes = R.drawable.ic_remote,
-                                    )
-                                }
-                                }
-                            }
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                                         BuildConfig.ENABLE_GITHUB_UPDATER &&
                                         !homeConfig.isServiceOperational &&
@@ -2213,6 +2205,8 @@ fun SettingsScreen(
         LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester,
         LocalSettingsActiveCategoryFocusRequester provides activeCategoryRequester,
         LocalSettingsFooterFocusRequester provides footerAboutFocusRequester,
+        LocalSettingsPanelLastItemFocusRequester provides rightPanelLastItemRequester,
+        LocalSettingsOnLastItemPlaced provides { lastDetailItemPlaced = true },
     ) {
     Box(
         modifier = modifier
@@ -2812,14 +2806,18 @@ fun SettingsScreen(
                             .height(1.dp)
                             .background(scheme.sheetBorder),
                     )
-                    Box(
+                    Column(
                         modifier = Modifier
                             .widthIn(max = 1152.dp)
                             .fillMaxWidth()
                             .weight(1f),
                     ) {
                         horizontalCategoryStrip(Modifier.fillMaxWidth())
-                        Column(modifier = Modifier.fillMaxSize()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                        ) {
                             settingsCategoryContent()
                             settingsFooter()
                         }
@@ -2847,6 +2845,7 @@ fun SettingsScreen(
             currentCity = dynamicWallpaper.cityName.ifBlank { uiState.weatherState.cityName },
             searchResults = dynamicWallpaper.citySearchResults,
             isSearching = dynamicWallpaper.isSearchingCities,
+            searchError = dynamicWallpaper.citySearchError,
             onSearch = onDynamicWallpaperSearchCities,
             onSelectCity = { city ->
                 onDynamicWallpaperSelectCity(city)

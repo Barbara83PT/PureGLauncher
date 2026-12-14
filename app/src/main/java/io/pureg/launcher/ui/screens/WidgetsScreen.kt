@@ -47,7 +47,6 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
-import io.pureg.launcher.feature.widgets.VerifiedWidgetCardData
 import io.pureg.launcher.ui.LauncherUiState
 import io.pureg.launcher.ui.components.SettingsSystemStatus
 import io.pureg.launcher.ui.components.readSettingsSystemStatus
@@ -72,8 +71,6 @@ import java.util.Locale
 fun WidgetsScreen(
     uiState: LauncherUiState,
     onRefreshWidgets: () -> Unit,
-    @Suppress("UNUSED_PARAMETER")
-    onOpenWidget: (VerifiedWidgetCardData) -> Unit = {},
     modifier: Modifier = Modifier,
     onNavigateToWatchNext: () -> Unit = {},
     onOpenVpnSettings: () -> Unit = {},

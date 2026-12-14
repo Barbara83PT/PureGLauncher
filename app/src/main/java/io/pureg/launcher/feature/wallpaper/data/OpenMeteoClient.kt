@@ -17,7 +17,9 @@ import java.util.Locale
 /**
  * Cliente HTTP leve (sem chave API) para previsão meteorológica e geocodificação Open-Meteo.
  */
-class OpenMeteoClient {
+class OpenMeteoClient(
+    private val textFetcher: ((String) -> String)? = null,
+) {
 
     data class GeocodingCity(
         val name: String,
@@ -89,6 +91,7 @@ class OpenMeteoClient {
         fetchForecastResult(latitude, longitude).getOrNull()
 
     private fun fetchText(urlString: String): String {
+        textFetcher?.let { return it(urlString) }
         val connection = (URL(urlString).openConnection() as HttpURLConnection).apply {
             connectTimeout = HTTP_TIMEOUT_MS
             readTimeout = HTTP_TIMEOUT_MS

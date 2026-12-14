@@ -72,8 +72,6 @@ import io.pureg.launcher.feature.watchnext.WatchNextServiceSettingItem
 import io.pureg.launcher.feature.watchnext.WatchNextServiceShelf
 import io.pureg.launcher.feature.watchnext.WatchNextUiData
 import io.pureg.launcher.feature.weather.WeatherState
-import io.pureg.launcher.feature.widgets.VerifiedWidgetCardData
-import io.pureg.launcher.feature.widgets.WidgetHostState
 import io.pureg.launcher.ui.navigation.LauncherDestination
 import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
@@ -113,6 +111,7 @@ enum class AppTileSource {
 data class SettingsNavigationTarget(
     val section: SettingsSection,
     val focusDetailPanel: Boolean = false,
+    val openAboutModal: Boolean = false,
     val nonce: Long = 0L,
 )
 
@@ -135,21 +134,6 @@ data class AppInteractionState(
     val moveFolderTarget: InstalledApp? = null,
     val moveModeState: AppMoveModeState? = null,
     val settingsNavigationTarget: SettingsNavigationTarget? = null,
-)
-
-/** Ação adiada à espera de desbloqueio por PIN (destino ou secção de Definições). */
-@Immutable
-data class PendingPinUnlock(
-    val destination: LauncherDestination? = null,
-    val section: io.pureg.launcher.ui.navigation.SettingsSection? = null,
-)
-
-/** Estado agrupado do gate de PIN + feedback de cifragem (um único flow para o `combine`). */
-@Immutable
-private data class PinGateSnapshot(
-    val pending: PendingPinUnlock? = null,
-    val unlockNonce: Int = 0,
-    val tokenEncryptErrorNonce: Int = 0,
 )
 
 @Immutable
@@ -189,14 +173,7 @@ data class LauncherUiState(
     val dominantIconAccentEnabled: Boolean = true,
     val showWidgetsTab: Boolean = true,
     val widgetLayout: List<io.pureg.launcher.feature.widgets.WidgetLayoutEntry> = io.pureg.launcher.feature.widgets.WidgetLayoutPolicy.defaultLayout,
-    val profiles: List<io.pureg.launcher.feature.profiles.LauncherProfile> = io.pureg.launcher.feature.profiles.ProfilePinPolicy.decodeProfiles(null),
-    val activeProfileId: String = "admin",
-    val pinHashEncoded: String? = null,
-    val pinFailedAttempts: Int = 0,
-    val pinLockedUntilMillis: Long = 0L,
-    val pendingPinUnlock: PendingPinUnlock? = null,
-    val pinUnlockNonce: Int = 0,
-    /** Falha de cifragem de token (fail-closed); `null` = sem falha pendente de feedback. */
+    /** Falha de cifragem de token (fail-closed); `0` = sem falha pendente de feedback. */
     val tokenEncryptErrorNonce: Int = 0,
     val mediaIslandEnabled: Boolean = true,
     val topBarVpnBadgeEnabled: Boolean = true,
@@ -242,7 +219,6 @@ data class LauncherUiState(
     val privateDnsState: PrivateDnsState,
     val screensaverConfig: ScreensaverConfig,
     val homeButtonConfig: HomeButtonConfig,
-    val widgetHostState: WidgetHostState,
     val onboardingCompleted: Boolean = true,
     val accessibilityDisclosureDeclined: Boolean = false,
     val clockTickMillis: Long = System.currentTimeMillis(),
@@ -256,9 +232,7 @@ class LauncherViewModel(
     val activeDestinationFlow: StateFlow<LauncherDestination> = currentDestination.asStateFlow()
     private val activeDateFlow = MutableStateFlow(LocalDate.now())
     private val interactionState = MutableStateFlow(AppInteractionState())
-    // Ação adiada à espera de desbloqueio por PIN (sobrevive aos rebuilds de uiState).
-    // Agrupada num único snapshot porque `combine` tipado aceita no máximo 5 flows.
-    private val pinGateFlow = MutableStateFlow(PinGateSnapshot())
+    private val tokenEncryptErrorNonceFlow = MutableStateFlow(0)
     private val systemStatusTick = MutableStateFlow(0L)
     private val wallpaperClockTickMillis = MutableStateFlow(System.currentTimeMillis())
     private val wallpaperPreviewOverride = MutableStateFlow(WallpaperPreviewOverride())
@@ -326,17 +300,15 @@ class LauncherViewModel(
         container.preferencesRepository.preferences,
         appsSnapshotFlow,
         interactionState,
-        pinGateFlow,
-    ) { destination, prefs, appsSnapshot, interaction, pinGate ->
+        tokenEncryptErrorNonceFlow,
+    ) { destination, prefs, appsSnapshot, interaction, tokenEncryptErrorNonce ->
         CoreSnapshot(
             destination = destination,
             prefs = prefs,
             wallpaperSpec = WallpaperSpec.DEFAULT_STATIC_GRADIENT,
             appsSnapshot = appsSnapshot,
             interaction = interaction,
-            pendingPinUnlock = pinGate.pending,
-            pinUnlockNonce = pinGate.unlockNonce,
-            tokenEncryptErrorNonce = pinGate.tokenEncryptErrorNonce,
+            tokenEncryptErrorNonce = tokenEncryptErrorNonce,
         )
     }
 
@@ -383,10 +355,9 @@ class LauncherViewModel(
     private val systemModulesFlow = combine(
         container.localDnsVpnGateway.isRunning,
         container.localDnsVpnGateway.activeHostname,
-        container.widgetPluginHostRepository.widgetHostState,
         PureGHomeAccessibilityService.isConnected,
         systemStatusTick,
-    ) { isVpnRunning, activeVpnHost, widgetHostState, isAccessibilityConnected, _ ->
+    ) { isVpnRunning, activeVpnHost, isAccessibilityConnected, _ ->
         val (sysMode, sysSpec) = container.privateDnsManager.readSystemPrivateDns()
         val resolvedHomePkg = container.homeButtonManager.resolveDefaultHomePackage()
         // Três estados reais: DISABLED / LISTED_ZOMBIE (após update do APK) / RUNNING.
@@ -406,7 +377,6 @@ class LauncherViewModel(
             isDreamSelected = container.screensaverManager.isSelectedAsSystemDream(),
             isHomeServiceEnabled = isHomeServiceEnabled,
             resolvedHomePackage = resolvedHomePkg,
-            widgetHostState = widgetHostState,
             accessibilityState = accessibilityState,
             isRestrictedSettingsBlocked = false,
         )
@@ -432,12 +402,14 @@ class LauncherViewModel(
         wallpaperControlFlow,
         container.dynamicWallpaperRepository.lastSyncError,
         container.dynamicWallpaperRepository.citySearchResults,
+        container.dynamicWallpaperRepository.citySearchError,
         container.wallpaperPackRepository.indexVersion,
-    ) { ctrl, lastError, cityResults, _ ->
+    ) { ctrl, lastError, cityResults, citySearchError, _ ->
         WallpaperRepoSnapshot(
             control = ctrl,
             lastSyncError = lastError,
             citySearchResults = cityResults,
+            citySearchError = citySearchError,
         )
     }
 
@@ -497,14 +469,12 @@ class LauncherViewModel(
             )
         }
 
-        val activeProfileForFilter = prefs.profiles.firstOrNull { it.id == prefs.activeProfileId }
-        val blockedPkgs = activeProfileForFilter?.blockedPackages.orEmpty()
         val appsByPackage = classifiedApps.associateBy { it.packageName }
         val favoriteApps = prefs.favoritePackages.mapNotNull { pkg ->
-            appsByPackage[pkg]?.takeIf { !it.isHidden && pkg !in blockedPkgs }
+            appsByPackage[pkg]?.takeIf { !it.isHidden }
         }
         val allVisibleApps = AppOrganizer.sortApps(
-            apps = classifiedApps.filterNot { it.isHidden || it.packageName in blockedPkgs },
+            apps = classifiedApps.filterNot { it.isHidden },
             sortOrder = prefs.appsSortOrder,
             customOrder = prefs.customAppOrder,
             launchCounts = prefs.appLaunchCounts,
@@ -513,7 +483,7 @@ class LauncherViewModel(
         val grouped = classifiedApps.groupBy { it.category }
         val appsByCategory = AppCategory.entries.associateWith { category ->
             AppOrganizer.sortApps(
-                apps = grouped[category].orEmpty().filterNot { it.packageName in blockedPkgs },
+                apps = grouped[category].orEmpty(),
                 sortOrder = prefs.appsSortOrder,
                 customOrder = prefs.customAppOrder,
                 launchCounts = prefs.appLaunchCounts,
@@ -629,6 +599,7 @@ class LauncherViewModel(
             lastSyncError = wallpaperSnapshot.lastSyncError,
             citySearchResults = wallpaperSnapshot.citySearchResults,
             isSearchingCities = wallpaperSnapshot.control.isSearchingCities,
+            citySearchError = wallpaperSnapshot.citySearchError,
             previewOverride = wallpaperSnapshot.control.previewOverride,
             isFullScreenPreview = wallpaperSnapshot.control.isFullScreenPreview,
         )
@@ -659,13 +630,6 @@ class LauncherViewModel(
             dominantIconAccentEnabled = prefs.dominantIconAccentEnabled,
             showWidgetsTab = prefs.showWidgetsTab,
             widgetLayout = prefs.widgetLayout,
-            profiles = prefs.profiles,
-            activeProfileId = prefs.activeProfileId,
-            pinHashEncoded = prefs.pinHashEncoded,
-            pinFailedAttempts = prefs.pinFailedAttempts,
-            pinLockedUntilMillis = prefs.pinLockedUntilMillis,
-            pendingPinUnlock = core.pendingPinUnlock,
-            pinUnlockNonce = core.pinUnlockNonce,
             tokenEncryptErrorNonce = core.tokenEncryptErrorNonce,
             mediaIslandEnabled = prefs.mediaIslandEnabled,
             topBarVpnBadgeEnabled = prefs.topBarVpnBadgeEnabled,
@@ -758,7 +722,6 @@ class LauncherViewModel(
                 accessibilityState = systemModules.accessibilityState,
                 isRestrictedSettingsBlocked = systemModules.isRestrictedSettingsBlocked,
             ),
-            widgetHostState = systemModules.widgetHostState,
             onboardingCompleted = prefs.onboardingCompleted,
             accessibilityDisclosureDeclined = prefs.accessibilityDisclosureDeclined,
             clockTickMillis = wallpaperSnapshot.control.clockMillis,
@@ -814,11 +777,6 @@ class LauncherViewModel(
             dominantIconAccentEnabled = defaultPrefs.dominantIconAccentEnabled,
             showWidgetsTab = defaultPrefs.showWidgetsTab,
             widgetLayout = defaultPrefs.widgetLayout,
-            profiles = defaultPrefs.profiles,
-            activeProfileId = defaultPrefs.activeProfileId,
-            pinHashEncoded = defaultPrefs.pinHashEncoded,
-            pinFailedAttempts = defaultPrefs.pinFailedAttempts,
-            pinLockedUntilMillis = defaultPrefs.pinLockedUntilMillis,
             mediaIslandEnabled = defaultPrefs.mediaIslandEnabled,
             topBarVpnBadgeEnabled = defaultPrefs.topBarVpnBadgeEnabled,
             expressiveFocusScaleEnabled = defaultPrefs.expressiveFocusScaleEnabled,
@@ -852,72 +810,20 @@ class LauncherViewModel(
             homeButtonConfig = HomeButtonConfig(
                 isInterceptEnabled = defaultPrefs.homeButtonInterceptEnabled,
             ),
-            widgetHostState = WidgetHostState(),
         )
     }
 
     fun selectDestination(destination: LauncherDestination) {
-        // Bloqueio por PIN removido: Definições/abas abrem diretamente.
-        pinGateFlow.update { it.copy(pending = null) }
         interactionState.update { AppInteractionState() }
         currentDestination.value = destination
         activeDateFlow.value = LocalDate.now()
         when (destination) {
             LauncherDestination.HOME -> container.personalMessageRepository.syncIfNeeded(force = false)
             LauncherDestination.WATCH_NEXT -> container.watchNextRepository.refreshIfStale()
-            LauncherDestination.WIDGETS -> container.widgetPluginHostRepository.refreshIfStale()
+            LauncherDestination.WIDGETS -> refreshWidgets()
             LauncherDestination.APPS,
             LauncherDestination.SETTINGS -> Unit
         }
-    }
-
-    /** Pede desbloqueio por PIN para uma ação adiada (abre o keypad via nonce no shell). */
-    private fun requestPinUnlock(pending: PendingPinUnlock) {
-        pinGateFlow.update { it.copy(pending = pending, unlockNonce = it.unlockNonce + 1) }
-    }
-
-    /**
-     * Conclui um desbloqueio bem-sucedido: executa a ação adiada (ir para Definições,
-     * opcionalmente uma secção concreta). Chamado pelo shell após `verifyPin` OK.
-     */
-    fun completePinUnlock() {
-        val pending = pinGateFlow.value.pending ?: return
-        pinGateFlow.update { it.copy(pending = null) }
-        val destination = pending.destination ?: LauncherDestination.SETTINGS
-        val section = pending.section
-        currentDestination.value = destination
-        if (section != null) {
-            interactionState.update {
-                AppInteractionState(
-                    settingsNavigationTarget = SettingsNavigationTarget(
-                        section = section,
-                        focusDetailPanel = true,
-                        nonce = System.nanoTime(),
-                    ),
-                )
-            }
-        } else {
-            interactionState.update { AppInteractionState() }
-        }
-        activeDateFlow.value = LocalDate.now()
-    }
-
-    /** Cancela um desbloqueio pendente (teclado fechado sem PIN correto) — fica no ecrã atual. */
-    fun cancelPinUnlock() {
-        pinGateFlow.update { it.copy(pending = null) }
-    }
-
-    /** Verdadeiro quando mudar de perfil ativo exige PIN (gate puro em [ProfilePinPolicy]). */
-    fun requiresPinForProfileSwitch(targetProfileId: String): Boolean {
-        val st = uiState.value
-        val active = st.profiles.firstOrNull { it.id == st.activeProfileId } ?: return false
-        val target = st.profiles.firstOrNull { it.id == targetProfileId } ?: return false
-        return io.pureg.launcher.feature.profiles.ProfilePinPolicy.requiresPinUnlock(
-            activeProfile = active,
-            hasPin = !st.pinHashEncoded.isNullOrBlank(),
-            targetIsRestricted = target.isRestricted,
-            enteringSettings = false,
-        )
     }
 
     private var firstResumeCompleted = false
@@ -961,7 +867,6 @@ class LauncherViewModel(
     }
 
     fun refreshSystemModules() {
-        container.widgetPluginHostRepository.refresh()
         systemStatusTick.update { it + 1L }
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             container.debloatFeatureProvider.refreshBridgeStatus()
@@ -1027,25 +932,6 @@ class LauncherViewModel(
         viewModelScope.launch {
             container.preferencesRepository.setWidgetLayout(layout)
         }
-    }
-
-    fun setProfiles(profiles: List<io.pureg.launcher.feature.profiles.LauncherProfile>, activeProfileId: String) {
-        viewModelScope.launch {
-            container.preferencesRepository.setProfiles(profiles, activeProfileId)
-        }
-    }
-
-    fun setAccessPin(encoded: String?, failedAttempts: Int, lockedUntilMillis: Long) {
-        viewModelScope.launch {
-            container.preferencesRepository.setAccessPin(encoded, failedAttempts, lockedUntilMillis)
-        }
-    }
-
-    /** PIN exigido para Definições/mudar para Admin quando ativo restrito tem PIN definido. */
-    fun isSettingsPinRequired(): Boolean {
-        val st = uiState.value
-        val active = st.profiles.firstOrNull { it.id == st.activeProfileId } ?: return false
-        return active.isRestricted && !st.pinHashEncoded.isNullOrBlank()
     }
 
     fun setMediaIslandEnabled(enabled: Boolean) {
@@ -1144,8 +1030,6 @@ class LauncherViewModel(
         viewModelScope.launch {
             if (cleaned.isEmpty()) {
                 container.preferencesRepository.setWeatherCity("")
-            } else {
-                container.dynamicWallpaperRepository.selectQuickCity(cleaned)
             }
         }
     }
@@ -1217,12 +1101,6 @@ class LauncherViewModel(
     fun selectWallpaperCity(city: OpenMeteoClient.GeocodingCity) {
         viewModelScope.launch {
             container.dynamicWallpaperRepository.selectCity(city)
-        }
-    }
-
-    fun selectQuickWallpaperCity(cityName: String) {
-        viewModelScope.launch {
-            container.dynamicWallpaperRepository.selectQuickCity(cityName)
         }
     }
 
@@ -1346,17 +1224,28 @@ class LauncherViewModel(
         currentDestination.value = LauncherDestination.SETTINGS
     }
 
-    fun openSettingsSection(section: io.pureg.launcher.ui.navigation.SettingsSection) {
+    fun openSettingsSection(
+        section: io.pureg.launcher.ui.navigation.SettingsSection,
+        openAboutModal: Boolean = false,
+    ) {
         interactionState.update {
             AppInteractionState(
                 settingsNavigationTarget = SettingsNavigationTarget(
                     section = section,
                     focusDetailPanel = true,
+                    openAboutModal = openAboutModal,
                     nonce = System.nanoTime(),
                 ),
             )
         }
         currentDestination.value = LauncherDestination.SETTINGS
+    }
+
+    fun openAboutSettings() {
+        openSettingsSection(
+            section = SettingsSection.SYSTEM_PERFORMANCE,
+            openAboutModal = true,
+        )
     }
 
     fun consumeSettingsNavigationTarget() {
@@ -1396,7 +1285,7 @@ class LauncherViewModel(
         viewModelScope.launch {
             container.preferencesRepository.setTmdbReadAccessToken(token)
             if (container.preferencesRepository.lastTokenEncryptFailure != null) {
-                pinGateFlow.update { it.copy(tokenEncryptErrorNonce = it.tokenEncryptErrorNonce + 1) }
+                tokenEncryptErrorNonceFlow.update { it + 1 }
             }
         }
     }
@@ -1413,7 +1302,7 @@ class LauncherViewModel(
             container.preferencesRepository.setSimklAccessToken(clean)
             if (container.preferencesRepository.lastTokenEncryptFailure != null) {
                 // Fail-closed: não manter o token em memória nem sincronizar.
-                pinGateFlow.update { it.copy(tokenEncryptErrorNonce = it.tokenEncryptErrorNonce + 1) }
+                tokenEncryptErrorNonceFlow.update { it + 1 }
                 latestSimklToken = ""
                 return@launch
             }
@@ -1613,12 +1502,12 @@ class LauncherViewModel(
         }
     }
 
-    fun openWidgetAction(context: Context, widget: VerifiedWidgetCardData): Boolean {
-        return container.widgetPluginHostRepository.openWidget(context, widget)
-    }
-
     fun refreshWidgets() {
-        container.widgetPluginHostRepository.refresh()
+        wallpaperClockTickMillis.value = System.currentTimeMillis()
+        systemStatusTick.update { it + 1L }
+        refreshWeather()
+        container.watchNextRepository.refreshIfStale()
+        container.nowPlayingRepository.syncPermissionAndSessions()
     }
 
     fun setAppsViewMode(viewMode: AppsViewMode) {
@@ -1705,6 +1594,12 @@ class LauncherViewModel(
         dismissContextMenu()
         viewModelScope.launch {
             container.preferencesRepository.toggleFavorite(packageName)
+        }
+    }
+
+    fun setFavorites(packageNames: List<String>) {
+        viewModelScope.launch {
+            container.preferencesRepository.setFavorites(packageNames)
         }
     }
 
@@ -1826,8 +1721,6 @@ class LauncherViewModel(
         val wallpaperSpec: WallpaperSpec,
         val appsSnapshot: AppsSnapshot,
         val interaction: AppInteractionState,
-        val pendingPinUnlock: PendingPinUnlock? = null,
-        val pinUnlockNonce: Int = 0,
         val tokenEncryptErrorNonce: Int = 0,
     )
 
@@ -1856,7 +1749,6 @@ class LauncherViewModel(
         val isDreamSelected: Boolean,
         val isHomeServiceEnabled: Boolean,
         val resolvedHomePackage: String?,
-        val widgetHostState: WidgetHostState,
         val accessibilityState: AccessibilityServiceState = AccessibilityServiceState.DISABLED,
         val isRestrictedSettingsBlocked: Boolean = false,
     )
@@ -1873,6 +1765,7 @@ class LauncherViewModel(
         val control: WallpaperControlSnapshot,
         val lastSyncError: String?,
         val citySearchResults: List<OpenMeteoClient.GeocodingCity>,
+        val citySearchError: String?,
     )
 
     companion object {

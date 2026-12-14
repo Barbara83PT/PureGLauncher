@@ -23,7 +23,6 @@ import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.feature.widgets.WidgetLayoutPolicy
-import io.pureg.launcher.feature.profiles.ProfilePinPolicy
 import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.GlyphAccentPalette
@@ -111,11 +110,6 @@ class LauncherPreferencesRepository(context: Context) {
                         ?.toMap()
                         .orEmpty(),
                 ),
-                profiles = ProfilePinPolicy.decodeProfiles(prefs[KEY_PROFILES]),
-                activeProfileId = prefs[KEY_ACTIVE_PROFILE]?.takeIf { it.isNotBlank() } ?: "admin",
-                pinHashEncoded = prefs[KEY_PIN_HASH],
-                pinFailedAttempts = prefs[KEY_PIN_FAILED] ?: 0,
-                pinLockedUntilMillis = prefs[KEY_PIN_LOCKED_UNTIL] ?: 0L,
                 mediaIslandEnabled = prefs[KEY_MEDIA_ISLAND_ENABLED] ?: true,
                 topBarVpnBadgeEnabled = BuildConfig.ENABLE_GITHUB_UPDATER && (prefs[KEY_TOPBAR_VPN_BADGE_ENABLED] ?: true),
                 expressiveFocusScaleEnabled = prefs[KEY_EXPRESSIVE_FOCUS_SCALE_ENABLED] ?: true,
@@ -272,21 +266,6 @@ class LauncherPreferencesRepository(context: Context) {
         }
     }
 
-    suspend fun setProfiles(profiles: List<io.pureg.launcher.feature.profiles.LauncherProfile>, activeProfileId: String) {
-        dataStore.edit { prefs ->
-            prefs[KEY_PROFILES] = ProfilePinPolicy.encodeProfiles(profiles)
-            prefs[KEY_ACTIVE_PROFILE] = activeProfileId
-        }
-    }
-
-    suspend fun setAccessPin(encoded: String?, failedAttempts: Int, lockedUntilMillis: Long) {
-        dataStore.edit { prefs ->
-            if (encoded == null) prefs.remove(KEY_PIN_HASH) else prefs[KEY_PIN_HASH] = encoded
-            prefs[KEY_PIN_FAILED] = failedAttempts
-            prefs[KEY_PIN_LOCKED_UNTIL] = lockedUntilMillis
-        }
-    }
-
     suspend fun setMediaIslandEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[KEY_MEDIA_ISLAND_ENABLED] = enabled
@@ -369,6 +348,17 @@ class LauncherPreferencesRepository(context: Context) {
                 prefs[KEY_HIDDEN_PACKAGES] = encodePackageList(hidden)
             }
             prefs[KEY_FAVORITE_PACKAGES] = encodePackageList(favorites)
+        }
+    }
+
+    suspend fun setFavorites(packageNames: List<String>) {
+        dataStore.edit { prefs ->
+            val currentHidden = decodePackageList(prefs[KEY_HIDDEN_PACKAGES])
+            val (nextFavorites, nextHidden) = applyFavoritesBatch(packageNames, currentHidden)
+            prefs[KEY_FAVORITE_PACKAGES] = encodePackageList(nextFavorites)
+            if (nextHidden != currentHidden) {
+                prefs[KEY_HIDDEN_PACKAGES] = encodePackageList(nextHidden)
+            }
         }
     }
 
@@ -751,11 +741,6 @@ class LauncherPreferencesRepository(context: Context) {
         private val KEY_APP_ICON_SIZE = stringPreferencesKey("app_icon_size")
         private val KEY_DOMINANT_ICON_ACCENT_ENABLED = booleanPreferencesKey("dominant_icon_accent_enabled")
         private val KEY_SHOW_WIDGETS_TAB = booleanPreferencesKey("show_widgets_tab")
-        private val KEY_PROFILES = stringPreferencesKey("profiles_v1")
-        private val KEY_ACTIVE_PROFILE = stringPreferencesKey("active_profile_id")
-        private val KEY_PIN_HASH = stringPreferencesKey("pin_hash_v1")
-        private val KEY_PIN_FAILED = intPreferencesKey("pin_failed_attempts")
-        private val KEY_PIN_LOCKED_UNTIL = longPreferencesKey("pin_locked_until")
         private val KEY_WIDGET_ORDER = stringPreferencesKey("widget_order")
         private val KEY_WIDGET_DISABLED = stringSetPreferencesKey("widget_disabled")
         private val KEY_WIDGET_SIZES = stringPreferencesKey("widget_sizes")
@@ -900,6 +885,23 @@ class LauncherPreferencesRepository(context: Context) {
                 .edit()
                 .putBoolean(HOME_INTERCEPT_CACHE_KEY, enabled)
                 .apply()
+        }
+
+        /**
+         * Normaliza os favoritos selecionados numa única operação em lote e remove qualquer
+         * pacote adicionado da lista de ocultos.
+         */
+        internal fun applyFavoritesBatch(
+            packageNames: List<String>,
+            currentHiddenPackages: List<String>,
+        ): Pair<List<String>, List<String>> {
+            val orderedDistinct = packageNames.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            if (orderedDistinct.isEmpty()) {
+                return emptyList<String>() to currentHiddenPackages
+            }
+            val selectedSet = orderedDistinct.toHashSet()
+            val updatedHidden = currentHiddenPackages.filterNot { it in selectedSet }
+            return orderedDistinct to updatedHidden
         }
 
         fun isWatchNextPermissionPermanentlyDenied(context: Context): Boolean {

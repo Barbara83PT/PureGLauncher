@@ -23,6 +23,7 @@ data class DynamicWallpaperUiState(
     val lastSyncError: String? = null,
     val citySearchResults: List<OpenMeteoClient.GeocodingCity> = emptyList(),
     val isSearchingCities: Boolean = false,
+    val citySearchError: String? = null,
     val previewOverride: WallpaperPreviewOverride = WallpaperPreviewOverride(),
     val isFullScreenPreview: Boolean = false,
 )

@@ -138,7 +138,6 @@ fun OnboardingSetupDialog(
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
     onDynamicWallpaperSearchCities: (String) -> Unit,
     onDynamicWallpaperSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit,
-    onDynamicWallpaperSelectQuickCity: (String) -> Unit,
     onDynamicWallpaperClearCitySearch: () -> Unit,
     onDynamicWallpaperAutoDetectLocation: () -> Unit,
     onWeatherCityChange: (String) -> Unit,
@@ -1096,6 +1095,7 @@ fun OnboardingSetupDialog(
             currentCity = weatherState.cityName,
             searchResults = dynamicWallpaper.citySearchResults,
             isSearching = dynamicWallpaper.isSearchingCities,
+            searchError = dynamicWallpaper.citySearchError,
             onSearch = onDynamicWallpaperSearchCities,
             onSelectCity = { city ->
                 showCityPicker = false

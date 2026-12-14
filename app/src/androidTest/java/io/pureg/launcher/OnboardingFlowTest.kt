@@ -81,7 +81,6 @@ class OnboardingFlowTest {
                 onMenuThemeModeChange = { theme = it },
                 onDynamicWallpaperSearchCities = {},
                 onDynamicWallpaperSelectCity = {},
-                onDynamicWallpaperSelectQuickCity = {},
                 onDynamicWallpaperClearCitySearch = {},
                 onDynamicWallpaperAutoDetectLocation = {},
                 onWeatherCityChange = {},

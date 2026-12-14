@@ -3,7 +3,6 @@ package io.pureg.launcher.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
-import io.pureg.launcher.ui.components.NothingDotMatrixGlyphs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -114,18 +113,6 @@ class NothingVariantAndPaletteTest {
                 }
             }
         }
-    }
-
-    @Test
-    fun `relogio dot matrix 5x7 suporta todos os digitos e separa sufixo 12h`() {
-        ('0'..'9').forEach { digit ->
-            val grid = NothingDotMatrixGlyphs.glyphs[digit]
-            assertEquals(7, grid?.size)
-            assertTrue(grid!!.all { it.length == 5 })
-        }
-        assertEquals(7, NothingDotMatrixGlyphs.glyphs[':']?.size)
-        assertEquals("14:32" to "", NothingDotMatrixGlyphs.splitTimeAndSuffix("14:32"))
-        assertEquals("2:32" to "PM", NothingDotMatrixGlyphs.splitTimeAndSuffix("2:32 PM"))
     }
 
     private fun contrastRatio(first: Color, second: Color): Float {
