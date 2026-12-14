@@ -82,15 +82,32 @@ class Ciclo1NavigationRegressionTest {
     }
 
     @Test
-    fun `Pesquisa tem chip Fechar, BACK direto e ponte RTL`() {
-        val search = read("ui/components/GlobalSearchDialog.kt")
-        assertTrue(search.contains("R.string.app_menu_close"))
-        assertTrue(search.contains("applyHorizontalFocus("))
-        assertTrue(search.contains("BackHandler { close() }"))
-        assertFalse(
-            "a ponte não pode usar right físico fixo",
-            search.contains("right = resultsFocusRequester"),
-        )
+    fun `Pesquisa e Perfis fora da cadeia ativa`() {
+        // A Lupa e o avatar foram removidos da TopBar e os diálogos já não abrem:
+        // nem MainActivity nem TopBar os invocam (ficheiros podem existir dormentes).
+        assertFalse(read("MainActivity.kt").contains("showGlobalSearch = true"))
+        val topbar = read("ui/navigation/TopNavigationBar.kt")
+        assertFalse(topbar.contains("testTag = \"topbar_search\"") && topbar.contains("showSearchButton: Boolean = true"))
+        assertFalse(topbar.contains("showProfileButton: Boolean = true"))
+    }
+
+    @Test
+    fun `TopBar auto-seleciona qualquer aba ao focar`() {
+        val topbar = read("ui/navigation/TopNavigationBar.kt")
+        assertTrue("autoSelect sempre ativo nas abas", topbar.contains("autoSelectEnabled = true"))
+        assertTrue("debounce zero nas abas", topbar.contains("debounceMillis = 0L"))
+        assertTrue("engrenagem terminal visível", topbar.contains("end = FocusRequester.Cancel") && topbar.contains("topbar_settings"))
+    }
+
+    @Test
+    fun `WeatherCityDialog sem deteção nem sugestões rápidas`() {
+        val city = read("ui/components/WeatherCityDialog.kt")
+        assertFalse(city.contains("dw_city_dialog_auto_detect"))
+        assertFalse(city.contains("weather_dialog_quick_cities"))
+        assertFalse(city.contains("onAutoDetect"))
+        assertFalse(city.contains("onSelectQuickCity"))
+        assertTrue(city.contains("dw_city_dialog_search"))
+        assertTrue(city.contains("weather_dialog_clear"))
     }
 
     @Test

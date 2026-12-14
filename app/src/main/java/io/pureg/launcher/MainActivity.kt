@@ -1002,10 +1002,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_SEARCH) {
-            searchRequestedState.value = true
-            return true
-        }
+        // Pesquisa Global removida: a tecla SEARCH já não abre nenhum diálogo.
         return super.onKeyDown(keyCode, event)
     }
 
@@ -1187,28 +1184,9 @@ private fun PureGLauncherShell(
     }
     val settingsIconFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.SETTINGS)
     val settingsMenuFocusRequester = remember { FocusRequester() }
-    var showGlobalSearch by remember { mutableStateOf(false) }
     var showNotifications by remember { mutableStateOf(false) }
-    var showProfilesInternal by remember { mutableStateOf(false) }
-    LaunchedEffect(profilesOpenNonce) {
-        if (profilesOpenNonce > 0) showProfilesInternal = true
-    }
-    // Desbloqueio por PIN para entrar nas Definições a partir de um perfil restrito.
-    var showPinUnlock by remember { mutableStateOf(false) }
-    LaunchedEffect(uiState.pinUnlockNonce) {
-        if (uiState.pinUnlockNonce > 0 && uiState.pendingPinUnlock != null) {
-            showPinUnlock = true
-        }
-    }
     val notificationsFocusRequester = remember { FocusRequester() }
     val profileTopFocusRequester = remember { FocusRequester() }
-    val searchRequested by MainActivity.searchRequestedState.collectAsStateWithLifecycle()
-    LaunchedEffect(searchRequested) {
-        if (searchRequested) {
-            showGlobalSearch = true
-            MainActivity.searchRequestedState.value = false
-        }
-    }
     val searchButtonFocusRequester = remember { FocusRequester() }
     val homeContentFocusRequester = remember { FocusRequester() }
     val homeRightCardFocusRequester = remember { FocusRequester() }
@@ -1586,14 +1564,12 @@ private fun PureGLauncherShell(
                 onMediaSkipNext = onMediaSkipNext,
                 onOpenNowPlayingApp = onOpenNowPlayingApp,
                 showWidgetsTab = uiState.showWidgetsTab,
-                showSearchButton = true,
-                onSearchClick = { showGlobalSearch = true },
+                showSearchButton = false,
                 showNotificationsButton = true,
                 onNotificationsClick = { showNotifications = true },
                 notificationsFocusRequester = notificationsFocusRequester,
                 notificationsBadgeCount = notificationKinds.size,
-                showProfileButton = true,
-                onProfileClick = { showProfilesInternal = true },
+                showProfileButton = false,
                 profileFocusRequester = profileTopFocusRequester,
                 searchFocusRequester = searchButtonFocusRequester,
                 showVpnButton = BuildConfig.ENABLE_GITHUB_UPDATER && uiState.topBarVpnBadgeEnabled,
@@ -1626,37 +1602,6 @@ private fun PureGLauncherShell(
             )
 
             val appsLaunchErrorTemplate = stringResource(R.string.apps_launch_error, "")
-            if (showGlobalSearch) {
-                val continueItems = uiState.watchNextShelves.flatMap { it.items }
-                io.pureg.launcher.ui.components.GlobalSearchDialog(
-                    apps = uiState.allVisibleApps,
-                    blockedPackages = activeProfile?.blockedPackages ?: emptySet(),
-                    continueItems = continueItems,
-                    onDismiss = { showGlobalSearch = false },
-                    onOpenApp = { app ->
-                        showGlobalSearch = false
-                        if (AppLaunchHelper.launchApp(shellContext, app)) {
-                            // registo via ViewModel fica no fluxo normal de Apps/Home
-                        } else {
-                            android.widget.Toast.makeText(shellContext, appsLaunchErrorTemplate.replace("%%", app.label).ifBlank { app.label }, android.widget.Toast.LENGTH_SHORT).show() // lint-ok: shell fora de composicao de recurso direta
-                        }
-                    },
-                    onOpenAppMenu = { app ->
-                        showGlobalSearch = false
-                        onOpenAppMenu(app, AppTileSource.APPS_GRID)
-                    },
-                    onOpenContinueItem = { item ->
-                        showGlobalSearch = false
-                        onOpenWatchNextProgram(item)
-                    },
-                    onOpenSettingsSection = { section ->
-                        showGlobalSearch = false
-                        onOpenSettingsSection(section)
-                    },
-                    onClosedFocusRequester = searchButtonFocusRequester,
-                )
-            }
-
             if (showNotifications) {
                 io.pureg.launcher.ui.components.NotificationsCenterDialog(
                     kinds = notificationKinds,
@@ -1675,44 +1620,6 @@ private fun PureGLauncherShell(
                     },
                     onDismiss = { showNotifications = false },
                     onClosedFocusRequester = notificationsFocusRequester,
-                )
-            }
-            if (showProfilesInternal) {
-                io.pureg.launcher.ui.components.ProfilesParentalDialog(
-                    profiles = uiState.profiles,
-                    activeProfileId = uiState.activeProfileId,
-                    hasPin = !uiState.pinHashEncoded.isNullOrBlank(),
-                    currentPinHashEncoded = uiState.pinHashEncoded,
-                    failedAttempts = uiState.pinFailedAttempts,
-                    lockedUntilMillis = uiState.pinLockedUntilMillis,
-                    apps = uiState.allVisibleApps,
-                    onSaveProfiles = onSaveProfiles,
-                    onSetPin = onSetAccessPin,
-                    onVerifyPin = { pin ->
-                        io.pureg.launcher.feature.profiles.ProfilePinPolicy.verifyPin(
-                            pin,
-                            io.pureg.launcher.feature.profiles.ProfilePinPolicy.StoredPin.decode(uiState.pinHashEncoded),
-                        )
-                    },
-                    onDismiss = { showProfilesInternal = false },
-                    onClosedFocusRequester = profileTopFocusRequester,
-                )
-            }
-            if (showPinUnlock) {
-                io.pureg.launcher.ui.components.PinUnlockDialog(
-                    currentPinHashEncoded = uiState.pinHashEncoded,
-                    failedAttempts = uiState.pinFailedAttempts,
-                    lockedUntilMillis = uiState.pinLockedUntilMillis,
-                    onUnlocked = {
-                        showPinUnlock = false
-                        onCompletePinUnlock()
-                    },
-                    onDismiss = {
-                        showPinUnlock = false
-                        onCancelPinUnlock()
-                    },
-                    onSetPin = onSetAccessPin,
-                    onClosedFocusRequester = settingsIconFocusRequester,
                 )
             }
         }

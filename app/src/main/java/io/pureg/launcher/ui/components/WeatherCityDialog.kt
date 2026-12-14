@@ -29,8 +29,9 @@ import io.pureg.launcher.ui.theme.PureGColors
 import java.util.Locale
 
 /**
- * Seletor único e partilhado de cidade/localização via geocodificação Open-Meteo,
- * deteção automática ou sugestões rápidas — usado pelo Wallpaper Dinâmico e pelo Ecrã de Bloqueio.
+ * Seletor único e partilhado de cidade via geocodificação Open-Meteo —
+ * campo de texto + Pesquisar/Limpar/Fechar + resultados. Sem deteção
+ * automática nem sugestões rápidas (remoção pedida após inspeção visual).
  */
 @Composable
 fun WeatherCityDialog(
@@ -39,8 +40,6 @@ fun WeatherCityDialog(
     isSearching: Boolean,
     onSearch: (String) -> Unit,
     onSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit,
-    onSelectQuickCity: (String) -> Unit,
-    onAutoDetect: () -> Unit,
     onClearCity: () -> Unit,
     onDismiss: () -> Unit,
     onClosedFocusRequester: FocusRequester? = null,
@@ -62,13 +61,6 @@ fun WeatherCityDialog(
             onSearch(trimmed)
         }
     }
-
-    val quickCities = listOf(
-        stringResource(R.string.weather_quick_city_lisbon),
-        stringResource(R.string.weather_quick_city_porto),
-        stringResource(R.string.weather_quick_city_london),
-        stringResource(R.string.weather_quick_city_madrid),
-    )
 
     LaunchedEffect(Unit) {
         val initialFocus = if (query.isBlank()) inputFocusRequester else searchFocusRequester
@@ -129,11 +121,6 @@ fun WeatherCityDialog(
                         modifier = Modifier.focusRequester(searchFocusRequester),
                     )
                     PureGFilterChip(
-                        label = stringResource(R.string.dw_city_dialog_auto_detect),
-                        selected = false,
-                        onClick = onAutoDetect,
-                    )
-                    PureGFilterChip(
                         label = stringResource(R.string.weather_dialog_clear),
                         selected = false,
                         onClick = {
@@ -182,26 +169,6 @@ fun WeatherCityDialog(
                     )
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.weather_dialog_quick_cities),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = PureGColors.OnSurfaceMuted,
-                    )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        quickCities.forEach { cityName ->
-                            PureGFilterChip(
-                                label = cityName,
-                                selected = currentCity.equals(cityName, ignoreCase = true),
-                                onClick = { onSelectQuickCity(cityName) },
-                            )
-                        }
-                    }
-                }
             }
         }
     }

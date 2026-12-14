@@ -165,16 +165,6 @@ class FullUserSimulationTest {
         composeRule.waitForIdle()
     }
 
-    private fun typePin(pin: String) {
-        pin.forEach { digit ->
-            nodeWithTag("pin_key_$digit").assertExists()
-            // Só foco + Center (como na suite base verde): performClick em
-            // diálogo pode tocar fora e fechar/sair da launcher.
-            runCatching { nodeWithTag("pin_key_$digit").requestFocus() }
-            pressCenter()
-            composeRule.waitForIdle()
-        }
-    }
 
     private fun seedFavorites(packages: List<String>) {
         runBlocking {
@@ -256,14 +246,6 @@ class FullUserSimulationTest {
         composeRule.waitForIdle()
         assertTrue("Widgets responde ao foco+Center", anyText(text(R.string.nav_widgets)) || anyText(text(R.string.nav_home)))
 
-        // ===== 3. GLOBAIS: Pesquisa =====
-        focusAndPressCenter("topbar_search")
-        waitText(text(R.string.search_title))
-        runCatching { nodeWithText(text(R.string.search_hint), substring = true).assertExists() }
-        pressDown()
-        assertAnyFocused()
-        closeByChipOrBack(text(R.string.search_title))
-
         // ===== 3b. Notificações =====
         focusAndPressCenter("topbar_notifications")
         waitText(text(R.string.notifications_title))
@@ -271,57 +253,9 @@ class FullUserSimulationTest {
         assertAnyFocused()
         closeByChipOrBack(text(R.string.notifications_title))
 
-        // ===== 3c. Perfis + PIN ponta-a-ponta =====
-        val restricted = LauncherProfile(
-            id = "kid_sim", name = "Sim Criança", kind = ProfileKind.CHILD,
-        )
-        val admin = LauncherProfile(id = "admin", name = "Admin", kind = ProfileKind.ADMIN)
-        val correctPin = "1234"
-        val hash = runBlocking(Dispatchers.Default) { ProfilePinPolicy.hashPin(correctPin).encode() }
-        runBlocking {
-            repo.setProfiles(listOf(admin, restricted), restricted.id)
-            repo.setAccessPin(hash, 0, 0L)
-        }
-        composeRule.waitForIdle()
-        // Bloqueio ao tentar entrar nas Definições.
+        // Perfis/PIN removidos: Definições abrem diretamente pela engrenagem.
         focusAndPressCenter("topbar_settings")
-        composeRule.waitUntil(timeoutMillis = 12_000) {
-            runCatching { nodeWithTag("pin_key_1").assertExists(); true }.getOrDefault(false)
-        }
-        composeRule.onAllNodesWithText(text(R.string.profiles_pin_enter)).fetchSemanticsNodes()
-        typePin("9999")
-        composeRule.waitUntil(timeoutMillis = 15_000) {
-            runCatching {
-                composeRule.onAllNodesWithText(text(R.string.profiles_pin_wrong), substring = true)
-                    .fetchSemanticsNodes().isNotEmpty()
-                true
-            }.getOrDefault(false)
-        }
-        pressBack()
-        composeRule.waitForIdle()
-        // Desbloqueio com PIN certo entra nas Definições.
-        focusAndPressCenter("topbar_settings")
-        composeRule.waitUntil(timeoutMillis = 12_000) {
-            runCatching { nodeWithTag("pin_key_1").assertExists(); true }.getOrDefault(false)
-        }
-        typePin(correctPin)
-        // Desbloqueio correto: o diálogo fecha (keypad some) e as Definições abrem.
-        // Tolerante: basta a Aparência ser visível OU o keypad desaparecer.
-        composeRule.waitUntil(timeoutMillis = 15_000) {
-            runCatching {
-                // Qualquer sinal de saída do diálogo serve: Definições abertas,
-                // keypad fechado, ou foco devolvido à engrenagem/shell.
-                anyText(text(R.string.settings_nav_appearance)) ||
-                    runCatching { nodeWithTag("pin_key_1").assertDoesNotExist(); true }.getOrDefault(false) ||
-                    runCatching { nodeWithTag("topbar_settings").assertIsFocused(); true }.getOrDefault(false)
-            }.getOrDefault(false)
-        }
-        // Remove o perfil de teste (volta a Admin sem PIN de teste pendente).
-        runBlocking {
-            repo.setProfiles(listOf(admin), admin.id)
-            repo.setAccessPin(null, 0, 0L)
-        }
-        composeRule.waitForIdle()
+        waitText(text(R.string.settings_nav_appearance), timeout = 12_000)
 
         // ===== 4. DEFINIÇÕES — 6 categorias =====
         // O desbloqueio devolve o foco à shell; reabre as Definições (Admin, sem gate).

@@ -12,6 +12,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -41,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.Brush
@@ -88,6 +95,7 @@ import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Política pura (testável em JVM) de navegação `BACK` e botão «Saltar» no Assistente Inicial.
@@ -165,6 +173,11 @@ fun OnboardingSetupDialog(
 
     val primaryFocusRequester = remember { FocusRequester() }
     val introFocusRequester = remember { FocusRequester() }
+    // Pontes corpo<->rodapé (fim do ressalto): último item desce ao 1.º botão do
+    // rodapé; CIMA no rodapé volta ao 1.º controlo do corpo do passo.
+    val footerFocusRequester = remember { FocusRequester() }
+    val bodyFirstFocusRequester = remember { FocusRequester() }
+    val onboardingScrollState = rememberScrollState()
     // Blindagem Passo 2: contentor estavel acima da troca de tema (nunca destruido),
     // foco estacionado antes de cada callback e restaurado ao botao exato com retry.
     val stableOnboardingFocusRequester = remember { FocusRequester() }
@@ -213,7 +226,18 @@ fun OnboardingSetupDialog(
 
     LaunchedEffect(step, showMicroIntro) {
         if (!showMicroIntro) {
-            runCatching { primaryFocusRequester.requestFocus() }
+            onboardingScrollState.scrollTo(0)
+            if (step == 1) {
+                // Passo 2: foco inicial previsível no 1.º tile da família ativa.
+                val firstKey = when (selectedMenuThemeMode) {
+                    MenuThemeMode.GOOGLE_TV -> "family_material"
+                    MenuThemeMode.LIQUID_GLASS -> "family_glass"
+                    MenuThemeMode.NOTHING_OS -> "family_nothing"
+                }
+                runCatching { step2FocusRequester(firstKey).requestFocus() }
+            } else {
+                runCatching { primaryFocusRequester.requestFocus() }
+            }
         }
     }
 
@@ -328,7 +352,7 @@ fun OnboardingSetupDialog(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 48.dp, vertical = 34.dp),
+                    .padding(horizontal = 48.dp, vertical = 27.dp),
                 horizontalArrangement = Arrangement.spacedBy(26.dp),
             ) {
                 // Coluna Esquerda: Marca + Lista dos 5 passos
@@ -425,15 +449,15 @@ fun OnboardingSetupDialog(
                                             fontFamily = fontFamily,
                                         ),
                                         color = Color.White.copy(alpha = if (isActive || isDone) 1f else 0.6f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Visible,
                                     )
                                     Text(
                                         text = sub,
                                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                                         color = PureGColors.OnSurfaceMuted.copy(alpha = if (isActive) 0.95f else 0.65f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Visible,
                                     )
                                 }
                             }
@@ -502,13 +526,15 @@ fun OnboardingSetupDialog(
                         )
                     }
 
-                    // Corpo do Passo
-                    Box(
+                    // Corpo rolável do Passo: altura finita (weight), scroll suave
+                    // e folga interna para a escala de foco 1.03 nunca cortar.
+                    Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .padding(vertical = 16.dp),
-                        contentAlignment = Alignment.Center,
+                            .verticalScroll(onboardingScrollState)
+                            .padding(horizontal = 6.dp, vertical = 18.dp),
+                        verticalArrangement = Arrangement.Center,
                     ) {
                         when (step) {
                             // Passo 1: Idioma (com Automático em 1.º lugar!)
@@ -530,7 +556,8 @@ fun OnboardingSetupDialog(
                                         },
                                         modifier = Modifier
                                             .weight(1f)
-                                            .focusRequester(primaryFocusRequester),
+                                            .focusRequester(primaryFocusRequester)
+                                            .focusRequester(bodyFirstFocusRequester),
                                     )
                                     OnboardingChoiceTile(
                                         title = "Português (PT)",
@@ -558,7 +585,9 @@ fun OnboardingSetupDialog(
                                     subtitle = currentLanguageLabel,
                                     selected = false,
                                     onClick = { showLanguagePicker = true },
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .focusProperties { down = footerFocusRequester },
                                 )
                             }
 
@@ -582,7 +611,9 @@ fun OnboardingSetupDialog(
                                         },
                                         modifier = Modifier
                                             .weight(1f)
-                                            .focusRequester(step2FocusRequester("family_material")),
+                                            .focusRequester(step2FocusRequester("family_material"))
+                                            .focusRequester(bodyFirstFocusRequester)
+                                            .focusProperties { up = FocusRequester.Cancel },
                                     )
                                     OnboardingChoiceTile(
                                         title = stringResource(R.string.settings_menu_theme_liquid_glass),
@@ -849,7 +880,8 @@ fun OnboardingSetupDialog(
                                                 parkOnStableOnboarding()
                                                 onGlassDayNightModeChange(mode)
                                             },
-                                            modifier = Modifier.weight(1f).focusRequester(step2FocusRequester("daynight_${mode.storedValue}")),
+                                            modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).focusRequester(step2FocusRequester("daynight_${mode.storedValue}"))
+                                                .focusProperties { down = footerFocusRequester },
                                         )
                                     }
                                 }
@@ -863,7 +895,9 @@ fun OnboardingSetupDialog(
                                 onClick = { showCityPicker = true },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .focusRequester(primaryFocusRequester),
+                                    .focusRequester(primaryFocusRequester)
+                                    .focusRequester(bodyFirstFocusRequester)
+                                    .focusProperties { down = footerFocusRequester; up = FocusRequester.Cancel },
                             )
 
                             // Passo 4: Botão Home via Acessibilidade oficial
@@ -878,7 +912,9 @@ fun OnboardingSetupDialog(
                                 onClick = { showAccessibilityDisclosure = true },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .focusRequester(primaryFocusRequester),
+                                    .focusRequester(primaryFocusRequester)
+                                    .focusRequester(bodyFirstFocusRequester)
+                                    .focusProperties { down = footerFocusRequester; up = FocusRequester.Cancel },
                             )
 
                             // Passo 5: Teclas do Comando (Opcional com Saltar)
@@ -906,14 +942,18 @@ fun OnboardingSetupDialog(
                                         onClick = { showRemoteRemap = true },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .focusRequester(primaryFocusRequester),
+                                            .focusRequester(primaryFocusRequester)
+                                            .focusRequester(bodyFirstFocusRequester)
+                                            .focusProperties { up = FocusRequester.Cancel },
                                     )
                                     OnboardingChoiceTile(
                                         title = stringResource(R.string.onboarding_remote_skip_btn),
                                         subtitle = stringResource(R.string.onboarding_remote_skip_desc),
                                         selected = false,
                                         onClick = onComplete,
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .focusProperties { down = footerFocusRequester },
                                     )
                                 }
                             }
@@ -931,6 +971,9 @@ fun OnboardingSetupDialog(
                                 label = stringResource(R.string.onboarding_back),
                                 primary = false,
                                 onClick = { step -= 1 },
+                                modifier = Modifier
+                                    .focusRequester(footerFocusRequester)
+                                    .focusProperties { up = bodyFirstFocusRequester; down = FocusRequester.Cancel },
                             )
                         } else {
                             Spacer(modifier = Modifier.width(1.dp))
@@ -942,6 +985,9 @@ fun OnboardingSetupDialog(
                                     label = stringResource(R.string.onboarding_skip),
                                     primary = false,
                                     onClick = onComplete,
+                                    modifier = Modifier
+                                        .then(if (step == 0) Modifier.focusRequester(footerFocusRequester) else Modifier)
+                                        .focusProperties { up = bodyFirstFocusRequester; down = FocusRequester.Cancel },
                                 )
                             }
                             if (step == 4) {
@@ -949,12 +995,14 @@ fun OnboardingSetupDialog(
                                     label = stringResource(R.string.onboarding_finish),
                                     primary = true,
                                     onClick = onComplete,
+                                    modifier = Modifier.focusProperties { up = bodyFirstFocusRequester; down = FocusRequester.Cancel },
                                 )
                             } else {
                                 OnboardingFooterButton(
                                     label = stringResource(R.string.onboarding_next),
                                     primary = true,
                                     onClick = { step += 1 },
+                                    modifier = Modifier.focusProperties { up = bodyFirstFocusRequester; down = FocusRequester.Cancel },
                                 )
                             }
                         }
@@ -1054,15 +1102,6 @@ fun OnboardingSetupDialog(
                 onDynamicWallpaperSelectCity(city)
                 step = 3
             },
-            onSelectQuickCity = { name ->
-                showCityPicker = false
-                onDynamicWallpaperSelectQuickCity(name)
-                step = 3
-            },
-            onAutoDetect = {
-                showCityPicker = false
-                onDynamicWallpaperAutoDetectLocation()
-            },
             onClearCity = {
                 showCityPicker = false
                 onDynamicWallpaperClearCitySearch()
@@ -1106,6 +1145,8 @@ private fun OnboardingChoiceTile(
 ) {
     val scheme = LocalPureGVisualScheme.current
     val shape = RoundedCornerShape(scheme.cardRadius)
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = shape),
@@ -1123,11 +1164,18 @@ private fun OnboardingChoiceTile(
             focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale),
-        modifier = modifier,
+        modifier = modifier
+            .bringIntoViewRequester(bringIntoViewRequester)
+            .onFocusChanged { state ->
+                if (state.isFocused) {
+                    scope.launch { runCatching { bringIntoViewRequester.bringIntoView() } }
+                }
+            },
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = title,
@@ -1156,6 +1204,7 @@ private fun OnboardingFooterButton(
     label: String,
     primary: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val shape = RoundedCornerShape(999.dp)
@@ -1173,6 +1222,7 @@ private fun OnboardingFooterButton(
             focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale),
+        modifier = modifier,
     ) {
         Text(
             text = label,

@@ -72,7 +72,6 @@ class Ciclo2VisualRegressionTest {
         for (rel in listOf(
             "ui/components/RemoteRemapDialog.kt",
             "ui/components/SelectFavoritesDialog.kt",
-            "ui/components/GlobalSearchDialog.kt",
         )) {
             val src = read(rel)
             assertTrue("$rel deve usar PureGGlassDialogSurface", src.contains("PureGGlassDialogSurface"))

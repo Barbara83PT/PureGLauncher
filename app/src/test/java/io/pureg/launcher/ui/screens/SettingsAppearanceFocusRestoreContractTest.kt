@@ -101,6 +101,6 @@ class SettingsAppearanceFocusRestoreContractTest {
         }
         val topBar = readSource("ui/navigation/TopNavigationBar.kt")
         assertTrue("TopNavigationBar blinda autoSelect", topBar.contains("autoSelectEnabled"))
-        assertTrue("HOME so auto-seleciona a partir de HOME", topBar.contains("currentDestination == LauncherDestination.HOME || destination == currentDestination"))
+        assertTrue("todas as abas auto-selecionam ao focar", topBar.contains("autoSelectEnabled = true"))
     }
 }

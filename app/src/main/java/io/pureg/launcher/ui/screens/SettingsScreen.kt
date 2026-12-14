@@ -1872,23 +1872,6 @@ fun SettingsScreen(
                         }
 
                         SettingsSection.SYSTEM_PERFORMANCE -> {
-                            // Cartão direto (sem invólucro expansível): um único OK abre o
-                            // diálogo de Perfis. O foco inicial do painel aterra aqui.
-                            CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-                                SettingsActionCard(
-                                    title = stringResource(R.string.profiles_title),
-                                    subtitle = stringResource(R.string.profiles_pin_required),
-                                    iconRes = R.drawable.ic_person,
-                                    onClick = { onOpenProfiles() },
-                                    modifier = Modifier.settingsRightPanelItemFocus(
-                                        isFirstItem = true,
-                                        isLastItem = false,
-                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                        activeCategoryRequester = activeCategoryRequester,
-                                        onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                    ),
-                                )
-                            }
                             val dummyFirstRequester = remember { FocusRequester() }
                             val normalizedLanguageTag = LocaleHelper.normalizeSupportedLanguageTag(
                                 uiState.selectedLanguageTag,
@@ -2867,16 +2850,6 @@ fun SettingsScreen(
             onSearch = onDynamicWallpaperSearchCities,
             onSelectCity = { city ->
                 onDynamicWallpaperSelectCity(city)
-                onDynamicWallpaperClearCitySearch()
-                showWeatherDialog = false
-            },
-            onSelectQuickCity = { cityName ->
-                onDynamicWallpaperSelectQuickCity(cityName)
-                onDynamicWallpaperClearCitySearch()
-                showWeatherDialog = false
-            },
-            onAutoDetect = {
-                onDynamicWallpaperAutoDetectLocation()
                 onDynamicWallpaperClearCitySearch()
                 showWeatherDialog = false
             },

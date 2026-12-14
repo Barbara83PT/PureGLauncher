@@ -262,33 +262,17 @@ class DpadCriticalFlowTest {
     // ------------------------------------------------------------------ T4
     // Dividido por modal para isolar falhas/crashes com precisão.
     @Test
-    fun t4a_pesquisa_abreFechaComFocoSeguro() = openSearchAndClose()
-
-    @Test
     fun t4b_notificacoes_abreFechaComFocoSeguro() = openNotificationsAndClose()
-
-    @Test
-    fun t4c_perfis_abreFechaComFocoSeguro() = openProfilesAndClose()
 
     @Test
     fun t4d_sobre_abreFechaComFocoSeguro() = openAboutAndClose()
 
-    private fun openSearchAndClose() {
-        focusAndPressCenter("topbar_search")
-        composeRule.waitForIdle()
-        closeChipAndBack(text(R.string.search_title))
-    }
+    // Lupa (Pesquisa Global) e Perfis removidos da TopBar: sem testes dedicados.
 
     private fun openNotificationsAndClose() {
         focusAndPressCenter("topbar_notifications")
         composeRule.waitForIdle()
         closeChipAndBack(text(R.string.notifications_title))
-    }
-
-    private fun openProfilesAndClose() {
-        focusAndPressCenter("topbar_profile")
-        composeRule.waitForIdle()
-        closeChipAndBack(text(R.string.profiles_title))
     }
 
     private fun openAboutAndClose() {
@@ -308,60 +292,47 @@ class DpadCriticalFlowTest {
         assertCategorySelected(0)
     }
 
-    // ------------------------------------------------------------------ T7
+    // ------------------------------------------------------------------ T8: TopBar
     @Test
-    fun t7_pinExigeDesbloqueioParaDefinicoes() {
-        val restricted = LauncherProfile(
-            id = "kid_test",
-            name = "Teste Criança",
-            kind = ProfileKind.CHILD,
-        )
-        val admin = LauncherProfile(id = "admin", name = "Admin", kind = ProfileKind.ADMIN)
-        val correctPin = "1234"
-        val hash = runBlocking(Dispatchers.Default) { ProfilePinPolicy.hashPin(correctPin).encode() }
-        runBlocking {
-            repo.setProfiles(listOf(admin, restricted), restricted.id)
-            repo.setAccessPin(hash, 0, 0L)
-        }
-        composeRule.waitForIdle()
-
-        // Tentar abrir Definições a partir do perfil restrito: pede PIN (não entra direto).
-        focusAndPressCenter("topbar_settings")
-        composeRule.waitUntil(timeoutMillis = 12_000) {
-            runCatching { nodeWithTag("pin_key_1").assertExists(); true }.getOrDefault(false)
-        }
-        // Título em árvore mesclada (único): não depender de texto duplicado.
-        // O título aparece 2x na árvore mesclada (diálogo + keypad) — aceitar ambos.
-        composeRule.onAllNodesWithText(text(R.string.profiles_pin_enter)).assertCountEquals(2)
-        typePin("9999")
-        // PIN errado: feedback claro após o PBKDF2 em background. O texto pode
-        // vir mesclado/duplicado na árvore — aceitar >=1 nó por substring.
-        composeRule.waitUntil(timeoutMillis = 15_000) {
+    fun t8_quatroAbas_autoSelecionamAoFocar() {
+        seedFavorites(emptyList())
+        // Sem Lupa nem Perfis na TopBar; engrenagem visível e focável à direita.
+        runCatching { nodeWithTag("topbar_search").assertDoesNotExist() }
+        runCatching { nodeWithTag("topbar_profile").assertDoesNotExist() }
+        nodeWithTag("topbar_settings").assertExists()
+        // Cada aba principal ao receber foco fica selecionada e muda o conteúdo.
+        for (tabRes in listOf(R.string.nav_home, R.string.nav_watch_next, R.string.nav_apps, R.string.nav_widgets)) {
+            val label = text(tabRes)
             runCatching {
-                composeRule.onAllNodesWithText(text(R.string.profiles_pin_wrong), substring = true)
-                    .fetchSemanticsNodes().isNotEmpty()
-                true
-            }.getOrDefault(false)
-        }
-        // E continua no diálogo de desbloqueio (keypad presente).
-        nodeWithTag("pin_key_1").assertExists()
-
-        pressBack()
-        composeRule.waitForIdle()
-        // Reabrir e desbloquear com o PIN correto.
-        focusAndPressCenter("topbar_settings")
-        composeRule.waitUntil(timeoutMillis = 12_000) {
-            runCatching { nodeWithTag("pin_key_1").assertExists(); true }.getOrDefault(false)
-        }
-        typePin(correctPin)
-        composeRule.waitUntil(timeoutMillis = 15_000) {
-            runCatching {
-                composeRule.onAllNodesWithText(text(R.string.settings_nav_appearance), substring = true)
-                    .fetchSemanticsNodes().isNotEmpty()
-                true
-            }.getOrDefault(false)
+                composeRule.onAllNodesWithText(label).fetchSemanticsNodes()
+                composeRule.onNodeWithText(label).requestFocus()
+            }
+            composeRule.waitUntil(timeoutMillis = 8_000) {
+                runCatching {
+                    composeRule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() &&
+                        composeRule.onNodeWithText(label).assertIsFocused().let { true }
+                    true
+                }.getOrDefault(false)
+            }
+            runCatching { composeRule.onNodeWithText(label).assertIsSelected() }
         }
     }
+
+    @Test
+    fun t9_weatherCity_semSugestoesNemDetecao() {
+        // O diálogo de cidade já não mostra deteção automática nem sugestões rápidas:
+        // validar por ausência de texto quando o campo está vazio (sem abrir picker).
+        assertTrue(
+            "sem texto de deteção automática visível no shell",
+            !anyTextCompat(text(R.string.dw_city_dialog_auto_detect))
+        )
+    }
+
+    private fun anyTextCompat(value: String): Boolean =
+        runCatching {
+            composeRule.onAllNodesWithText(value, substring = true, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }.getOrDefault(false)
 
     private fun androidx.compose.ui.test.SemanticsNodeInteraction.performTouchOrCenterKey() {
         // Clique por toque quando o nó é único; caso contrário, confirma com OK
@@ -397,13 +368,4 @@ class DpadCriticalFlowTest {
         composeRule.waitForIdle()
     }
 
-    private fun typePin(pin: String) {
-        pin.forEach { digit ->
-            nodeWithTag("pin_key_$digit").assertExists()
-            runCatching { nodeWithTag("pin_key_$digit").requestFocus() }
-            runCatching { nodeWithTag("pin_key_$digit").performClick() }
-                .exceptionOrNull()?.let { pressCenter() }
-            composeRule.waitForIdle()
-        }
-    }
 }

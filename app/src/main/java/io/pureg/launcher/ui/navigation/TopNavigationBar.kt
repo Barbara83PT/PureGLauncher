@@ -95,14 +95,14 @@ fun TopNavigationBar(
     onMediaSkipNext: () -> Unit = {},
     onOpenNowPlayingApp: () -> Unit = {},
     showWidgetsTab: Boolean = true,
-    showSearchButton: Boolean = true,
+    showSearchButton: Boolean = false,
     onSearchClick: () -> Unit = {},
     searchFocusRequester: FocusRequester? = null,
     showNotificationsButton: Boolean = true,
     onNotificationsClick: () -> Unit = {},
     notificationsFocusRequester: FocusRequester? = null,
     notificationsBadgeCount: Int = 0,
-    showProfileButton: Boolean = true,
+    showProfileButton: Boolean = false,
     onProfileClick: () -> Unit = {},
     profileFocusRequester: FocusRequester? = null,
     showVpnButton: Boolean = true,
@@ -123,7 +123,8 @@ fun TopNavigationBar(
     var isVpnButtonFocused by remember { mutableStateOf(false) }
     var isSettingsButtonFocused by remember { mutableStateOf(false) }
     val isUtilityIconFocused = isVpnButtonFocused || isSettingsButtonFocused
-    val navDebouncer = rememberFocusSelectionDebouncer()
+    // Abas: seleção imediata ao focar (sem atraso de debounce).
+    val navDebouncer = rememberFocusSelectionDebouncer(debounceMillis = 0L)
 
     LaunchedEffect(Unit) {
         if (!initialFocusRequested) {
@@ -287,7 +288,7 @@ fun TopNavigationBar(
                                     applyHorizontalFocus(
                                         layoutDirection = topBarLayoutDirection,
                                         start = leftOfRightControlsRequester,
-                                        end = if (showSearchButton) searchFocusRequester else resolvedSettingsRequester,
+                                        end = if (showSearchButton) searchFocusRequester else (if (showNotificationsButton) notificationsFocusRequester else resolvedSettingsRequester),
                                     )
                                 },
                         )
@@ -325,8 +326,8 @@ fun TopNavigationBar(
                                     if (settingsDownFocusRequester != null) down = settingsDownFocusRequester
                                     applyHorizontalFocus(
                                         layoutDirection = topBarLayoutDirection,
-                                        start = if (showSearchButton) searchFocusRequester else if (showVpnButton) vpnFocusRequester else leftOfRightControlsRequester,
-                                        end = if (showProfileButton) profileFocusRequester else resolvedSettingsRequester,
+                                        start = if (showVpnButton) vpnFocusRequester else leftOfRightControlsRequester,
+                                        end = resolvedSettingsRequester,
                                     )
                                 },
                         )
@@ -351,7 +352,7 @@ fun TopNavigationBar(
                                 },
                         )
                     }
-                    val leftOfSettingsRequester = when { showProfileButton -> profileFocusRequester ?: notificationsFocusRequester ?: searchFocusRequester ?: vpnFocusRequester; showNotificationsButton -> notificationsFocusRequester ?: searchFocusRequester ?: vpnFocusRequester; showSearchButton -> searchFocusRequester ?: vpnFocusRequester; showVpnButton -> vpnFocusRequester; else -> leftOfRightControlsRequester }
+                    val leftOfSettingsRequester = when { showNotificationsButton -> notificationsFocusRequester ?: vpnFocusRequester; showVpnButton -> vpnFocusRequester; else -> leftOfRightControlsRequester }
                     val settingsModifier = (if (resolvedSettingsRequester != null) {
                         Modifier.focusRequester(resolvedSettingsRequester)
                     } else {
@@ -369,6 +370,7 @@ fun TopNavigationBar(
                         applyHorizontalFocus(
                             layoutDirection = topBarLayoutDirection,
                             start = leftOfSettingsRequester,
+                            end = FocusRequester.Cancel,
                         )
                     }
                     SettingsIconButton(
@@ -528,9 +530,9 @@ private fun TopBarNavigationCluster(
                     darkCinemaTopBar = darkCinemaTopBar,
                     suppressSelectedPill = suppressSelectedPill,
                     onClick = { onSelectDestination(destination) },
-                    // Blindagem: foco de emergencia (ex.: desmontagem interna nas Definicoes)
-                    // nunca deve auto-selecionar outro separador; so OK/D-pad manual navegam.
-                    autoSelectEnabled = currentDestination == LauncherDestination.HOME || destination == currentDestination,
+                    // Seleção automática imediata ao focar qualquer aba (ESQ/DIR):
+                    // a aba focada seleciona e atualiza o conteúdo de imediato.
+                    autoSelectEnabled = true,
                     modifier = tabModifier,
                 )
             }

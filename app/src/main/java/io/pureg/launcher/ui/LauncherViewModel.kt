@@ -857,13 +857,7 @@ class LauncherViewModel(
     }
 
     fun selectDestination(destination: LauncherDestination) {
-        if (destination == LauncherDestination.SETTINGS && isSettingsPinRequired()) {
-            // Em vez de falhar em silêncio: adia a entrada nas Definições e pede PIN.
-            requestPinUnlock(
-                PendingPinUnlock(destination = LauncherDestination.SETTINGS),
-            )
-            return
-        }
+        // Bloqueio por PIN removido: Definições/abas abrem diretamente.
         pinGateFlow.update { it.copy(pending = null) }
         interactionState.update { AppInteractionState() }
         currentDestination.value = destination
@@ -1340,15 +1334,6 @@ class LauncherViewModel(
     }
 
     fun openWatchNextSettings() {
-        if (isSettingsPinRequired()) {
-            requestPinUnlock(
-                PendingPinUnlock(
-                    destination = LauncherDestination.SETTINGS,
-                    section = SettingsSection.WATCH_NEXT,
-                ),
-            )
-            return
-        }
         interactionState.update {
             AppInteractionState(
                 settingsNavigationTarget = SettingsNavigationTarget(
@@ -1362,15 +1347,6 @@ class LauncherViewModel(
     }
 
     fun openSettingsSection(section: io.pureg.launcher.ui.navigation.SettingsSection) {
-        if (isSettingsPinRequired()) {
-            requestPinUnlock(
-                PendingPinUnlock(
-                    destination = LauncherDestination.SETTINGS,
-                    section = section,
-                ),
-            )
-            return
-        }
         interactionState.update {
             AppInteractionState(
                 settingsNavigationTarget = SettingsNavigationTarget(
