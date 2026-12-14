@@ -2,10 +2,8 @@ package io.pureg.launcher.ui.theme
 
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -35,60 +33,50 @@ val LocalExpressiveFocusScaleEnabled = staticCompositionLocalOf { true }
 val LocalDominantIconAccentEnabled = staticCompositionLocalOf { true }
 
 /**
- * Foco D-Pad estilo tvOS reutilizável e centralizado:
- * - Não focado = escala 1.0f com separação subtil definida por [PureGTokens]
- * - Focado = escala suave (1.06f em banners, 1.02f em linhas/chips), borda branca luminosa 2.5.dp (#F8FAFC)
- * - Animação curta (120ms, FastOutSlowInEasing)
- * - Sem sombras pesadas em dispositivos low-RAM (<= 2 GB RAM ou Modo Ultra-Leve)
+ * Física de foco D-Pad única ("PureG Pro") baseada exclusivamente em [LocalPureGVisualScheme]:
+ * - Em repouso: superfície limpa sem borda permanente (*Quiet Until Focused*), escala `1.0f`
+ * - Focado: escala `1.04f` em tiles / `1.02f` em linhas (`1.0f` em modo Ultra-Leve),
+ *   borda única `2.5.dp` ([PureGVisualScheme.itemFocusedBorder]) e curva `tween(140ms, FastOutSlowInEasing)`.
  */
 object TvFocusDefaults {
 
-    const val FOCUS_ANIMATION_DURATION_MS = 120
+    const val FOCUS_ANIMATION_DURATION_MS = 140
     val FocusEasing = FastOutSlowInEasing
 
-    val FocusScaleAnimationSpec = tween<Float>(
+    val FocusScaleAnimationSpec: AnimationSpec<Float> = tween(
         durationMillis = FOCUS_ANIMATION_DURATION_MS,
         easing = FocusEasing,
     )
 
-    val ExpressiveSpringSpec: AnimationSpec<Float> = spring(
-        dampingRatio = 0.80f,
-        stiffness = Spring.StiffnessMedium,
-    )
-
     fun scaleAnimationSpec(ultraLightActive: Boolean): AnimationSpec<Float> {
-        return if (ultraLightActive) snap() else ExpressiveSpringSpec
+        return if (ultraLightActive) snap() else FocusScaleAnimationSpec
     }
 
     @Composable
     fun cardColors(
-        containerColor: Color = PureGTokens.SurfaceCard,
-        contentColor: Color = PureGTokens.OnSurface,
-        focusedContainerColor: Color = PureGTokens.SurfaceCardFocused,
-        focusedContentColor: Color = when (PureGTokens.activeTheme) {
-            MenuThemeMode.NOTHING_OS -> LocalNothingPalette.current.focusContent
-            MenuThemeMode.LIQUID_GLASS -> LocalGlassPalette.current.focusText
-            MenuThemeMode.GOOGLE_TV -> PureGTokens.OnSurface
-        },
-        pressedContainerColor: Color = PureGTokens.SurfaceSelected,
-        pressedContentColor: Color = PureGTokens.OnSurface,
-    ) = ClickableSurfaceDefaults.colors(
-        containerColor = containerColor,
-        contentColor = contentColor,
-        focusedContainerColor = focusedContainerColor,
-        focusedContentColor = focusedContentColor,
-        pressedContainerColor = pressedContainerColor,
-        pressedContentColor = pressedContentColor,
-    )
+        containerColor: Color? = null,
+        contentColor: Color? = null,
+        focusedContainerColor: Color? = null,
+        focusedContentColor: Color? = null,
+        pressedContainerColor: Color? = null,
+        pressedContentColor: Color? = null,
+    ) = run {
+        val scheme = LocalPureGVisualScheme.current
+        ClickableSurfaceDefaults.colors(
+            containerColor = containerColor ?: scheme.cardSurface,
+            contentColor = contentColor ?: scheme.onSurface,
+            focusedContainerColor = focusedContainerColor ?: scheme.itemFocusedBg,
+            focusedContentColor = focusedContentColor ?: scheme.itemFocusedText,
+            pressedContainerColor = pressedContainerColor ?: scheme.itemSelectedBg,
+            pressedContentColor = pressedContentColor ?: scheme.itemSelectedText,
+        )
+    }
 
     @Composable
     fun cardBorder(shape: Shape = MaterialTheme.shapes.medium) = run {
         val scheme = LocalPureGVisualScheme.current
         ClickableSurfaceDefaults.border(
-            border = Border(
-                border = BorderStroke(1.dp, PureGTokens.BorderSoft),
-                shape = shape,
-            ),
+            border = Border.None,
             focusedBorder = Border(
                 border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
                 shape = shape,
@@ -103,7 +91,7 @@ object TvFocusDefaults {
     /**
      * Borda de cartão compatível com [expressiveFocusChrome]:
      * quando o contorno Fresnel adaptativo está ativo, delega o foco ao modificador Expressive
-     * para evitar duas bordas sobrepostas; em Modo Ultra-Leve Manual volta à borda sólida leve.
+     * para evitar duas bordas sobrepostas; em Modo Ultra-Leve volta à borda sólida única.
      */
     @Composable
     fun expressiveCardBorder(shape: Shape = MaterialTheme.shapes.medium) =
@@ -117,17 +105,17 @@ object TvFocusDefaults {
             cardBorder(shape = shape)
         }
 
-    // Escalas focadas UNIFICADAS (único caminho): expressive usa scheme.focusScale;
-    // ultra-leve/desativado usa valores discretos nomeados abaixo. Sem escalas por paleta.
-    const val SCALE_ULTRA_BANNER: Float = 1.02f
-    const val SCALE_ULTRA_CARD: Float = 1.015f
-    const val SCALE_ULTRA_LIST_ROW: Float = 1.015f
-    const val SCALE_DISCRETE_LIST_ROW: Float = 1.008f
+    // Escalas focadas UNIFICADAS ("PureG Pro"):
+    // 1.04f em tiles/banners, 1.02f em linhas, 1.0f em Modo Ultra-Leve.
+    const val SCALE_ULTRA_BANNER: Float = 1.0f
+    const val SCALE_ULTRA_CARD: Float = 1.0f
+    const val SCALE_ULTRA_LIST_ROW: Float = 1.0f
+    const val SCALE_DISCRETE_LIST_ROW: Float = 1.0f
     const val SCALE_DISCRETE_CARD: Float = 1.02f
-    const val SCALE_HIGHLIGHT_BANNER_ULTRA: Float = 1.04f
-    const val SCALE_HIGHLIGHT_ROW_ULTRA: Float = 1.03f
-    const val SCALE_HIGHLIGHT_BANNER: Float = 1.08f
-    const val SCALE_HIGHLIGHT_ROW: Float = 1.06f
+    const val SCALE_HIGHLIGHT_BANNER_ULTRA: Float = 1.0f
+    const val SCALE_HIGHLIGHT_ROW_ULTRA: Float = 1.0f
+    const val SCALE_HIGHLIGHT_BANNER: Float = 1.04f
+    const val SCALE_HIGHLIGHT_ROW: Float = 1.02f
 
     @Composable
     fun bannerScale(): ClickableSurfaceScale {
@@ -136,7 +124,7 @@ object TvFocusDefaults {
         val scheme = LocalPureGVisualScheme.current
         val targetFocused = when {
             ultraLight -> SCALE_ULTRA_BANNER
-            !expressiveScale -> SCALE_ULTRA_BANNER
+            !expressiveScale -> SCALE_DISCRETE_CARD
             else -> scheme.focusScale
         }
         return ClickableSurfaceDefaults.scale(
@@ -156,7 +144,7 @@ object TvFocusDefaults {
         val targetFocusedScale = when {
             ultraLight -> if (isBanner) SCALE_ULTRA_BANNER else SCALE_ULTRA_CARD
             !expressiveScale -> if (isListRow) SCALE_DISCRETE_LIST_ROW else SCALE_DISCRETE_CARD
-            isListRow -> SCALE_ULTRA_LIST_ROW
+            isListRow -> scheme.focusScaleLine
             else -> scheme.focusScale
         }
         return ClickableSurfaceDefaults.scale(
@@ -166,20 +154,23 @@ object TvFocusDefaults {
     }
 
     @Composable
-    fun cardGlow() = ClickableSurfaceDefaults.glow(
-        glow = Glow.None,
-        focusedGlow = if (
-            LocalPerformanceProfile.current.enableHeavyShadowsAndGlow &&
-            !LocalExpressiveVisualConfig.current.enableAdaptiveFocusGlow
-        ) {
-            Glow(
-                elevationColor = PureGTokens.Primary.copy(alpha = 0.25f),
-                elevation = 12.dp,
-            )
-        } else {
-            Glow.None
-        },
-    )
+    fun cardGlow(): androidx.tv.material3.ClickableSurfaceGlow {
+        val scheme = LocalPureGVisualScheme.current
+        return ClickableSurfaceDefaults.glow(
+            glow = Glow.None,
+            focusedGlow = if (
+                LocalPerformanceProfile.current.enableHeavyShadowsAndGlow &&
+                !LocalExpressiveVisualConfig.current.enableAdaptiveFocusGlow
+            ) {
+                Glow(
+                    elevationColor = scheme.primary.copy(alpha = 0.25f),
+                    elevation = 12.dp,
+                )
+            } else {
+                Glow.None
+            },
+        )
+    }
 
     @Composable
     fun chipColors() = run {
@@ -191,10 +182,10 @@ object TvFocusDefaults {
             focusedContentColor = scheme.itemFocusedText,
             pressedContainerColor = scheme.itemFocusedBg,
             pressedContentColor = scheme.itemFocusedText,
-            disabledContainerColor = PureGTokens.SurfacePanel,
-            disabledContentColor = PureGTokens.OnSurfaceSecondary.copy(alpha = 0.6f),
+            disabledContainerColor = scheme.surfaceContainerLow,
+            disabledContentColor = scheme.onSurfaceVariant.copy(alpha = 0.6f),
             selectedContainerColor = scheme.itemSelectedBg,
-            selectedContentColor = PureGTokens.OnSurface,
+            selectedContentColor = scheme.onSurface,
             focusedSelectedContainerColor = scheme.itemFocusedBg,
             focusedSelectedContentColor = scheme.itemFocusedText,
             pressedSelectedContainerColor = scheme.itemFocusedBg,
@@ -206,10 +197,7 @@ object TvFocusDefaults {
     fun chipBorder(shape: Shape = PureGPillShape) = run {
         val scheme = LocalPureGVisualScheme.current
         SelectableSurfaceDefaults.border(
-            border = Border(
-                border = BorderStroke(1.dp, scheme.itemNormalBorder),
-                shape = shape,
-            ),
+            border = Border.None,
             focusedBorder = Border(
                 border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
                 shape = shape,
@@ -226,20 +214,23 @@ object TvFocusDefaults {
     }
 
     @Composable
-    fun switchColors() = SwitchDefaults.colors(
-        checkedThumbColor = PureGTokens.SwitchOnThumb,
-        checkedTrackColor = PureGTokens.SwitchOnTrack,
-        checkedBorderColor = PureGTokens.SwitchOnBorder,
-        uncheckedThumbColor = PureGTokens.SwitchOffThumb,
-        uncheckedTrackColor = PureGTokens.SwitchOffTrack,
-        uncheckedBorderColor = PureGTokens.SwitchOffBorder,
-        disabledCheckedThumbColor = PureGTokens.SwitchOnThumb.copy(alpha = 0.65f),
-        disabledCheckedTrackColor = PureGTokens.SwitchOnTrack.copy(alpha = 0.45f),
-        disabledCheckedBorderColor = PureGTokens.SwitchOnBorder.copy(alpha = 0.45f),
-        disabledUncheckedThumbColor = PureGTokens.SwitchOffThumb.copy(alpha = 0.65f),
-        disabledUncheckedTrackColor = PureGTokens.SwitchOffTrack.copy(alpha = 0.70f),
-        disabledUncheckedBorderColor = PureGTokens.SwitchOffBorder.copy(alpha = 0.65f),
-    )
+    fun switchColors() = run {
+        val scheme = LocalPureGVisualScheme.current
+        SwitchDefaults.colors(
+            checkedThumbColor = scheme.switchOnThumb,
+            checkedTrackColor = scheme.switchOnTrack,
+            checkedBorderColor = scheme.switchOnBorder,
+            uncheckedThumbColor = scheme.switchOffThumb,
+            uncheckedTrackColor = scheme.switchOffTrack,
+            uncheckedBorderColor = scheme.switchOffBorder,
+            disabledCheckedThumbColor = scheme.switchOnThumb.copy(alpha = 0.65f),
+            disabledCheckedTrackColor = scheme.switchOnTrack.copy(alpha = 0.45f),
+            disabledCheckedBorderColor = scheme.switchOnBorder.copy(alpha = 0.45f),
+            disabledUncheckedThumbColor = scheme.switchOffThumb.copy(alpha = 0.65f),
+            disabledUncheckedTrackColor = scheme.switchOffTrack.copy(alpha = 0.70f),
+            disabledUncheckedBorderColor = scheme.switchOffBorder.copy(alpha = 0.65f),
+        )
+    }
 
     @Composable
     fun chipScale(): SelectableSurfaceScale {
@@ -260,19 +251,18 @@ object TvFocusDefaults {
 }
 
 /**
- * Modificador de foco D-Pad estilo tvOS reutilizável:
- * - Não focado = escala 1.0f sem borda
- * - Focado = escala nítida (1.08f em banners, 1.06f em linhas/chips), borda luminosa 2.dp
- * - Animação curta (120ms, FastOutSlowInEasing)
- * - Sem sombras pesadas em dispositivos low-RAM
+ * Modificador de foco D-Pad único ("PureG Pro"):
+ * - Não focado = escala 1.0f sem borda (*Quiet Until Focused*)
+ * - Focado = escala 1.04f em tiles / 1.02f em linhas (1.0f em Ultra-Leve), borda única 2.5.dp
+ * - Animação tween(140ms, FastOutSlowInEasing)
  */
 @Composable
 fun Modifier.tvFocusHighlight(
     isFocused: Boolean,
     isBanner: Boolean = false,
     shape: Shape = MaterialTheme.shapes.medium,
-    borderColor: Color = PureGColors.BorderFocused,
-    borderWidth: Dp = 2.dp,
+    borderColor: Color = LocalPureGVisualScheme.current.itemFocusedBorder,
+    borderWidth: Dp = LocalPureGVisualScheme.current.focusBorderWidth,
 ): Modifier {
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val targetScale = if (isFocused) {
@@ -293,9 +283,9 @@ fun Modifier.tvFocusHighlight(
         .scale(animatedScale)
         .then(
             if (isFocused) {
-                Modifier.border(BorderStroke(borderWidth, PureGTokens.FocusBorderBrush), shape)
+                Modifier.border(BorderStroke(borderWidth, borderColor), shape)
             } else {
                 Modifier
-            }
+            },
         )
 }

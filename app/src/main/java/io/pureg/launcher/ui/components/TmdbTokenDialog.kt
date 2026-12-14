@@ -41,7 +41,7 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.PureGPillShape
 
 /**
  * Diálogo temático para configurar ou limpar o TMDB Read Access Token (opcional).
@@ -170,7 +170,7 @@ private fun TmdbDialogChip(
 ) {
     val scheme = LocalPureGVisualScheme.current
     var isFocused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(999.dp)
+    val shape = if (scheme.chipRadius >= 900.dp) PureGPillShape else RoundedCornerShape(scheme.chipRadius)
     Surface(
         onClick = onClick,
         modifier = modifier.onFocusChanged { isFocused = it.isFocused },

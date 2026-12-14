@@ -44,7 +44,7 @@ import io.pureg.launcher.R
 import io.pureg.launcher.feature.personalmessage.PersonalMessageParser
 import io.pureg.launcher.feature.personalmessage.PersonalMessageSource
 import io.pureg.launcher.feature.personalmessage.ResolvedPersonalMessage
-import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
  * Diálogo modal elegante para leitura integral de mensagens diárias ou surpresas mais longas.
@@ -54,6 +54,7 @@ fun PersonalMessageReaderDialog(
     message: ResolvedPersonalMessage,
     onDismiss: () -> Unit,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     val closeFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
@@ -84,13 +85,13 @@ fun PersonalMessageReaderDialog(
                     Box(
                         modifier = Modifier
                             .size(42.dp)
-                            .background(PureGColors.PrimaryContainer, CircleShape),
+                            .background(scheme.primaryContainer, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_message_envelope),
                             contentDescription = null,
-                            tint = PureGColors.PrimaryFixed,
+                            tint = scheme.primaryFixed,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -100,15 +101,15 @@ fun PersonalMessageReaderDialog(
                     ) {
                         PureGStatusPill(
                             text = badgeLabel,
-                            containerColor = PureGColors.PrimaryContainer,
-                            contentColor = PureGColors.Primary,
+                            containerColor = scheme.primaryContainer,
+                            contentColor = scheme.primary,
                         )
                         Text(
                             text = message.promptText,
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Medium,
                             ),
-                            color = PureGColors.OnSurfaceMuted,
+                            color = scheme.onSurfaceVariant,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -120,8 +121,8 @@ fun PersonalMessageReaderDialog(
                         .fillMaxWidth()
                         .heightIn(max = 320.dp)
                         .background(
-                            color = PureGColors.SurfaceContainer,
-                            shape = MaterialTheme.shapes.medium,
+                            color = scheme.cardSurface,
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(scheme.cardRadius),
                         )
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp, vertical = 18.dp),
@@ -133,7 +134,7 @@ fun PersonalMessageReaderDialog(
                             lineHeight = 27.sp,
                             fontWeight = FontWeight.Medium,
                         ),
-                        color = PureGColors.OnBackground,
+                        color = scheme.onSurface,
                     )
                 }
 
@@ -162,6 +163,7 @@ fun PersonalMessageUrlDialog(
     onDismiss: () -> Unit,
     onSaveUrl: (String) -> Unit,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     var urlInput by remember(currentUrl) { mutableStateOf(currentUrl) }
     var showValidationError by remember { mutableStateOf(false) }
     val saveFocusRequester = remember { FocusRequester() }
@@ -202,12 +204,12 @@ fun PersonalMessageUrlDialog(
                     Text(
                         text = stringResource(R.string.personal_message_url_dialog_title),
                         style = MaterialTheme.typography.titleLarge,
-                        color = PureGColors.OnBackground,
+                        color = scheme.onSurface,
                     )
                     Text(
                         text = stringResource(R.string.personal_message_url_dialog_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = PureGColors.OnSurfaceMuted,
+                        color = scheme.onSurfaceVariant,
                     )
                 }
 
@@ -230,7 +232,7 @@ fun PersonalMessageUrlDialog(
                     Text(
                         text = stringResource(R.string.personal_message_url_invalid),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = PureGColors.Error,
+                        color = scheme.error,
                     )
                 }
 

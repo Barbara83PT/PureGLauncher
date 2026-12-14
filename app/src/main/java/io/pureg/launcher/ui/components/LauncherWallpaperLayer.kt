@@ -25,9 +25,9 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.ui.glass.rememberAntiBandingNoiseBrush
 import io.pureg.launcher.ui.theme.LocalMaterialPalette
 import io.pureg.launcher.ui.theme.LocalNothingPalette
-import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.theme.LocalPureGThemeMode
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.NothingDotDensity
-import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 
 /**
@@ -44,11 +44,12 @@ fun LauncherWallpaperLayer(
     dayPeriod: DayPeriod = DayPeriod.NIGHT,
 ) {
     val performanceProfile = LocalPerformanceProfile.current
+    val scheme = LocalPureGVisualScheme.current
     val materialPalette = LocalMaterialPalette.current
     val nothingPalette = LocalNothingPalette.current
-    val isMaterial = PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV
-    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
-    val dotDensity = PureGTokens.activeNothingDotDensity
+    val isMaterial = scheme.profile.isMaterial
+    val isNothing = scheme.profile.isNothing
+    val dotDensity = LocalPureGThemeMode.current.nothingDotDensity
     val ultraLight = performanceProfile.ultraLightActive
     val isDay = dayPeriod == DayPeriod.DAY
 
@@ -84,7 +85,7 @@ fun LauncherWallpaperLayer(
                     } else {
                         Color(0xFF070B14)
                     }
-                    StaticWallpaperStyle.SYSTEM_THEME -> PureGColors.Background
+                    StaticWallpaperStyle.SYSTEM_THEME -> scheme.surface
                 }
                 Box(
                     modifier = Modifier
@@ -309,7 +310,7 @@ fun LauncherWallpaperLayer(
                                     } else {
                                         val radialBrush = Brush.radialGradient(
                                             colors = listOf(
-                                                PureGColors.RadialGlow.copy(alpha = 0.32f),
+                                                scheme.radialGlow.copy(alpha = 0.32f),
                                                 Color.Transparent,
                                             ),
                                             center = Offset(size.width / 2f, 0f),
@@ -341,7 +342,7 @@ fun LauncherWallpaperLayer(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(PureGColors.Scrim),
+                        .background(scheme.scrim),
                 )
             }
 
@@ -367,7 +368,7 @@ fun LauncherWallpaperLayer(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(PureGColors.Scrim),
+                        .background(scheme.scrim),
                 )
             }
         }

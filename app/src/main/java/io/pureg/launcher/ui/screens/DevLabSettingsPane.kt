@@ -65,8 +65,8 @@ import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 import io.pureg.launcher.feature.wallpaper.ui.WallpaperQaLabControls
 import io.pureg.launcher.ui.LauncherUiState
 import io.pureg.launcher.ui.components.applyHorizontalFocus
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 
@@ -95,6 +95,7 @@ fun DevLabSettingsPane(
     val context = LocalContext.current
     val layoutDirection = LocalLayoutDirection.current
     val perf = LocalPerformanceProfile.current
+    val scheme = LocalPureGVisualScheme.current
     var fullscreenAssetName by remember { mutableStateOf<String?>(null) }
 
     val weatherAssets = remember(context) {
@@ -113,14 +114,15 @@ fun DevLabSettingsPane(
     ) {
         // Banner privado
         item(key = "lab_banner") {
+            val bannerShape = RoundedCornerShape(scheme.cardRadius)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(PureGColors.PrimaryContainer.copy(alpha = 0.72f))
+                    .clip(bannerShape)
+                    .background(scheme.primaryContainer.copy(alpha = 0.72f))
                     .border(
-                        BorderStroke(1.dp, PureGTokens.BrandPink.copy(alpha = 0.55f)),
-                        RoundedCornerShape(18.dp),
+                        BorderStroke(scheme.selectedBorderWidth, PureGTokens.BrandPink.copy(alpha = 0.55f)),
+                        bannerShape,
                     )
                     .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -128,12 +130,12 @@ fun DevLabSettingsPane(
                 Text(
                     text = stringResource(R.string.settings_dev_lab_banner_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
+                    color = scheme.onPrimaryContainer,
                 )
                 Text(
                     text = stringResource(R.string.settings_dev_lab_banner_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = PureGColors.OnSurfaceMuted,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onPrimaryContainer.copy(alpha = 0.85f),
                 )
             }
         }
@@ -148,7 +150,7 @@ fun DevLabSettingsPane(
                 title = stringResource(R.string.settings_dev_lab_open_onboarding_title),
                 subtitle = stringResource(R.string.settings_dev_lab_open_onboarding_desc),
                 iconRes = R.drawable.ic_tv,
-                accentColor = PureGColors.Primary,
+                accentColor = scheme.primary,
                 onClick = onOpenOnboardingNow,
                 modifier = Modifier
                     .focusRequester(firstItemFocusRequester)
@@ -167,7 +169,7 @@ fun DevLabSettingsPane(
                 title = stringResource(R.string.settings_dev_lab_reset_onboarding_title),
                 subtitle = stringResource(R.string.settings_dev_lab_reset_onboarding_desc),
                 iconRes = R.drawable.ic_restore,
-                accentColor = PureGColors.Tertiary,
+                accentColor = scheme.tertiary,
                 onClick = onResetOnboardingFlag,
                 modifier = Modifier.focusProperties {
                     applyHorizontalFocus(
@@ -184,7 +186,7 @@ fun DevLabSettingsPane(
                 title = stringResource(R.string.settings_dev_lab_test_screensaver_title),
                 subtitle = stringResource(R.string.settings_dev_lab_test_screensaver_desc),
                 iconRes = R.drawable.ic_screensaver,
-                accentColor = PureGColors.Primary,
+                accentColor = scheme.primary,
                 onClick = onTestScreensaverNow,
                 modifier = Modifier.focusProperties {
                     applyHorizontalFocus(
@@ -210,7 +212,7 @@ fun DevLabSettingsPane(
                     MenuThemeMode.NOTHING_OS -> stringResource(R.string.settings_menu_theme_nothing_os)
                 },
                 iconRes = R.drawable.ic_apps_grid,
-                accentColor = PureGColors.Secondary,
+                accentColor = scheme.secondary,
                 onClick = { onMenuThemeModeChange(nextTheme) },
                 modifier = Modifier.focusProperties {
                     applyHorizontalFocus(
@@ -231,6 +233,7 @@ fun DevLabSettingsPane(
 
         if (weatherAssets.isNotEmpty()) {
             item(key = "lab_weather_gallery_row") {
+                val galleryShape = RoundedCornerShape(scheme.cardRadius)
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
@@ -248,20 +251,15 @@ fun DevLabSettingsPane(
                         }
                         Surface(
                             onClick = { fullscreenAssetName = assetFile },
-                            shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(14.dp)),
+                            shape = ClickableSurfaceDefaults.shape(shape = galleryShape),
                             colors = ClickableSurfaceDefaults.colors(
-                                containerColor = PureGColors.SurfaceContainer,
-                                focusedContainerColor = PureGColors.SurfaceHigh,
-                                contentColor = PureGColors.OnSurface,
-                                focusedContentColor = PureGColors.OnSurface,
+                                containerColor = scheme.cardSurface,
+                                focusedContainerColor = scheme.surfaceContainerHighest,
+                                contentColor = scheme.onSurface,
+                                focusedContentColor = scheme.onSurface,
                             ),
-                            border = ClickableSurfaceDefaults.border(
-                                border = Border(BorderStroke(1.dp, PureGColors.BorderSubtle)),
-                                focusedBorder = Border(
-                                    BorderStroke(2.dp, PureGColors.BorderFocused),
-                                    shape = RoundedCornerShape(14.dp),
-                                ),
-                            ),
+                            border = TvFocusDefaults.cardBorder(shape = galleryShape),
+                            scale = TvFocusDefaults.cardScale(),
                             modifier = Modifier.width(196.dp),
                         ) {
                             Column {
@@ -279,7 +277,7 @@ fun DevLabSettingsPane(
                                         fontSize = 12.sp,
                                         fontFamily = FontFamily.Monospace,
                                     ),
-                                    color = PureGColors.OnSurface,
+                                    color = scheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
@@ -367,7 +365,7 @@ fun DevLabSettingsPane(
                 title = stringResource(R.string.settings_personal_message_test_sync_title),
                 subtitle = stringResource(R.string.settings_personal_message_test_sync_desc_idle),
                 iconRes = R.drawable.ic_refresh,
-                accentColor = PureGColors.Primary,
+                accentColor = scheme.primary,
                 onClick = onPersonalMessageTestSync,
                 modifier = Modifier.focusProperties {
                     applyHorizontalFocus(
@@ -385,12 +383,12 @@ fun DevLabSettingsPane(
         }
 
         item(key = "lab_diag_card") {
+            val diagShape = RoundedCornerShape(scheme.cardRadius)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(PureGColors.SurfaceContainer)
-                    .border(BorderStroke(1.dp, PureGColors.BorderSubtle), RoundedCornerShape(16.dp))
+                    .clip(diagShape)
+                    .background(scheme.cardSurface)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -408,7 +406,7 @@ fun DevLabSettingsPane(
                             fontFamily = FontFamily.Monospace,
                             fontSize = 12.sp,
                         ),
-                        color = PureGColors.OnSurface,
+                        color = scheme.onSurface,
                     )
                 }
             }
@@ -450,8 +448,8 @@ fun DevLabSettingsPane(
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 28.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0xCC090C11))
-                        .border(BorderStroke(1.dp, Color(0x44FFFFFF)), RoundedCornerShape(999.dp))
+                        .background(scheme.hudSurface)
+                        .border(BorderStroke(1.dp, scheme.hudBorder), RoundedCornerShape(999.dp))
                         .padding(horizontal = 20.dp, vertical = 10.dp),
                 ) {
                     Text(

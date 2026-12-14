@@ -80,9 +80,7 @@ import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGDesignProfile
-import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import io.pureg.launcher.ui.theme.nothingDotMatrixBackground

@@ -13,6 +13,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -61,9 +62,8 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene
 import io.pureg.launcher.feature.wallpaper.domain.WeatherCondition
 import io.pureg.launcher.ui.glass.rememberAntiBandingNoiseBrush
-import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.PureGColors
-import io.pureg.launcher.ui.theme.PureGTokens
+import androidx.compose.ui.draw.drawBehind
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -91,6 +91,7 @@ import kotlin.random.Random
 fun DynamicWallpaperLayer(
     scene: ResolvedWallpaperScene,
     extraScrimAlpha: Float = 0f,
+    extraScrimAlphaProvider: (() -> Float)? = null,
     showReadabilityScrim: Boolean = true,
     skyOnlyFraming: Boolean = false,
     modifier: Modifier = Modifier,
@@ -116,11 +117,9 @@ fun DynamicWallpaperLayer(
     val targetWidthPx = if (useLowGpuFootprint) 1280 else profile.maxWallpaperWidthPx.coerceAtMost(1920)
     val targetHeightPx = if (useLowGpuFootprint) 720 else profile.maxWallpaperHeightPx.coerceAtMost(1080)
     val isSkyMaskReady = scene.skyMaskUri == null || skyMaskBitmap != null
-    // Cor dos scrims sensível ao tema (aplicada apenas na camada leve de scrim de transição;
-    // nunca invalida o bitmap pré-composto, eliminando frames Davey na troca de tema — A3).
-    val readabilityScrimColor = PureGTokens.ReadabilityScrim
-    val isGlassDay = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
-        PureGTokens.activeGlassDayPeriod == DayPeriod.DAY
+    val scheme = LocalPureGVisualScheme.current
+    val readabilityScrimColor = scheme.readabilityScrim
+    val isGlassDay = scheme.profile.isGlass && scheme.isDay
 
     val recycleScope = rememberCoroutineScope()
     var bakedWallpaper by remember { mutableStateOf<BakedWallpaperHolder?>(null) }
@@ -194,7 +193,7 @@ fun DynamicWallpaperLayer(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(PureGColors.Background)
+            .background(scheme.surface)
             .graphicsLayer {
                 if (skyFramingProgress > 0.001f) {
                     transformOrigin = TransformOrigin(0.5f, 0f)
@@ -214,31 +213,26 @@ fun DynamicWallpaperLayer(
             )
         }
 
-        // Scrim de transição desenhado fora do bake: animar `extraScrimAlpha` já não
-        // invalida o bitmap pré-composto (evita dezenas de recomposições do wallpaper).
-        val effectiveExtraScrim = remember(extraScrimAlpha, readabilityScrimColor, isGlassDay, showReadabilityScrim) {
-            if (!showReadabilityScrim) {
-                0f
-            } else {
-                val raw = extraScrimAlpha.coerceIn(0f, 0.85f)
-                val isLightScrim = readabilityScrimColor.red > 0.5f &&
-                    readabilityScrimColor.green > 0.5f &&
-                    readabilityScrimColor.blue > 0.5f
-                when {
-                    // Glass em Dia: véu suficiente para texto branco ≥4.5:1 sobre céus
-                    // claros (antes teto 12% lavava a paisagem e o texto). Sem forçar
-                    // preto-e-branco: o véu é escuro translúcido sobre a foto viva.
-                    isGlassDay -> (raw * 0.55f).coerceIn(0f, 0.36f)
-                    isLightScrim -> (raw * 0.30f).coerceIn(0f, 0.16f)
-                    else -> raw
-                }
-            }
-        }
-        if (effectiveExtraScrim > 0f) {
-            Box(
+        // Scrim de transição desenhado exclusivamente na fase Draw (drawBehind), evitando
+        // invalidar o bitmap pré-composto ou recompor o host durante transições (PERF-04).
+        if (showReadabilityScrim) {
+            Spacer(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(readabilityScrimColor.copy(alpha = effectiveExtraScrim)),
+                    .drawBehind {
+                        val raw = (extraScrimAlphaProvider?.invoke() ?: extraScrimAlpha).coerceIn(0f, 0.85f)
+                        val isLightScrim = readabilityScrimColor.red > 0.5f &&
+                            readabilityScrimColor.green > 0.5f &&
+                            readabilityScrimColor.blue > 0.5f
+                        val alpha = when {
+                            isGlassDay -> (raw * 0.55f).coerceIn(0f, 0.36f)
+                            isLightScrim -> (raw * 0.30f).coerceIn(0f, 0.16f)
+                            else -> raw
+                        }
+                        if (alpha > 0f) {
+                            drawRect(color = readabilityScrimColor.copy(alpha = alpha))
+                        }
+                    },
             )
         }
 
@@ -325,7 +319,7 @@ private fun bakeStaticWallpaperBitmap(
             canvas = ComposeCanvas(outImage),
             size = sizeF,
         ) {
-            drawRect(color = PureGColors.Background)
+            drawRect(color = Color(0xFF090C11))
             val baseBmp = baseAndroid
             if (baseBmp != null) {
                 drawCenterCroppedImage(baseBmp.asImageBitmap(), w, h)

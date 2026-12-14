@@ -26,7 +26,7 @@ import io.pureg.launcher.feature.wallpaper.data.DynamicWallpaperRepository
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
-import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import java.util.Locale
 
 /**
@@ -50,6 +50,7 @@ fun WeatherCityDialog(
         onDismiss()
         runCatching { onClosedFocusRequester?.requestFocus() }
     }
+    val scheme = LocalPureGVisualScheme.current
     var query by remember(currentCity) { mutableStateOf(currentCity) }
     var hasSearched by remember { mutableStateOf(false) }
     val inputFocusRequester = remember { FocusRequester() }
@@ -83,12 +84,12 @@ fun WeatherCityDialog(
                 Text(
                     text = stringResource(R.string.dw_city_dialog_title),
                     style = MaterialTheme.typography.titleLarge,
-                    color = PureGColors.OnBackground,
+                    color = scheme.onSurface,
                 )
                 Text(
                     text = stringResource(R.string.dw_city_dialog_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = PureGColors.OnSurfaceMuted,
+                    color = scheme.onSurfaceVariant,
                 )
 
                 PureGTvTextField(
@@ -147,7 +148,7 @@ fun WeatherCityDialog(
                         Text(
                             text = stringResource(R.string.dw_city_dialog_results),
                             style = MaterialTheme.typography.labelLarge,
-                            color = PureGColors.OnSurfaceMuted,
+                            color = scheme.onSurfaceVariant,
                         )
                         searchResults.forEach { city ->
                             PureGActionRowCard(
@@ -173,14 +174,14 @@ fun WeatherCityDialog(
                     PureGSectionCard(
                         title = stringResource(R.string.dw_settings_sync_error),
                         description = errorDesc,
-                        accentColor = PureGColors.Error,
+                        accentColor = scheme.error,
                         descriptionMaxLines = Int.MAX_VALUE,
                     )
                 } else if (hasSearched && query.trim().length >= 2) {
                     PureGSectionCard(
                         title = stringResource(R.string.dw_city_dialog_no_results_title),
                         description = stringResource(R.string.dw_city_dialog_no_results_desc),
-                        accentColor = PureGColors.Tertiary,
+                        accentColor = scheme.tertiary,
                         descriptionMaxLines = Int.MAX_VALUE,
                     )
                 }

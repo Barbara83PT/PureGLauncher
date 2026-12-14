@@ -41,7 +41,6 @@ import io.pureg.launcher.ui.screens.SettingsActionCard
 import io.pureg.launcher.ui.screens.SettingsInfoCard
 import io.pureg.launcher.ui.screens.SettingsToggleCard
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.PureGColors
 
 /**
  * Modal temático «Sobre · Privacidade · Atualizações» (Stitch `sobre_privacidade_atualiza_es_*`).
@@ -145,7 +144,7 @@ fun AboutSettingsModal(
                             title = stringResource(R.string.settings_updater_title),
                             subtitle = stringResource(R.string.settings_updater_desc),
                             iconVector = Icons.Rounded.Refresh,
-                            accentColor = if (updateAvailable) PureGColors.Secondary else PureGColors.Primary,
+                            accentColor = if (updateAvailable) scheme.success else scheme.primary,
                             trailingBadge = when {
                                 updateChecking -> stringResource(R.string.settings_update_checking)
                                 updateAvailable -> stringResource(R.string.settings_update_action)
@@ -166,7 +165,7 @@ fun AboutSettingsModal(
                         title = stringResource(R.string.app_name),
                         description = stringResource(R.string.about_brand_tagline),
                         iconRes = R.drawable.ic_tv,
-                        accentColor = PureGColors.Primary,
+                        accentColor = scheme.primary,
                         descriptionMaxLines = 2,
                     )
 

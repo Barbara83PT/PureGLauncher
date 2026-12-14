@@ -114,6 +114,7 @@ import io.pureg.launcher.ui.screens.HomeScreen
 import io.pureg.launcher.ui.screens.SettingsScreen
 import io.pureg.launcher.ui.screens.WatchNextScreen
 import io.pureg.launcher.ui.screens.WidgetsScreen
+import io.pureg.launcher.ui.theme.LocalClockTickMillisFlow
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
 import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
 import io.pureg.launcher.ui.theme.GlyphAccentPalette
@@ -121,7 +122,6 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.PrismaAccentPalette
 import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGTheme
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -385,10 +385,10 @@ class MainActivity : ComponentActivity() {
                 val modalBlurController = remember { ModalBlurController() }
                 val dynamicWallpaper = uiState.dynamicWallpaperUiState
                 val activeScene = dynamicWallpaper.scene.takeIf { dynamicWallpaper.isEnabled }
-                // Progressão DreamService (0 %) < Início (0.24) < Continuar a Ver (0.48),
-                // animada por animateFloatAsState no DynamicWallpaperLayer.
+                // Progressão única DreamService (0 %) < Início (0.24) < Continuar a Ver (0.48),
+                // lida via lambda deferida na fase de desenho de DynamicWallpaperLayer (PERF-04).
                 val targetScrim = WallpaperScrimProgression.resolve(
-                    isDreamService = dynamicWallpaper.isFullScreenPreview,
+                    isDreamService = showScreensaverOverlay || dynamicWallpaper.isFullScreenPreview,
                     destination = activeDestination.toScrimDestination(),
                 )
                 val animatedScrim by animateFloatAsState(
@@ -397,6 +397,9 @@ class MainActivity : ComponentActivity() {
                     label = "wallpaper_scrim_progression",
                 )
                 val backdropExtraScrim = if (activeScene == null) 0f else animatedScrim
+                val scrimAlphaProvider: () -> Float = remember(activeScene) {
+                    { if (activeScene == null) 0f else animatedScrim }
+                }
                 val effectiveVisualConfig = LocalExpressiveVisualConfig.current
                 val glassBackdrop = rememberGlassBackdropSnapshot(
                     enabled = effectiveVisualConfig.enableLiquidGlassShader ||
@@ -442,6 +445,7 @@ class MainActivity : ComponentActivity() {
                     LocalModalBlurController provides modalBlurController,
                     LocalGlassBackdropSnapshot provides glassBackdrop,
                     LocalGlassScreenGeometry provides screenGeometry,
+                    LocalClockTickMillisFlow provides viewModel.clockTickMillisFlow,
                 ) {
                     ExpressiveModalBackdropHost(
                         controller = modalBlurController,
@@ -464,6 +468,7 @@ class MainActivity : ComponentActivity() {
                     uiState = uiState,
                     activeDestination = activeDestination,
                     homeBackReturnNonce = homeBackReturnNonce,
+                    wallpaperScrimAlphaProvider = scrimAlphaProvider,
                     debloatFeatureProvider = appContainer.debloatFeatureProvider,
                     onSelectDestination = viewModel::selectDestination,
                     onLaunchApp = { app ->
@@ -1123,6 +1128,7 @@ private fun PureGLauncherShell(
     onDynamicWallpaperSkyOnlyHomeToggle: (Boolean) -> Unit,
     onDynamicWallpaperChristmasModeChange: (io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode) -> Unit = {},
     isScreensaverActive: Boolean,
+    wallpaperScrimAlphaProvider: () -> Float = { 0f },
     onDynamicWallpaperRefreshNow: () -> Unit,
     onDynamicWallpaperSearchCities: (String) -> Unit,
     onDynamicWallpaperSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit,
@@ -1183,19 +1189,9 @@ private fun PureGLauncherShell(
     Box(modifier = Modifier.fillMaxSize()) {
         val activeScene = dynamicWallpaper.scene
         if (dynamicWallpaper.isEnabled && activeScene != null) {
-            // Mesma progressão do MainActivity, aplicada ao bitmap pré-composto.
-            val targetScrim = WallpaperScrimProgression.resolve(
-                isDreamService = isScreensaverActive || dynamicWallpaper.isFullScreenPreview,
-                destination = activeDestination.toScrimDestination(),
-            )
-            val extraScrim by animateFloatAsState(
-                targetValue = targetScrim,
-                animationSpec = tween(durationMillis = 420),
-                label = "wallpaper_scrim_progression_shell",
-            )
             DynamicWallpaperLayer(
                 scene = activeScene,
-                extraScrimAlpha = extraScrim,
+                extraScrimAlphaProvider = wallpaperScrimAlphaProvider,
                 showReadabilityScrim = !isScreensaverActive && !dynamicWallpaper.isFullScreenPreview,
                 skyOnlyFraming = dynamicWallpaper.skyOnlyHomeEnabled &&
                     !isScreensaverActive &&
@@ -1272,14 +1268,15 @@ private fun PureGLauncherShell(
                         }
                     },
             ) {
+                val previewScheme = LocalPureGVisualScheme.current
                 Surface(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(horizontal = 48.dp, vertical = 28.dp),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(previewScheme.cardRadius),
                     colors = SurfaceDefaults.colors(
-                        containerColor = PureGTokens.SurfacePanelScrim,
-                        contentColor = PureGTokens.OnSurface,
+                        containerColor = previewScheme.surfacePanelScrim,
+                        contentColor = previewScheme.onSurface,
                     ),
                 ) {
                     Row(
@@ -1289,8 +1286,8 @@ private fun PureGLauncherShell(
                     ) {
                         PureGStatusPill(
                             text = formatMinutesOfDay(preview.timeOfDayMinutes),
-                            containerColor = PureGColors.PrimaryContainer,
-                            contentColor = PureGColors.PrimaryFixed,
+                            containerColor = previewScheme.primaryContainer,
+                            contentColor = previewScheme.primaryFixed,
                         )
                         Text(
                             text = "${stringResource(activeScene.season.labelRes())} · ${stringResource(activeScene.condition.labelRes())} · ${stringResource(moonPhaseLabelRes(activeScene.celestial.moon.phaseIndex))}",
@@ -1298,12 +1295,12 @@ private fun PureGLauncherShell(
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
                             ),
-                            color = PureGColors.OnBackground,
+                            color = previewScheme.onSurface,
                         )
                         Text(
                             text = stringResource(R.string.dw_qa_fullscreen_controls),
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                            color = PureGColors.OnSurfaceMuted,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                            color = previewScheme.onSurfaceVariant,
                         )
                     }
                 }

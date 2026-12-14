@@ -34,7 +34,7 @@ import io.pureg.launcher.feature.dns.PrivateDnsState
 import io.pureg.launcher.feature.dns.PrivateDnsValidator
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
-import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
  * Modal de gestão de DNS Privado: AdGuard DNS por defeito (`dns.adguard-dns.com`),
@@ -48,6 +48,7 @@ fun PrivateDnsDialog(
     onToggleLocalDnsVpn: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val scheme = LocalPureGVisualScheme.current
     var selectedMode by remember(state.configuredMode) { mutableStateOf(state.configuredMode) }
     var customHostInput by remember(state.customHostname) {
         mutableStateOf(state.customHostname.ifBlank { DEFAULT_PRIVATE_DNS_HOST })
@@ -82,12 +83,12 @@ fun PrivateDnsDialog(
                     Text(
                         text = stringResource(R.string.dns_dialog_title),
                         style = MaterialTheme.typography.titleLarge,
-                        color = PureGColors.OnBackground,
+                        color = scheme.onSurface,
                     )
                     Text(
                         text = stringResource(R.string.dns_dialog_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = PureGColors.OnSurfaceMuted,
+                        color = scheme.onSurfaceVariant,
                     )
                 }
 
@@ -130,7 +131,7 @@ fun PrivateDnsDialog(
                         Text(
                             text = stringResource(R.string.dns_dialog_invalid_host),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = PureGColors.Error,
+                            color = scheme.error,
                         )
                     }
                 }
@@ -143,7 +144,7 @@ fun PrivateDnsDialog(
                             PrivateDnsValidator.buildAdbGrantCommand(context.packageName),
                         ),
                         iconRes = R.drawable.ic_dns,
-                        accentColor = PureGColors.Tertiary,
+                        accentColor = scheme.tertiary,
                         descriptionMaxLines = Int.MAX_VALUE,
                     )
 
@@ -158,9 +159,9 @@ fun PrivateDnsDialog(
                             subtitle = vpnTarget,
                             iconRes = R.drawable.ic_dns,
                             accentColor = if (state.isLocalVpnActive) {
-                                PureGColors.Secondary
+                                scheme.success
                             } else {
-                                PureGColors.Primary
+                                scheme.primary
                             },
                             onClick = {
                                 if (!state.isLocalVpnActive && activeTargetHost != null) {

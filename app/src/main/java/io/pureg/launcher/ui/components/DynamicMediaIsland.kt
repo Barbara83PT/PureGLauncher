@@ -70,6 +70,7 @@ import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.media.NowPlayingState
 import io.pureg.launcher.ui.theme.LocalGlassPalette
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.topBarCapsuleShapeForTheme
@@ -131,20 +132,26 @@ fun DynamicMediaIsland(
         }
     }
 
-    val outerShape = topBarCapsuleShapeForTheme(PureGTokens.activeTheme)
+    val scheme = LocalPureGVisualScheme.current
+    val outerShape = topBarCapsuleShapeForTheme(
+        when {
+            scheme.profile.isNothing -> MenuThemeMode.NOTHING_OS
+            scheme.profile.isGlass -> MenuThemeMode.LIQUID_GLASS
+            else -> MenuThemeMode.GOOGLE_TV
+        },
+    )
     val springSpec = spring<androidx.compose.ui.unit.IntSize>(
         dampingRatio = 0.82f,
         stiffness = Spring.StiffnessMediumLow,
     )
     // Contraste da Ilha: sobre HudSurfaceFocused (cápsula de foco/expandida) o tema Liquid Glass
-    // usa o conteúdo de foco da paleta (ex.: antracite sobre cápsula branca); TV Material e
-    // Nothing OS mantêm o branco original sobre as suas superfícies escuras.
-    val isLiquidGlassTheme = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
-    val focusSurfaceTitleColor = if (isLiquidGlassTheme) PureGTokens.FocusContent else Color.White
+    // usa o conteúdo de foco do scheme (ex.: antracite sobre cápsula branca); Material e Nothing mantêm alto contraste.
+    val isLiquidGlassTheme = scheme.profile.isGlass
+    val focusSurfaceTitleColor = if (isLiquidGlassTheme) scheme.itemFocusedText else Color.White
     val focusSurfaceSecondaryColor = if (isLiquidGlassTheme) {
-        PureGTokens.FocusContent.copy(alpha = 0.78f)
+        scheme.itemFocusedText.copy(alpha = 0.78f)
     } else {
-        PureGTokens.WallpaperTextMuted
+        scheme.wallpaperTextMuted
     }
 
     Box(
@@ -172,29 +179,26 @@ fun DynamicMediaIsland(
                     },
                 shape = ClickableSurfaceDefaults.shape(shape = outerShape),
                 colors = ClickableSurfaceDefaults.colors(
-                    containerColor = PureGTokens.HudSurface,
-                    contentColor = PureGTokens.OnSurface,
-                    focusedContainerColor = PureGTokens.HudSurfaceFocused,
+                    containerColor = scheme.hudSurface,
+                    contentColor = scheme.onSurface,
+                    focusedContainerColor = scheme.hudSurfaceFocused,
                     focusedContentColor = focusSurfaceTitleColor,
-                    pressedContainerColor = PureGTokens.HudSurfaceFocused,
+                    pressedContainerColor = scheme.hudSurfaceFocused,
                     pressedContentColor = focusSurfaceTitleColor,
                 ),
                 border = ClickableSurfaceDefaults.border(
-                    border = Border(
-                        border = BorderStroke(1.dp, PureGTokens.HudBorder),
-                        shape = outerShape,
-                    ),
+                    border = Border.None,
                     focusedBorder = Border(
-                        border = BorderStroke(2.dp, PureGTokens.FocusBorderBrush),
+                        border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
                         shape = outerShape,
                     ),
                     pressedBorder = Border(
-                        border = BorderStroke(2.dp, PureGTokens.FocusBorderBrush),
+                        border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
                         shape = outerShape,
                     ),
                 ),
                 scale = ClickableSurfaceDefaults.scale(
-                    focusedScale = if (ultraLight) 1.0f else 1.03f,
+                    focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine,
                 ),
             ) {
                 Row(
@@ -222,7 +226,7 @@ fun DynamicMediaIsland(
                                 lineHeight = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                             ),
-                            color = if (collapsedFocused) focusSurfaceTitleColor else PureGTokens.OnSurface,
+                            color = if (collapsedFocused) focusSurfaceTitleColor else scheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -232,7 +236,7 @@ fun DynamicMediaIsland(
                                 fontSize = 12.sp,
                                 lineHeight = 13.sp,
                             ),
-                            color = if (collapsedFocused) focusSurfaceSecondaryColor else PureGTokens.WallpaperTextMuted,
+                            color = if (collapsedFocused) focusSurfaceSecondaryColor else scheme.wallpaperTextMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -254,8 +258,8 @@ fun DynamicMediaIsland(
                 modifier = Modifier
                     .height(48.dp)
                     .widthIn(min = 340.dp, max = 500.dp)
-                    .background(PureGTokens.HudSurfaceFocused, outerShape)
-                    .border(2.dp, PureGTokens.FocusBorderBrush, outerShape)
+                    .background(scheme.hudSurfaceFocused, outerShape)
+                    .border(scheme.focusBorderWidth, scheme.itemFocusedBorder, outerShape)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -406,10 +410,11 @@ private fun IslandArtwork(
     val shape = RoundedCornerShape(8.dp)
     // Variante "Branco & Preto": monocromático adaptado ao Dia/Noite; restantes temas mantêm a marca.
     // Sobre a cápsula de foco (clara no Liquid Glass), o conteúdo segue FocusContent.
+    val scheme = LocalPureGVisualScheme.current
     val monoPalette = LocalGlassPalette.current
-    val isMonoGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
+    val isMonoGlass = scheme.profile.isGlass
     val artworkTint = when {
-        isMonoGlass && onFocusSurface -> PureGTokens.FocusContent
+        isMonoGlass && onFocusSurface -> scheme.itemFocusedText
         isMonoGlass -> monoPalette.onGlass
         else -> PureGTokens.BrandCyan
     }
@@ -528,9 +533,10 @@ private fun IslandEqualizerBars(
         listOf(0.28f, 0.28f, 0.28f, 0.28f)
     }
 
+    val scheme = LocalPureGVisualScheme.current
     val monoPalette = LocalGlassPalette.current
-    val isLiquidGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
-    val focusContentColor = PureGTokens.FocusContent
+    val isLiquidGlass = scheme.profile.isGlass
+    val focusContentColor = scheme.itemFocusedText
     // Memorizado para não alocar por frame (o equalizador recomppõe a cada animação).
     // Sobre a cápsula de foco clara, as barras usam rampa de FocusContent para contraste alto.
     val barColors = remember(monoPalette, isLiquidGlass, onFocusSurface, focusContentColor) {
@@ -580,12 +586,13 @@ private fun IslandControlButton(
     iconVector: ImageVector? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
+    val scheme = LocalPureGVisualScheme.current
     val monoPalette = LocalGlassPalette.current
-    val isMonoGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
+    val isMonoGlass = scheme.profile.isGlass
     // Sobre a cápsula de foco clara do Liquid Glass, conteúdo e contorno passam a FocusContent.
     val onLightFocusSurface = isMonoGlass && onFocusSurface
     val idleContentColor = when {
-        onLightFocusSurface -> PureGTokens.FocusContent
+        onLightFocusSurface -> scheme.itemFocusedText
         isMonoGlass -> monoPalette.onGlass
         else -> Color.White
     }
@@ -595,14 +602,14 @@ private fun IslandControlButton(
         Color.White.copy(alpha = 0.14f)
     }
     val focusBorderColor = if (onLightFocusSurface) {
-        PureGTokens.FocusContent.copy(alpha = 0.45f)
+        scheme.itemFocusedText.copy(alpha = 0.45f)
     } else {
         Color.White
     }
     val highlightedBackground = if (onLightFocusSurface) {
-        PureGTokens.FocusContent.copy(alpha = 0.12f)
+        scheme.itemFocusedText.copy(alpha = 0.12f)
     } else {
-        PureGTokens.FocusSurface
+        scheme.itemFocusedBg
     }
 
     Surface(
@@ -641,7 +648,7 @@ private fun IslandControlButton(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            val iconTint = if (highlighted || isFocused) PureGTokens.FocusContent else idleContentColor
+            val iconTint = if (highlighted || isFocused) scheme.itemFocusedText else idleContentColor
             if (iconRes != null) {
                 Icon(
                     painter = painterResource(id = iconRes),
@@ -669,17 +676,18 @@ private fun IslandOpenAppButton(
     modifier: Modifier = Modifier,
     onFocusSurface: Boolean = false,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     val monoPalette = LocalGlassPalette.current
-    val isMonoGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
+    val isMonoGlass = scheme.profile.isGlass
     // Sobre a cápsula de foco clara do Liquid Glass, o conteúdo em repouso passa a FocusContent.
     val onLightFocusSurface = isMonoGlass && onFocusSurface
     val idleContentColor = when {
-        onLightFocusSurface -> PureGTokens.FocusContent
+        onLightFocusSurface -> scheme.itemFocusedText
         isMonoGlass -> monoPalette.onGlass
         else -> Color.White
     }
     val focusedBorderColor = if (onLightFocusSurface) {
-        PureGTokens.FocusContent.copy(alpha = 0.45f)
+        scheme.itemFocusedText.copy(alpha = 0.45f)
     } else {
         Color.White
     }
@@ -696,12 +704,9 @@ private fun IslandOpenAppButton(
             pressedContentColor = if (isMonoGlass) monoPalette.onFocusPill else Color.White,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border(
-                border = BorderStroke(1.dp, PureGTokens.HudBorder),
-                shape = CircleShape,
-            ),
+            border = Border.None,
             focusedBorder = Border(
-                border = BorderStroke(2.dp, focusedBorderColor),
+                border = BorderStroke(scheme.focusBorderWidth, focusedBorderColor),
                 shape = CircleShape,
             ),
         ),

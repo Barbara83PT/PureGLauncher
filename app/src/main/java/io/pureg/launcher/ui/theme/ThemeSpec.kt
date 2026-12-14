@@ -7,6 +7,8 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -105,14 +107,15 @@ data class PureGVisualScheme(
     val bodyFont: FontFamily,
     val labelFont: FontFamily,
     val cardRadius: Dp,
+    val chipRadius: Dp = 12.dp,
     val pillRadius: Dp,
     val borderWidth: Dp,
     val activeAccent: Color,
     val onActiveAccent: Color,
     val backdropScrimAlpha: Float,
-    // Estados D-Pad oficiais (Guia Visual D-Pad Selecionado vs. Focado, Regra 7)
+    // Estados D-Pad oficiais (Guia Visual D-Pad Selecionado vs. Focado + Quiet Until Focused)
     val itemNormalBg: Color = surfaceContainer,
-    val itemNormalBorder: Color = outlineVariant,
+    val itemNormalBorder: Color = Color.Transparent,
     val itemNormalText: Color = onSurfaceVariant,
     val itemSelectedBg: Color = primaryContainer,
     val itemSelectedBorder: Color = primary.copy(alpha = 0.50f),
@@ -120,12 +123,56 @@ data class PureGVisualScheme(
     val itemFocusedBg: Color = activeAccent,
     val itemFocusedBorder: Color = Color.White,
     val itemFocusedText: Color = onActiveAccent,
+    val focusSubtext: Color = onActiveAccent.copy(alpha = 0.82f),
     val settingsSelectedBg: Color = secondaryContainer,
     val settingsSelectedBorder: Color = primary,
     val settingsSelectedIcon: Color = onSecondaryContainer,
     val selectedBorderWidth: Dp = 1.dp,
-    val focusBorderWidth: Dp = 3.dp,
-    val focusScale: Float = 1.03f,
+    val focusBorderWidth: Dp = 2.5.dp,
+    val focusScale: Float = 1.04f,
+    val focusScaleLine: Float = 1.02f,
+    val focusAnimationDurationMs: Int = 140,
+    val dividerSubtle: Color = onSurface.copy(alpha = 0.12f),
+    val scrim: Color = if (isDay) Color(0x47090C11) else Color(0xCC090C11),
+    val surfacePanelScrim: Color = if (isDay) Color(0xF5F3F3FA) else Color(0xF5111318),
+    val primaryFixed: Color = if (isDay) onPrimaryContainer else Color(0xFFEDF2FF),
+    val tertiaryFixed: Color = if (isDay) onTertiaryContainer else Color(0xFFFFD8F0),
+    val successContainer: Color = if (isDay) Color(0x24059669) else Color(0xFF123C2C),
+    val onSuccessContainer: Color = if (isDay) Color(0xFF065F46) else Color(0xFFC9F2DF),
+    val warning: Color = if (isDay) Color(0xFFC2410C) else Color(0xFFFA6E5F),
+    val warningContainer: Color = if (isDay) Color(0x24C2410C) else Color(0xFF42221E),
+    val switchOnTrack: Color = primary,
+    val switchOnThumb: Color = onPrimary,
+    val switchOnBorder: Color = primary,
+    val switchOffTrack: Color = surfaceContainerHighest,
+    val switchOffThumb: Color = if (isDay) Color(0xFF525B6B) else Color(0xFFD5DCEB),
+    val switchOffBorder: Color = outline,
+    val switchFocusedOnTrack: Color = switchOnTrack,
+    val switchFocusedOnThumb: Color = switchOnThumb,
+    val iconBadgeContainer: Color = primaryContainer,
+    val iconBadgeBorder: Color = Color.Transparent,
+    val iconBadgeTint: Color = onPrimaryContainer,
+    val topBarFloatingBackground: Color = if (isDay) Color(0xE6FFFFFF) else Color(0xE6141C2B),
+    val hudSurface: Color = if (isDay) Color(0xD9F3F3FA) else Color(0xC7141C2B),
+    val hudSurfaceFocused: Color = if (isDay) Color(0xF2FFFFFF) else Color(0xEB192235),
+    val hudBorder: Color = if (isDay) Color(0x29181818) else Color(0x26FFFFFF),
+    val hudScrimTop: Color = if (isDay) Color(0xD9F3F3FA) else Color(0xD9090C11),
+    val wallpaperText: Color = Color(0xFFFFFFFF),
+    val wallpaperTextMuted: Color = Color(0xFFEDF2FF),
+    val wallpaperTextShadowColor: Color = Color(0xE6080B14),
+    val wallpaperTextShadow: Shadow = Shadow(color = wallpaperTextShadowColor, offset = Offset(0f, 2f), blurRadius = 8f),
+    val focusedWallpaperText: Color = Color(0xFFFFFFFF),
+    val sectionTitleBackdrop: Color = Color.Transparent,
+    val readabilityScrim: Color = if (isDay) Color(0xFFF7F7F7) else Color(0xFF000000),
+    val secondaryScreenScrimAlpha: Float = if (isDay) 0.22f else 0.36f,
+    val radialGlow: Color = primary.copy(alpha = 0.22f),
+    val shelfContainer: Color = Color.Transparent,
+    val shelfSpecularBorder: Color = Color.Transparent,
+    val usePrismaGradientFocus: Boolean = false,
+    val accentBarBrush: Brush = Brush.horizontalGradient(listOf(primary, tertiary)),
+    val switchOnTrackBrush: Brush = SolidColor(switchOnTrack),
+    val focusChipBackgroundBrush: Brush = SolidColor(itemFocusedBg),
+    val monoDirectInversion: Boolean = true,
 ) {
     /** Fundo recomendado para painéis/folhas principais que preserva legibilidade WCAG AAA em Dia e Noite. */
     val sheetSurface: Color
@@ -178,6 +225,7 @@ fun resolveVisualScheme(
     profile: PureGDesignProfile,
     dayPeriod: DayPeriod,
     accents: AccentPaletteSelection = AccentPaletteSelection(),
+    monoDirectInversion: Boolean = true,
 ): PureGVisualScheme {
     val isDay = dayPeriod == DayPeriod.DAY
     val (displayFont, headlineFont, bodyFont, labelFont) = when (profile) {
@@ -290,8 +338,8 @@ fun resolveVisualScheme(
             onError = Color(0xFFFFFFFF),
             errorContainer = Color(0xFFFFDAD6),
             onErrorContainer = Color(0xFF93000A),
-            outline = Color(0xFF6F787E),
-            outlineVariant = Color(0xFFBEC8CE),
+            outline = Color(0xFF565F65),
+            outlineVariant = Color(0xFF9EA9AF),
             success = Color(0xFF059669),
             accent = Color(0xFF972CAB),
             displayFont = displayFont,
@@ -310,10 +358,11 @@ fun resolveVisualScheme(
     return when (profile) {
         PureGDesignProfile.MATERIAL_TONAL -> base.copy(
             cardRadius = 16.dp,
+            chipRadius = 12.dp,
             activeAccent = base.primary,
             onActiveAccent = base.onPrimary,
             itemNormalBg = if (isDay) Color(0xFFFFFFFF) else Color(0xFF1E2025),
-            itemNormalBorder = if (isDay) Color(0xFFBEC8CE) else Color(0xFF3F484E),
+            itemNormalBorder = Color.Transparent,
             itemNormalText = if (isDay) Color(0xFF3F484E) else Color(0xFFBEC8CE),
             itemSelectedBg = if (isDay) Color(0xFFC0E8FF) else Color(0xFF004D66),
             itemSelectedBorder = if (isDay) Color(0x80006686) else Color(0x807BD1FA),
@@ -321,17 +370,19 @@ fun resolveVisualScheme(
             itemFocusedBg = if (isDay) Color(0xFF006686) else Color(0xFF7BD1FA),
             itemFocusedBorder = if (isDay) Color(0xFF003547) else Color(0xFFFFFFFF),
             itemFocusedText = if (isDay) Color(0xFFFFFFFF) else Color(0xFF003547),
+            focusSubtext = if (isDay) Color(0xFFE0F2FE) else Color(0xFF004D66),
             settingsSelectedBg = if (isDay) Color(0xFFD5E3FF) else Color(0xFF274773),
             settingsSelectedBorder = if (isDay) Color(0xFF006686) else Color(0xFF7BD1FA),
             settingsSelectedIcon = if (isDay) Color(0xFF0A315B) else Color(0xFFD5E3FF),
         )
 
         PureGDesignProfile.MATERIAL_EXPRESSIVE -> base.copy(
-            cardRadius = 24.dp,
+            cardRadius = 16.dp,
+            chipRadius = 12.dp,
             activeAccent = if (isDay) Color(0xFF972CAB) else Color(0xFFEE7FFF),
             onActiveAccent = if (isDay) Color(0xFFFFFFFF) else Color(0xFF570067),
             itemNormalBg = if (isDay) Color(0xFFFFFFFF) else Color(0xFF1E2025),
-            itemNormalBorder = if (isDay) Color(0xFFBEC8CE) else Color(0xFF3F484E),
+            itemNormalBorder = Color.Transparent,
             itemNormalText = if (isDay) Color(0xFF3F484E) else Color(0xFFBEC8CE),
             itemSelectedBg = if (isDay) Color(0xFFFFD6FF) else Color(0xFF7B0190),
             itemSelectedBorder = if (isDay) Color(0x80972CAB) else Color(0x80EE7FFF),
@@ -339,6 +390,7 @@ fun resolveVisualScheme(
             itemFocusedBg = if (isDay) Color(0xFF972CAB) else Color(0xFFEE7FFF),
             itemFocusedBorder = if (isDay) Color(0xFF570067) else Color(0xFFFFFFFF),
             itemFocusedText = if (isDay) Color(0xFFFFFFFF) else Color(0xFF570067),
+            focusSubtext = if (isDay) Color(0xFFF3E8FF) else Color(0xFF7B0190),
             settingsSelectedBg = if (isDay) Color(0xFF972CAB) else Color(0xFFEE7FFF),
             settingsSelectedBorder = if (isDay) Color(0xFFFFD6FF) else Color(0xFFF8ACFF),
             settingsSelectedIcon = if (isDay) Color(0xFFFFFFFF) else Color(0xFF570067),
@@ -348,13 +400,14 @@ fun resolveVisualScheme(
             surface = if (isDay) Color(0xFFF9F9FF) else Color(0xFF000000),
             surfaceDim = if (isDay) Color(0xFFEDEDF5) else Color(0xFF000000),
             surfaceContainerLowest = if (isDay) Color(0xFFFFFFFF) else Color(0xFF07090D),
-            cardRadius = 18.dp,
+            cardRadius = 16.dp,
+            chipRadius = 12.dp,
             borderWidth = 1.5.dp,
             activeAccent = if (isDay) Color(0xFF1A1B21) else Color(0xFFFFFFFF),
             onActiveAccent = if (isDay) Color(0xFFFFFFFF) else Color(0xFF0C0E13),
             backdropScrimAlpha = if (isDay) 0.22f else 0.58f,
             itemNormalBg = if (isDay) Color(0xFFF3F3FA) else Color(0xFF1A1B21),
-            itemNormalBorder = if (isDay) Color(0xFFBEC8CE) else Color(0x993F484E),
+            itemNormalBorder = Color.Transparent,
             itemNormalText = if (isDay) Color(0xFF3F484E) else Color(0xFFBEC8CE),
             itemSelectedBg = if (isDay) Color(0xFFE8E7EF) else Color(0xFF1E2025),
             itemSelectedBorder = if (isDay) Color(0x99006686) else Color(0x997BD1FA),
@@ -362,6 +415,7 @@ fun resolveVisualScheme(
             itemFocusedBg = if (isDay) Color(0xFF1A1B21) else Color(0xFFFFFFFF),
             itemFocusedBorder = if (isDay) Color(0xFF006686) else Color(0xFF7BD1FA),
             itemFocusedText = if (isDay) Color(0xFFFFFFFF) else Color(0xFF0C0E13),
+            focusSubtext = if (isDay) Color(0xFFD5E3FF) else Color(0xFF3F484E),
             settingsSelectedBg = if (isDay) Color(0xFF006686) else Color(0xFF7BD1FA),
             settingsSelectedBorder = Color(0xFFC0E8FF),
             settingsSelectedIcon = if (isDay) Color(0xFFFFFFFF) else Color(0xFF003547),
@@ -369,10 +423,11 @@ fun resolveVisualScheme(
 
         PureGDesignProfile.GLASS_MONOCHROME -> base.copy(
             cardRadius = 22.dp,
+            chipRadius = 999.dp,
             activeAccent = if (isDay) Color(0xFF1A1B21) else Color(0xF2FFFFFF),
             onActiveAccent = if (isDay) Color(0xFFFFFFFF) else Color(0xFF0C0E13),
             itemNormalBg = if (isDay) Color(0xCCFFFFFF) else Color(0x0DFFFFFF),
-            itemNormalBorder = if (isDay) Color(0xFFBEC8CE) else Color(0x26FFFFFF),
+            itemNormalBorder = Color.Transparent,
             itemNormalText = if (isDay) Color(0xFF3F484E) else Color(0xFFBEC8CE),
             itemSelectedBg = if (isDay) Color(0x1A1A1B21) else Color(0x33FFFFFF),
             itemSelectedBorder = if (isDay) Color(0x4D1A1B21) else Color(0x66FFFFFF),
@@ -380,17 +435,19 @@ fun resolveVisualScheme(
             itemFocusedBg = if (isDay) Color(0xFF1A1B21) else Color(0xF2FFFFFF),
             itemFocusedBorder = Color(0xFFFFFFFF),
             itemFocusedText = if (isDay) Color(0xFFFFFFFF) else Color(0xFF0C0E13),
+            focusSubtext = if (isDay) Color(0xFFE5E7EB) else Color(0xFF374151),
             settingsSelectedBg = if (isDay) Color(0xFF1A1B21) else Color(0xFFE2E2E9),
             settingsSelectedBorder = if (isDay) Color(0xFF1A1B21) else Color(0xFFE2E2E9),
             settingsSelectedIcon = if (isDay) Color(0xFFFFFFFF) else Color(0xFF111318),
         )
 
         PureGDesignProfile.GLASS_CRISTAL -> base.copy(
-            cardRadius = 24.dp,
+            cardRadius = 22.dp,
+            chipRadius = 999.dp,
             activeAccent = if (isDay) Color(0xFF006686) else Color(0xF2C0E8FF),
             onActiveAccent = if (isDay) Color(0xFFFFFFFF) else Color(0xFF003547),
             itemNormalBg = if (isDay) Color(0xD9FFFFFF) else Color(0x0DFFFFFF),
-            itemNormalBorder = if (isDay) Color(0xFFBEC8CE) else Color(0x26FFFFFF),
+            itemNormalBorder = Color.Transparent,
             itemNormalText = if (isDay) Color(0xFF3F484E) else Color(0xFFBEC8CE),
             itemSelectedBg = if (isDay) Color(0x26006686) else Color(0x337BD1FA),
             itemSelectedBorder = if (isDay) Color(0x73006686) else Color(0x807BD1FA),
@@ -398,6 +455,7 @@ fun resolveVisualScheme(
             itemFocusedBg = if (isDay) Color(0xFF006686) else Color(0xF2C0E8FF),
             itemFocusedBorder = if (isDay) Color(0xFFC0E8FF) else Color(0xFF7BD1FA),
             itemFocusedText = if (isDay) Color(0xFFFFFFFF) else Color(0xFF003547),
+            focusSubtext = if (isDay) Color(0xFFE0F2FE) else Color(0xFF004D66),
             settingsSelectedBg = if (isDay) Color(0xFF006686) else Color(0xFF7BD1FA),
             settingsSelectedBorder = if (isDay) Color(0xFF006686) else Color(0xFFC0E8FF),
             settingsSelectedIcon = if (isDay) Color(0xFFFFFFFF) else Color(0xFF003547),
@@ -405,10 +463,11 @@ fun resolveVisualScheme(
 
         PureGDesignProfile.GLASS_PRISMA -> base.copy(
             cardRadius = 22.dp,
+            chipRadius = 999.dp,
             activeAccent = if (isDay) Color(0xFF972CAB) else Color(0xF2FFD6FF),
             onActiveAccent = if (isDay) Color(0xFFFFFFFF) else Color(0xFF570067),
             itemNormalBg = if (isDay) Color(0xD9FFFFFF) else Color(0x0DFFFFFF),
-            itemNormalBorder = if (isDay) Color(0xFFBEC8CE) else Color(0x26FFFFFF),
+            itemNormalBorder = Color.Transparent,
             itemNormalText = if (isDay) Color(0xFF3F484E) else Color(0xFFBEC8CE),
             itemSelectedBg = if (isDay) Color(0x26972CAB) else Color(0x33EE7FFF),
             itemSelectedBorder = if (isDay) Color(0x73972CAB) else Color(0x807BD1FA),
@@ -416,17 +475,21 @@ fun resolveVisualScheme(
             itemFocusedBg = if (isDay) Color(0xFF972CAB) else Color(0xF2FFD6FF),
             itemFocusedBorder = if (isDay) Color(0xFFFFD6FF) else Color(0xFFEE7FFF),
             itemFocusedText = if (isDay) Color(0xFFFFFFFF) else Color(0xFF570067),
+            focusSubtext = if (isDay) Color(0xFFF3E8FF) else Color(0xFF7B0190),
+            usePrismaGradientFocus = true,
             settingsSelectedBg = if (isDay) Color(0xFF006686) else Color(0xFF7BD1FA),
             settingsSelectedBorder = if (isDay) Color(0xFF006686) else Color(0xFFC0E8FF),
             settingsSelectedIcon = if (isDay) Color(0xFFFFFFFF) else Color(0xFF003547),
         )
 
         PureGDesignProfile.NOTHING_DOT -> base.copy(
-            cardRadius = 16.dp,
+            cardRadius = 12.dp,
+            chipRadius = 8.dp,
+            pillRadius = 8.dp,
             activeAccent = if (isDay) Color(0xFFBA1A1A) else Color(0xFF93000A),
             onActiveAccent = Color.White,
             itemNormalBg = if (isDay) Color(0xFFFFFFFF) else Color(0xFF1A1B21),
-            itemNormalBorder = if (isDay) Color(0xFFBEC8CE) else Color(0xFF3F484E),
+            itemNormalBorder = Color.Transparent,
             itemNormalText = if (isDay) Color(0xFF3F484E) else Color(0xFFBEC8CE),
             itemSelectedBg = if (isDay) Color(0xFFFFDAD6) else Color(0xFF1E2025),
             itemSelectedBorder = if (isDay) Color(0x80BA1A1A) else Color(0x80FFB4AB),
@@ -434,17 +497,20 @@ fun resolveVisualScheme(
             itemFocusedBg = if (isDay) Color(0xFFBA1A1A) else Color(0xFF93000A),
             itemFocusedBorder = if (isDay) Color(0xFF1A1B21) else Color(0xFFFFFFFF),
             itemFocusedText = Color.White,
+            focusSubtext = Color(0xFFE4E4E7),
             settingsSelectedBg = if (isDay) Color(0xFFBA1A1A) else Color(0xFF93000A),
             settingsSelectedBorder = if (isDay) Color(0xFFBA1A1A) else Color(0xFFFFB4AB),
             settingsSelectedIcon = if (isDay) Color(0xFFFFFFFF) else Color(0xFFFFDAD6),
         )
 
         PureGDesignProfile.NOTHING_GLYPH -> base.copy(
-            cardRadius = 16.dp,
+            cardRadius = 12.dp,
+            chipRadius = 8.dp,
+            pillRadius = 8.dp,
             activeAccent = if (isDay) Color(0xFF1A1B21) else Color(0xFFFFFFFF),
             onActiveAccent = if (isDay) Color(0xFFFFFFFF) else Color(0xFF0C0E13),
             itemNormalBg = if (isDay) Color(0xFFFFFFFF) else Color(0xFF1A1B21),
-            itemNormalBorder = if (isDay) Color(0xFFBEC8CE) else Color(0xFF3F484E),
+            itemNormalBorder = Color.Transparent,
             itemNormalText = if (isDay) Color(0xFF3F484E) else Color(0xFFBEC8CE),
             itemSelectedBg = if (isDay) Color(0xFFE8E7EF) else Color(0xFF282A2F),
             itemSelectedBorder = if (isDay) Color(0x731A1B21) else Color(0x80E2E2E9),
@@ -452,30 +518,55 @@ fun resolveVisualScheme(
             itemFocusedBg = if (isDay) Color(0xFF1A1B21) else Color(0xFFFFFFFF),
             itemFocusedBorder = if (isDay) Color(0xFFBA1A1A) else Color(0xFFE2E2E9),
             itemFocusedText = if (isDay) Color(0xFFFFFFFF) else Color(0xFF0C0E13),
+            focusSubtext = if (isDay) Color(0xFFD4D4D8) else Color(0xFF3F484E),
             settingsSelectedBg = if (isDay) Color(0xFF1A1B21) else Color(0xFFE2E2E9),
             settingsSelectedBorder = if (isDay) Color(0xFF1A1B21) else Color(0xFFE2E2E9),
             settingsSelectedIcon = if (isDay) Color(0xFFFFFFFF) else Color(0xFF0C0E13),
         )
 
-        PureGDesignProfile.NOTHING_MONO -> base.copy(
-            surface = if (isDay) Color(0xFFFFFFFF) else Color(0xFF090B0E),
-            surfaceDim = if (isDay) Color(0xFFF3F3FA) else Color(0xFF000000),
-            cardRadius = 12.dp,
-            activeAccent = if (isDay) Color(0xFF1A1B21) else Color(0xFFFFFFFF),
-            onActiveAccent = if (isDay) Color(0xFFFFFFFF) else Color(0xFF0C0E13),
-            itemNormalBg = if (isDay) Color(0xFFFFFFFF) else Color(0xFF1A1B21),
-            itemNormalBorder = if (isDay) Color(0xFFBEC8CE) else Color(0xFF3F484E),
-            itemNormalText = if (isDay) Color(0xFF3F484E) else Color(0xFFBEC8CE),
-            itemSelectedBg = if (isDay) Color(0xFFE8E7EF) else Color(0xFF1E2025),
-            itemSelectedBorder = if (isDay) Color(0x731A1B21) else Color(0x80E2E2E9),
-            itemSelectedText = if (isDay) Color(0xFF1A1B21) else Color(0xFFE2E2E9),
-            itemFocusedBg = if (isDay) Color(0xFF1A1B21) else Color(0xFFFFFFFF),
-            itemFocusedBorder = if (isDay) Color(0xFF1A1B21) else Color(0xFFFFFFFF),
-            itemFocusedText = if (isDay) Color(0xFFFFFFFF) else Color(0xFF0C0E13),
-            settingsSelectedBg = if (isDay) Color(0xFF1A1B21) else Color(0xFFE2E2E9),
-            settingsSelectedBorder = if (isDay) Color(0xFF1A1B21) else Color(0xFFE2E2E9),
-            settingsSelectedIcon = if (isDay) Color(0xFFFFFFFF) else Color(0xFF0C0E13),
-        )
+        PureGDesignProfile.NOTHING_MONO -> {
+            val focusedBg = when {
+                isDay && monoDirectInversion -> Color(0xFF1A1B21)
+                isDay -> Color(0xFFE6E6E6)
+                monoDirectInversion -> Color(0xFFFFFFFF)
+                else -> Color(0xFF222222)
+            }
+            val focusedText = when {
+                isDay && monoDirectInversion -> Color(0xFFFFFFFF)
+                isDay -> Color(0xFF0A0A0A)
+                monoDirectInversion -> Color(0xFF0C0E13)
+                else -> Color(0xFFFFFFFF)
+            }
+            val focusedSubtext = when {
+                isDay && monoDirectInversion -> Color(0xFFD4D4D4)
+                isDay -> Color(0xFF3F484E)
+                monoDirectInversion -> Color(0xFF262626)
+                else -> Color(0xFFD4D4D4)
+            }
+            base.copy(
+                surface = if (isDay) Color(0xFFFFFFFF) else Color(0xFF090B0E),
+                surfaceDim = if (isDay) Color(0xFFF3F3FA) else Color(0xFF000000),
+                cardRadius = 12.dp,
+                chipRadius = 8.dp,
+                pillRadius = 8.dp,
+                monoDirectInversion = monoDirectInversion,
+                activeAccent = if (isDay) Color(0xFF1A1B21) else Color(0xFFFFFFFF),
+                onActiveAccent = if (isDay) Color(0xFFFFFFFF) else Color(0xFF0C0E13),
+                itemNormalBg = if (isDay) Color(0xFFFFFFFF) else Color(0xFF1A1B21),
+                itemNormalBorder = Color.Transparent,
+                itemNormalText = if (isDay) Color(0xFF3F484E) else Color(0xFFBEC8CE),
+                itemSelectedBg = if (isDay) Color(0xFFE8E7EF) else Color(0xFF1E2025),
+                itemSelectedBorder = if (isDay) Color(0x731A1B21) else Color(0x80E2E2E9),
+                itemSelectedText = if (isDay) Color(0xFF1A1B21) else Color(0xFFE2E2E9),
+                itemFocusedBg = focusedBg,
+                itemFocusedBorder = if (isDay) Color(0xFF1A1B21) else Color(0xFFFFFFFF),
+                itemFocusedText = focusedText,
+                focusSubtext = focusedSubtext,
+                settingsSelectedBg = if (isDay) Color(0xFF1A1B21) else Color(0xFFE2E2E9),
+                settingsSelectedBorder = if (isDay) Color(0xFF1A1B21) else Color(0xFFE2E2E9),
+                settingsSelectedIcon = if (isDay) Color(0xFFFFFFFF) else Color(0xFF0C0E13),
+            )
+        }
     }.let { resolved ->
         // Paletas de acento reais: só nos perfis com paleta própria; defaults ficam intactos.
         when (profile) {
@@ -510,7 +601,246 @@ fun resolveVisualScheme(
             }
             else -> resolved
         }
+    }.let { themed ->
+        enrichSchemeRuntimeTokens(themed)
     }
+}
+
+private fun enrichSchemeRuntimeTokens(scheme: PureGVisualScheme): PureGVisualScheme {
+    val isDay = scheme.isDay
+    val profile = scheme.profile
+    val isGlass = profile.isGlass
+    val isNothing = profile.isNothing
+    val isGlassMonochrome = profile == PureGDesignProfile.GLASS_MONOCHROME
+    val isNothingMono = profile == PureGDesignProfile.NOTHING_MONO
+
+    val resolvedSuccess = when {
+        isGlassMonochrome -> scheme.onSurface
+        isNothingMono -> scheme.onSurface
+        isDay -> Color(0xFF15803D)
+        else -> Color(0xFF4ADE80)
+    }
+    val resolvedSuccessContainer = when {
+        isGlassMonochrome -> scheme.primaryContainer
+        isNothingMono -> scheme.surfaceContainerHigh
+        isDay -> Color(0x2415803D)
+        else -> Color(0xFF123C2C)
+    }
+    val resolvedOnSuccessContainer = when {
+        isGlassMonochrome -> scheme.onSurface
+        isNothingMono -> scheme.onSurface
+        isDay -> Color(0xFF14532D)
+        else -> Color(0xFFC9F2DF)
+    }
+    val resolvedWarning = when {
+        isGlassMonochrome -> scheme.onSurface
+        isNothingMono -> scheme.onSurface
+        isDay -> Color(0xFFC2410C)
+        else -> Color(0xFFFA6E5F)
+    }
+    val resolvedWarningContainer = when {
+        isGlassMonochrome -> scheme.primaryContainer
+        isNothingMono -> scheme.surfaceContainerHigh
+        isDay -> Color(0x24C2410C)
+        else -> Color(0xFF42221E)
+    }
+    val resolvedError = when {
+        isNothingMono -> scheme.onSurface
+        else -> scheme.error
+    }
+    val resolvedErrorContainer = when {
+        isNothingMono -> scheme.surfaceContainerHigh
+        else -> scheme.errorContainer
+    }
+    val resolvedOnError = when {
+        isNothingMono -> scheme.onActiveAccent
+        else -> scheme.onError
+    }
+    val resolvedOnErrorContainer = when {
+        isNothingMono -> scheme.onSurface
+        else -> scheme.onErrorContainer
+    }
+    val resolvedPrimaryFixed = when {
+        isGlassMonochrome -> scheme.onSurface
+        isDay -> scheme.onPrimaryContainer
+        else -> Color(0xFFEDF2FF)
+    }
+    val resolvedTertiaryFixed = when {
+        isGlassMonochrome -> scheme.onSurface
+        isDay -> scheme.onTertiaryContainer
+        else -> Color(0xFFFFD8F0)
+    }
+
+    val switchOnTrack = when {
+        isNothingMono || isGlassMonochrome -> scheme.activeAccent
+        profile == PureGDesignProfile.NOTHING_DOT -> if (isDay) Color(0xFFBA1A1A) else Color(0xFFD71921)
+        else -> scheme.primary
+    }
+    val switchOnThumb = when {
+        isNothingMono || isGlassMonochrome -> scheme.onActiveAccent
+        profile == PureGDesignProfile.NOTHING_DOT -> Color.White
+        else -> scheme.onPrimary
+    }
+    val switchFocusedOnTrack = if (isNothingMono && scheme.monoDirectInversion) {
+        scheme.itemFocusedText
+    } else {
+        switchOnTrack
+    }
+    val switchFocusedOnThumb = if (isNothingMono && scheme.monoDirectInversion) {
+        scheme.itemFocusedBg
+    } else {
+        switchOnThumb
+    }
+    val switchOffTrack = when {
+        isGlass && isDay -> Color(0x3D181818)
+        isGlass -> Color(0x2EFFFFFF)
+        else -> scheme.surfaceContainerHighest
+    }
+    val switchOffThumb = when {
+        isDay -> Color(0xFF525B6B)
+        else -> Color(0xFFD5DCEB)
+    }
+    val switchOffBorder = scheme.outline
+
+    val wallpaperText = when {
+        isGlass && isDay -> Color(0xFF14161B)
+        isNothing && isDay -> scheme.onSurface
+        else -> Color(0xFFFFFFFF)
+    }
+    val wallpaperTextMuted = when {
+        isGlass && isDay -> Color(0xFF454B57)
+        isNothing && isDay -> scheme.onSurfaceVariant
+        else -> Color(0xFFEDF2FF)
+    }
+    val wallpaperTextShadowColor = when {
+        isGlass && isDay -> Color(0xB8FFFFFF)
+        isNothing && isDay -> Color(0x59FFFFFF)
+        profile.isMaterial -> Color(0xE6080B14)
+        else -> Color(0xE6000000)
+    }
+    val wallpaperTextShadow = if ((isGlass && isDay) || (isNothing && isDay)) {
+        Shadow(color = Color(0xB8FFFFFF), offset = Offset(0f, 1f), blurRadius = 6f)
+    } else {
+        Shadow(color = wallpaperTextShadowColor, offset = Offset(0f, 2f), blurRadius = 8f)
+    }
+    val focusedWallpaperText = when {
+        isGlass && isDay -> Color(0xFF14161B)
+        isNothing && isDay -> scheme.onSurface
+        else -> Color(0xFFFFFFFF)
+    }
+    val sectionTitleBackdrop = if (isDay && (isGlass || isNothing)) {
+        Color(0xCCFFFFFF)
+    } else {
+        Color.Transparent
+    }
+    val readabilityScrim = when {
+        isGlass -> Color(0xFF0A101A)
+        isDay -> Color(0xFFF7F7F7)
+        else -> Color(0xFF000000)
+    }
+    val scrim = when {
+        isGlass && isDay -> Color(0x140C121C)
+        isGlass -> Color(0x6B06080C)
+        isNothing && isDay -> Color(0xD9E8ECEF)
+        isNothing -> Color(0xE0000000)
+        isDay -> Color(0x52090C11)
+        else -> Color(0xCC090C11)
+    }
+    val hudScrimTop = when {
+        isGlass -> Color.Transparent
+        isNothing && isDay -> Color(0xF0E8ECEF)
+        isNothing -> Color(0xF0000000)
+        isDay -> Color(0xD9F3F3FA)
+        else -> Color(0xD9090C11)
+    }
+    val hudSurface = when {
+        isGlass -> scheme.cardSurface
+        isNothing -> scheme.surfaceContainerLow
+        isDay -> Color(0xD9F3F3FA)
+        else -> Color(0xC7141C2B)
+    }
+    val hudSurfaceFocused = when {
+        isGlass -> scheme.itemFocusedBg
+        isNothing -> scheme.itemFocusedBg
+        isDay -> Color(0xF2FFFFFF)
+        else -> Color(0xEB192235)
+    }
+    val topBarFloatingBg = when {
+        isGlass -> scheme.sheetSurface
+        isNothing && isDay -> Color(0xFFFFFFFF)
+        isNothing -> Color(0xFF0A0A0A)
+        isDay -> Color(0xE6FFFFFF)
+        else -> Color(0xE6141C2B)
+    }
+    val iconBadgeContainer = when {
+        isGlassMonochrome -> scheme.primaryContainer.copy(alpha = 0.25f)
+        isNothingMono -> scheme.surfaceContainerHigh
+        else -> scheme.primaryContainer
+    }
+    val iconBadgeTint = when {
+        isGlassMonochrome || isNothingMono -> scheme.onSurface
+        else -> scheme.onPrimaryContainer
+    }
+
+    val accentColors = when {
+        isNothingMono || isGlassMonochrome -> listOf(scheme.onSurface, scheme.onSurface)
+        profile == PureGDesignProfile.NOTHING_DOT -> listOf(scheme.activeAccent, scheme.activeAccent)
+        else -> listOf(scheme.primary, scheme.tertiary)
+    }
+    val accentBarBrush = Brush.horizontalGradient(accentColors)
+    val switchOnTrackBrush = SolidColor(switchOnTrack)
+    val focusChipBackgroundBrush = if (scheme.usePrismaGradientFocus) {
+        prismaNavBrush(isDay)
+    } else {
+        SolidColor(scheme.itemFocusedBg)
+    }
+
+    return scheme.copy(
+        error = resolvedError,
+        onError = resolvedOnError,
+        errorContainer = resolvedErrorContainer,
+        onErrorContainer = resolvedOnErrorContainer,
+        success = resolvedSuccess,
+        successContainer = resolvedSuccessContainer,
+        onSuccessContainer = resolvedOnSuccessContainer,
+        warning = resolvedWarning,
+        warningContainer = resolvedWarningContainer,
+        primaryFixed = resolvedPrimaryFixed,
+        tertiaryFixed = resolvedTertiaryFixed,
+        dividerSubtle = scheme.onSurface.copy(alpha = 0.12f),
+        scrim = scrim,
+        surfacePanelScrim = scheme.sheetSurface.copy(alpha = 0.96f),
+        switchOnTrack = switchOnTrack,
+        switchOnThumb = switchOnThumb,
+        switchOnBorder = switchOnTrack,
+        switchOffTrack = switchOffTrack,
+        switchOffThumb = switchOffThumb,
+        switchOffBorder = switchOffBorder,
+        switchFocusedOnTrack = switchFocusedOnTrack,
+        switchFocusedOnThumb = switchFocusedOnThumb,
+        iconBadgeContainer = iconBadgeContainer,
+        iconBadgeBorder = Color.Transparent,
+        iconBadgeTint = iconBadgeTint,
+        topBarFloatingBackground = topBarFloatingBg,
+        hudSurface = hudSurface,
+        hudSurfaceFocused = hudSurfaceFocused,
+        hudBorder = if (isDay) Color(0x24181818) else Color(0x26FFFFFF),
+        hudScrimTop = hudScrimTop,
+        wallpaperText = wallpaperText,
+        wallpaperTextMuted = wallpaperTextMuted,
+        wallpaperTextShadowColor = wallpaperTextShadowColor,
+        wallpaperTextShadow = wallpaperTextShadow,
+        focusedWallpaperText = focusedWallpaperText,
+        sectionTitleBackdrop = sectionTitleBackdrop,
+        readabilityScrim = readabilityScrim,
+        secondaryScreenScrimAlpha = if (isGlass && isDay) 0.36f else if (isDay) 0.22f else 0.36f,
+        radialGlow = scheme.primary.copy(alpha = 0.28f),
+        shelfContainer = if (isGlass) scheme.sheetSurface.copy(alpha = if (isDay) 0.72f else 0.65f) else Color.Transparent,
+        shelfSpecularBorder = if (isGlass) scheme.sheetBorder else Color.Transparent,
+        accentBarBrush = accentBarBrush,
+        switchOnTrackBrush = switchOnTrackBrush,
+        focusChipBackgroundBrush = focusChipBackgroundBrush,
+    )
 }
 
 val LocalPureGVisualScheme = compositionLocalOf {
@@ -559,43 +889,48 @@ fun Modifier.nothingDotMatrixBackground(
 }
 
 /**
+ * Pincéis prismáticos pré-alocados (singletons Dia/Noite, 0 alocações por recomposição — PERF-05).
+ */
+private val PrismaGlassBrushDay: Brush = Brush.linearGradient(
+    listOf(
+        Color(0xDDF3F3FA),
+        Color(0xE8FFFFFF),
+        Color(0xDDE0ECFF),
+    ),
+)
+
+private val PrismaGlassBrushNight: Brush = Brush.linearGradient(
+    listOf(
+        Color(0x337BD1FA),
+        Color(0x9E111318),
+        Color(0x33EE7FFF),
+    ),
+)
+
+private val PrismaNavBrushDay: Brush = Brush.horizontalGradient(
+    listOf(
+        Color(0x7AC0E8FF),
+        Color(0x6BFFFFFF),
+        Color(0x7AFFD6FF),
+    ),
+)
+
+private val PrismaNavBrushNight: Brush = Brush.horizontalGradient(
+    listOf(
+        Color(0x2E7BD1FA),
+        Color(0x73111318),
+        Color(0x2EEE7FFF),
+    ),
+)
+
+/**
  * Pincel prismático para bordas/painéis da variante Glass Prisma.
  */
-fun prismaGlassBrush(isDay: Boolean): Brush = if (isDay) {
-    Brush.linearGradient(
-        listOf(
-            Color(0xDDF3F3FA),
-            Color(0xE8FFFFFF),
-            Color(0xDDE0ECFF),
-        ),
-    )
-} else {
-    Brush.linearGradient(
-        listOf(
-            Color(0x337BD1FA),
-            Color(0x9E111318),
-            Color(0x33EE7FFF),
-        ),
-    )
-}
+fun prismaGlassBrush(isDay: Boolean): Brush =
+    if (isDay) PrismaGlassBrushDay else PrismaGlassBrushNight
 
 /**
  * Gradiente da cápsula superior da variante Glass Prisma (`prisma-nav-night` / `prisma-nav-day`).
  */
-fun prismaNavBrush(isDay: Boolean): Brush = if (isDay) {
-    Brush.horizontalGradient(
-        listOf(
-            Color(0x7AC0E8FF),
-            Color(0x6BFFFFFF),
-            Color(0x7AFFD6FF),
-        ),
-    )
-} else {
-    Brush.horizontalGradient(
-        listOf(
-            Color(0x2E7BD1FA),
-            Color(0x73111318),
-            Color(0x2EEE7FFF),
-        ),
-    )
-}
+fun prismaNavBrush(isDay: Boolean): Brush =
+    if (isDay) PrismaNavBrushDay else PrismaNavBrushNight

@@ -70,10 +70,8 @@ import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.AppOrganizer
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
-import io.pureg.launcher.ui.theme.LiquidGlassVariant
-import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.PureGColors
-import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 
 /**
@@ -89,6 +87,7 @@ fun PureGAppFolderCard(
     modifier: Modifier = Modifier,
     fillAvailableWidth: Boolean = true,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     val performanceProfile = LocalPerformanceProfile.current
     val isBannerMode = metrics.shape == AppIconShape.BANNER || metrics.shape == AppIconShape.SOFT_RECTANGLE
     val cardShape = metrics.shape.composeShape()
@@ -101,8 +100,7 @@ fun PureGAppFolderCard(
     }
 
     val previewApps = remember(apps) { apps.take(4) }
-    val monochromeActive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
-        PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
+    val monochromeActive = scheme.profile == PureGDesignProfile.GLASS_MONOCHROME
     val previewRequests = remember(
         previewApps,
         performanceProfile.preferRgb565,
@@ -150,9 +148,9 @@ fun PureGAppFolderCard(
                     .onFocusChanged { isFocused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(shape = cardShape),
                 colors = TvFocusDefaults.cardColors(
-                    containerColor = PureGTokens.SurfaceCard,
-                    focusedContainerColor = PureGTokens.SurfaceCardFocused,
-                    pressedContainerColor = PureGTokens.SurfaceSelected,
+                    containerColor = scheme.cardSurface,
+                    focusedContainerColor = scheme.itemFocusedBg,
+                    pressedContainerColor = scheme.itemSelectedBg,
                 ),
                 border = TvFocusDefaults.expressiveCardBorder(shape = cardShape),
                 scale = TvFocusDefaults.cardScale(isBanner = isBannerMode),
@@ -160,8 +158,8 @@ fun PureGAppFolderCard(
             ) {
                 val cornerDp = when (metrics.shape) {
                     AppIconShape.BANNER -> 14.dp
-                    AppIconShape.SQUARE -> 18.dp
-                    AppIconShape.SQUIRCLE -> 24.dp
+                    AppIconShape.SQUARE -> 16.dp
+                    AppIconShape.SQUIRCLE -> 22.dp
                     AppIconShape.SOFT_RECTANGLE -> 22.dp
                     AppIconShape.CIRCLE -> 0.dp
                 }
@@ -172,9 +170,9 @@ fun PureGAppFolderCard(
                             isFocused = isFocused,
                             cornerRadius = cornerDp,
                             isCircle = metrics.shape == AppIconShape.CIRCLE,
-                            accentPrimary = PureGColors.Primary,
-                            accentSecondary = PureGColors.Tertiary,
-                            drawUnfocusedHairline = true,
+                            accentPrimary = scheme.primary,
+                            accentSecondary = scheme.tertiary,
+                            drawUnfocusedHairline = false,
                         )
                         .clip(cardShape)
                         .padding(innerPadding),
@@ -245,9 +243,9 @@ fun PureGAppFolderCard(
             text = folder.name,
             style = labelStyle.copy(
                 fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
-                shadow = PureGTokens.TextShadow,
+                shadow = scheme.wallpaperTextShadow,
             ),
-            color = if (isFocused) PureGTokens.FocusedWallpaperText else PureGTokens.WallpaperText,
+            color = if (isFocused) scheme.focusedWallpaperText else scheme.wallpaperText,
             textAlign = if (isBannerMode) TextAlign.Start else TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -271,6 +269,7 @@ fun AppFolderContentsDialog(
     onOpenAppMenu: (InstalledApp) -> Unit,
     onUngroupFolder: (String) -> Unit,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     val closeFocusRequester = remember(folder.id) { FocusRequester() }
     val firstAppFocusRequester = remember(folder.id) { FocusRequester() }
     val confirmKeyGuard = remember(folder.id) { DpadConfirmKeyGuard() }
@@ -313,13 +312,13 @@ fun AppFolderContentsDialog(
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
-                                .background(PureGTokens.SurfaceElevated, CircleShape),
+                                .background(scheme.surfaceContainerHigh, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_folder),
                                 contentDescription = null,
-                                tint = PureGColors.Primary,
+                                tint = scheme.primary,
                                 modifier = Modifier.size(20.dp),
                             )
                         }
@@ -332,7 +331,7 @@ fun AppFolderContentsDialog(
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.SemiBold,
                             ),
-                            color = PureGColors.OnBackground,
+                            color = scheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -412,6 +411,7 @@ fun MoveAppToFolderDialog(
     onMoveToFolder: (folderId: String, folderName: String) -> Unit,
     onRemoveFromFolders: () -> Unit,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     val firstFocusRequester = remember(app.packageName) { FocusRequester() }
     val confirmKeyGuard = remember(app.packageName) { DpadConfirmKeyGuard() }
     var newFolderName by remember(app.packageName) { mutableStateOf("") }
@@ -464,7 +464,7 @@ fun MoveAppToFolderDialog(
                     Text(
                         text = stringResource(R.string.apps_folder_move_title, app.label),
                         style = MaterialTheme.typography.titleLarge,
-                        color = PureGColors.OnBackground,
+                        color = scheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -475,7 +475,7 @@ fun MoveAppToFolderDialog(
                                 currentFolder.name,
                             ),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = PureGColors.Secondary,
+                            color = scheme.success,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -487,7 +487,7 @@ fun MoveAppToFolderDialog(
                         title = stringResource(R.string.apps_folder_remove_from_folder),
                         subtitle = stringResource(R.string.apps_folder_remove_from_folder_desc),
                         iconVector = Icons.Rounded.Close,
-                        accentColor = PureGColors.Tertiary,
+                        accentColor = scheme.tertiary,
                         onClick = onRemoveFromFolders,
                     )
                 }
@@ -507,7 +507,7 @@ fun MoveAppToFolderDialog(
                         title = countLabel,
                         subtitle = app.label,
                         iconRes = R.drawable.ic_folder,
-                        accentColor = if (isCurrent) PureGColors.Secondary else PureGColors.Primary,
+                        accentColor = if (isCurrent) scheme.success else scheme.primary,
                         trailingText = if (isCurrent) {
                             stringResource(R.string.apps_folder_selected_badge)
                         } else {
@@ -565,7 +565,7 @@ fun MoveAppToFolderDialog(
                     title = stringResource(R.string.app_menu_close),
                     subtitle = app.label,
                     iconVector = Icons.Rounded.Close,
-                    accentColor = PureGColors.OnSurfaceMuted,
+                    accentColor = scheme.onSurfaceVariant,
                     onClick = onDismiss,
                 )
             }

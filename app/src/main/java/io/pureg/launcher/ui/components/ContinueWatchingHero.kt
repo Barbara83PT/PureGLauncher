@@ -74,10 +74,10 @@ import io.pureg.launcher.ui.glass.liquidGlassBackground
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
+import androidx.compose.ui.graphics.takeOrElse
 import java.util.Locale
 import androidx.compose.ui.graphics.luminance
 
@@ -247,8 +247,8 @@ fun ContinueWatchingHeroInfoBlock(
     backToQueueFocusRequester: FocusRequester? = null,
     upFocusRequester: FocusRequester? = null,
     useSplitCard: Boolean = false,
-    cardBgColor: Color = PureGTokens.SmokedGlassSurface,
-    cardBorderColor: Color = PureGTokens.SmokedGlassBorderSoft,
+    cardBgColor: Color = Color.Unspecified,
+    cardBorderColor: Color = Color.Unspecified,
     headlineColor: Color? = null,
     subtitleColor: Color? = null,
 ) {
@@ -263,8 +263,10 @@ fun ContinueWatchingHeroInfoBlock(
         val layoutDirection = LocalLayoutDirection.current
         val profile = LocalPerformanceProfile.current
         val scheme = LocalPureGVisualScheme.current
-        val resolvedHeadline = headlineColor ?: if (useSplitCard) Color.White else if (scheme.isDay) scheme.onSurface else Color.White
-        val resolvedSubtitle = subtitleColor ?: if (useSplitCard) PureGTokens.OnSurfaceSecondary else if (scheme.isDay) scheme.onSurfaceVariant else PureGTokens.OnSurfaceSecondary
+        val resolvedCardBg = cardBgColor.takeOrElse { scheme.hudSurface }
+        val resolvedCardBorder = cardBorderColor.takeOrElse { scheme.hudBorder }
+        val resolvedHeadline = headlineColor ?: if (useSplitCard) scheme.wallpaperText else if (scheme.isDay) scheme.onSurface else scheme.wallpaperText
+        val resolvedSubtitle = subtitleColor ?: if (useSplitCard) scheme.wallpaperTextMuted else if (scheme.isDay) scheme.onSurfaceVariant else scheme.wallpaperTextMuted
         val isDarkText = resolvedHeadline.luminance() < 0.5f
 
         val infoContent: @Composable (Modifier) -> Unit = { containerMod ->
@@ -329,7 +331,7 @@ fun ContinueWatchingHeroInfoBlock(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = if (useSplitCard) 28.sp else 30.sp,
                             lineHeight = if (useSplitCard) 34.sp else 36.sp,
-                            shadow = if (isDarkText) null else PureGTokens.TextShadow,
+                            shadow = if (isDarkText) null else scheme.wallpaperTextShadow,
                         ),
                         color = resolvedHeadline,
                         maxLines = 2,
@@ -436,7 +438,7 @@ fun ContinueWatchingHeroInfoBlock(
                     ),
                     border = ClickableSurfaceDefaults.border(
                         border = Border(
-                            border = BorderStroke(scheme.selectedBorderWidth, if (isDarkText) scheme.sheetBorder else PureGTokens.SmokedGlassBorderSoft),
+                            border = BorderStroke(scheme.selectedBorderWidth, if (isDarkText) scheme.sheetBorder else scheme.hudBorder),
                             shape = playShape,
                         ),
                         focusedBorder = Border(
@@ -500,8 +502,8 @@ fun ContinueWatchingHeroInfoBlock(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(cardShape)
-                    .background(cardBgColor)
-                    .border(BorderStroke(1.dp, cardBorderColor), cardShape),
+                    .background(resolvedCardBg)
+                    .border(BorderStroke(1.dp, resolvedCardBorder), cardShape),
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     // Metade superior: imagem panorâmica 16:9 + scrim suave + selo de progresso
@@ -533,7 +535,7 @@ fun ContinueWatchingHeroInfoBlock(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(PureGTokens.SmokedGlassElevated),
+                                    .background(scheme.surfaceContainerHigh),
                             )
                         }
                         Box(
@@ -542,8 +544,8 @@ fun ContinueWatchingHeroInfoBlock(
                                 .background(
                                     Brush.verticalGradient(
                                         0.0f to Color.Transparent,
-                                        0.55f to Color(0x66141C2B),
-                                        1.0f to Color(0xF2141C2B),
+                                        0.55f to scheme.scrim.copy(alpha = 0.42f),
+                                        1.0f to scheme.scrim.copy(alpha = 0.94f),
                                     ),
                                 ),
                         )
@@ -553,8 +555,8 @@ fun ContinueWatchingHeroInfoBlock(
                                 modifier = Modifier
                                     .align(Alignment.TopStart)
                                     .padding(18.dp)
-                                    .background(Color(0xBF090C11), badgeShape)
-                                    .border(BorderStroke(1.dp, PureGTokens.SmokedGlassBorderSoft), badgeShape)
+                                    .background(scheme.hudSurface, badgeShape)
+                                    .border(BorderStroke(1.dp, scheme.hudBorder), badgeShape)
                                     .padding(horizontal = 14.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -607,19 +609,19 @@ private fun HeroMetaBadge(
         darkTextSurface && accentTint -> scheme.primaryContainer
         darkTextSurface -> scheme.surfaceContainerHighest
         accentTint -> PureGTokens.BrandBlue.copy(alpha = 0.28f)
-        else -> Color.White.copy(alpha = 0.14f)
+        else -> scheme.wallpaperText.copy(alpha = 0.14f)
     }
     val borderColor = when {
         darkTextSurface && accentTint -> scheme.primary.copy(alpha = 0.45f)
         darkTextSurface -> scheme.outlineVariant
-        accentTint -> Color(0x66B7C4FF)
-        else -> Color.White.copy(alpha = 0.22f)
+        accentTint -> PureGTokens.BrandBlue.copy(alpha = 0.45f)
+        else -> scheme.wallpaperText.copy(alpha = 0.22f)
     }
     val textColor = when {
         darkTextSurface && accentTint -> scheme.onPrimaryContainer
         darkTextSurface -> scheme.onSurface
-        accentTint -> Color(0xFFB7C4FF)
-        else -> Color.White
+        accentTint -> scheme.primaryFixed
+        else -> scheme.wallpaperText
     }
     Row(
         modifier = Modifier
@@ -633,10 +635,8 @@ private fun HeroMetaBadge(
             Icon(
                 imageVector = Icons.Rounded.Star,
                 contentDescription = null,
-                tint = if (PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
-                    PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
-                ) {
-                    if (darkTextSurface) scheme.onSurface else PureGTokens.TextOnDarkScrim
+                tint = if (scheme.profile == PureGDesignProfile.GLASS_MONOCHROME) {
+                    if (darkTextSurface) scheme.onSurface else scheme.wallpaperText
                 } else {
                     if (darkTextSurface) scheme.primary else scheme.tertiary
                 },

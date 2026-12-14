@@ -48,8 +48,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
-import io.pureg.launcher.ui.theme.PureGColors
-import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
  * Coordena o véu desfocado em camada única cacheada (`RenderEffect` API 31+ / AGSL API 33+)
@@ -125,6 +124,7 @@ fun ExpressiveModalBackdropHost(
         }
     }
 
+    val scheme = LocalPureGVisualScheme.current
     val veilAlpha by animateFloatAsState(
         targetValue = if (controller.isModalActive) 1f else 0f,
         animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
@@ -158,7 +158,7 @@ fun ExpressiveModalBackdropHost(
                     alpha = 0.68f * veilAlpha,
                 )
             } else {
-                PureGTokens.Scrim.copy(alpha = 0.78f * veilAlpha)
+                scheme.scrim.copy(alpha = 0.78f * veilAlpha)
             }
             Box(
                 modifier = Modifier
@@ -221,11 +221,12 @@ private fun buildModalBackdropComposeRenderEffect(
 fun PureGGlassDialogSurface(
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.large,
-    cornerRadius: Dp = 32.dp,
+    cornerRadius: Dp = LocalPureGVisualScheme.current.cardRadius,
     acquireBackdropBlur: Boolean = true,
-    fallbackContainerColor: Color = PureGColors.SurfaceElevated,
+    fallbackContainerColor: Color = LocalPureGVisualScheme.current.sheetSurface,
     content: @Composable () -> Unit,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     val visualConfig = LocalExpressiveVisualConfig.current
     val blurController = LocalModalBlurController.current
     val view = LocalView.current
@@ -252,7 +253,7 @@ fun PureGGlassDialogSurface(
                     shape = shape,
                     cornerRadius = cornerRadius,
                     fallbackColor = fallbackContainerColor,
-                    baseTintColor = PureGColors.SurfaceContainer,
+                    baseTintColor = scheme.cardSurface,
                     interiorAlpha = 0.88f,
                     interiorMix = 0.44f,
                     bezelDp = 18.dp,
@@ -267,7 +268,7 @@ fun PureGGlassDialogSurface(
         shape = shape,
         colors = SurfaceDefaults.colors(
             containerColor = if (useGlassSurface) Color.Transparent else fallbackContainerColor,
-            contentColor = PureGColors.OnBackground,
+            contentColor = scheme.onSurface,
         ),
         border = if (useGlassSurface) {
             Border.None
@@ -275,7 +276,7 @@ fun PureGGlassDialogSurface(
             Border(
                 border = BorderStroke(
                     1.dp,
-                    if (visualConfig.ultraLightActive) PureGColors.OutlineVariant else Color.White.copy(alpha = 0.14f),
+                    if (visualConfig.ultraLightActive) scheme.outlineVariant else Color.White.copy(alpha = 0.14f),
                 ),
                 shape = shape,
             )

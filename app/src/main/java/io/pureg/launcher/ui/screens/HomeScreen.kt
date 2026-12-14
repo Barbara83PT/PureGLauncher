@@ -82,10 +82,10 @@ import io.pureg.launcher.ui.components.PureGAppIconCard
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.SelectFavoritesDialog
 import io.pureg.launcher.ui.components.applyHorizontalFocus
+import io.pureg.launcher.ui.theme.LocalClockTickMillisFlow
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.PureGColors
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.pureg.launcher.ui.theme.PureGDesignProfile
-import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import io.pureg.launcher.ui.theme.prismaGlassBrush
@@ -313,8 +313,9 @@ private fun HomeTopHeader(
 ) {
     val scheme = LocalPureGVisualScheme.current
     val locale = Locale.getDefault()
-    val zonedNow = remember(uiState.clockTickMillis) {
-        Instant.ofEpochMilli(uiState.clockTickMillis).atZone(ZoneId.systemDefault())
+    val clockTickMillis by LocalClockTickMillisFlow.current.collectAsStateWithLifecycle()
+    val zonedNow = remember(clockTickMillis) {
+        Instant.ofEpochMilli(clockTickMillis).atZone(ZoneId.systemDefault())
     }
     val currentDate = zonedNow.toLocalDate()
     LaunchedEffect(currentDate) {
@@ -1529,7 +1530,7 @@ private fun HomeFavoritesShelf(
                         Text(
                             text = stringResource(R.string.apps_move_mode_banner, moveMode.label),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = PureGTokens.Success,
+                            color = scheme.success,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

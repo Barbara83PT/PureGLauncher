@@ -133,7 +133,6 @@ import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingDotDensity
 import io.pureg.launcher.ui.theme.NothingVariant
 import io.pureg.launcher.ui.theme.PureGDesignProfile
-import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
 import io.pureg.launcher.ui.theme.prismaGlassBrush
@@ -1476,7 +1475,7 @@ fun SettingsScreen(
                                             title = stringResource(R.string.screensaver_set_default_now),
                                             subtitle = dreamSubtitle,
                                             iconRes = R.drawable.ic_screensaver,
-                                            accentColor = PureGColors.Secondary,
+                                            accentColor = scheme.secondary,
                                             onClick = onSetAsSystemDream,
                                         )
                                     }
@@ -1485,9 +1484,9 @@ fun SettingsScreen(
                                         subtitle = stringResource(R.string.settings_lock_android_action_desc),
                                         iconRes = R.drawable.ic_screensaver,
                                         accentColor = if (dreamConfig.isSelectedInSystem) {
-                                            PureGColors.Secondary
+                                            scheme.secondary
                                         } else {
-                                            PureGColors.Primary
+                                            scheme.primary
                                         },
                                         trailingBadge = if (dreamConfig.isSelectedInSystem) {
                                             stringResource(R.string.common_active)
@@ -1609,7 +1608,7 @@ fun SettingsScreen(
                                                 stringResource(R.string.settings_personal_message_url_desc_unset)
                                             },
                                             iconRes = R.drawable.ic_message_envelope,
-                                            accentColor = if (hasUrl) PureGColors.Secondary else PureGColors.Primary,
+                                            accentColor = if (hasUrl) scheme.secondary else scheme.primary,
                                             trailingBadge = if (hasUrl) stringResource(R.string.common_active) else null,
                                             onClick = { showPersonalMessageUrlDialog = true },
                                             modifier = Modifier.settingsRightPanelItemFocus(
@@ -1686,7 +1685,7 @@ fun SettingsScreen(
                                             else -> stringResource(R.string.settings_tmdb_token_desc_unset)
                                         },
                                         iconRes = R.drawable.ic_play_tv,
-                                        accentColor = if (uiState.tmdbAuthRejected) PureGColors.Error else if (hasToken) PureGColors.Secondary else PureGColors.Primary,
+                                        accentColor = if (uiState.tmdbAuthRejected) scheme.error else if (hasToken) scheme.secondary else scheme.primary,
                                         trailingBadge = when {
                                             uiState.tmdbAuthRejected -> stringResource(R.string.settings_tmdb_token_rejected_badge)
                                             hasToken -> stringResource(R.string.common_active)
@@ -1724,7 +1723,7 @@ fun SettingsScreen(
                                             else -> stringResource(R.string.settings_simkl_connect_desc)
                                         },
                                         iconRes = R.drawable.ic_play_tv,
-                                        accentColor = if (isConnected) PureGColors.Secondary else PureGColors.Primary,
+                                        accentColor = if (isConnected) scheme.secondary else scheme.primary,
                                         trailingBadge = if (isConnected) stringResource(R.string.common_active) else null,
                                         onClick = {
                                             when {
@@ -1743,7 +1742,7 @@ fun SettingsScreen(
                                         },
                                         subtitle = stringResource(R.string.settings_simkl_sync_desc),
                                         iconRes = R.drawable.ic_refresh,
-                                        accentColor = if (isSimklSyncing) PureGColors.Secondary else PureGColors.Primary,
+                                        accentColor = if (isSimklSyncing) scheme.secondary else scheme.primary,
                                         trailingBadge = if (isSimklSyncing) {
                                             stringResource(R.string.settings_simkl_syncing)
                                         } else {
@@ -1809,9 +1808,9 @@ fun SettingsScreen(
                                         subtitle = watchNextSubtitle,
                                         iconRes = R.drawable.ic_play_tv,
                                         accentColor = if (watchNext.hasListingPermission) {
-                                            PureGColors.Secondary
+                                            scheme.secondary
                                         } else {
-                                            PureGColors.Primary
+                                            scheme.primary
                                         },
                                         trailingBadge = when {
                                             watchNext.hasListingPermission ->
@@ -1932,8 +1931,8 @@ fun SettingsScreen(
                                     )
                                     Text(
                                         text = stringResource(R.string.settings_memory_profile_ram_desc, profile.totalRamMb),
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                        color = PureGTokens.OnSurfaceSecondary,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                                        color = scheme.onSurfaceVariant,
                                         modifier = Modifier.padding(horizontal = 4.dp),
                                     )
                                 }
@@ -1949,9 +1948,9 @@ fun SettingsScreen(
                                         subtitle = dnsSubtitle,
                                         iconRes = R.drawable.ic_dns,
                                         accentColor = if (dnsState.isSystemHostnameActive || (dnsState.isLocalVpnSupported && dnsState.isLocalVpnActive)) {
-                                            PureGColors.Secondary
+                                            scheme.secondary
                                         } else {
-                                            PureGColors.Primary
+                                            scheme.primary
                                         },
                                         onClick = { showPrivateDnsDialog = true },
                                     )
@@ -1974,9 +1973,9 @@ fun SettingsScreen(
                                         },
                                         iconRes = R.drawable.ic_music_note,
                                         accentColor = if (uiState.isMediaListenerEnabled) {
-                                            PureGColors.Secondary
+                                            scheme.secondary
                                         } else {
-                                            PureGColors.Primary
+                                            scheme.primary
                                         },
                                         trailingBadge = if (uiState.isMediaListenerEnabled) {
                                             stringResource(R.string.common_active)
@@ -2036,7 +2035,7 @@ fun SettingsScreen(
                                         title = stringResource(R.string.settings_home_button_title),
                                         subtitle = homeSubtitle,
                                         iconRes = R.drawable.ic_remote,
-                                        accentColor = if (homeActive) PureGColors.Secondary else PureGColors.Primary,
+                                        accentColor = if (homeActive) scheme.secondary else scheme.primary,
                                         trailingBadge = if (homeActive) stringResource(R.string.common_active) else null,
                                         onClick = { showHomeButtonDialog = true },
                                     )
@@ -2049,14 +2048,14 @@ fun SettingsScreen(
                                             title = stringResource(R.string.home_button_restricted_tip_title),
                                             description = stringResource(R.string.home_button_restricted_tip_desc_api33),
                                             iconRes = R.drawable.ic_shield_clean,
-                                            accentColor = PureGColors.Warning,
+                                            accentColor = scheme.warning,
                                             descriptionMaxLines = Int.MAX_VALUE,
                                         )
                                         SettingsActionCard(
                                             title = stringResource(R.string.home_button_open_app_details),
                                             subtitle = stringResource(R.string.home_button_open_app_details_desc),
                                             iconRes = R.drawable.ic_shield_clean,
-                                            accentColor = PureGColors.Primary,
+                                            accentColor = scheme.primary,
                                             onClick = {
                                                 if (!SystemIntentHelper.openAppDetailsSettings(context)) {
                                                     onActionUnavailable()
@@ -2068,7 +2067,7 @@ fun SettingsScreen(
                                         title = stringResource(R.string.settings_remote_remap_title),
                                         subtitle = stringResource(R.string.settings_remote_remap_desc),
                                         iconRes = R.drawable.ic_remote,
-                                        accentColor = PureGColors.Primary,
+                                        accentColor = scheme.primary,
                                         onClick = { showRemoteRemapDialog = true },
                                     )
                                     SettingsActionCard(
@@ -2221,7 +2220,7 @@ fun SettingsScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(PureGTokens.Scrim.copy(alpha = 0.28f)),
+                .background(scheme.scrim.copy(alpha = 0.28f)),
         )
 
         val outerModifier = Modifier
@@ -2249,14 +2248,14 @@ fun SettingsScreen(
                                     fontFamily = scheme.displayFont,
                                     fontSize = 26.sp,
                                     fontWeight = FontWeight.Bold,
-                                    shadow = if (scheme.isDay) null else PureGTokens.TextShadow,
+                                    shadow = if (scheme.isDay) null else scheme.wallpaperTextShadow,
                                 ),
                                 color = if (scheme.isDay) scheme.onSurface else Color.White,
                                 maxLines = 1,
                             )
                             Text(
                                 text = stringResource(R.string.settings_subtitle),
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont, fontSize = 13.sp),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont, fontSize = 14.sp),
                                 color = if (scheme.isDay) scheme.onSurfaceVariant else Color.White.copy(alpha = 0.80f),
                                 maxLines = 1,
                             )

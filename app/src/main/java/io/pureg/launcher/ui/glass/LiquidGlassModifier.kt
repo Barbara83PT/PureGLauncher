@@ -37,9 +37,8 @@ import androidx.compose.ui.unit.dp
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
 import io.pureg.launcher.ui.theme.LocalGlassPalette
-import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.PureGColors
-import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.theme.PureGDesignProfile
 import kotlin.math.min
 
 /**
@@ -183,10 +182,10 @@ half4 main(float2 fragCoord) {
  */
 fun Modifier.liquidGlassBackground(
     shape: Shape,
-    cornerRadius: Dp = 24.dp,
+    cornerRadius: Dp = 22.dp,
     isCircle: Boolean = false,
-    fallbackColor: Color = PureGColors.TopBarFloatingBackground,
-    baseTintColor: Color = PureGColors.SurfaceLow,
+    fallbackColor: Color = Color.Unspecified,
+    baseTintColor: Color = Color.Unspecified,
     interiorAlpha: Float = 0.80f,
     interiorMix: Float = 0.58f,
     bezelDp: Dp = 14.dp,
@@ -198,19 +197,18 @@ fun Modifier.liquidGlassBackground(
     val backdrop = LocalGlassBackdropSnapshot.current
     val screenGeometry = LocalGlassScreenGeometry.current
     val glassPalette = LocalGlassPalette.current
-    val isGlassTheme = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
-    val isClearGlass = isGlassTheme &&
-        PureGTokens.activeGlassVariant == LiquidGlassVariant.CLEAR_GLASS
-    val isMonochromeAdaptive = isGlassTheme &&
-        PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
-    val isPrismaGlass = isGlassTheme &&
-        PureGTokens.activeGlassVariant == LiquidGlassVariant.OBSIDIAN_ORIGINAL
+    val scheme = LocalPureGVisualScheme.current
+    val resolvedFallbackColor = if (fallbackColor != Color.Unspecified) fallbackColor else scheme.topBarFloatingBackground
+    val resolvedBaseTintColor = if (baseTintColor != Color.Unspecified) baseTintColor else scheme.surfaceContainerLow
+    val isClearGlass = scheme.profile == PureGDesignProfile.GLASS_CRISTAL
+    val isMonochromeAdaptive = scheme.profile == PureGDesignProfile.GLASS_MONOCHROME
+    val isPrismaGlass = scheme.profile == PureGDesignProfile.GLASS_PRISMA
 
     // 1. Monocromo: vidro fosco limpo e uniforme — SEM efeito espelhado/metálico nem gradiente.
     if (isMonochromeAdaptive) {
         return@composed this
             .clip(shape)
-            .background(fallbackColor, shape)
+            .background(resolvedFallbackColor, shape)
             .border(
                 border = BorderStroke(1.dp, glassPalette.borderStrong),
                 shape = shape,
@@ -245,11 +243,11 @@ fun Modifier.liquidGlassBackground(
                             filterQuality = FilterQuality.Medium,
                         )
                     }
-                    .background(fallbackColor, shape)
+                    .background(resolvedFallbackColor, shape)
             } else {
                 this
                     .clip(shape)
-                    .background(fallbackColor, shape)
+                    .background(resolvedFallbackColor, shape)
             }
             return@composed baseSurface
                 .then(
@@ -276,7 +274,7 @@ fun Modifier.liquidGlassBackground(
             }
             return@composed this
                 .clip(shape)
-                .background(fallbackColor, shape)
+                .background(resolvedFallbackColor, shape)
                 .border(
                     border = BorderStroke(1.dp, edgeBrush),
                     shape = shape,
@@ -285,7 +283,7 @@ fun Modifier.liquidGlassBackground(
 
         val clipped = this
             .clip(shape)
-            .background(fallbackColor, shape)
+            .background(resolvedFallbackColor, shape)
         return@composed if (!visualConfig.ultraLightActive && visualConfig.liquidGlassPreferenceEnabled) {
             clipped.border(
                 border = BorderStroke(0.9.dp, Color.White.copy(alpha = 0.14f)),
@@ -356,7 +354,7 @@ fun Modifier.liquidGlassBackground(
                 interiorMix = interiorMix,
                 // CLEAR_GLASS: interior mais translúcido para o wallpaper ficar visível através do painel.
                 interiorAlpha = if (isClearGlass) interiorAlpha * 0.55f else interiorAlpha,
-                baseColor = baseTintColor,
+                baseColor = resolvedBaseTintColor,
             )
 
             if (paint != null) {
@@ -365,7 +363,7 @@ fun Modifier.liquidGlassBackground(
                 }
             } else {
                 drawRoundRect(
-                    color = fallbackColor,
+                    color = resolvedFallbackColor,
                     cornerRadius = CornerRadius(radiusPx, radiusPx),
                 )
                 drawRoundRect(

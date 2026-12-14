@@ -16,8 +16,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -80,16 +81,10 @@ import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
-import io.pureg.launcher.ui.theme.LocalGlassPalette
-import io.pureg.launcher.ui.theme.LocalNothingPalette
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGPillShape
-import io.pureg.launcher.ui.theme.PureGTokens
+import androidx.compose.ui.draw.clip
 import io.pureg.launcher.ui.theme.TvFocusDefaults
-import io.pureg.launcher.ui.theme.chipShapeForTheme
-import io.pureg.launcher.ui.theme.iconBadgeShapeForTheme
 
 /**
  * Cartão modular informativo ou reservado para etapas seguintes, mantendo estilo uniforme em toda a UI.
@@ -102,17 +97,19 @@ fun PureGSectionCard(
     badgeText: String? = null,
     @DrawableRes iconRes: Int? = null,
     iconVector: ImageVector? = null,
-    accentColor: Color = PureGColors.Primary,
+    accentColor: Color = LocalPureGVisualScheme.current.primary,
     descriptionMaxLines: Int = 3,
     onClick: (() -> Unit)? = null,
 ) {
+    val scheme = LocalPureGVisualScheme.current
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
     val content: @Composable () -> Unit = {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 18.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             PureGLeadingIconBadge(
                 iconRes = iconRes,
@@ -131,7 +128,7 @@ fun PureGSectionCard(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = PureGColors.OnSurface,
+                        color = scheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
@@ -147,7 +144,7 @@ fun PureGSectionCard(
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = PureGColors.OnSurfaceMuted,
+                    color = scheme.onSurfaceVariant,
                     maxLines = descriptionMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -159,12 +156,10 @@ fun PureGSectionCard(
         Surface(
             onClick = onClick,
             modifier = modifier.fillMaxWidth(),
-            shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(
-                shape = MaterialTheme.shapes.medium,
-            ),
+            shape = ClickableSurfaceDefaults.shape(shape = cardShape),
             colors = TvFocusDefaults.cardColors(),
-            border = TvFocusDefaults.cardBorder(),
-            scale = TvFocusDefaults.cardScale(),
+            border = TvFocusDefaults.cardBorder(shape = cardShape),
+            scale = TvFocusDefaults.cardScale(isListRow = true),
             glow = TvFocusDefaults.cardGlow(),
         ) {
             content()
@@ -172,15 +167,12 @@ fun PureGSectionCard(
     } else {
         Surface(
             modifier = modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
+            shape = cardShape,
             colors = SurfaceDefaults.colors(
-                containerColor = PureGColors.Surface,
-                contentColor = PureGColors.OnSurface,
+                containerColor = scheme.cardSurface,
+                contentColor = scheme.onSurface,
             ),
-            border = Border(
-                border = BorderStroke(1.dp, PureGColors.BorderSubtle),
-                shape = MaterialTheme.shapes.medium,
-            ),
+            border = Border.None,
         ) {
             content()
         }
@@ -188,7 +180,7 @@ fun PureGSectionCard(
 }
 
 /**
- * Linha de ação clicável por D-Pad para atalhos e definições.
+ * Linha de ação clicável por D-Pad para atalhos e definições (Quiet Until Focused).
  */
 @Composable
 fun PureGActionRowCard(
@@ -199,48 +191,37 @@ fun PureGActionRowCard(
     @DrawableRes iconRes: Int? = null,
     iconVector: ImageVector? = null,
     trailingText: String? = null,
-    accentColor: Color = PureGColors.Primary,
+    accentColor: Color = LocalPureGVisualScheme.current.primary,
     titleMaxLines: Int = 2,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
-    val isGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
-    val glassPalette = LocalGlassPalette.current
-    val titleColor = when {
-        isFocused && isNothing -> PureGTokens.FocusContent
-        isFocused && isGlass -> glassPalette.focusText
-        else -> PureGColors.OnSurface
-    }
-    val subColor = when {
-        isFocused && isNothing -> LocalNothingPalette.current.focusSubtext
-        isFocused && isGlass -> glassPalette.focusSubtext
-        else -> PureGColors.OnSurfaceMuted
-    }
+    val scheme = LocalPureGVisualScheme.current
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
+    val titleColor = if (isFocused) scheme.itemFocusedText else scheme.onSurface
+    val subColor = if (isFocused) scheme.focusSubtext else scheme.onSurfaceVariant
 
     Surface(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
             .onFocusChanged { isFocused = it.isFocused },
-        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(
-            shape = MaterialTheme.shapes.medium,
-        ),
+        shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = TvFocusDefaults.cardColors(),
-        border = TvFocusDefaults.cardBorder(),
-        scale = TvFocusDefaults.cardScale(),
+        border = TvFocusDefaults.cardBorder(shape = cardShape),
+        scale = TvFocusDefaults.cardScale(isListRow = true),
         glow = TvFocusDefaults.cardGlow(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
-                    if (isFocused && isGlass && glassPalette.usePrismaGradientFocus) {
-                        Modifier.background(PureGTokens.FocusChipBackgroundBrush)
+                    if (isFocused && scheme.usePrismaGradientFocus) {
+                        Modifier.background(scheme.focusChipBackgroundBrush)
                     } else {
                         Modifier
                     },
                 )
-                .padding(horizontal = 22.dp, vertical = 16.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -273,8 +254,8 @@ fun PureGActionRowCard(
             if (trailingText != null) {
                 PureGStatusPill(
                     text = trailingText,
-                    containerColor = PureGColors.SurfaceElevated,
-                    contentColor = PureGColors.Primary,
+                    containerColor = scheme.surfaceContainerHigh,
+                    contentColor = scheme.primary,
                 )
             }
         }
@@ -282,7 +263,7 @@ fun PureGActionRowCard(
 }
 
 /**
- * Linha com interruptor (toggle) otimizada para seleção direta com D-Pad.
+ * Linha com interruptor (toggle) otimizada para seleção direta com D-Pad (sem pílula duplicada).
  */
 @Composable
 fun PureGToggleRowCard(
@@ -295,19 +276,10 @@ fun PureGToggleRowCard(
     iconVector: ImageVector? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
-    val isGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
-    val glassPalette = LocalGlassPalette.current
-    val titleColor = when {
-        isFocused && isNothing -> PureGTokens.FocusContent
-        isFocused && isGlass -> glassPalette.focusText
-        else -> PureGColors.OnSurface
-    }
-    val subColor = when {
-        isFocused && isNothing -> LocalNothingPalette.current.focusSubtext
-        isFocused && isGlass -> glassPalette.focusSubtext
-        else -> PureGColors.OnSurfaceMuted
-    }
+    val scheme = LocalPureGVisualScheme.current
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
+    val titleColor = if (isFocused) scheme.itemFocusedText else scheme.onSurface
+    val subColor = if (isFocused) scheme.focusSubtext else scheme.onSurfaceVariant
 
     Surface(
         onClick = { onCheckedChange(!checked) },
@@ -320,25 +292,23 @@ fun PureGToggleRowCard(
                 toggleableState = ToggleableState(checked)
             }
             .onFocusChanged { isFocused = it.isFocused },
-        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(
-            shape = MaterialTheme.shapes.medium,
-        ),
+        shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = TvFocusDefaults.cardColors(),
-        border = TvFocusDefaults.cardBorder(),
-        scale = TvFocusDefaults.cardScale(),
+        border = TvFocusDefaults.cardBorder(shape = cardShape),
+        scale = TvFocusDefaults.cardScale(isListRow = true),
         glow = TvFocusDefaults.cardGlow(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 16.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             PureGLeadingIconBadge(
                 iconRes = iconRes,
                 iconVector = iconVector,
-                tint = if (checked) PureGColors.Secondary else PureGColors.Primary,
+                tint = if (checked) scheme.success else scheme.primary,
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -362,19 +332,6 @@ fun PureGToggleRowCard(
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
-            PureGStatusPill(
-                text = if (checked) {
-                    stringResource(R.string.common_enabled)
-                } else {
-                    stringResource(R.string.common_disabled)
-                },
-                containerColor = if (checked) {
-                    PureGColors.SecondaryContainer
-                } else {
-                    PureGColors.SurfaceElevated
-                },
-                contentColor = if (checked) PureGColors.Secondary else PureGColors.OnSurfaceMuted,
-            )
             PureGSwitch(
                 checked = checked,
                 onCheckedChange = null,
@@ -385,8 +342,7 @@ fun PureGToggleRowCard(
 }
 
 /**
- * Interruptor reutilizável com gradiente oficial PureG (5 cores) quando ligado
- * e alto contraste no estado desligado (tanto em Modo Dia como em Modo Noite).
+ * Interruptor reutilizável baseado em [LocalPureGVisualScheme], com alto contraste Dia/Noite.
  */
 @Composable
 fun PureGSwitch(
@@ -397,31 +353,31 @@ fun PureGSwitch(
     onCheckedChange: ((Boolean) -> Unit)? = null,
 ) {
     val alpha = if (enabled) 1f else 0.50f
-    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
-    val nothingPalette = LocalNothingPalette.current
-    val trackShape = if (isNothing) androidx.compose.foundation.shape.RoundedCornerShape(8.dp) else CircleShape
-    val thumbShape = if (isNothing) androidx.compose.foundation.shape.RoundedCornerShape(5.dp) else CircleShape
+    val scheme = LocalPureGVisualScheme.current
+    val isNothing = scheme.profile.isNothing
+    val trackShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
+    val thumbShape = if (isNothing) RoundedCornerShape(5.dp) else CircleShape
 
     val trackModifier = if (checked) {
         if (isNothing && isParentFocused) {
             Modifier
-                .background(nothingPalette.switchFocusedOnTrack, trackShape)
-                .border(1.dp, nothingPalette.switchFocusedOnTrack, trackShape)
+                .background(scheme.switchFocusedOnTrack, trackShape)
+                .border(1.dp, scheme.switchFocusedOnTrack, trackShape)
         } else {
             Modifier
-                .background(PureGTokens.SwitchOnTrackBrush, trackShape)
-                .border(1.dp, PureGTokens.SwitchOnBorder, trackShape)
+                .background(scheme.switchOnTrackBrush, trackShape)
+                .border(1.dp, scheme.switchOnBorder, trackShape)
         }
     } else {
         Modifier
-            .background(PureGTokens.SwitchOffTrack, trackShape)
-            .border(1.5.dp, PureGTokens.SwitchOffBorder, trackShape)
+            .background(scheme.switchOffTrack, trackShape)
+            .border(1.5.dp, scheme.switchOffBorder, trackShape)
     }
 
     val thumbColor = when {
-        checked && isNothing && isParentFocused -> nothingPalette.switchFocusedOnThumb
-        checked -> PureGTokens.SwitchOnThumb
-        else -> PureGTokens.SwitchOffThumb
+        checked && isNothing && isParentFocused -> scheme.switchFocusedOnThumb
+        checked -> scheme.switchOnThumb
+        else -> scheme.switchOffThumb
     }
 
     Box(
@@ -462,7 +418,7 @@ fun PureGSwitch(
 }
 
 /**
- * Chip selecionável com gradiente oficial PureG no estado selecionado/focado.
+ * Chip selecionável baseado em [LocalPureGVisualScheme] (*Quiet Until Focused*).
  */
 @Composable
 fun PureGFilterChip(
@@ -474,7 +430,7 @@ fun PureGFilterChip(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scheme = LocalPureGVisualScheme.current
-    val chipShape = chipShapeForTheme(PureGTokens.activeTheme)
+    val chipShape = if (scheme.chipRadius >= 900.dp) PureGPillShape else RoundedCornerShape(scheme.chipRadius)
     val selectedBg = scheme.itemSelectedBg
     val selectedTextColor = scheme.itemSelectedText
     val unselectedContainer = scheme.cardSurface
@@ -504,29 +460,8 @@ fun PureGFilterChip(
             pressedSelectedContainerColor = scheme.itemFocusedBg,
             pressedSelectedContentColor = scheme.itemFocusedText,
         ),
-        border = androidx.tv.material3.SelectableSurfaceDefaults.border(
-            border = androidx.tv.material3.Border(
-                border = BorderStroke(1.dp, scheme.itemNormalBorder),
-                shape = chipShape,
-            ),
-            focusedBorder = androidx.tv.material3.Border(
-                border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
-                shape = chipShape,
-            ),
-            selectedBorder = androidx.tv.material3.Border(
-                border = BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder),
-                shape = chipShape,
-            ),
-            focusedSelectedBorder = androidx.tv.material3.Border(
-                border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
-                shape = chipShape,
-            ),
-        ),
-        scale = androidx.tv.material3.SelectableSurfaceDefaults.scale(
-            focusedScale = scheme.focusScale,
-            selectedScale = 1.0f,
-            focusedSelectedScale = scheme.focusScale,
-        ),
+        border = TvFocusDefaults.chipBorder(shape = chipShape),
+        scale = TvFocusDefaults.chipScale(),
     ) {
         Box(
             modifier = Modifier
@@ -559,10 +494,13 @@ fun PureGStatusPill(
     maxLines: Int = 1,
     borderColor: Color? = null,
 ) {
-    val pillShape = if (PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS) {
-        androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
-    } else {
+    val scheme = LocalPureGVisualScheme.current
+    val pillShape = if (scheme.profile.isNothing) {
+        RoundedCornerShape(scheme.chipRadius)
+    } else if (scheme.pillRadius >= 900.dp) {
         PureGPillShape
+    } else {
+        RoundedCornerShape(scheme.pillRadius)
     }
     Surface(
         modifier = modifier,
@@ -596,26 +534,28 @@ private fun PureGLeadingIconBadge(
 ) {
     if (iconRes == null && iconVector == null) return
 
-    val badgeShape = iconBadgeShapeForTheme(PureGTokens.activeTheme)
+    val scheme = LocalPureGVisualScheme.current
+    val badgeShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(14.dp))
     Box(
         modifier = Modifier
             .size(44.dp)
-            .background(PureGTokens.IconBadgeContainer, badgeShape)
-            .border(1.dp, PureGTokens.IconBadgeBorder, badgeShape),
+            .clip(badgeShape)
+            .background(scheme.iconBadgeContainer, badgeShape),
         contentAlignment = Alignment.Center,
     ) {
+        val resolvedTint = if (tint != scheme.primary) tint else scheme.iconBadgeTint
         if (iconRes != null) {
             Icon(
                 painter = painterResource(id = iconRes),
                 contentDescription = null,
-                tint = PureGTokens.IconBadgeTint,
+                tint = resolvedTint,
                 modifier = Modifier.size(21.dp),
             )
         } else if (iconVector != null) {
             Icon(
                 imageVector = iconVector,
                 contentDescription = null,
-                tint = PureGTokens.IconBadgeTint,
+                tint = resolvedTint,
                 modifier = Modifier.size(21.dp),
             )
         }
@@ -631,33 +571,32 @@ fun PureGLoadingRow(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
-    accentColor: Color = PureGColors.Primary,
+    accentColor: Color = LocalPureGVisualScheme.current.primary,
 ) {
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+    val scheme = LocalPureGVisualScheme.current
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = cardShape,
         colors = SurfaceDefaults.colors(
-            containerColor = PureGColors.Surface,
-            contentColor = PureGColors.OnSurface,
+            containerColor = scheme.cardSurface,
+            contentColor = scheme.onSurface,
         ),
-        border = Border(
-            border = BorderStroke(1.dp, PureGColors.BorderSubtle),
-            shape = MaterialTheme.shapes.large,
-        ),
+        border = Border.None,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 18.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (!ultraLight) {
                 PureGContainedCanvasLoadingIndicator(
                     indicatorColor = accentColor,
-                    containerColor = PureGColors.SurfaceElevated,
+                    containerColor = scheme.surfaceContainerHigh,
                     modifier = Modifier.size(46.dp),
                 )
             }
@@ -669,14 +608,14 @@ fun PureGLoadingRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = PureGColors.OnSurface,
+                    color = scheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = PureGColors.OnSurfaceMuted,
+                    color = scheme.onSurfaceVariant,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -780,6 +719,8 @@ fun PureGTvTextField(
     }
 
     val isHighlighted = wrapperFocused || inputFocused || isEditing
+    val scheme = LocalPureGVisualScheme.current
+    val fieldShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(16.dp))
 
     Surface(
         onClick = { isEditing = true },
@@ -792,30 +733,27 @@ fun PureGTvTextField(
                 }
                 false
             },
-        shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
+        shape = ClickableSurfaceDefaults.shape(shape = fieldShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = PureGTokens.SurfacePanel,
-            contentColor = PureGTokens.OnSurface,
-            focusedContainerColor = PureGTokens.SurfaceCardFocused,
-            focusedContentColor = PureGTokens.OnSurface,
-            pressedContainerColor = PureGTokens.PrimaryContainer,
-            pressedContentColor = PureGTokens.OnSurface,
+            containerColor = scheme.cardSurface,
+            contentColor = scheme.onSurface,
+            focusedContainerColor = scheme.surfaceContainerHigh,
+            focusedContentColor = scheme.onSurface,
+            pressedContainerColor = scheme.primaryContainer,
+            pressedContentColor = scheme.onPrimaryContainer,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border(
-                border = BorderStroke(
-                    width = if (isHighlighted || isError) 2.dp else 1.dp,
-                    color = when {
-                        isError -> PureGColors.Error
-                        isHighlighted -> PureGColors.Primary
-                        else -> PureGColors.BorderSubtle
-                    },
-                ),
-                shape = MaterialTheme.shapes.small,
-            ),
+            border = if (isError) {
+                Border(border = BorderStroke(2.dp, scheme.error), shape = fieldShape)
+            } else {
+                Border.None
+            },
             focusedBorder = Border(
-                border = BorderStroke(2.dp, if (isError) PureGColors.Error else PureGColors.BorderFocused),
-                shape = MaterialTheme.shapes.small,
+                border = BorderStroke(
+                    scheme.focusBorderWidth,
+                    if (isError) scheme.error else scheme.itemFocusedBorder,
+                ),
+                shape = fieldShape,
             ),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.0f),
@@ -830,7 +768,7 @@ fun PureGTvTextField(
                 Text(
                     text = placeholder,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = PureGColors.OnSurfaceMuted,
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -841,7 +779,7 @@ fun PureGTvTextField(
                 singleLine = true,
                 enabled = isEditing,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
-                    color = PureGColors.OnBackground,
+                    color = scheme.onSurface,
                 ),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = keyboardType,
@@ -858,7 +796,7 @@ fun PureGTvTextField(
                 } else {
                     VisualTransformation.None
                 },
-                cursorBrush = SolidColor(PureGColors.Primary),
+                cursorBrush = SolidColor(scheme.primary),
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(inputFocusRequester)

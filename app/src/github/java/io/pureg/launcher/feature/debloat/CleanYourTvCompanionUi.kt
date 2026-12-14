@@ -49,7 +49,7 @@ import io.pureg.launcher.ui.components.PureGSectionCard
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.screens.SettingsActionCard
 import io.pureg.launcher.ui.screens.settingsRightPanelItemFocus
-import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import kotlinx.coroutines.launch
 
 @Composable
@@ -67,6 +67,7 @@ internal fun CleanYourTvSettingsSectionContent(
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    val scheme = LocalPureGVisualScheme.current
     val status by client.statusFlow.collectAsStateWithLifecycle()
     var isBusy by remember { mutableStateOf(false) }
 
@@ -103,7 +104,7 @@ internal fun CleanYourTvSettingsSectionContent(
                     title = stringResource(R.string.companion_open_app_btn),
                     subtitle = stringResource(R.string.companion_connected_desc, ver, adbLabel),
                     iconRes = R.drawable.ic_shield_clean,
-                    accentColor = if (status.isConnected) PureGColors.Secondary else PureGColors.Primary,
+                    accentColor = if (status.isConnected) scheme.secondary else scheme.primary,
                     trailingBadge = if (status.isConnected) {
                         stringResource(R.string.common_active)
                     } else {
@@ -126,7 +127,7 @@ internal fun CleanYourTvSettingsSectionContent(
                     title = stringResource(R.string.companion_sync_status_btn),
                     subtitle = stringResource(R.string.companion_sync_status_desc),
                     iconRes = R.drawable.ic_refresh,
-                    accentColor = PureGColors.Secondary,
+                    accentColor = scheme.secondary,
                     onClick = {
                         if (!isBusy) {
                             scope.launch {
@@ -151,7 +152,7 @@ internal fun CleanYourTvSettingsSectionContent(
                     title = stringResource(R.string.companion_grant_watch_next_btn),
                     subtitle = stringResource(R.string.companion_grant_watch_next_desc),
                     iconRes = R.drawable.ic_play_tv,
-                    accentColor = if (status.hasReadTvListings) PureGColors.Secondary else PureGColors.Primary,
+                    accentColor = if (status.hasReadTvListings) scheme.secondary else scheme.primary,
                     trailingBadge = if (status.hasReadTvListings) {
                         stringResource(R.string.common_active)
                     } else {
@@ -181,7 +182,7 @@ internal fun CleanYourTvSettingsSectionContent(
                     title = stringResource(R.string.companion_pin_home_btn),
                     subtitle = stringResource(R.string.companion_pin_home_desc),
                     iconRes = R.drawable.ic_remote,
-                    accentColor = if (status.isPureGDefaultHome) PureGColors.Secondary else PureGColors.Primary,
+                    accentColor = if (status.isPureGDefaultHome) scheme.secondary else scheme.primary,
                     trailingBadge = if (status.isPureGDefaultHome) {
                         stringResource(R.string.common_active)
                     } else {
@@ -212,7 +213,7 @@ internal fun CleanYourTvSettingsSectionContent(
                     title = stringResource(R.string.companion_installed_untrusted_title),
                     subtitle = stringResource(R.string.companion_installed_untrusted_desc, pkg),
                     iconRes = R.drawable.ic_shield_clean,
-                    accentColor = PureGColors.Error,
+                    accentColor = scheme.error,
                     onClick = { openGitHubReleasesBrowser(context) },
                     modifier = Modifier.settingsRightPanelItemFocus(
                         isFirstItem = true,
@@ -229,7 +230,7 @@ internal fun CleanYourTvSettingsSectionContent(
                     title = stringResource(R.string.companion_missing_title),
                     subtitle = stringResource(R.string.companion_missing_desc),
                     iconRes = R.drawable.ic_shield_clean,
-                    accentColor = PureGColors.Primary,
+                    accentColor = scheme.primary,
                     onClick = { openGitHubReleasesBrowser(context) },
                     modifier = Modifier.settingsRightPanelItemFocus(
                         isFirstItem = true,
@@ -249,7 +250,7 @@ internal fun CleanYourTvSettingsSectionContent(
                         BuildConfig.CLEANYOURTV_RELEASES_URL,
                     ),
                     iconRes = R.drawable.ic_tv_box,
-                    accentColor = PureGColors.Secondary,
+                    accentColor = scheme.secondary,
                     onClick = { openGitHubReleasesBrowser(context) },
                     modifier = Modifier.settingsRightPanelItemFocus(
                         isFirstItem = false,
@@ -296,10 +297,11 @@ internal fun CleanYourTvCompanionDialog(
                         .padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    val scheme = LocalPureGVisualScheme.current
                     Text(
                         text = stringResource(R.string.companion_dialog_title),
                         style = MaterialTheme.typography.titleLarge,
-                        color = PureGColors.OnBackground,
+                        color = scheme.onSurface,
                     )
 
                     if (status.isReady) {
@@ -312,14 +314,14 @@ internal fun CleanYourTvCompanionDialog(
                                 status.adbStatus,
                             ),
                             iconRes = R.drawable.ic_shield_clean,
-                            accentColor = PureGColors.Secondary,
+                            accentColor = scheme.secondary,
                             descriptionMaxLines = Int.MAX_VALUE,
                         )
                         PureGActionRowCard(
                             title = stringResource(R.string.companion_open_app_btn),
                             subtitle = stringResource(R.string.companion_open_app_desc),
                             iconRes = R.drawable.ic_shield_clean,
-                            accentColor = PureGColors.Primary,
+                            accentColor = scheme.primary,
                             onClick = {
                                 val intent = client.buildOpenPanelIntent(
                                     initialTab = CleanYourTvBridgeContract.TAB_OVERVIEW,
@@ -338,7 +340,7 @@ internal fun CleanYourTvCompanionDialog(
                             title = stringResource(R.string.companion_sync_status_btn),
                             subtitle = stringResource(R.string.companion_sync_status_desc),
                             iconRes = R.drawable.ic_refresh,
-                            accentColor = PureGColors.Secondary,
+                            accentColor = scheme.secondary,
                             onClick = {
                                 scope.launch {
                                     client.refreshStatus()
@@ -351,7 +353,7 @@ internal fun CleanYourTvCompanionDialog(
                             title = stringResource(R.string.companion_missing_title),
                             description = stringResource(R.string.companion_missing_desc),
                             iconRes = R.drawable.ic_shield_clean,
-                            accentColor = PureGColors.Primary,
+                            accentColor = scheme.primary,
                             descriptionMaxLines = Int.MAX_VALUE,
                         )
                         PureGActionRowCard(
@@ -361,7 +363,7 @@ internal fun CleanYourTvCompanionDialog(
                                 BuildConfig.CLEANYOURTV_RELEASES_URL,
                             ),
                             iconRes = R.drawable.ic_tv_box,
-                            accentColor = PureGColors.Secondary,
+                            accentColor = scheme.secondary,
                             onClick = { openGitHubReleasesBrowser(context) },
                             modifier = Modifier.focusRequester(firstFocusRequester),
                         )
@@ -371,7 +373,7 @@ internal fun CleanYourTvCompanionDialog(
                         title = stringResource(R.string.app_menu_close),
                         subtitle = "",
                         iconVector = Icons.Rounded.Close,
-                        accentColor = PureGColors.OnSurfaceMuted,
+                        accentColor = scheme.onSurfaceVariant,
                         onClick = onDismiss,
                     )
                 }
@@ -405,22 +407,23 @@ internal fun CompanionRestoreStockDialog(
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
+                val scheme = LocalPureGVisualScheme.current
                 Text(
                     text = stringResource(R.string.settings_restore_stock_title),
                     style = MaterialTheme.typography.titleLarge,
-                    color = PureGColors.OnBackground,
+                    color = scheme.onSurface,
                 )
                 Text(
                     text = stringResource(R.string.restore_stock_standard_confirm_desc),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = PureGColors.OnSurfaceMuted,
+                    color = scheme.onSurfaceVariant,
                 )
                 if (status.isReady) {
                     PureGActionRowCard(
                         title = stringResource(R.string.companion_restore_adb_btn),
                         subtitle = stringResource(R.string.companion_restore_adb_desc),
                         iconRes = R.drawable.ic_shield_clean,
-                        accentColor = PureGColors.Secondary,
+                        accentColor = scheme.secondary,
                         onClick = {
                             scope.launch {
                                 client.restoreStockLauncher(reenableDisabledPackages = true)
@@ -435,7 +438,7 @@ internal fun CompanionRestoreStockDialog(
                     title = stringResource(R.string.restore_stock_standard_confirm_btn),
                     subtitle = stringResource(R.string.settings_restore_stock_open_picker),
                     iconRes = R.drawable.ic_restore,
-                    accentColor = PureGColors.Primary,
+                    accentColor = scheme.primary,
                     onClick = {
                         onDismiss()
                         onFallbackToSystemPicker()
@@ -450,7 +453,7 @@ internal fun CompanionRestoreStockDialog(
                     title = stringResource(R.string.app_menu_close),
                     subtitle = stringResource(R.string.settings_nav_system),
                     iconVector = Icons.Rounded.Close,
-                    accentColor = PureGColors.OnSurfaceMuted,
+                    accentColor = scheme.onSurfaceVariant,
                     onClick = onDismiss,
                 )
             }
@@ -510,15 +513,16 @@ internal fun CompanionHomeButtonDialog(
                         .padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    val scheme = LocalPureGVisualScheme.current
                     Text(
                         text = stringResource(R.string.companion_home_adb_title),
                         style = MaterialTheme.typography.titleLarge,
-                        color = PureGColors.OnBackground,
+                        color = scheme.onSurface,
                     )
                     Text(
                         text = stringResource(R.string.companion_home_adb_desc),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = PureGColors.OnSurfaceMuted,
+                        color = scheme.onSurfaceVariant,
                     )
 
                     PureGActionRowCard(
@@ -526,9 +530,9 @@ internal fun CompanionHomeButtonDialog(
                         subtitle = stringResource(R.string.companion_pin_home_desc),
                         iconRes = R.drawable.ic_remote,
                         accentColor = if (config.isResolvedAsDefaultHome) {
-                            PureGColors.Secondary
+                            scheme.secondary
                         } else {
-                            PureGColors.Primary
+                            scheme.primary
                         },
                         onClick = {
                             scope.launch {
@@ -543,7 +547,7 @@ internal fun CompanionHomeButtonDialog(
                         title = stringResource(R.string.companion_open_app_btn),
                         subtitle = stringResource(R.string.companion_open_app_desc),
                         iconRes = R.drawable.ic_shield_clean,
-                        accentColor = PureGColors.Secondary,
+                        accentColor = scheme.secondary,
                         onClick = {
                             onDismiss()
                             onOpenCleanYourTv()

@@ -53,8 +53,6 @@ import io.pureg.launcher.feature.homebutton.RemoteKeyMapping
 import io.pureg.launcher.feature.homebutton.RemoteRemapStore
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.PureGColors
-import io.pureg.launcher.ui.theme.PureGTokens
 
 private data class DetectedRemoteKey(
     val keyCode: Int,
@@ -271,7 +269,7 @@ fun RemoteRemapDialog(
                         Text(
                             text = stringResource(R.string.remote_remap_keys_header),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = PureGColors.OnSurfaceMuted,
+                            color = scheme.onSurfaceVariant,
                         )
                         LazyColumn(
                             modifier = Modifier.weight(1f),

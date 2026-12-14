@@ -75,8 +75,7 @@ import io.pureg.launcher.ui.components.PureGSwitch
 import io.pureg.launcher.ui.components.ResolvedHorizontalFocusTargets
 import io.pureg.launcher.ui.components.DpadRtlFocusResolver
 import io.pureg.launcher.ui.components.applyHorizontalFocus
-import io.pureg.launcher.ui.theme.PureGColors
-import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import io.pureg.launcher.ui.screens.LocalSettingsTopBarFocusRequester
 import java.util.Date
@@ -145,6 +144,7 @@ fun WallpaperSettingsScreen(
     }
 
     val layoutDirection = LocalLayoutDirection.current
+    val scheme = LocalPureGVisualScheme.current
     val preview = uiState.previewOverride
     val activeScene = uiState.scene
     val activeModeSummary = if (activeScene != null) {
@@ -283,7 +283,7 @@ fun WallpaperSettingsScreen(
             title = stringResource(R.string.dw_settings_sync_title),
             subtitle = syncSubtitle,
             iconVector = Icons.Rounded.Refresh,
-            accentColor = if (uiState.lastSyncError != null) PureGColors.Error else PureGColors.Secondary,
+            accentColor = if (uiState.lastSyncError != null) scheme.error else scheme.secondary,
             trailingBadge = if (uiState.isSyncing) {
                 stringResource(R.string.dw_settings_sync_busy_badge)
             } else {
@@ -341,6 +341,7 @@ fun WallpaperQaLabControls(
     onEnterFullScreenPreview: () -> Unit,
 ) {
     val layoutDirection = LocalLayoutDirection.current
+    val scheme = LocalPureGVisualScheme.current
     val preview = uiState.previewOverride
     val activeScene = uiState.scene
     val activeModeSummary = if (activeScene != null) {
@@ -445,7 +446,7 @@ fun WallpaperQaLabControls(
             title = stringResource(R.string.dw_qa_fullscreen_title),
             subtitle = stringResource(R.string.dw_qa_fullscreen_desc),
             iconRes = R.drawable.ic_tv,
-            accentColor = PureGColors.Primary,
+            accentColor = scheme.primary,
             onClick = {
                 if (!preview.enabled) {
                     onUpdatePreviewOverride(preview.copy(enabled = true))
@@ -466,7 +467,7 @@ fun WallpaperQaLabControls(
                 title = stringResource(R.string.dw_qa_reset_title),
                 subtitle = stringResource(R.string.dw_qa_reset_desc),
                 iconVector = Icons.Rounded.Refresh,
-                accentColor = PureGColors.Secondary,
+                accentColor = scheme.secondary,
                 onClick = onResetPreviewOverride,
                 modifier = Modifier.focusProperties {
                     applyHorizontalFocus(
@@ -493,7 +494,8 @@ private fun DpadTimeSliderCard(
         sunriseMinutesOfDay = WallpaperStateResolver.DEFAULT_SUNRISE_MINUTES,
         sunsetMinutesOfDay = WallpaperStateResolver.DEFAULT_SUNSET_MINUTES,
     )
-    val cardShape = RoundedCornerShape(18.dp)
+    val scheme = LocalPureGVisualScheme.current
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
     val layoutDirection = LocalLayoutDirection.current
 
     Surface(
@@ -534,9 +536,9 @@ private fun DpadTimeSliderCard(
             },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = PureGColors.SurfaceContainer,
-            focusedContainerColor = PureGColors.SurfaceHigh,
-            pressedContainerColor = PureGColors.SurfaceHigh,
+            containerColor = scheme.cardSurface,
+            focusedContainerColor = scheme.surfaceContainerHighest,
+            pressedContainerColor = scheme.surfaceContainerHighest,
         ),
         border = TvFocusDefaults.cardBorder(shape = cardShape),
         scale = TvFocusDefaults.cardScale(),
@@ -558,16 +560,16 @@ private fun DpadTimeSliderCard(
                         fontWeight = FontWeight.Medium,
                         fontSize = 16.sp,
                     ),
-                    color = PureGColors.OnSurface,
+                    color = scheme.onSurface,
                 )
                 PureGStatusPill(
                     text = "${formatMinutesOfDay(clamped)} · ${stringResource(period.labelRes())}",
                     containerColor = if (isPreviewActive) {
-                        PureGColors.PrimaryContainer
+                        scheme.primaryContainer
                     } else {
-                        PureGColors.SurfaceElevated
+                        scheme.surfaceContainerHigh
                     },
-                    contentColor = if (isPreviewActive) PureGColors.PrimaryFixed else PureGColors.OnSurface,
+                    contentColor = if (isPreviewActive) scheme.primaryFixed else scheme.onSurface,
                 )
             }
 
@@ -606,8 +608,8 @@ private fun DpadTimeSliderCard(
 
             Text(
                 text = stringResource(R.string.dw_qa_time_hint),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                color = PureGColors.OnSurfaceMuted,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp),
+                color = scheme.onSurfaceVariant,
             )
         }
     }
@@ -622,6 +624,7 @@ private fun <T> WallpaperChipRow(
     onSelect: (T) -> Unit,
     backToLeftFocusRequester: FocusRequester,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -633,9 +636,9 @@ private fun <T> WallpaperChipRow(
             style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
-                shadow = PureGTokens.TextShadow,
+                shadow = scheme.wallpaperTextShadow,
             ),
-            color = PureGTokens.WallpaperText,
+            color = scheme.wallpaperText,
             modifier = Modifier.padding(start = 4.dp),
         )
         val chipLayoutDirection = LocalLayoutDirection.current
@@ -670,18 +673,19 @@ private fun WallpaperActionCard(
     modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int? = null,
     iconVector: ImageVector? = null,
-    accentColor: Color = PureGColors.Primary,
+    accentColor: Color = LocalPureGVisualScheme.current.primary,
     trailingBadge: String? = null,
 ) {
-    val cardShape = RoundedCornerShape(18.dp)
+    val scheme = LocalPureGVisualScheme.current
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = PureGColors.SurfaceContainer,
-            focusedContainerColor = PureGColors.SurfaceHigh,
-            pressedContainerColor = PureGColors.SurfaceHigh,
+            containerColor = scheme.cardSurface,
+            focusedContainerColor = scheme.surfaceContainerHighest,
+            pressedContainerColor = scheme.surfaceContainerHighest,
         ),
         border = TvFocusDefaults.cardBorder(shape = cardShape),
         scale = TvFocusDefaults.cardScale(),
@@ -696,7 +700,7 @@ private fun WallpaperActionCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(PureGColors.SurfaceLow, CircleShape),
+                    .background(scheme.surfaceContainerLow, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (iconVector != null) {
@@ -725,14 +729,14 @@ private fun WallpaperActionCard(
                         fontWeight = FontWeight.Medium,
                         fontSize = 16.sp,
                     ),
-                    color = PureGColors.OnSurface,
+                    color = scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                    color = PureGColors.OnSurfaceMuted,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                    color = scheme.onSurfaceVariant,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -747,7 +751,7 @@ private fun WallpaperActionCard(
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),
                 contentDescription = null,
-                tint = PureGColors.OnSurfaceMuted,
+                tint = scheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -763,15 +767,16 @@ private fun WallpaperToggleCard(
     @DrawableRes iconRes: Int,
     modifier: Modifier = Modifier,
 ) {
-    val cardShape = RoundedCornerShape(18.dp)
+    val scheme = LocalPureGVisualScheme.current
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
     Surface(
         onClick = { onCheckedChange(!checked) },
         modifier = modifier.fillMaxWidth(),
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = PureGColors.SurfaceContainer,
-            focusedContainerColor = PureGColors.SurfaceHigh,
-            pressedContainerColor = PureGColors.SurfaceHigh,
+            containerColor = scheme.cardSurface,
+            focusedContainerColor = scheme.surfaceContainerHighest,
+            pressedContainerColor = scheme.surfaceContainerHighest,
         ),
         border = TvFocusDefaults.cardBorder(shape = cardShape),
         scale = TvFocusDefaults.cardScale(),
@@ -786,13 +791,13 @@ private fun WallpaperToggleCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(PureGColors.SurfaceLow, CircleShape),
+                    .background(scheme.surfaceContainerLow, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(iconRes),
                     contentDescription = null,
-                    tint = if (checked) PureGColors.Secondary else PureGColors.Primary,
+                    tint = if (checked) scheme.secondary else scheme.primary,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -806,14 +811,14 @@ private fun WallpaperToggleCard(
                         fontWeight = FontWeight.Medium,
                         fontSize = 16.sp,
                     ),
-                    color = PureGColors.OnSurface,
+                    color = scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                    color = PureGColors.OnSurfaceMuted,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                    color = scheme.onSurfaceVariant,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )

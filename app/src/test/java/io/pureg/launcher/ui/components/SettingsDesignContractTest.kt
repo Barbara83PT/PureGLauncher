@@ -30,7 +30,7 @@ class SettingsDesignContractTest {
     @Test
     fun `definicoes Stitch 6-4 categorias com modal Sobre e sem legado Nuvio`() {
         val source = read("ui/screens/SettingsScreen.kt")
-        assertTrue(source.contains("PureGTokens.Scrim.copy(alpha = 0.28f)"))
+        assertTrue(source.contains("scheme.scrim.copy(alpha = 0.28f)"))
         assertTrue("categoria ativa abre imediatamente visível", source.contains("mutableStateOf(true)"))
         assertFalse("sem split legado Nuvio 0.34f", source.contains(".weight(0.34f)"))
         assertFalse("sem split legado Nuvio 0.66f", source.contains(".weight(0.66f)"))

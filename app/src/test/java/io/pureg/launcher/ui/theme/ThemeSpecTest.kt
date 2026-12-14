@@ -91,8 +91,8 @@ class ThemeSpecTest {
             for (period in listOf(DayPeriod.DAY, DayPeriod.NIGHT)) {
                 val scheme = resolveVisualScheme(profile, period)
                 assertEquals(1f, scheme.selectedBorderWidth.value, 0.01f)
-                assertEquals(3f, scheme.focusBorderWidth.value, 0.01f)
-                assertEquals(1.03f, scheme.focusScale, 0.001f)
+                assertEquals(2.5f, scheme.focusBorderWidth.value, 0.01f)
+                assertEquals(1.04f, scheme.focusScale, 0.001f)
                 assertNotEquals(
                     "$profile $period selecionado e focado têm de ser visualmente distintos",
                     scheme.itemSelectedBg,

@@ -51,6 +51,7 @@ import io.pureg.launcher.R
 import io.pureg.launcher.ui.components.PureGStatusPill
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.screens.LocalSettingsTopBarFocusRequester
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 
@@ -65,6 +66,8 @@ fun AboutSettingsPane(
     backToLeftFocusRequester: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
+    val scheme = LocalPureGVisualScheme.current
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
     val topBarFocusRequester = LocalSettingsTopBarFocusRequester.current
     val layoutDirection = LocalLayoutDirection.current
     val showDonationCard = BuildConfig.ENABLE_GITHUB_UPDATER && CreditsConfig.SHOW_DONATION_QR && !CreditsConfig.IS_PLACEHOLDER_QR
@@ -104,13 +107,10 @@ fun AboutSettingsPane(
                             up = topBarFocusRequester
                         }
                     },
-                shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.medium),
-                colors = TvFocusDefaults.cardColors(
-                    containerColor = PureGTokens.SurfaceCard,
-                    focusedContainerColor = PureGTokens.SurfaceCardFocused,
-                ),
-                border = TvFocusDefaults.cardBorder(MaterialTheme.shapes.medium),
-                scale = TvFocusDefaults.cardScale(),
+                shape = ClickableSurfaceDefaults.shape(shape = cardShape),
+                colors = TvFocusDefaults.cardColors(),
+                border = TvFocusDefaults.cardBorder(cardShape),
+                scale = TvFocusDefaults.cardScale(isListRow = true),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     // Faixa fina de destaque adaptada ao tema ativo
@@ -118,7 +118,7 @@ fun AboutSettingsPane(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(3.dp)
-                            .background(PureGTokens.AccentBarBrush),
+                            .background(scheme.accentBarBrush),
                     )
                     Row(
                         modifier = Modifier
@@ -133,7 +133,7 @@ fun AboutSettingsPane(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .size(80.dp)
-                                .clip(RoundedCornerShape(16.dp)),
+                                .clip(RoundedCornerShape(scheme.chipRadius.coerceAtMost(16.dp))),
                         )
                         Column(
                             modifier = Modifier.weight(1f),
@@ -145,20 +145,20 @@ fun AboutSettingsPane(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 18.sp,
                                 ),
-                                color = PureGTokens.OnSurface,
+                                color = scheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Visible,
                             )
                             PureGStatusPill(
                                 text = stringResource(R.string.app_version_format, BuildConfig.VERSION_NAME),
-                                containerColor = PureGTokens.PrimaryContainer,
-                                contentColor = PureGTokens.TextIce,
+                                containerColor = scheme.primaryContainer,
+                                contentColor = scheme.onPrimaryContainer,
                                 maxLines = 1,
                             )
                             Text(
                                 text = stringResource(R.string.about_brand_tagline),
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = PureGTokens.OnSurfaceSecondary,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                                color = scheme.onSurfaceVariant,
                                 maxLines = 2,
                                 overflow = TextOverflow.Visible,
                             )
@@ -179,13 +179,10 @@ fun AboutSettingsPane(
                             end = if (!showDonationCard) FocusRequester.Cancel else null,
                         )
                     },
-                shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(20.dp)),
-                colors = TvFocusDefaults.cardColors(
-                    containerColor = PureGTokens.SurfaceCard,
-                    focusedContainerColor = PureGTokens.SurfaceCardFocused,
-                ),
-                border = TvFocusDefaults.cardBorder(RoundedCornerShape(20.dp)),
-                scale = TvFocusDefaults.cardScale(),
+                shape = ClickableSurfaceDefaults.shape(shape = cardShape),
+                colors = TvFocusDefaults.cardColors(),
+                border = TvFocusDefaults.cardBorder(cardShape),
+                scale = TvFocusDefaults.cardScale(isListRow = true),
             ) {
                 Column(
                     modifier = Modifier
@@ -199,7 +196,7 @@ fun AboutSettingsPane(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 16.sp,
                         ),
-                        color = PureGTokens.TextIce,
+                        color = scheme.onSurface,
                     )
                     CreditsConfig.entries.forEach { entry ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -209,14 +206,14 @@ fun AboutSettingsPane(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp,
                                 ),
-                                color = PureGTokens.Accent,
+                                color = scheme.accent,
                                 maxLines = 1,
                                 overflow = TextOverflow.Visible,
                             )
                             Text(
                                 text = entry.value,
                                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                                color = PureGTokens.OnSurfaceSecondary,
+                                color = scheme.onSurfaceVariant,
                                 maxLines = 2,
                                 overflow = TextOverflow.Visible,
                             )
@@ -225,8 +222,8 @@ fun AboutSettingsPane(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = stringResource(R.string.about_tmdb_disclaimer),
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                        color = io.pureg.launcher.ui.theme.PureGColors.OnSurfaceMuted,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                        color = scheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Visible,
                     )
@@ -245,13 +242,10 @@ fun AboutSettingsPane(
                             end = if (!showDonationCard) FocusRequester.Cancel else null,
                         )
                     },
-                shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(18.dp)),
-                colors = TvFocusDefaults.cardColors(
-                    containerColor = PureGTokens.SurfaceCard,
-                    focusedContainerColor = PureGTokens.SurfaceCardFocused,
-                ),
-                border = TvFocusDefaults.cardBorder(RoundedCornerShape(18.dp)),
-                scale = TvFocusDefaults.cardScale(),
+                shape = ClickableSurfaceDefaults.shape(shape = cardShape),
+                colors = TvFocusDefaults.cardColors(),
+                border = TvFocusDefaults.cardBorder(cardShape),
+                scale = TvFocusDefaults.cardScale(isListRow = true),
             ) {
                 Row(
                     modifier = Modifier
@@ -268,24 +262,24 @@ fun AboutSettingsPane(
                             text = stringResource(R.string.privacy_policy_title),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                             ),
-                            color = PureGTokens.OnSurface,
+                            color = scheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Visible,
                         )
                         Text(
                             text = stringResource(R.string.about_privacy_policy_card_desc),
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = PureGTokens.OnSurfaceSecondary,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                            color = scheme.onSurfaceVariant,
                             maxLines = 2,
                             overflow = TextOverflow.Visible,
                         )
                     }
                     PureGStatusPill(
                         text = stringResource(R.string.about_privacy_policy_open_badge),
-                        containerColor = PureGTokens.PrimaryContainer,
-                        contentColor = PureGTokens.TextIce,
+                        containerColor = scheme.primaryContainer,
+                        contentColor = scheme.onPrimaryContainer,
                         maxLines = 1,
                     )
                 }
@@ -308,13 +302,10 @@ fun AboutSettingsPane(
                             up = topBarFocusRequester
                         }
                     },
-                shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(20.dp)),
-                colors = TvFocusDefaults.cardColors(
-                    containerColor = PureGTokens.SurfaceCard,
-                    focusedContainerColor = PureGTokens.SurfaceCardFocused,
-                ),
-                border = TvFocusDefaults.cardBorder(RoundedCornerShape(20.dp)),
-                scale = TvFocusDefaults.cardScale(),
+                shape = ClickableSurfaceDefaults.shape(shape = cardShape),
+                colors = TvFocusDefaults.cardColors(),
+                border = TvFocusDefaults.cardBorder(cardShape),
+                scale = TvFocusDefaults.cardScale(isListRow = true),
             ) {
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -325,7 +316,7 @@ fun AboutSettingsPane(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(3.dp)
-                            .background(PureGTokens.AccentBarBrush),
+                            .background(scheme.accentBarBrush),
                     )
                     Column(
                         modifier = Modifier
@@ -340,13 +331,13 @@ fun AboutSettingsPane(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 17.sp,
                             ),
-                            color = PureGTokens.OnSurface,
+                            color = scheme.onSurface,
                             textAlign = TextAlign.Center,
                         )
                         Text(
                             text = stringResource(R.string.about_support_desc),
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = PureGTokens.OnSurfaceSecondary,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                            color = scheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Visible,
@@ -356,7 +347,7 @@ fun AboutSettingsPane(
                         Box(
                             modifier = Modifier
                                 .size(164.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(scheme.cardRadius.coerceAtMost(14.dp)))
                                 .background(Color.White)
                                 .padding(12.dp),
                             contentAlignment = Alignment.Center,
@@ -370,15 +361,15 @@ fun AboutSettingsPane(
                         if (CreditsConfig.IS_PLACEHOLDER_QR) {
                             PureGStatusPill(
                                 text = stringResource(R.string.about_qr_placeholder_badge),
-                                containerColor = PureGTokens.WarningContainer,
-                                contentColor = PureGTokens.BrandCoral,
+                                containerColor = scheme.warningContainer,
+                                contentColor = scheme.warning,
                                 maxLines = 2,
                             )
                         } else {
                             Text(
                                 text = CreditsConfig.DONATION_URL,
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                                color = PureGTokens.Accent,
+                                color = scheme.accent,
                                 maxLines = 1,
                                 overflow = TextOverflow.Visible,
                                 textAlign = TextAlign.Center,

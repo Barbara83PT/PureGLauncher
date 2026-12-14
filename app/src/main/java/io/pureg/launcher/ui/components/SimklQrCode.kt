@@ -28,8 +28,7 @@ import com.google.zxing.common.BitMatrix
 import io.pureg.launcher.R
 import io.pureg.launcher.core.qr.SimklQrPayload
 import io.pureg.launcher.core.qr.SimklQrWriter
-import io.pureg.launcher.ui.theme.PureGColors
-import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -71,13 +70,15 @@ fun SimklQrCode(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        val scheme = LocalPureGVisualScheme.current
+        val qrShape = RoundedCornerShape(scheme.cardRadius.coerceAtMost(16.dp))
         val activeBitmap = bitmap
         if (activeBitmap != null) {
             Box(
                 modifier = Modifier
                     .size(sizeDp.dp)
-                    .background(Color.White, RoundedCornerShape(14.dp))
-                    .border(1.dp, PureGTokens.BorderStrong, RoundedCornerShape(14.dp))
+                    .background(Color.White, qrShape)
+                    .border(1.dp, scheme.outlineVariant, qrShape)
                     .padding(10.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -91,20 +92,20 @@ fun SimklQrCode(
             Box(
                 modifier = Modifier
                     .size(sizeDp.dp)
-                    .background(PureGColors.SurfaceContainer, RoundedCornerShape(14.dp)),
+                    .background(scheme.cardSurface, qrShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = stringResource(R.string.settings_simkl_qr_loading),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = PureGTokens.OnSurfaceSecondary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
                 )
             }
         }
         Text(
             text = stringResource(R.string.settings_simkl_qr_hint),
-            style = MaterialTheme.typography.labelSmall,
-            color = PureGTokens.OnSurfaceSecondary,
+            style = MaterialTheme.typography.bodyMedium,
+            color = scheme.onSurfaceVariant,
         )
     }
 }

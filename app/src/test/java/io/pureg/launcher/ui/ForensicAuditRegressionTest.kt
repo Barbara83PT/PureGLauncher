@@ -32,8 +32,8 @@ class ForensicAuditRegressionTest {
             src.contains("selectedContentColor = Color.White"),
         )
         assertTrue(
-            "TvFocusDefaults deve usar PureGTokens.OnSurface em selectedContentColor",
-            src.contains("selectedContentColor = PureGTokens.OnSurface"),
+            "TvFocusDefaults deve usar scheme.onSurface em selectedContentColor",
+            src.contains("selectedContentColor = scheme.onSurface"),
         )
     }
 

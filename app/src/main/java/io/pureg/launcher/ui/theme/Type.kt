@@ -93,8 +93,8 @@ val PureGTypography = Typography(
     bodyMedium = TextStyle(
         fontFamily = PureGFonts.MaterialBody,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 19.sp,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
         letterSpacing = 0.15.sp,
     ),
     labelLarge = TextStyle(
@@ -166,8 +166,8 @@ val GlassTypography = Typography(
     bodyMedium = TextStyle(
         fontFamily = PureGFonts.GlassBody,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 19.sp,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
     ),
     labelLarge = TextStyle(
         fontFamily = PureGFonts.GlassBody,
@@ -236,13 +236,13 @@ val NothingOsTypography = Typography(
     bodyMedium = TextStyle(
         fontFamily = PureGFonts.NothingBody,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 19.sp,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
     ),
     labelLarge = TextStyle(
         fontFamily = PureGFonts.NothingMono,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 13.sp,
+        fontSize = 14.sp,
         lineHeight = 18.sp,
         letterSpacing = 0.5.sp,
     ),

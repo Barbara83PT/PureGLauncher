@@ -37,8 +37,7 @@ import io.pureg.launcher.feature.watchnext.SimklPinCode
 import io.pureg.launcher.feature.watchnext.SimklPinPollResult
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
-import io.pureg.launcher.ui.theme.PureGColors
-import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import kotlinx.coroutines.delay
 
 /**
@@ -51,6 +50,7 @@ fun SimklPinDialog(
     onAuthorized: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     val authClient = remember {
         SimklPinAuthClient(
             appVersionProvider = { io.pureg.launcher.BuildConfig.VERSION_NAME },
@@ -129,7 +129,7 @@ fun SimklPinDialog(
                 Text(
                     text = stringResource(R.string.settings_simkl_pin_dialog_title),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = PureGTokens.OnSurface,
+                    color = scheme.onSurface,
                 )
 
                 val activePin = pinCode
@@ -150,7 +150,7 @@ fun SimklPinDialog(
                         Text(
                             text = failureText,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = PureGTokens.OnSurfaceSecondary,
+                            color = scheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
                     }
@@ -158,7 +158,7 @@ fun SimklPinDialog(
                         Text(
                             text = stringResource(R.string.settings_simkl_pin_expired),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = PureGTokens.OnSurfaceSecondary,
+                            color = scheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
                     }
@@ -166,7 +166,7 @@ fun SimklPinDialog(
                         Text(
                             text = stringResource(R.string.settings_simkl_pin_loading),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = PureGTokens.OnSurfaceSecondary,
+                            color = scheme.onSurfaceVariant,
                         )
                     }
                     else -> {
@@ -176,7 +176,7 @@ fun SimklPinDialog(
                                 activePin.verificationUrl.removePrefix("https://"),
                             ),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = PureGTokens.OnSurfaceSecondary,
+                            color = scheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
                         // QR com o verification_uri_complete (leitura imediata pelo telemóvel)
@@ -185,10 +185,11 @@ fun SimklPinDialog(
                             verificationUriComplete = activePin.verificationUriComplete,
                             userCode = activePin.userCode,
                         )
+                        val pinShape = RoundedCornerShape(scheme.cardRadius)
                         Box(
                             modifier = Modifier
-                                .background(PureGColors.SurfaceContainer, RoundedCornerShape(16.dp))
-                                .border(1.dp, PureGTokens.BorderStrong, RoundedCornerShape(16.dp))
+                                .background(scheme.cardSurface, pinShape)
+                                .border(1.dp, scheme.outlineVariant, pinShape)
                                 .padding(horizontal = 28.dp, vertical = 14.dp),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -198,13 +199,13 @@ fun SimklPinDialog(
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 6.sp,
                                 ),
-                                color = PureGColors.Primary,
+                                color = scheme.primary,
                             )
                         }
                         Text(
                             text = stringResource(R.string.settings_simkl_pin_waiting, remainingSeconds),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = PureGColors.OnSurfaceMuted,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
                         )
                     }
                 }

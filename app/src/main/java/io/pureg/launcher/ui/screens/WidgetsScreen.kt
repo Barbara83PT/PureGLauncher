@@ -50,7 +50,9 @@ import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.ui.LauncherUiState
 import io.pureg.launcher.ui.components.SettingsSystemStatus
 import io.pureg.launcher.ui.components.readSettingsSystemStatus
+import io.pureg.launcher.ui.theme.LocalClockTickMillisFlow
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
@@ -84,23 +86,13 @@ fun WidgetsScreen(
     val context = LocalContext.current
 
     var systemStatus by remember { mutableStateOf(SettingsSystemStatus()) }
-    LaunchedEffect(uiState.clockTickMillis) {
+    LaunchedEffect(uiState.orbitBucketMillis) {
         systemStatus = withContext(Dispatchers.IO) {
             readSettingsSystemStatus(context)
         }
     }
 
     val locale = Locale.getDefault()
-    val zonedNow = remember(uiState.clockTickMillis) {
-        Instant.ofEpochMilli(uiState.clockTickMillis).atZone(ZoneId.systemDefault())
-    }
-    val timeText = remember(zonedNow, locale) {
-        zonedNow.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
-    }
-    val dateText = remember(zonedNow, locale) {
-        zonedNow.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale))
-            .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
-    }
     val weather = uiState.weatherState
     val weatherTemp = weather.temperatureCelsius?.let { "$it°C" } ?: "--"
     val weatherDetail = when {
@@ -242,6 +234,17 @@ fun WidgetsScreen(
                         Modifier
                     },
                 )
+            val clockTickMillis by LocalClockTickMillisFlow.current.collectAsStateWithLifecycle()
+            val zonedNow = remember(clockTickMillis) {
+                Instant.ofEpochMilli(clockTickMillis).atZone(ZoneId.systemDefault())
+            }
+            val timeText = remember(zonedNow, locale) {
+                zonedNow.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+            }
+            val dateText = remember(zonedNow, locale) {
+                zonedNow.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale))
+                    .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+            }
             WidgetsTelemetryTile(
                 tag = dateText.substringBefore(","),
                 headline = timeText,

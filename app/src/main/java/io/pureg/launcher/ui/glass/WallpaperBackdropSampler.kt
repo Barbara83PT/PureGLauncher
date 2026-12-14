@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import io.pureg.launcher.core.wallpaper.WallpaperSpec
 import io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene
-import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -210,6 +210,7 @@ fun rememberGlassBackdropSnapshot(
     extraScrimAlpha: Float,
 ): GlassBackdropSnapshot? {
     val context = LocalContext.current
+    val fallbackBackgroundArgb = LocalPureGVisualScheme.current.surface.toArgb()
     var snapshot by remember { mutableStateOf<GlassBackdropSnapshot?>(null) }
     var versionCounter by remember { mutableIntStateOf(1) }
 
@@ -247,6 +248,7 @@ fun rememberGlassBackdropSnapshot(
                 dynamicScene = dynamicScene,
                 wallpaperSpec = wallpaperSpec,
                 extraScrimAlpha = extraScrimAlpha,
+                fallbackBackgroundArgb = fallbackBackgroundArgb,
                 version = versionCounter,
             )
         }
@@ -264,6 +266,7 @@ private fun buildBackdropSnapshot(
     dynamicScene: ResolvedWallpaperScene?,
     wallpaperSpec: WallpaperSpec,
     extraScrimAlpha: Float,
+    fallbackBackgroundArgb: Int,
     version: Int,
 ): GlassBackdropSnapshot? = runCatching {
     val sharp = Bitmap.createBitmap(SHARP_W, SHARP_H, Bitmap.Config.ARGB_8888)
@@ -277,7 +280,7 @@ private fun buildBackdropSnapshot(
             canvas = canvas,
             targetW = SHARP_W,
             targetH = SHARP_H,
-            fallbackColor = PureGColors.Background.toArgb(),
+            fallbackColor = fallbackBackgroundArgb,
             paint = paint,
         )
         val sun = dynamicScene.celestial.sun

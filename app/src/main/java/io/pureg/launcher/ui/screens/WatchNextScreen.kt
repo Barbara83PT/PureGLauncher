@@ -94,10 +94,7 @@ import io.pureg.launcher.ui.components.PureGLoadingRow
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.expressiveFocusChrome
 import kotlinx.coroutines.delay
-import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.PureGVisualScheme
@@ -2322,11 +2319,11 @@ private fun WatchNextPanoramicCard(
     val resolvedCardBg = when {
         useSchemeSurface && isActiveQueueSelection -> scheme.surfaceContainerHighest
         useSchemeSurface -> scheme.cardSurface.copy(alpha = if (scheme.isDay) 0.94f else 0.88f)
-        isActiveQueueSelection -> PureGTokens.SmokedGlassElevated
-        else -> PureGTokens.SmokedGlassSurfaceLight
+        isActiveQueueSelection -> scheme.hudSurfaceFocused
+        else -> scheme.hudSurface
     }
-    val resolvedTextPrimary = if (useSchemeSurface) scheme.onSurface else Color.White
-    val resolvedTextSecondary = if (useSchemeSurface) scheme.onSurfaceVariant else PureGTokens.OnSurfaceSecondary
+    val resolvedTextPrimary = if (useSchemeSurface) scheme.onSurface else scheme.wallpaperText
+    val resolvedTextSecondary = if (useSchemeSurface) scheme.onSurfaceVariant else scheme.wallpaperTextMuted
 
     Surface(
         onClick = onClick,
@@ -2338,9 +2335,9 @@ private fun WatchNextPanoramicCard(
         colors = ClickableSurfaceDefaults.colors(
             containerColor = resolvedCardBg,
             contentColor = resolvedTextPrimary,
-            focusedContainerColor = if (useSchemeSurface) scheme.surfaceContainerHighest else PureGTokens.SmokedGlassElevated,
+            focusedContainerColor = if (useSchemeSurface) scheme.surfaceContainerHighest else scheme.hudSurfaceFocused,
             focusedContentColor = resolvedTextPrimary,
-            pressedContainerColor = if (useSchemeSurface) scheme.surfaceContainerHighest else PureGTokens.SmokedGlassElevated,
+            pressedContainerColor = if (useSchemeSurface) scheme.surfaceContainerHighest else scheme.hudSurfaceFocused,
             pressedContentColor = resolvedTextPrimary,
         ),
         border = ClickableSurfaceDefaults.border(
@@ -2351,7 +2348,7 @@ private fun WatchNextPanoramicCard(
                         isActiveQueueSelection && useSchemeSurface -> scheme.itemSelectedBorder
                         isActiveQueueSelection -> scheme.accent.copy(alpha = 0.72f)
                         useSchemeSurface -> scheme.itemNormalBorder
-                        else -> PureGTokens.SmokedGlassBorderSoft
+                        else -> scheme.hudBorder
                     },
                 ),
                 shape = cardShape,
@@ -2382,7 +2379,7 @@ private fun WatchNextPanoramicCard(
                     .width(if (isPosterMode) 56.dp else 120.dp)
                     .height(if (isPosterMode) 82.dp else 68.dp)
                     .clip(thumbShape)
-                    .background(PureGTokens.SmokedGlassElevated),
+                    .background(scheme.hudSurfaceFocused),
             ) {
                 val validPosterUri = resolvedArtworkUri?.takeIf { it.isNotBlank() && !posterLoadFailed }
                 if (validPosterUri != null) {
@@ -2512,18 +2509,18 @@ private fun WatchNextPosterAppFallback(
     appLabel: String,
     hasTvBanner: Boolean,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     val profile = LocalPerformanceProfile.current
     var fallbackFailed by remember(packageName) { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(PureGColors.SurfaceContainer),
+            .background(scheme.cardSurface),
         contentAlignment = Alignment.Center,
     ) {
         if (!fallbackFailed && packageName.isNotBlank()) {
-            val monochromeActive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
-                PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
+            val monochromeActive = scheme.profile == PureGDesignProfile.GLASS_MONOCHROME
             val request = remember(
                 packageName,
                 activityName,
@@ -2557,7 +2554,7 @@ private fun WatchNextPosterAppFallback(
             Icon(
                 painter = painterResource(id = R.drawable.ic_play_tv),
                 contentDescription = null,
-                tint = PureGColors.Primary,
+                tint = scheme.primary,
                 modifier = Modifier.size(42.dp),
             )
         }

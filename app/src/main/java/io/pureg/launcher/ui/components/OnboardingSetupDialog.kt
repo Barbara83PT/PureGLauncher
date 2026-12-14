@@ -91,7 +91,6 @@ import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingVariant
 import io.pureg.launcher.ui.theme.PrismaAccentPalette
-import io.pureg.launcher.ui.theme.PureGColors
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import kotlinx.coroutines.delay
@@ -381,8 +380,8 @@ fun OnboardingSetupDialog(
                             )
                             Text(
                                 text = stringResource(R.string.onboarding_setup_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = PureGTokens.Accent,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp),
+                                color = scheme.wallpaperTextMuted,
                             )
                         }
                     }
@@ -428,7 +427,7 @@ fun OnboardingSetupDialog(
                                         .background(
                                             when {
                                                 isActive -> PureGTokens.BrandPink
-                                                isDone -> PureGTokens.SuccessContainer
+                                                isDone -> scheme.successContainer
                                                 else -> Color(0x1FFFFFFF)
                                             },
                                         ),
@@ -437,7 +436,7 @@ fun OnboardingSetupDialog(
                                     Text(
                                         text = if (isDone) "✓" else "${idx + 1}",
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = if (isDone) PureGTokens.Success else Color.White,
+                                        color = if (isDone) scheme.success else Color.White,
                                     )
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
@@ -454,7 +453,7 @@ fun OnboardingSetupDialog(
                                     Text(
                                         text = sub,
                                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                        color = PureGColors.OnSurfaceMuted.copy(alpha = if (isActive) 0.95f else 0.65f),
+                                        color = scheme.wallpaperTextMuted.copy(alpha = if (isActive) 0.95f else 0.65f),
                                         maxLines = 2,
                                         overflow = TextOverflow.Visible,
                                     )
@@ -495,7 +494,7 @@ fun OnboardingSetupDialog(
                             color = if (selectedMenuThemeMode == MenuThemeMode.NOTHING_OS) {
                                 PureGTokens.BrandPink
                             } else {
-                                PureGTokens.Accent
+                                scheme.accent
                             },
                         )
                         Text(
@@ -521,7 +520,7 @@ fun OnboardingSetupDialog(
                                 else -> stringResource(R.string.onboarding_remote_desc)
                             },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = PureGColors.OnSurfaceMuted,
+                            color = scheme.onSurfaceVariant,
                         )
                     }
 

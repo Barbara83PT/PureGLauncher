@@ -24,7 +24,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
-import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
@@ -43,13 +43,16 @@ import kotlin.math.sin
  */
 fun Modifier.expressiveFocusChrome(
     isFocused: Boolean,
-    cornerRadius: Dp = 18.dp,
+    cornerRadius: Dp = 16.dp,
     isCircle: Boolean = false,
-    accentPrimary: Color = PureGColors.Primary,
-    accentSecondary: Color = PureGColors.Tertiary,
+    accentPrimary: Color = Color.Unspecified,
+    accentSecondary: Color = Color.Unspecified,
     drawUnfocusedHairline: Boolean = true,
 ): Modifier = composed {
     val visualConfig = LocalExpressiveVisualConfig.current
+    val scheme = LocalPureGVisualScheme.current
+    val resolvedPrimary = if (accentPrimary != Color.Unspecified) accentPrimary else scheme.primary
+    val resolvedSecondary = if (accentSecondary != Color.Unspecified) accentSecondary else scheme.tertiary
     val useAccentRing = visualConfig.enableAdaptiveFocusGlow
     val useSheen = visualConfig.enableSheen
 
@@ -112,7 +115,7 @@ fun Modifier.expressiveFocusChrome(
             null
         }
 
-        val glintTint = lerp(Color.White, accentPrimary, 0.24f)
+        val glintTint = lerp(Color.White, resolvedPrimary, 0.24f)
         val restingGlintBrush = if (useSheen) {
             Brush.linearGradient(
                 colorStops = arrayOf(
@@ -170,8 +173,8 @@ fun Modifier.expressiveFocusChrome(
         val auraBrush = if (useAccentRing) {
             Brush.linearGradient(
                 colors = listOf(
-                    accentPrimary.copy(alpha = 0.34f),
-                    accentSecondary.copy(alpha = 0.26f),
+                    resolvedPrimary.copy(alpha = 0.34f),
+                    resolvedSecondary.copy(alpha = 0.26f),
                 ),
                 start = Offset.Zero,
                 end = diagEnd,
@@ -180,9 +183,9 @@ fun Modifier.expressiveFocusChrome(
             null
         }
 
-        val topLeftColor = lerp(accentPrimary, Color.White, 0.52f).copy(alpha = 0.96f)
+        val topLeftColor = lerp(resolvedPrimary, Color.White, 0.52f).copy(alpha = 0.96f)
         val middleHighlight = Color.White.copy(alpha = 0.92f)
-        val bottomRightColor = lerp(accentSecondary, Color.White, 0.30f).copy(alpha = 0.88f)
+        val bottomRightColor = lerp(resolvedSecondary, Color.White, 0.30f).copy(alpha = 0.88f)
         val fresnelRimBrush = if (useAccentRing) {
             Brush.linearGradient(
                 colorStops = arrayOf(

@@ -5,7 +5,7 @@ import android.os.Build
 import android.util.LruCache
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
-import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.PureGTokens
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -190,8 +190,8 @@ object AdaptiveAccentCache {
     private val cache = object : LruCache<String, AppAccentPair>(MAX_ENTRIES) {}
 
     val defaultPair = AppAccentPair(
-        primaryArgb = PureGColors.Primary.toArgbInt(),
-        secondaryArgb = PureGColors.Tertiary.toArgbInt(),
+        primaryArgb = PureGTokens.BrandBlue.toArgbInt(),
+        secondaryArgb = PureGTokens.BrandCyan.toArgbInt(),
     )
 
     fun get(packageName: String?): AppAccentPair {

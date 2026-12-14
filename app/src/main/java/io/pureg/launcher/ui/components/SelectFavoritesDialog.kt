@@ -47,12 +47,9 @@ import coil3.compose.AsyncImage
 import io.pureg.launcher.R
 import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.InstalledApp
-import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.PureGColors
-import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.PureGDesignProfile
 
 /**
  * Menu dedicado para escolher rapidamente as aplicações favoritas do ecrã inicial:
@@ -75,11 +72,11 @@ fun SelectFavoritesDialog(
         mutableStateOf(initialFavoritePackages)
     }
 
+    val scheme = LocalPureGVisualScheme.current
     val sortedApps = remember(allActiveApps) {
         allActiveApps.sortedBy { it.label.lowercase() }
     }
-    val isMonochromeAdaptive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
-        PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
+    val isMonochromeAdaptive = scheme.profile == PureGDesignProfile.GLASS_MONOCHROME
 
     // Foco inicial na primeira app (nunca em "Concluir": um OK acidental não aplica).
     val firstAppFocusRequester = remember { FocusRequester() }
@@ -91,7 +88,6 @@ fun SelectFavoritesDialog(
         onDismissRequest = { close() },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        val scheme = LocalPureGVisualScheme.current
         val dialogShape = RoundedCornerShape(scheme.cardRadius)
         Box(
             modifier = Modifier.padding(horizontal = 48.dp, vertical = 27.dp),
@@ -171,13 +167,14 @@ fun SelectFavoritesDialog(
                                 focusedContentColor = scheme.itemFocusedText,
                             ),
                             border = ClickableSurfaceDefaults.border(
-                                border = Border(
-                                    BorderStroke(
-                                        if (isSelected) scheme.selectedBorderWidth else 1.dp,
-                                        if (isSelected) scheme.itemSelectedBorder else scheme.itemNormalBorder,
-                                    ),
-                                    shape = shape,
-                                ),
+                                border = if (isSelected) {
+                                    Border(
+                                        BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder),
+                                        shape = shape,
+                                    )
+                                } else {
+                                    Border.None
+                                },
                                 focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
                             ),
                         ) {
@@ -208,7 +205,7 @@ fun SelectFavoritesDialog(
                                     text = app.label,
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                     ),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -218,7 +215,7 @@ fun SelectFavoritesDialog(
                                     Text(
                                         text = "✓",
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = PureGTokens.Accent,
+                                        color = scheme.accent,
                                     )
                                 }
                             }

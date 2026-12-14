@@ -41,8 +41,7 @@ import io.pureg.launcher.core.system.LanguageMenuEntry
 import io.pureg.launcher.core.system.LocaleHelper
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
-import io.pureg.launcher.ui.theme.PureGColors
-import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 
 /**
@@ -104,12 +103,12 @@ fun LanguageSelectorDialog(
                     Text(
                         text = stringResource(R.string.settings_language_title),
                         style = MaterialTheme.typography.titleLarge,
-                        color = PureGColors.OnBackground,
+                        color = scheme.onSurface,
                     )
                     Text(
                         text = currentSummary,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = PureGColors.Primary,
+                        color = scheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Visible,
                     )
@@ -170,7 +169,7 @@ private fun LanguageDialogOptionItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scheme = io.pureg.launcher.ui.theme.LocalPureGVisualScheme.current
+    val scheme = LocalPureGVisualScheme.current
     val itemShape = RoundedCornerShape(scheme.cardRadius)
     val subtitleText = when {
         !automaticSubtitle.isNullOrBlank() -> automaticSubtitle
@@ -185,24 +184,7 @@ private fun LanguageDialogOptionItem(
         modifier = modifier.fillMaxWidth(),
         shape = SelectableSurfaceDefaults.shape(shape = itemShape),
         colors = TvFocusDefaults.chipColors(),
-        border = SelectableSurfaceDefaults.border(
-            border = Border(
-                border = BorderStroke(1.dp, PureGTokens.BorderSubtle),
-                shape = itemShape,
-            ),
-            focusedBorder = Border(
-                border = BorderStroke(2.5.dp, PureGTokens.BorderFocused),
-                shape = itemShape,
-            ),
-            selectedBorder = Border(
-                border = BorderStroke(1.5.dp, PureGTokens.SelectedBorderBrush),
-                shape = itemShape,
-            ),
-            focusedSelectedBorder = Border(
-                border = BorderStroke(2.5.dp, PureGTokens.BorderFocused),
-                shape = itemShape,
-            ),
-        ),
+        border = TvFocusDefaults.chipBorder(shape = itemShape),
         scale = TvFocusDefaults.chipScale(),
     ) {
         Row(

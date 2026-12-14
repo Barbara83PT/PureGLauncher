@@ -66,7 +66,6 @@ import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGDesignProfile
-import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.theme.prismaNavBrush
 
@@ -147,7 +146,7 @@ fun TopNavigationBar(
             .fillMaxWidth()
             .then(headerContainerModifier),
     ) {
-        if (darkCinemaTopBar && PureGTokens.HudScrimTop != Color.Transparent) {
+        if (darkCinemaTopBar && scheme.hudScrimTop != Color.Transparent) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -155,7 +154,7 @@ fun TopNavigationBar(
                     .background(
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                PureGTokens.HudScrimTop,
+                                scheme.hudScrimTop,
                                 Color.Transparent,
                             ),
                         ),
@@ -347,11 +346,7 @@ fun TopNavigationBar(
 
         // Linha divisória inferior apenas nos temas Nothing Dot e Nothing Mono (conforme Definições Stitch)
         if (scheme.profile == PureGDesignProfile.NOTHING_DOT || scheme.profile == PureGDesignProfile.NOTHING_MONO) {
-            val dividerColor = when {
-                scheme.profile == PureGDesignProfile.NOTHING_DOT && !scheme.isDay -> Color(0xFF3F484E)
-                scheme.profile == PureGDesignProfile.NOTHING_MONO && !scheme.isDay -> Color(0xFF282A2F)
-                else -> scheme.outlineVariant
-            }
+            val dividerColor = scheme.outlineVariant
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -507,7 +502,7 @@ private fun TopBarNavigationCluster(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(if (scheme.isDay) scheme.outlineVariant else Color(0xFF3F484E)),
+                    .background(scheme.outlineVariant),
             )
             renderTabsRow()
         }
@@ -551,12 +546,12 @@ private fun TopBarNavigationTab(
         scheme.profile.isGlass && !scheme.isDay -> scheme.onSurface.copy(alpha = 0.85f)
         scheme.profile.isGlass && scheme.isDay -> scheme.onSurface
         inCapsule -> scheme.onSurfaceVariant
-        else -> PureGTokens.WallpaperText.copy(alpha = 0.90f)
+        else -> scheme.wallpaperText.copy(alpha = 0.90f)
     }
 
     val tabShape = if (isNothing) RoundedCornerShape(8.dp) else CircleShape
     val normalBorder = if (isNothing) {
-        Border(BorderStroke(1.dp, if (scheme.isDay) scheme.outlineVariant else Color(0xFF3F484E)), shape = tabShape)
+        Border(BorderStroke(1.dp, scheme.outlineVariant), shape = tabShape)
     } else {
         Border.None
     }
@@ -639,7 +634,7 @@ private fun TopBarNavigationTab(
                     fontSize = if (isNothing) 12.sp else 15.sp,
                     fontWeight = if (isNeutralSelected || showGradientColor) FontWeight.SemiBold else FontWeight.Medium,
                     letterSpacing = if (isNothing) 0.5.sp else 0.sp,
-                    shadow = if (useTextShadow) PureGTokens.TextShadow else Shadow.None,
+                    shadow = if (useTextShadow) scheme.wallpaperTextShadow else Shadow.None,
                 ),
                 color = textColor,
                 maxLines = 1,
@@ -708,7 +703,7 @@ private fun SettingsIconButton(
     val btnSize = if (isNothing) 38.dp else 40.dp
 
     val normalBg = when {
-        darkCinemaTopBar && !scheme.isDay -> Color(0xB80E121C)
+        darkCinemaTopBar && !scheme.isDay -> scheme.hudSurface
         scheme.profile == PureGDesignProfile.GLASS_MONOCHROME ->
             if (scheme.isDay) Color.White.copy(alpha = 0.45f) else scheme.onSurface.copy(alpha = 0.15f)
         scheme.profile == PureGDesignProfile.GLASS_CRISTAL ->
@@ -721,12 +716,12 @@ private fun SettingsIconButton(
         else -> scheme.surfaceContainer.copy(alpha = 0.90f)
     }
     val normalBorderColor = when {
-        darkCinemaTopBar && !scheme.isDay -> Color(0x42FFFFFF)
+        darkCinemaTopBar && !scheme.isDay -> scheme.hudBorder
         scheme.profile.isGlass && scheme.isDay -> Color.White.copy(alpha = 0.75f)
         scheme.profile.isGlass && !scheme.isDay -> scheme.onSurface.copy(alpha = 0.30f)
         else -> scheme.outlineVariant
     }
-    val normalIconColor = if (darkCinemaTopBar && !scheme.isDay) Color(0xFFE2E2E9) else scheme.onSurface
+    val normalIconColor = if (darkCinemaTopBar && !scheme.isDay) scheme.wallpaperTextMuted else scheme.onSurface
 
     val iconTint = when {
         isFocused -> scheme.itemFocusedText
@@ -783,7 +778,7 @@ private fun SettingsIconButton(
                         .align(Alignment.TopEnd)
                         .padding(top = 6.dp, end = 6.dp)
                         .size(8.dp)
-                        .background(Color(0xFF22C55E), CircleShape)
+                        .background(scheme.success, CircleShape)
                         .border(1.dp, Color.White, CircleShape),
                 )
             }
@@ -819,7 +814,7 @@ private fun TopBarVpnIconButton(
     }
 
     val containerColor = when {
-        darkCinemaTopBar && !scheme.isDay -> Color(0xB80E121C)
+        darkCinemaTopBar && !scheme.isDay -> scheme.hudSurface
         scheme.profile == PureGDesignProfile.GLASS_MONOCHROME ->
             if (scheme.isDay) Color.White.copy(alpha = 0.45f) else scheme.onSurface.copy(alpha = 0.15f)
         scheme.profile == PureGDesignProfile.GLASS_CRISTAL ->
@@ -837,7 +832,7 @@ private fun TopBarVpnIconButton(
         else -> statusColor
     }
     val restingBorderColor = when {
-        isNothing -> if (scheme.isDay) scheme.outlineVariant else Color(0xFF3F484E)
+        isNothing -> scheme.outlineVariant
         scheme.profile.isGlass && scheme.isDay -> Color.White.copy(alpha = 0.75f)
         scheme.profile.isGlass && !scheme.isDay -> Color.White.copy(alpha = 0.30f)
         else -> statusColor.copy(alpha = 0.45f)

@@ -91,8 +91,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -221,8 +223,103 @@ data class LauncherUiState(
     val homeButtonConfig: HomeButtonConfig,
     val onboardingCompleted: Boolean = true,
     val accessibilityDisclosureDeclined: Boolean = false,
-    val clockTickMillis: Long = System.currentTimeMillis(),
+    val orbitBucketMillis: Long = AppsCatalogLogic.quantizeOrbitBucketMillis(System.currentTimeMillis()),
 )
+
+internal object AppsCatalogLogic {
+    const val ORBIT_BUCKET_MILLIS = 600_000L
+
+    data class AppsPolicyKey(
+        val favoritePackages: List<String>,
+        val hiddenPackages: Set<String>,
+        val appsSortOrder: AppsSortOrder,
+        val customAppOrder: List<String>,
+        val appLaunchCounts: Map<String, Int>,
+    )
+
+    data class AppsCatalogSnapshot(
+        val classifiedApps: List<InstalledApp>,
+        val appsByPackage: Map<String, InstalledApp>,
+        val favoriteApps: List<InstalledApp>,
+        val allVisibleApps: List<InstalledApp>,
+        val appsByCategory: Map<AppCategory, List<InstalledApp>>,
+    )
+
+    fun quantizeOrbitBucketMillis(clockMillis: Long): Long =
+        (clockMillis / ORBIT_BUCKET_MILLIS) * ORBIT_BUCKET_MILLIS
+
+    fun policyKeyFrom(prefs: LauncherPreferences): AppsPolicyKey = AppsPolicyKey(
+        favoritePackages = prefs.favoritePackages,
+        hiddenPackages = prefs.hiddenPackages,
+        appsSortOrder = prefs.appsSortOrder,
+        customAppOrder = prefs.customAppOrder,
+        appLaunchCounts = prefs.appLaunchCounts,
+    )
+
+    fun buildCatalogSnapshot(
+        rawApps: List<RawInstalledApp>,
+        policy: AppsPolicyKey,
+    ): AppsCatalogSnapshot {
+        val favoriteSet = policy.favoritePackages.toHashSet()
+        val classifiedApps = rawApps.map { raw ->
+            val isHidden = raw.packageName in policy.hiddenPackages
+            val category = AppSourceClassifier.classify(
+                isHidden = isHidden,
+                hasLeanbackLauncher = raw.hasLeanbackLauncher,
+                installerPackageName = raw.installerPackageName,
+                isSystemApp = raw.isSystemApp,
+            )
+            val functionalCategory = AppOrganizer.classifyFunctionalCategory(
+                sourceCategory = category,
+                packageName = raw.packageName,
+                label = raw.label,
+                appCategoryHint = raw.appCategoryHint,
+            )
+            InstalledApp(
+                packageName = raw.packageName,
+                activityName = raw.activityName,
+                label = raw.label,
+                installerPackageName = raw.installerPackageName,
+                hasLeanbackLauncher = raw.hasLeanbackLauncher,
+                hasTvBanner = raw.hasTvBanner,
+                isSystemApp = raw.isSystemApp,
+                category = category,
+                isFavorite = raw.packageName in favoriteSet && !isHidden,
+                isHidden = isHidden,
+                functionalCategory = functionalCategory,
+                launchCount = policy.appLaunchCounts[raw.packageName] ?: 0,
+                appCategoryHint = raw.appCategoryHint,
+                requestsWriteEpgData = raw.requestsWriteEpgData,
+            )
+        }
+        val appsByPackage = classifiedApps.associateBy { it.packageName }
+        val favoriteApps = policy.favoritePackages.mapNotNull { pkg ->
+            appsByPackage[pkg]?.takeIf { !it.isHidden }
+        }
+        val allVisibleApps = AppOrganizer.sortApps(
+            apps = classifiedApps.filterNot { it.isHidden },
+            sortOrder = policy.appsSortOrder,
+            customOrder = policy.customAppOrder,
+            launchCounts = policy.appLaunchCounts,
+        )
+        val grouped = classifiedApps.groupBy { it.category }
+        val appsByCategory = AppCategory.entries.associateWith { category ->
+            AppOrganizer.sortApps(
+                apps = grouped[category].orEmpty(),
+                sortOrder = policy.appsSortOrder,
+                customOrder = policy.customAppOrder,
+                launchCounts = policy.appLaunchCounts,
+            )
+        }
+        return AppsCatalogSnapshot(
+            classifiedApps = classifiedApps,
+            appsByPackage = appsByPackage,
+            favoriteApps = favoriteApps,
+            allVisibleApps = allVisibleApps,
+            appsByCategory = appsByCategory,
+        )
+    }
+}
 
 class LauncherViewModel(
     private val container: AppContainer,
@@ -235,6 +332,10 @@ class LauncherViewModel(
     private val tokenEncryptErrorNonceFlow = MutableStateFlow(0)
     private val systemStatusTick = MutableStateFlow(0L)
     private val wallpaperClockTickMillis = MutableStateFlow(System.currentTimeMillis())
+    val clockTickMillisFlow: StateFlow<Long> = wallpaperClockTickMillis.asStateFlow()
+    private val orbitBucketFlow = wallpaperClockTickMillis
+        .map { AppsCatalogLogic.quantizeOrbitBucketMillis(it) }
+        .distinctUntilChanged()
     private val wallpaperPreviewOverride = MutableStateFlow(WallpaperPreviewOverride())
     private val isWallpaperFullScreenPreview = MutableStateFlow(false)
     @Volatile
@@ -278,6 +379,14 @@ class LauncherViewModel(
             memorySnapshotFlow.value = container.memoryMonitor.readSnapshot()
             hardwareStateFlow.value = container.formFactorDetector.detectFormFactor()
             container.wallpaperPackRepository.warmUpIndex()
+            val prefs = runSuspendCatching { container.preferencesRepository.preferences.first() }.getOrNull()
+            if (prefs != null && prefs.simklAccessToken.isNotBlank()) {
+                latestSimklToken = prefs.simklAccessToken
+                val cached = runSuspendCatching { simklSource.loadCachedItems() }.getOrDefault(emptyList())
+                if (cached.isNotEmpty() && simklItemsFlow.value.isEmpty()) {
+                    simklItemsFlow.value = cached
+                }
+            }
         }
     }
 
@@ -288,25 +397,37 @@ class LauncherViewModel(
         hardware to snapshot
     }
 
-    private val appsSnapshotFlow = combine(
+    private val appsPolicyFlow = container.preferencesRepository.preferences
+        .map { prefs -> AppsCatalogLogic.policyKeyFrom(prefs) }
+        .distinctUntilChanged()
+
+    private val appsCatalogUiFlow = combine(
         container.installedAppsRepository.rawApps,
-        container.installedAppsRepository.isLoading,
-    ) { rawApps, isLoading ->
-        AppsSnapshot(rawApps = rawApps, isLoading = isLoading)
+        appsPolicyFlow,
+    ) { rawApps, policy ->
+        AppsCatalogLogic.buildCatalogSnapshot(rawApps = rawApps, policy = policy)
     }
 
     private val coreStateFlow = combine(
         currentDestination,
         container.preferencesRepository.preferences,
-        appsSnapshotFlow,
+        container.installedAppsRepository.isLoading,
+        appsCatalogUiFlow,
         interactionState,
         tokenEncryptErrorNonceFlow,
-    ) { destination, prefs, appsSnapshot, interaction, tokenEncryptErrorNonce ->
+    ) { values ->
+        val destination = values[0] as LauncherDestination
+        val prefs = values[1] as LauncherPreferences
+        val isLoadingApps = values[2] as Boolean
+        val catalog = values[3] as AppsCatalogLogic.AppsCatalogSnapshot
+        val interaction = values[4] as AppInteractionState
+        val tokenEncryptErrorNonce = values[5] as Int
         CoreSnapshot(
             destination = destination,
             prefs = prefs,
             wallpaperSpec = WallpaperSpec.DEFAULT_STATIC_GRADIENT,
-            appsSnapshot = appsSnapshot,
+            isLoadingApps = isLoadingApps,
+            catalog = catalog,
             interaction = interaction,
             tokenEncryptErrorNonce = tokenEncryptErrorNonce,
         )
@@ -383,14 +504,14 @@ class LauncherViewModel(
     }.flowOn(Dispatchers.IO)
 
     private val wallpaperControlFlow = combine(
-        wallpaperClockTickMillis,
+        orbitBucketFlow,
         wallpaperPreviewOverride,
         isWallpaperFullScreenPreview,
         container.dynamicWallpaperRepository.isSyncing,
         container.dynamicWallpaperRepository.isSearchingCities,
-    ) { clockMillis, previewOverride, isFullScreen, isSyncing, isSearching ->
+    ) { orbitBucketMillis, previewOverride, isFullScreen, isSyncing, isSearching ->
         WallpaperControlSnapshot(
-            clockMillis = clockMillis,
+            orbitBucketMillis = orbitBucketMillis,
             previewOverride = previewOverride,
             isFullScreenPreview = isFullScreen,
             isSyncing = isSyncing,
@@ -436,59 +557,13 @@ class LauncherViewModel(
             signals = detectedHardware.second,
         )
 
+        val catalog = core.catalog
         val favoriteSet = prefs.favoritePackages.toHashSet()
-        val classifiedApps = core.appsSnapshot.rawApps.map { raw ->
-            val isHidden = raw.packageName in prefs.hiddenPackages
-            val category = AppSourceClassifier.classify(
-                isHidden = isHidden,
-                hasLeanbackLauncher = raw.hasLeanbackLauncher,
-                installerPackageName = raw.installerPackageName,
-                isSystemApp = raw.isSystemApp,
-            )
-            val functionalCategory = AppOrganizer.classifyFunctionalCategory(
-                sourceCategory = category,
-                packageName = raw.packageName,
-                label = raw.label,
-                appCategoryHint = raw.appCategoryHint,
-            )
-            InstalledApp(
-                packageName = raw.packageName,
-                activityName = raw.activityName,
-                label = raw.label,
-                installerPackageName = raw.installerPackageName,
-                hasLeanbackLauncher = raw.hasLeanbackLauncher,
-                hasTvBanner = raw.hasTvBanner,
-                isSystemApp = raw.isSystemApp,
-                category = category,
-                isFavorite = raw.packageName in favoriteSet && !isHidden,
-                isHidden = isHidden,
-                functionalCategory = functionalCategory,
-                launchCount = prefs.appLaunchCounts[raw.packageName] ?: 0,
-                appCategoryHint = raw.appCategoryHint,
-                requestsWriteEpgData = raw.requestsWriteEpgData,
-            )
-        }
-
-        val appsByPackage = classifiedApps.associateBy { it.packageName }
-        val favoriteApps = prefs.favoritePackages.mapNotNull { pkg ->
-            appsByPackage[pkg]?.takeIf { !it.isHidden }
-        }
-        val allVisibleApps = AppOrganizer.sortApps(
-            apps = classifiedApps.filterNot { it.isHidden },
-            sortOrder = prefs.appsSortOrder,
-            customOrder = prefs.customAppOrder,
-            launchCounts = prefs.appLaunchCounts,
-        )
-
-        val grouped = classifiedApps.groupBy { it.category }
-        val appsByCategory = AppCategory.entries.associateWith { category ->
-            AppOrganizer.sortApps(
-                apps = grouped[category].orEmpty(),
-                sortOrder = prefs.appsSortOrder,
-                customOrder = prefs.customAppOrder,
-                launchCounts = prefs.appLaunchCounts,
-            )
-        }
+        val classifiedApps = catalog.classifiedApps
+        val appsByPackage = catalog.appsByPackage
+        val favoriteApps = catalog.favoriteApps
+        val allVisibleApps = catalog.allVisibleApps
+        val appsByCategory = catalog.appsByCategory
 
         val selfPkg = container.applicationContext.packageName
         val serviceCandidates = classifiedApps.map { app ->
@@ -570,7 +645,7 @@ class LauncherViewModel(
             null
         }
 
-        val orbitBucketMillis = (wallpaperSnapshot.control.clockMillis / 600_000L) * 600_000L
+        val orbitBucketMillis = wallpaperSnapshot.control.orbitBucketMillis
         val resolvedWallpaperScene = if (prefs.dynamicWallpaperEnabled) {
             container.dynamicWallpaperRepository.resolveCurrentScene(
                 prefs = prefs,
@@ -644,7 +719,7 @@ class LauncherViewModel(
             appsSortOrder = prefs.appsSortOrder,
             appLaunchCounts = prefs.appLaunchCounts,
             appFolders = prefs.appFolders,
-            isLoadingApps = core.appsSnapshot.isLoading,
+            isLoadingApps = core.isLoadingApps,
             contextMenuTarget = refreshedContextMenu,
             moveFolderTarget = refreshedMoveFolderTarget,
             moveModeState = activeMoveMode,
@@ -689,7 +764,7 @@ class LauncherViewModel(
                 latestSimklToken = prefs.simklAccessToken
                 val watchNextMapped = mediaContent.watchNextData.items.map { it.toContinueWatchingItem() }
                 val activeSimkl = if (prefs.simklAccessToken.isNotBlank()) {
-                    mediaContent.simklItems.ifEmpty { simklSource.loadCachedItems() }
+                    mediaContent.simklItems
                 } else {
                     emptyList()
                 }
@@ -724,7 +799,7 @@ class LauncherViewModel(
             ),
             onboardingCompleted = prefs.onboardingCompleted,
             accessibilityDisclosureDeclined = prefs.accessibilityDisclosureDeclined,
-            clockTickMillis = wallpaperSnapshot.control.clockMillis,
+            orbitBucketMillis = orbitBucketMillis,
         )
     }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
@@ -754,7 +829,7 @@ class LauncherViewModel(
                 detected = detectedHardware.first,
                 signals = detectedHardware.second,
             ),
-            clockTickMillis = wallpaperClockTickMillis.value,
+            orbitBucketMillis = AppsCatalogLogic.quantizeOrbitBucketMillis(wallpaperClockTickMillis.value),
             wallpaperSpec = WallpaperSpec.DEFAULT_STATIC_GRADIENT,
             selectedLanguageTag = defaultPrefs.preferredLanguageTag,
             menuThemeMode = defaultPrefs.menuThemeMode,
@@ -1710,16 +1785,12 @@ class LauncherViewModel(
         }
     }
 
-    private data class AppsSnapshot(
-        val rawApps: List<RawInstalledApp>,
-        val isLoading: Boolean,
-    )
-
     private data class CoreSnapshot(
         val destination: LauncherDestination,
         val prefs: LauncherPreferences,
         val wallpaperSpec: WallpaperSpec,
-        val appsSnapshot: AppsSnapshot,
+        val isLoadingApps: Boolean,
+        val catalog: AppsCatalogLogic.AppsCatalogSnapshot,
         val interaction: AppInteractionState,
         val tokenEncryptErrorNonce: Int = 0,
     )
@@ -1754,7 +1825,7 @@ class LauncherViewModel(
     )
 
     private data class WallpaperControlSnapshot(
-        val clockMillis: Long,
+        val orbitBucketMillis: Long,
         val previewOverride: WallpaperPreviewOverride,
         val isFullScreenPreview: Boolean,
         val isSyncing: Boolean,

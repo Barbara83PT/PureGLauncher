@@ -32,7 +32,7 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
 import io.pureg.launcher.feature.homebutton.HomeButtonConfig
-import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
  * Diálogo do flavor `standard` para ativar a captura opcional do botão Home via Acessibilidade
@@ -53,6 +53,7 @@ fun HomeButtonConfigDialog(
         onDismiss()
         runCatching { onClosedFocusRequester?.requestFocus() }
     }
+    val scheme = LocalPureGVisualScheme.current
     val firstFocusRequester = remember { FocusRequester() }
     val openAccessibilityFocusRequester = remember { FocusRequester() }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
@@ -101,12 +102,12 @@ fun HomeButtonConfigDialog(
                         Text(
                             text = stringResource(R.string.home_button_dialog_title),
                             style = MaterialTheme.typography.titleLarge,
-                            color = PureGColors.OnBackground,
+                            color = scheme.onSurface,
                         )
                         Text(
                             text = stringResource(R.string.home_button_dialog_desc),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = PureGColors.OnSurfaceMuted,
+                            color = scheme.onSurfaceVariant,
                         )
                     }
 
@@ -115,9 +116,9 @@ fun HomeButtonConfigDialog(
                         description = stringResource(statusDescRes),
                         iconRes = R.drawable.ic_remote,
                         accentColor = if (config.isEffectivelyActive) {
-                            PureGColors.Secondary
+                            scheme.success
                         } else {
-                            PureGColors.Primary
+                            scheme.primary
                         },
                         descriptionMaxLines = Int.MAX_VALUE,
                     )
@@ -138,7 +139,7 @@ fun HomeButtonConfigDialog(
                             title = stringResource(R.string.home_button_zombie_tip_title),
                             description = stringResource(R.string.home_button_zombie_tip_desc),
                             iconRes = R.drawable.ic_restore,
-                            accentColor = PureGColors.Warning,
+                            accentColor = scheme.warning,
                             descriptionMaxLines = Int.MAX_VALUE,
                         )
                     }

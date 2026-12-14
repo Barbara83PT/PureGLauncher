@@ -48,7 +48,7 @@ import io.pureg.launcher.feature.updater.UpdaterErrorKind
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.PureGStatusPill
 import io.pureg.launcher.ui.components.PureGTvTextField
-import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
  * Diálogo TV D-Pad para configurar o token cifrado do GitHub (incluindo envio rápido via telemóvel)
@@ -98,7 +98,7 @@ fun GitHubUpdaterDialog(
         }
     }
 
-    val scheme = io.pureg.launcher.ui.theme.LocalPureGVisualScheme.current
+    val scheme = LocalPureGVisualScheme.current
     Dialog(
         onDismissRequest = {
             controller.stopPhoneTokenBridge()
@@ -180,11 +180,11 @@ fun GitHubUpdaterDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = MaterialTheme.shapes.medium,
                                 colors = SurfaceDefaults.colors(
-                                    containerColor = PureGColors.SurfaceElevated,
-                                    contentColor = PureGColors.OnBackground,
+                                    containerColor = scheme.surfaceContainerHigh,
+                                    contentColor = scheme.onSurface,
                                 ),
                                 border = Border(
-                                    border = BorderStroke(1.dp, PureGColors.Tertiary),
+                                    border = BorderStroke(1.dp, scheme.tertiary),
                                     shape = MaterialTheme.shapes.medium,
                                 ),
                             ) {
@@ -202,12 +202,12 @@ fun GitHubUpdaterDialog(
                                         Text(
                                             text = stringResource(R.string.updater_permission_needed_title),
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = PureGColors.Tertiary,
+                                            color = scheme.tertiary,
                                         )
                                         Text(
                                             text = stringResource(R.string.updater_permission_needed_desc),
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = PureGColors.OnSurfaceMuted,
+                                            color = scheme.onSurfaceVariant,
                                         )
                                     }
                                     PureGFilterChip(
@@ -227,16 +227,16 @@ fun GitHubUpdaterDialog(
                         if (showActionCard) {
                             item(key = "updater_release_action") {
                                 val accent = if (release.isNewerThanCurrent) {
-                                    PureGColors.Secondary
+                                    scheme.secondary
                                 } else {
-                                    PureGColors.Primary
+                                    scheme.primary
                                 }
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = MaterialTheme.shapes.medium,
                                     colors = SurfaceDefaults.colors(
-                                        containerColor = PureGColors.SurfaceElevated,
-                                        contentColor = PureGColors.OnBackground,
+                                        containerColor = scheme.surfaceContainerHigh,
+                                        contentColor = scheme.onSurface,
                                     ),
                                     border = Border(
                                         border = BorderStroke(1.dp, accent),
@@ -274,7 +274,7 @@ fun GitHubUpdaterDialog(
                                                 Text(
                                                     text = release.notes.lines().take(3).joinToString(" · "),
                                                     style = MaterialTheme.typography.bodySmall,
-                                                    color = PureGColors.OnSurfaceMuted,
+                                                    color = scheme.onSurfaceVariant,
                                                 )
                                             }
                                         }
@@ -311,11 +311,11 @@ fun GitHubUpdaterDialog(
                             modifier = Modifier.fillMaxWidth(),
                             shape = MaterialTheme.shapes.medium,
                             colors = SurfaceDefaults.colors(
-                                containerColor = PureGColors.SurfaceElevated,
-                                contentColor = PureGColors.OnBackground,
+                                containerColor = scheme.surfaceContainerHigh,
+                                contentColor = scheme.onSurface,
                             ),
                             border = Border(
-                                border = BorderStroke(1.dp, PureGColors.BorderSubtle),
+                                border = BorderStroke(1.dp, scheme.outlineVariant),
                                 shape = MaterialTheme.shapes.medium,
                             ),
                         ) {
@@ -328,7 +328,7 @@ fun GitHubUpdaterDialog(
                                 Text(
                                     text = stringResource(R.string.updater_token_title),
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = PureGColors.OnBackground,
+                                    color = scheme.onSurface,
                                 )
                                 Text(
                                     text = if (state.hasSavedToken) {
@@ -337,12 +337,12 @@ fun GitHubUpdaterDialog(
                                         stringResource(R.string.updater_token_status_missing)
                                     },
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = if (state.hasSavedToken) PureGColors.Secondary else PureGColors.OnSurfaceMuted,
+                                    color = if (state.hasSavedToken) scheme.secondary else scheme.onSurfaceVariant,
                                 )
                                 Text(
                                     text = stringResource(R.string.updater_token_help),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = PureGColors.OnSurfaceMuted,
+                                    color = scheme.onSurfaceVariant,
                                 )
 
                                 Row(
@@ -424,7 +424,7 @@ fun GitHubUpdaterDialog(
                                         Text(
                                             text = stringResource(R.string.updater_bridge_received),
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = PureGColors.Secondary,
+                                            color = scheme.secondary,
                                         )
                                     }
                                 }
@@ -435,11 +435,11 @@ fun GitHubUpdaterDialog(
                                         modifier = Modifier.fillMaxWidth(),
                                         shape = MaterialTheme.shapes.medium,
                                         colors = SurfaceDefaults.colors(
-                                            containerColor = PureGColors.Surface,
-                                            contentColor = PureGColors.OnBackground,
+                                            containerColor = scheme.surface,
+                                            contentColor = scheme.onSurface,
                                         ),
                                         border = Border(
-                                            border = BorderStroke(1.dp, PureGColors.Primary),
+                                            border = BorderStroke(1.dp, scheme.primary),
                                             shape = MaterialTheme.shapes.medium,
                                         ),
                                     ) {
@@ -452,7 +452,7 @@ fun GitHubUpdaterDialog(
                                             Text(
                                                 text = stringResource(R.string.updater_bridge_title),
                                                 style = MaterialTheme.typography.titleMedium,
-                                                color = PureGColors.Primary,
+                                                color = scheme.primary,
                                             )
                                             Text(
                                                 text = if (urls.isNotEmpty()) {
@@ -465,7 +465,7 @@ fun GitHubUpdaterDialog(
                                                     stringResource(R.string.updater_bridge_no_lan_ip)
                                                 },
                                                 style = MaterialTheme.typography.bodyLarge,
-                                                color = PureGColors.OnBackground,
+                                                color = scheme.onSurface,
                                             )
                                         }
                                     }
@@ -479,11 +479,11 @@ fun GitHubUpdaterDialog(
                             modifier = Modifier.fillMaxWidth(),
                             shape = MaterialTheme.shapes.medium,
                             colors = SurfaceDefaults.colors(
-                                containerColor = PureGColors.SurfaceElevated,
-                                contentColor = PureGColors.OnBackground,
+                                containerColor = scheme.surfaceContainerHigh,
+                                contentColor = scheme.onSurface,
                             ),
                             border = Border(
-                                border = BorderStroke(1.dp, PureGColors.BorderSubtle),
+                                border = BorderStroke(1.dp, scheme.outlineVariant),
                                 shape = MaterialTheme.shapes.medium,
                             ),
                         ) {
@@ -496,7 +496,7 @@ fun GitHubUpdaterDialog(
                                 Text(
                                     text = stringResource(R.string.updater_repo_label),
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = PureGColors.OnBackground,
+                                    color = scheme.onSurface,
                                 )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -529,6 +529,7 @@ fun GitHubUpdaterDialog(
 
 @Composable
 private fun UpdaterStatusBanner(state: GitHubUpdaterUiState) {
+    val scheme = LocalPureGVisualScheme.current
     val errorText = when (state.errorKind) {
         UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED -> stringResource(R.string.updater_error_auth)
         UpdaterErrorKind.RATE_LIMITED -> stringResource(R.string.updater_error_rate_limit)
@@ -570,19 +571,19 @@ private fun UpdaterStatusBanner(state: GitHubUpdaterUiState) {
     }
 
     val containerColor = when {
-        errorText != null -> PureGColors.ErrorContainer
+        errorText != null -> scheme.errorContainer
         state.phase == UpdatePhase.UPDATE_AVAILABLE ||
             state.phase == UpdatePhase.READY_TO_INSTALL ||
-            state.phase == UpdatePhase.UP_TO_DATE -> PureGColors.SecondaryContainer
-        else -> PureGColors.SurfaceElevated
+            state.phase == UpdatePhase.UP_TO_DATE -> scheme.secondaryContainer
+        else -> scheme.surfaceContainerHigh
     }
 
     val contentColor = when {
-        errorText != null -> PureGColors.OnErrorContainer
+        errorText != null -> scheme.onErrorContainer
         state.phase == UpdatePhase.UPDATE_AVAILABLE ||
             state.phase == UpdatePhase.READY_TO_INSTALL ||
-            state.phase == UpdatePhase.UP_TO_DATE -> PureGColors.Secondary
-        else -> PureGColors.Primary
+            state.phase == UpdatePhase.UP_TO_DATE -> scheme.secondary
+        else -> scheme.primary
     }
 
     Row(
@@ -627,8 +628,8 @@ private fun UpdaterStatusBanner(state: GitHubUpdaterUiState) {
         }
         PureGStatusPill(
             text = stringResource(R.string.updater_current_version_format, state.currentVersionName),
-            containerColor = PureGColors.SurfaceElevated,
-            contentColor = PureGColors.OnBackground,
+            containerColor = scheme.surfaceContainerHigh,
+            contentColor = scheme.onSurface,
         )
     }
 }

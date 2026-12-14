@@ -22,7 +22,7 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
-import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
  * Divulgação Proeminente (*Prominent Disclosure*) obrigatória antes de abrir as definições de
@@ -43,6 +43,7 @@ fun AccessibilityDisclosureDialog(
         onDecline()
         runCatching { onClosedFocusRequester?.requestFocus() }
     }
+    val scheme = LocalPureGVisualScheme.current
     val acceptFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
@@ -64,12 +65,12 @@ fun AccessibilityDisclosureDialog(
                     Text(
                         text = stringResource(R.string.accessibility_disclosure_title),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = PureGColors.OnBackground,
+                        color = scheme.onSurface,
                     )
                     Text(
                         text = stringResource(R.string.accessibility_disclosure_body),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = PureGColors.OnSurface,
+                        color = scheme.onSurface,
                     )
                 }
 
@@ -77,14 +78,14 @@ fun AccessibilityDisclosureDialog(
                     title = stringResource(R.string.accessibility_disclosure_privacy_title),
                     description = stringResource(R.string.accessibility_disclosure_privacy_body),
                     iconRes = R.drawable.ic_shield_clean,
-                    accentColor = PureGColors.Secondary,
+                    accentColor = scheme.success,
                     descriptionMaxLines = Int.MAX_VALUE,
                 )
 
                 Text(
                     text = stringResource(R.string.accessibility_disclosure_optional_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = PureGColors.OnSurfaceMuted,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
                 )
 
                 FlowRow(

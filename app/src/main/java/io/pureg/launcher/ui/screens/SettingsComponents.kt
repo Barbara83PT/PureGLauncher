@@ -119,14 +119,9 @@ import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
-import io.pureg.launcher.ui.theme.LocalGlassPalette
-import io.pureg.launcher.ui.theme.LocalMaterialPalette
-import io.pureg.launcher.ui.theme.LocalNothingPalette
 import io.pureg.launcher.ui.theme.MaterialVariant
-import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingVariant
-import io.pureg.launcher.ui.theme.PureGColors
-import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 
 /**
@@ -220,14 +215,15 @@ internal fun SettingsSubsectionHeader(
     title: String,
     modifier: Modifier = Modifier,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     Text(
         text = title,
         style = MaterialTheme.typography.titleMedium.copy(
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
-            shadow = PureGTokens.TextShadow,
+            shadow = scheme.wallpaperTextShadow,
         ),
-        color = PureGTokens.WallpaperText,
+        color = scheme.wallpaperText,
         modifier = modifier.padding(top = 6.dp, start = 4.dp),
     )
 }
@@ -241,29 +237,14 @@ internal fun SettingsActionCard(
     modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int? = null,
     iconVector: ImageVector? = null,
-    accentColor: Color = PureGColors.Primary,
+    accentColor: Color = LocalPureGVisualScheme.current.primary,
     trailingBadge: String? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
-    val isGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
-    val glassPalette = LocalGlassPalette.current
-    val cardShape = if (isNothing) MaterialTheme.shapes.medium else RoundedCornerShape(18.dp)
-    val titleColor = when {
-        isFocused && isNothing -> PureGTokens.FocusContent
-        isFocused && isGlass -> glassPalette.focusText
-        else -> PureGColors.OnSurface
-    }
-    val subColor = when {
-        isFocused && isNothing -> LocalNothingPalette.current.focusSubtext
-        isFocused && isGlass -> glassPalette.focusSubtext
-        else -> PureGColors.OnSurfaceMuted
-    }
-    val focusBg = if (isGlass && glassPalette.usePrismaGradientFocus) {
-        glassPalette.focusBg
-    } else {
-        PureGColors.SurfaceHigh
-    }
+    val scheme = LocalPureGVisualScheme.current
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
+    val titleColor = if (isFocused) scheme.itemFocusedText else scheme.onSurface
+    val subColor = if (isFocused) scheme.focusSubtext else scheme.onSurfaceVariant
 
     val panelLayoutDirection = LocalLayoutDirection.current
     val fallbackCategoryRequester = LocalSettingsActiveCategoryFocusRequester.current
@@ -284,9 +265,9 @@ internal fun SettingsActionCard(
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = PureGColors.SurfaceContainer,
-            focusedContainerColor = focusBg,
-            pressedContainerColor = focusBg,
+            containerColor = scheme.cardSurface,
+            focusedContainerColor = scheme.itemFocusedBg,
+            pressedContainerColor = scheme.itemFocusedBg,
         ),
         border = TvFocusDefaults.cardBorder(shape = cardShape),
         scale = TvFocusDefaults.cardScale(isListRow = true),
@@ -299,8 +280,8 @@ internal fun SettingsActionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
-                    if (isFocused && isGlass && glassPalette.usePrismaGradientFocus) {
-                        Modifier.background(PureGTokens.FocusChipBackgroundBrush, cardShape)
+                    if (isFocused && scheme.usePrismaGradientFocus) {
+                        Modifier.background(scheme.focusChipBackgroundBrush, cardShape)
                     } else {
                         Modifier
                     },
@@ -309,11 +290,11 @@ internal fun SettingsActionCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            val badgeShape = if (isNothing) RoundedCornerShape(8.dp) else CircleShape
+            val badgeShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(14.dp))
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(PureGColors.SurfaceLow, badgeShape),
+                    .background(scheme.iconBadgeContainer, badgeShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (iconVector != null) {
@@ -350,7 +331,7 @@ internal fun SettingsActionCard(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                         ),
                         color = subColor,
                         maxLines = 2,
@@ -386,25 +367,10 @@ internal fun SettingsToggleCard(
     iconVector: ImageVector? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
-    val isGlass = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS
-    val glassPalette = LocalGlassPalette.current
-    val cardShape = if (isNothing) MaterialTheme.shapes.medium else RoundedCornerShape(18.dp)
-    val titleColor = when {
-        isFocused && isNothing -> PureGTokens.FocusContent
-        isFocused && isGlass -> glassPalette.focusText
-        else -> PureGColors.OnSurface
-    }
-    val subColor = when {
-        isFocused && isNothing -> LocalNothingPalette.current.focusSubtext
-        isFocused && isGlass -> glassPalette.focusSubtext
-        else -> PureGColors.OnSurfaceMuted
-    }
-    val focusBg = if (isGlass && glassPalette.usePrismaGradientFocus) {
-        glassPalette.focusBg
-    } else {
-        PureGColors.SurfaceHigh
-    }
+    val scheme = LocalPureGVisualScheme.current
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
+    val titleColor = if (isFocused) scheme.itemFocusedText else scheme.onSurface
+    val subColor = if (isFocused) scheme.focusSubtext else scheme.onSurfaceVariant
 
     val panelLayoutDirection = LocalLayoutDirection.current
     val fallbackCategoryRequester = LocalSettingsActiveCategoryFocusRequester.current
@@ -430,9 +396,9 @@ internal fun SettingsToggleCard(
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = PureGColors.SurfaceContainer,
-            focusedContainerColor = focusBg,
-            pressedContainerColor = focusBg,
+            containerColor = scheme.cardSurface,
+            focusedContainerColor = scheme.itemFocusedBg,
+            pressedContainerColor = scheme.itemFocusedBg,
         ),
         border = TvFocusDefaults.cardBorder(shape = cardShape),
         scale = TvFocusDefaults.cardScale(isListRow = true),
@@ -445,8 +411,8 @@ internal fun SettingsToggleCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
-                    if (isFocused && isGlass && glassPalette.usePrismaGradientFocus) {
-                        Modifier.background(PureGTokens.FocusChipBackgroundBrush, cardShape)
+                    if (isFocused && scheme.usePrismaGradientFocus) {
+                        Modifier.background(scheme.focusChipBackgroundBrush, cardShape)
                     } else {
                         Modifier
                     },
@@ -455,25 +421,26 @@ internal fun SettingsToggleCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            val badgeShape = if (isNothing) RoundedCornerShape(8.dp) else CircleShape
+            val badgeShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(14.dp))
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(PureGColors.SurfaceLow, badgeShape),
+                    .background(scheme.iconBadgeContainer, badgeShape),
                 contentAlignment = Alignment.Center,
             ) {
+                val iconTint = if (checked) scheme.success else scheme.primary
                 if (iconVector != null) {
                     Icon(
                         imageVector = iconVector,
                         contentDescription = null,
-                        tint = if (checked) PureGColors.Secondary else PureGColors.Primary,
+                        tint = iconTint,
                         modifier = Modifier.size(20.dp),
                     )
                 } else if (iconRes != null) {
                     Icon(
                         painter = painterResource(iconRes),
                         contentDescription = null,
-                        tint = if (checked) PureGColors.Secondary else PureGColors.Primary,
+                        tint = iconTint,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -496,7 +463,7 @@ internal fun SettingsToggleCard(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                         ),
                         color = subColor,
                         maxLines = 2,
@@ -521,13 +488,12 @@ internal fun SettingsServiceToggleCard(
 ) {
     val profile = LocalPerformanceProfile.current
     var isFocused by remember { mutableStateOf(false) }
-    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
-    val cardShape = if (isNothing) MaterialTheme.shapes.medium else RoundedCornerShape(18.dp)
-    val iconShape = RoundedCornerShape(10.dp)
-    val titleColor = if (isFocused && isNothing) PureGTokens.FocusContent else PureGColors.OnSurface
-    val subColor = if (isFocused && isNothing) LocalNothingPalette.current.focusSubtext else PureGColors.OnSurfaceMuted
-    val monochromeActive = PureGTokens.activeTheme == MenuThemeMode.LIQUID_GLASS &&
-        PureGTokens.activeGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE
+    val scheme = LocalPureGVisualScheme.current
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
+    val iconShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(12.dp))
+    val titleColor = if (isFocused) scheme.itemFocusedText else scheme.onSurface
+    val subColor = if (isFocused) scheme.focusSubtext else scheme.onSurfaceVariant
+    val monochromeActive = scheme.profile == PureGDesignProfile.GLASS_MONOCHROME
     val iconRequest = remember(
         service.packageName,
         service.activityName,
@@ -566,9 +532,9 @@ internal fun SettingsServiceToggleCard(
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = PureGColors.SurfaceContainer,
-            focusedContainerColor = PureGColors.SurfaceHigh,
-            pressedContainerColor = PureGColors.SurfaceHigh,
+            containerColor = scheme.cardSurface,
+            focusedContainerColor = scheme.itemFocusedBg,
+            pressedContainerColor = scheme.itemFocusedBg,
         ),
         border = TvFocusDefaults.cardBorder(shape = cardShape),
         scale = TvFocusDefaults.cardScale(isListRow = true),
@@ -588,7 +554,7 @@ internal fun SettingsServiceToggleCard(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(iconShape)
-                    .background(PureGColors.SurfaceLow),
+                    .background(scheme.surfaceContainerLow),
                 contentAlignment = Alignment.Center,
             ) {
                 AsyncImage(
@@ -615,7 +581,7 @@ internal fun SettingsServiceToggleCard(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                     ),
                     color = subColor,
                     maxLines = 1,
@@ -638,17 +604,18 @@ internal fun SettingsInfoCard(
     modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int? = null,
     iconVector: ImageVector? = null,
-    accentColor: Color = PureGColors.Primary,
+    accentColor: Color = LocalPureGVisualScheme.current.primary,
 ) {
-    val cardShape = RoundedCornerShape(18.dp)
+    val scheme = LocalPureGVisualScheme.current
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = cardShape,
         colors = SurfaceDefaults.colors(
-            containerColor = PureGTokens.SurfacePanel,
-            contentColor = PureGTokens.OnSurface,
+            containerColor = scheme.cardSurface,
+            contentColor = scheme.onSurface,
         ),
-        border = Border(BorderStroke(1.dp, PureGTokens.BorderSubtle)),
+        border = Border.None,
     ) {
         Row(
             modifier = Modifier
@@ -660,7 +627,7 @@ internal fun SettingsInfoCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(PureGColors.SurfaceLow, CircleShape),
+                    .background(scheme.iconBadgeContainer, RoundedCornerShape(scheme.chipRadius.coerceAtMost(14.dp))),
                 contentAlignment = Alignment.Center,
             ) {
                 if (iconVector != null) {
@@ -689,14 +656,14 @@ internal fun SettingsInfoCard(
                         fontWeight = FontWeight.Medium,
                         fontSize = 16.sp,
                     ),
-                    color = PureGColors.OnSurface,
+                    color = scheme.onSurface,
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                     ),
-                    color = PureGColors.OnSurfaceMuted,
+                    color = scheme.onSurfaceVariant,
                 )
             }
         }
@@ -824,9 +791,8 @@ internal fun SettingsMaterialVariantSelectorRow(
     modifier: Modifier = Modifier,
     variantFocusRequesters: Map<MaterialVariant, FocusRequester> = emptyMap(),
 ) {
-    val isMaterial = PureGTokens.activeTheme == MenuThemeMode.GOOGLE_TV
-    val materialPalette = LocalMaterialPalette.current
     val scheme = LocalPureGVisualScheme.current
+    val isMaterial = scheme.profile.isMaterial
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -910,7 +876,7 @@ internal fun SettingsMaterialVariantSelectorRow(
                         focusedSelectedContentColor = scheme.itemFocusedText,
                     ),
                     border = SelectableSurfaceDefaults.border(
-                        border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = cardShape),
+                        border = Border.None,
                         selectedBorder = Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = cardShape),
                         focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
                         focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
@@ -978,7 +944,7 @@ internal fun SettingsMaterialVariantSelectorRow(
                             )
                             Text(
                                 text = stringResource(descRes),
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont, fontSize = 13.sp),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont, fontSize = 14.sp),
                                 color = subTextColor,
                                 maxLines = 2,
                             )
@@ -1006,9 +972,8 @@ internal fun SettingsNothingVariantSelectorRow(
     modifier: Modifier = Modifier,
     variantFocusRequesters: Map<NothingVariant, FocusRequester> = emptyMap(),
 ) {
-    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
-    val nothingPalette = LocalNothingPalette.current
     val scheme = LocalPureGVisualScheme.current
+    val isNothing = scheme.profile.isNothing
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -1092,7 +1057,7 @@ internal fun SettingsNothingVariantSelectorRow(
                         focusedSelectedContentColor = scheme.itemFocusedText,
                     ),
                     border = SelectableSurfaceDefaults.border(
-                        border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = cardShape),
+                        border = Border.None,
                         selectedBorder = Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = cardShape),
                         focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
                         focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
@@ -1127,8 +1092,8 @@ internal fun SettingsNothingVariantSelectorRow(
                             Box(
                                 modifier = Modifier
                                     .size(40.dp)
-                                    .background(swatchBrush, RoundedCornerShape(10.dp))
-                                    .border(1.dp, PureGTokens.BorderStrong, RoundedCornerShape(10.dp)),
+                                    .background(swatchBrush, RoundedCornerShape(scheme.chipRadius.coerceAtMost(10.dp)))
+                                    .border(1.dp, scheme.outline, RoundedCornerShape(scheme.chipRadius.coerceAtMost(10.dp))),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
@@ -1160,7 +1125,7 @@ internal fun SettingsNothingVariantSelectorRow(
                             )
                             Text(
                                 text = stringResource(descRes),
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont, fontSize = 12.sp),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont, fontSize = 14.sp),
                                 color = subTextColor,
                                 maxLines = 2,
                             )
@@ -1272,7 +1237,7 @@ internal fun SettingsGlassVariantSelectorRow(
                         focusedSelectedContentColor = scheme.itemFocusedText,
                     ),
                     border = SelectableSurfaceDefaults.border(
-                        border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = cardShape),
+                        border = Border.None,
                         selectedBorder = Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = cardShape),
                         focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
                         focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
@@ -1340,7 +1305,7 @@ internal fun SettingsGlassVariantSelectorRow(
                             )
                             Text(
                                 text = stringResource(descRes),
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont, fontSize = 12.sp),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont, fontSize = 14.sp),
                                 color = subTextColor,
                                 maxLines = 2,
                             )
@@ -1397,7 +1362,7 @@ internal fun <T> SettingsAccentPaletteRow(
         ) {
             options.forEachIndexed { index, option ->
                 val isSelected = option == selectedOption
-                val chipShape = RoundedCornerShape(999.dp)
+                val chipShape = if (scheme.chipRadius >= 900.dp) PureGPillShape else RoundedCornerShape(scheme.chipRadius)
                 var isFocused by remember(option) { mutableStateOf(false) }
                 Surface(
                     selected = isSelected,
@@ -1429,7 +1394,7 @@ internal fun <T> SettingsAccentPaletteRow(
                         focusedSelectedContentColor = scheme.itemFocusedText,
                     ),
                     border = SelectableSurfaceDefaults.border(
-                        border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = chipShape),
+                        border = Border.None,
                         selectedBorder = Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = chipShape),
                         focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = chipShape),
                         focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = chipShape),

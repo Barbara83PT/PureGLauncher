@@ -39,10 +39,9 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.ui.theme.LocalClockTickMillisFlow
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.PureGColors
-import io.pureg.launcher.ui.theme.PureGTokens
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.Dispatchers
@@ -103,11 +102,12 @@ private fun bytesToGb(bytes: Long): Float = (bytes / 1_073_741_824.0).toFloat()
 fun SettingsPanelHeader(
     weatherLabel: String?,
     modifier: Modifier = Modifier,
-    clockTickMillis: Long = System.currentTimeMillis(),
+    clockTickMillis: Long? = null,
 ) {
+    val resolvedTickMillis = clockTickMillis ?: LocalClockTickMillisFlow.current.collectAsStateWithLifecycle().value
     val locale = Locale.getDefault()
-    val now = remember(clockTickMillis) {
-        Instant.ofEpochMilli(clockTickMillis).atZone(ZoneId.systemDefault())
+    val now = remember(resolvedTickMillis) {
+        Instant.ofEpochMilli(resolvedTickMillis).atZone(ZoneId.systemDefault())
     }
     val timeText = remember(now, locale) {
         now.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
@@ -123,6 +123,7 @@ fun SettingsPanelHeader(
         status = withContext(Dispatchers.Default) { readSettingsSystemStatus(context) }
     }
 
+    val scheme = LocalPureGVisualScheme.current
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -135,13 +136,13 @@ fun SettingsPanelHeader(
             Text(
                 text = timeText,
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = PureGTokens.OnSurface,
+                color = scheme.onSurface,
                 maxLines = 1,
             )
             Text(
                 text = dateText,
                 style = MaterialTheme.typography.labelLarge,
-                color = PureGTokens.OnSurfaceSecondary,
+                color = scheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -150,8 +151,8 @@ fun SettingsPanelHeader(
         if (!weatherLabel.isNullOrBlank()) {
             Text(
                 text = weatherLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = PureGTokens.OnSurfaceSecondary.copy(alpha = 0.85f),
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant.copy(alpha = 0.85f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -159,12 +160,12 @@ fun SettingsPanelHeader(
         Text(
             text = status.ramLabel,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-            color = PureGTokens.OnSurfaceSecondary.copy(alpha = 0.78f),
+            color = scheme.onSurfaceVariant.copy(alpha = 0.78f),
         )
         Text(
             text = status.storageLabel,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-            color = PureGTokens.OnSurfaceSecondary.copy(alpha = 0.78f),
+            color = scheme.onSurfaceVariant.copy(alpha = 0.78f),
         )
     }
 }
@@ -190,14 +191,12 @@ fun SettingsVersionRow(
     leftFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    val isNothing = PureGTokens.activeTheme == MenuThemeMode.NOTHING_OS
     val layoutDirection = LocalLayoutDirection.current
-    val shape = RoundedCornerShape(if (isNothing) 12.dp else 14.dp)
-    val btnShape = RoundedCornerShape(if (isNothing) 8.dp else 10.dp)
+    val shape = RoundedCornerShape(scheme.cardRadius)
+    val btnShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(14.dp))
     Row(
         modifier = modifier
             .background(scheme.cardSurface, shape)
-            .border(1.dp, scheme.outlineVariant, shape)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -243,12 +242,9 @@ fun SettingsVersionRow(
                 focusedContentColor = scheme.onActiveAccent,
             ),
             border = androidx.tv.material3.ClickableSurfaceDefaults.border(
-                border = Border(
-                    BorderStroke(1.dp, scheme.outlineVariant),
-                    shape = btnShape,
-                ),
+                border = Border.None,
                 focusedBorder = Border(
-                    BorderStroke(2.dp, PureGTokens.BorderFocused),
+                    BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
                     shape = btnShape,
                 ),
             ),

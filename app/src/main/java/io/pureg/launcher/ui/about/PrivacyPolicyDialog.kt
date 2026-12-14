@@ -53,7 +53,7 @@ import io.pureg.launcher.core.qr.SimklQrWriter
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
-import io.pureg.launcher.ui.theme.PureGColors
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -68,6 +68,7 @@ fun PrivacyPolicyDialog(
     onDismiss: () -> Unit,
     policyUrl: String = CreditsConfig.PRIVACY_POLICY_URL,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
     val closeFocusRequester = remember { FocusRequester() }
@@ -99,26 +100,23 @@ fun PrivacyPolicyDialog(
                     Text(
                         text = stringResource(R.string.privacy_policy_title),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = PureGColors.OnBackground,
+                        color = scheme.onSurface,
                     )
                     Text(
                         text = stringResource(R.string.privacy_policy_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = PureGColors.OnSurfaceMuted,
+                        color = scheme.onSurfaceVariant,
                     )
                 }
 
                 // Corpo com scroll por D-Pad (CIMA/BAIXO) totalmente legível offline
                 Surface(
-                    shape = MaterialTheme.shapes.medium,
+                    shape = RoundedCornerShape(scheme.cardRadius),
                     colors = SurfaceDefaults.colors(
-                        containerColor = PureGTokens.SurfaceCard.copy(alpha = 0.72f),
-                        contentColor = PureGTokens.OnSurface,
+                        containerColor = scheme.cardSurface,
+                        contentColor = scheme.onSurface,
                     ),
-                    border = Border(
-                        border = BorderStroke(1.dp, PureGColors.BorderSubtle),
-                        shape = MaterialTheme.shapes.medium,
-                    ),
+                    border = Border.None,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f, fill = false)
@@ -213,7 +211,7 @@ fun PrivacyPolicyDialog(
                             Text(
                                 text = stringResource(R.string.privacy_policy_qr_hint),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                                color = PureGTokens.OnSurfaceSecondary,
+                                color = scheme.onSurfaceVariant,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -237,12 +235,12 @@ fun PrivacyPolicyDialog(
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp,
                             ),
-                            color = PureGTokens.Accent,
+                            color = scheme.accent,
                         )
                         Text(
                             text = policyUrl,
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = PureGTokens.OnSurfaceSecondary,
+                            color = scheme.onSurfaceVariant,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -299,22 +297,23 @@ private fun PrivacyPolicySection(
     title: String,
     body: String,
 ) {
+    val scheme = LocalPureGVisualScheme.current
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge.copy(
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
+                fontSize = 14.sp,
             ),
-            color = PureGTokens.TextIce,
+            color = scheme.onSurface,
         )
         Text(
             text = body,
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 14.sp,
+                lineHeight = 19.sp,
             ),
-            color = PureGTokens.OnSurfaceSecondary,
+            color = scheme.onSurfaceVariant,
         )
     }
 }
