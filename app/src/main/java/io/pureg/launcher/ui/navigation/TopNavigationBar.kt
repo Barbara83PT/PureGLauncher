@@ -38,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -242,6 +244,8 @@ fun TopNavigationBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
                 ) {
+                    // Selo DEBUG (só em builds debug; não focável, sem impacto em release).
+                    io.pureg.launcher.ui.components.DebugBadge()
                     AnimatedVisibility(
                         visible = nowPlaying != null,
                         enter = fadeIn() + scaleIn(initialScale = 0.92f),
@@ -293,7 +297,7 @@ fun TopNavigationBar(
                         TopBarSearchIconButton(
                             scheme = scheme,
                             onClick = onSearchClick,
-                            modifier = Modifier
+                            modifier = Modifier.semantics { testTag = "topbar_search" }
                                 .then(if (searchFocusRequester != null) Modifier.focusRequester(searchFocusRequester) else Modifier)
                                 .focusProperties {
                                     if (settingsDownFocusRequester != null) {
@@ -315,6 +319,7 @@ fun TopNavigationBar(
                             badgeCount = notificationsBadgeCount,
                             onClick = onNotificationsClick,
                             modifier = Modifier
+                                .semantics { testTag = "topbar_notifications" }
                                 .then(if (notificationsFocusRequester != null) Modifier.focusRequester(notificationsFocusRequester) else Modifier)
                                 .focusProperties {
                                     if (settingsDownFocusRequester != null) down = settingsDownFocusRequester
@@ -334,6 +339,7 @@ fun TopNavigationBar(
                             badgeCount = 0,
                             onClick = onProfileClick,
                             modifier = Modifier
+                                .semantics { testTag = "topbar_profile" }
                                 .then(if (profileFocusRequester != null) Modifier.focusRequester(profileFocusRequester) else Modifier)
                                 .focusProperties {
                                     if (settingsDownFocusRequester != null) down = settingsDownFocusRequester
@@ -350,7 +356,7 @@ fun TopNavigationBar(
                         Modifier.focusRequester(resolvedSettingsRequester)
                     } else {
                         Modifier
-                    }).onFocusChanged { state ->
+                    }).semantics { testTag = "topbar_settings" }.onFocusChanged { state ->
                         isSettingsButtonFocused = state.isFocused
                         navDebouncer.notifyManualItemFocus(
                             key = LauncherDestination.SETTINGS,

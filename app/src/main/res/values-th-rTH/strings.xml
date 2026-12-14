@@ -399,6 +399,11 @@
     <string name="settings_tmdb_enrichment_title">TMDB Enrichment</string>
     <string name="settings_tmdb_enrichment_desc">Pause or resume TMDB API enrichment without deleting your saved token.</string>
     <string name="settings_tmdb_token_title">TMDB Read Access Token</string>
+    <string name="settings_tmdb_token_rejected_desc">TMDB rejected this token. Open to replace it.</string>
+    <string name="settings_tmdb_token_rejected_badge">Rejected</string>
+    <string name="dns_permission_needed_toast">No permission to change DNS here. Open the instructions in the DNS dialog and try again.</string>
+    <string name="weather_stale">older data</string>
+    <string name="weather_fallback_city">default city</string>
     <string name="settings_tmdb_token_desc_configured">Configured · enriches backdrops, logos, ratings, and synopsis.</string>
     <string name="settings_tmdb_token_desc_unset">Optional · uses Watch Next artwork without a token.</string>
     <string name="settings_tmdb_token_dialog_hint">Paste your optional TMDB v4 Read Access Token. Leave empty to use Watch Next artwork only.</string>

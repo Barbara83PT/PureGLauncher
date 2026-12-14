@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
@@ -453,13 +454,15 @@ private fun ProfileRow(
                 color = scheme.onSurface,
             )
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                // Lista preguiçosa com altura limitada: TODAS as apps instaladas são
+                // Lista preguiçosa com altura FINITA: TODAS as apps instaladas são
                 // bloqueáveis (sem teto silencioso) sem compor centenas de linhas nem
-                // penalizar a RAM em boxes ≤2 GB.
+                // penalizar a RAM em boxes ≤2 GB. Altura fixa é obrigatória porque esta
+                // lista vive dentro do verticalScroll do diálogo (constraints infinitas
+                // de altura fariam o LazyColumn rebentar — crash detetado pelo androidTest).
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 320.dp),
+                        .height(320.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items(apps, key = { it.packageName }) { app ->
@@ -605,6 +608,7 @@ private fun PinKeyButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier
+            .semantics { testTag = "pin_key_$label" }
             .widthPinKey()
             .height(56.dp)
             .then(if (isFirst) Modifier.focusRequester(firstKeyShim(firstFocusRequester)) else Modifier)

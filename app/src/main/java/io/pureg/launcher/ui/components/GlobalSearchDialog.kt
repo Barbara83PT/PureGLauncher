@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -173,7 +174,10 @@ fun GlobalSearchDialog(
                 shape = RoundedCornerShape(scheme.cardRadius),
                 cornerRadius = scheme.cardRadius,
                 fallbackContainerColor = scheme.sheetSurface,
-                modifier = Modifier.fillMaxWidth(),
+                // Altura EXATA finita: a Row com weight(1f) e a LazyColumn de resultados
+                // precisam de constraints finitas (heightIn max não basta — crash de
+                // scroll infinito detetado pelo androidTest T4).
+                modifier = Modifier.fillMaxWidth().height(640.dp),
             ) {
             Column(
                 modifier = Modifier

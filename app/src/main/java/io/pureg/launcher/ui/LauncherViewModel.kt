@@ -231,6 +231,8 @@ data class LauncherUiState(
     val watchNextCardFormat: WatchNextCardFormat = WatchNextCardFormat.LANDSCAPE,
     val tmdbReadAccessToken: String = "",
     val tmdbEnrichmentEnabled: Boolean = true,
+    /** Verdadeiro quando o token TMDB foi rejeitado (401/403) e o circuito está aberto. */
+    val tmdbAuthRejected: Boolean = false,
     val isSimklConnected: Boolean = false,
     val simklPlaybackTarget: SimklPlaybackTarget = SimklPlaybackTarget.AUTO,
     val simklManualSyncState: SimklManualSyncState = SimklManualSyncState.Idle,
@@ -712,6 +714,8 @@ class LauncherViewModel(
             watchNextCardFormat = prefs.watchNextCardFormat,
             tmdbReadAccessToken = prefs.tmdbReadAccessToken,
             tmdbEnrichmentEnabled = prefs.tmdbEnrichmentEnabled,
+            tmdbAuthRejected = prefs.tmdbReadAccessToken.isNotBlank() &&
+                tmdbEnrichmentClient.isAuthCircuitOpen(prefs.tmdbReadAccessToken),
             isSimklConnected = prefs.simklAccessToken.isNotBlank(),
             simklPlaybackTarget = SimklPlaybackTarget.fromStored(prefs.simklPlaybackTarget),
             autoCheckUpdatesOnStartup = prefs.autoCheckUpdatesOnStartup,
@@ -1577,14 +1581,17 @@ class LauncherViewModel(
             return ApplyDnsResult.InvalidHostname
         }
 
-        viewModelScope.launch {
-            container.preferencesRepository.setPrivateDnsConfig(
-                modeName = mode.name,
-                customHost = normalizedHost,
-            )
-        }
-
         val result = container.privateDnsManager.applyToSystemGlobal(mode, normalizedHost)
+        // Só persiste como "configurado" quando a aplicação teve sucesso real; em falha
+        // (sem permissão/erro) mantém o estado anterior e a UI mostra o passo seguinte.
+        if (result is ApplyDnsResult.AppliedViaSystem || result is ApplyDnsResult.LocalVpnStopped) {
+            viewModelScope.launch {
+                container.preferencesRepository.setPrivateDnsConfig(
+                    modeName = mode.name,
+                    customHost = normalizedHost,
+                )
+            }
+        }
         systemStatusTick.update { it + 1L }
         return result
     }

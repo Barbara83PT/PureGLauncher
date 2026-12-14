@@ -57,6 +57,8 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -699,8 +701,10 @@ fun SettingsScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // Selo DEBUG com versão (só em builds debug; não focável, fora da cadeia D-Pad).
+            io.pureg.launcher.ui.components.DebugBadge(showVersion = true)
             Text(
                 text = stringResource(R.string.app_version_line_format, stringResource(R.string.app_name), BuildConfig.VERSION_NAME),
                 style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont),
@@ -708,9 +712,13 @@ fun SettingsScreen(
                 maxLines = 1,
                 overflow = TextOverflow.Visible,
             )
+            // Empurra o botão "Sobre" para a direita (em release o selo não é composto
+            // e o espaçador mantém o alinhamento SpaceBetween original).
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(1f))
             Surface(
                 onClick = { showAboutModal = true },
                 modifier = Modifier
+                    .semantics { testTag = "settings_footer_about" }
                     .focusRequester(footerAboutFocusRequester)
                     .onFocusChanged { isFooterFocused = it.isFocused }
                     .focusProperties {
@@ -1680,14 +1688,19 @@ fun SettingsScreen(
                                     val hasToken = uiState.tmdbReadAccessToken.isNotBlank()
                                     SettingsActionCard(
                                         title = stringResource(R.string.settings_tmdb_token_title),
-                                        subtitle = if (hasToken) {
-                                            stringResource(R.string.settings_tmdb_token_desc_configured)
-                                        } else {
-                                            stringResource(R.string.settings_tmdb_token_desc_unset)
+                                        subtitle = when {
+                                            uiState.tmdbAuthRejected ->
+                                                stringResource(R.string.settings_tmdb_token_rejected_desc)
+                                            hasToken -> stringResource(R.string.settings_tmdb_token_desc_configured)
+                                            else -> stringResource(R.string.settings_tmdb_token_desc_unset)
                                         },
                                         iconRes = R.drawable.ic_play_tv,
-                                        accentColor = if (hasToken) PureGColors.Secondary else PureGColors.Primary,
-                                        trailingBadge = if (hasToken) stringResource(R.string.common_active) else null,
+                                        accentColor = if (uiState.tmdbAuthRejected) PureGColors.Error else if (hasToken) PureGColors.Secondary else PureGColors.Primary,
+                                        trailingBadge = when {
+                                            uiState.tmdbAuthRejected -> stringResource(R.string.settings_tmdb_token_rejected_badge)
+                                            hasToken -> stringResource(R.string.common_active)
+                                            else -> null
+                                        },
                                         onClick = { showTmdbTokenDialog = true },
                                     )
                                     SettingsToggleCard(

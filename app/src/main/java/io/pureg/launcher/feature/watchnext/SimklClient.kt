@@ -328,8 +328,38 @@ class SimklDiskCache(
 ) {
     private val mutex = Mutex()
 
+    /**
+     * Memória da última leitura (inclui lista vazia válida): evita reler/parsear o disco
+     * a cada emissão do combine do VM. Invalida por assinatura (mtime+comprimento) e
+     * explicitamente em [write]/[clear].
+     */
+    @Volatile
+    private var memorySnapshot: SimklCachedSnapshot? = null
+
+    @Volatile
+    private var memorySignature: String? = null
+
+    private fun fileSignature(): String = runCatching {
+        if (!cacheFile.exists()) "absent" else "${cacheFile.lastModified()}:${cacheFile.length()}"
+    }.getOrDefault("absent")
+
     fun readSync(): SimklCachedSnapshot {
+        val sig = fileSignature()
+        memorySnapshot?.let { cached ->
+            if (memorySignature == sig) return cached
+        }
+        val snapshot = readFromDisk()
+        memorySnapshot = snapshot
+        memorySignature = sig
+        return snapshot
+    }
+
+    private fun readFromDisk(): SimklCachedSnapshot {
         if (!cacheFile.exists()) return SimklCachedSnapshot()
+        // Leitura limitada: ficheiro de cache corrupto/enorme nunca entra inteiro em RAM.
+        if (runCatching { cacheFile.length() }.getOrDefault(0L) > MAX_CACHE_BYTES) {
+            return SimklCachedSnapshot()
+        }
         return runCatching {
             val root = JSONObject(cacheFile.readText())
             val sig = root.optString("activitySignature").orEmpty()
@@ -389,6 +419,9 @@ class SimklDiskCache(
                 put("items", arr)
             }
             cacheFile.writeText(root.toString())
+            // Memória passa a refletir disco (evita releitura no próximo readSync).
+            memorySnapshot = snapshot
+            memorySignature = fileSignature()
         }
     }
 
@@ -396,6 +429,13 @@ class SimklDiskCache(
         runCatching {
             if (cacheFile.exists()) cacheFile.delete()
         }
+        memorySnapshot = null
+        memorySignature = null
+    }
+
+    companion object {
+        /** Teto do ficheiro de cache em disco (2 MB): acima disto, ignora o conteúdo. */
+        private const val MAX_CACHE_BYTES: Long = 2L * 1024L * 1024L
     }
 }
 

@@ -79,11 +79,13 @@ fun AboutSettingsPane(
         verticalAlignment = Alignment.Top,
     ) {
         // Coluna Esquerda: Identidade PureG Launcher + Créditos + Política de Privacidade
+        // SEM scroll interno: o scroll vertical vive só no modal (AboutSettingsModal).
+        // Dois verticalScroll aninhados (externo + este, com fillMaxHeight) rebentam
+        // com constraints infinitas — crash detetado pelo androidTest T4d.
         Column(
             modifier = Modifier
                 .weight(if (showDonationCard) 0.54f else 1f)
-                .fillMaxHeight()
-                .verticalScroll(rememberScrollState()),
+                .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Cartão de Identidade da Marca

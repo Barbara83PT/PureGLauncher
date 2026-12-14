@@ -116,10 +116,19 @@ class WidgetPluginHostRepository(
         val pm = appContext.packageManager
         val hostPkg = appContext.packageName
         val hostFingerprints = PackageTrustHelper.readPackageSha256Fingerprints(pm, hostPkg)
-        val pinnedOfficial = WidgetSignatureVerifier.normalizeFingerprint(
+        val envPin = WidgetSignatureVerifier.normalizeFingerprint(
             BuildConfig.OFFICIAL_WIDGET_CERT_SHA256,
         )
-        val hostVerified = pinnedOfficial == null || pinnedOfficial in hostFingerprints
+        // Fail-closed em release: sem env var usa a fingerprint PureG Dev fixada (mesma do
+        // auto-updater); em debug sem env var mantém comportamento local (verifier recebe
+        // isDebugBuild). Nunca hostVerified=true por ausência de pin em release.
+        val pinnedOfficial = envPin ?: if (BuildConfig.DEBUG) null else
+            WidgetSignatureVerifier.normalizeFingerprint(RELEASE_WIDGET_CERT_SHA256_HEX)
+        val hostVerified = when {
+            pinnedOfficial != null -> pinnedOfficial in hostFingerprints
+            BuildConfig.DEBUG -> hostFingerprints.isNotEmpty()
+            else -> false
+        }
 
         val permissionIsSignature = PackageTrustHelper.isPermissionSignatureProtected(
             pm = pm,
@@ -153,6 +162,7 @@ class WidgetPluginHostRepository(
                 pinnedOfficialFingerprint = pinnedOfficial,
                 requiresSignaturePermission = requiresPermission && signatureMatchesSystem,
                 permissionMatchesContract = permissionIsSignature,
+                isDebugBuild = BuildConfig.DEBUG,
             )
 
             if (trustResult !is WidgetSignatureVerifier.WidgetTrustResult.Trusted) {
@@ -238,4 +248,13 @@ class WidgetPluginHostRepository(
         val primaryValue: String?,
         val clickIntentUri: String?,
     )
+
+    companion object {
+        /**
+         * Fingerprint SHA-256 (hex) do certificado de release PureG Dev — a mesma do
+         * auto-updater. Usada como pin quando a env var não está configurada em release.
+         */
+        const val RELEASE_WIDGET_CERT_SHA256_HEX: String =
+            "9b0e8fd9e0d158232584200b66a6d8498e605968112e2d3472e0269adc323263"
+    }
 }

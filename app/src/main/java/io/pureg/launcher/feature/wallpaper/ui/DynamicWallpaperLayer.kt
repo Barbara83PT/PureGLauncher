@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -336,7 +337,10 @@ private fun bakeStaticWallpaperBitmap(
 
             // Grupo Sol + Lua (composto 1 única vez fora do loop de frames)
             if (hasSun || hasMoon) {
-                val celBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
+                // Sob memória conservadora/ultra-leve usa a config do perfil (RGB_565):
+                // o disco solar/lua é suave e não precisa de alfa de 8 bits por canal.
+                val celConfig = if (ultraLightActive || useLowGpuFootprint) outputConfig else Bitmap.Config.ARGB_8888
+                val celBmp = Bitmap.createBitmap(w, h, celConfig).also {
                     celestialAndroid = it
                 }
                 val celImg = celBmp.asImageBitmap()
@@ -860,8 +864,14 @@ private fun rememberMaskImageBitmap(
     val context = LocalContext.current
     var imageBitmap by remember(uri, reduceSampleSize) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(uri, reduceSampleSize) {
-        imageBitmap = withContext(Dispatchers.IO) {
+        val previous = imageBitmap
+        val next = withContext(Dispatchers.IO) {
             loadMaskBitmap(context, uri, sampleSize = if (reduceSampleSize) 4 else 2)
+        }
+        imageBitmap = next
+        // Liberta a máscara anterior só depois de a nova estar pronta (nunca a que está em uso).
+        if (previous !== next) {
+            runCatching { previous?.asAndroidBitmap()?.recycle() }
         }
     }
     return imageBitmap

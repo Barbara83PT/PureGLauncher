@@ -38,6 +38,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
@@ -208,6 +210,7 @@ private fun EmptyStateActionButton(
     Surface(
         onClick = onClick,
         modifier = modifier
+            .semantics { testTag = "empty_state_action" }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged {
                 isFocused = it.isFocused

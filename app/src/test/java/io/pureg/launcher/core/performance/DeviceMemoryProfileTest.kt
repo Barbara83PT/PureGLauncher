@@ -8,7 +8,7 @@ import org.junit.Test
 class DeviceMemoryProfileTest {
 
     @Test
-    fun `dispositivo com 1536 MB mantem efeitos visuais ativos por defeito e protege Coil e RGB565`() {
+    fun `dispositivo com 1536 MB em AUTO desliga efeitos e protege Coil e RGB565 (Ciclo 3)`() {
         val profile = DeviceMemoryProfile.evaluate(
             isSystemLowRam = false,
             totalRamBytes = 1536L * 1024L * 1024L,
@@ -18,16 +18,16 @@ class DeviceMemoryProfileTest {
         assertEquals(1536L, profile.totalRamMb)
         assertTrue(profile.isLowRamHardware)
         assertFalse(profile.forceUltraLightMode)
-        assertFalse(profile.ultraLightActive)
-        assertTrue(profile.enableRealTimeBlur)
-        assertTrue(profile.enableHeavyShadowsAndGlow)
-        assertTrue(profile.enableComplexAnimations)
+        assertTrue(profile.ultraLightActive)
+        assertFalse(profile.enableRealTimeBlur)
+        assertFalse(profile.enableHeavyShadowsAndGlow)
+        assertFalse(profile.enableComplexAnimations)
         assertTrue(profile.preferRgb565)
         assertEquals(0.10, profile.coilMemoryCachePercent, 0.0001)
     }
 
     @Test
-    fun `dispositivo exatamente no limite de 2048 MB aplica limite seguro de cache sem bloquear Fase 1 e 2`() {
+    fun `dispositivo exatamente no limite de 2048 MB aplica limite seguro de cache e desliga efeitos em AUTO`() {
         val profile = DeviceMemoryProfile.evaluate(
             isSystemLowRam = false,
             totalRamBytes = 2048L * 1024L * 1024L,
@@ -35,9 +35,9 @@ class DeviceMemoryProfileTest {
         )
 
         assertTrue(profile.isLowRamHardware)
-        assertFalse(profile.ultraLightActive)
-        assertTrue(profile.enableRealTimeBlur)
-        assertTrue(profile.enableHeavyShadowsAndGlow)
+        assertTrue(profile.ultraLightActive)
+        assertFalse(profile.enableRealTimeBlur)
+        assertFalse(profile.enableHeavyShadowsAndGlow)
         assertTrue(profile.preferRgb565)
         assertEquals(0.10, profile.coilMemoryCachePercent, 0.0001)
     }
@@ -80,7 +80,7 @@ class DeviceMemoryProfileTest {
     }
 
     @Test
-    fun `flag de sistema isLowRamDevice sinaliza hardware lowRam mantendo controlo manual dos efeitos`() {
+    fun `flag de sistema isLowRamDevice em AUTO desliga efeitos tal como o Ultra-Leve`() {
         val profile = DeviceMemoryProfile.evaluate(
             isSystemLowRam = true,
             totalRamBytes = 1536L * 1024L * 1024L,
@@ -89,7 +89,7 @@ class DeviceMemoryProfileTest {
 
         assertTrue(profile.isSystemLowRamDevice)
         assertTrue(profile.isLowRamHardware)
-        assertFalse(profile.ultraLightActive)
+        assertTrue(profile.ultraLightActive)
         assertTrue(profile.preferRgb565)
         assertEquals(0.10, profile.coilMemoryCachePercent, 0.0001)
 

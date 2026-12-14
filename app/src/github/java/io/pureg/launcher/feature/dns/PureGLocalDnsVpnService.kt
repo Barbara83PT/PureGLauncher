@@ -110,7 +110,8 @@ class PureGLocalDnsVpnService : VpnService() {
                     val dnsResponse = forwardDnsOverTls(
                         hostname = targetHostname,
                         queryPayload = query.dnsPayload,
-                    ) ?: return@launch
+                    ) ?: Ipv4UdpDnsCodec.buildServFailDnsResponse(query.dnsPayload)
+                        ?: return@launch
 
                     val packets = Ipv4UdpDnsCodec.buildIpv4UdpDnsResponsePackets(
                         query = query,

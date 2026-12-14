@@ -1455,7 +1455,13 @@ private fun formatWeatherCompact(state: WeatherState): String {
     }
     val temp = state.temperatureCelsius ?: return stringResource(R.string.weather_error)
     val condition = stringResource(state.conditionLabelRes())
-    return "$temp°C $condition"
+    // Marca discreta quando os dados são antigos ou a cidade é só a reserva offline.
+    val suffix = when {
+        state.isFallbackCity -> " · " + stringResource(R.string.weather_fallback_city)
+        state.isStale -> " · " + stringResource(R.string.weather_stale)
+        else -> ""
+    }
+    return "$temp°C $condition$suffix"
 }
 
 /**

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fundo do icone DEBUG (so buildTypes.debug): base PureG escura + faixa ambar inferior. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#090C11"
+        android:pathData="M0,0h108v108h-108z" />
+
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="48"
+                android:gradientRadius="46"
+                android:type="radial">
+                <item android:color="#FF203570" android:offset="0.0" />
+                <item android:color="#FF28184A" android:offset="0.42" />
+                <item android:color="#FF101727" android:offset="0.78" />
+                <item android:color="#FF090C11" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Faixa DEBUG ambar (zona inferior, visivel em recortes circular/quadrado) -->
+    <path
+        android:fillColor="#FFF59E0B"
+        android:pathData="M0,86h108v22H0z" />
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,18.6 A35.4,35.4 0 1,1 53.99,18.6 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#2AFFFFFF" />
+</vector>

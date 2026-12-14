@@ -54,7 +54,8 @@ class PreferencesMigrationAndFallbackTest {
             memoryMode = MemoryProfileMode.AUTO,
         )
         assertEquals(MemoryProfileMode.AUTO, autoLowRam.memoryMode)
-        assertFalse(autoLowRam.ultraLightActive)
+        // Ciclo 3: AUTO em hardware <=2GB desliga efeitos tal como o Ultra-Leve.
+        assertTrue(autoLowRam.ultraLightActive)
         assertTrue(autoLowRam.preferRgb565)
         assertEquals(0.10, autoLowRam.coilMemoryCachePercent, 0.0001)
 

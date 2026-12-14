@@ -607,7 +607,8 @@ class MainActivity : ComponentActivity() {
                             }
                             ApplyDnsResult.LocalVpnStopped ->
                                 showShortToast(getString(R.string.dns_vpn_stopped))
-                            ApplyDnsResult.PermissionRequired -> Unit
+                            ApplyDnsResult.PermissionRequired ->
+                                showShortToast(getString(R.string.dns_permission_needed_toast))
                             ApplyDnsResult.InvalidHostname ->
                                 showShortToast(getString(R.string.dns_dialog_invalid_host))
                             ApplyDnsResult.Failed ->
@@ -817,6 +818,19 @@ class MainActivity : ComponentActivity() {
                 var showAccessibilityRecoveryDialog by remember { mutableStateOf(false) }
                 var showCompanionRecoveryOverlay by remember { mutableStateOf(false) }
                 var checkedAccessibilityRecovery by remember { mutableStateOf(false) }
+                // Último estado conhecido do serviço: permite reavaliar em resume quando
+                // o serviço cai depois do arranque (revogação nas Definições Android),
+                // sem remostrar o diálogo a cada recomposição nem em cada resume normal.
+                var lastKnownAccessibilityEnabled by remember { mutableStateOf<Boolean?>(null) }
+                LaunchedEffect(uiState.homeButtonConfig.isServiceEnabledInSystem) {
+                    val enabledNow = uiState.homeButtonConfig.isServiceEnabledInSystem
+                    val wasEnabled = lastKnownAccessibilityEnabled
+                    lastKnownAccessibilityEnabled = enabledNow
+                    if (wasEnabled == true && !enabledNow) {
+                        // Caiu durante a sessão: volta a avaliar na próxima composição.
+                        checkedAccessibilityRecovery = false
+                    }
+                }
 
                 LaunchedEffect(
                     uiState.onboardingCompleted,

@@ -12,7 +12,9 @@ class ExpressiveVisualEffectsTest {
 
     private fun boxProfile(forceUltraLight: Boolean) = DeviceMemoryProfile.evaluate(
         isSystemLowRam = false,
-        totalRamBytes = 1900L * 1024L * 1024L,
+        // 4 GB: hardware alto (estes testes são de gates por API/toggles, não de lowRAM).
+        // Em <=2 GB + AUTO o Ciclo 3 desliga efeitos via ultraLightActive.
+        totalRamBytes = 4096L * 1024L * 1024L,
         forceUltraLight = forceUltraLight,
     )
 

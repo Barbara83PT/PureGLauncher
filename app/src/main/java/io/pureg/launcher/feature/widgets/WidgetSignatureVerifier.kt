@@ -40,6 +40,7 @@ object WidgetSignatureVerifier {
         pinnedOfficialFingerprint: String?,
         requiresSignaturePermission: Boolean,
         permissionMatchesContract: Boolean,
+        isDebugBuild: Boolean = false,
     ): WidgetTrustResult {
         if (!requiresSignaturePermission || !permissionMatchesContract) {
             return WidgetTrustResult.RejectedMissingSignaturePermission
@@ -52,6 +53,12 @@ object WidgetSignatureVerifier {
         }
 
         val normalizedPin = normalizeFingerprint(pinnedOfficialFingerprint)
+        // Fail-closed em release: sem pin configurado, NUNCA confiar (mesma política do
+        // auto-updater). Em debug sem pin, mantém-se o comportamento host==plugin para
+        // não bloquear o desenvolvimento local.
+        if (normalizedPin == null && !isDebugBuild) {
+            return WidgetTrustResult.RejectedUntrustedHost
+        }
         if (normalizedPin != null) {
             if (normalizedPin !in normalizedHost) {
                 return WidgetTrustResult.RejectedUntrustedHost

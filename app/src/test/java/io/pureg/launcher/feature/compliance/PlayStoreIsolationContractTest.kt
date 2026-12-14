@@ -98,15 +98,16 @@ class PlayStoreIsolationContractTest {
     }
 
     @Test
-    fun `tv_banner esta em drawable-xhdpi com dimensoes exatas 320x180 e nodpi removido`() {
+    fun `tv_banner esta em drawable-xhdpi com dimensoes exatas 640x360 (320x180dp) e nodpi removido`() {
         val xhdpiBanner = appFile("src/main/res/drawable-xhdpi/tv_banner.png")
         assertTrue(xhdpiBanner.isFile)
         val bytes = xhdpiBanner.readBytes()
         assertTrue("PNG deve ter cabeçalho IHDR completo", bytes.size >= 24)
         val width = ByteBuffer.wrap(bytes, 16, 4).int
         val height = ByteBuffer.wrap(bytes, 20, 4).int
-        assertEquals(320, width)
-        assertEquals(180, height)
+        // 320x180dp em xhdpi = 640x360px (requisito Android TV da Play Store).
+        assertEquals(640, width)
+        assertEquals(360, height)
 
         val resRoot = requireNotNull(xhdpiBanner.parentFile?.parentFile)
         val oldNodpi = File(resRoot, "drawable-nodpi/tv_banner.png")

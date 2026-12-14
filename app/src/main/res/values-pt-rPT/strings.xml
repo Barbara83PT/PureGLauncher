@@ -399,6 +399,11 @@
     <string name="settings_tmdb_enrichment_title">Enriquecimento TMDB</string>
     <string name="settings_tmdb_enrichment_desc">Pausa ou retoma chamadas à API TMDB sem apagar o token guardado.</string>
     <string name="settings_tmdb_token_title">Token de Leitura TMDB</string>
+    <string name="settings_tmdb_token_rejected_desc">O TMDB rejeitou este token. Abre para o substituíres.</string>
+    <string name="settings_tmdb_token_rejected_badge">Rejeitado</string>
+    <string name="dns_permission_needed_toast">Sem permissão para mudar o DNS aqui. Abre as instruções no diálogo de DNS e tenta de novo.</string>
+    <string name="weather_stale">dados antigos</string>
+    <string name="weather_fallback_city">cidade predefinida</string>
     <string name="settings_tmdb_token_desc_configured">Configurado · enriquece backdrops, logótipos, classificações e sinopses.</string>
     <string name="settings_tmdb_token_desc_unset">Opcional · utiliza apenas a arte do Watch Next sem token.</string>
     <string name="settings_tmdb_token_dialog_hint">Cola o teu Token de Leitura TMDB v4 (opcional). Deixa vazio para usar apenas a arte do Watch Next.</string>

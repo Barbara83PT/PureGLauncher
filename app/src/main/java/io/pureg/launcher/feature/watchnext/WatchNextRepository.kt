@@ -74,6 +74,24 @@ class WatchNextRepository(
         refresh()
     }
 
+    @Volatile
+    private var isClosed = false
+
+    /**
+     * Fecha o motor de forma limpa e idempotente: desregistra o observer, cancela o
+     * scope e qualquer refresh pendente. Seguro chamar mais de uma vez; o singleton da
+     * app normalmente nunca o chama (vida útil = processo).
+     */
+    fun close() {
+        if (isClosed) return
+        isClosed = true
+        runCatching { appContext.contentResolver.unregisterContentObserver(contentObserver) }
+        observersRegistered = false
+        refreshJob?.cancel()
+        refreshJob = null
+        scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+    }
+
     private fun observePreferenceChanges() {
         val repo = preferencesRepository ?: return
         scope.launch {
@@ -181,7 +199,13 @@ class WatchNextRepository(
         }
     }
 
+    @Volatile
+    private var observersRegistered = false
+
     private fun registerContentObservers() {
+        // Guarda de registo único: init tardio/re-criações nunca duplicam observers.
+        if (observersRegistered || isClosed) return
+        observersRegistered = true
         val resolver = appContext.contentResolver
         listOf(
             TvContractCompat.WatchNextPrograms.CONTENT_URI,

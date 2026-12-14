@@ -169,6 +169,29 @@ object Ipv4UdpDnsCodec {
         return ((data[offset].toInt() and 0xFF) shl 8) or (data[offset + 1].toInt() and 0xFF)
     }
 
+    /**
+     * Resposta DNS mínima `SERVFAIL` (RCODE=2) para quando o upstream falha: ecoa o
+     * ID e as perguntas da consulta, sem secções de resposta. Pura e testável na JVM —
+     * evita pedidos pendurados até timeout na app cliente.
+     */
+    fun buildServFailDnsResponse(queryPayload: ByteArray): ByteArray? {
+        if (queryPayload.size < 12) return null
+        val out = ByteArray(queryPayload.size)
+        System.arraycopy(queryPayload, 0, out, 0, queryPayload.size)
+        // Flags: QR=1, Opcode=0, AA=0, TC=0, RD=copiado, RA=1, RCODE=2 (SERVFAIL).
+        var flags = readUint16(out, 2)
+        flags = flags or 0x8000 // QR=1 (resposta)
+        flags = flags and 0xFBFF.inv() // AA=0 (não somos autoridade)
+        flags = flags or 0x0080 // RA=1 (recursão disponível)
+        flags = (flags and 0xFFF0) or 0x0002 // RCODE=SERVFAIL
+        writeUint16(out, 2, flags)
+        // Contagens: QDCOUNT ecoa a consulta; AN/NS/AR a zero.
+        writeUint16(out, 6, 0)
+        writeUint16(out, 8, 0)
+        writeUint16(out, 10, 0)
+        return out
+    }
+
     private fun writeUint16(data: ByteArray, offset: Int, value: Int) {
         data[offset] = ((value ushr 8) and 0xFF).toByte()
         data[offset + 1] = (value and 0xFF).toByte()

@@ -18,6 +18,8 @@ android {
         targetSdk = 36
         versionCode = 38
         versionName = "0.0.38"
+        // Rótulo por omissão (release): recurso localizado; Debug sobrepõe com texto fixo.
+        manifestPlaceholders["appLabel"] = "@string/app_name"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -147,6 +149,8 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            // Rótulo visível só em Debug (release mantém @string/app_name intacto).
+            manifestPlaceholders["appLabel"] = "PureG Debug"
         }
         release {
             isMinifyEnabled = true
@@ -226,6 +230,12 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.org.json)
+
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
 tasks.register<Exec>("checkI18nParity") {

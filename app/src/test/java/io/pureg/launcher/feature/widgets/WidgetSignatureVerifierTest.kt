@@ -47,10 +47,25 @@ class WidgetSignatureVerifierTest {
             pinnedOfficialFingerprint = null,
             requiresSignaturePermission = true,
             permissionMatchesContract = true,
+            // Sem pin em release (default): fail-closed como host não confiável.
+        )
+        assertEquals(
+            WidgetSignatureVerifier.WidgetTrustResult.RejectedUntrustedHost,
+            blockedForkPlugin,
+        )
+
+        // Em debug sem pin mantém-se a comparação host==plugin (fork continua rejeitado).
+        val blockedForkPluginDebug = WidgetSignatureVerifier.verifyPluginTrust(
+            hostFingerprints = setOf(officialFp),
+            pluginFingerprints = setOf(forkFp),
+            pinnedOfficialFingerprint = null,
+            requiresSignaturePermission = true,
+            permissionMatchesContract = true,
+            isDebugBuild = true,
         )
         assertEquals(
             WidgetSignatureVerifier.WidgetTrustResult.RejectedSignatureMismatch,
-            blockedForkPlugin,
+            blockedForkPluginDebug,
         )
 
         val blockedMissingPermission = WidgetSignatureVerifier.verifyPluginTrust(

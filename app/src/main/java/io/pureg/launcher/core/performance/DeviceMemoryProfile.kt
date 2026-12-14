@@ -5,7 +5,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
  * Perfil de memória selecionável pelo utilizador (3 níveis):
- * - [AUTO]: adapta cache/RGB565 automaticamente em hardware `<= 2 GB RAM`.
+ * - [AUTO]: em hardware `<= 2 GB RAM`, desliga efeitos pesados (blur/shader) e reduz cache/RGB565.
  * - [BALANCED]: mantém efeitos fluídos com cache padrão.
  * - [ULTRA_LIGHT]: desativa blurs, brilhos e animações pesadas (equivalente ao antigo toggle Ultra-Leve).
  */
@@ -79,8 +79,12 @@ data class DeviceMemoryProfile(
             val totalRamMb = (totalRamBytes / BYTES_PER_MIB).coerceAtLeast(0L)
             val isLowRamHardware = isSystemLowRam || (totalRamMb in 1L..LOW_RAM_THRESHOLD_MB)
             val forceUltraLight = memoryMode == MemoryProfileMode.ULTRA_LIGHT
-            val ultraLightActive = forceUltraLight
-            val conservativeMemory = ultraLightActive || (memoryMode == MemoryProfileMode.AUTO && isLowRamHardware) || isLowRamHardware
+            // AUTO em hardware <=2GB desliga efeitos pesados tal como o Ultra-Leve manual
+            // (blur/shader/sheen/glow via ExpressiveVisualConfig), preservando o controlo
+            // manual: BALANCED continua a poder manter efeitos se o utilizador escolher.
+            val ultraLightActive = forceUltraLight ||
+                (memoryMode == MemoryProfileMode.AUTO && isLowRamHardware)
+            val conservativeMemory = ultraLightActive || isLowRamHardware
 
             return DeviceMemoryProfile(
                 totalRamMb = totalRamMb,
