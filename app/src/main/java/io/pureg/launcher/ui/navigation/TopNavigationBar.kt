@@ -133,9 +133,9 @@ fun TopNavigationBar(
         }
     }
 
-    LaunchedEffect(currentDestination) {
-        navDebouncer.cancel()
-    }
+    // Sem cancelamento ao mudar de destino: cancelar aqui matava a seleção
+    // pendente da aba seguinte (auto-seleção falhava a partir da 2.ª aba).
+    // O debouncer já cancela pendentes ao perder foco / confirmar com OK.
 
     val headerContainerModifier = when (scheme.profile) {
         PureGDesignProfile.NOTHING_DOT -> Modifier.background(
