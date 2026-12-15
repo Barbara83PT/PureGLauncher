@@ -1309,9 +1309,13 @@ private fun PureGLauncherShell(
         }
 
         val activeProfile = LocalPureGVisualScheme.current.profile
-        val hasHomeUpNextCard = activeProfile == PureGDesignProfile.MATERIAL_EXPRESSIVE ||
-            activeProfile == PureGDesignProfile.GLASS_PRISMA ||
-            activeProfile == PureGDesignProfile.NOTHING_GLYPH
+        val hasUpNextContent = uiState.watchNextData.watchNextItems.isNotEmpty() ||
+            uiState.watchNextData.items.isNotEmpty()
+        val hasHomeUpNextCard = hasUpNextContent && (
+            activeProfile == PureGDesignProfile.MATERIAL_EXPRESSIVE ||
+                activeProfile == PureGDesignProfile.GLASS_PRISMA ||
+                activeProfile == PureGDesignProfile.NOTHING_GLYPH
+            )
         val hasHomeRightCard = hasHomeUpNextCard || (
             uiState.personalMessageState.activeMessage != null &&
                 uiState.personalMessageState.isEnabled

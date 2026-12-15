@@ -747,4 +747,5 @@
     <string name="notifications_debloat_title">Clean Debloat bridge</string>
     <string name="notifications_debloat_desc">Companion bridge is not ready.</string>
     <string name="token_encrypt_failed">Could not save the token securely on this TV. Please try again.</string>
+    <string name="home_favorites_manage_short">Manage</string>
 </resources>

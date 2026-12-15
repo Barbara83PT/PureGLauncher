@@ -747,4 +747,5 @@
     <string name="notifications_debloat_title">Ponte Clean Debloat</string>
     <string name="notifications_debloat_desc">A ponte companheira não está pronta.</string>
     <string name="token_encrypt_failed">Não foi possível guardar o token de forma segura nesta TV. Tente novamente.</string>
+    <string name="home_favorites_manage_short">Gerir</string>
 </resources>

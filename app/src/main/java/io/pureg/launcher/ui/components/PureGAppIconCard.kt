@@ -377,21 +377,8 @@ fun PureGAppIconCard(
                             )
                         }
                     } else if (isBannerMode) {
-                        val reserveBadgeTop = !isBeingMoved && !app.hasLeanbackLauncher
-                        val topIconPadding = if (reserveBadgeTop) {
-                            when (metrics.size) {
-                                AppIconSize.SMALL -> 24.dp
-                                AppIconSize.MEDIUM -> 26.dp
-                                AppIconSize.LARGE -> 28.dp
-                            }
-                        } else {
-                            metrics.fallbackBannerIconPadding
-                        }
-                        val bottomIconPadding = if (reserveBadgeTop) {
-                            (metrics.fallbackBannerIconPadding - 6.dp).coerceAtLeast(6.dp)
-                        } else {
-                            metrics.fallbackBannerIconPadding
-                        }
+                        val topIconPadding = metrics.fallbackBannerIconPadding
+                        val bottomIconPadding = metrics.fallbackBannerIconPadding
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -456,7 +443,7 @@ fun PureGAppIconCard(
                         }
                     }
 
-                    if (!isBeingMoved && !app.hasLeanbackLauncher && metrics.shape != AppIconShape.CIRCLE) {
+                    if (isFocused && !isBeingMoved && !app.hasLeanbackLauncher && metrics.shape != AppIconShape.CIRCLE) {
                         val badgeBg = when {
                             monochromeTile -> MonochromeBadgeContainer
                             isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedBg

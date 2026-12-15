@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -57,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
@@ -154,10 +157,34 @@ fun DynamicMediaIsland(
         scheme.wallpaperTextMuted
     }
 
+    var lockedCollapsedWidthPx by remember { mutableIntStateOf(0) }
+
     Box(
         modifier = modifier
+            .zIndex(if (isExpanded) 20f else 1f)
             .focusGroup()
             .onFocusChanged { containerHasFocus = it.hasFocus }
+            .layout { measurable, constraints ->
+                if (!isExpanded) {
+                    val maxCollapsed = 184.dp.roundToPx().coerceAtMost(constraints.maxWidth)
+                    val placeable = measurable.measure(
+                        constraints.copy(minWidth = 0, maxWidth = maxCollapsed),
+                    )
+                    lockedCollapsedWidthPx = placeable.width
+                    layout(placeable.width, placeable.height) {
+                        placeable.placeRelative(0, 0)
+                    }
+                } else {
+                    val maxExpanded = 420.dp.roundToPx()
+                    val placeable = measurable.measure(
+                        constraints.copy(minWidth = 0, maxWidth = maxExpanded),
+                    )
+                    val reportedWidth = lockedCollapsedWidthPx.takeIf { it > 0 } ?: 184.dp.roundToPx()
+                    layout(reportedWidth, placeable.height) {
+                        placeable.placeRelative(reportedWidth - placeable.width, 0)
+                    }
+                }
+            }
             .animateContentSize(animationSpec = springSpec),
     ) {
         val layoutDirection = LocalLayoutDirection.current
@@ -165,8 +192,8 @@ fun DynamicMediaIsland(
             Surface(
                 onClick = { isExpanded = true },
                 modifier = Modifier
-                    .height(44.dp)
-                    .widthIn(min = 190.dp, max = 310.dp)
+                    .height(40.dp)
+                    .widthIn(min = 140.dp, max = 184.dp)
                     .focusRequester(collapsedFocusRequester)
                     .onFocusChanged { collapsedFocused = it.isFocused }
                     .focusProperties {
@@ -222,8 +249,8 @@ fun DynamicMediaIsland(
                         Text(
                             text = state.title,
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontSize = 13.sp,
-                                lineHeight = 15.sp,
+                                fontSize = 14.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                             ),
                             color = if (collapsedFocused) focusSurfaceTitleColor else scheme.onSurface,
@@ -256,11 +283,11 @@ fun DynamicMediaIsland(
             }
             Row(
                 modifier = Modifier
-                    .height(48.dp)
-                    .widthIn(min = 340.dp, max = 500.dp)
+                    .height(44.dp)
+                    .widthIn(min = 320.dp, max = 420.dp)
                     .background(scheme.hudSurfaceFocused, outerShape)
                     .border(scheme.focusBorderWidth, scheme.itemFocusedBorder, outerShape)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -279,8 +306,8 @@ fun DynamicMediaIsland(
                     Text(
                         text = state.title,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontSize = 13.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 14.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                         ),
                         color = focusSurfaceTitleColor,
