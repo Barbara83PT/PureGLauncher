@@ -21,12 +21,11 @@ class SettingsInitialStateAndStitchContractTest {
 
     @Test
     fun `categoria inicial das Definicoes e sempre Aparencia e nunca nula`() {
-        val githubVisible = SettingsSection.visibleOrder(includeDebloat = true, includeDevLab = true)
-        val playVisible = SettingsSection.visibleOrder(includeDebloat = false, includeDevLab = false)
+        val visible = SettingsSection.visibleOrder()
 
-        assertNotNull(githubVisible.firstOrNull())
-        assertEquals(SettingsSection.APPEARANCE, githubVisible.first())
-        assertEquals(SettingsSection.APPEARANCE, playVisible.first())
+        assertNotNull(visible.firstOrNull())
+        assertEquals(SettingsSection.APPEARANCE, visible.first())
+        assertEquals(5, visible.size)
 
         val settingsSrc = readSource("ui/screens/SettingsScreen.kt")
         assertTrue(
@@ -40,11 +39,12 @@ class SettingsInitialStateAndStitchContractTest {
     }
 
     @Test
-    fun `layout Stitch usa blocos planos sem acordeoes nem estado Aberto Fechado`() {
+    fun `layout modular usa grupos tipograficos sem acordeoes nem caixas duplicadas`() {
         val settingsSrc = readSource("ui/screens/SettingsScreen.kt")
+        val appearanceSrc = readSource("ui/screens/settings/AppearanceSettingsPane.kt")
         val componentsSrc = readSource("ui/screens/SettingsComponents.kt")
 
-        assertTrue(componentsSrc.contains("internal fun SettingsFlatBlock(") || settingsSrc.contains("SettingsFlatBlock("))
+        assertTrue(componentsSrc.contains("internal fun SettingsSectionGroup("))
         assertFalse(
             "não pode existir o componente expansível legado",
             componentsSrc.contains("SettingsAccordionSection") || settingsSrc.contains("SettingsAccordionSection("),
@@ -54,15 +54,13 @@ class SettingsInitialStateAndStitchContractTest {
             settingsSrc.contains("openSections") || settingsSrc.contains("toggleSection("),
         )
         assertFalse(componentsSrc.contains("R.string.settings_section_state_open"))
-        assertTrue(settingsSrc.contains("SettingsFlatBlock("))
-        assertTrue(settingsSrc.contains("SettingsMaterialVariantSelectorRow("))
-        assertTrue(settingsSrc.contains("SettingsNothingVariantSelectorRow("))
-        assertTrue(settingsSrc.contains("uiState.menuThemeMode == MenuThemeMode.NOTHING_OS"))
+        assertTrue(appearanceSrc.contains("SettingsSectionGroup("))
+        assertTrue(appearanceSrc.contains("SettingsMaterialVariantSelectorRow("))
+        assertTrue(appearanceSrc.contains("SettingsNothingVariantSelectorRow("))
+        assertTrue(appearanceSrc.contains("MenuThemeMode.NOTHING_OS ->"))
 
-        // Regra D-pad CIMA atualizada: conteúdo volta à categoria ativa (strip);
-        // só a strip sobe para a TopBar. Esquerda regressa ao rail.
         assertTrue(componentsSrc.contains("up = activeCategoryRequester"))
-        assertTrue(settingsSrc.contains("up = topBarSettingsFocusRequester"))
+        assertTrue(settingsSrc.contains("topBarSettingsFocusRequester"))
         assertTrue(settingsSrc.contains("LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester"))
         assertTrue(componentsSrc.contains("start = if (isFirstHorizontalChip) activeCategoryRequester else prevSiblingFocusRequester"))
 

@@ -3,11 +3,11 @@ package io.pureg.launcher.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,20 +19,18 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.feature.wallpaper.data.DynamicWallpaperRepository
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
-import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
-import io.pureg.launcher.ui.glass.PureGTvDialog
+import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import java.util.Locale
 
 /**
- * Seletor único e partilhado de cidade via geocodificação Open-Meteo —
- * campo de texto + Pesquisar/Limpar/Fechar + resultados. Sem deteção
- * automática nem sugestões rápidas (remoção pedida após inspeção visual).
+ * Painel lateral estilo TV para pesquisar e fixar a cidade de meteorologia,
+ * com foco inicial direto no campo de pesquisa e resultados verticais limpos (sem lat/lon).
  */
 @Composable
 fun WeatherCityDialog(
@@ -50,120 +48,109 @@ fun WeatherCityDialog(
         onDismiss()
         runCatching { onClosedFocusRequester?.requestFocus() }
     }
+
     val scheme = LocalPureGVisualScheme.current
     var query by remember(currentCity) { mutableStateOf(currentCity) }
     var hasSearched by remember { mutableStateOf(false) }
     val inputFocusRequester = remember { FocusRequester() }
-    val searchFocusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(query) {
-        val trimmed = query.trim()
-        if (trimmed.length >= 2 && !trimmed.equals(currentCity.trim(), ignoreCase = true)) {
-            kotlinx.coroutines.delay(450L)
-            hasSearched = true
-            onSearch(trimmed)
-        }
-    }
 
     LaunchedEffect(Unit) {
-        val initialFocus = if (query.isBlank()) inputFocusRequester else searchFocusRequester
-        runCatching { initialFocus.requestFocus() }
+        runCatching { inputFocusRequester.requestFocus() }
     }
 
-    PureGTvDialog(onDismissRequest = { close() }) {
-        PureGGlassDialogSurface(
-            modifier = Modifier.widthIn(min = 500.dp, max = 720.dp),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+    PureGSideSheet(
+        title = stringResource(R.string.dw_city_dialog_title),
+        subtitle = stringResource(R.string.dw_city_dialog_subtitle),
+        onDismiss = { close() },
+        fillMaxSafeHeight = true,
+        onClosedFocusRequester = onClosedFocusRequester,
+        footerContent = {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.dw_city_dialog_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = scheme.onSurface,
-                )
-                Text(
-                    text = stringResource(R.string.dw_city_dialog_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurfaceVariant,
-                )
-
-                PureGTvTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = stringResource(R.string.weather_dialog_input_placeholder),
-                    onImeDone = {
-                        if (query.trim().length >= 2) {
-                            hasSearched = true
-                            onSearch(query.trim())
-                        }
+                PureGFilterChip(
+                    label = stringResource(R.string.weather_dialog_clear),
+                    selected = false,
+                    onClick = {
+                        onClearCity()
+                        close()
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(inputFocusRequester),
                 )
-
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    PureGFilterChip(
-                        label = stringResource(R.string.dw_city_dialog_search),
-                        selected = true,
-                        onClick = {
-                            if (query.trim().length >= 2) {
-                                hasSearched = true
-                                onSearch(query.trim())
-                            }
-                        },
-                        modifier = Modifier.focusRequester(searchFocusRequester),
-                    )
-                    PureGFilterChip(
-                        label = stringResource(R.string.weather_dialog_clear),
-                        selected = false,
-                        onClick = {
-                            onClearCity()
-                            onDismiss()
-                        },
-                    )
-                    PureGFilterChip(
-                        label = stringResource(R.string.app_menu_close),
-                        selected = false,
-                        onClick = { close() },
-                    )
+                PureGFilterChip(
+                    label = stringResource(R.string.app_menu_close),
+                    selected = false,
+                    onClick = { close() },
+                )
+            }
+        },
+    ) {
+        PureGTvTextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = stringResource(R.string.weather_dialog_input_placeholder),
+            onImeDone = {
+                if (query.trim().length >= 2) {
+                    hasSearched = true
+                    onSearch(query.trim())
                 }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(inputFocusRequester),
+        )
 
-                if (isSearching) {
+        PureGFilterChip(
+            label = stringResource(R.string.dw_city_dialog_search),
+            selected = true,
+            onClick = {
+                if (query.trim().length >= 2) {
+                    hasSearched = true
+                    onSearch(query.trim())
+                }
+            },
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 2.dp),
+        ) {
+            if (isSearching) {
+                item(key = "city_searching") {
                     PureGLoadingRow(
                         title = stringResource(R.string.dw_city_dialog_searching),
                         description = query,
                     )
-                } else if (searchResults.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = stringResource(R.string.dw_city_dialog_results),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = scheme.onSurfaceVariant,
-                        )
-                        searchResults.forEach { city ->
-                            PureGActionRowCard(
-                                title = city.displayLabel(),
-                                subtitle = String.format(
-                                    Locale.US,
-                                    "%.2f, %.2f",
-                                    city.latitude,
-                                    city.longitude,
-                                ),
-                                onClick = { onSelectCity(city) },
-                            )
-                        }
-                    }
-                } else if (searchError != null) {
+                }
+            } else if (searchResults.isNotEmpty()) {
+                item(key = "city_results_header") {
+                    Text(
+                        text = stringResource(R.string.dw_city_dialog_results),
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                items(
+                    items = searchResults,
+                    key = { "${it.name}_${it.latitude}_${it.longitude}" },
+                ) { city ->
+                    val locationSubtitle = listOfNotNull(
+                        city.admin1?.takeIf { it.isNotBlank() },
+                        city.country?.takeIf { it.isNotBlank() },
+                    ).joinToString(" · ")
+                    PureGActionRowCard(
+                        title = city.displayLabel(),
+                        subtitle = locationSubtitle,
+                        onClick = { onSelectCity(city) },
+                    )
+                }
+            } else if (searchError != null) {
+                item(key = "city_search_error") {
                     val errorDesc = when (searchError) {
                         DynamicWallpaperRepository.ERROR_OFFLINE ->
                             stringResource(R.string.dw_settings_sync_error_offline)
@@ -174,18 +161,20 @@ fun WeatherCityDialog(
                     PureGSectionCard(
                         title = stringResource(R.string.dw_settings_sync_error),
                         description = errorDesc,
+                        iconRes = R.drawable.ic_dns,
                         accentColor = scheme.error,
-                        descriptionMaxLines = Int.MAX_VALUE,
-                    )
-                } else if (hasSearched && query.trim().length >= 2) {
-                    PureGSectionCard(
-                        title = stringResource(R.string.dw_city_dialog_no_results_title),
-                        description = stringResource(R.string.dw_city_dialog_no_results_desc),
-                        accentColor = scheme.tertiary,
-                        descriptionMaxLines = Int.MAX_VALUE,
                     )
                 }
-
+            } else if (hasSearched) {
+                item(key = "city_no_results") {
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        Text(
+                            text = stringResource(R.string.dw_city_dialog_no_results_title),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
     }

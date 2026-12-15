@@ -1,19 +1,18 @@
 package io.pureg.launcher.ui.components
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,8 +29,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
@@ -39,12 +36,13 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.feature.profiles.NotificationKind
-import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
+import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.theme.PureGPillShape
 
 /**
- * Centro de Notificações temático (Stitch `notifica_es_atualiza_es_*`) alimentado
- * apenas por estados reais. Dispensar é só para a sessão atual (remember).
+ * Painel lateral estilo TV para o Centro de Notificações.
+ * Dá foco inicial diretamente à 1.ª ação útil quando existem alertas (nunca no botão «Fechar»).
  */
 @Composable
 fun NotificationsCenterDialog(
@@ -57,109 +55,113 @@ fun NotificationsCenterDialog(
 ) {
     val scheme = LocalPureGVisualScheme.current
     var dismissed by remember { mutableStateOf<Set<NotificationKind>>(emptySet()) }
-    val visible = kinds.filterNot { it in dismissed }
-    val firstFocus = remember { FocusRequester() }
+    val firstActionFocus = remember { FocusRequester() }
+    val closeFocus = remember { FocusRequester() }
 
-    LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
+    val visible = remember(kinds, dismissed) {
+        kinds.filterNot { it in dismissed }
+    }
 
     fun close() {
         onDismiss()
         runCatching { onClosedFocusRequester?.requestFocus() }
     }
 
-    BackHandler { close() }
+    LaunchedEffect(visible.isNotEmpty()) {
+        runCatching {
+            if (visible.isNotEmpty()) {
+                firstActionFocus.requestFocus()
+            } else {
+                closeFocus.requestFocus()
+            }
+        }
+    }
 
-    Dialog(
-        onDismissRequest = { close() },
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false),
-    ) {
-        Box(modifier = Modifier.padding(horizontal = 48.dp, vertical = 27.dp)) {
-            PureGGlassDialogSurface(
-                shape = RoundedCornerShape(scheme.cardRadius),
-                cornerRadius = scheme.cardRadius,
-                fallbackContainerColor = scheme.sheetSurface,
-                modifier = Modifier.widthIn(min = 560.dp, max = 860.dp),
+    PureGSideSheet(
+        title = stringResource(R.string.notifications_title),
+        onDismiss = { close() },
+        fillMaxSafeHeight = true,
+        onClosedFocusRequester = onClosedFocusRequester,
+        footerContent = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.notifications_title),
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = scheme.headlineFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 22.sp,
-                            ),
-                            color = scheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Visible,
-                            modifier = Modifier.weight(1f),
-                        )
-                        NotificationsChip(
-                            label = stringResource(R.string.notifications_clear_all),
-                            onClick = { dismissed = kinds.toSet() },
-                        )
-                        NotificationsChip(
-                            label = stringResource(R.string.app_menu_close),
-                            onClick = { close() },
-                            modifier = Modifier.focusRequester(firstFocus),
-                        )
+                NotificationsChip(
+                    label = stringResource(R.string.app_menu_close),
+                    onClick = { close() },
+                    modifier = Modifier.focusRequester(closeFocus),
+                )
+            }
+        },
+    ) {
+        if (visible.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .background(
+                        scheme.cardSurface.copy(alpha = 0.45f),
+                        RoundedCornerShape(scheme.cardRadius),
+                    )
+                    .padding(horizontal = 16.dp, vertical = 18.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    text = stringResource(R.string.notifications_empty_desc),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = scheme.bodyFont,
+                        fontSize = 14.sp,
+                    ),
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(vertical = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                itemsIndexed(visible, key = { _, kind -> kind.name }) { index, kind ->
+                    val (title, desc) = when (kind) {
+                        NotificationKind.NOW_PLAYING -> stringResource(R.string.notifications_nowplaying_title) to
+                            (nowPlayingTitle ?: stringResource(R.string.home_now_playing_title))
+                        NotificationKind.CONTINUE_WATCHING_PERMISSION -> stringResource(R.string.notifications_continue_title) to
+                            stringResource(R.string.notifications_continue_desc)
+                        NotificationKind.SIMKL_NOT_CONNECTED -> stringResource(R.string.notifications_simkl_title) to
+                            stringResource(R.string.notifications_simkl_not_connected)
+                        NotificationKind.ACCESSIBILITY -> stringResource(R.string.notifications_accessibility_title) to
+                            stringResource(R.string.notifications_accessibility_desc)
+                        NotificationKind.UPDATE_AVAILABLE -> stringResource(R.string.notifications_update_title) to
+                            (updateVersionTag ?: "")
+                        NotificationKind.DEBLOAT_BRIDGE -> stringResource(R.string.notifications_debloat_title) to
+                            stringResource(R.string.notifications_debloat_desc)
                     }
-
-                    if (visible.isEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = stringResource(R.string.notifications_empty_title),
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontFamily = scheme.headlineFont,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp,
-                                ),
-                                color = scheme.onSurface,
-                            )
-                            Text(
-                                text = stringResource(R.string.notifications_empty_desc),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont, fontSize = 14.sp),
-                                color = scheme.onSurfaceVariant,
-                                maxLines = 4,
-                                overflow = TextOverflow.Visible,
-                            )
-                        }
-                    } else {
-                        visible.forEach { kind ->
-                            val (title, desc) = when (kind) {
-                                NotificationKind.NOW_PLAYING -> stringResource(R.string.notifications_nowplaying_title) to
-                                    (nowPlayingTitle ?: stringResource(R.string.home_now_playing_title))
-                                NotificationKind.CONTINUE_WATCHING_PERMISSION -> stringResource(R.string.notifications_continue_title) to
-                                    stringResource(R.string.notifications_continue_desc)
-                                NotificationKind.SIMKL_NOT_CONNECTED -> stringResource(R.string.notifications_simkl_title) to
-                                    stringResource(R.string.notifications_simkl_not_connected)
-                                NotificationKind.ACCESSIBILITY -> stringResource(R.string.notifications_accessibility_title) to
-                                    stringResource(R.string.notifications_accessibility_desc)
-                                NotificationKind.UPDATE_AVAILABLE -> stringResource(R.string.notifications_update_title) to
-                                    (updateVersionTag ?: "")
-                                NotificationKind.DEBLOAT_BRIDGE -> stringResource(R.string.notifications_debloat_title) to
-                                    stringResource(R.string.notifications_debloat_desc)
-                            }
-                            NotificationsRow(
-                                title = title,
-                                description = desc,
-                                onOpen = {
-                                    close()
-                                    onOpenKind(kind)
-                                },
-                                onDismissKind = { dismissed = dismissed + kind },
-                            )
-                        }
+                    NotificationsRow(
+                        title = title,
+                        description = desc,
+                        onOpen = {
+                            close()
+                            onOpenKind(kind)
+                        },
+                        onDismissKind = { dismissed = dismissed + kind },
+                        openButtonModifier = if (index == 0) {
+                            Modifier.focusRequester(firstActionFocus)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    if (index < visible.lastIndex) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(scheme.outlineVariant.copy(alpha = 0.2f)),
+                        )
                     }
                 }
             }
@@ -175,7 +177,7 @@ private fun NotificationsChip(
 ) {
     val scheme = LocalPureGVisualScheme.current
     var isFocused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(999.dp)
+    val shape = if (scheme.chipRadius >= 900.dp) PureGPillShape else RoundedCornerShape(scheme.chipRadius)
     Surface(
         onClick = onClick,
         modifier = modifier.onFocusChanged { isFocused = it.isFocused },
@@ -189,17 +191,24 @@ private fun NotificationsChip(
             pressedContentColor = scheme.itemFocusedText,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = shape),
-            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
+            border = Border.None,
+            focusedBorder = Border(
+                BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                shape = shape,
+            ),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale),
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge.copy(fontFamily = scheme.labelFont, fontSize = 13.sp),
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontFamily = scheme.labelFont,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+            ),
             color = if (isFocused) scheme.itemFocusedText else scheme.onSurfaceVariant,
             maxLines = 1,
-            overflow = TextOverflow.Visible,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
         )
     }
@@ -211,46 +220,50 @@ private fun NotificationsRow(
     description: String,
     onOpen: () -> Unit,
     onDismissKind: () -> Unit,
+    openButtonModifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    var isFocused by remember(title) { mutableStateOf(false) }
-    val shape = RoundedCornerShape(14.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(scheme.cardSurface, shape)
-            .border(1.dp, scheme.sheetBorder, shape)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = scheme.headlineFont,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                 ),
                 color = scheme.onSurface,
                 maxLines = 2,
-                overflow = TextOverflow.Visible,
+                overflow = TextOverflow.Ellipsis,
             )
             if (description.isNotBlank()) {
                 Text(
                     text = description,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont, fontSize = 13.sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = scheme.bodyFont,
+                        fontSize = 14.sp,
+                    ),
                     color = scheme.onSurfaceVariant,
                     maxLines = 3,
-                    overflow = TextOverflow.Visible,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NotificationsChip(label = stringResource(R.string.search_open), onClick = onOpen)
-            NotificationsChip(label = stringResource(R.string.notifications_dismiss), onClick = onDismissKind)
-        }
-        if (isFocused) {
-            Box(modifier = Modifier.fillMaxWidth())
+            NotificationsChip(
+                label = stringResource(R.string.search_open),
+                onClick = onOpen,
+                modifier = openButtonModifier,
+            )
+            NotificationsChip(
+                label = stringResource(R.string.notifications_dismiss),
+                onClick = onDismissKind,
+            )
         }
     }
 }

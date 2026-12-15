@@ -1318,7 +1318,7 @@ class LauncherViewModel(
 
     fun openAboutSettings() {
         openSettingsSection(
-            section = SettingsSection.SYSTEM_PERFORMANCE,
+            section = SettingsSection.ADVANCED_ABOUT,
             openAboutModal = true,
         )
     }

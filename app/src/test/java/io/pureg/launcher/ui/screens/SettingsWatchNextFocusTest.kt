@@ -8,12 +8,12 @@ import org.junit.Test
 class SettingsWatchNextFocusTest {
 
     @Test
-    fun `sem servicos o primeiro item e o toggle Hero e o ultimo e o toggle de canais`() {
+    fun `sem servicos o primeiro item e Hero e o ultimo e Avancado TMDB`() {
         val items = buildWatchNextFocusItems(serviceCount = 0)
 
         assertEquals(WatchNextFocusKeys.HERO, items.first().key)
         assertTrue(items.first().isFirstItem)
-        assertEquals(WatchNextFocusKeys.CHANNELS, items.last().key)
+        assertEquals(WatchNextFocusKeys.ADVANCED_TMDB, items.last().key)
         assertTrue(items.last().isLastItem)
         assertEquals(6, items.size)
     }
@@ -40,12 +40,11 @@ class SettingsWatchNextFocusTest {
     }
 
     @Test
-    fun `a ordem vertical e hero, tmdb, simkl, chips, acesso, canais e servicos`() {
+    fun `a ordem vertical e hero, simkl, chips, acesso, canais, servicos e avancado TMDB`() {
         val items = buildWatchNextFocusItems(serviceCount = 3)
         assertEquals(
             listOf(
                 WatchNextFocusKeys.HERO,
-                WatchNextFocusKeys.TMDB,
                 WatchNextFocusKeys.SIMKL_ACCOUNT,
                 WatchNextFocusKeys.SIMKL_PLAYBACK_TARGET,
                 WatchNextFocusKeys.ACCESS,
@@ -53,18 +52,19 @@ class SettingsWatchNextFocusTest {
                 WatchNextFocusKeys.service(0),
                 WatchNextFocusKeys.service(1),
                 WatchNextFocusKeys.service(2),
+                WatchNextFocusKeys.ADVANCED_TMDB,
             ),
             items.map { it.key },
         )
     }
 
     @Test
-    fun `com servicos o ultimo cartao de servico fecha a lista`() {
+    fun `com servicos o ultimo item continua a ser Avancado TMDB no fundo`() {
         val items = buildWatchNextFocusItems(serviceCount = 4)
         val last = items.last()
-        assertEquals(WatchNextFocusKeys.service(3), last.key)
+        assertEquals(WatchNextFocusKeys.ADVANCED_TMDB, last.key)
         assertTrue(last.isLastItem)
-        assertFalse(items.first { it.key == WatchNextFocusKeys.CHANNELS }.isLastItem)
+        assertFalse(items.first { it.key == WatchNextFocusKeys.service(3) }.isLastItem)
     }
 
     @Test
@@ -77,7 +77,6 @@ class SettingsWatchNextFocusTest {
 
     @Test
     fun `o painel direito usa contentor rolavel nao-preguicoso`() {
-        // Com LazyColumn os cartões do topo eram desmontados ao descer e CIMA não tinha alvo.
         assertTrue(SettingsDetailPanePolicy.USES_EAGER_SCROLL_CONTAINER)
     }
 

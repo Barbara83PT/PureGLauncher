@@ -57,20 +57,19 @@ class Ciclo1NavigationRegressionTest {
             "o helper não pode continuar a subir direto para a engrenagem",
             components.contains("up = topBarFocusRequester ?: activeCategoryRequester"),
         )
-        // A strip continua a ser o único caminho CIMA -> TopBar.
+        // O rail lateral continua a ser o único caminho CIMA -> TopBar.
         val settings = read("ui/screens/SettingsScreen.kt")
-        assertTrue(settings.contains("up = topBarSettingsFocusRequester"))
+        assertTrue(settings.contains("up = if (index == 0 && topBarSettingsFocusRequester != null)"))
+        assertTrue(settings.contains("topBarSettingsFocusRequester"))
     }
 
     @Test
-    fun `rodape Sobre tem up de volta e BACK de 2 fases cobre o rodape`() {
+    fun `BACK de 2 estagios volta ao rail lateral e deep-link Sobre abre Avancado e Sobre`() {
         val settings = read("ui/screens/SettingsScreen.kt")
-        assertTrue(settings.contains("rightPanelLastItemRequester"))
-        assertTrue(settings.contains("isFooterFocused"))
-        assertTrue(settings.contains("(isRightPanelFocused || isFooterFocused)"))
-        // deep-link Sobre abre o modal em vez de renderizar painel vazio:
+        assertTrue(settings.contains("BackHandler(enabled = isRightPanelFocused && !hasModalOpen)"))
+        assertTrue(settings.contains("aboutAnchorFocusRequester"))
         assertTrue(settings.contains("target.openAboutModal"))
-        assertTrue(settings.contains("showAboutModal = true"))
+        assertTrue(settings.contains("SettingsSection.ADVANCED_ABOUT"))
     }
 
     @Test
@@ -168,9 +167,9 @@ class Ciclo1NavigationRegressionTest {
 
     @Test
     fun `titulo duplicado da barra superior corrigido para Mensagem Pessoal`() {
-        val settings = read("ui/screens/SettingsScreen.kt")
-        val count = settings.split("settings_section_home_topbar_title").size - 1
+        val appearance = read("ui/screens/settings/AppearanceSettingsPane.kt")
+        val count = appearance.split("settings_section_home_topbar_title").size - 1
         assertEquals("só um uso do título da barra superior", 1, count)
-        assertTrue(settings.contains("settings_personal_message_title"))
+        assertTrue(appearance.contains("settings_personal_message_title"))
     }
 }

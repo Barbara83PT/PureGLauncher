@@ -68,30 +68,29 @@ class Ciclo2VisualRegressionTest {
     }
 
     @Test
-    fun `quatro dialogos migrados para o host comum`() {
-        for (rel in listOf(
-            "ui/components/RemoteRemapDialog.kt",
-            "ui/components/SelectFavoritesDialog.kt",
-        )) {
-            val src = read(rel)
-            assertTrue("$rel deve usar PureGGlassDialogSurface", src.contains("PureGGlassDialogSurface"))
-        }
-        val updater = readGithub("ui/components/GitHubUpdaterDialog.kt")
-        assertTrue("GitHubUpdaterDialog deve usar PureGGlassDialogSurface", updater.contains("PureGGlassDialogSurface"))
-        assertTrue(updater.contains("LocalPureGVisualScheme"))
-        // SelectFavorites: safe-area 48 (nunca 44) e sem scrim manual
+    fun `dialogos migrados usam PureGSideSheet ou PureGGlassDialogSurface comum`() {
+        val remote = read("ui/components/RemoteRemapDialog.kt")
+        assertTrue("RemoteRemapDialog deve usar PureGGlassDialogSurface", remote.contains("PureGGlassDialogSurface"))
+        assertFalse(remote.contains("Scrim.copy(alpha = 0.52f)"))
+
         val fav = read("ui/components/SelectFavoritesDialog.kt")
-        assertTrue(fav.contains("padding(horizontal = 48.dp"))
+        assertTrue("SelectFavoritesDialog deve usar PureGSideSheet", fav.contains("PureGSideSheet("))
         assertFalse(fav.contains("padding(horizontal = 44.dp"))
         assertFalse(fav.contains("Scrim.copy(alpha = 0.52f)"))
-        // RemoteRemap: sem scrim manual
-        assertFalse(read("ui/components/RemoteRemapDialog.kt").contains("Scrim.copy(alpha = 0.52f)"))
+
+        val updater = readGithub("ui/components/GitHubUpdaterDialog.kt")
+        assertTrue("GitHubUpdaterDialog deve usar PureGSideSheet", updater.contains("PureGSideSheet("))
+        assertTrue(updater.contains("LocalPureGVisualScheme"))
+
+        val sideSheet = read("ui/glass/PureGSideSheet.kt")
+        assertTrue("PureGSideSheet delega em PureGGlassDialogSurface", sideSheet.contains("PureGGlassDialogSurface("))
+        assertTrue("PureGSideSheet garante safe-area 48/27", sideSheet.contains("padding(horizontal = 48.dp, vertical = 27.dp)"))
     }
 
     @Test
     fun `sem keyCode visivel no Remap e versao localizada`() {
         assertFalse(read("ui/components/RemoteRemapDialog.kt").contains("\"keyCode="))
-        for (rel in listOf("ui/screens/SettingsScreen.kt", "ui/about/AboutSettingsPane.kt", "ui/about/AboutSettingsModal.kt")) {
+        for (rel in listOf("ui/screens/SettingsScreen.kt", "ui/screens/settings/AdvancedAboutSettingsPane.kt", "ui/about/AboutSettingsPane.kt")) {
             assertFalse("$rel não pode concatenar versão hardcoded", read(rel).contains("\"v\${BuildConfig.VERSION_NAME}\""))
         }
         assertTrue(readStrings("values").contains("app_version_format"))

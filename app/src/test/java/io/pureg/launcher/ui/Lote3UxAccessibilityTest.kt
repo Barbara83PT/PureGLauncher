@@ -72,21 +72,21 @@ class Lote3UxAccessibilityTest {
     }
 
     @Test
-    fun `barra de categorias das Definicoes tranca fim de linha em LTR e RTL e liga Versao`() {
+    fun `barra de categorias das Definicoes tranca fim de linha em LTR e RTL e integra Sobre`() {
         val ltrLast = DpadRtlFocusResolver.resolveHorizontal(isRtl = false, start = null, end = "CANCEL")
         assertEquals("CANCEL", ltrLast.right)
         val rtlLast = DpadRtlFocusResolver.resolveHorizontal(isRtl = true, start = null, end = "CANCEL")
         assertEquals("CANCEL", rtlLast.left)
 
         val settings = appFile("src/main/java/io/pureg/launcher/ui/screens/SettingsScreen.kt").readText()
-        // Strip: extremos trancados com Cancel via applyHorizontalFocus; BAIXO entra no conteúdo.
-        assertTrue(settings.contains("start = if (index == 0) FocusRequester.Cancel else null"))
-        assertTrue(settings.contains("end = if (index == visibleCategories.lastIndex) FocusRequester.Cancel else null"))
-        assertTrue(settings.contains("down = rightPanelFirstItemRequester"))
-        assertTrue(settings.contains("down = FocusRequester.Cancel"))
-        assertTrue(settings.contains("showAboutModal"))
-        // Sem acordeão legado: o título de idioma vive num cartão direto.
-        assertTrue(settings.contains("R.string.settings_language_title"))
+        val general = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/GeneralSystemSettingsPane.kt").readText()
+        val advanced = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/AdvancedAboutSettingsPane.kt").readText()
+
+        assertTrue(settings.contains("start = FocusRequester.Cancel"))
+        assertTrue(settings.contains("down = nextCatRequester ?: FocusRequester.Cancel"))
+        assertTrue(settings.contains("PrivacyPolicyDialog("))
+        assertTrue(advanced.contains("R.string.privacy_policy_title"))
+        assertTrue(general.contains("R.string.settings_language_title"))
     }
 
     @Test

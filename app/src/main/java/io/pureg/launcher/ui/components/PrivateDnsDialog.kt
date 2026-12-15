@@ -1,14 +1,10 @@
 package io.pureg.launcher.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,23 +18,24 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Border
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
-import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
+import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
 import io.pureg.launcher.feature.dns.DEFAULT_PRIVATE_DNS_HOST
 import io.pureg.launcher.feature.dns.PrivateDnsMode
 import io.pureg.launcher.feature.dns.PrivateDnsState
 import io.pureg.launcher.feature.dns.PrivateDnsValidator
-import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
-import io.pureg.launcher.ui.glass.PureGTvDialog
+import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
- * Modal de gestão de DNS Privado: AdGuard DNS por defeito (`dns.adguard-dns.com`),
- * servidor personalizado ou fallback via VPN DNS local quando falta `WRITE_SECURE_SETTINGS`.
+ * Painel lateral estilo TV para gestão de DNS Privado (`AdGuard DNS`, personalizado ou fallback
+ * via VPN DNS local exclusiva do flavor `github`).
+ *
+ * No flavor `playStore`, instruções técnicas `adb shell` são ocultadas por completo e substituídas
+ * por orientação limpa para as Definições do sistema.
  */
 @Composable
 fun PrivateDnsDialog(
@@ -46,6 +43,7 @@ fun PrivateDnsDialog(
     onDismiss: () -> Unit,
     onApplyDns: (PrivateDnsMode, String) -> Unit,
     onToggleLocalDnsVpn: (String) -> Unit,
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
     val context = LocalContext.current
     val scheme = LocalPureGVisualScheme.current
@@ -53,7 +51,7 @@ fun PrivateDnsDialog(
     var customHostInput by remember(state.customHostname) {
         mutableStateOf(state.customHostname.ifBlank { DEFAULT_PRIVATE_DNS_HOST })
     }
-    val applyFocusRequester = remember { FocusRequester() }
+    val firstModeFocusRequester = remember { FocusRequester() }
 
     val normalizedCustom = PrivateDnsValidator.normalizeHostname(customHostInput)
     val isCustomValid = selectedMode != PrivateDnsMode.CUSTOM ||
@@ -64,40 +62,59 @@ fun PrivateDnsDialog(
         PrivateDnsMode.CUSTOM -> normalizedCustom.takeIf { isCustomValid }
     }
 
-    LaunchedEffect(Unit) {
-        runCatching { applyFocusRequester.requestFocus() }
+    fun close() {
+        onDismiss()
+        runCatching { onClosedFocusRequester?.requestFocus() }
     }
 
-    PureGTvDialog(onDismissRequest = onDismiss) {
-        PureGGlassDialogSurface(
-            modifier = Modifier.widthIn(min = 520.dp, max = 720.dp),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(R.string.dns_dialog_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = scheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.dns_dialog_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurfaceVariant,
-                    )
-                }
+    LaunchedEffect(Unit) {
+        runCatching { firstModeFocusRequester.requestFocus() }
+    }
 
+    PureGSideSheet(
+        title = stringResource(R.string.dns_dialog_title),
+        subtitle = stringResource(R.string.dns_dialog_subtitle),
+        onDismiss = { close() },
+        fillMaxSafeHeight = true,
+        onClosedFocusRequester = onClosedFocusRequester,
+        footerContent = {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PureGFilterChip(
+                    label = stringResource(R.string.dns_dialog_save),
+                    selected = true,
+                    onClick = {
+                        if (isCustomValid) {
+                            onApplyDns(selectedMode, customHostInput)
+                            close()
+                        }
+                    },
+                )
+                PureGFilterChip(
+                    label = stringResource(R.string.app_menu_close),
+                    selected = false,
+                    onClick = { close() },
+                )
+            }
+        },
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(vertical = 2.dp),
+        ) {
+            item(key = "dns_modes") {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    PrivateDnsMode.entries.forEach { mode ->
+                    PrivateDnsMode.entries.forEachIndexed { index, mode ->
                         val labelRes = when (mode) {
                             PrivateDnsMode.OFF -> R.string.dns_mode_off
                             PrivateDnsMode.ADGUARD_DEFAULT -> R.string.dns_mode_adguard
@@ -107,11 +124,18 @@ fun PrivateDnsDialog(
                             label = stringResource(labelRes),
                             selected = selectedMode == mode,
                             onClick = { selectedMode = mode },
+                            modifier = if (index == 0) {
+                                Modifier.focusRequester(firstModeFocusRequester)
+                            } else {
+                                Modifier
+                            },
                         )
                     }
                 }
+            }
 
-                if (selectedMode == PrivateDnsMode.CUSTOM) {
+            if (selectedMode == PrivateDnsMode.CUSTOM) {
+                item(key = "dns_custom_host") {
                     PureGTvTextField(
                         value = customHostInput,
                         onValueChange = { customHostInput = it },
@@ -121,34 +145,53 @@ fun PrivateDnsDialog(
                         onImeDone = {
                             if (isCustomValid) {
                                 onApplyDns(selectedMode, customHostInput)
-                                onDismiss()
+                                close()
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                }
 
-                    if (!isCustomValid) {
+                if (!isCustomValid) {
+                    item(key = "dns_custom_invalid") {
                         Text(
                             text = stringResource(R.string.dns_dialog_invalid_host),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
                             color = scheme.error,
                         )
                     }
                 }
+            }
 
-                if (!state.hasWriteSecureSettings) {
-                    PureGSectionCard(
-                        title = stringResource(R.string.dns_adb_instructions_title),
-                        description = stringResource(
-                            R.string.dns_adb_instructions_body,
-                            PrivateDnsValidator.buildAdbGrantCommand(context.packageName),
-                        ),
-                        iconRes = R.drawable.ic_dns,
-                        accentColor = scheme.tertiary,
-                        descriptionMaxLines = Int.MAX_VALUE,
-                    )
+            if (!state.hasWriteSecureSettings) {
+                item(key = "dns_system_guidance") {
+                    if (BuildConfig.ENABLE_GITHUB_UPDATER) {
+                        PureGSectionCard(
+                            title = stringResource(R.string.dns_adb_instructions_title),
+                            description = stringResource(
+                                R.string.dns_adb_instructions_body,
+                                PrivateDnsValidator.buildAdbGrantCommand(context.packageName),
+                            ),
+                            iconRes = R.drawable.ic_dns,
+                            accentColor = scheme.tertiary,
+                            descriptionMaxLines = 5,
+                        )
+                    } else {
+                        PureGSectionCard(
+                            title = stringResource(R.string.dns_dialog_title),
+                            description = stringResource(R.string.settings_private_dns_system_guide),
+                            iconRes = R.drawable.ic_dns,
+                            accentColor = scheme.tertiary,
+                            descriptionMaxLines = 4,
+                        )
+                    }
+                }
 
-                    if (state.isLocalVpnSupported && (activeTargetHost != null || state.isLocalVpnActive)) {
+                if (BuildConfig.ENABLE_GITHUB_UPDATER &&
+                    state.isLocalVpnSupported &&
+                    (activeTargetHost != null || state.isLocalVpnActive)
+                ) {
+                    item(key = "dns_vpn_fallback") {
                         val vpnTarget = activeTargetHost ?: DEFAULT_PRIVATE_DNS_HOST
                         PureGActionRowCard(
                             title = if (state.isLocalVpnActive) {
@@ -171,29 +214,6 @@ fun PrivateDnsDialog(
                             },
                         )
                     }
-                }
-
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    PureGFilterChip(
-                        label = stringResource(R.string.dns_dialog_save),
-                        selected = true,
-                        onClick = {
-                            if (isCustomValid) {
-                                onApplyDns(selectedMode, customHostInput)
-                                onDismiss()
-                            }
-                        },
-                        modifier = Modifier.focusRequester(applyFocusRequester),
-                    )
-                    PureGFilterChip(
-                        label = stringResource(R.string.app_menu_close),
-                        selected = false,
-                        onClick = onDismiss,
-                    )
                 }
             }
         }

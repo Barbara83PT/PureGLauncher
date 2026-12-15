@@ -67,10 +67,7 @@ data class SettingsSystemStatus(
     val ramTotalGb: Float = 0f,
     val storageUsedGb: Float = 0f,
     val storageTotalGb: Float = 0f,
-) {
-    val ramLabel: String get() = "RAM: %.1f / %.1f GB".format(ramUsedGb, ramTotalGb)
-    val storageLabel: String get() = "Armazenamento: %.1f / %.1f GB".format(storageUsedGb, storageTotalGb)
-}
+)
 
 fun readSettingsSystemStatus(context: Context): SettingsSystemStatus = runCatching {
     val activityManager = context.getSystemService(ActivityManager::class.java)
@@ -158,12 +155,20 @@ fun SettingsPanelHeader(
             )
         }
         Text(
-            text = status.ramLabel,
+            text = stringResource(
+                R.string.settings_system_ram_format,
+                status.ramUsedGb,
+                status.ramTotalGb,
+            ),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
             color = scheme.onSurfaceVariant.copy(alpha = 0.78f),
         )
         Text(
-            text = status.storageLabel,
+            text = stringResource(
+                R.string.settings_system_storage_format,
+                status.storageUsedGb,
+                status.storageTotalGb,
+            ),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
             color = scheme.onSurfaceVariant.copy(alpha = 0.78f),
         )

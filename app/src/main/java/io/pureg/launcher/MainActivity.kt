@@ -1591,9 +1591,9 @@ private fun PureGLauncherShell(
                             io.pureg.launcher.feature.profiles.NotificationKind.NOW_PLAYING -> onOpenNowPlayingApp()
                             io.pureg.launcher.feature.profiles.NotificationKind.CONTINUE_WATCHING_PERMISSION,
                             io.pureg.launcher.feature.profiles.NotificationKind.SIMKL_NOT_CONNECTED -> onSelectDestination(LauncherDestination.WATCH_NEXT)
-                            io.pureg.launcher.feature.profiles.NotificationKind.ACCESSIBILITY -> onOpenSettingsSection(io.pureg.launcher.ui.navigation.SettingsSection.SYSTEM_PERFORMANCE)
+                            io.pureg.launcher.feature.profiles.NotificationKind.ACCESSIBILITY -> onOpenSettingsSection(io.pureg.launcher.ui.navigation.SettingsSection.GENERAL_SYSTEM)
                             io.pureg.launcher.feature.profiles.NotificationKind.UPDATE_AVAILABLE -> onOpenAboutSettings()
-                            io.pureg.launcher.feature.profiles.NotificationKind.DEBLOAT_BRIDGE -> onOpenSettingsSection(io.pureg.launcher.ui.navigation.SettingsSection.PUREG_DEBLOAT)
+                            io.pureg.launcher.feature.profiles.NotificationKind.DEBLOAT_BRIDGE -> onOpenSettingsSection(io.pureg.launcher.ui.navigation.SettingsSection.ADVANCED_ABOUT)
                         }
                     },
                     onDismiss = { showNotifications = false },

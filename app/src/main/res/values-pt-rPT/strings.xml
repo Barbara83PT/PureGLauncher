@@ -748,4 +748,15 @@
     <string name="notifications_debloat_desc">A ponte companheira não está pronta.</string>
     <string name="token_encrypt_failed">Não foi possível guardar o token de forma segura nesta TV. Tente novamente.</string>
     <string name="home_favorites_manage_short">Gerir</string>
+    <string name="settings_system_ram_format">RAM: %1$.1f / %2$.1f GB</string>
+    <string name="settings_system_storage_format">Armazenamento: %1$.1f / %2$.1f GB</string>
+    <string name="settings_nav_appearance_home">Aparência &amp; Início</string>
+    <string name="settings_nav_general_system">Geral &amp; Sistema</string>
+    <string name="settings_nav_advanced_about">Avançado &amp; Sobre</string>
+    <string name="settings_section_advanced_title">Avançado</string>
+    <string name="settings_updater_advanced_title">Configuração Avançada</string>
+    <string name="settings_updater_install_update_btn">Instalar Atualização</string>
+    <string name="settings_favorites_instant_hint">As alterações aplicam-se de imediato no Início</string>
+    <string name="settings_private_dns_system_guide">Para configurar o DNS Privado nesta TV, abra as Definições do Sistema Android e introduza o anfitrião manualmente.</string>
+    <string name="settings_about_privacy_credits_title">Sobre, Privacidade e Créditos</string>
 </resources>

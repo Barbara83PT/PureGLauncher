@@ -1,14 +1,14 @@
 package io.pureg.launcher.ui.components
 
-import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
- * Contratos do novo desenho de Definições verificados por inspeção de fonte:
- * painéis flutuantes, botão "Atualizar" inline condicional, nomes sem marcas registadas
- * e ausência de duplicação de opções entre secções.
+ * Contratos do novo desenho de Definições PureG Pro Split-View / 5 painéis modulares:
+ * esqueleto único para os 9 perfis, botão "Atualizar" condicional por flavor,
+ * nomes sem marcas registadas e ausência de duplicação de opções.
  */
 class SettingsDesignContractTest {
 
@@ -28,21 +28,22 @@ class SettingsDesignContractTest {
     }
 
     @Test
-    fun `definicoes Stitch 6-4 categorias com modal Sobre e sem legado Nuvio`() {
+    fun `definicoes Split-View 5 categorias sem legado Nuvio nem AboutModal gigante`() {
         val source = read("ui/screens/SettingsScreen.kt")
-        assertTrue(source.contains("scheme.scrim.copy(alpha = 0.28f)"))
-        assertTrue("categoria ativa abre imediatamente visível", source.contains("mutableStateOf(true)"))
+        assertTrue(source.contains("HomeLivePreviewPane("))
+        assertTrue(source.contains("widthIn(min = 380.dp, max = 440.dp)"))
         assertFalse("sem split legado Nuvio 0.34f", source.contains(".weight(0.34f)"))
         assertFalse("sem split legado Nuvio 0.66f", source.contains(".weight(0.66f)"))
         assertFalse("sem SettingsMasterItem legado", source.contains("SettingsMasterItem("))
-        assertTrue("Sobre sai da barra para modal tematico", source.contains("showAboutModal"))
-        assertTrue("blindagem de foco acima do when", source.contains("stableSettingsFocusRequester") && source.contains(".focusTarget()"))
+        assertFalse("AboutSettingsModal de 640dp foi eliminado", source.contains("AboutSettingsModal("))
+        assertFalse("zero when(designProfile) destrutivo em SettingsScreen", source.contains("when (designProfile)"))
+        assertFalse("zero hack de 12 frames", source.contains("repeat(12)"))
     }
 
     @Test
-    fun `botao atualizar e inline e condicional ao estado do updater`() {
-        val settings = read("ui/screens/SettingsScreen.kt") + read("ui/about/AboutSettingsModal.kt")
-        val chrome = read("ui/components/SettingsPanelChrome.kt")
+    fun `atualizacoes estao integradas e condicionadas ao flavor github`() {
+        val settings = read("ui/screens/SettingsScreen.kt")
+        val advanced = read("ui/screens/settings/AdvancedAboutSettingsPane.kt")
         val githubGatewayFile = listOf(
             File("app/src/github/java/io/pureg/launcher/feature/updater/FlavorUpdaterGateway.kt"),
             File("src/github/java/io/pureg/launcher/feature/updater/FlavorUpdaterGateway.kt"),
@@ -50,25 +51,16 @@ class SettingsDesignContractTest {
         ).first { it.isFile }
         val githubGateway = githubGatewayFile.readText()
 
-        // Condicional ao estado real do updater (isolado em FlavorUpdaterGateway do flavor github).
-        assertTrue(settings.contains("updaterNotice?.isUpdateAvailable == true"))
-        assertTrue(settings.contains("updateAvailable -> stringResource(R.string.settings_update_action)"))
-        assertTrue(settings.contains("updateChecking -> stringResource(R.string.settings_update_checking)"))
+        assertTrue(advanced.contains("BuildConfig.ENABLE_GITHUB_UPDATER && updaterSupported"))
+        assertTrue(advanced.contains("R.string.settings_updater_title"))
+        assertTrue(advanced.contains("updaterNotice?.isUpdateAvailable == true"))
         assertTrue(settings.contains("updaterGateway.UpdaterDialog"))
         assertTrue(githubGateway.contains("UpdatePhase.UPDATE_AVAILABLE"))
         assertTrue(githubGateway.contains("controller.downloadAndInstall()"))
-
-        // O rótulo alterna entre Atualizar / Verificar atualizações / A verificar.
-        assertTrue(chrome.contains("R.string.settings_update_action"))
-        assertTrue(chrome.contains("R.string.settings_update_check"))
-        assertTrue(chrome.contains("R.string.settings_update_checking"))
     }
 
     @Test
     fun `nomes visiveis nao usam marcas registadas`() {
-        val strings = File(
-            File(appRoot, "../../../../res").canonicalPath,
-        )
         val baseStrings = run {
             val candidates = listOf(
                 File("app/src/main/res/values/strings.xml"),
@@ -79,7 +71,6 @@ class SettingsDesignContractTest {
         assertTrue("strings.xml não encontrado", baseStrings.isFile)
         val text = baseStrings.readText()
 
-        // Novos nomes presentes.
         assertTrue(text.contains(">PureG Material<"))
         assertTrue(text.contains(">PureG Glass<"))
         assertTrue(text.contains(">PureG Nothing<"))
@@ -87,7 +78,6 @@ class SettingsDesignContractTest {
         assertTrue(text.contains(">Crystal<"))
         assertTrue(text.contains(">Prism<"))
 
-        // Marcas antigas fora das strings de UI.
         assertFalse("Google TV como nome de tema", text.contains(">TV Material (Google TV)<"))
         assertFalse("tvOS como nome de tema", text.contains(">Liquid Glass / tvOS<"))
         assertFalse("Nothing OS como nome de tema", text.contains(">Nothing OS<"))
@@ -98,33 +88,30 @@ class SettingsDesignContractTest {
 
     @Test
     fun `protetor de ecra abre submenu e so uma acao vai ao Android`() {
-        val source = read("ui/screens/SettingsScreen.kt")
-        // A categoria renderiza o submenu da PureG (wallpaper + protetor), nunca salta sozinha.
-        assertTrue(source.contains("SettingsSection.BACKGROUND_LOCK -> {"))
-        assertTrue(source.contains("R.string.settings_nav_dynamic_wallpaper"))
-        // A única ação que abre o Android está explicitamente identificada.
-        assertTrue(source.contains("R.string.settings_lock_android_action_title"))
-        assertTrue(source.contains("SystemIntentHelper.openDreamSettings(context)"))
-        // A categoria não pode ter um onClick que abra diretamente o sistema.
+        val settings = read("ui/screens/SettingsScreen.kt")
+        val wallLock = read("ui/screens/settings/WallpaperLockSettingsPane.kt")
+        assertTrue(settings.contains("SettingsSection.BACKGROUND_LOCK -> WallpaperLockSettingsPane("))
+        assertTrue(wallLock.contains("R.string.settings_nav_dynamic_wallpaper"))
+        assertTrue(wallLock.contains("R.string.settings_lock_android_action_title"))
+        assertTrue(wallLock.contains("SystemIntentHelper.openDreamSettings(context)"))
         assertFalse(
             "a categoria não deve abrir ACTION_DREAM_SETTINGS diretamente",
-            source.contains("selectedCategory = SettingsSection.BACKGROUND_LOCK\n                                    onOpenDream"),
+            settings.contains("selectedCategory = SettingsSection.BACKGROUND_LOCK\n                                    onOpenDream"),
         )
     }
 
     @Test
     fun `nao existem seccoes duplicadas no painel`() {
         val source = read("ui/screens/SettingsScreen.kt")
-        // Cada secção aparece uma única vez no 'when' de conteúdo.
-        // `meta()` (1×) + `liveSubtitle` no rail esquerdo (1×) + `when` de conteúdo (1×) = no máximo 3 ocorrências.
         listOf(
             "SettingsSection.APPEARANCE ->",
             "SettingsSection.BACKGROUND_LOCK ->",
             "SettingsSection.WATCH_NEXT ->",
-            "SettingsSection.SYSTEM_PERFORMANCE ->",
+            "SettingsSection.GENERAL_SYSTEM ->",
+            "SettingsSection.ADVANCED_ABOUT ->",
         ).forEach { marker ->
             val count = source.lineSequence().count { it.contains(marker) && it.trimStart().startsWith(marker) }
-            assertTrue("$marker aparece $count vezes (esperado <= 3)", count <= 3)
+            assertTrue("$marker aparece $count vezes (esperado <= 2)", count <= 2)
         }
     }
 }

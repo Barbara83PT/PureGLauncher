@@ -34,9 +34,9 @@ class DebugBadgeRegressionTest {
     }
 
     @Test
-    fun `selo aparece na TopBar direita e no rodape de Definicoes`() {
+    fun `selo aparece na TopBar direita e no painel esquerdo de Definicoes`() {
         assertTrue(readMain("ui/navigation/TopNavigationBar.kt").contains("DebugBadge()"))
-        assertTrue(readMain("ui/screens/SettingsScreen.kt").contains("DebugBadge(showVersion = true)"))
+        assertTrue(readMain("ui/screens/settings/HomeLivePreviewPane.kt").contains("DebugBadge(showVersion = true)"))
     }
 
     private fun locate(vararg candidates: String): File =

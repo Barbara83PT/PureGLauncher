@@ -232,16 +232,9 @@ fun WallpaperSettingsScreen(
             backToLeftFocusRequester = backToLeftFocusRequester,
         )
 
-        // 2. Cidade & Localização (Pesquisa Open-Meteo + Deteção automática)
-        val lat = uiState.latitude
-        val lon = uiState.longitude
-        val citySubtitle = if (uiState.cityName.isNotBlank() && lat != null && lon != null) {
-            stringResource(
-                R.string.dw_settings_city_configured,
-                uiState.cityName,
-                String.format(Locale.US, "%.2f", lat),
-                String.format(Locale.US, "%.2f", lon),
-            )
+        // 2. Cidade & Localização (nome legível sem coordenadas decimais no nível principal)
+        val citySubtitle = if (uiState.cityName.isNotBlank()) {
+            uiState.cityName
         } else {
             stringResource(R.string.dw_settings_city_unset)
         }
@@ -260,7 +253,7 @@ fun WallpaperSettingsScreen(
             },
         )
 
-        // 3. Última Sincronização + Atualizar agora
+        // 3. Atualizar meteorologia (sem telemetria técnica de timestamps no ecrã principal)
         val syncError = uiState.lastSyncError
         val syncSubtitle = when {
             uiState.isSyncing -> stringResource(R.string.dw_settings_sync_in_progress)
@@ -270,14 +263,8 @@ fun WallpaperSettingsScreen(
                 stringResource(R.string.dw_settings_sync_error_timeout)
             syncError == DynamicWallpaperRepository.ERROR_CITY_NOT_FOUND ->
                 stringResource(R.string.dw_settings_sync_error_city_not_found)
-            !syncError.isNullOrBlank() && syncError != DynamicWallpaperRepository.ERROR_REMOTE ->
-                stringResource(R.string.dw_settings_sync_error_detail, syncError)
             syncError != null -> stringResource(R.string.dw_settings_sync_error)
-            formattedLastSync != null -> stringResource(
-                R.string.dw_settings_sync_last_time,
-                formattedLastSync,
-            )
-            else -> stringResource(R.string.dw_settings_sync_never)
+            else -> activeModeSummary
         }
         WallpaperActionCard(
             title = stringResource(R.string.dw_settings_sync_title),

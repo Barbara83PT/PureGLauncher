@@ -18,44 +18,36 @@ enum class LauncherDestination(
 }
 
 /**
- * Categorias do painel principal de Definições, na ordem final do desenho.
- *
- * Cada definição existe num **único** sítio lógico (zero duplicados):
- * 1. [APPEARANCE] — Tema, Variante de Vidro, Modo Dia/Noite, Forma/Tamanho dos ícones,
- *    Mensagem Pessoal.
- * 2. [BACKGROUND_LOCK] — Wallpaper Dinâmico + todas as opções do Protetor de Ecrã PureG
- *    (inclui a única ação que abre as definições do Android).
- * 3. [WATCH_NEXT] — Hero, TMDB, Simkl (ligar/abrir em) e Serviços de Streaming.
- * 4. [PUREG_DEBLOAT] — acesso ao PureG Clean Debloat (sem toggles duplicados).
- * 5. [SYSTEM_PERFORMANCE] — Modo Ultra-Leve, Acessibilidade, Definições do Android.
- * 6. [DEV_LAB] — Laboratório Dev (apenas flavor github).
- * Sobre · Privacidade · Atualizações NÃO é categoria da barra: abre um modal temático
- * a partir do botão de rodapé em todos os temas (ver AboutSettingsModal).
+ * Categorias unificadas das Definições PureG Pro (5 painéis modulares):
+ * 1. [APPEARANCE] — Aparência & Ecrã Inicial (Tema/Variante/Paleta, Dia/Noite, Ícones, Barra/Widgets, Mensagem).
+ * 2. [BACKGROUND_LOCK] — Fundo & Protetor de Ecrã (Wallpaper Dinâmico/Estático, Cidade, Protetor de Ecrã).
+ * 3. [WATCH_NEXT] — Continuar a Ver (Hero & Formato, Simkl, Acesso READ_TV_LISTINGS, Serviços + Avançado TMDB).
+ * 4. [GENERAL_SYSTEM] — Geral & Sistema (Idioma no topo, Botão Home/Teclas, Notificações Multimédia, Movimento, Repor).
+ * 5. [ADVANCED_ABOUT] — Avançado & Sobre (RAM/Desempenho, DNS Privado, CleanYourTv/Atualizações github, Dev Lab, Sobre & Privacidade).
  */
 enum class SettingsSection {
     APPEARANCE,
     BACKGROUND_LOCK,
     WATCH_NEXT,
-    PUREG_DEBLOAT,
-    SYSTEM_PERFORMANCE,
-    DEV_LAB,
+    GENERAL_SYSTEM,
+    ADVANCED_ABOUT,
     ;
 
     companion object {
         /**
-         * Seções reais da barra principal (sem Sobre): GitHub 6, Play Store exatamente 4.
+         * As 5 categorias unificadas apresentadas em todos os perfis e flavors
+         * (funcionalidades exclusivas `github` são filtradas internamente em [ADVANCED_ABOUT]).
          */
         fun visibleOrder(
-            includeDebloat: Boolean,
-            includeDevLab: Boolean,
-        ): List<SettingsSection> = buildList {
-            add(APPEARANCE)
-            add(BACKGROUND_LOCK)
-            add(WATCH_NEXT)
-            if (includeDebloat) add(PUREG_DEBLOAT)
-            add(SYSTEM_PERFORMANCE)
-            if (includeDevLab) add(DEV_LAB)
-        }
+            includeDebloat: Boolean = false,
+            includeDevLab: Boolean = false,
+        ): List<SettingsSection> = listOf(
+            APPEARANCE,
+            BACKGROUND_LOCK,
+            WATCH_NEXT,
+            GENERAL_SYSTEM,
+            ADVANCED_ABOUT,
+        )
 
         /**
          * Migra a secção guardada em DataStore/navegação para as novas categorias.
@@ -65,9 +57,8 @@ enum class SettingsSection {
             "APPEARANCE" -> APPEARANCE
             "DYNAMIC_WALLPAPER", "SCREENSAVER", "BACKGROUND_LOCK" -> BACKGROUND_LOCK
             "WATCH_NEXT" -> WATCH_NEXT
-            "CLEANYOURTV", "PUREG_DEBLOAT" -> PUREG_DEBLOAT
-            "SYSTEM", "SYSTEM_PERFORMANCE" -> SYSTEM_PERFORMANCE
-            "DEV_LAB" -> DEV_LAB
+            "SYSTEM", "SYSTEM_PERFORMANCE", "GENERAL_SYSTEM" -> GENERAL_SYSTEM
+            "CLEANYOURTV", "PUREG_DEBLOAT", "DEV_LAB", "ABOUT", "ADVANCED_ABOUT" -> ADVANCED_ABOUT
             else -> null
         }
     }

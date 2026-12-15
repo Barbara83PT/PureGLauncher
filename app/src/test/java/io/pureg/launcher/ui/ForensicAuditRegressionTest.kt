@@ -38,19 +38,20 @@ class ForensicAuditRegressionTest {
     }
 
     @Test
-    fun `SettingsScreen nao tem curto-circuito para BACKGROUND_LOCK e liga rodape de atualizacoes`() {
-        val src = appFile("src/main/java/io/pureg/launcher/ui/screens/SettingsScreen.kt").readText()
+    fun `SettingsScreen nao tem curto-circuito para BACKGROUND_LOCK e liga politica de privacidade`() {
+        val settingsSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/SettingsScreen.kt").readText()
+        val wallLockSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/WallpaperLockSettingsPane.kt").readText()
         assertFalse(
             "O curto-circuito de BACKGROUND_LOCK bloqueava as opções do Ecrã de Bloqueio",
-            src.contains("else if (selectedCategory == SettingsSection.BACKGROUND_LOCK)"),
+            settingsSrc.contains("else if (selectedCategory == SettingsSection.BACKGROUND_LOCK)"),
         )
         assertTrue(
             "WallpaperSettingsScreen deve ser embutido no scroll de BACKGROUND_LOCK",
-            src.contains("embedInParentScroll = true"),
+            wallLockSrc.contains("embedInParentScroll = true"),
         )
         assertTrue(
-            "Aba Sobre & Atualizações deve estar disponível nas Definições",
-            src.contains("showAboutModal"),
+            "Política de Privacidade integrada nas Definições",
+            settingsSrc.contains("showPrivacyPolicyDialog"),
         )
     }
 

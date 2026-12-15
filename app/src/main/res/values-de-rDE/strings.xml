@@ -394,7 +394,7 @@
     <string name="settings_update_action">Update</string>
     <string name="settings_update_check">Check for updates</string>
     <string name="settings_update_checking">Checking…</string>
-    <string name="settings_nav_background_lock">Background &amp; Lock Screen</string>
+    <string name="settings_nav_background_lock">Hintergrund &amp; Sperrbildschirm</string>
     <string name="settings_nav_system_perf">System &amp; Performance</string>
     <string name="settings_lock_android_action_title">Enable Lock Screen on Android</string>
     <string name="settings_lock_android_action_desc">Opens the Android screen saver picker to set PureG as the system lock screen.</string>
@@ -748,4 +748,15 @@
     <string name="notifications_debloat_desc">Companion bridge is not ready.</string>
     <string name="token_encrypt_failed">Could not save the token securely on this TV. Please try again.</string>
     <string name="home_favorites_manage_short">Manage</string>
+    <string name="settings_system_ram_format">RAM: %1$.1f / %2$.1f GB</string>
+    <string name="settings_system_storage_format">Storage: %1$.1f / %2$.1f GB</string>
+    <string name="settings_nav_appearance_home">Appearance &amp; Home</string>
+    <string name="settings_nav_general_system">General &amp; System</string>
+    <string name="settings_nav_advanced_about">Advanced &amp; About</string>
+    <string name="settings_section_advanced_title">Advanced</string>
+    <string name="settings_updater_advanced_title">Advanced settings</string>
+    <string name="settings_updater_install_update_btn">Install Update</string>
+    <string name="settings_favorites_instant_hint">Changes apply immediately to Home</string>
+    <string name="settings_private_dns_system_guide">To configure Private DNS on this TV, open Android System Settings and enter your hostname manually.</string>
+    <string name="settings_about_privacy_credits_title">About, Privacy &amp; Credits</string>
 </resources>

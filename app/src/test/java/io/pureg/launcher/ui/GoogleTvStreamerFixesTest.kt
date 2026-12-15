@@ -72,9 +72,11 @@ class GoogleTvStreamerFixesTest {
     @Test
     fun `Definicoes abrem com categoria ativa aberta e regra de foco vertical CIMA e aplicada`() {
         val settingsSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/SettingsScreen.kt").readText()
+        val appearanceSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/AppearanceSettingsPane.kt").readText()
+        val watchNextSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/WatchNextSettingsPane.kt").readText()
         assertTrue(
-            "A categoria inicial das Definições deve abrir imediatamente visível (nunca janela vazia)",
-            settingsSrc.contains("var categoryPanelOpen by remember { mutableStateOf(true) }"),
+            "A categoria inicial das Definições abre imediatamente no painel direito do Split-View",
+            settingsSrc.contains("when (selectedCategory)") && settingsSrc.contains("SettingsSection.APPEARANCE -> AppearanceSettingsPane("),
         )
         assertTrue(
             "LocalSettingsTopBarFocusRequester deve ligar o topo do painel direito à barra superior",
@@ -82,11 +84,11 @@ class GoogleTvStreamerFixesTest {
         )
         assertTrue(
             "Seletor Dia/Noite/Automático deve estar presente em Aparência para Monocromo",
-            settingsSrc.contains("GlassDayNightMode.entries"),
+            appearanceSrc.contains("GlassDayNightMode.entries"),
         )
         assertTrue(
             "Seletor Paisagem/Póster deve estar presente em Continuar a Ver",
-            settingsSrc.contains("WatchNextCardFormat.entries"),
+            watchNextSrc.contains("WatchNextCardFormat.entries"),
         )
 
         val appsSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/AppsScreen.kt").readText()

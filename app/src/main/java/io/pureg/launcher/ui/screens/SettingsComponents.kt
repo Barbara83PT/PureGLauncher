@@ -211,6 +211,45 @@ internal fun Modifier.settingsRightPanelItemFocus(
 }
 
 @Composable
+internal fun SettingsSectionGroup(
+    title: String,
+    modifier: Modifier = Modifier,
+    showTopDivider: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (showTopDivider) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, bottom = 2.dp)
+                    .height(1.dp)
+                    .background(scheme.outlineVariant.copy(alpha = 0.16f)),
+            )
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontFamily = scheme.headlineFont,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+            ),
+            color = scheme.primary,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
 internal fun SettingsSubsectionHeader(
     title: String,
     modifier: Modifier = Modifier,
@@ -253,6 +292,7 @@ internal fun SettingsActionCard(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 54.dp)
             .focusProperties {
                 if (fallbackCategoryRequester != null) {
                     applyHorizontalFocus(
@@ -265,7 +305,7 @@ internal fun SettingsActionCard(
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = scheme.cardSurface,
+            containerColor = scheme.cardSurface.copy(alpha = 0.45f),
             focusedContainerColor = scheme.itemFocusedBg,
             pressedContainerColor = scheme.itemFocusedBg,
         ),
@@ -286,14 +326,14 @@ internal fun SettingsActionCard(
                         Modifier
                     },
                 )
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val badgeShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(14.dp))
+            val badgeShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(12.dp))
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(34.dp)
                     .background(scheme.iconBadgeContainer, badgeShape),
                 contentAlignment = Alignment.Center,
             ) {
@@ -379,6 +419,7 @@ internal fun SettingsToggleCard(
         onClick = { onCheckedChange(!checked) },
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 54.dp)
             .focusProperties {
                 if (fallbackCategoryRequester != null) {
                     applyHorizontalFocus(
@@ -396,7 +437,7 @@ internal fun SettingsToggleCard(
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = scheme.cardSurface,
+            containerColor = scheme.cardSurface.copy(alpha = 0.45f),
             focusedContainerColor = scheme.itemFocusedBg,
             pressedContainerColor = scheme.itemFocusedBg,
         ),
@@ -417,14 +458,14 @@ internal fun SettingsToggleCard(
                         Modifier
                     },
                 )
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val badgeShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(14.dp))
+            val badgeShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(12.dp))
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(34.dp)
                     .background(scheme.iconBadgeContainer, badgeShape),
                 contentAlignment = Alignment.Center,
             ) {
@@ -524,6 +565,7 @@ internal fun SettingsServiceToggleCard(
         onClick = { onCheckedChange(!service.isEnabled) },
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 54.dp)
             // Auditoria M2: expõe Role.Switch + estado ao TalkBack/uiautomator no nó merged.
             .semantics(mergeDescendants = true) {
                 role = Role.Switch
@@ -532,7 +574,7 @@ internal fun SettingsServiceToggleCard(
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = scheme.cardSurface,
+            containerColor = scheme.cardSurface.copy(alpha = 0.45f),
             focusedContainerColor = scheme.itemFocusedBg,
             pressedContainerColor = scheme.itemFocusedBg,
         ),
@@ -546,13 +588,13 @@ internal fun SettingsServiceToggleCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(34.dp)
                     .clip(iconShape)
                     .background(scheme.surfaceContainerLow),
                 contentAlignment = Alignment.Center,
@@ -721,7 +763,7 @@ internal fun <T> SettingsChipSelectorRow(
                         fillContainer = true,
                         modifier = Modifier
                             .weight(1f)
-                            .height(60.dp)
+                            .heightIn(min = 48.dp)
                             .focusRequester(resolvedRequesters[index])
                             .settingsRightPanelItemFocus(
                                 isFirstItem = isFirstRow,
@@ -900,8 +942,8 @@ internal fun SettingsMaterialVariantSelectorRow(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -910,16 +952,16 @@ internal fun SettingsMaterialVariantSelectorRow(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(48.dp)
-                                    .background(swatchBrush, RoundedCornerShape(12.dp))
-                                    .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(12.dp)),
+                                    .size(32.dp)
+                                    .background(swatchBrush, RoundedCornerShape(10.dp))
+                                    .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(10.dp)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     painter = painterResource(variantIconRes),
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(24.dp),
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                             if (isSelected) {
@@ -927,26 +969,28 @@ internal fun SettingsMaterialVariantSelectorRow(
                                     imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = null,
                                     tint = scheme.primary,
-                                    modifier = Modifier.size(28.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                         }
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = stringResource(labelRes),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = scheme.headlineFont,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 18.sp,
+                                    fontSize = 14.sp,
                                 ),
                                 color = primaryTextColor,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = stringResource(descRes),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont, fontSize = 14.sp),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont, fontSize = 12.sp),
                                 color = subTextColor,
                                 maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -1081,8 +1125,8 @@ internal fun SettingsNothingVariantSelectorRow(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1091,7 +1135,7 @@ internal fun SettingsNothingVariantSelectorRow(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(40.dp)
+                                    .size(32.dp)
                                     .background(swatchBrush, RoundedCornerShape(scheme.chipRadius.coerceAtMost(10.dp)))
                                     .border(1.dp, scheme.outline, RoundedCornerShape(scheme.chipRadius.coerceAtMost(10.dp))),
                                 contentAlignment = Alignment.Center,
@@ -1100,7 +1144,7 @@ internal fun SettingsNothingVariantSelectorRow(
                                     painter = painterResource(nothingIconRes),
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                             if (isSelected) {
@@ -1108,7 +1152,7 @@ internal fun SettingsNothingVariantSelectorRow(
                                     imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = null,
                                     tint = scheme.primary,
-                                    modifier = Modifier.size(24.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                         }
@@ -1118,16 +1162,18 @@ internal fun SettingsNothingVariantSelectorRow(
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = scheme.headlineFont,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp,
+                                    fontSize = 14.sp,
                                 ),
                                 color = primaryTextColor,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = stringResource(descRes),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont, fontSize = 14.sp),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont, fontSize = 12.sp),
                                 color = subTextColor,
                                 maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -1261,8 +1307,8 @@ internal fun SettingsGlassVariantSelectorRow(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 18.dp, vertical = 18.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1271,16 +1317,16 @@ internal fun SettingsGlassVariantSelectorRow(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(44.dp)
-                                    .background(swatchBrush, RoundedCornerShape(12.dp))
-                                    .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(12.dp)),
+                                    .size(32.dp)
+                                    .background(swatchBrush, RoundedCornerShape(10.dp))
+                                    .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(10.dp)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     painter = painterResource(glassIconRes),
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(22.dp),
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                             if (isSelected) {
@@ -1288,26 +1334,28 @@ internal fun SettingsGlassVariantSelectorRow(
                                     imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = null,
                                     tint = scheme.primary,
-                                    modifier = Modifier.size(26.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                         }
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = stringResource(labelRes),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = scheme.headlineFont,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 17.sp,
+                                    fontSize = 14.sp,
                                 ),
                                 color = primaryTextColor,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = stringResource(descRes),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont, fontSize = 14.sp),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont, fontSize = 12.sp),
                                 color = subTextColor,
                                 maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -1408,15 +1456,15 @@ internal fun <T> SettingsAccentPaletteRow(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy((-4).dp)) {
                             swatchColors(option).forEach { swatch ->
                                 Box(
                                     modifier = Modifier
-                                        .size(16.dp)
+                                        .size(14.dp)
                                         .background(swatch, CircleShape)
                                         .border(1.dp, Color.White.copy(alpha = 0.40f), CircleShape),
                                 )
@@ -1424,14 +1472,17 @@ internal fun <T> SettingsAccentPaletteRow(
                         }
                         Text(
                             text = labelProvider(option),
-                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = scheme.labelFont),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = scheme.labelFont,
+                                fontSize = 13.sp,
+                            ),
                             color = when {
                                 isFocused -> scheme.itemFocusedText
                                 isSelected -> scheme.itemSelectedText
                                 else -> scheme.onSurfaceVariant
                             },
                             maxLines = 1,
-                            overflow = TextOverflow.Visible,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
                         if (isSelected) {

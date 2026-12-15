@@ -37,18 +37,21 @@ class WidgetsAndSettingsEtapa6ContractTest {
     }
 
     @Test
-    fun `SettingsScreen expoe botao Sobre Privacidade Atualizacoes e dialogos seguem tema ativo`() {
+    fun `SettingsScreen e AdvancedAboutSettingsPane expoem Privacidade Atualizacoes e dialogos seguem tema ativo`() {
         val settingsSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/SettingsScreen.kt").readText()
+        val advancedSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/AdvancedAboutSettingsPane.kt").readText()
         val componentsSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/SettingsComponents.kt").readText()
         val remapSrc = appFile("src/main/java/io/pureg/launcher/ui/components/RemoteRemapDialog.kt").readText()
         val favSrc = appFile("src/main/java/io/pureg/launcher/ui/components/SelectFavoritesDialog.kt").readText()
+        val sideSheetSrc = appFile("src/main/java/io/pureg/launcher/ui/glass/PureGSideSheet.kt").readText()
 
-        assertTrue(settingsSrc.contains("showAboutModal"))
-        assertTrue(settingsSrc.contains("BuildConfig.ENABLE_COMPANION_BRIDGE"))
-        assertTrue(settingsSrc.contains("BuildConfig.ENABLE_DEV_LAB"))
-        assertTrue(settingsSrc.contains("scheme.focusBorderWidth"))
+        assertTrue(settingsSrc.contains("PrivacyPolicyDialog("))
+        assertTrue(advancedSrc.contains("R.string.privacy_policy_title"))
+        assertTrue(advancedSrc.contains("BuildConfig.ENABLE_COMPANION_BRIDGE"))
+        assertTrue(advancedSrc.contains("BuildConfig.ENABLE_DEV_LAB"))
         assertTrue(componentsSrc.contains("scheme.focusBorderWidth"))
         assertTrue(remapSrc.contains("LocalPureGVisualScheme.current"))
         assertTrue(favSrc.contains("LocalPureGVisualScheme.current"))
+        assertTrue(sideSheetSrc.contains("PureGGlassDialogSurface"))
     }
 }
