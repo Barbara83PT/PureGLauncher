@@ -63,6 +63,7 @@ import io.pureg.launcher.feature.watchnext.SimklPlaybackResolver
 import io.pureg.launcher.feature.watchnext.SimklPlaybackTarget
 import io.pureg.launcher.feature.watchnext.SimklSyncOutcome
 import io.pureg.launcher.feature.watchnext.TmdbEnrichmentClient
+import io.pureg.launcher.feature.watchnext.TmdbPosterBatchPlanner
 import io.pureg.launcher.feature.watchnext.WatchNextMapper
 import io.pureg.launcher.feature.watchnext.toContinueWatchingItem
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
@@ -90,6 +91,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -216,6 +218,7 @@ data class LauncherUiState(
     val simklPlaybackTarget: SimklPlaybackTarget = SimklPlaybackTarget.AUTO,
     val simklManualSyncState: SimklManualSyncState = SimklManualSyncState.Idle,
     val continueWatchingItems: List<ContinueWatchingItem> = emptyList(),
+    val watchNextPosterUrls: Map<String, String> = emptyMap(),
     val autoCheckUpdatesOnStartup: Boolean = true,
     val startupUpdateNotice: StartupUpdateNotice = StartupUpdateNotice(),
     val privateDnsState: PrivateDnsState,
@@ -353,6 +356,7 @@ class LauncherViewModel(
     }
     private val simklItemsFlow = MutableStateFlow<List<ContinueWatchingItem>>(emptyList())
     private val simklManualSyncStateFlow = MutableStateFlow<SimklManualSyncState>(SimklManualSyncState.Idle)
+    private val enrichedPosterUrlsFlow = MutableStateFlow<Map<String, String>>(emptyMap())
     private val simklSyncMutex = Mutex()
     private val moveMutex = Mutex()
     private val hardwareStateFlow = MutableStateFlow(
@@ -387,6 +391,67 @@ class LauncherViewModel(
                     simklItemsFlow.value = cached
                 }
             }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            uiState
+                .map { state ->
+                    TmdbPosterBatchPlanner.buildBatchSignature(
+                        cardFormat = state.watchNextCardFormat,
+                        shelves = state.watchNextShelves,
+                        token = state.tmdbReadAccessToken,
+                        enabled = state.tmdbEnrichmentEnabled,
+                    )
+                }
+                .distinctUntilChanged()
+                .collectLatest { signature ->
+                    if (signature.cardFormat != WatchNextCardFormat.POSTER || signature.programIds.isEmpty()) {
+                        return@collectLatest
+                    }
+                    val currentState = uiState.value
+                    val knownMap = TmdbPosterBatchPlanner.collectKnownPosterUrls(
+                        shelves = currentState.watchNextShelves,
+                        continueWatchingItems = currentState.continueWatchingItems,
+                        existing = enrichedPosterUrlsFlow.value,
+                    ).toMutableMap()
+                    if (knownMap.size != enrichedPosterUrlsFlow.value.size) {
+                        enrichedPosterUrlsFlow.value = knownMap.toMap()
+                    }
+                    if (!signature.enabled || signature.token.isBlank()) {
+                        return@collectLatest
+                    }
+                    if (tmdbEnrichmentClient.isAuthCircuitOpen(signature.token)) {
+                        return@collectLatest
+                    }
+                    val pending = TmdbPosterBatchPlanner.selectMissingPrograms(
+                        shelves = currentState.watchNextShelves,
+                        continueWatchingItems = currentState.continueWatchingItems,
+                        knownUrls = knownMap,
+                        limit = TmdbPosterBatchPlanner.MAX_BATCH_ITEMS,
+                    )
+                    var pendingBatchCount = 0
+                    for ((prog, baseItem) in pending) {
+                        if (tmdbEnrichmentClient.isAuthCircuitOpen(signature.token)) break
+                        val enriched = runSuspendCatching {
+                            tmdbEnrichmentClient.enrichItem(
+                                item = baseItem,
+                                readAccessToken = signature.token,
+                                languageTag = currentState.selectedLanguageTag,
+                            )
+                        }.getOrNull()
+                        val resolvedPoster = enriched?.posterUrl?.takeIf { it.isNotBlank() }
+                        if (resolvedPoster != null) {
+                            knownMap[prog.id] = resolvedPoster
+                            pendingBatchCount += 1
+                            if (pendingBatchCount >= TmdbPosterBatchPlanner.EMIT_BATCH_SIZE) {
+                                enrichedPosterUrlsFlow.value = knownMap.toMap()
+                                pendingBatchCount = 0
+                            }
+                        }
+                    }
+                    if (pendingBatchCount > 0) {
+                        enrichedPosterUrlsFlow.value = knownMap.toMap()
+                    }
+                }
         }
     }
 
@@ -801,6 +866,8 @@ class LauncherViewModel(
             accessibilityDisclosureDeclined = prefs.accessibilityDisclosureDeclined,
             orbitBucketMillis = orbitBucketMillis,
         )
+    }.combine(enrichedPosterUrlsFlow) { state, posterUrls ->
+        if (posterUrls.isEmpty()) state else state.copy(watchNextPosterUrls = posterUrls)
     }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),

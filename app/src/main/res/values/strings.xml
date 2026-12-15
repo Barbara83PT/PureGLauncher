@@ -465,7 +465,7 @@
     <string name="settings_dev_lab_banner_desc">Internal tools for testing weather scenes, onboarding, themes, and diagnostics. Automatically removed from the Play Store edition.</string>
     <string name="settings_dev_lab_section_flows">Onboarding &amp; Lock Screen</string>
     <string name="settings_dev_lab_open_onboarding_title">Open Initial Setup Wizard</string>
-    <string name="settings_dev_lab_open_onboarding_desc">Launches the intro and 5-step setup wizard without erasing your settings.</string>
+    <string name="settings_dev_lab_open_onboarding_desc">Launches the intro and 3-step setup wizard without erasing your settings.</string>
     <string name="settings_dev_lab_reset_onboarding_title">Reset first-launch flag</string>
     <string name="settings_dev_lab_reset_onboarding_desc">Marks setup as incomplete so you can test a fresh startup.</string>
     <string name="settings_dev_lab_reset_onboarding_done">First-launch state reset.</string>
@@ -759,4 +759,5 @@
     <string name="settings_favorites_instant_hint">Changes apply immediately to Home</string>
     <string name="settings_private_dns_system_guide">To configure Private DNS on this TV, open Android System Settings and enter your hostname manually.</string>
     <string name="settings_about_privacy_credits_title">About, Privacy &amp; Credits</string>
+    <string name="onboarding_favorites_desc">Pin favourite apps to your Home dock in one click (optional).</string>
 </resources>

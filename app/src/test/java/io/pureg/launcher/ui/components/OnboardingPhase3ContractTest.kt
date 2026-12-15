@@ -1,9 +1,10 @@
 package io.pureg.launcher.ui.components
 
-import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class OnboardingPhase3ContractTest {
 
@@ -16,46 +17,34 @@ class OnboardingPhase3ContractTest {
     }
 
     @Test
-    fun `passo 2 estaciona foco antes de cada troca e restaura por retry`() {
+    fun `assistente de 3 passos usa esqueleto unico sem loop de 12 frames nem cores literais`() {
         val s = readSource("ui/components/OnboardingSetupDialog.kt")
-        assertTrue(s.contains("val stableOnboardingFocusRequester = remember { FocusRequester() }"))
-        assertTrue(s.contains(".focusRequester(stableOnboardingFocusRequester)"))
-        assertTrue(s.contains(".focusTarget()"))
-        val stableIdx = s.indexOf(".focusRequester(stableOnboardingFocusRequester)")
-        val step2Idx = s.indexOf("// Passo 2:", stableIdx)
-        assertTrue("estavel acima do corpo do Passo 2", stableIdx in 0 until step2Idx)
-        assertTrue(s.contains("fun parkOnStableOnboarding()"))
-        assertTrue(s.contains("withFrameNanos"))
-        assertTrue(s.contains("repeat(12)"))
-        assertTrue(s.contains("if (restored) pendingStep2FocusKey = null"))
-        listOf(
-            "onMenuThemeModeChange(MenuThemeMode.GOOGLE_TV)",
-            "onMenuThemeModeChange(MenuThemeMode.LIQUID_GLASS)",
-            "onMenuThemeModeChange(MenuThemeMode.NOTHING_OS)",
-            "onMaterialVariantChange(MaterialVariant.TONAL)",
-            "onLiquidGlassVariantChange(LiquidGlassVariant.OBSIDIAN_ORIGINAL)",
-            "onNothingVariantChange(NothingVariant.GLYPH)",
-            "onExpressiveAccentPaletteChange(palette)",
-            "onPrismaAccentPaletteChange(palette)",
-            "onGlyphAccentPaletteChange(palette)",
-            "onGlassDayNightModeChange(mode)",
-        ).forEach { call ->
-            val callIdx = s.indexOf(call)
-            val parkIdx = s.lastIndexOf("parkOnStableOnboarding()", callIdx)
-            assertTrue("park antes de $call", parkIdx in 0 until callIdx && callIdx - parkIdx < 400)
-        }
+        assertEquals(3, OnboardingNavigationPolicy.TOTAL_STEPS)
+        assertFalse("hack repeat(12) eliminado", s.contains("repeat(12)"))
+        assertFalse("withFrameNanos eliminado", s.contains("withFrameNanos"))
+        assertFalse("mutableMapOf<String, FocusRequester> eliminado", s.contains("mutableMapOf<String, FocusRequester>"))
+        assertFalse("scrim escuro literal removido", Regex("Color\\(0x[0-9A-Fa-f]+\\)").containsMatchIn(s))
+        assertFalse("zero 2o modal LanguageSelectorDialog empilhado", s.contains("LanguageSelectorDialog("))
+        assertFalse("zero 2o modal WeatherCityDialog empilhado", s.contains("WeatherCityDialog("))
+        assertFalse("zero 2o modal RemoteRemapDialog empilhado", s.contains("RemoteRemapDialog("))
+
+        assertTrue("selecao rapida de 3 familias", s.contains("MenuThemeMode.GOOGLE_TV") && s.contains("MenuThemeMode.LIQUID_GLASS") && s.contains("MenuThemeMode.NOTHING_OS"))
         assertTrue("paleta Expressive condicional", s.contains("selectedMaterialVariant == MaterialVariant.EXPRESSIVE"))
         assertTrue("paleta Prisma condicional", s.contains("selectedLiquidGlassVariant == LiquidGlassVariant.OBSIDIAN_ORIGINAL"))
         assertTrue("paleta Glyph condicional", s.contains("selectedNothingVariant == NothingVariant.GLYPH"))
         assertTrue("iluminacao Auto/Dia/Noite", s.contains("GlassDayNightMode.entries"))
+        assertTrue("favoritas rapidas com RGB_565", s.contains("preferRgb565 = preferRgb565"))
     }
 
     @Test
-    fun `disclosure interposta antes de qualquer Acessibilidade no assistente`() {
+    fun `disclosure proeminente esta integrada diretamente no Passo 2 sem 2o dialog`() {
         val s = readSource("ui/components/OnboardingSetupDialog.kt")
-        assertTrue(s.contains("showAccessibilityDisclosure = true"))
-        assertTrue(s.contains("onOpenAccessibilitySettings = { showAccessibilityDisclosure = true }"))
-        assertTrue(s.contains("AccessibilityDisclosureDialog("))
+        assertFalse("não abre 2o AccessibilityDisclosureDialog por cima", s.contains("AccessibilityDisclosureDialog("))
+        assertTrue(s.contains("R.string.accessibility_disclosure_title"))
+        assertTrue(s.contains("R.string.accessibility_disclosure_body"))
+        assertTrue(s.contains("R.string.accessibility_disclosure_privacy_body"))
+        assertTrue(s.contains("R.string.accessibility_disclosure_accept"))
+        assertTrue(s.contains("R.string.accessibility_disclosure_decline"))
         assertTrue(s.contains("onAccessibilityDisclosureDeclined()"))
     }
 

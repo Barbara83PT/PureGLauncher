@@ -441,6 +441,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                val homeItemRestoreFocusRequester = remember { FocusRequester() }
+                val appsItemRestoreFocusRequester = remember { FocusRequester() }
+                val appModalClosedFocusRequester = if (activeDestination == LauncherDestination.APPS) {
+                    appsItemRestoreFocusRequester
+                } else {
+                    homeItemRestoreFocusRequester
+                }
                 CompositionLocalProvider(
                     LocalModalBlurController provides modalBlurController,
                     LocalGlassBackdropSnapshot provides glassBackdrop,
@@ -465,6 +472,8 @@ class MainActivity : ComponentActivity() {
                             },
                     ) {
                         PureGLauncherShell(
+                    homeContentFocusRequester = homeItemRestoreFocusRequester,
+                    appsItemRestoreFocusRequester = appsItemRestoreFocusRequester,
                     uiState = uiState,
                     activeDestination = activeDestination,
                     homeBackReturnNonce = homeBackReturnNonce,
@@ -719,6 +728,7 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         showMoveAction = true,
+                        onClosedFocusRequester = appModalClosedFocusRequester,
                     )
 
                 val infoTarget = appInfoTarget
@@ -762,6 +772,7 @@ class MainActivity : ComponentActivity() {
                                 showShortToast(getString(R.string.apps_uninstall_error, infoTarget.label))
                             }
                         },
+                        onClosedFocusRequester = appModalClosedFocusRequester,
                     )
                 }
                 }
@@ -782,6 +793,7 @@ class MainActivity : ComponentActivity() {
                         onRemoveFromFolders = {
                             viewModel.removeAppFromFolders(moveFolderTarget.packageName)
                         },
+                        onClosedFocusRequester = appModalClosedFocusRequester,
                     )
                 }
 
@@ -927,6 +939,10 @@ class MainActivity : ComponentActivity() {
                         dynamicWallpaper = uiState.dynamicWallpaperUiState,
                         homeButtonConfig = uiState.homeButtonConfig,
                         installedApps = uiState.allVisibleApps,
+                        selectedFavoritePackages = remember(uiState.favoriteApps) {
+                            uiState.favoriteApps.map { it.packageName }.toSet()
+                        },
+                        onToggleFavorite = viewModel::toggleFavorite,
                         onLanguageChange = { languageTag ->
                             viewModel.setPreferredLanguageTag(languageTag)
                             val needsRecreate = LocaleHelper.applyLanguage(this@MainActivity, languageTag)
@@ -1055,6 +1071,8 @@ private fun rememberIsAnyVpnActive(localDnsVpnActive: Boolean): Boolean {
 
 @Composable
 private fun PureGLauncherShell(
+    homeContentFocusRequester: FocusRequester,
+    appsItemRestoreFocusRequester: FocusRequester,
     uiState: LauncherUiState,
     activeDestination: LauncherDestination,
     homeBackReturnNonce: Int,
@@ -1170,12 +1188,11 @@ private fun PureGLauncherShell(
     val settingsMenuFocusRequester = remember { FocusRequester() }
     var showNotifications by remember { mutableStateOf(false) }
     val notificationsFocusRequester = remember { FocusRequester() }
-    val homeContentFocusRequester = remember { FocusRequester() }
-    val homeRightCardFocusRequester = remember { FocusRequester() }
     val watchNextContentFocusRequester = remember { FocusRequester() }
     val watchNextActionsFocusRequester = remember { FocusRequester() }
     val widgetsContentFocusRequester = remember { FocusRequester() }
     val appsFirstFilterFocusRequester = remember { FocusRequester() }
+    val homeRightCardFocusRequester = remember { FocusRequester() }
     val dynamicWallpaper = uiState.dynamicWallpaperUiState
 
     LaunchedEffect(homeBackReturnNonce) {
@@ -1435,6 +1452,7 @@ private fun PureGLauncherShell(
                         onUngroupFolder = onUngroupAppFolder,
                         firstFilterFocusRequester = appsFirstFilterFocusRequester,
                         topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.APPS),
+                        restoreItemFocusRequester = appsItemRestoreFocusRequester,
                     )
 
                     LauncherDestination.SETTINGS -> SettingsScreen(

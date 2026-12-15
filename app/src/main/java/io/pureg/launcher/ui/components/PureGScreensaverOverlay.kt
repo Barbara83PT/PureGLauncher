@@ -43,6 +43,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -1364,8 +1365,21 @@ private fun MediaBadgeIcon(
 ) {
     val artwork: Any? = media.artworkBitmap ?: media.artworkUri
     if (artwork != null) {
+        val context = LocalContext.current
+        val sizePx = with(LocalDensity.current) { sizeDp.roundToPx().coerceAtLeast(48) }
+        val request = remember(artwork, sizePx) {
+            if (artwork is android.graphics.Bitmap) {
+                artwork
+            } else {
+                ImageRequest.Builder(context)
+                    .data(artwork)
+                    .size(sizePx, sizePx)
+                    .bitmapConfig(android.graphics.Bitmap.Config.RGB_565)
+                    .build()
+            }
+        }
         AsyncImage(
-            model = artwork,
+            model = request,
             contentDescription = null,
             modifier = Modifier
                 .size(sizeDp)

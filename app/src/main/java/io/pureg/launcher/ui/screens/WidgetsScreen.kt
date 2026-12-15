@@ -152,25 +152,6 @@ fun WidgetsScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier
-                    .background(scheme.sheetSurface, CircleShape)
-                    .border(1.dp, scheme.sheetBorder, CircleShape)
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    text = if (scheme.profile.isNothing) stringResource(R.string.nav_widgets).uppercase() else stringResource(R.string.nav_widgets),
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontFamily = scheme.displayFont,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 24.sp,
-                    ),
-                    color = scheme.onSurface,
-                )
-            }
-
             WidgetsRefreshButton(
                 label = stringResource(R.string.widgets_manage_title),
                 onClick = { showManageWidgets = true },
@@ -437,12 +418,12 @@ fun WidgetsScreen(
             ) {
                 Text(
                     text = stringResource(R.string.widgets_builtin_badge),
-                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont),
-                    color = scheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .background(scheme.sheetSurface, CircleShape)
-                        .border(1.dp, scheme.sheetBorder, CircleShape)
-                        .padding(horizontal = 14.dp, vertical = 5.dp),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = scheme.labelFont,
+                        fontSize = 12.sp,
+                    ),
+                    color = scheme.onSurfaceVariant.copy(alpha = 0.78f),
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                 )
             }
         }
@@ -474,16 +455,12 @@ private fun WidgetsTelemetryTile(
 ) {
     val cardShape = RoundedCornerShape(scheme.cardRadius)
     var isFocused by remember { mutableStateOf(false) }
-    val normalBg = containerColorOverride ?: scheme.itemNormalBg
+    val normalBg = containerColorOverride ?: scheme.cardSurface.copy(alpha = 0.64f)
     val normalFg = contentColorOverride ?: scheme.onSurface
     val normalMuted = if (contentColorOverride != null) contentColorOverride.copy(alpha = 0.85f) else scheme.onSurfaceVariant
     val resolvedFg = if (isFocused) scheme.itemFocusedText else normalFg
     val resolvedMuted = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.85f) else normalMuted
     val resolvedAccent = if (isFocused) scheme.itemFocusedText else accentColor
-    val restingBorderColor = when {
-        scheme.profile == PureGDesignProfile.NOTHING_GLYPH -> scheme.onSurface.copy(alpha = 0.45f)
-        else -> scheme.itemNormalBorder
-    }
 
     Surface(
         onClick = onClick,
@@ -499,9 +476,9 @@ private fun WidgetsTelemetryTile(
         ),
         border = ClickableSurfaceDefaults.border(
             border = if (scheme.profile == PureGDesignProfile.GLASS_PRISMA) {
-                Border(BorderStroke(1.2.dp, prismaGlassBrush(scheme.isDay)), shape = cardShape)
+                Border(BorderStroke(1.dp, prismaGlassBrush(scheme.isDay)), shape = cardShape)
             } else {
-                Border(BorderStroke(1.dp, restingBorderColor), shape = cardShape)
+                Border.None
             },
             focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
         ),
@@ -579,7 +556,7 @@ private fun WidgetsRefreshButton(
         modifier = modifier,
         shape = ClickableSurfaceDefaults.shape(shape = buttonShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = scheme.itemNormalBg,
+            containerColor = scheme.itemNormalBg.copy(alpha = 0.64f),
             contentColor = scheme.onSurface,
             focusedContainerColor = scheme.itemFocusedBg,
             focusedContentColor = scheme.itemFocusedText,
@@ -587,10 +564,7 @@ private fun WidgetsRefreshButton(
             pressedContentColor = scheme.itemFocusedText,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border(
-                border = BorderStroke(1.dp, scheme.itemNormalBorder),
-                shape = buttonShape,
-            ),
+            border = Border.None,
             focusedBorder = Border(
                 border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
                 shape = buttonShape,

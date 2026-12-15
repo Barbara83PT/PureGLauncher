@@ -465,7 +465,7 @@
     <string name="settings_dev_lab_banner_desc">Ferramentas internas para testar imagens do clima, assistente inicial, temas e diagnóstico. Removido automaticamente da edição Play Store.</string>
     <string name="settings_dev_lab_section_flows">Assistente Inicial e Ecrã de Bloqueio</string>
     <string name="settings_dev_lab_open_onboarding_title">Abrir Assistente Inicial agora</string>
-    <string name="settings_dev_lab_open_onboarding_desc">Abre a micro-abertura e os 5 passos de configuração sem apagar as tuas definições.</string>
+    <string name="settings_dev_lab_open_onboarding_desc">Abre a micro-abertura e os 3 passos de configuração sem apagar as tuas definições.</string>
     <string name="settings_dev_lab_reset_onboarding_title">Repor estado de 1.ª abertura</string>
     <string name="settings_dev_lab_reset_onboarding_desc">Marca a configuração inicial como pendente para testares um arranque limpo.</string>
     <string name="settings_dev_lab_reset_onboarding_done">Estado de 1.ª abertura reposto.</string>
@@ -759,4 +759,5 @@
     <string name="settings_favorites_instant_hint">As alterações aplicam-se de imediato no Início</string>
     <string name="settings_private_dns_system_guide">Para configurar o DNS Privado nesta TV, abra as Definições do Sistema Android e introduza o anfitrião manualmente.</string>
     <string name="settings_about_privacy_credits_title">Sobre, Privacidade e Créditos</string>
+    <string name="onboarding_favorites_desc">Fixa aplicações favoritas no ecrã inicial com um clique (opcional).</string>
 </resources>

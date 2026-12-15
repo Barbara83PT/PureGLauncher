@@ -127,7 +127,9 @@ class PlayStoreIsolationContractTest {
         val remoteRemap = appFile("src/main/java/io/pureg/launcher/ui/components/RemoteRemapDialog.kt").readText()
         val aboutPane = appFile("src/main/java/io/pureg/launcher/ui/about/AboutSettingsPane.kt").readText()
 
-        assertTrue(onboarding.contains("AccessibilityDisclosureDialog("))
+        assertTrue(onboarding.contains("R.string.accessibility_disclosure_title"))
+        assertTrue(onboarding.contains("R.string.accessibility_disclosure_accept"))
+        assertTrue(onboarding.contains("R.string.accessibility_disclosure_decline"))
         assertTrue(homeBtn.contains("AccessibilityDisclosureDialog("))
         assertTrue(remoteRemap.contains("AccessibilityDisclosureDialog("))
         assertTrue(aboutPane.contains("PrivacyPolicyDialog("))

@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,6 +51,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,7 +77,6 @@ import io.pureg.launcher.ui.components.PureGAppFolderCard
 import io.pureg.launcher.ui.components.PureGAppIconCard
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.PureGLoadingRow
-import io.pureg.launcher.ui.components.PureGSectionCard
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
@@ -99,6 +100,34 @@ internal object AppsScreenBackPolicy {
 }
 
 /**
+ * Política pura (testável em JVM) de restauro de foco na grelha de Aplicações:
+ * devolve o item exato se ainda existir ou o vizinho adjacente após desinstalação/ocultação,
+ * além de distinguir `contentType` de pastas vs. aplicações para reutilização Compose (`PERF-12`).
+ */
+internal object AppsGridFocusPolicy {
+    const val CONTENT_TYPE_FOLDER = "apps_folder_tile"
+    const val CONTENT_TYPE_APP = "apps_app_tile"
+
+    fun entryContentType(entry: AppsGridEntry): String = when (entry) {
+        is AppsGridEntry.FolderEntry -> CONTENT_TYPE_FOLDER
+        is AppsGridEntry.AppEntry -> CONTENT_TYPE_APP
+    }
+
+    fun resolveFallbackPackage(
+        lastFocusedPackageName: String?,
+        lastFocusedIndex: Int,
+        currentPackages: List<String>,
+    ): String? {
+        if (currentPackages.isEmpty()) return null
+        if (lastFocusedPackageName != null && lastFocusedPackageName in currentPackages) {
+            return lastFocusedPackageName
+        }
+        if (lastFocusedPackageName == null) return null
+        return currentPackages[lastFocusedIndex.coerceIn(0, currentPackages.lastIndex)]
+    }
+}
+
+/**
  * Ecrã Aplicações (AppsScreen) redesenhado:
  * - Sem título grande duplicado abaixo da TopBar para ganhar espaço vertical
  * - Barra única do organizador: filtros inteligentes (sem abas vazias e com seleção automática
@@ -119,11 +148,16 @@ fun AppsScreen(
     modifier: Modifier = Modifier,
     firstFilterFocusRequester: FocusRequester? = null,
     topBarFocusRequester: FocusRequester? = null,
+    restoreItemFocusRequester: FocusRequester? = null,
 ) {
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     var activeFilter by remember { mutableStateOf<AppsFilterOption>(AppsFilterOption.All) }
     var showHiddenApps by rememberSaveable { mutableStateOf(false) }
     var openedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastFocusedPackageName by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastFocusedIndex by rememberSaveable { mutableIntStateOf(0) }
+    var pendingRestorePackage by remember { mutableStateOf<String?>(null) }
+    val activeRestoreRequester = restoreItemFocusRequester ?: remember { FocusRequester() }
 
     BackHandler(
         enabled = AppsScreenBackPolicy.shouldCloseHiddenAppsOnBack(
@@ -178,6 +212,50 @@ fun AppsScreen(
     }
 
     val hiddenApps = uiState.appsByCategory[AppCategory.HIDDEN].orEmpty()
+    val trackedVisiblePackages = remember(showHiddenApps, hiddenApps, gridEntries) {
+        if (showHiddenApps) {
+            hiddenApps.map { it.packageName }
+        } else {
+            gridEntries.mapNotNull { (it as? AppsGridEntry.AppEntry)?.app?.packageName }
+        }
+    }
+    LaunchedEffect(trackedVisiblePackages) {
+        val prevPkg = lastFocusedPackageName
+        if (prevPkg != null && prevPkg !in trackedVisiblePackages && trackedVisiblePackages.isNotEmpty()) {
+            val fallback = AppsGridFocusPolicy.resolveFallbackPackage(
+                lastFocusedPackageName = prevPkg,
+                lastFocusedIndex = lastFocusedIndex,
+                currentPackages = trackedVisiblePackages,
+            )
+            lastFocusedPackageName = fallback
+            pendingRestorePackage = fallback
+        }
+    }
+    LaunchedEffect(pendingRestorePackage, trackedVisiblePackages) {
+        val target = pendingRestorePackage ?: return@LaunchedEffect
+        if (target in trackedVisiblePackages) {
+            runCatching { activeRestoreRequester.requestFocus() }
+            pendingRestorePackage = null
+        }
+    }
+    val tileFocusModifier: (InstalledApp, Int, Modifier) -> Modifier = { app, fallbackIdx, base ->
+        val restoreTarget = pendingRestorePackage ?: lastFocusedPackageName
+        base
+            .then(
+                if (app.packageName == restoreTarget) {
+                    Modifier.focusRequester(activeRestoreRequester)
+                } else {
+                    Modifier
+                },
+            )
+            .onFocusChanged { focusState ->
+                if (focusState.isFocused) {
+                    lastFocusedPackageName = app.packageName
+                    val trackedIdx = trackedVisiblePackages.indexOf(app.packageName)
+                    lastFocusedIndex = if (trackedIdx >= 0) trackedIdx else fallbackIdx.coerceAtLeast(0)
+                }
+            }
+    }
     val moveMode = uiState.moveModeState?.takeIf { it.source == AppTileSource.APPS_GRID }
 
     val movedEntryIndex = moveMode?.let { active ->
@@ -450,7 +528,7 @@ fun AppsScreen(
         ) {
             when {
                 showHiddenApps && hiddenApps.isEmpty() -> {
-                    PureGSectionCard(
+                    AppsLightEmptyState(
                         title = stringResource(R.string.apps_hidden_empty_title),
                         description = stringResource(R.string.apps_hidden_empty_desc),
                         iconRes = R.drawable.ic_visibility_off,
@@ -520,7 +598,7 @@ fun AppsScreen(
                                     fillAvailableWidth = true,
                                     labelColorOverride = scheme.onSurface,
                                     focusedLabelColorOverride = scheme.onSurface,
-                                    surfaceModifier = firstRowUpModifier,
+                                    surfaceModifier = tileFocusModifier(app, index, firstRowUpModifier),
                                 )
                             }
                         }
@@ -539,7 +617,7 @@ fun AppsScreen(
                         .firstOrNull { it.filter == activeFilter }
                         ?.let { stringResource(it.labelRes) }
                         ?: stringResource(R.string.apps_tab_all)
-                    PureGSectionCard(
+                    AppsLightEmptyState(
                         title = stringResource(R.string.apps_category_empty_title, emptyLabel),
                         description = stringResource(R.string.apps_category_empty_desc),
                         iconRes = R.drawable.ic_apps_grid,
@@ -624,7 +702,7 @@ fun AppsScreen(
                                     fillAvailableWidth = fillWidth,
                                     labelColorOverride = if (useSchemeLabels) scheme.onSurface else null,
                                     focusedLabelColorOverride = if (useSchemeLabels) scheme.onSurface else null,
-                                    surfaceModifier = mod,
+                                    surfaceModifier = tileFocusModifier(app, idx, mod),
                                 )
                             }
                         }
@@ -766,7 +844,7 @@ fun AppsScreen(
                                         itemsIndexed(
                                             items = gridEntries,
                                             key = { _, entry -> "tonal_${entry.stableKey}" },
-                                            contentType = { _, _ -> "app_grid_entry" },
+                                            contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                         ) { index, entry ->
                                             val firstRowUpModifier = if (index < gridCols) {
                                                 Modifier.focusProperties { up = activeFilterTarget }
@@ -803,7 +881,7 @@ fun AppsScreen(
                                     itemsIndexed(
                                         items = gridEntries,
                                         key = { _, entry -> "oled_${entry.stableKey}" },
-                                        contentType = { _, _ -> "app_grid_entry" },
+                                        contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                     ) { index, entry ->
                                         val firstRowUpModifier = if (index < cols) {
                                             Modifier.focusProperties { up = activeFilterTarget }
@@ -851,7 +929,7 @@ fun AppsScreen(
                                         itemsIndexed(
                                             items = gridEntries,
                                             key = { _, entry -> "cristal_${entry.stableKey}" },
-                                            contentType = { _, _ -> "app_grid_entry" },
+                                            contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                         ) { index, entry ->
                                             val firstRowUpModifier = if (index < iconMetrics.gridColumns) {
                                                 Modifier.focusProperties { up = activeFilterTarget }
@@ -901,7 +979,7 @@ fun AppsScreen(
                                             itemsIndexed(
                                                 items = topEntries,
                                                 key = { _, entry -> "prisma_top_${entry.stableKey}" },
-                                                contentType = { _, _ -> "app_grid_entry" },
+                                                contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                             ) { index, entry ->
                                                 val firstRowUpModifier = if (index < primaryCols) {
                                                     Modifier.focusProperties { up = activeFilterTarget }
@@ -982,7 +1060,7 @@ fun AppsScreen(
                                             itemsIndexed(
                                                 items = bottomEntries,
                                                 key = { _, entry -> "prisma_bot_${entry.stableKey}" },
-                                                contentType = { _, _ -> "app_strip_entry" },
+                                                contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                             ) { index, entry ->
                                                 renderEntryTile(index, entry, Modifier, false, true)
                                             }
@@ -1067,7 +1145,7 @@ fun AppsScreen(
                                         itemsIndexed(
                                             items = gridEntries,
                                             key = { _, entry -> "nmono_${entry.stableKey}" },
-                                            contentType = { _, _ -> "app_grid_entry" },
+                                            contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                         ) { index, entry ->
                                             val firstRowUpModifier = if (index < gridCols) {
                                                 Modifier.focusProperties { up = activeFilterTarget }
@@ -1103,7 +1181,7 @@ fun AppsScreen(
                                     itemsIndexed(
                                         items = gridEntries,
                                         key = { _, entry -> "ndot_${entry.stableKey}" },
-                                        contentType = { _, _ -> "app_grid_entry" },
+                                        contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                     ) { index, entry ->
                                         val firstRowUpModifier = if (index < dotCols) {
                                             Modifier.focusProperties { up = activeFilterTarget }
@@ -1178,7 +1256,7 @@ fun AppsScreen(
                                             itemsIndexed(
                                                 items = section.entries,
                                                 key = { _, entry -> "${section.key}_${entry.stableKey}" },
-                                                contentType = { _, _ -> "app_strip_entry" },
+                                                contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                             ) { entryIndex, entry ->
                                                 val topRowUpModifier = if (isPrimarySection) {
                                                     Modifier.focusProperties { up = activeFilterTarget }
@@ -1354,7 +1432,7 @@ fun AppsScreen(
                                                 itemsIndexed(
                                                     items = section.entries,
                                                     key = { _, entry -> "${section.key}_${entry.stableKey}" },
-                                                    contentType = { _, _ -> "app_strip_entry" },
+                                                    contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                                 ) { entryIndex, entry ->
                                                     val topRowUpModifier = if (isPrimarySection) {
                                                         Modifier.focusProperties { up = activeFilterTarget }
@@ -1393,7 +1471,7 @@ fun AppsScreen(
                         itemsIndexed(
                             items = gridEntries,
                             key = { _, entry -> entry.stableKey },
-                            contentType = { _, _ -> "filtered_app_entry" },
+                            contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                         ) { index, entry ->
                             val firstRowUpModifier = if (index < iconMetrics.gridColumns) {
                                 Modifier.focusProperties { up = activeFilterTarget }
@@ -1428,7 +1506,7 @@ fun AppsScreen(
                                         fillAvailableWidth = true,
                                         labelColorOverride = scheme.onSurface,
                                         focusedLabelColorOverride = scheme.onSurface,
-                                        surfaceModifier = firstRowUpModifier,
+                                        surfaceModifier = tileFocusModifier(app, index, firstRowUpModifier),
                                     )
                                 }
                             }
@@ -1608,6 +1686,62 @@ private fun OrganizerHiddenAppsIconButton(
                 modifier = Modifier.size(18.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun AppsLightEmptyState(
+    title: String,
+    description: String,
+    @androidx.annotation.DrawableRes iconRes: Int,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 32.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .background(scheme.primaryContainer.copy(alpha = 0.72f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = scheme.onPrimaryContainer,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontFamily = scheme.headlineFont,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 20.sp,
+                shadow = scheme.wallpaperTextShadow,
+            ),
+            color = scheme.wallpaperText,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = scheme.bodyFont,
+                fontSize = 14.sp,
+                shadow = scheme.wallpaperTextShadow,
+            ),
+            color = scheme.wallpaperText.copy(alpha = 0.84f),
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

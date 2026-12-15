@@ -759,4 +759,5 @@
     <string name="settings_favorites_instant_hint">Changes apply immediately to Home</string>
     <string name="settings_private_dns_system_guide">To configure Private DNS on this TV, open Android System Settings and enter your hostname manually.</string>
     <string name="settings_about_privacy_credits_title">About, Privacy &amp; Credits</string>
+    <string name="onboarding_favorites_desc">Pin favourite apps to your Home dock in one click (optional).</string>
 </resources>

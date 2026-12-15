@@ -375,6 +375,7 @@ fun AppFolderContentsDialog(
                         itemsIndexed(
                             items = apps,
                             key = { _, app -> app.packageName },
+                            contentType = { _, _ -> "folder_app_tile" },
                         ) { index, app ->
                             val itemModifier = if (index == 0) {
                                 Modifier.focusRequester(firstAppFocusRequester)
@@ -410,7 +411,12 @@ fun MoveAppToFolderDialog(
     onDismiss: () -> Unit,
     onMoveToFolder: (folderId: String, folderName: String) -> Unit,
     onRemoveFromFolders: () -> Unit,
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
+    fun close() {
+        onDismiss()
+        runCatching { onClosedFocusRequester?.requestFocus() }
+    }
     val scheme = LocalPureGVisualScheme.current
     val firstFocusRequester = remember(app.packageName) { FocusRequester() }
     val confirmKeyGuard = remember(app.packageName) { DpadConfirmKeyGuard() }
@@ -447,7 +453,7 @@ fun MoveAppToFolderDialog(
         runCatching { firstFocusRequester.requestFocus() }
     }
 
-    PureGTvDialog(onDismissRequest = onDismiss) {
+    PureGTvDialog(onDismissRequest = { close() }) {
         PureGGlassDialogSurface(
             modifier = Modifier
                 .widthIn(min = 420.dp, max = 560.dp)
@@ -566,7 +572,7 @@ fun MoveAppToFolderDialog(
                     subtitle = app.label,
                     iconVector = Icons.Rounded.Close,
                     accentColor = scheme.onSurfaceVariant,
-                    onClick = onDismiss,
+                    onClick = { close() },
                 )
             }
         }

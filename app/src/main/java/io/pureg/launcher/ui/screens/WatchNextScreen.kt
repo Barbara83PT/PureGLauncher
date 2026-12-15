@@ -136,63 +136,13 @@ fun WatchNextScreen(
     var pendingRefreshToast by remember { mutableStateOf(false) }
     var focusedProgram by remember { mutableStateOf<WatchNextProgramItem?>(null) }
     var activeHeroItem by remember { mutableStateOf<ContinueWatchingItem?>(null) }
-    var enrichedPosterUrls by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    val enrichedPosterUrls = uiState.watchNextPosterUrls
     // Dono do requester de descida da TopBar (WatchNext): PRIMEIRO item visível da
     // grelha ativa. Um único estado partilhado mantém as grelhas dos vários perfis
     // sincronizadas; after scroll, o item 0 pode sair da composição e perder o foco.
     val watchNextGridState = rememberLazyGridState()
     val firstVisibleWatchNextIndex by remember(watchNextGridState) {
         derivedStateOf { watchNextGridState.firstVisibleItemIndex }
-    }
-
-    LaunchedEffect(
-        cardFormat,
-        shelves,
-        uiState.continueWatchingItems,
-        uiState.tmdbReadAccessToken,
-        uiState.tmdbEnrichmentEnabled,
-    ) {
-        if (cardFormat != WatchNextCardFormat.POSTER) return@LaunchedEffect
-        val initialMap = mutableMapOf<String, String>()
-        initialMap.putAll(enrichedPosterUrls)
-        val allPrograms = shelves.flatMap { it.items }
-        allPrograms.forEach { prog ->
-            val matched = uiState.continueWatchingItems.firstOrNull { item ->
-                item.id == prog.id ||
-                    (item.packageName == prog.packageName && item.title == prog.title)
-            }
-            val knownPoster = matched?.posterUrl?.takeIf { it.isNotBlank() }
-            if (knownPoster != null) {
-                initialMap[prog.id] = knownPoster
-            }
-        }
-        if (initialMap.size != enrichedPosterUrls.size) {
-            enrichedPosterUrls = initialMap.toMap()
-        }
-        if (uiState.tmdbEnrichmentEnabled && uiState.tmdbReadAccessToken.isNotBlank()) {
-            var pendingBatchCount = 0
-            allPrograms.take(18).forEach { prog ->
-                if (initialMap.containsKey(prog.id)) return@forEach
-                val base = uiState.continueWatchingItems.firstOrNull { item ->
-                    item.id == prog.id ||
-                        (item.packageName == prog.packageName && item.title == prog.title)
-                } ?: prog.toContinueWatchingItem()
-                val enriched = runSuspendCatching { onEnrichContinueWatching(base) }.getOrNull()
-                val resolvedPoster = enriched?.posterUrl?.takeIf { it.isNotBlank() }
-                if (resolvedPoster != null) {
-                    initialMap[prog.id] = resolvedPoster
-                    pendingBatchCount += 1
-                    // Atualiza em lotes (a cada 6 capas) para evitar até 18 recomposições completas ([ALTO-09]).
-                    if (pendingBatchCount >= 6) {
-                        enrichedPosterUrls = initialMap.toMap()
-                        pendingBatchCount = 0
-                    }
-                }
-            }
-            if (pendingBatchCount > 0) {
-                enrichedPosterUrls = initialMap.toMap()
-            }
-        }
     }
 
     val candidateProgram = focusedProgram ?: shelves.firstOrNull()?.items?.firstOrNull()
@@ -291,26 +241,9 @@ fun WatchNextScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .background(scheme.sheetSurface, CircleShape)
-                        .border(1.dp, scheme.sheetBorder, CircleShape)
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                ) {
-                    Text(
-                        text = if (scheme.profile.isNothing) stringResource(R.string.watch_next_title).uppercase() else stringResource(R.string.watch_next_title),
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontFamily = scheme.displayFont,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 24.sp,
-                        ),
-                        color = scheme.onSurface,
-                    )
-                }
-
                 val canTriggerPermissionGrant = watchNext.needsPermissionPrompt &&
                     (watchNext.canRequestRuntimePermission || uiState.debloatCapability.isCompanionReady)
                 val headerActionNavModifier = Modifier.focusProperties {
@@ -2596,98 +2529,90 @@ private fun WatchNextPermissionCard(
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(scheme.cardRadius),
-        colors = SurfaceDefaults.colors(
-            containerColor = scheme.sheetSurface,
-            contentColor = scheme.onSurface,
-        ),
-        border = Border(BorderStroke(1.dp, scheme.sheetBorder), shape = RoundedCornerShape(scheme.cardRadius)),
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 28.dp, vertical = 26.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                .size(48.dp)
+                .background(
+                    color = scheme.primaryContainer.copy(alpha = 0.72f),
+                    shape = CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(58.dp)
-                    .background(
-                        color = scheme.primaryContainer,
-                        shape = CircleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Lock,
-                    contentDescription = null,
-                    tint = scheme.onPrimaryContainer,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Text(
-                text = stringResource(R.string.watch_next_permission_title),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = scheme.headlineFont,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 19.sp,
-                ),
-                color = scheme.onSurface,
-                textAlign = TextAlign.Center,
+            Icon(
+                imageVector = Icons.Rounded.Lock,
+                contentDescription = null,
+                tint = scheme.onPrimaryContainer,
+                modifier = Modifier.size(24.dp),
             )
+        }
 
-            Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-            Text(
-                text = stringResource(R.string.watch_next_permission_desc),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = scheme.bodyFont,
-                    fontSize = 14.sp,
-                ),
-                color = scheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 600.dp),
+        Text(
+            text = stringResource(R.string.watch_next_permission_title),
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontFamily = scheme.headlineFont,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 20.sp,
+                shadow = scheme.wallpaperTextShadow,
+            ),
+            color = scheme.wallpaperText,
+            textAlign = TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = stringResource(R.string.watch_next_permission_desc),
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = scheme.bodyFont,
+                fontSize = 14.sp,
+                shadow = scheme.wallpaperTextShadow,
+            ),
+            color = scheme.wallpaperText.copy(alpha = 0.84f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 560.dp),
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            WatchNextActionPillButton(
+                label = stringResource(R.string.watch_next_permission_grant),
+                icon = Icons.Rounded.Check,
+                highlighted = true,
+                onClick = onGrantPermission,
             )
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            if (canOpenAppSettings) {
                 WatchNextActionPillButton(
-                    label = stringResource(R.string.watch_next_permission_grant),
-                    icon = Icons.Rounded.Check,
-                    highlighted = true,
-                    onClick = onGrantPermission,
-                )
-                if (canOpenAppSettings) {
-                    WatchNextActionPillButton(
-                        label = stringResource(R.string.watch_next_permission_open_settings),
-                        icon = Icons.Rounded.Settings,
-                        highlighted = false,
-                        onClick = onOpenAppSettings,
-                    )
-                }
-                WatchNextActionPillButton(
-                    label = stringResource(R.string.watch_next_configure_services),
+                    label = stringResource(R.string.watch_next_permission_open_settings),
                     icon = Icons.Rounded.Settings,
                     highlighted = false,
-                    onClick = onConfigureServices,
+                    onClick = onOpenAppSettings,
                 )
             }
+            WatchNextActionPillButton(
+                label = stringResource(R.string.watch_next_configure_services),
+                icon = Icons.Rounded.Settings,
+                highlighted = false,
+                onClick = onConfigureServices,
+            )
         }
     }
 }
 
 /**
- * Estado vazio limpo com atalho direto para configurar serviços nas Definições.
+ * Estado vazio leve e arejado com atalho direto para configurar serviços nas Definições.
  */
 @Composable
 private fun WatchNextEmptyStateCard(
@@ -2696,86 +2621,76 @@ private fun WatchNextEmptyStateCard(
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    Surface(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        shape = RoundedCornerShape(scheme.cardRadius),
-        colors = SurfaceDefaults.colors(
-            containerColor = scheme.sheetSurface,
-            contentColor = scheme.onSurface,
-        ),
-        border = Border(BorderStroke(1.dp, scheme.sheetBorder), shape = RoundedCornerShape(scheme.cardRadius)),
+            .padding(horizontal = 32.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 32.dp, vertical = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                .size(48.dp)
+                .background(
+                    color = scheme.primaryContainer.copy(alpha = 0.72f),
+                    shape = CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(58.dp)
-                    .background(
-                        color = scheme.primaryContainer,
-                        shape = CircleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_play_tv),
-                    contentDescription = null,
-                    tint = scheme.onPrimaryContainer,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Text(
-                text = stringResource(R.string.watch_next_empty_title),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = scheme.headlineFont,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 19.sp,
-                ),
-                color = scheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = stringResource(R.string.watch_next_empty_desc),
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontFamily = scheme.bodyFont,
-                    fontSize = 14.sp,
-                ),
-                color = scheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 580.dp),
-            )
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            WatchNextActionPillButton(
-                label = stringResource(R.string.watch_next_configure_services),
-                icon = Icons.Rounded.Settings,
-                highlighted = true,
-                onClick = onConfigureServices,
-                modifier = if (upFocusRequester != null) {
-                    Modifier.focusProperties { up = upFocusRequester }
-                } else {
-                    Modifier
-                },
+            Icon(
+                painter = painterResource(id = R.drawable.ic_play_tv),
+                contentDescription = null,
+                tint = scheme.onPrimaryContainer,
+                modifier = Modifier.size(24.dp),
             )
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = stringResource(R.string.watch_next_empty_title),
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontFamily = scheme.headlineFont,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 20.sp,
+                shadow = scheme.wallpaperTextShadow,
+            ),
+            color = scheme.wallpaperText,
+            textAlign = TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = stringResource(R.string.watch_next_empty_desc),
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontFamily = scheme.bodyFont,
+                fontSize = 14.sp,
+                shadow = scheme.wallpaperTextShadow,
+            ),
+            color = scheme.wallpaperText.copy(alpha = 0.84f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 560.dp),
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        WatchNextActionPillButton(
+            label = stringResource(R.string.watch_next_configure_services),
+            icon = Icons.Rounded.Settings,
+            highlighted = true,
+            onClick = onConfigureServices,
+            modifier = if (upFocusRequester != null) {
+                Modifier.focusProperties { up = upFocusRequester }
+            } else {
+                Modifier
+            },
+        )
     }
 }
 
 /**
- * Estado restrito por firmware da TV.
+ * Estado restrito por firmware da TV (design leve sobre o wallpaper).
  */
 @Composable
 private fun WatchNextRestrictedStateCard(
@@ -2784,88 +2699,78 @@ private fun WatchNextRestrictedStateCard(
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    Surface(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        shape = RoundedCornerShape(scheme.cardRadius),
-        colors = SurfaceDefaults.colors(
-            containerColor = scheme.sheetSurface,
-            contentColor = scheme.onSurface,
-        ),
-        border = Border(BorderStroke(1.dp, scheme.sheetBorder), shape = RoundedCornerShape(scheme.cardRadius)),
+            .padding(horizontal = 32.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 32.dp, vertical = 30.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                .size(48.dp)
+                .background(
+                    color = scheme.surfaceContainerHigh.copy(alpha = 0.78f),
+                    shape = CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(58.dp)
-                    .background(
-                        color = scheme.surfaceContainerHigh,
-                        shape = CircleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_play_tv),
-                    contentDescription = null,
-                    tint = scheme.tertiary,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Text(
-                text = stringResource(
-                    if (isStandardOemRestricted) {
-                        R.string.watch_next_restricted_oem_standard_title
-                    } else {
-                        R.string.watch_next_restricted_title
-                    },
-                ),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = scheme.headlineFont,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 18.sp,
-                ),
-                color = scheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = stringResource(
-                    if (isStandardOemRestricted) {
-                        R.string.watch_next_restricted_oem_standard_desc
-                    } else {
-                        R.string.watch_next_restricted_desc
-                    },
-                ),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = scheme.bodyFont,
-                    fontSize = 14.sp,
-                ),
-                color = scheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 600.dp),
-            )
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            WatchNextActionPillButton(
-                label = stringResource(R.string.watch_next_configure_services),
-                icon = Icons.Rounded.Settings,
-                highlighted = false,
-                onClick = onConfigureServices,
+            Icon(
+                painter = painterResource(id = R.drawable.ic_play_tv),
+                contentDescription = null,
+                tint = scheme.tertiary,
+                modifier = Modifier.size(24.dp),
             )
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = stringResource(
+                if (isStandardOemRestricted) {
+                    R.string.watch_next_restricted_oem_standard_title
+                } else {
+                    R.string.watch_next_restricted_title
+                },
+            ),
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontFamily = scheme.headlineFont,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 19.sp,
+                shadow = scheme.wallpaperTextShadow,
+            ),
+            color = scheme.wallpaperText,
+            textAlign = TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = stringResource(
+                if (isStandardOemRestricted) {
+                    R.string.watch_next_restricted_oem_standard_desc
+                } else {
+                    R.string.watch_next_restricted_desc
+                },
+            ),
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = scheme.bodyFont,
+                fontSize = 14.sp,
+                shadow = scheme.wallpaperTextShadow,
+            ),
+            color = scheme.wallpaperText.copy(alpha = 0.84f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 580.dp),
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        WatchNextActionPillButton(
+            label = stringResource(R.string.watch_next_configure_services),
+            icon = Icons.Rounded.Settings,
+            highlighted = false,
+            onClick = onConfigureServices,
+        )
     }
 }
 

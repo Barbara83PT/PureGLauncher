@@ -159,17 +159,13 @@ class OnboardingFlowTest {
         var completed = false
         setOnboarding { completed = true }
         dismissMicroIntro()
-        // Avançar para o passo de tema via Seguinte (foco+Center por texto mesclado).
+        // Avançar para o passo 2 (Botão Home) via Seguinte.
         runCatching { composeRule.onNodeWithText(text(R.string.onboarding_next)).assertExists() }
-        runCatching {
-            composeRule.onAllNodesWithText(text(R.string.onboarding_next)).fetchSemanticsNodes()
-        }
-        // Navegar até ao Seguinte com BAIXO (ponte corpo->rodapé) e confirmar.
-        repeat(6) { press(Key.DirectionDown) }
+        repeat(8) { press(Key.DirectionDown) }
         press(Key.DirectionCenter)
         composeRule.waitForIdle()
         // Se avançou, o título do passo 2 aparece; BACK volta ao passo 1.
-        if (anyText(text(R.string.onboarding_theme_title))) {
+        if (anyText(text(R.string.onboarding_home_title))) {
             press(Key.Escape)
             composeRule.waitUntil(timeoutMillis = 8_000) {
                 anyText(text(R.string.onboarding_language_title))
