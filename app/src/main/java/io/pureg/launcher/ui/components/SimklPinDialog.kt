@@ -35,6 +35,7 @@ import io.pureg.launcher.feature.watchnext.SimklAuthError
 import io.pureg.launcher.feature.watchnext.SimklPinAuthClient
 import io.pureg.launcher.feature.watchnext.SimklPinCode
 import io.pureg.launcher.feature.watchnext.SimklPinPollResult
+import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
@@ -49,6 +50,7 @@ fun SimklPinDialog(
     clientId: String,
     onAuthorized: (String) -> Unit,
     onDismiss: () -> Unit,
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val authClient = remember {
@@ -65,59 +67,12 @@ fun SimklPinDialog(
     val retryFocusRequester = remember { FocusRequester() }
 
     val canRetry = isExpired || failure != null
-    LaunchedEffect(canRetry) {
-        val target = if (canRetry) retryFocusRequester else cancelFocusRequester
-        runCatching { target.requestFocus() }
+    fun close() {
+        onDismiss()
+        runCatching { onClosedFocusRequester?.requestFocus() }
     }
 
-    LaunchedEffect(clientId, retryNonce) {
-        pinCode = null
-        isExpired = false
-        failure = null
-
-        val authorization = authClient.requestDeviceAuthorization(clientId)
-        val requested = authorization.pinCode
-        if (requested == null) {
-            failure = authorization.error ?: SimklAuthError.Malformed(null)
-            return@LaunchedEffect
-        }
-        pinCode = requested
-        remainingSeconds = requested.expiresInSeconds
-
-        var elapsed = 0
-        var pollIntervalSeconds = requested.intervalSeconds
-        while (elapsed < requested.expiresInSeconds) {
-            delay((pollIntervalSeconds * 1000L).coerceAtLeast(3000L))
-            elapsed += pollIntervalSeconds
-            remainingSeconds = (requested.expiresInSeconds - elapsed).coerceAtLeast(0)
-
-            when (val res = authClient.pollDeviceToken(clientId, requested.deviceCode)) {
-                is SimklPinPollResult.Authorized -> {
-                    onAuthorized(res.accessToken)
-                    return@LaunchedEffect
-                }
-                SimklPinPollResult.Expired -> {
-                    isExpired = true
-                    return@LaunchedEffect
-                }
-                is SimklPinPollResult.SlowDown -> {
-                    // O servidor pede para abrandar: aumenta o intervalo sem reiniciar o fluxo.
-                    pollIntervalSeconds += res.intervalSeconds.coerceIn(1, 30)
-                }
-                is SimklPinPollResult.Error -> {
-                    failure = SimklAuthError.Http(-1, res.message)
-                    return@LaunchedEffect
-                }
-                SimklPinPollResult.Pending -> Unit
-            }
-        }
-        isExpired = true
-    }
-
-    PureGTvDialog(onDismissRequest = onDismiss) {
-        PureGGlassDialogSurface(
-            modifier = Modifier.widthIn(min = 500.dp, max = 720.dp),
-        ) {
+    val simklPinColumn: @Composable () -> Unit = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -188,8 +143,13 @@ fun SimklPinDialog(
                         val pinShape = RoundedCornerShape(scheme.cardRadius)
                         Box(
                             modifier = Modifier
-                                .background(scheme.cardSurface, pinShape)
-                                .border(1.dp, scheme.outlineVariant, pinShape)
+                                .background(
+                                    if (scheme.profile.isMaterial) scheme.surfaceContainerHigh else scheme.cardSurface,
+                                    pinShape,
+                                )
+                                .then(
+                                    if (scheme.profile.isMaterial) Modifier else Modifier.border(1.dp, scheme.outlineVariant, pinShape),
+                                )
                                 .padding(horizontal = 28.dp, vertical = 14.dp),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -225,11 +185,78 @@ fun SimklPinDialog(
                     PureGFilterChip(
                         label = stringResource(android.R.string.cancel),
                         selected = !canRetry,
-                        onClick = onDismiss,
+                        onClick = { close() },
                         modifier = Modifier.focusRequester(cancelFocusRequester),
                     )
                 }
             }
+    }
+    LaunchedEffect(canRetry) {
+        val target = if (canRetry) retryFocusRequester else cancelFocusRequester
+        runCatching { target.requestFocus() }
+    }
+
+    LaunchedEffect(clientId, retryNonce) {
+        pinCode = null
+        isExpired = false
+        failure = null
+
+        val authorization = authClient.requestDeviceAuthorization(clientId)
+        val requested = authorization.pinCode
+        if (requested == null) {
+            failure = authorization.error ?: SimklAuthError.Malformed(null)
+            return@LaunchedEffect
+        }
+        pinCode = requested
+        remainingSeconds = requested.expiresInSeconds
+
+        var elapsed = 0
+        var pollIntervalSeconds = requested.intervalSeconds
+        while (elapsed < requested.expiresInSeconds) {
+            delay((pollIntervalSeconds * 1000L).coerceAtLeast(3000L))
+            elapsed += pollIntervalSeconds
+            remainingSeconds = (requested.expiresInSeconds - elapsed).coerceAtLeast(0)
+
+            when (val res = authClient.pollDeviceToken(clientId, requested.deviceCode)) {
+                is SimklPinPollResult.Authorized -> {
+                    onAuthorized(res.accessToken)
+                    return@LaunchedEffect
+                }
+                SimklPinPollResult.Expired -> {
+                    isExpired = true
+                    return@LaunchedEffect
+                }
+                is SimklPinPollResult.SlowDown -> {
+                    // O servidor pede para abrandar: aumenta o intervalo sem reiniciar o fluxo.
+                    pollIntervalSeconds += res.intervalSeconds.coerceIn(1, 30)
+                }
+                is SimklPinPollResult.Error -> {
+                    failure = SimklAuthError.Http(-1, res.message)
+                    return@LaunchedEffect
+                }
+                SimklPinPollResult.Pending -> Unit
+            }
+        }
+        isExpired = true
+    }
+
+    if (scheme.profile.isMaterial) {
+        PureGSideSheet(
+            title = "",
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+        ) {
+            simklPinColumn()
+        }
+        return
+    }
+
+    PureGTvDialog(onDismissRequest = { close() }) {
+        PureGGlassDialogSurface(
+            modifier = Modifier.widthIn(min = 500.dp, max = 720.dp),
+        ) {
+            simklPinColumn()
         }
     }
 }

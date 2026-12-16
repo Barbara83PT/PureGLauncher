@@ -101,7 +101,7 @@ fun NotificationsCenterDialog(
                     .weight(1f)
                     .fillMaxWidth()
                     .background(
-                        scheme.itemNormalBg,
+                        if (scheme.profile.isMaterial) androidx.compose.ui.graphics.Color.Transparent else scheme.itemNormalBg,
                         RoundedCornerShape(scheme.cardRadius),
                     )
                     .padding(horizontal = 18.dp, vertical = 20.dp),
@@ -183,8 +183,8 @@ private fun NotificationsChip(
         modifier = modifier.onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = scheme.itemNormalBg,
-            contentColor = scheme.itemNormalText,
+            containerColor = if (scheme.profile.isMaterial) androidx.compose.ui.graphics.Color.Transparent else scheme.itemNormalBg,
+            contentColor = if (scheme.profile.isMaterial) scheme.onSurface else scheme.itemNormalText,
             focusedContainerColor = scheme.itemFocusedBg,
             focusedContentColor = scheme.itemFocusedText,
             pressedContainerColor = scheme.itemFocusedBg,

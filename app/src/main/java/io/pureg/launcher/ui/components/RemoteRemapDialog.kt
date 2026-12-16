@@ -51,6 +51,7 @@ import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
 import io.pureg.launcher.feature.homebutton.RemoteKeyAction
 import io.pureg.launcher.feature.homebutton.RemoteKeyMapping
 import io.pureg.launcher.feature.homebutton.RemoteRemapStore
+import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
@@ -78,8 +79,10 @@ fun RemoteRemapDialog(
     onOpenAccessibilitySettings: () -> Unit,
     onDismiss: () -> Unit,
     onAccessibilityDisclosureDeclined: () -> Unit = {},
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
     val context = LocalContext.current
+    val scheme = LocalPureGVisualScheme.current
     val detectFocusRequester = remember { FocusRequester() }
     val actionsFocusRequester = remember { FocusRequester() }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
@@ -98,6 +101,10 @@ fun RemoteRemapDialog(
     var detectedKey by remember { mutableStateOf<DetectedRemoteKey?>(null) }
     var isLearningKey by remember { mutableStateOf(false) }
     var gestureSlot by remember { mutableStateOf(RemapGestureSlot.SINGLE) }
+    fun close() {
+        onDismiss()
+        runCatching { onClosedFocusRequester?.requestFocus() }
+    }
 
     val currentMapping = remember(detectedKey, savedMappings) {
         val key = detectedKey ?: return@remember null
@@ -181,31 +188,7 @@ fun RemoteRemapDialog(
         onDispose { PureGHomeAccessibilityService.setKeyLearningCallback(null) }
     }
 
-    Dialog(
-        onDismissRequest = {
-            if (isLearningKey) {
-                isLearningKey = false
-            } else {
-                onDismiss()
-            }
-        },
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        BackHandler(enabled = isLearningKey) {
-            isLearningKey = false
-        }
-        val scheme = LocalPureGVisualScheme.current
-        val dialogShape = RoundedCornerShape(scheme.cardRadius)
-        Box(
-            modifier = Modifier.padding(horizontal = 48.dp, vertical = 27.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            PureGGlassDialogSurface(
-                shape = dialogShape,
-                cornerRadius = scheme.cardRadius,
-                fallbackContainerColor = scheme.sheetSurface,
-                modifier = Modifier.widthIn(max = 780.dp).fillMaxWidth().fillMaxHeight(),
-            ) {
+    val remapColumn: @Composable () -> Unit = {
             Column(
                 modifier = Modifier.padding(28.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -242,7 +225,7 @@ fun RemoteRemapDialog(
                         RemapActionButton(
                             label = stringResource(R.string.onboarding_finish),
                             highlighted = false,
-                            onClick = onDismiss,
+                            onClick = { close() },
                         )
                     }
 
@@ -330,7 +313,7 @@ fun RemoteRemapDialog(
                             RemapActionButton(
                                 label = stringResource(R.string.onboarding_finish),
                                 highlighted = false,
-                                onClick = onDismiss,
+                                onClick = { close() },
                             )
                         }
                     }
@@ -391,12 +374,53 @@ fun RemoteRemapDialog(
                     }
                 }
             }
+    }
+
+    if (scheme.profile.isMaterial) {
+        PureGSideSheet(
+            title = "",
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+        ) {
+            remapColumn()
+        }
+        return
+    }
+
+    Dialog(
+        onDismissRequest = {
+            if (isLearningKey) {
+                isLearningKey = false
+            } else {
+                onDismiss()
+            }
+        },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        BackHandler(enabled = isLearningKey) {
+            isLearningKey = false
+        }
+        val scheme = LocalPureGVisualScheme.current
+        val dialogShape = RoundedCornerShape(scheme.cardRadius)
+        Box(
+            modifier = Modifier.padding(horizontal = 48.dp, vertical = 27.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            PureGGlassDialogSurface(
+                shape = dialogShape,
+                cornerRadius = scheme.cardRadius,
+                fallbackContainerColor = scheme.sheetSurface,
+                modifier = Modifier.widthIn(max = 780.dp).fillMaxWidth().fillMaxHeight(),
+            ) {
+            remapColumn()
             }
         }
     }
 
     if (showAccessibilityDisclosure) {
         AccessibilityDisclosureDialog(
+            onClosedFocusRequester = detectFocusRequester,
             onAccept = {
                 showAccessibilityDisclosure = false
                 onOpenAccessibilitySettings()
@@ -423,7 +447,12 @@ private fun RemapSelectableRow(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) scheme.itemSelectedBg else scheme.itemNormalBg,
+            containerColor = when {
+                selected && scheme.profile.isMaterial -> scheme.surfaceContainerHigh
+                selected -> scheme.itemSelectedBg
+                scheme.profile.isMaterial -> androidx.compose.ui.graphics.Color.Transparent
+                else -> scheme.itemNormalBg
+            },
             focusedContainerColor = scheme.itemFocusedBg,
             contentColor = if (selected) scheme.itemSelectedText else scheme.onSurface,
             focusedContentColor = scheme.itemFocusedText,
@@ -480,7 +509,12 @@ private fun RemapActionButton(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (highlighted) scheme.itemSelectedBg else scheme.itemNormalBg,
+            containerColor = when {
+                highlighted && scheme.profile.isMaterial -> scheme.surfaceContainerHigh
+                highlighted -> scheme.itemSelectedBg
+                scheme.profile.isMaterial -> androidx.compose.ui.graphics.Color.Transparent
+                else -> scheme.itemNormalBg
+            },
             focusedContainerColor = scheme.itemFocusedBg,
             contentColor = if (highlighted) scheme.itemSelectedText else scheme.onSurface,
             focusedContentColor = scheme.itemFocusedText,

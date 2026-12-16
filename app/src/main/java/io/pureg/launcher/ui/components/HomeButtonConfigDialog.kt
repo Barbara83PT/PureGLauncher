@@ -152,6 +152,7 @@ fun HomeButtonConfigDialog(
 
     if (showAccessibilityDisclosure) {
         AccessibilityDisclosureDialog(
+            onClosedFocusRequester = openAccessibilityFocusRequester,
             onAccept = {
                 showAccessibilityDisclosure = false
                 onOpenAccessibilitySettings()

@@ -848,6 +848,7 @@ fun SettingsScreen(
     if (showPrivacyPolicyDialog) {
         PrivacyPolicyDialog(
             onDismiss = { showPrivacyPolicyDialog = false },
+            onClosedFocusRequester = activeCategoryRequester,
         )
     }
 
@@ -986,6 +987,7 @@ fun SettingsScreen(
         RemoteRemapDialog(
             installedApps = uiState.allVisibleApps,
             isAccessibilityEnabled = uiState.homeButtonConfig.isServiceEnabledInSystem,
+            onClosedFocusRequester = activeCategoryRequester,
             onOpenAccessibilitySettings = {
                 onAccessibilityDisclosureAccepted()
                 if (!SystemIntentHelper.openAccessibilitySettings(context)) {
@@ -1062,6 +1064,7 @@ fun SettingsScreen(
                 showSimklPinDialog = false
             },
             onDismiss = { showSimklPinDialog = false },
+            onClosedFocusRequester = activeCategoryRequester,
         )
     }
 }

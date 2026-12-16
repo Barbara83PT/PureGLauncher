@@ -155,10 +155,11 @@ fun SelectFavoritesDialog(
                             ),
                         shape = ClickableSurfaceDefaults.shape(shape = shape),
                         colors = ClickableSurfaceDefaults.colors(
-                            containerColor = if (isSelected) {
-                                scheme.itemSelectedBg
-                            } else {
-                                scheme.itemNormalBg
+                            containerColor = when {
+                                isSelected && scheme.profile.isMaterial -> scheme.surfaceContainerHigh
+                                isSelected -> scheme.itemSelectedBg
+                                scheme.profile.isMaterial -> androidx.compose.ui.graphics.Color.Transparent
+                                else -> scheme.itemNormalBg
                             },
                             focusedContainerColor = scheme.itemFocusedBg,
                             contentColor = if (isSelected) scheme.itemSelectedText else scheme.onSurface,

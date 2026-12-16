@@ -51,6 +51,7 @@ import com.google.zxing.common.BitMatrix
 import io.pureg.launcher.R
 import io.pureg.launcher.core.qr.SimklQrWriter
 import io.pureg.launcher.ui.components.PureGFilterChip
+import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
@@ -67,6 +68,7 @@ import kotlinx.coroutines.withContext
 fun PrivacyPolicyDialog(
     onDismiss: () -> Unit,
     policyUrl: String = CreditsConfig.PRIVACY_POLICY_URL,
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val scrollState = rememberScrollState()
@@ -74,17 +76,136 @@ fun PrivacyPolicyDialog(
     val closeFocusRequester = remember { FocusRequester() }
     var qrMatrix by remember(policyUrl) { mutableStateOf<BitMatrix?>(null) }
 
+    fun dismissWithRestore() {
+        onDismiss()
+        runCatching { onClosedFocusRequester?.requestFocus() }
+    }
+
     LaunchedEffect(policyUrl) {
         qrMatrix = withContext(Dispatchers.Default) {
             SimklQrWriter.encode(policyUrl, sizePx = 180)
         }
     }
 
+    if (scheme.profile.isMaterial) {
+        val bodyFocusRequester = remember { FocusRequester() }
+        LaunchedEffect(Unit) {
+            runCatching { bodyFocusRequester.requestFocus() }
+        }
+        PureGSideSheet(
+            title = stringResource(R.string.privacy_policy_title),
+            subtitle = stringResource(R.string.privacy_policy_subtitle),
+            onDismiss = { dismissWithRestore() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState)
+                    .focusRequester(bodyFocusRequester)
+                    .focusable()
+                    .onPreviewKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyDown) {
+                            when (event.key) {
+                                Key.DirectionDown -> {
+                                    if (scrollState.value < scrollState.maxValue) {
+                                        scope.launch {
+                                            scrollState.animateScrollTo(
+                                                (scrollState.value + 110).coerceAtMost(scrollState.maxValue),
+                                            )
+                                        }
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                                Key.DirectionUp -> {
+                                    if (scrollState.value > 0) {
+                                        scope.launch {
+                                            scrollState.animateScrollTo(
+                                                (scrollState.value - 110).coerceAtLeast(0),
+                                            )
+                                        }
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                                else -> false
+                            }
+                        } else {
+                            false
+                        }
+                    },
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                PrivacyPolicySection(
+                    title = stringResource(R.string.privacy_policy_section_local_title),
+                    body = stringResource(R.string.privacy_policy_section_local_body),
+                )
+                PrivacyPolicySection(
+                    title = stringResource(R.string.privacy_policy_section_network_title),
+                    body = stringResource(R.string.privacy_policy_section_network_body),
+                )
+                PrivacyPolicySection(
+                    title = stringResource(R.string.privacy_policy_section_permissions_title),
+                    body = stringResource(R.string.privacy_policy_section_permissions_body),
+                )
+                PrivacyPolicySection(
+                    title = stringResource(R.string.privacy_policy_section_control_title),
+                    body = stringResource(R.string.privacy_policy_section_control_body),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(104.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White)
+                            .padding(6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val matrix = qrMatrix
+                        if (matrix != null) {
+                            BitMatrixQrGraphic(
+                                matrix = matrix,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(R.string.privacy_policy_url_label),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                            ),
+                            color = scheme.accent,
+                        )
+                        Text(
+                            text = policyUrl,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
+
     LaunchedEffect(Unit) {
         runCatching { closeFocusRequester.requestFocus() }
     }
 
-    PureGTvDialog(onDismissRequest = onDismiss) {
+    PureGTvDialog(onDismissRequest = { dismissWithRestore() }) {
         PureGGlassDialogSurface(
             modifier = Modifier
                 .widthIn(min = 560.dp, max = 820.dp)
@@ -249,7 +370,7 @@ fun PrivacyPolicyDialog(
                     PureGFilterChip(
                         label = stringResource(R.string.app_menu_close),
                         selected = true,
-                        onClick = onDismiss,
+                        onClick = { dismissWithRestore() },
                         modifier = Modifier
                             .focusRequester(closeFocusRequester)
                             .onPreviewKeyEvent { event ->

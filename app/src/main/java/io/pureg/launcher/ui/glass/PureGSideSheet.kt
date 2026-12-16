@@ -97,6 +97,7 @@ fun PureGSideSheet(
                         .padding(horizontal = 20.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    if (title.isNotBlank() || !subtitle.isNullOrBlank() || headerEndContent != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Top,
@@ -147,6 +148,8 @@ fun PureGSideSheet(
                             .height(1.dp)
                             .background(scheme.dividerSubtle),
                     )
+
+                    }
 
                     content()
 

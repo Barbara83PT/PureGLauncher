@@ -1,5 +1,6 @@
 package io.pureg.launcher.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
+import androidx.tv.material3.Border
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.SelectableSurfaceDefaults
 import androidx.tv.material3.Surface
@@ -143,9 +145,49 @@ private fun LanguageDialogOptionItem(
             .fillMaxWidth()
             .heightIn(min = 52.dp),
         shape = SelectableSurfaceDefaults.shape(shape = itemShape),
-        colors = TvFocusDefaults.chipColors(),
-        border = TvFocusDefaults.chipBorder(shape = itemShape),
-        scale = TvFocusDefaults.chipScale(),
+        colors = if (scheme.profile.isMaterial) {
+            androidx.tv.material3.SelectableSurfaceDefaults.colors(
+                containerColor = if (selected) scheme.surfaceContainerHigh else androidx.compose.ui.graphics.Color.Transparent,
+                contentColor = if (selected) scheme.primary else scheme.onSurface,
+                focusedContainerColor = scheme.itemFocusedBg,
+                focusedContentColor = scheme.itemFocusedText,
+                selectedContainerColor = scheme.surfaceContainerHigh,
+                selectedContentColor = scheme.primary,
+                focusedSelectedContainerColor = scheme.itemFocusedBg,
+                focusedSelectedContentColor = scheme.itemFocusedText,
+                pressedContainerColor = scheme.itemFocusedBg,
+                pressedContentColor = scheme.itemFocusedText,
+                pressedSelectedContainerColor = scheme.itemFocusedBg,
+                pressedSelectedContentColor = scheme.itemFocusedText,
+            )
+        } else {
+            TvFocusDefaults.chipColors()
+        },
+        border = if (scheme.profile.isMaterial) {
+            androidx.tv.material3.SelectableSurfaceDefaults.border(
+                border = Border.None,
+                selectedBorder = Border.None,
+                focusedBorder = Border(
+                    BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                    shape = itemShape,
+                ),
+                focusedSelectedBorder = Border(
+                    BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                    shape = itemShape,
+                ),
+            )
+        } else {
+            TvFocusDefaults.chipBorder(shape = itemShape)
+        },
+        scale = if (scheme.profile.isMaterial) {
+            androidx.tv.material3.SelectableSurfaceDefaults.scale(
+                focusedScale = scheme.focusScale,
+                selectedScale = 1.0f,
+                focusedSelectedScale = scheme.focusScale,
+            )
+        } else {
+            TvFocusDefaults.chipScale()
+        },
     ) {
         Row(
             modifier = Modifier
