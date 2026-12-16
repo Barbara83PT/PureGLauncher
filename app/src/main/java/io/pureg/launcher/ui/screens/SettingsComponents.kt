@@ -229,13 +229,18 @@ internal fun SettingsSectionGroup(
             )
         }
         val isNothing = scheme.profile.isNothing
+        val isMaterial = scheme.profile.isMaterial
         Text(
-            text = if (isNothing) title.uppercase() else title,
+            text = if (isNothing || isMaterial) title.uppercase() else title,
             style = MaterialTheme.typography.titleMedium.copy(
                 fontFamily = scheme.headlineFont,
-                fontWeight = if (isNothing) FontWeight.Bold else FontWeight.SemiBold,
-                fontSize = 14.sp,
-                letterSpacing = if (isNothing) 1.2.sp else 0.sp,
+                fontWeight = if (isNothing || isMaterial) FontWeight.Bold else FontWeight.SemiBold,
+                fontSize = if (isMaterial) 13.sp else 14.sp,
+                letterSpacing = when {
+                    isNothing -> 1.2.sp
+                    isMaterial -> 0.8.sp
+                    else -> 0.sp
+                },
             ),
             color = if (isNothing) scheme.onSurfaceVariant else scheme.primary,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
@@ -305,12 +310,26 @@ internal fun SettingsActionCard(
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = scheme.itemNormalBg,
+            containerColor = if (scheme.profile.isMaterial) Color.Transparent else scheme.itemNormalBg,
             focusedContainerColor = scheme.itemFocusedBg,
             pressedContainerColor = scheme.itemFocusedBg,
         ),
-        border = TvFocusDefaults.cardBorder(shape = cardShape),
-        scale = TvFocusDefaults.cardScale(isListRow = true),
+        border = if (scheme.profile.isMaterial) {
+            ClickableSurfaceDefaults.border(
+                border = Border.None,
+                focusedBorder = Border(
+                    border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                    shape = cardShape,
+                ),
+            )
+        } else {
+            TvFocusDefaults.cardBorder(shape = cardShape)
+        },
+        scale = if (scheme.profile.isMaterial) {
+            ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale)
+        } else {
+            TvFocusDefaults.cardScale(isListRow = true)
+        },
         glow = ClickableSurfaceDefaults.glow(
             glow = Glow.None,
             focusedGlow = Glow.None,
@@ -433,12 +452,26 @@ internal fun SettingsToggleCard(
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = scheme.itemNormalBg,
+            containerColor = if (scheme.profile.isMaterial) Color.Transparent else scheme.itemNormalBg,
             focusedContainerColor = scheme.itemFocusedBg,
             pressedContainerColor = scheme.itemFocusedBg,
         ),
-        border = TvFocusDefaults.cardBorder(shape = cardShape),
-        scale = TvFocusDefaults.cardScale(isListRow = true),
+        border = if (scheme.profile.isMaterial) {
+            ClickableSurfaceDefaults.border(
+                border = Border.None,
+                focusedBorder = Border(
+                    border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                    shape = cardShape,
+                ),
+            )
+        } else {
+            TvFocusDefaults.cardBorder(shape = cardShape)
+        },
+        scale = if (scheme.profile.isMaterial) {
+            ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale)
+        } else {
+            TvFocusDefaults.cardScale(isListRow = true)
+        },
         glow = ClickableSurfaceDefaults.glow(
             glow = Glow.None,
             focusedGlow = Glow.None,
@@ -566,12 +599,26 @@ internal fun SettingsServiceToggleCard(
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = scheme.itemNormalBg,
+            containerColor = if (scheme.profile.isMaterial) Color.Transparent else scheme.itemNormalBg,
             focusedContainerColor = scheme.itemFocusedBg,
             pressedContainerColor = scheme.itemFocusedBg,
         ),
-        border = TvFocusDefaults.cardBorder(shape = cardShape),
-        scale = TvFocusDefaults.cardScale(isListRow = true),
+        border = if (scheme.profile.isMaterial) {
+            ClickableSurfaceDefaults.border(
+                border = Border.None,
+                focusedBorder = Border(
+                    border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                    shape = cardShape,
+                ),
+            )
+        } else {
+            TvFocusDefaults.cardBorder(shape = cardShape)
+        },
+        scale = if (scheme.profile.isMaterial) {
+            ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale)
+        } else {
+            TvFocusDefaults.cardScale(isListRow = true)
+        },
         glow = ClickableSurfaceDefaults.glow(
             glow = Glow.None,
             focusedGlow = Glow.None,
@@ -893,10 +940,10 @@ internal fun SettingsThemeDirectSelectorRow(
                     ),
                 shape = SelectableSurfaceDefaults.shape(shape = cardShape),
                 colors = SelectableSurfaceDefaults.colors(
-                    containerColor = scheme.itemNormalBg,
+                    containerColor = if (scheme.profile.isMaterial) scheme.surfaceContainerHigh else scheme.itemNormalBg,
                     contentColor = scheme.itemNormalText,
-                    selectedContainerColor = scheme.itemSelectedBg,
-                    selectedContentColor = scheme.itemSelectedText,
+                    selectedContainerColor = if (scheme.profile.isMaterial) scheme.surfaceContainerHigh else scheme.itemSelectedBg,
+                    selectedContentColor = if (scheme.profile.isMaterial) scheme.onSurface else scheme.itemSelectedText,
                     focusedContainerColor = scheme.itemFocusedBg,
                     focusedContentColor = scheme.itemFocusedText,
                     focusedSelectedContainerColor = scheme.itemFocusedBg,
@@ -904,7 +951,7 @@ internal fun SettingsThemeDirectSelectorRow(
                 ),
                 border = SelectableSurfaceDefaults.border(
                     border = Border.None,
-                    selectedBorder = Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = cardShape),
+                    selectedBorder = if (scheme.profile.isMaterial) Border.None else Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = cardShape),
                     focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
                     focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
                 ),
@@ -916,11 +963,13 @@ internal fun SettingsThemeDirectSelectorRow(
             ) {
                 val primaryTextColor = when {
                     isFocused -> scheme.itemFocusedText
+                    isSelected && scheme.profile.isMaterial -> scheme.primary
                     isSelected -> scheme.itemSelectedText
                     else -> scheme.onSurface
                 }
                 val subTextColor = when {
                     isFocused -> scheme.itemFocusedText.copy(alpha = 0.85f)
+                    isSelected && scheme.profile.isMaterial -> scheme.onSurfaceVariant
                     isSelected -> scheme.itemSelectedText.copy(alpha = 0.85f)
                     else -> scheme.onSurfaceVariant
                 }

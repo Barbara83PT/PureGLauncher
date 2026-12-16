@@ -106,6 +106,7 @@ import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGPillShape
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
+import io.pureg.launcher.ui.themes.material.MaterialSettingsSplitView
 
 private data class SettingsCategoryMeta(
     @StringRes val labelRes: Int,
@@ -503,6 +504,106 @@ fun SettingsScreen(
         MenuThemeMode.NOTHING_OS -> "${stringResource(R.string.settings_menu_theme_nothing_os)} · $modeLabel"
     }
 
+    val settingsPaneContent: @Composable () -> Unit = {
+                        when (selectedCategory) {
+                            SettingsSection.APPEARANCE -> AppearanceSettingsPane(
+                                uiState = uiState,
+                                personalMessageState = personalMessageState,
+                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                activeCategoryRequester = activeCategoryRequester,
+                                onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                onMenuThemeModeChange = onMenuThemeModeChange,
+                                onNothingDotDensityChange = onNothingDotDensityChange,
+                                onNothingDotMatrixClockEnabled = onNothingDotMatrixClockEnabled,
+                                onGlassDayNightModeChange = onGlassDayNightModeChange,
+                                onAppIconShapeChange = onAppIconShapeChange,
+                                onAppIconSizeChange = onAppIconSizeChange,
+                                onDominantIconAccentEnabled = onDominantIconAccentEnabled,
+                                onShowWidgetsTab = onShowWidgetsTab,
+                                onMediaIslandEnabled = onMediaIslandEnabled,
+                                onTopBarVpnBadgeEnabled = onTopBarVpnBadgeEnabled,
+                                onPersonalMessageEnabledToggle = onPersonalMessageEnabledToggle,
+                                onOpenPersonalMessageUrlDialog = { showPersonalMessageUrlDialog = true },
+                            )
+
+                            SettingsSection.BACKGROUND_LOCK -> WallpaperLockSettingsPane(
+                                uiState = uiState,
+                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                activeCategoryRequester = activeCategoryRequester,
+                                onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                onDynamicWallpaperEnabledToggle = onDynamicWallpaperEnabledToggle,
+                                onDynamicWallpaperSkyOnlyHomeToggle = onDynamicWallpaperSkyOnlyHomeToggle,
+                                onDynamicWallpaperChristmasModeChange = onDynamicWallpaperChristmasModeChange,
+                                onOpenCityPicker = { showWeatherDialog = true },
+                                onDynamicWallpaperRefreshNow = onDynamicWallpaperRefreshNow,
+                                onDynamicWallpaperPreviewChange = onDynamicWallpaperPreviewChange,
+                                onDynamicWallpaperResetPreview = onDynamicWallpaperResetPreview,
+                                onDynamicWallpaperEnterFullScreen = onDynamicWallpaperEnterFullScreen,
+                                onStaticWallpaperStyle = onStaticWallpaperStyle,
+                                onSetAsSystemDream = onSetAsSystemDream,
+                                onOpenScreensaverPreview = { showScreensaverPreviewOverlay = true },
+                                onDreamClockToggle = onDreamClockToggle,
+                                onDreamWeekdayToggle = onDreamWeekdayToggle,
+                                onDreamWeatherToggle = onDreamWeatherToggle,
+                                onDreamNowPlayingToggle = onDreamNowPlayingToggle,
+                                onActionUnavailable = onActionUnavailable,
+                            )
+
+                            SettingsSection.WATCH_NEXT -> WatchNextSettingsPane(
+                                uiState = uiState,
+                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                activeCategoryRequester = activeCategoryRequester,
+                                onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                onContinueWatchingHeroToggle = onContinueWatchingHeroToggle,
+                                onWatchNextBackdropEdgeToEdgeToggle = onWatchNextBackdropEdgeToEdgeToggle,
+                                onWatchNextCardFormatChange = onWatchNextCardFormatChange,
+                                onSimklDisconnect = onSimklDisconnect,
+                                onOpenSimklPinDialog = { showSimklPinDialog = true },
+                                onSimklSyncNow = onSimklSyncNow,
+                                onSimklPlaybackTargetChange = onSimklPlaybackTargetChange,
+                                onActionUnavailable = onActionUnavailable,
+                                onWatchNextRequestPermission = onWatchNextRequestPermission,
+                                onWatchNextIncludeAppChannelsToggle = onWatchNextIncludeAppChannelsToggle,
+                                onWatchNextServiceToggle = onWatchNextServiceToggle,
+                                onOpenTmdbTokenDialog = { showTmdbTokenDialog = true },
+                                onTmdbEnrichmentEnabled = onTmdbEnrichmentEnabled,
+                            )
+
+                            SettingsSection.GENERAL_SYSTEM -> GeneralSystemSettingsPane(
+                                uiState = uiState,
+                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                activeCategoryRequester = activeCategoryRequester,
+                                onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                onOpenLanguageDialog = { showLanguageDialog = true },
+                                onOpenHomeButtonDialog = { showHomeButtonDialog = true },
+                                onOpenRemoteRemapDialog = { showRemoteRemapDialog = true },
+                                onExpressiveFocusScaleEnabled = onExpressiveFocusScaleEnabled,
+                                onOpenRestoreStockDialog = { showRestoreStockDialog = true },
+                                onActionUnavailable = onActionUnavailable,
+                            )
+
+                            SettingsSection.ADVANCED_ABOUT -> AdvancedAboutSettingsPane(
+                                uiState = uiState,
+                                editionLabel = editionLabel,
+                                dnsSubtitle = dnsSubtitle,
+                                updaterNotice = updaterNotice,
+                                updaterSupported = updaterGateway?.isSupported == true,
+                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                activeCategoryRequester = activeCategoryRequester,
+                                aboutAnchorFocusRequester = aboutAnchorFocusRequester,
+                                onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                onMemoryProfileModeChange = onMemoryProfileModeChange,
+                                onOpenPrivateDnsDialog = { showPrivateDnsDialog = true },
+                                onOpenDebloatSheet = { showDebloatSheet = true },
+                                onOpenUpdaterDialog = { showUpdaterDialog = true },
+                                onAutoCheckUpdatesOnStartupToggle = onAutoCheckUpdatesOnStartupToggle,
+                                onOpenDevLabSheet = { showDevLabSheet = true },
+                                onOpenPrivacyPolicyDialog = { showPrivacyPolicyDialog = true },
+                            )
+                        }
+        Spacer(modifier = Modifier.height(6.dp))
+    }
+
     // Esqueleto Split-View único e invariante para os 3 temas × Dia/Noite:
     // Esquerda = Home/Sistema ao vivo sobre wallpaper real | Centro = 5 Categorias | Direita = Side-Sheet de Detalhes.
     val perf = LocalPerformanceProfile.current
@@ -536,6 +637,31 @@ fun SettingsScreen(
         Modifier
     }
 
+    if (scheme.profile.isMaterial) {
+        MaterialSettingsSplitView(
+            categories = visibleCategories,
+            selectedCategory = selectedCategory,
+            categoryFocusRequesters = categoryFocusRequesters,
+            topBarSettingsFocusRequester = topBarSettingsFocusRequester,
+            activeCategoryRequester = activeCategoryRequester,
+            rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+            firstDetailItemPlaced = firstDetailItemPlaced,
+            detailScrollState = detailScrollState,
+            onSelectCategory = { category ->
+                selectedCategory = category
+                pendingMoveRightToPanel = true
+            },
+            onRightPanelFocusChange = { isRightPanelFocused = it },
+            modifier = modifier,
+        ) {
+            CompositionLocalProvider(
+                LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester,
+                LocalSettingsActiveCategoryFocusRequester provides activeCategoryRequester,
+            ) {
+                settingsPaneContent()
+            }
+        }
+    } else {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -711,109 +837,13 @@ fun SettingsScreen(
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        when (selectedCategory) {
-                            SettingsSection.APPEARANCE -> AppearanceSettingsPane(
-                                uiState = uiState,
-                                personalMessageState = personalMessageState,
-                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                activeCategoryRequester = activeCategoryRequester,
-                                onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                onMenuThemeModeChange = onMenuThemeModeChange,
-                                onNothingDotDensityChange = onNothingDotDensityChange,
-                                onNothingDotMatrixClockEnabled = onNothingDotMatrixClockEnabled,
-                                onGlassDayNightModeChange = onGlassDayNightModeChange,
-                                onAppIconShapeChange = onAppIconShapeChange,
-                                onAppIconSizeChange = onAppIconSizeChange,
-                                onDominantIconAccentEnabled = onDominantIconAccentEnabled,
-                                onShowWidgetsTab = onShowWidgetsTab,
-                                onMediaIslandEnabled = onMediaIslandEnabled,
-                                onTopBarVpnBadgeEnabled = onTopBarVpnBadgeEnabled,
-                                onPersonalMessageEnabledToggle = onPersonalMessageEnabledToggle,
-                                onOpenPersonalMessageUrlDialog = { showPersonalMessageUrlDialog = true },
-                            )
-
-                            SettingsSection.BACKGROUND_LOCK -> WallpaperLockSettingsPane(
-                                uiState = uiState,
-                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                activeCategoryRequester = activeCategoryRequester,
-                                onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                onDynamicWallpaperEnabledToggle = onDynamicWallpaperEnabledToggle,
-                                onDynamicWallpaperSkyOnlyHomeToggle = onDynamicWallpaperSkyOnlyHomeToggle,
-                                onDynamicWallpaperChristmasModeChange = onDynamicWallpaperChristmasModeChange,
-                                onOpenCityPicker = { showWeatherDialog = true },
-                                onDynamicWallpaperRefreshNow = onDynamicWallpaperRefreshNow,
-                                onDynamicWallpaperPreviewChange = onDynamicWallpaperPreviewChange,
-                                onDynamicWallpaperResetPreview = onDynamicWallpaperResetPreview,
-                                onDynamicWallpaperEnterFullScreen = onDynamicWallpaperEnterFullScreen,
-                                onStaticWallpaperStyle = onStaticWallpaperStyle,
-                                onSetAsSystemDream = onSetAsSystemDream,
-                                onOpenScreensaverPreview = { showScreensaverPreviewOverlay = true },
-                                onDreamClockToggle = onDreamClockToggle,
-                                onDreamWeekdayToggle = onDreamWeekdayToggle,
-                                onDreamWeatherToggle = onDreamWeatherToggle,
-                                onDreamNowPlayingToggle = onDreamNowPlayingToggle,
-                                onActionUnavailable = onActionUnavailable,
-                            )
-
-                            SettingsSection.WATCH_NEXT -> WatchNextSettingsPane(
-                                uiState = uiState,
-                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                activeCategoryRequester = activeCategoryRequester,
-                                onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                onContinueWatchingHeroToggle = onContinueWatchingHeroToggle,
-                                onWatchNextBackdropEdgeToEdgeToggle = onWatchNextBackdropEdgeToEdgeToggle,
-                                onWatchNextCardFormatChange = onWatchNextCardFormatChange,
-                                onSimklDisconnect = onSimklDisconnect,
-                                onOpenSimklPinDialog = { showSimklPinDialog = true },
-                                onSimklSyncNow = onSimklSyncNow,
-                                onSimklPlaybackTargetChange = onSimklPlaybackTargetChange,
-                                onActionUnavailable = onActionUnavailable,
-                                onWatchNextRequestPermission = onWatchNextRequestPermission,
-                                onWatchNextIncludeAppChannelsToggle = onWatchNextIncludeAppChannelsToggle,
-                                onWatchNextServiceToggle = onWatchNextServiceToggle,
-                                onOpenTmdbTokenDialog = { showTmdbTokenDialog = true },
-                                onTmdbEnrichmentEnabled = onTmdbEnrichmentEnabled,
-                            )
-
-                            SettingsSection.GENERAL_SYSTEM -> GeneralSystemSettingsPane(
-                                uiState = uiState,
-                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                activeCategoryRequester = activeCategoryRequester,
-                                onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                onOpenLanguageDialog = { showLanguageDialog = true },
-                                onOpenHomeButtonDialog = { showHomeButtonDialog = true },
-                                onOpenRemoteRemapDialog = { showRemoteRemapDialog = true },
-                                onExpressiveFocusScaleEnabled = onExpressiveFocusScaleEnabled,
-                                onOpenRestoreStockDialog = { showRestoreStockDialog = true },
-                                onActionUnavailable = onActionUnavailable,
-                            )
-
-                            SettingsSection.ADVANCED_ABOUT -> AdvancedAboutSettingsPane(
-                                uiState = uiState,
-                                editionLabel = editionLabel,
-                                dnsSubtitle = dnsSubtitle,
-                                updaterNotice = updaterNotice,
-                                updaterSupported = updaterGateway?.isSupported == true,
-                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                activeCategoryRequester = activeCategoryRequester,
-                                aboutAnchorFocusRequester = aboutAnchorFocusRequester,
-                                onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                onMemoryProfileModeChange = onMemoryProfileModeChange,
-                                onOpenPrivateDnsDialog = { showPrivateDnsDialog = true },
-                                onOpenDebloatSheet = { showDebloatSheet = true },
-                                onOpenUpdaterDialog = { showUpdaterDialog = true },
-                                onAutoCheckUpdatesOnStartupToggle = onAutoCheckUpdatesOnStartupToggle,
-                                onOpenDevLabSheet = { showDevLabSheet = true },
-                                onOpenPrivacyPolicyDialog = { showPrivacyPolicyDialog = true },
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
+                        settingsPaneContent()
                     }
                 }
             }
         }
     }
-
+    }
     // Modais e Side-Sheets auxiliares
     if (showPrivacyPolicyDialog) {
         PrivacyPolicyDialog(

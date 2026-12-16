@@ -207,10 +207,42 @@ fun PureGActionRowCard(
             .fillMaxWidth()
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
-        colors = TvFocusDefaults.cardColors(containerColor = scheme.itemNormalBg),
-        border = TvFocusDefaults.cardBorder(shape = cardShape),
-        scale = TvFocusDefaults.cardScale(isListRow = true),
-        glow = TvFocusDefaults.cardGlow(),
+        colors = if (scheme.profile.isMaterial) {
+            ClickableSurfaceDefaults.colors(
+                containerColor = Color.Transparent,
+                contentColor = scheme.onSurface,
+                focusedContainerColor = scheme.itemFocusedBg,
+                focusedContentColor = scheme.itemFocusedText,
+                pressedContainerColor = scheme.itemFocusedBg,
+                pressedContentColor = scheme.itemFocusedText,
+            )
+        } else {
+            TvFocusDefaults.cardColors(containerColor = scheme.itemNormalBg)
+        },
+        border = if (scheme.profile.isMaterial) {
+            ClickableSurfaceDefaults.border(
+                border = Border.None,
+                focusedBorder = Border(
+                    border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                    shape = cardShape,
+                ),
+            )
+        } else {
+            TvFocusDefaults.cardBorder(shape = cardShape)
+        },
+        scale = if (scheme.profile.isMaterial) {
+            ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale)
+        } else {
+            TvFocusDefaults.cardScale(isListRow = true)
+        },
+        glow = if (scheme.profile.isMaterial) {
+            ClickableSurfaceDefaults.glow(
+                glow = androidx.tv.material3.Glow.None,
+                focusedGlow = androidx.tv.material3.Glow.None,
+            )
+        } else {
+            TvFocusDefaults.cardGlow()
+        },
     ) {
         Row(
             modifier = Modifier
@@ -289,10 +321,42 @@ fun PureGToggleRowCard(
             }
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
-        colors = TvFocusDefaults.cardColors(containerColor = scheme.itemNormalBg),
-        border = TvFocusDefaults.cardBorder(shape = cardShape),
-        scale = TvFocusDefaults.cardScale(isListRow = true),
-        glow = TvFocusDefaults.cardGlow(),
+        colors = if (scheme.profile.isMaterial) {
+            ClickableSurfaceDefaults.colors(
+                containerColor = Color.Transparent,
+                contentColor = scheme.onSurface,
+                focusedContainerColor = scheme.itemFocusedBg,
+                focusedContentColor = scheme.itemFocusedText,
+                pressedContainerColor = scheme.itemFocusedBg,
+                pressedContentColor = scheme.itemFocusedText,
+            )
+        } else {
+            TvFocusDefaults.cardColors(containerColor = scheme.itemNormalBg)
+        },
+        border = if (scheme.profile.isMaterial) {
+            ClickableSurfaceDefaults.border(
+                border = Border.None,
+                focusedBorder = Border(
+                    border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                    shape = cardShape,
+                ),
+            )
+        } else {
+            TvFocusDefaults.cardBorder(shape = cardShape)
+        },
+        scale = if (scheme.profile.isMaterial) {
+            ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale)
+        } else {
+            TvFocusDefaults.cardScale(isListRow = true)
+        },
+        glow = if (scheme.profile.isMaterial) {
+            ClickableSurfaceDefaults.glow(
+                glow = androidx.tv.material3.Glow.None,
+                focusedGlow = androidx.tv.material3.Glow.None,
+            )
+        } else {
+            TvFocusDefaults.cardGlow()
+        },
     ) {
         Row(
             modifier = Modifier
@@ -428,9 +492,9 @@ fun PureGFilterChip(
     var isFocused by remember { mutableStateOf(false) }
     val scheme = LocalPureGVisualScheme.current
     val chipShape = if (scheme.chipRadius >= 900.dp) PureGPillShape else RoundedCornerShape(scheme.chipRadius)
-    val selectedBg = scheme.itemSelectedBg
-    val selectedTextColor = scheme.itemSelectedText
-    val unselectedContainer = scheme.itemNormalBg
+    val selectedBg = if (scheme.profile.isMaterial) scheme.surfaceContainerHigh else scheme.itemSelectedBg
+    val selectedTextColor = if (scheme.profile.isMaterial) scheme.primary else scheme.itemSelectedText
+    val unselectedContainer = if (scheme.profile.isMaterial) Color.Transparent else scheme.itemNormalBg
 
     Surface(
         selected = selected,
@@ -457,8 +521,31 @@ fun PureGFilterChip(
             pressedSelectedContainerColor = scheme.itemFocusedBg,
             pressedSelectedContentColor = scheme.itemFocusedText,
         ),
-        border = TvFocusDefaults.chipBorder(shape = chipShape),
-        scale = TvFocusDefaults.chipScale(),
+        border = if (scheme.profile.isMaterial) {
+            androidx.tv.material3.SelectableSurfaceDefaults.border(
+                border = Border.None,
+                selectedBorder = Border.None,
+                focusedBorder = Border(
+                    border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                    shape = chipShape,
+                ),
+                focusedSelectedBorder = Border(
+                    border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                    shape = chipShape,
+                ),
+            )
+        } else {
+            TvFocusDefaults.chipBorder(shape = chipShape)
+        },
+        scale = if (scheme.profile.isMaterial) {
+            androidx.tv.material3.SelectableSurfaceDefaults.scale(
+                focusedScale = scheme.focusScale,
+                selectedScale = 1.0f,
+                focusedSelectedScale = scheme.focusScale,
+            )
+        } else {
+            TvFocusDefaults.chipScale()
+        },
     ) {
         Box(
             modifier = Modifier

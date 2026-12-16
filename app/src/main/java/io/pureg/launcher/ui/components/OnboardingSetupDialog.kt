@@ -89,6 +89,7 @@ import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.themes.material.MaterialOnboardingCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -278,6 +279,72 @@ fun OnboardingSetupDialog(
             stringResource(R.string.home_favorites_title),
         )
 
+        val onboardingStepContent: @Composable () -> Unit = {
+                            when (step) {
+                                0 -> OnboardingStepLanguageAndTheme(
+                                    normalizedLanguageTag = normalizedLang,
+                                    systemLanguageLabel = systemLangLabel,
+                                    automaticLabel = automaticLabel,
+                                    showAllLanguagesInline = showAllLanguagesInline,
+                                    onToggleAllLanguages = { showAllLanguagesInline = !showAllLanguagesInline },
+                                    selectedMenuThemeMode = selectedMenuThemeMode,
+                                    selectedGlassDayNightMode = selectedGlassDayNightMode,
+                                    bodyFirstFocusRequester = bodyFirstFocusRequester,
+                                    footerFocusRequester = footerFocusRequester,
+                                    onLanguageChange = onLanguageChange,
+                                    onMenuThemeModeChange = onMenuThemeModeChange,
+                                    onGlassDayNightModeChange = onGlassDayNightModeChange,
+                                )
+
+                                1 -> OnboardingStepHomeAndDisclosure(
+                                    homeButtonConfig = homeButtonConfig,
+                                    bodyFirstFocusRequester = bodyFirstFocusRequester,
+                                    footerFocusRequester = footerFocusRequester,
+                                    onAcceptAndOpenAccessibility = onOpenAccessibilitySettings,
+                                    onDeclineAndContinue = {
+                                        onAccessibilityDisclosureDeclined()
+                                        step = 2
+                                    },
+                                )
+
+                                else -> OnboardingStepQuickFavorites(
+                                    apps = quickApps,
+                                    selectedPackages = selectedFavoritePackages,
+                                    preferRgb565 = perf.preferRgb565,
+                                    bodyFirstFocusRequester = bodyFirstFocusRequester,
+                                    footerFocusRequester = footerFocusRequester,
+                                    onToggleFavorite = onToggleFavorite,
+                                )
+                            }
+        }
+
+        val onboardingFooter: @Composable () -> Unit = {
+            OnboardingFooterRow(
+                step = step,
+                onSkip = onComplete,
+                onBack = { if (step > 0) step -= 1 },
+                onNextOrFinish = {
+                    if (step < OnboardingNavigationPolicy.TOTAL_STEPS - 1) {
+                        step += 1
+                    } else {
+                        onComplete()
+                    }
+                },
+                bodyFirstFocusRequester = bodyFirstFocusRequester,
+                footerFocusRequester = footerFocusRequester,
+            )
+        }
+
+        if (scheme.profile.isMaterial) {
+            MaterialOnboardingCard(
+                step = step,
+                totalSteps = OnboardingNavigationPolicy.TOTAL_STEPS,
+                stepTitles = stepTitles,
+                detailScrollState = onboardingScrollState,
+                content = onboardingStepContent,
+                footer = onboardingFooter,
+            )
+        } else {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -468,42 +535,7 @@ fun OnboardingSetupDialog(
                                 .padding(horizontal = 6.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            when (step) {
-                                0 -> OnboardingStepLanguageAndTheme(
-                                    normalizedLanguageTag = normalizedLang,
-                                    systemLanguageLabel = systemLangLabel,
-                                    automaticLabel = automaticLabel,
-                                    showAllLanguagesInline = showAllLanguagesInline,
-                                    onToggleAllLanguages = { showAllLanguagesInline = !showAllLanguagesInline },
-                                    selectedMenuThemeMode = selectedMenuThemeMode,
-                                    selectedGlassDayNightMode = selectedGlassDayNightMode,
-                                    bodyFirstFocusRequester = bodyFirstFocusRequester,
-                                    footerFocusRequester = footerFocusRequester,
-                                    onLanguageChange = onLanguageChange,
-                                    onMenuThemeModeChange = onMenuThemeModeChange,
-                                    onGlassDayNightModeChange = onGlassDayNightModeChange,
-                                )
-
-                                1 -> OnboardingStepHomeAndDisclosure(
-                                    homeButtonConfig = homeButtonConfig,
-                                    bodyFirstFocusRequester = bodyFirstFocusRequester,
-                                    footerFocusRequester = footerFocusRequester,
-                                    onAcceptAndOpenAccessibility = onOpenAccessibilitySettings,
-                                    onDeclineAndContinue = {
-                                        onAccessibilityDisclosureDeclined()
-                                        step = 2
-                                    },
-                                )
-
-                                else -> OnboardingStepQuickFavorites(
-                                    apps = quickApps,
-                                    selectedPackages = selectedFavoritePackages,
-                                    preferRgb565 = perf.preferRgb565,
-                                    bodyFirstFocusRequester = bodyFirstFocusRequester,
-                                    footerFocusRequester = footerFocusRequester,
-                                    onToggleFavorite = onToggleFavorite,
-                                )
-                            }
+                            onboardingStepContent()
                         }
 
                         Box(
@@ -532,11 +564,12 @@ fun OnboardingSetupDialog(
                 }
             }
         }
+        }
     }
 }
 
 @Composable
-private fun OnboardingStepLanguageAndTheme(
+internal fun OnboardingStepLanguageAndTheme(
     normalizedLanguageTag: String,
     systemLanguageLabel: String,
     automaticLabel: String,
@@ -665,7 +698,7 @@ private fun OnboardingStepLanguageAndTheme(
 }
 
 @Composable
-private fun OnboardingStepHomeAndDisclosure(
+internal fun OnboardingStepHomeAndDisclosure(
     homeButtonConfig: HomeButtonConfig,
     bodyFirstFocusRequester: FocusRequester,
     footerFocusRequester: FocusRequester,
@@ -725,7 +758,7 @@ private fun OnboardingStepHomeAndDisclosure(
 }
 
 @Composable
-private fun OnboardingStepQuickFavorites(
+internal fun OnboardingStepQuickFavorites(
     apps: List<InstalledApp>,
     selectedPackages: Set<String>,
     preferRgb565: Boolean,
@@ -835,7 +868,7 @@ private fun OnboardingStepQuickFavorites(
 }
 
 @Composable
-private fun OnboardingFooterRow(
+internal fun OnboardingFooterRow(
     step: Int,
     onSkip: () -> Unit,
     onBack: () -> Unit,
