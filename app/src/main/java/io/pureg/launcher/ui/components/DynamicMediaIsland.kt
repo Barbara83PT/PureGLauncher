@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -33,18 +34,24 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -515,7 +522,7 @@ private fun IslandEqualizerBars(
         null
     }
 
-    val barFractions = if (transition != null) {
+    val barFractionStates: List<State<Float>> = if (transition != null) {
         listOf(
             transition.animateFloat(
                 initialValue = 0.30f,
@@ -525,7 +532,7 @@ private fun IslandEqualizerBars(
                     repeatMode = RepeatMode.Reverse,
                 ),
                 label = "bar0",
-            ).value,
+            ),
             transition.animateFloat(
                 initialValue = 0.88f,
                 targetValue = 0.34f,
@@ -534,7 +541,7 @@ private fun IslandEqualizerBars(
                     repeatMode = RepeatMode.Reverse,
                 ),
                 label = "bar1",
-            ).value,
+            ),
             transition.animateFloat(
                 initialValue = 0.42f,
                 targetValue = 1.0f,
@@ -543,7 +550,7 @@ private fun IslandEqualizerBars(
                     repeatMode = RepeatMode.Reverse,
                 ),
                 label = "bar2",
-            ).value,
+            ),
             transition.animateFloat(
                 initialValue = 0.78f,
                 targetValue = 0.28f,
@@ -552,20 +559,24 @@ private fun IslandEqualizerBars(
                     repeatMode = RepeatMode.Reverse,
                 ),
                 label = "bar3",
-            ).value,
+            ),
         )
     } else if (isPlaying) {
-        listOf(0.55f, 0.90f, 0.65f, 0.80f)
+        listOf(
+            rememberUpdatedState(0.55f),
+            rememberUpdatedState(0.90f),
+            rememberUpdatedState(0.65f),
+            rememberUpdatedState(0.80f),
+        )
     } else {
-        listOf(0.28f, 0.28f, 0.28f, 0.28f)
+        val paused = rememberUpdatedState(0.28f)
+        listOf(paused, paused, paused, paused)
     }
 
     val scheme = LocalPureGVisualScheme.current
     val monoPalette = LocalGlassPalette.current
     val isLiquidGlass = scheme.profile.isGlass
     val focusContentColor = scheme.itemFocusedText
-    // Memorizado para não alocar por frame (o equalizador recomppõe a cada animação).
-    // Sobre a cápsula de foco clara, as barras usam rampa de FocusContent para contraste alto.
     val barColors = remember(monoPalette, isLiquidGlass, onFocusSurface, focusContentColor) {
         when {
             !isLiquidGlass -> listOf(
@@ -584,21 +595,30 @@ private fun IslandEqualizerBars(
         }
     }
 
-    Row(
-        modifier = Modifier.height(16.dp),
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(2.5.dp),
-    ) {
-        barFractions.forEachIndexed { index, fraction ->
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .fillMaxHeight(fraction.coerceIn(0.22f, 1.0f))
-                    .clip(CircleShape)
-                    .background(barColors[index]),
-            )
-        }
-    }
+    // Leitura diferida dos State<Float> exclusivamente na fase Draw (drawBehind),
+    // evitando recomposição por frame quando há média em reprodução (PERF-12).
+    Spacer(
+        modifier = Modifier
+            .width(19.5.dp)
+            .height(16.dp)
+            .drawBehind {
+                val barW = 3.dp.toPx()
+                val gap = 2.5.dp.toPx()
+                val radius = CornerRadius(barW * 0.5f, barW * 0.5f)
+                val h = size.height
+                for (index in barFractionStates.indices) {
+                    val fraction = barFractionStates[index].value.coerceIn(0.22f, 1.0f)
+                    val barH = h * fraction
+                    val x = index * (barW + gap)
+                    drawRoundRect(
+                        color = barColors[index],
+                        topLeft = Offset(x, h - barH),
+                        size = Size(barW, barH),
+                        cornerRadius = radius,
+                    )
+                }
+            },
+    )
 }
 
 @Composable

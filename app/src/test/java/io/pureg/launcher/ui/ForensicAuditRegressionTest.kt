@@ -59,7 +59,7 @@ class ForensicAuditRegressionTest {
     fun `WatchNextScreen re-liga o ContinueWatchingHero com respeito por Ultra-Leve`() {
         val src = appFile("src/main/java/io/pureg/launcher/ui/screens/WatchNextScreen.kt").readText()
         assertTrue(src.contains("ContinueWatchingHeroBackdrop("))
-        assertTrue(src.contains("ContinueWatchingHeroInfoBlock("))
+        assertTrue(src.contains("MaterialWatchNextContent("))
         assertTrue(src.contains("ContinueWatchingHeroLogic.shouldShowHeroBackdrop("))
 
         val sample = ContinueWatchingItem(

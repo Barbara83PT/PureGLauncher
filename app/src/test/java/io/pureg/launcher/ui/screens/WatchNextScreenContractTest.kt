@@ -26,8 +26,9 @@ class WatchNextScreenContractTest {
     }
 
     @Test
-    fun `WatchNextScreen implementa todos os 9 perfis e remove titulo duplicado e loop TMDB`() {
+    fun `WatchNextScreen implementa os 3 perfis finais e remove titulo duplicado e loop TMDB`() {
         val src = appFile("src/main/java/io/pureg/launcher/ui/screens/WatchNextScreen.kt").readText()
+        assertEquals(3, PureGDesignProfile.entries.size)
         for (profile in PureGDesignProfile.entries) {
             assertTrue(
                 "WatchNextScreen tem de mapear o perfil ${profile.name}",
@@ -35,13 +36,13 @@ class WatchNextScreenContractTest {
             )
         }
         assertTrue(src.contains("ContinueWatchingHeroBackdrop("))
-        assertTrue(src.contains("ContinueWatchingHeroInfoBlock("))
+        assertTrue(src.contains("MaterialWatchNextContent("))
         assertTrue(src.contains("ContinueWatchingHeroLogic.shouldShowHeroBackdrop("))
         assertTrue(src.contains("WatchNextPanoramicCard"))
         assertTrue(src.contains("WatchNextNothingDotCard"))
-        assertTrue(src.contains("WatchNextNothingMonoCard"))
-        assertTrue(src.contains("WatchNextGlyphQueueCard"))
-        assertTrue(src.contains("GlyphCircularProgressRing"))
+        assertFalse(src.contains("WatchNextNothingMonoCard"))
+        assertFalse(src.contains("WatchNextGlyphQueueCard"))
+        assertFalse(src.contains("GlyphCircularProgressRing"))
         assertTrue(src.contains("scheme.focusBorderWidth"))
         assertTrue(src.contains("scheme.selectedBorderWidth"))
         assertTrue(src.contains("scheme.focusScale"))

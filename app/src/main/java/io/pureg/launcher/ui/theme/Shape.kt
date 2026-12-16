@@ -38,12 +38,6 @@ val GoogleTvShapes = Shapes(
 /** Formas da variante PureG Material Tonal (`12.dp` / `16.dp`). */
 val MaterialTonalShapes = GoogleTvShapes
 
-/** Formas da variante PureG Material Expressive (`12.dp` / `16.dp`). */
-val MaterialExpressiveShapes = GoogleTvShapes
-
-/** Formas da variante PureG Material OLED / Slate (`12.dp` / `16.dp`). */
-val MaterialOledShapes = GoogleTvShapes
-
 /**
  * Formas geométricas e técnicas para PureG Nothing (`8.dp` chips / `12.dp` cartões e folhas).
  */
@@ -63,16 +57,8 @@ fun shapesForTheme(mode: MenuThemeMode): Shapes = when (mode) {
 
 fun shapesForTheme(
     mode: MenuThemeMode,
-    materialVariant: MaterialVariant,
-): Shapes = when (mode) {
-    MenuThemeMode.GOOGLE_TV -> when (materialVariant) {
-        MaterialVariant.TONAL -> MaterialTonalShapes
-        MaterialVariant.EXPRESSIVE -> MaterialExpressiveShapes
-        MaterialVariant.OLED -> MaterialOledShapes
-    }
-    MenuThemeMode.LIQUID_GLASS -> PureGShapes
-    MenuThemeMode.NOTHING_OS -> NothingOsShapes
-}
+    @Suppress("UNUSED_PARAMETER") materialVariant: MaterialVariant,
+): Shapes = shapesForTheme(mode)
 
 fun chipShapeForTheme(mode: MenuThemeMode): Shape = when (mode) {
     MenuThemeMode.GOOGLE_TV -> RoundedCornerShape(12.dp)
@@ -87,13 +73,9 @@ fun topBarCapsuleShapeForTheme(mode: MenuThemeMode): Shape = when (mode) {
 
 fun iconBadgeShapeForTheme(
     mode: MenuThemeMode,
-    materialVariant: MaterialVariant = MaterialVariant.TONAL,
+    @Suppress("UNUSED_PARAMETER") materialVariant: MaterialVariant = MaterialVariant.TONAL,
 ): Shape = when (mode) {
-    MenuThemeMode.GOOGLE_TV -> when (materialVariant) {
-        MaterialVariant.TONAL,
-        MaterialVariant.EXPRESSIVE,
-        MaterialVariant.OLED -> RoundedCornerShape(12.dp)
-    }
+    MenuThemeMode.GOOGLE_TV -> RoundedCornerShape(12.dp)
     MenuThemeMode.LIQUID_GLASS -> RoundedCornerShape(14.dp)
     MenuThemeMode.NOTHING_OS -> RoundedCornerShape(8.dp)
 }

@@ -2,7 +2,9 @@ package io.pureg.launcher.feature.homebutton
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
@@ -12,11 +14,18 @@ import android.provider.Settings
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import io.pureg.launcher.MainActivity
+import io.pureg.launcher.core.coroutines.PureGCoroutineHandlers
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
 import io.pureg.launcher.feature.apps.AppLaunchHelper
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Serviço opcional de acessibilidade para:
@@ -27,7 +36,26 @@ import kotlinx.coroutines.flow.asStateFlow
 class PureGHomeAccessibilityService : AccessibilityService() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var serviceScope: CoroutineScope? = null
+    private val isRefreshingHomeCache = AtomicBoolean(false)
+    private var homeInterceptPrefs: SharedPreferences? = null
+    private val homeInterceptPrefsListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            if (key == LauncherPreferencesRepository.HOME_INTERCEPT_CACHE_KEY) {
+                cachedHomeInterceptEnabled = prefs.getBoolean(
+                    LauncherPreferencesRepository.HOME_INTERCEPT_CACHE_KEY,
+                    true,
+                )
+            }
+        }
+
+    @Volatile
     private var cachedHomeComponents: Set<String> = emptySet()
+
+    @Volatile
+    private var cachedHomeInterceptEnabled: Boolean = true
+
+    @Volatile
     private var lastCacheRefreshElapsedMs: Long = 0L
     private var lastRedirectElapsedMs: Long = 0L
 
@@ -59,9 +87,10 @@ class PureGHomeAccessibilityService : AccessibilityService() {
             }
         }.onFailure { Log.w(TAG, "FLAG_REQUEST_FILTER_KEY_EVENTS falhou", it) }
         _isConnected.value = true
-        runCatching { LauncherPreferencesRepository.setAccessibilityWasConnectedSync(this, true) }
-            .onFailure { Log.w(TAG, "cache wasConnected falhou", it) }
-        runCatching { refreshHomeComponentsCache(force = true) }
+        ensureServiceScope()
+        registerHomeInterceptListenerAsync()
+        preloadCachesAsync()
+        runCatching { refreshHomeComponentsCacheAsync(force = true) }
             .onFailure { Log.w(TAG, "refreshHomeComponentsCache falhou", it) }
     }
 
@@ -76,7 +105,7 @@ class PureGHomeAccessibilityService : AccessibilityService() {
         if (event == null || event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             return
         }
-        if (!LauncherPreferencesRepository.readCachedHomeInterceptEnabled(this)) {
+        if (!cachedHomeInterceptEnabled) {
             return
         }
 
@@ -85,7 +114,7 @@ class PureGHomeAccessibilityService : AccessibilityService() {
             return
         }
 
-        refreshHomeComponentsCache(force = false)
+        refreshHomeComponentsCacheAsync(force = false)
 
         val pkgName = event.packageName?.toString()
         val className = event.className?.toString()
@@ -156,12 +185,12 @@ class PureGHomeAccessibilityService : AccessibilityService() {
         ) {
             activeDownMapping
         } else {
-            RemoteRemapStore.findMapping(this, keyCode, scanCode)
+            RemoteRemapStore.findMappingFromCache(keyCode, scanCode)
         }
 
         if (mapping == null) {
             if (keyCode == KeyEvent.KEYCODE_HOME &&
-                LauncherPreferencesRepository.readCachedHomeInterceptEnabled(this) &&
+                cachedHomeInterceptEnabled &&
                 SystemClock.elapsedRealtime() >= suppressUntilElapsedMs
             ) {
                 if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
@@ -319,7 +348,7 @@ class PureGHomeAccessibilityService : AccessibilityService() {
     private fun executeDefaultFallback(keyCode: Int) {
         when (keyCode) {
             KeyEvent.KEYCODE_HOME -> {
-                if (LauncherPreferencesRepository.readCachedHomeInterceptEnabled(this) &&
+                if (cachedHomeInterceptEnabled &&
                     SystemClock.elapsedRealtime() >= suppressUntilElapsedMs
                 ) {
                     launchPureG(extraRoute = ROUTE_HOME)
@@ -397,6 +426,9 @@ class PureGHomeAccessibilityService : AccessibilityService() {
             cancelPendingSinglePress()
             clearActiveDown()
             clearLearningSwallow()
+            unregisterHomeInterceptListener()
+            serviceScope?.cancel()
+            serviceScope = null
         }.onFailure { Log.w(TAG, "onUnbind cleanup falhou", it) }
         _isConnected.value = false
         return runCatching { super.onUnbind(intent) }.getOrDefault(false)
@@ -408,18 +440,69 @@ class PureGHomeAccessibilityService : AccessibilityService() {
             cancelPendingSinglePress()
             clearActiveDown()
             clearLearningSwallow()
+            unregisterHomeInterceptListener()
+            serviceScope?.cancel()
+            serviceScope = null
         }.onFailure { Log.w(TAG, "onDestroy cleanup falhou", it) }
         _isConnected.value = false
         runCatching { super.onDestroy() }
     }
 
-    private fun refreshHomeComponentsCache(force: Boolean) {
+    private fun ensureServiceScope(): CoroutineScope {
+        val current = serviceScope
+        if (current != null) return current
+        return CoroutineScope(
+            SupervisorJob() + Dispatchers.IO + PureGCoroutineHandlers.defaultHandler(TAG),
+        ).also { serviceScope = it }
+    }
+
+    private fun registerHomeInterceptListenerAsync() {
+        ensureServiceScope().launch {
+            runCatching {
+                val prefs = getSharedPreferences(
+                    LauncherPreferencesRepository.LOCALE_CACHE_NAME,
+                    Context.MODE_PRIVATE,
+                )
+                cachedHomeInterceptEnabled = prefs.getBoolean(
+                    LauncherPreferencesRepository.HOME_INTERCEPT_CACHE_KEY,
+                    true,
+                )
+                homeInterceptPrefs?.unregisterOnSharedPreferenceChangeListener(homeInterceptPrefsListener)
+                prefs.registerOnSharedPreferenceChangeListener(homeInterceptPrefsListener)
+                homeInterceptPrefs = prefs
+            }.onFailure { Log.w(TAG, "registerHomeInterceptListenerAsync falhou", it) }
+        }
+    }
+
+    private fun unregisterHomeInterceptListener() {
+        homeInterceptPrefs?.unregisterOnSharedPreferenceChangeListener(homeInterceptPrefsListener)
+        homeInterceptPrefs = null
+    }
+
+    private fun preloadCachesAsync() {
+        ensureServiceScope().launch {
+            runCatching { LauncherPreferencesRepository.setAccessibilityWasConnectedSync(this@PureGHomeAccessibilityService, true) }
+            runCatching { RemoteRemapStore.preload(this@PureGHomeAccessibilityService) }
+        }
+    }
+
+    private fun refreshHomeComponentsCacheAsync(force: Boolean) {
         val now = SystemClock.elapsedRealtime()
         if (!force && (now - lastCacheRefreshElapsedMs) < HOME_CACHE_TTL_MS && cachedHomeComponents.isNotEmpty()) {
             return
         }
-        cachedHomeComponents = HomeButtonManager(this).resolveStockHomeComponents()
-        lastCacheRefreshElapsedMs = now
+        if (!isRefreshingHomeCache.compareAndSet(false, true)) return
+        ensureServiceScope().launch {
+            try {
+                cachedHomeComponents = HomeButtonManager(this@PureGHomeAccessibilityService)
+                    .resolveStockHomeComponents()
+                lastCacheRefreshElapsedMs = SystemClock.elapsedRealtime()
+            } catch (t: Throwable) {
+                Log.w(TAG, "resolveStockHomeComponents assíncrono falhou", t)
+            } finally {
+                isRefreshingHomeCache.set(false)
+            }
+        }
     }
 
     companion object {

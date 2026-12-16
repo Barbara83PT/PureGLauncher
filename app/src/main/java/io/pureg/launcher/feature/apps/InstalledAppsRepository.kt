@@ -9,26 +9,96 @@ import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.os.Build
 import androidx.core.content.ContextCompat
+import io.pureg.launcher.core.coroutines.PureGCoroutineHandlers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Fila debounced pura (testável em JVM) para coalescer rajadas de eventos de pacotes
+ * (`PACKAGE_REMOVED` / `PACKAGE_ADDED`) sem cancelar varrimentos IPC em execução.
+ */
+@OptIn(FlowPreview::class)
+internal class DebouncedRefreshScheduler(
+    private val scope: CoroutineScope,
+    debounceMs: Long,
+    private val onRefresh: suspend () -> Unit,
+) {
+    private val closed = AtomicBoolean(false)
+    private val signals = MutableSharedFlow<Unit>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
+    init {
+        scope.launch {
+            signals
+                .debounce(debounceMs)
+                .collect {
+                    if (!closed.get()) {
+                        onRefresh()
+                    }
+                }
+        }
+    }
+
+    fun request(): Boolean {
+        if (closed.get()) return false
+        return signals.tryEmit(Unit)
+    }
+
+    fun close() {
+        closed.set(true)
+    }
+}
 
 /**
  * Inventaria aplicações instaladas (Leanback TV e smartphone/sideload) em I/O
  * e mantém a lista sincronizada quando pacotes são instalados, atualizados ou removidos.
+ *
+ * Auditoria [PERF-14]: eventos em rajada (`PACKAGE_REMOVED` + `PACKAGE_ADDED`) são
+ * agregados por [DebouncedRefreshScheduler] com debounce de 250 ms em vez de cancelar
+ * varrimentos IPC a meio, e [close] desregista o receiver de forma simétrica.
  */
-class InstalledAppsRepository(context: Context) {
+class InstalledAppsRepository internal constructor(
+    context: Context,
+    refreshDebounceMs: Long,
+    workerDispatcher: CoroutineDispatcher,
+    exceptionHandler: CoroutineExceptionHandler,
+    private val scannerOverride: (() -> List<RawInstalledApp>?)?,
+    private val autoRegisterAndScan: Boolean,
+) {
+    constructor(
+        context: Context,
+        exceptionHandler: CoroutineExceptionHandler = PureGCoroutineHandlers.defaultHandler("InstalledApps"),
+    ) : this(
+        context = context,
+        refreshDebounceMs = DEFAULT_REFRESH_DEBOUNCE_MS,
+        workerDispatcher = Dispatchers.IO,
+        exceptionHandler = exceptionHandler,
+        scannerOverride = null,
+        autoRegisterAndScan = true,
+    )
+
     private val appContext = context.applicationContext
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + workerDispatcher + exceptionHandler)
 
     private val _rawApps = MutableStateFlow<List<RawInstalledApp>>(emptyList())
     val rawApps: StateFlow<List<RawInstalledApp>> = _rawApps.asStateFlow()
@@ -37,9 +107,12 @@ class InstalledAppsRepository(context: Context) {
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
     private val refreshMutex = Mutex()
-
-    @Volatile
-    private var refreshJob: Job? = null
+    private val closed = AtomicBoolean(false)
+    private val scheduler = DebouncedRefreshScheduler(
+        scope = scope,
+        debounceMs = refreshDebounceMs,
+        onRefresh = { performScanLocked() },
+    )
 
     @Volatile
     private var isReceiverRegistered = false
@@ -61,8 +134,12 @@ class InstalledAppsRepository(context: Context) {
     }
 
     init {
-        registerPackageUpdatesReceiver()
-        refresh()
+        if (autoRegisterAndScan) {
+            registerPackageUpdatesReceiver()
+            scope.launch {
+                performScanLocked()
+            }
+        }
     }
 
     fun refreshIfNeeded(minIntervalMillis: Long = RESUME_REFRESH_MIN_INTERVAL_MS) {
@@ -74,27 +151,39 @@ class InstalledAppsRepository(context: Context) {
     }
 
     fun refresh() {
+        if (closed.get()) return
         packageEventPending = false
-        refreshJob?.cancel()
-        refreshJob = scope.launch {
-            refreshMutex.withLock {
-                if (!currentCoroutineContext().isActive) return@withLock
-                if (_rawApps.value.isEmpty()) {
-                    _isLoading.value = true
-                }
-                val scanned = queryInstalledApps()
-                if (!currentCoroutineContext().isActive) return@withLock
-                if (scanned == null) {
-                    // Falha transitória do PackageManager: preserva a última lista boa
-                    // em vez de esvaziar a grelha de apps e os favoritos.
-                    _isLoading.value = false
-                    return@withLock
-                }
-                _rawApps.value = scanned
-                _isLoading.value = false
-                hasCompletedInitialScan = true
-                lastCompletedScanAtMillis = System.currentTimeMillis()
+        scheduler.request()
+    }
+
+    fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        scheduler.close()
+        if (isReceiverRegistered) {
+            runCatching { appContext.unregisterReceiver(packageReceiver) }
+            isReceiverRegistered = false
+        }
+        scope.cancel()
+    }
+
+    private suspend fun performScanLocked() {
+        refreshMutex.withLock {
+            if (closed.get() || !currentCoroutineContext().isActive) return@withLock
+            if (_rawApps.value.isEmpty()) {
+                _isLoading.value = true
             }
+            val scanned = scannerOverride?.invoke() ?: queryInstalledApps()
+            if (closed.get() || !currentCoroutineContext().isActive) return@withLock
+            if (scanned == null) {
+                // Falha transitória do PackageManager: preserva a última lista boa
+                // em vez de esvaziar a grelha de apps e os favoritos.
+                _isLoading.value = false
+                return@withLock
+            }
+            _rawApps.value = scanned
+            _isLoading.value = false
+            hasCompletedInitialScan = true
+            lastCompletedScanAtMillis = System.currentTimeMillis()
         }
     }
 
@@ -209,6 +298,7 @@ class InstalledAppsRepository(context: Context) {
     private companion object {
         private const val WRITE_EPG_DATA_PERMISSION = "com.android.providers.tv.permission.WRITE_EPG_DATA"
         private const val RESUME_REFRESH_MIN_INTERVAL_MS = 30L * 60L * 1000L
+        private const val DEFAULT_REFRESH_DEBOUNCE_MS = 250L
     }
 
     private fun queryCategoryActivities(

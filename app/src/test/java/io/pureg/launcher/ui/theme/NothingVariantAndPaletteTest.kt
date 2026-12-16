@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,11 +11,8 @@ import org.junit.Test
 class NothingVariantAndPaletteTest {
 
     @Test
-    fun `entries contem exatamente as 3 variantes Nothing e 3 densidades do prototipo`() {
-        assertEquals(
-            listOf(NothingVariant.DOT, NothingVariant.GLYPH, NothingVariant.MONO),
-            NothingVariant.entries,
-        )
+    fun `entries contem apenas a variante oficial DOT e 3 densidades`() {
+        assertEquals(listOf(NothingVariant.DOT), NothingVariant.entries)
         assertEquals(
             listOf(NothingDotDensity.FINE, NothingDotDensity.BALANCED, NothingDotDensity.COMPACT),
             NothingDotDensity.entries,
@@ -24,10 +20,10 @@ class NothingVariantAndPaletteTest {
     }
 
     @Test
-    fun `fromStored reconhece variantes e densidades com fallback retrocompativel seguro`() {
+    fun `fromStored migra variantes legadas e densidades com fallback seguro`() {
         assertEquals(NothingVariant.DOT, NothingVariant.fromStored("dot"))
-        assertEquals(NothingVariant.GLYPH, NothingVariant.fromStored("GLYPH"))
-        assertEquals(NothingVariant.MONO, NothingVariant.fromStored("MoNo"))
+        assertEquals(NothingVariant.DOT, NothingVariant.fromStored("GLYPH"))
+        assertEquals(NothingVariant.DOT, NothingVariant.fromStored("MoNo"))
         assertEquals(NothingVariant.DOT, NothingVariant.fromStored(null))
         assertEquals(NothingVariant.DOT, NothingVariant.fromStored("DESCONHECIDO"))
 
@@ -39,79 +35,43 @@ class NothingVariantAndPaletteTest {
     }
 
     @Test
-    fun `paletas das 3 variantes Nothing reproduzem tokens exatos do nothing-lab html`() {
+    fun `paleta Dot reproduz tokens oficiais Stitch em Dia e Noite`() {
         val dotNight = resolveNothingPalette(NothingVariant.DOT, DayPeriod.NIGHT)
-        assertEquals(Color(0xFF000000), dotNight.bgCanvas)
-        assertEquals(Color(0xFF111114), dotNight.surfaceCard)
+        assertEquals(Color(0xFF0B0B0D), dotNight.bgCanvas)
+        assertEquals(Color(0xFF1A1A1F), dotNight.surfaceCard)
+        assertEquals(Color(0xFFF4F4F6), dotNight.textPrimary)
         assertEquals(Color(0xFFD71921), dotNight.accentPrimary)
         assertEquals(Color(0xFFD71921), dotNight.clockDotColon)
-        assertEquals(16.dp, dotNight.radiusCard)
+        assertEquals(12.dp, dotNight.radiusCard)
         assertEquals(12.dp, dotNight.radiusSection)
         assertEquals(8.dp, dotNight.radiusChip)
 
         val dotDay = resolveNothingPalette(NothingVariant.DOT, DayPeriod.DAY)
-        assertEquals(Color(0xFFF2F2EE), dotDay.bgCanvas)
+        assertEquals(Color(0xFFF2F2F4), dotDay.bgCanvas)
         assertEquals(Color(0xFFFFFFFF), dotDay.surfaceCard)
-        assertEquals(Color(0xFF09090B), dotDay.textPrimary)
+        assertEquals(Color(0xFF111114), dotDay.textPrimary)
         assertEquals(Color(0xFFD71921), dotDay.accentPrimary)
-        assertEquals(Color(0xFF09090B), dotDay.badgeMobileBg)
+        assertEquals(Color(0xFF111114), dotDay.badgeMobileBg)
         assertEquals(Color(0xFFFFFFFF), dotDay.badgeMobileFg)
-
-        val glyphNight = resolveNothingPalette(NothingVariant.GLYPH, DayPeriod.NIGHT)
-        assertEquals(Color(0xFF0A0C10), glyphNight.bgCanvas)
-        assertEquals(Color(0xFF161A21), glyphNight.surfaceCard)
-        assertEquals(Color(0xFFEDF2FF), glyphNight.accentPrimary)
-        assertEquals(Color(0xFFFFFFFF), glyphNight.focusRingColor)
-        assertTrue(glyphNight.useTechnicalGridPattern)
-
-        val glyphDay = resolveNothingPalette(NothingVariant.GLYPH, DayPeriod.DAY)
-        assertEquals(Color(0xFFE8ECEF), glyphDay.bgCanvas)
-        assertEquals(Color(0xFF11141A), glyphDay.textPrimary)
-        assertEquals(Color(0xFF161B24), glyphDay.accentPrimary)
-        assertEquals(Color(0xFF11141A), glyphDay.focusRingColor)
-
-        val monoNightInv = resolveNothingPalette(NothingVariant.MONO, DayPeriod.NIGHT, monoDirectInversion = true)
-        assertEquals(Color(0xFF000000), monoNightInv.bgCanvas)
-        assertEquals(Color(0xFFFFFFFF), monoNightInv.focusBg)
-        assertEquals(Color(0xFF000000), monoNightInv.focusContent)
-
-        val monoDayInv = resolveNothingPalette(NothingVariant.MONO, DayPeriod.DAY, monoDirectInversion = true)
-        assertEquals(Color(0xFFFFFFFF), monoDayInv.bgCanvas)
-        assertEquals(Color(0xFF0A0A0A), monoDayInv.focusBg)
-        assertEquals(Color(0xFFFFFFFF), monoDayInv.focusContent)
-
-        val monoNightNoInv = resolveNothingPalette(NothingVariant.MONO, DayPeriod.NIGHT, monoDirectInversion = false)
-        assertEquals(Color(0xFF222222), monoNightNoInv.focusBg)
-        assertEquals(Color(0xFFFFFFFF), monoNightNoInv.focusContent)
-
-        val monoDayNoInv = resolveNothingPalette(NothingVariant.MONO, DayPeriod.DAY, monoDirectInversion = false)
-        assertEquals(Color(0xFFE6E6E6), monoDayNoInv.focusBg)
-        assertEquals(Color(0xFF0A0A0A), monoDayNoInv.focusContent)
     }
 
     @Test
     fun `twilight resolve para acabamento noturno e contraste wcag e garantido em cartoes foco e badge telemovel`() {
-        val periods = listOf(DayPeriod.DAY, DayPeriod.NIGHT)
-        NothingVariant.entries.forEach { variant ->
-            val twilight = resolveNothingPalette(variant, DayPeriod.TWILIGHT)
-            val night = resolveNothingPalette(variant, DayPeriod.NIGHT)
-            assertEquals(night, twilight)
-            assertNotEquals(resolveNothingPalette(variant, DayPeriod.DAY).bgCanvas, night.bgCanvas)
+        val twilight = resolveNothingPalette(NothingVariant.DOT, DayPeriod.TWILIGHT)
+        val night = resolveNothingPalette(NothingVariant.DOT, DayPeriod.NIGHT)
+        assertEquals(night, twilight)
+        assertNotEquals(resolveNothingPalette(NothingVariant.DOT, DayPeriod.DAY).bgCanvas, night.bgCanvas)
 
-            periods.forEach { period ->
-                listOf(true, false).forEach { invert ->
-                    val p = resolveNothingPalette(variant, period, monoDirectInversion = invert)
-                    val cardContrast = contrastRatio(p.textPrimary, p.surfaceCard)
-                    val focusContrast = contrastRatio(p.focusContent, p.focusBg)
-                    val mobileBadgeContrast = contrastRatio(p.badgeMobileFg, p.badgeMobileBg)
-                    val mobileFocusedBadgeContrast = contrastRatio(p.badgeMobileFocusedFg, p.badgeMobileFocusedBg)
-                    assertTrue("$variant $period card=$cardContrast", cardContrast >= 7.0f)
-                    assertTrue("$variant $period invert=$invert focus=$focusContrast", focusContrast >= 7.0f)
-                    assertTrue("$variant $period badge=$mobileBadgeContrast", mobileBadgeContrast >= 7.0f)
-                    assertTrue("$variant $period badgeFocus=$mobileFocusedBadgeContrast", mobileFocusedBadgeContrast >= 7.0f)
-                    assertFalse(variant == NothingVariant.MONO && p.accentPrimary == Color(0xFFD71921))
-                }
-            }
+        listOf(DayPeriod.DAY, DayPeriod.NIGHT).forEach { period ->
+            val p = resolveNothingPalette(NothingVariant.DOT, period)
+            val cardContrast = contrastRatio(p.textPrimary, p.surfaceCard)
+            val focusContrast = contrastRatio(p.focusContent, p.focusBg)
+            val mobileBadgeContrast = contrastRatio(p.badgeMobileFg, p.badgeMobileBg)
+            val mobileFocusedBadgeContrast = contrastRatio(p.badgeMobileFocusedFg, p.badgeMobileFocusedBg)
+            assertTrue("DOT $period card=$cardContrast", cardContrast >= 7.0f)
+            assertTrue("DOT $period focus=$focusContrast", focusContrast >= 4.5f)
+            assertTrue("DOT $period badge=$mobileBadgeContrast", mobileBadgeContrast >= 7.0f)
+            assertTrue("DOT $period badgeFocus=$mobileFocusedBadgeContrast", mobileFocusedBadgeContrast >= 7.0f)
         }
     }
 

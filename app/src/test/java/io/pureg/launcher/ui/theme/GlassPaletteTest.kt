@@ -41,97 +41,56 @@ class GlassPaletteTest {
     }
 
     @Test
-    fun `resolveGlassPalette cobre todas as 3 variantes em Dia, Noite e Crepusculo`() {
-        for (variant in LiquidGlassVariant.entries) {
-            val day = resolveGlassPalette(variant, DayPeriod.DAY)
-            val night = resolveGlassPalette(variant, DayPeriod.NIGHT)
-            val twilight = resolveGlassPalette(variant, DayPeriod.TWILIGHT)
+    fun `resolveGlassPalette cobre CLEAR_GLASS em Dia, Noite e Crepusculo`() {
+        assertEquals(listOf(LiquidGlassVariant.CLEAR_GLASS), LiquidGlassVariant.entries)
+        val day = resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.DAY)
+        val night = resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.NIGHT)
+        val twilight = resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.TWILIGHT)
 
-            assertEquals(variant, day.variant)
-            assertEquals(variant, night.variant)
-            assertFalse(day.isNight)
-            assertTrue(night.isNight)
-            assertTrue(twilight.isNight)
-            assertEquals(night, twilight)
-        }
+        assertEquals(LiquidGlassVariant.CLEAR_GLASS, day.variant)
+        assertEquals(LiquidGlassVariant.CLEAR_GLASS, night.variant)
+        assertFalse(day.isNight)
+        assertTrue(night.isNight)
+        assertTrue(twilight.isNight)
+        assertEquals(night, twilight)
     }
 
     @Test
-    fun `Monocromo usa vidro fosco limpo sem efeito espelhado nem gradiente na barra superior`() {
-        val monoDay = resolveGlassPalette(LiquidGlassVariant.MONOCHROME_ADAPTIVE, DayPeriod.DAY)
-        val monoNight = resolveGlassPalette(LiquidGlassVariant.MONOCHROME_ADAPTIVE, DayPeriod.NIGHT)
-
-        listOf(monoDay, monoNight).forEach { palette ->
-            assertFalse(palette.allowMirrorShader)
-            assertFalse(palette.allowTopBarSheen)
-            assertFalse(palette.usePrismaGradientFocus)
-            assertTrue(palette.topbarSheenColors.isEmpty())
-            assertTrue(palette.hudTopGradientColors.isEmpty())
-            assertEquals(Color.Transparent, palette.hudScrimTop)
-            assertTrue(palette.prismaEdgeColors.isEmpty())
-        }
-    }
-
-    @Test
-    fun `Cristal em Modo Dia garante texto antracite #181818 nas capsulas claras`() {
+    fun `Cristal em Modo Dia garante texto antracite #191C20 e tokens Stitch nas capsulas claras`() {
         val cristalDay = resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.DAY)
 
         assertTrue(cristalDay.isLightCapsuleSurface)
         assertFalse(cristalDay.allowMirrorShader)
-        assertEquals(Color(0xFF181818), cristalDay.textPrimary)
-        assertEquals(Color(0xFF181818), cristalDay.textOnLightCapsule)
-        assertEquals(Color(0xFF181818), cristalDay.focusText)
+        assertEquals(Color(0xFF191C20), cristalDay.textPrimary)
+        assertEquals(Color(0xFF191C20), cristalDay.textOnLightCapsule)
+        assertEquals(Color(0xFF191C20), cristalDay.focusText)
+        assertEquals(Color(0xFF0284C7), cristalDay.focusRingColor)
+        assertEquals(Color(0xFF0E6BA8), cristalDay.accentContainer)
 
-        // Verifica contraste AAA (>= 7:1) do texto #181818 sobre a cápsula clara composta sobre fundo claro
         val composedPanel = compositeOver(cristalDay.panelGlass, Color(0xFFDDE8F5))
         val ratio = contrastRatio(cristalDay.textPrimary, composedPanel)
         assertTrue("Contraste Cristal Dia esperado >= 7.0, obtido $ratio", ratio >= 7.0)
     }
 
     @Test
-    fun `Prisma aplica reflexo cromatico subtil nas arestas e contraste AAA em Dia e Noite`() {
-        val prismaDay = resolveGlassPalette(LiquidGlassVariant.OBSIDIAN_ORIGINAL, DayPeriod.DAY)
-        val prismaNight = resolveGlassPalette(LiquidGlassVariant.OBSIDIAN_ORIGINAL, DayPeriod.NIGHT)
-
-        assertTrue(prismaDay.prismaEdgeColors.size >= 3)
-        assertTrue(prismaNight.prismaEdgeColors.size >= 3)
-        assertTrue(prismaDay.usePrismaGradientFocus)
-        assertTrue(prismaNight.usePrismaGradientFocus)
-        assertEquals(3, prismaDay.focusGradientColors.size)
-        assertEquals(3, prismaNight.focusGradientColors.size)
-
-        val daySurface = compositeOver(prismaDay.panelGlass, Color(0xFFE2ECF8))
-        val dayContrast = contrastRatio(prismaDay.textPrimary, daySurface)
-        assertTrue("Contraste Prisma Dia esperado >= 7.0, obtido $dayContrast", dayContrast >= 7.0)
-
-        val nightSurface = compositeOver(prismaNight.panelGlass, Color(0xFF0A0D16))
-        val nightContrast = contrastRatio(prismaNight.textPrimary, nightSurface)
-        assertTrue("Contraste Prisma Noite esperado >= 7.0, obtido $nightContrast", nightContrast >= 7.0)
+    fun `scrim de Dia e subtil sem lavar o wallpaper`() {
+        val day = resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.DAY)
+        assertTrue(
+            "Scrim de Dia demasiado opaco: ${day.scrimOverlay.alpha}",
+            day.scrimOverlay.alpha <= 0.10f,
+        )
+        assertEquals(Color.Transparent, day.hudScrimTop)
     }
 
     @Test
-    fun `scrim de Dia e subtil em todas as variantes sem lavar o wallpaper`() {
-        for (variant in LiquidGlassVariant.entries) {
-            val day = resolveGlassPalette(variant, DayPeriod.DAY)
-            assertTrue(
-                "Scrim de Dia demasiado opaco em $variant: ${day.scrimOverlay.alpha}",
-                day.scrimOverlay.alpha <= 0.10f,
-            )
-            assertEquals(Color.Transparent, day.hudScrimTop)
-        }
-    }
+    fun `resolveDreamCapsuleColorsGlass garante texto antracite em Dia e branco cristalino em Noite`() {
+        val dayDream = resolveDreamCapsuleColorsGlass(resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.DAY))
+        assertTrue(dayDream.isLightSurface)
+        assertEquals(Color(0xFF191C20), dayDream.contentPrimary)
+        assertEquals(Color(0xFF191C20), dayDream.iconBadgeTint)
 
-    @Test
-    fun `resolveDreamCapsuleColorsGlass garante texto antracite em Dia e branco em Noite`() {
-        for (variant in LiquidGlassVariant.entries) {
-            val dayDream = resolveDreamCapsuleColorsGlass(resolveGlassPalette(variant, DayPeriod.DAY))
-            assertTrue(dayDream.isLightSurface)
-            assertEquals(Color(0xFF181818), dayDream.contentPrimary)
-            assertEquals(Color(0xFF181818), dayDream.iconBadgeTint)
-
-            val nightDream = resolveDreamCapsuleColorsGlass(resolveGlassPalette(variant, DayPeriod.NIGHT))
-            assertFalse(nightDream.isLightSurface)
-            assertEquals(Color.White, nightDream.contentPrimary)
-        }
+        val nightDream = resolveDreamCapsuleColorsGlass(resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.NIGHT))
+        assertFalse(nightDream.isLightSurface)
+        assertEquals(Color(0xFFF8FAFC), nightDream.contentPrimary)
     }
 }

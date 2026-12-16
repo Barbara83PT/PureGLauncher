@@ -52,7 +52,7 @@ class GoogleTvStreamerFixesTest {
     }
 
     @Test
-    fun `GlassDayNightMode resolve Dia Noite e Automatico corretamente e Monocromo remove reflexo espelhado`() {
+    fun `GlassDayNightMode resolve Dia Noite e Automatico corretamente em Glass Cristal`() {
         assertEquals(DayPeriod.DAY, GlassDayNightMode.AUTO.resolveDayPeriod(DayPeriod.DAY))
         assertEquals(DayPeriod.NIGHT, GlassDayNightMode.AUTO.resolveDayPeriod(DayPeriod.NIGHT))
         assertEquals(DayPeriod.DAY, GlassDayNightMode.DAY.resolveDayPeriod(DayPeriod.NIGHT))
@@ -64,8 +64,8 @@ class GoogleTvStreamerFixesTest {
 
         val glassMod = appFile("src/main/java/io/pureg/launcher/ui/glass/LiquidGlassModifier.kt").readText()
         assertTrue(
-            "Monocromo deve desativar o shader espelhado e usar vidro fosco uniforme",
-            glassMod.contains("if (isMonochromeAdaptive)"),
+            "Cristal usa o perfil GLASS_CRISTAL no modificador de vidro",
+            glassMod.contains("PureGDesignProfile.GLASS_CRISTAL"),
         )
     }
 

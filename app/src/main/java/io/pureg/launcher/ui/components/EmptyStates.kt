@@ -130,84 +130,100 @@ fun EmptyStateCard(
 ) {
     val scheme = LocalPureGVisualScheme.current
     var focused by remember { mutableStateOf(false) }
-    val useDarkBackdropText = scheme.isDay && (scheme.profile.isGlass || scheme.profile.isNothing)
-    val headlineColor = if (useDarkBackdropText) scheme.onSurface else scheme.wallpaperText
-    val descColor = if (useDarkBackdropText) scheme.onSurfaceVariant else scheme.wallpaperTextMuted
-    val shadow = if (useDarkBackdropText) null else scheme.wallpaperTextShadow
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .then(if (upFocusRequester != null) Modifier.focusProperties { up = upFocusRequester } else Modifier)
-            .padding(horizontal = 48.dp, vertical = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .padding(horizontal = 48.dp, vertical = 16.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(50.dp)
-                .background(
-                    color = if (focused) scheme.itemFocusedBg else scheme.hudSurface,
-                    shape = CircleShape,
-                ),
-            contentAlignment = Alignment.Center,
+        Surface(
+            modifier = Modifier.widthIn(max = 580.dp),
+            shape = cardShape,
+            colors = androidx.tv.material3.SurfaceDefaults.colors(
+                containerColor = scheme.sheetSurface,
+                contentColor = scheme.onSurface,
+            ),
+            border = if (scheme.profile.isMaterial) {
+                Border.None
+            } else {
+                Border(BorderStroke(1.dp, scheme.sheetBorder), shape = cardShape)
+            },
         ) {
-            val iconTint = if (focused) scheme.itemFocusedText else headlineColor
-            when {
-                iconRes != null -> Icon(
-                    painter = painterResource(id = iconRes),
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(24.dp),
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 32.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .background(
+                            color = if (focused) scheme.itemFocusedBg else scheme.primary.copy(alpha = 0.16f),
+                            shape = CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val iconTint = if (focused) scheme.itemFocusedText else scheme.primary
+                    when {
+                        iconRes != null -> Icon(
+                            painter = painterResource(id = iconRes),
+                            contentDescription = null,
+                            tint = iconTint,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        icon != null -> Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = iconTint,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = scheme.headlineFont,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 20.sp,
+                    ),
+                    color = scheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Visible,
+                    modifier = Modifier
+                        .widthIn(max = 520.dp)
+                        .padding(top = 12.dp),
                 )
-                icon != null -> Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(24.dp),
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = scheme.bodyFont,
+                        fontSize = 14.sp,
+                    ),
+                    color = scheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 4,
+                    overflow = TextOverflow.Visible,
+                    modifier = Modifier
+                        .widthIn(max = 520.dp)
+                        .padding(top = 6.dp),
+                )
+                EmptyStateActionButton(
+                    label = actionLabel,
+                    actionIconVector = actionIconVector,
+                    actionIconRes = actionIconRes,
+                    onClick = onAction,
+                    focusRequester = firstFocusRequester,
+                    onFocusChanged = { focused = it },
+                    modifier = Modifier.padding(top = 18.dp),
                 )
             }
         }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = scheme.headlineFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 19.sp,
-                shadow = shadow,
-            ),
-            color = headlineColor,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Visible,
-            modifier = Modifier
-                .widthIn(max = 560.dp)
-                .padding(top = 12.dp),
-        )
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = scheme.bodyFont,
-                fontSize = 14.sp,
-                shadow = shadow,
-            ),
-            color = descColor,
-            textAlign = TextAlign.Center,
-            maxLines = 4,
-            overflow = TextOverflow.Visible,
-            modifier = Modifier
-                .widthIn(max = 560.dp)
-                .padding(top = 6.dp),
-        )
-        EmptyStateActionButton(
-            label = actionLabel,
-            actionIconVector = actionIconVector,
-            actionIconRes = actionIconRes,
-            onClick = onAction,
-            focusRequester = firstFocusRequester,
-            onFocusChanged = { focused = it },
-            modifier = Modifier.padding(top = 16.dp),
-        )
     }
 }
 

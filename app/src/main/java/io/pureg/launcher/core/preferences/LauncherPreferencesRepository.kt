@@ -2,6 +2,7 @@ package io.pureg.launcher.core.preferences
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
@@ -13,6 +14,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.pureg.launcher.BuildConfig
+import io.pureg.launcher.core.coroutines.PureGCoroutineHandlers
 import io.pureg.launcher.core.performance.MemoryProfileMode
 import io.pureg.launcher.core.security.SecureTokenCipher
 import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
@@ -23,16 +25,14 @@ import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.feature.widgets.WidgetLayoutPolicy
-import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
 import io.pureg.launcher.ui.theme.GlassDayNightMode
-import io.pureg.launcher.ui.theme.GlyphAccentPalette
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
-import io.pureg.launcher.ui.theme.PrismaAccentPalette
 import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingDotDensity
 import io.pureg.launcher.ui.theme.NothingVariant
 import io.pureg.launcher.feature.wallpaper.domain.WeatherSnapshot
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,22 +40,74 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 
 private val Context.launcherPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "pureg_launcher_prefs",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
 )
+
+/**
+ * Cache em memória protegida por [Mutex] para evitar IPC ao Keystore em cada emissão do DataStore.
+ */
+internal class DecryptedTokenCache(
+    private val decryptFn: (String) -> String,
+    private val shouldMigrateFn: (String) -> Boolean,
+    private val onNeedsMigration: () -> Unit,
+) {
+    private val mutex = Mutex()
+    private val slots = HashMap<String, Pair<String, String>>(4)
+
+    suspend fun getOrDecrypt(slotKey: String, rawStored: String?): String {
+        val raw = rawStored?.trim().orEmpty()
+        if (raw.isEmpty()) {
+            mutex.withLock { slots.remove(slotKey) }
+            return ""
+        }
+        return mutex.withLock {
+            slots[slotKey]?.let { (cachedRaw, cachedPlain) ->
+                if (cachedRaw == raw) return@withLock cachedPlain
+            }
+            if (shouldMigrateFn(raw)) {
+                onNeedsMigration()
+            }
+            val decrypted = decryptFn(raw)
+            slots[slotKey] = raw to decrypted
+            decrypted
+        }
+    }
+
+    suspend fun putEncrypted(slotKey: String, encrypted: String, plaintext: String) {
+        mutex.withLock {
+            if (encrypted.isBlank() || plaintext.isBlank()) {
+                slots.remove(slotKey)
+            } else {
+                slots[slotKey] = encrypted.trim() to plaintext
+            }
+        }
+    }
+}
 
 /**
  * Repositório DataStore para guardar preferências da PureG Launcher com baixo consumo de memória.
  */
-class LauncherPreferencesRepository(context: Context) {
+class LauncherPreferencesRepository(
+    context: Context,
+    exceptionHandler: CoroutineExceptionHandler = PureGCoroutineHandlers.defaultHandler("Preferences"),
+) {
     private val appContext = context.applicationContext
     private val dataStore = appContext.launcherPreferencesDataStore
     private val tokenCipher by lazy { SecureTokenCipher.forContext(appContext) }
-    private val migrationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val migrationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
     private val tokenMigrationStarted = AtomicBoolean(false)
+    private val decryptedTokenCache = DecryptedTokenCache(
+        decryptFn = { raw -> tokenCipher.decrypt(raw) },
+        shouldMigrateFn = { raw -> tokenCipher.needsEncryptionMigration(raw) },
+        onNeedsMigration = { triggerLegacyTokensMigration() },
+    )
 
     val preferences: Flow<LauncherPreferences> = dataStore.data
         .catch { exception ->
@@ -74,8 +126,6 @@ class LauncherPreferencesRepository(context: Context) {
                 raw = prefs[KEY_MEMORY_PROFILE_MODE],
                 legacyForceUltraLight = legacyForceUltraLight,
             )
-            val forceUltraLight = memoryProfileMode == MemoryProfileMode.ULTRA_LIGHT
-            syncCachedForceUltraLightModeIfNeeded(appContext, forceUltraLight)
 
             LauncherPreferences(
                 memoryProfileMode = memoryProfileMode,
@@ -88,12 +138,8 @@ class LauncherPreferencesRepository(context: Context) {
                 nothingVariant = NothingVariant.fromStored(prefs[KEY_NOTHING_VARIANT]),
                 nothingDotDensity = NothingDotDensity.fromStored(prefs[KEY_NOTHING_DOT_DENSITY]),
                 nothingDotMatrixClockEnabled = prefs[KEY_NOTHING_DOT_MATRIX_CLOCK_ENABLED] ?: true,
-                nothingMonoDirectInversion = prefs[KEY_NOTHING_MONO_DIRECT_INVERSION] ?: true,
                 liquidGlassVariant = LiquidGlassVariant.fromStored(prefs[KEY_LIQUID_GLASS_VARIANT]),
                 glassDayNightMode = GlassDayNightMode.fromStored(prefs[KEY_GLASS_DAY_NIGHT_MODE]),
-                expressiveAccentPalette = ExpressiveAccentPalette.fromStored(prefs[KEY_EXPRESSIVE_ACCENT_PALETTE]),
-                prismaAccentPalette = PrismaAccentPalette.fromStored(prefs[KEY_PRISMA_ACCENT_PALETTE]),
-                glyphAccentPalette = GlyphAccentPalette.fromStored(prefs[KEY_GLYPH_ACCENT_PALETTE]),
                 appIconShape = AppIconShape.fromStored(prefs[KEY_APP_ICON_SHAPE]),
                 appIconSize = AppIconSize.fromStored(prefs[KEY_APP_ICON_SIZE]),
                 dominantIconAccentEnabled = prefs[KEY_DOMINANT_ICON_ACCENT_ENABLED] ?: true,
@@ -150,11 +196,13 @@ class LauncherPreferencesRepository(context: Context) {
                 continueWatchingHeroEnabled = prefs[KEY_CONTINUE_WATCHING_HERO_ENABLED] ?: true,
                 watchNextBackdropEdgeToEdge = prefs[KEY_WATCH_NEXT_BACKDROP_EDGE_TO_EDGE] ?: true,
                 watchNextCardFormat = WatchNextCardFormat.fromStored(prefs[KEY_WATCH_NEXT_CARD_FORMAT]),
-                tmdbReadAccessToken = decodeAndMigrateTokenIfNeeded(
+                tmdbReadAccessToken = decryptedTokenCache.getOrDecrypt(
+                    slotKey = SLOT_TMDB_TOKEN,
                     rawStored = prefs[KEY_TMDB_READ_ACCESS_TOKEN],
                 ),
                 tmdbEnrichmentEnabled = prefs[KEY_TMDB_ENRICHMENT_ENABLED] ?: true,
-                simklAccessToken = decodeAndMigrateTokenIfNeeded(
+                simklAccessToken = decryptedTokenCache.getOrDecrypt(
+                    slotKey = SLOT_SIMKL_TOKEN,
                     rawStored = prefs[KEY_SIMKL_ACCESS_TOKEN],
                 ),
                 simklPlaybackTarget = prefs[KEY_SIMKL_PLAYBACK_TARGET] ?: "AUTO",
@@ -176,24 +224,6 @@ class LauncherPreferencesRepository(context: Context) {
         }
     }
 
-    suspend fun setExpressiveAccentPalette(palette: ExpressiveAccentPalette) {
-        dataStore.edit { prefs ->
-            prefs[KEY_EXPRESSIVE_ACCENT_PALETTE] = palette.storedValue
-        }
-    }
-
-    suspend fun setPrismaAccentPalette(palette: PrismaAccentPalette) {
-        dataStore.edit { prefs ->
-            prefs[KEY_PRISMA_ACCENT_PALETTE] = palette.storedValue
-        }
-    }
-
-    suspend fun setGlyphAccentPalette(palette: GlyphAccentPalette) {
-        dataStore.edit { prefs ->
-            prefs[KEY_GLYPH_ACCENT_PALETTE] = palette.storedValue
-        }
-    }
-
     suspend fun setWatchNextCardFormat(format: WatchNextCardFormat) {
         dataStore.edit { prefs ->
             prefs[KEY_WATCH_NEXT_CARD_FORMAT] = format.storedValue
@@ -211,18 +241,6 @@ class LauncherPreferencesRepository(context: Context) {
     }
 
 
-    suspend fun setMaterialVariant(variant: MaterialVariant) {
-        dataStore.edit { prefs ->
-            prefs[KEY_MATERIAL_VARIANT] = variant.storedValue
-        }
-    }
-
-    suspend fun setNothingVariant(variant: NothingVariant) {
-        dataStore.edit { prefs ->
-            prefs[KEY_NOTHING_VARIANT] = variant.storedValue
-        }
-    }
-
     suspend fun setNothingDotDensity(density: NothingDotDensity) {
         dataStore.edit { prefs ->
             prefs[KEY_NOTHING_DOT_DENSITY] = density.storedValue
@@ -232,12 +250,6 @@ class LauncherPreferencesRepository(context: Context) {
     suspend fun setNothingDotMatrixClockEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[KEY_NOTHING_DOT_MATRIX_CLOCK_ENABLED] = enabled
-        }
-    }
-
-    suspend fun setNothingMonoDirectInversion(enabled: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[KEY_NOTHING_MONO_DIRECT_INVERSION] = enabled
         }
     }
 
@@ -316,12 +328,6 @@ class LauncherPreferencesRepository(context: Context) {
     suspend fun setMenuThemeMode(mode: MenuThemeMode) {
         dataStore.edit { prefs ->
             prefs[KEY_MENU_THEME_MODE] = mode.storedValue
-        }
-    }
-
-    suspend fun setLiquidGlassVariant(variant: LiquidGlassVariant) {
-        dataStore.edit { prefs ->
-            prefs[KEY_LIQUID_GLASS_VARIANT] = variant.storedValue
         }
     }
 
@@ -605,6 +611,7 @@ class LauncherPreferencesRepository(context: Context) {
     suspend fun setTmdbReadAccessToken(token: String) {
         val clean = token.trim()
         if (clean.isEmpty()) {
+            decryptedTokenCache.putEncrypted(SLOT_TMDB_TOKEN, "", "")
             dataStore.edit { prefs -> prefs.remove(KEY_TMDB_READ_ACCESS_TOKEN) }
             return
         }
@@ -615,12 +622,14 @@ class LauncherPreferencesRepository(context: Context) {
             return
         }
         lastTokenEncryptFailure = null
+        decryptedTokenCache.putEncrypted(SLOT_TMDB_TOKEN, encrypted, clean)
         dataStore.edit { prefs -> prefs[KEY_TMDB_READ_ACCESS_TOKEN] = encrypted }
     }
 
     suspend fun setSimklAccessToken(token: String) {
         val clean = token.trim()
         if (clean.isEmpty()) {
+            decryptedTokenCache.putEncrypted(SLOT_SIMKL_TOKEN, "", "")
             dataStore.edit { prefs -> prefs.remove(KEY_SIMKL_ACCESS_TOKEN) }
             return
         }
@@ -630,6 +639,7 @@ class LauncherPreferencesRepository(context: Context) {
             return
         }
         lastTokenEncryptFailure = null
+        decryptedTokenCache.putEncrypted(SLOT_SIMKL_TOKEN, encrypted, clean)
         dataStore.edit { prefs -> prefs[KEY_SIMKL_ACCESS_TOKEN] = encrypted }
     }
 
@@ -637,15 +647,6 @@ class LauncherPreferencesRepository(context: Context) {
     @Volatile
     var lastTokenEncryptFailure: String? = null
         private set
-
-    private fun decodeAndMigrateTokenIfNeeded(rawStored: String?): String {
-        val raw = rawStored?.trim().orEmpty()
-        if (raw.isEmpty()) return ""
-        if (tokenCipher.needsEncryptionMigration(raw)) {
-            triggerLegacyTokensMigration()
-        }
-        return tokenCipher.decrypt(raw)
-    }
 
     private fun triggerLegacyTokensMigration() {
         if (!tokenMigrationStarted.compareAndSet(false, true)) return
@@ -735,7 +736,6 @@ class LauncherPreferencesRepository(context: Context) {
         private val KEY_NOTHING_VARIANT = stringPreferencesKey("nothing_variant")
         private val KEY_NOTHING_DOT_DENSITY = stringPreferencesKey("nothing_dot_density")
         private val KEY_NOTHING_DOT_MATRIX_CLOCK_ENABLED = booleanPreferencesKey("nothing_dot_matrix_clock_enabled")
-        private val KEY_NOTHING_MONO_DIRECT_INVERSION = booleanPreferencesKey("nothing_mono_direct_inversion")
         private val KEY_LIQUID_GLASS_VARIANT = stringPreferencesKey("liquid_glass_variant")
         private val KEY_APP_ICON_SHAPE = stringPreferencesKey("app_icon_shape")
         private val KEY_APP_ICON_SIZE = stringPreferencesKey("app_icon_size")
@@ -788,9 +788,6 @@ class LauncherPreferencesRepository(context: Context) {
         private val KEY_CONTINUE_WATCHING_HERO_ENABLED = booleanPreferencesKey("continue_watching_hero_enabled")
         private val KEY_WATCH_NEXT_BACKDROP_EDGE_TO_EDGE = booleanPreferencesKey("watch_next_backdrop_edge_to_edge")
         private val KEY_GLASS_DAY_NIGHT_MODE = stringPreferencesKey("glass_day_night_mode")
-        private val KEY_EXPRESSIVE_ACCENT_PALETTE = stringPreferencesKey("expressive_accent_palette")
-        private val KEY_PRISMA_ACCENT_PALETTE = stringPreferencesKey("prisma_accent_palette")
-        private val KEY_GLYPH_ACCENT_PALETTE = stringPreferencesKey("glyph_accent_palette")
         private val KEY_WATCH_NEXT_CARD_FORMAT = stringPreferencesKey("watch_next_card_format")
         private val KEY_TMDB_READ_ACCESS_TOKEN = stringPreferencesKey("tmdb_read_access_token")
         private val KEY_TMDB_ENRICHMENT_ENABLED = booleanPreferencesKey("tmdb_enrichment_enabled")
@@ -804,10 +801,13 @@ class LauncherPreferencesRepository(context: Context) {
         private val KEY_PERSONAL_MESSAGE_OPENED_SIGNATURE = stringPreferencesKey("personal_message_opened_signature")
 
         private const val LIST_SEPARATOR = ","
-        private const val LOCALE_CACHE_NAME = "pureg_locale_cache"
+        internal const val LOCALE_CACHE_NAME = "pureg_locale_cache"
         private const val LOCALE_CACHE_KEY = "preferred_language_tag"
         private const val VPN_CACHE_KEY = "active_vpn_dns_host"
-        private const val HOME_INTERCEPT_CACHE_KEY = "home_button_intercept_enabled"
+        private const val VPN_AUTO_START_CACHE_KEY = "vpn_dns_auto_start_enabled"
+        internal const val HOME_INTERCEPT_CACHE_KEY = "home_button_intercept_enabled"
+        private const val SLOT_TMDB_TOKEN = "tmdb"
+        private const val SLOT_SIMKL_TOKEN = "simkl"
         private const val WATCH_NEXT_PERM_DENIED_KEY = "watch_next_perm_denied"
         private const val WATCH_NEXT_GRANTED_ADB_KEY = "watch_next_granted_adb"
         private const val FORCE_ULTRA_LIGHT_CACHE_KEY = "force_ultra_light_mode"
@@ -962,22 +962,23 @@ class LauncherPreferencesRepository(context: Context) {
                 .apply()
         }
 
+        fun readCachedVpnAutoStartEnabled(context: Context): Boolean {
+            return context.getSharedPreferences(LOCALE_CACHE_NAME, Context.MODE_PRIVATE)
+                .getBoolean(VPN_AUTO_START_CACHE_KEY, false)
+        }
+
+        fun cacheVpnAutoStartEnabledSync(context: Context, enabled: Boolean) {
+            context.getSharedPreferences(LOCALE_CACHE_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(VPN_AUTO_START_CACHE_KEY, enabled)
+                .apply()
+        }
+
         fun cacheForceUltraLightModeSync(context: Context, enabled: Boolean) {
             context.getSharedPreferences(LOCALE_CACHE_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean(FORCE_ULTRA_LIGHT_CACHE_KEY, enabled)
                 .apply()
-        }
-
-        private fun syncCachedForceUltraLightModeIfNeeded(context: Context, enabled: Boolean) {
-            val sp = context.getSharedPreferences(LOCALE_CACHE_NAME, Context.MODE_PRIVATE)
-            if (!sp.contains(FORCE_ULTRA_LIGHT_CACHE_KEY) ||
-                sp.getBoolean(FORCE_ULTRA_LIGHT_CACHE_KEY, false) != enabled
-            ) {
-                sp.edit()
-                    .putBoolean(FORCE_ULTRA_LIGHT_CACHE_KEY, enabled)
-                    .apply()
-            }
         }
     }
 }

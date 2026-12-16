@@ -20,9 +20,11 @@ import androidx.core.content.pm.PermissionInfoCompat
 import androidx.tvprovider.media.tv.TvContractCompat
 import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
+import io.pureg.launcher.core.coroutines.PureGCoroutineHandlers
 import io.pureg.launcher.core.coroutines.runSuspendCatching
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
 import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -49,9 +51,11 @@ class WatchNextRepository(
     context: Context,
     private val preferencesRepository: LauncherPreferencesRepository? = null,
     private val debloatFeatureProvider: DebloatFeatureProvider? = null,
+    private val autoRefreshOnInit: Boolean = true,
+    exceptionHandler: CoroutineExceptionHandler = PureGCoroutineHandlers.defaultHandler("WatchNext"),
 ) {
     private val appContext = context.applicationContext
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
 
     private val _data = MutableStateFlow(WatchNextUiData(isLoading = true))
     val data: StateFlow<WatchNextUiData> = _data.asStateFlow()
@@ -71,7 +75,9 @@ class WatchNextRepository(
     init {
         registerContentObservers()
         observePreferenceChanges()
-        refresh()
+        if (autoRefreshOnInit) {
+            refresh()
+        }
     }
 
     @Volatile

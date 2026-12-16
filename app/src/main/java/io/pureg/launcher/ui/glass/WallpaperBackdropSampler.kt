@@ -12,21 +12,29 @@ import android.graphics.Shader
 import android.net.Uri
 import android.os.Build
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import io.pureg.launcher.core.wallpaper.WallpaperSpec
 import io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.theme.MenuThemeMode
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.max
@@ -211,8 +219,19 @@ fun rememberGlassBackdropSnapshot(
 ): GlassBackdropSnapshot? {
     val context = LocalContext.current
     val fallbackBackgroundArgb = LocalPureGVisualScheme.current.surface.toArgb()
+    val recycleScope = rememberCoroutineScope()
     var snapshot by remember { mutableStateOf<GlassBackdropSnapshot?>(null) }
     var versionCounter by remember { mutableIntStateOf(1) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            val pending = snapshot
+            snapshot = null
+            if (pending != null) {
+                scheduleBackdropSnapshotRecycle(recycleScope, pending)
+            }
+        }
+    }
 
     val quantizedSunX = dynamicScene?.celestial?.sun?.let { (it.x * 24f).toInt() } ?: -1
     val quantizedSunY = dynamicScene?.celestial?.sun?.let { (it.y * 24f).toInt() } ?: -1
@@ -233,13 +252,17 @@ fun rememberGlassBackdropSnapshot(
         quantizedScrim,
     ) {
         if (!enabled) {
+            val previous = snapshot
             snapshot = null
+            if (previous != null) {
+                scheduleBackdropSnapshotRecycle(recycleScope, previous)
+            }
             return@LaunchedEffect
         }
 
         // Adia ligeiramente o 1.º snapshot no arranque frio para não competir com o frame 0
         if (snapshot == null) {
-            kotlinx.coroutines.delay(350L)
+            delay(350L)
         }
 
         val built = withContext(Dispatchers.IO) {
@@ -253,12 +276,51 @@ fun rememberGlassBackdropSnapshot(
             )
         }
         if (built != null) {
+            val previous = snapshot
             versionCounter += 1
             snapshot = built
+            if (previous != null && previous !== built) {
+                scheduleBackdropSnapshotRecycle(recycleScope, previous)
+            }
         }
     }
 
     return snapshot
+}
+
+internal fun shouldEnableBackdropSampler(
+    ultraLightActive: Boolean,
+    isModalActive: Boolean,
+    menuThemeMode: MenuThemeMode,
+    enableLiquidClock: Boolean,
+): Boolean = !ultraLightActive && (
+    isModalActive || (menuThemeMode == MenuThemeMode.LIQUID_GLASS && enableLiquidClock)
+)
+
+internal fun scheduleBackdropSnapshotRecycle(
+    scope: CoroutineScope,
+    previous: GlassBackdropSnapshot,
+) {
+    scope.launch(NonCancellable) {
+        // Aguarda 2 frames de composição + drenagem do RenderThread antes de reciclar (PERF-02).
+        runCatching { withFrameNanos { } }
+        runCatching { withFrameNanos { } }
+        delay(120L)
+        recycleBackdropSnapshotNow(previous)
+    }
+}
+
+internal fun recycleBackdropSnapshotNow(snapshot: GlassBackdropSnapshot) {
+    runCatching {
+        if (!snapshot.sharpBitmap.isRecycled) {
+            snapshot.sharpBitmap.recycle()
+        }
+    }
+    runCatching {
+        if (!snapshot.blurBitmap.isRecycled) {
+            snapshot.blurBitmap.recycle()
+        }
+    }
 }
 
 private fun buildBackdropSnapshot(

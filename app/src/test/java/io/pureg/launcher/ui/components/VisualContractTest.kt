@@ -59,9 +59,7 @@ class VisualContractTest {
     fun `cartao de app mantem a etiqueta Telemovel em capsula propria`() {
         val source = read("ui/components/PureGAppIconCard.kt")
         assertTrue(source.contains("apps_badge_mobile"))
-        // Badge de alto contraste no modo monocromático (cápsula antracite + texto branco).
-        assertTrue(source.contains("MonochromeBadgeContainer"))
-        assertTrue(source.contains("MonochromeBadgeContent"))
+        assertTrue(source.contains("PureGStatusPill("))
     }
 
     @Test

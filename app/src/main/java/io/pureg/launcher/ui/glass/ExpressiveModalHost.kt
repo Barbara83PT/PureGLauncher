@@ -25,6 +25,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -49,6 +51,8 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.theme.PureGDesignProfile
+import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
 
 /**
  * Coordena o véu desfocado em camada única cacheada (`RenderEffect` API 31+ / AGSL API 33+)
@@ -244,40 +248,75 @@ fun PureGGlassDialogSurface(
         window?.setDimAmount(if (blurActive) 0.42f else 0.72f)
     }
 
-    val useGlassSurface = visualConfig.enableLiquidGlassShader
+    val useGlassSurface = visualConfig.enableLiquidGlassShader && scheme.profile == PureGDesignProfile.GLASS_CRISTAL
+    val resolvedContainerColor = when {
+        useGlassSurface -> Color.Transparent
+        scheme.profile == PureGDesignProfile.GLASS_CRISTAL && visualConfig.ultraLightActive ->
+            if (scheme.isDay) Color(0xECF7F9FF) else Color(0xEB121826)
+        else -> fallbackContainerColor
+    }
+    val showTopSpecular = !useGlassSurface &&
+        scheme.profile == PureGDesignProfile.GLASS_CRISTAL &&
+        !visualConfig.ultraLightActive &&
+        scheme.glassTopSpecular.alpha > 0f
+    val topSpecularModifier = if (showTopSpecular) {
+        Modifier.drawWithCache {
+            val strokePx = 1.dp.toPx()
+            val insetX = cornerRadius.toPx().coerceAtMost(size.width * 0.25f)
+            onDrawWithContent {
+                drawContent()
+                drawLine(
+                    color = scheme.glassTopSpecular,
+                    start = Offset(insetX, strokePx * 0.5f),
+                    end = Offset(size.width - insetX, strokePx * 0.5f),
+                    strokeWidth = strokePx,
+                )
+            }
+        }
+    } else {
+        Modifier
+    }
+    val dotMatrixModifier = if (scheme.profile == PureGDesignProfile.NOTHING_DOT && !visualConfig.ultraLightActive) {
+        Modifier.nothingDotMatrixBackground(scheme)
+    } else {
+        Modifier
+    }
 
     Surface(
-        modifier = modifier.then(
-            if (useGlassSurface) {
-                Modifier.liquidGlassBackground(
-                    shape = shape,
-                    cornerRadius = cornerRadius,
-                    fallbackColor = fallbackContainerColor,
-                    baseTintColor = scheme.cardSurface,
-                    interiorAlpha = 0.88f,
-                    interiorMix = 0.44f,
-                    bezelDp = 18.dp,
-                    refractDp = 15.dp,
-                    chromaticDp = 2.8.dp,
-                    isDialogWindow = true,
-                )
-            } else {
-                Modifier
-            },
-        ),
+        modifier = modifier
+            .then(
+                if (useGlassSurface) {
+                    Modifier.liquidGlassBackground(
+                        shape = shape,
+                        cornerRadius = cornerRadius,
+                        fallbackColor = fallbackContainerColor,
+                        baseTintColor = scheme.cardSurface,
+                        interiorAlpha = 0.88f,
+                        interiorMix = 0.44f,
+                        bezelDp = 18.dp,
+                        refractDp = 15.dp,
+                        chromaticDp = 2.8.dp,
+                        isDialogWindow = true,
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .then(dotMatrixModifier)
+            .then(topSpecularModifier),
         shape = shape,
         colors = SurfaceDefaults.colors(
-            containerColor = if (useGlassSurface) Color.Transparent else fallbackContainerColor,
+            containerColor = resolvedContainerColor,
             contentColor = scheme.onSurface,
         ),
-        border = if (useGlassSurface) {
-            Border.None
-        } else {
-            Border(
-                border = BorderStroke(
-                    1.dp,
-                    if (visualConfig.ultraLightActive) scheme.outlineVariant else Color.White.copy(alpha = 0.14f),
-                ),
+        border = when {
+            useGlassSurface -> Border.None
+            scheme.profile == PureGDesignProfile.MATERIAL_TONAL -> Border(
+                border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.24f)),
+                shape = shape,
+            )
+            else -> Border(
+                border = BorderStroke(1.dp, scheme.sheetBorder),
                 shape = shape,
             )
         },

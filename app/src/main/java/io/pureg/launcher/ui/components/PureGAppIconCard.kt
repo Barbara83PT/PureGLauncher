@@ -58,17 +58,11 @@ import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.InstalledApp
-import io.pureg.launcher.feature.apps.MonochromeBadgeContainer
-import io.pureg.launcher.feature.apps.MonochromeBadgeContent
-import io.pureg.launcher.feature.apps.MonochromeTileBackground
-import io.pureg.launcher.feature.apps.MonochromeTileBackgroundFocused
 import io.pureg.launcher.ui.theme.LocalDominantIconAccentEnabled
 import io.pureg.launcher.ui.theme.LocalGlassPalette
 import io.pureg.launcher.ui.theme.LocalNothingPalette
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.NothingVariant
 import io.pureg.launcher.ui.theme.PureGDesignProfile
-import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import kotlinx.coroutines.launch
 
@@ -160,16 +154,8 @@ fun PureGAppIconCard(
     val preferBanner = isBannerMode && app.hasTvBanner
     val padNonAdaptiveIcon = !isBannerMode
 
-    // Monocromia global "preto sobre branco" (MONOCHROME_ADAPTIVE): o bitmap chega sempre
-    // original do Coil e o filtro é aplicado apenas em draw-time (ColorFilter.colorMatrix).
-    // activeTheme/activeGlassVariant são State observáveis, pelo que a troca de variante
-    // recompõe o cartão imediatamente — OBSIDIAN_ORIGINAL/TV Material/Nothing OS ficam sem filtro.
     val scheme = LocalPureGVisualScheme.current
-    val monochromeActive = scheme.profile == PureGDesignProfile.GLASS_MONOCHROME
-    val monochromeTile = monochromeActive && !preferBanner
-    // Ícones SEMPRE com as cores originais, em todos os temas e variantes Liquid Glass.
-    // O filtro monocromático foi removido deste cartão (dock e grelha); a estética
-    // monocromática aplica-se apenas aos restantes elementos da UI (vidro, menus, etc.).
+    // Ícones sempre com as cores originais, em todos os temas.
     val iconColorFilter: ColorFilter? = null
 
     val iconRequest = remember(
@@ -195,7 +181,6 @@ fun PureGAppIconCard(
             targetHeightPx = targetH,
             preferRgb565 = performanceProfile.preferRgb565,
             padNonAdaptiveIcon = padNonAdaptiveIcon,
-            monochromeActive = monochromeActive,
         )
     }
 
@@ -204,24 +189,15 @@ fun PureGAppIconCard(
     val glassPalette = LocalGlassPalette.current
     val isNothingTheme = scheme.profile.isNothing
     val isGlassTheme = scheme.profile.isGlass
-    val useWhiteSpecularRing = scheme.profile == PureGDesignProfile.GLASS_CRISTAL ||
-        scheme.profile == PureGDesignProfile.GLASS_PRISMA
+    val useWhiteSpecularRing = scheme.profile == PureGDesignProfile.GLASS_CRISTAL
     val dominantAccentEnabled = LocalDominantIconAccentEnabled.current
-    val monoRingColor = scheme.onSurface
     val focusRingPrimary = when {
-        monochromeActive -> monoRingColor
-        isNothingTheme && nothingPalette.variant == NothingVariant.MONO -> nothingPalette.focusRingColor
-        isNothingTheme && nothingPalette.variant == NothingVariant.GLYPH -> nothingPalette.focusRingColor
         isGlassTheme -> glassPalette.focusRingColor
         useWhiteSpecularRing -> Color.White
         !dominantAccentEnabled -> scheme.itemFocusedBorder
         else -> appAccents.primaryColor
     }
     val focusRingSecondary = when {
-        monochromeActive -> monoRingColor.copy(alpha = 0.72f)
-        isNothingTheme && nothingPalette.variant == NothingVariant.MONO -> nothingPalette.focusRingColor
-        isNothingTheme && nothingPalette.variant == NothingVariant.GLYPH -> nothingPalette.focusRingColor
-        scheme.profile == PureGDesignProfile.GLASS_PRISMA -> PureGTokens.BrandCyan
         isGlassTheme -> glassPalette.focusRingColor.copy(alpha = 0.80f)
         useWhiteSpecularRing -> Color.White
         !dominantAccentEnabled -> scheme.primary
@@ -290,16 +266,8 @@ fun PureGAppIconCard(
                     },
                 shape = ClickableSurfaceDefaults.shape(shape = cardShape),
                 colors = TvFocusDefaults.cardColors(
-                    containerColor = when {
-                        monochromeTile -> MonochromeTileBackground
-                        isBeingMoved -> scheme.itemSelectedBg
-                        else -> scheme.cardSurface
-                    },
-                    focusedContainerColor = when {
-                        monochromeTile -> MonochromeTileBackgroundFocused
-                        isBeingMoved -> scheme.itemSelectedBg
-                        else -> scheme.itemFocusedBg
-                    },
+                    containerColor = if (isBeingMoved) scheme.itemSelectedBg else scheme.cardSurface,
+                    focusedContainerColor = if (isBeingMoved) scheme.itemSelectedBg else scheme.itemFocusedBg,
                 ),
                 border = if (isBeingMoved) {
                     ClickableSurfaceDefaults.border(
@@ -355,11 +323,7 @@ fun PureGAppIconCard(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(
-                                    if (monochromeTile) {
-                                        MonochromeTileBackground
-                                    } else {
-                                        scheme.cardSurface
-                                    },
+                                    scheme.cardSurface,
                                 )
                                 .padding(horizontal = 10.dp, vertical = 12.dp),
                             contentAlignment = Alignment.Center,
@@ -383,11 +347,7 @@ fun PureGAppIconCard(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(
-                                    if (monochromeTile) {
-                                        MonochromeTileBackground
-                                    } else {
-                                        scheme.cardSurface
-                                    },
+                                    scheme.cardSurface,
                                 )
                                 .padding(
                                     start = metrics.fallbackBannerIconPadding,
@@ -414,11 +374,7 @@ fun PureGAppIconCard(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(
-                                    if (monochromeTile) {
-                                        MonochromeTileBackground
-                                    } else {
-                                        scheme.cardSurface
-                                    },
+                                    scheme.cardSurface,
                                 )
                                 .then(
                                     if (app.hasTvBanner) {
@@ -445,17 +401,15 @@ fun PureGAppIconCard(
 
                     if (isFocused && !isBeingMoved && !app.hasLeanbackLauncher && metrics.shape != AppIconShape.CIRCLE) {
                         val badgeBg = when {
-                            monochromeTile -> MonochromeBadgeContainer
                             isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedBg
                             isNothingTheme -> nothingPalette.badgeMobileBg
-                            isGlassTheme -> MonochromeBadgeContainer.copy(alpha = 0.92f)
+                            isGlassTheme -> Color(0xEB181818)
                             else -> scheme.surfaceContainerLow.copy(alpha = 0.92f)
                         }
                         val badgeFg = when {
-                            monochromeTile -> MonochromeBadgeContent
                             isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedFg
                             isNothingTheme -> nothingPalette.badgeMobileFg
-                            isGlassTheme -> MonochromeBadgeContent
+                            isGlassTheme -> Color.White
                             else -> scheme.primary
                         }
                         val badgeBorder = when {
@@ -496,11 +450,7 @@ fun PureGAppIconCard(
                         .zIndex(1f)
                         .size(20.dp)
                         .background(
-                            color = if (monochromeTile) {
-                                MonochromeTileBackground.copy(alpha = 0.96f)
-                            } else {
-                                scheme.surface.copy(alpha = 0.88f)
-                            },
+                            color = scheme.surface.copy(alpha = 0.88f),
                             shape = CircleShape,
                         )
                         .then(
@@ -527,17 +477,15 @@ fun PureGAppIconCard(
 
             if (!isBeingMoved && !app.hasLeanbackLauncher && metrics.shape == AppIconShape.CIRCLE) {
                 val badgeBg = when {
-                    monochromeTile -> MonochromeBadgeContainer
                     isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedBg
                     isNothingTheme -> nothingPalette.badgeMobileBg
-                    isGlassTheme -> MonochromeBadgeContainer.copy(alpha = 0.92f)
+                    isGlassTheme -> Color(0xEB181818)
                     else -> scheme.surfaceContainerLow.copy(alpha = 0.92f)
                 }
                 val badgeFg = when {
-                    monochromeTile -> MonochromeBadgeContent
                     isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedFg
                     isNothingTheme -> nothingPalette.badgeMobileFg
-                    isGlassTheme -> MonochromeBadgeContent
+                    isGlassTheme -> Color.White
                     else -> scheme.primary
                 }
                 val badgeBorder = when {

@@ -8,17 +8,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.BuildConfig
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
- * Selo **DEBUG** não focável (só `BuildConfig.DEBUG`): cápsula âmbar `#F59E0B` com
- * texto preto a 12.sp. Em release não é composto (zero impacto visual/nele).
+ * Selo **DEBUG** não focável (só `BuildConfig.DEBUG`): cápsula âmbar alinhada aos tokens
+ * do Stitch (`#F59E0B` / `#EAB308`) com texto escuro a 12.sp.
  * Deliberadamente **sem** `focusable()`/`clickable()` — nunca entra na cadeia D-Pad.
  */
 @Composable
@@ -27,11 +27,12 @@ fun DebugBadge(
     showVersion: Boolean = false,
 ) {
     if (!BuildConfig.DEBUG) return
+    val scheme = LocalPureGVisualScheme.current
     val label = if (showVersion) "DEBUG · v${BuildConfig.VERSION_NAME}" else "DEBUG"
     Box(
         modifier = modifier
-            .background(Color(0xFFF59E0B), RoundedCornerShape(999.dp))
-            .border(1.dp, Color(0xFF14161B).copy(alpha = 0.35f), RoundedCornerShape(999.dp))
+            .background(scheme.debugBadgeBg, RoundedCornerShape(999.dp))
+            .border(1.dp, scheme.debugBadgeFg.copy(alpha = 0.25f), RoundedCornerShape(999.dp))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -41,7 +42,7 @@ fun DebugBadge(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
             ),
-            color = Color(0xFF14161B),
+            color = scheme.debugBadgeFg,
             maxLines = 1,
         )
     }

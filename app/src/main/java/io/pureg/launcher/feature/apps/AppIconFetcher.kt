@@ -39,12 +39,20 @@ data class AppIconRequest(
     val targetHeightPx: Int,
     val preferRgb565: Boolean,
     val padNonAdaptiveIcon: Boolean = false,
-    /**
-     * Mantido por compatibilidade de API dos chamadores. **Não** entra na chave de cache nem
-     * transforma o bitmap: apenas pede a amostragem antecipada da escolha monocromática.
-     */
-    val monochromeActive: Boolean = false,
 )
+
+internal object AppIconCacheKey {
+    fun build(
+        packageName: String,
+        activityName: String,
+        preferBanner: Boolean,
+        padNonAdaptiveIcon: Boolean,
+        targetWidthPx: Int,
+        targetHeightPx: Int,
+        preferRgb565: Boolean,
+    ): String =
+        "$packageName|$activityName|$preferBanner|$padNonAdaptiveIcon|${targetWidthPx}x$targetHeightPx|$preferRgb565"
+}
 
 class AppIconKeyer : Keyer<AppIconRequest> {
     override fun key(data: AppIconRequest, options: Options): String =
@@ -66,16 +74,8 @@ class AppIconFetcher(
 
     override suspend fun fetch(): FetchResult? = withContext(Dispatchers.IO) {
         val drawable = loadDrawable() ?: return@withContext null
-        var bitmap = drawableToDownsampledBitmap(drawable)
+        val bitmap = drawableToDownsampledBitmap(drawable)
         AdaptiveAccentCache.recordBitmapIfNeeded(data.packageName, bitmap)
-        // Amostragem única da escolha monocromática — nunca transforma o bitmap nem grava
-        // ícones em tons de cinza na cache partilhada do Coil. CPU-bound → Default.
-        if (data.monochromeActive) {
-            bitmap = withContext(Dispatchers.Default) {
-                MonochromeIconCache.recordBitmapIfNeeded(data.packageName, data.preferBanner, bitmap)
-                bitmap
-            }
-        }
         ImageFetchResult(
             image = bitmap.asImage(),
             isSampled = true,
@@ -115,11 +115,11 @@ class AppIconFetcher(
             )
         }
 
-        val config = if (data.preferRgb565 && data.preferBanner) {
-            Bitmap.Config.RGB_565
-        } else {
-            Bitmap.Config.ARGB_8888
-        }
+        val config = resolveTargetBitmapConfig(
+            drawable = drawable,
+            preferRgb565 = data.preferRgb565,
+            preferBanner = data.preferBanner,
+        )
 
         if (drawable is BitmapDrawable && drawable.bitmap != null) {
             val source = drawable.bitmap
@@ -179,9 +179,17 @@ class AppIconFetcher(
             drawH = max(1, (intrinsicH * fitScale).roundToInt().coerceAtMost(innerSide))
         }
 
+        val targetConfig = if (data.preferRgb565 && hasOpaqueAdaptiveBg) {
+            Bitmap.Config.RGB_565
+        } else if (data.preferRgb565 && isDrawableOpaque(drawable)) {
+            Bitmap.Config.RGB_565
+        } else {
+            Bitmap.Config.ARGB_8888
+        }
+
         val left = (sidePx - drawW) / 2
         val top = (sidePx - drawH) / 2
-        val bitmap = Bitmap.createBitmap(sidePx, sidePx, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(sidePx, sidePx, targetConfig)
         val canvas = Canvas(bitmap)
         drawable.setBounds(left, top, left + drawW, top + drawH)
         drawable.draw(canvas)
@@ -190,6 +198,25 @@ class AppIconFetcher(
 
     companion object {
         private const val NON_ADAPTIVE_INSET_RATIO = 0.14f
+
+        internal fun resolveTargetBitmapConfig(
+            drawable: Drawable,
+            preferRgb565: Boolean,
+            preferBanner: Boolean,
+        ): Bitmap.Config = if (preferRgb565 && (preferBanner || isDrawableOpaque(drawable))) {
+            Bitmap.Config.RGB_565
+        } else {
+            Bitmap.Config.ARGB_8888
+        }
+
+        internal fun isDrawableOpaque(drawable: Drawable): Boolean = when (drawable) {
+            is AdaptiveIconDrawable ->
+                drawable.background != null &&
+                    (drawable.background !is ColorDrawable || (drawable.background as ColorDrawable).alpha == 255)
+            is BitmapDrawable -> drawable.bitmap != null && !drawable.bitmap.hasAlpha()
+            is ColorDrawable -> drawable.alpha == 255
+            else -> false
+        }
     }
 
     class Factory(context: Context) : Fetcher.Factory<AppIconRequest> {

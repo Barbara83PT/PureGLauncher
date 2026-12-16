@@ -22,9 +22,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -40,6 +43,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
@@ -108,11 +112,16 @@ fun DynamicWallpaperLayer(
     }
     val noiseBrush = rememberAntiBandingNoiseBrush()
 
-    val skyFramingProgress by animateFloatAsState(
-        targetValue = if (skyOnlyFraming) 1f else 0f,
-        animationSpec = tween(durationMillis = 950, easing = FastOutSlowInEasing),
-        label = "wallpaper_sky_framing",
-    )
+    val targetFraming = if (skyOnlyFraming) 1f else 0f
+    val skyFramingProgress by if (profile.ultraLightActive) {
+        rememberUpdatedState(targetFraming)
+    } else {
+        animateFloatAsState(
+            targetValue = targetFraming,
+            animationSpec = tween(durationMillis = 950, easing = FastOutSlowInEasing),
+            label = "wallpaper_sky_framing",
+        )
+    }
 
     val targetWidthPx = if (useLowGpuFootprint) 1280 else profile.maxWallpaperWidthPx.coerceAtMost(1920)
     val targetHeightPx = if (useLowGpuFootprint) 720 else profile.maxWallpaperHeightPx.coerceAtMost(1080)
@@ -257,10 +266,13 @@ private class BakedWallpaperHolder(
     val imageBitmap: ImageBitmap,
 )
 
+private val sharedMainRecycleHandler by lazy(LazyThreadSafetyMode.NONE) {
+    android.os.Handler(android.os.Looper.getMainLooper())
+}
+
 private fun scheduleSafeBitmapRecycle(bitmap: Bitmap) {
     if (bitmap.isRecycled) return
-    val handler = android.os.Handler(android.os.Looper.getMainLooper())
-    handler.postDelayed(
+    sharedMainRecycleHandler.postDelayed(
         {
             if (!bitmap.isRecycled) {
                 bitmap.recycle()
@@ -553,82 +565,147 @@ private fun DrawScope.drawCenterCroppedImage(
     )
 }
 
+private data class SunAtmosphereKey(
+    val widthPx: Int,
+    val heightPx: Int,
+    val sunX: Float,
+    val sunY: Float,
+    val sunAlpha: Float,
+    val sunColorArgb: Long,
+)
+
+private class SunAtmosphereBrushes(
+    val key: SunAtmosphereKey,
+    val center: Offset,
+    val outerRadius: Float,
+    val outerBrush: Brush,
+    val midRadius: Float,
+    val midBrush: Brush,
+    val rays: List<Triple<Offset, Offset, Brush>>,
+    val rayStrokeWidth: Float,
+    val diskRadius: Float,
+    val diskBrush: Brush,
+)
+
+@Volatile
+private var cachedSunBrushes: SunAtmosphereBrushes? = null
+
 private fun DrawScope.drawSunAtmosphereAndDisk(
     sunX: Float,
     sunY: Float,
     sunAlpha: Float,
     sunColorArgb: Long,
 ) {
-    val center = Offset(sunX * size.width, sunY * size.height)
-    val sunColor = Color(sunColorArgb)
-    val minDim = size.minDimension
+    val key = SunAtmosphereKey(
+        widthPx = size.width.roundToInt(),
+        heightPx = size.height.roundToInt(),
+        sunX = sunX,
+        sunY = sunY,
+        sunAlpha = sunAlpha,
+        sunColorArgb = sunColorArgb,
+    )
+    val cached = cachedSunBrushes?.takeIf { it.key == key } ?: buildSunAtmosphereBrushes(key, size).also {
+        cachedSunBrushes = it
+    }
 
     drawCircle(
-        brush = Brush.radialGradient(
-            colorStops = arrayOf(
-                0.0f to sunColor.copy(alpha = (0.22f * sunAlpha).coerceIn(0f, 1f)),
-                0.35f to sunColor.copy(alpha = (0.09f * sunAlpha).coerceIn(0f, 1f)),
-                1.0f to Color.Transparent,
-            ),
-            center = center,
-            radius = minDim * 0.42f,
-        ),
-        radius = minDim * 0.42f,
-        center = center,
+        brush = cached.outerBrush,
+        radius = cached.outerRadius,
+        center = cached.center,
     )
     drawCircle(
-        brush = Brush.radialGradient(
-            colorStops = arrayOf(
-                0.0f to Color.White.copy(alpha = (0.55f * sunAlpha).coerceIn(0f, 1f)),
-                0.30f to sunColor.copy(alpha = (0.28f * sunAlpha).coerceIn(0f, 1f)),
-                0.70f to sunColor.copy(alpha = (0.06f * sunAlpha).coerceIn(0f, 1f)),
-                1.0f to Color.Transparent,
-            ),
-            center = center,
-            radius = minDim * 0.14f,
+        brush = cached.midBrush,
+        radius = cached.midRadius,
+        center = cached.center,
+    )
+    for ((p1, p2, brush) in cached.rays) {
+        drawLine(
+            brush = brush,
+            start = p1,
+            end = p2,
+            strokeWidth = cached.rayStrokeWidth,
+            cap = StrokeCap.Round,
+        )
+    }
+    drawCircle(
+        brush = cached.diskBrush,
+        radius = cached.diskRadius,
+        center = cached.center,
+    )
+}
+
+private fun buildSunAtmosphereBrushes(
+    key: SunAtmosphereKey,
+    size: androidx.compose.ui.geometry.Size,
+): SunAtmosphereBrushes {
+    val center = Offset(key.sunX * size.width, key.sunY * size.height)
+    val sunColor = Color(key.sunColorArgb)
+    val minDim = size.minDimension
+    val sunAlpha = key.sunAlpha
+    val outerRadius = minDim * 0.42f
+    val outerBrush = Brush.radialGradient(
+        colorStops = arrayOf(
+            0.0f to sunColor.copy(alpha = (0.22f * sunAlpha).coerceIn(0f, 1f)),
+            0.35f to sunColor.copy(alpha = (0.09f * sunAlpha).coerceIn(0f, 1f)),
+            1.0f to Color.Transparent,
         ),
-        radius = minDim * 0.14f,
         center = center,
+        radius = outerRadius,
+    )
+    val midRadius = minDim * 0.14f
+    val midBrush = Brush.radialGradient(
+        colorStops = arrayOf(
+            0.0f to Color.White.copy(alpha = (0.55f * sunAlpha).coerceIn(0f, 1f)),
+            0.30f to sunColor.copy(alpha = (0.28f * sunAlpha).coerceIn(0f, 1f)),
+            0.70f to sunColor.copy(alpha = (0.06f * sunAlpha).coerceIn(0f, 1f)),
+            1.0f to Color.Transparent,
+        ),
+        center = center,
+        radius = midRadius,
     )
     val rayLen = minDim * 0.13f
     val rayAlpha = (0.14f * sunAlpha).coerceIn(0f, 1f)
-    for (k in 0 until 3) {
+    val rays = (0 until 3).map { k ->
         val angleRad = Math.toRadians(15.0 + k * 60.0)
         val dx = (cos(angleRad) * rayLen).toFloat()
         val dy = (sin(angleRad) * rayLen).toFloat()
         val p1 = Offset(center.x - dx, center.y - dy)
         val p2 = Offset(center.x + dx, center.y + dy)
-        drawLine(
-            brush = Brush.linearGradient(
-                colorStops = arrayOf(
-                    0.0f to Color.Transparent,
-                    0.44f to sunColor.copy(alpha = rayAlpha * 0.55f),
-                    0.50f to Color.White.copy(alpha = rayAlpha),
-                    0.56f to sunColor.copy(alpha = rayAlpha * 0.55f),
-                    1.0f to Color.Transparent,
-                ),
-                start = p1,
-                end = p2,
+        val rayBrush = Brush.linearGradient(
+            colorStops = arrayOf(
+                0.0f to Color.Transparent,
+                0.44f to sunColor.copy(alpha = rayAlpha * 0.55f),
+                0.50f to Color.White.copy(alpha = rayAlpha),
+                0.56f to sunColor.copy(alpha = rayAlpha * 0.55f),
+                1.0f to Color.Transparent,
             ),
             start = p1,
             end = p2,
-            strokeWidth = (minDim * 0.0045f).coerceAtLeast(1.5f),
-            cap = StrokeCap.Round,
         )
+        Triple(p1, p2, rayBrush)
     }
-    drawCircle(
-        brush = Brush.radialGradient(
-            colorStops = arrayOf(
-                0.0f to Color.White.copy(alpha = (1.0f * sunAlpha).coerceIn(0f, 1f)),
-                0.55f to Color.White.copy(alpha = (0.88f * sunAlpha).coerceIn(0f, 1f)),
-                0.82f to sunColor.copy(alpha = (0.45f * sunAlpha).coerceIn(0f, 1f)),
-                1.0f to Color.Transparent,
-            ),
-            center = center,
-            radius = minDim * 0.024f,
+    val diskRadius = minDim * 0.024f
+    val diskBrush = Brush.radialGradient(
+        colorStops = arrayOf(
+            0.0f to Color.White.copy(alpha = (1.0f * sunAlpha).coerceIn(0f, 1f)),
+            0.55f to Color.White.copy(alpha = (0.88f * sunAlpha).coerceIn(0f, 1f)),
+            0.82f to sunColor.copy(alpha = (0.45f * sunAlpha).coerceIn(0f, 1f)),
+            1.0f to Color.Transparent,
         ),
-        radius = minDim * 0.024f,
         center = center,
+        radius = diskRadius,
+    )
+    return SunAtmosphereBrushes(
+        key = key,
+        center = center,
+        outerRadius = outerRadius,
+        outerBrush = outerBrush,
+        midRadius = midRadius,
+        midBrush = midBrush,
+        rays = rays,
+        rayStrokeWidth = (minDim * 0.0045f).coerceAtLeast(1.5f),
+        diskRadius = diskRadius,
+        diskBrush = diskBrush,
     )
 }
 
@@ -753,99 +830,102 @@ private fun StormLightningLayer(
     } else {
         val mainBolt = remember { Path() }
         val branchBolt = remember { Path() }
-        // Relâmpago atmosférico recortado apenas ao céu (sky_mask) + reflexo subtil na água
-        Canvas(
+        // Relâmpago atmosférico recortado apenas ao céu (sky_mask) + reflexo subtil na água,
+        // com Brushes/Strokes/Paths cacheados por tamanho para 0 alocações por frame (PERF-05).
+        Spacer(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
                     alpha = flashAlpha.value
                     compositingStrategy = CompositingStrategy.Offscreen
                     blendMode = BlendMode.Screen
+                }
+                .drawWithCache {
+                    val w = size.width
+                    val h = size.height
+                    val strikeX = w * 0.52f
+                    val glowBrush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFFEAF4FF).copy(alpha = 0.72f),
+                            Color(0xFFA8C9FF).copy(alpha = 0.30f),
+                            Color.Transparent,
+                        ),
+                        center = Offset(strikeX, h * 0.24f),
+                        radius = size.maxDimension * 0.45f,
+                    )
+                    mainBolt.reset()
+                    mainBolt.moveTo(strikeX - w * 0.02f, 0f)
+                    mainBolt.lineTo(strikeX - w * 0.005f, h * 0.14f)
+                    mainBolt.lineTo(strikeX + w * 0.018f, h * 0.24f)
+                    mainBolt.lineTo(strikeX - w * 0.012f, h * 0.36f)
+                    mainBolt.lineTo(strikeX + w * 0.010f, h * 0.48f)
+                    mainBolt.lineTo(strikeX - w * 0.004f, h * 0.65f)
+
+                    branchBolt.reset()
+                    branchBolt.moveTo(strikeX + w * 0.018f, h * 0.24f)
+                    branchBolt.lineTo(strikeX + w * 0.055f, h * 0.34f)
+                    branchBolt.lineTo(strikeX + w * 0.070f, h * 0.44f)
+
+                    val haloStroke = Stroke(width = w * 0.009f, cap = StrokeCap.Round)
+                    val coreStroke = Stroke(width = w * 0.003f, cap = StrokeCap.Round)
+                    val branchStroke = Stroke(width = w * 0.002f, cap = StrokeCap.Round)
+                    val haloColor = Color(0xFFB8DCFF).copy(alpha = 0.55f)
+                    val branchColor = Color(0xFFDCEEFF).copy(alpha = 0.75f)
+                    val dstSize = IntSize(w.roundToInt(), h.roundToInt())
+
+                    onDrawBehind {
+                        drawRect(brush = glowBrush)
+                        drawPath(path = mainBolt, color = haloColor, style = haloStroke)
+                        drawPath(path = mainBolt, color = Color.White, style = coreStroke)
+                        drawPath(path = branchBolt, color = branchColor, style = branchStroke)
+                        if (skyMaskBitmap != null) {
+                            drawImage(
+                                image = skyMaskBitmap,
+                                dstSize = dstSize,
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                    }
                 },
-        ) {
-            val w = size.width
-            val h = size.height
-            val strikeX = w * 0.52f
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFEAF4FF).copy(alpha = 0.72f),
-                        Color(0xFFA8C9FF).copy(alpha = 0.30f),
-                        Color.Transparent,
-                    ),
-                    center = Offset(strikeX, h * 0.24f),
-                    radius = size.maxDimension * 0.45f,
-                ),
-            )
-
-            // Descarga principal no vão central atrás das colinas
-            mainBolt.reset()
-            mainBolt.moveTo(strikeX - w * 0.02f, 0f)
-            mainBolt.lineTo(strikeX - w * 0.005f, h * 0.14f)
-            mainBolt.lineTo(strikeX + w * 0.018f, h * 0.24f)
-            mainBolt.lineTo(strikeX - w * 0.012f, h * 0.36f)
-            mainBolt.lineTo(strikeX + w * 0.010f, h * 0.48f)
-            mainBolt.lineTo(strikeX - w * 0.004f, h * 0.65f)
-
-            branchBolt.reset()
-            branchBolt.moveTo(strikeX + w * 0.018f, h * 0.24f)
-            branchBolt.lineTo(strikeX + w * 0.055f, h * 0.34f)
-            branchBolt.lineTo(strikeX + w * 0.070f, h * 0.44f)
-            drawPath(
-                path = mainBolt,
-                color = Color(0xFFB8DCFF).copy(alpha = 0.55f),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.009f, cap = StrokeCap.Round),
-            )
-            drawPath(
-                path = mainBolt,
-                color = Color.White,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.003f, cap = StrokeCap.Round),
-            )
-            drawPath(
-                path = branchBolt,
-                color = Color(0xFFDCEEFF).copy(alpha = 0.75f),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.002f, cap = StrokeCap.Round),
-            )
-
-            if (skyMaskBitmap != null) {
-                drawImage(
-                    image = skyMaskBitmap,
-                    dstSize = IntSize(w.roundToInt(), h.roundToInt()),
-                    blendMode = BlendMode.DstIn,
-                )
-            }
-        }
+        )
 
         if (waterMaskBitmap != null) {
-            Canvas(
+            Spacer(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
                         alpha = flashAlpha.value * 0.45f
                         compositingStrategy = CompositingStrategy.Offscreen
                         blendMode = BlendMode.Screen
+                    }
+                    .drawWithCache {
+                        val w = size.width
+                        val h = size.height
+                        val center = Offset(w * 0.52f, h * 0.72f)
+                        val radius = w * 0.16f
+                        val waterBrush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFFDDEEFF).copy(alpha = 0.70f),
+                                Color.Transparent,
+                            ),
+                            center = center,
+                            radius = radius,
+                        )
+                        val dstSize = IntSize(w.roundToInt(), h.roundToInt())
+                        onDrawBehind {
+                            drawCircle(
+                                brush = waterBrush,
+                                radius = radius,
+                                center = center,
+                            )
+                            drawImage(
+                                image = waterMaskBitmap,
+                                dstSize = dstSize,
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
                     },
-            ) {
-                val w = size.width
-                val h = size.height
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0xFFDDEEFF).copy(alpha = 0.70f),
-                            Color.Transparent,
-                        ),
-                        center = Offset(w * 0.52f, h * 0.72f),
-                        radius = w * 0.16f,
-                    ),
-                    radius = w * 0.16f,
-                    center = Offset(w * 0.52f, h * 0.72f),
-                )
-                drawImage(
-                    image = waterMaskBitmap,
-                    dstSize = IntSize(w.roundToInt(), h.roundToInt()),
-                    blendMode = BlendMode.DstIn,
-                )
-            }
+            )
         }
     }
 }

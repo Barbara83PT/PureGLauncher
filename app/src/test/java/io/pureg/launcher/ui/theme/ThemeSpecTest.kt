@@ -1,5 +1,6 @@
 package io.pureg.launcher.ui.theme
 
+import androidx.compose.ui.graphics.Color
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,49 +11,23 @@ import org.junit.Test
 class ThemeSpecTest {
 
     @Test
-    fun `resolveDesignProfile mapeia todas as 9 combinacoes de familia e variante`() {
+    fun `resolveDesignProfile mapeia os 3 temas finais`() {
         assertEquals(
             PureGDesignProfile.MATERIAL_TONAL,
-            resolveDesignProfile(MenuThemeMode.GOOGLE_TV, MaterialVariant.TONAL, LiquidGlassVariant.CLEAR_GLASS, NothingVariant.DOT),
-        )
-        assertEquals(
-            PureGDesignProfile.MATERIAL_EXPRESSIVE,
-            resolveDesignProfile(MenuThemeMode.GOOGLE_TV, MaterialVariant.EXPRESSIVE, LiquidGlassVariant.CLEAR_GLASS, NothingVariant.DOT),
-        )
-        assertEquals(
-            PureGDesignProfile.MATERIAL_OLED,
-            resolveDesignProfile(MenuThemeMode.GOOGLE_TV, MaterialVariant.OLED, LiquidGlassVariant.CLEAR_GLASS, NothingVariant.DOT),
-        )
-
-        assertEquals(
-            PureGDesignProfile.GLASS_MONOCHROME,
-            resolveDesignProfile(MenuThemeMode.LIQUID_GLASS, MaterialVariant.TONAL, LiquidGlassVariant.MONOCHROME_ADAPTIVE, NothingVariant.DOT),
+            resolveDesignProfile(MenuThemeMode.GOOGLE_TV),
         )
         assertEquals(
             PureGDesignProfile.GLASS_CRISTAL,
-            resolveDesignProfile(MenuThemeMode.LIQUID_GLASS, MaterialVariant.TONAL, LiquidGlassVariant.CLEAR_GLASS, NothingVariant.DOT),
+            resolveDesignProfile(MenuThemeMode.LIQUID_GLASS),
         )
-        assertEquals(
-            PureGDesignProfile.GLASS_PRISMA,
-            resolveDesignProfile(MenuThemeMode.LIQUID_GLASS, MaterialVariant.TONAL, LiquidGlassVariant.OBSIDIAN_ORIGINAL, NothingVariant.DOT),
-        )
-
         assertEquals(
             PureGDesignProfile.NOTHING_DOT,
-            resolveDesignProfile(MenuThemeMode.NOTHING_OS, MaterialVariant.TONAL, LiquidGlassVariant.CLEAR_GLASS, NothingVariant.DOT),
-        )
-        assertEquals(
-            PureGDesignProfile.NOTHING_GLYPH,
-            resolveDesignProfile(MenuThemeMode.NOTHING_OS, MaterialVariant.TONAL, LiquidGlassVariant.CLEAR_GLASS, NothingVariant.GLYPH),
-        )
-        assertEquals(
-            PureGDesignProfile.NOTHING_MONO,
-            resolveDesignProfile(MenuThemeMode.NOTHING_OS, MaterialVariant.TONAL, LiquidGlassVariant.CLEAR_GLASS, NothingVariant.MONO),
+            resolveDesignProfile(MenuThemeMode.NOTHING_OS),
         )
     }
 
     @Test
-    fun `resolveVisualScheme garante contraste Dia e Noite nos 9 perfis`() {
+    fun `resolveVisualScheme garante contraste Dia e Noite nos 3 perfis`() {
         for (profile in PureGDesignProfile.entries) {
             val day = resolveVisualScheme(profile, DayPeriod.DAY)
             val night = resolveVisualScheme(profile, DayPeriod.NIGHT)
@@ -77,16 +52,16 @@ class ThemeSpecTest {
 
     @Test
     fun `typographyForProfile garante familias e tamanhos legiveis em TV`() {
+        assertEquals(3, PureGDesignProfile.entries.size)
         for (profile in PureGDesignProfile.entries) {
             val typo = typographyForProfile(profile)
             assertTrue("$profile labelMedium >= 12sp", typo.labelMedium.fontSize.value >= 12f)
             assertTrue("$profile bodyMedium >= 12sp", typo.bodyMedium.fontSize.value >= 12f)
-            assertEquals(PureGDesignProfile.entries.size, 9)
         }
     }
 
     @Test
-    fun `estados D-Pad Selecionado vs Focado cumprem Regra 7 nos 9 perfis em Dia e Noite`() {
+    fun `estados D-Pad Selecionado vs Focado cumprem Regra 7 nos 3 perfis em Dia e Noite`() {
         for (profile in PureGDesignProfile.entries) {
             for (period in listOf(DayPeriod.DAY, DayPeriod.NIGHT)) {
                 val scheme = resolveVisualScheme(profile, period)
@@ -105,5 +80,38 @@ class ThemeSpecTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun `tokens Stitch exatos de Material Tonal, Glass Cristal e Nothing Dot estao alinhados`() {
+        val matNight = resolveVisualScheme(PureGDesignProfile.MATERIAL_TONAL, DayPeriod.NIGHT)
+        val matDay = resolveVisualScheme(PureGDesignProfile.MATERIAL_TONAL, DayPeriod.DAY)
+        assertEquals(Color(0xFF0F141B), matNight.surface)
+        assertEquals(Color(0xFF87D1EB), matNight.itemFocusedBg)
+        assertEquals(Color(0xFFF9FDFF), matNight.itemFocusedBorder)
+        assertEquals(Color(0xFFF8F9FF), matDay.surface)
+        assertEquals(Color(0xFF004C5D), matDay.itemFocusedBg)
+        assertEquals(Color(0xFF003543), matDay.itemFocusedBorder)
+
+        val glassNight = resolveVisualScheme(PureGDesignProfile.GLASS_CRISTAL, DayPeriod.NIGHT)
+        val glassDay = resolveVisualScheme(PureGDesignProfile.GLASS_CRISTAL, DayPeriod.DAY)
+        assertEquals(Color(0xFF101418), glassNight.surface)
+        assertEquals(Color(0xFF7DD3FC), glassNight.itemFocusedBorder)
+        assertEquals(Color(0xFF99CBFF), glassNight.primary)
+        assertTrue(glassNight.glassTopSpecular.alpha > 0f)
+        assertEquals(Color(0xFFF7F9FF), glassDay.surface)
+        assertEquals(Color(0xFF191C20), glassDay.onSurface)
+        assertEquals(Color(0xFF0284C7), glassDay.itemFocusedBorder)
+        assertTrue(glassDay.glassTopSpecular.alpha > 0f)
+
+        val nothingNight = resolveVisualScheme(PureGDesignProfile.NOTHING_DOT, DayPeriod.NIGHT)
+        val nothingDay = resolveVisualScheme(PureGDesignProfile.NOTHING_DOT, DayPeriod.DAY)
+        assertEquals(Color(0xFF0B0B0D), nothingNight.surface)
+        assertEquals(Color(0xFFD71921), nothingNight.primary)
+        assertEquals(Color(0xFFD71921), nothingNight.itemFocusedBg)
+        assertEquals(Color(0xFFF4F4F6), nothingNight.onSurface)
+        assertEquals(Color(0xFFF2F2F4), nothingDay.surface)
+        assertEquals(Color(0xFF111114), nothingDay.onSurface)
+        assertEquals(Color(0xFFD71921), nothingDay.itemFocusedBg)
     }
 }

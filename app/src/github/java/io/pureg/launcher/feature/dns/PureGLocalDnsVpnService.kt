@@ -1,9 +1,19 @@
 package io.pureg.launcher.feature.dns
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.net.VpnService
+import android.os.Build
 import android.os.ParcelFileDescriptor
+import androidx.core.content.ContextCompat
+import io.pureg.launcher.MainActivity
+import io.pureg.launcher.R
+import io.pureg.launcher.core.coroutines.PureGCoroutineHandlers
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,30 +25,31 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.io.DataInputStream
-import java.io.DataOutputStream
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.net.InetSocketAddress
-import java.net.Socket
-import javax.net.ssl.SSLSocket
-import javax.net.ssl.SSLSocketFactory
 
 /**
  * Fallback leve via VPN local exclusivamente para consultas DNS (rota /32 dedicada)
  * encaminhadas por DNS-over-TLS (porta 853) quando `WRITE_SECURE_SETTINGS` não está disponível.
+ *
+ * Auditoria [PERF-03]:
+ * - Usa [DnsOverTlsForwarder] com semáforo (`permits = 6`), cache LRU TTL (256 entradas)
+ *   e canal DoT persistente com reconexão automática;
+ * - Promovido a `startForeground` discreto (`IMPORTANCE_LOW`) para estabilidade contínua.
  */
 class PureGLocalDnsVpnService : VpnService() {
 
     private var vpnInterface: ParcelFileDescriptor? = null
     private var serviceScope: CoroutineScope? = null
     private var loopJob: Job? = null
+    private var forwarder: DnsOverTlsForwarder? = null
 
     @Volatile
     private var targetHostname: String = DEFAULT_PRIVATE_DNS_HOST
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            LauncherPreferencesRepository.cacheVpnAutoStartEnabledSync(this, false)
             shutdownVpn()
             stopSelf()
             return START_NOT_STICKY
@@ -52,13 +63,16 @@ class PureGLocalDnsVpnService : VpnService() {
             ?.takeIf(PrivateDnsValidator::isValidHostname)
         val requestedHost = explicitHost ?: cachedHost ?: DEFAULT_PRIVATE_DNS_HOST
         LauncherPreferencesRepository.cacheVpnHostnameSync(this, requestedHost)
+        LauncherPreferencesRepository.cacheVpnAutoStartEnabledSync(this, true)
         targetHostname = requestedHost
 
+        promoteToForeground(requestedHost)
         startTunnel()
         return START_STICKY
     }
 
     override fun onRevoke() {
+        LauncherPreferencesRepository.cacheVpnAutoStartEnabledSync(this, false)
         shutdownVpn()
         stopSelf()
         super.onRevoke()
@@ -69,8 +83,52 @@ class PureGLocalDnsVpnService : VpnService() {
         super.onDestroy()
     }
 
+    private fun promoteToForeground(hostname: String) {
+        ensureNotificationChannel()
+        val openAppIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).addFlags(
+                Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP,
+            ),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = Notification.Builder(this, NOTIFICATION_CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(getString(R.string.settings_private_dns_title))
+            .setContentText(getString(R.string.dns_status_vpn_active, hostname))
+            .setOngoing(true)
+            .setContentIntent(openAppIntent)
+            .build()
+
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(
+                    FOREGROUND_NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+                )
+            } else {
+                startForeground(FOREGROUND_NOTIFICATION_ID, notification)
+            }
+        }
+    }
+
+    private fun ensureNotificationChannel() {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        if (manager.getNotificationChannel(NOTIFICATION_CHANNEL_ID) != null) return
+        val channel = NotificationChannel(
+            NOTIFICATION_CHANNEL_ID,
+            getString(R.string.settings_private_dns_title),
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            setShowBadge(false)
+        }
+        manager.createNotificationChannel(channel)
+    }
+
     private fun startTunnel() {
-        shutdownVpn()
+        shutdownVpn(keepForeground = true)
 
         val builder = Builder()
             .setSession("PureG DNS")
@@ -82,8 +140,8 @@ class PureGLocalDnsVpnService : VpnService() {
 
         val pfd = runCatching { builder.establish() }.getOrNull()
         if (pfd == null) {
-            _isRunning.value = false
-            _activeHostname.value = null
+            LauncherPreferencesRepository.cacheVpnAutoStartEnabledSync(this, false)
+            shutdownVpn()
             stopSelf()
             return
         }
@@ -92,7 +150,14 @@ class PureGLocalDnsVpnService : VpnService() {
         _isRunning.value = true
         _activeHostname.value = targetHostname
 
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val dotForwarder = DnsOverTlsForwarder(
+            protectSocket = { rawSocket -> protect(rawSocket) },
+        )
+        forwarder = dotForwarder
+
+        val scope = CoroutineScope(
+            SupervisorJob() + Dispatchers.IO + PureGCoroutineHandlers.defaultHandler("LocalDnsVpn"),
+        )
         serviceScope = scope
 
         loopJob = scope.launch {
@@ -106,8 +171,21 @@ class PureGLocalDnsVpnService : VpnService() {
                 if (readBytes <= 0) break
 
                 val query = Ipv4UdpDnsCodec.parseIpv4UdpDnsQuery(buffer, readBytes) ?: continue
+                val cachedDns = dotForwarder.resolveCachedOrNull(targetHostname, query.dnsPayload)
+                if (cachedDns != null) {
+                    val packets = Ipv4UdpDnsCodec.buildIpv4UdpDnsResponsePackets(
+                        query = query,
+                        dnsResponse = cachedDns,
+                        mtu = VPN_MTU,
+                    )
+                    synchronized(outputLock) {
+                        packets.forEach { packet -> runCatching { output.write(packet) } }
+                    }
+                    continue
+                }
+
                 launch {
-                    val dnsResponse = forwardDnsOverTls(
+                    val dnsResponse = dotForwarder.forward(
                         hostname = targetHostname,
                         queryPayload = query.dnsPayload,
                     ) ?: Ipv4UdpDnsCodec.buildServFailDnsResponse(query.dnsPayload)
@@ -128,48 +206,20 @@ class PureGLocalDnsVpnService : VpnService() {
         }
     }
 
-    private fun forwardDnsOverTls(
-        hostname: String,
-        queryPayload: ByteArray,
-    ): ByteArray? {
-        return runCatching {
-            val rawSocket = Socket()
-            protect(rawSocket)
-            rawSocket.soTimeout = DOT_TIMEOUT_MS
-            rawSocket.connect(InetSocketAddress(hostname, DOT_PORT), DOT_TIMEOUT_MS)
-
-            val sslSocket = (SSLSocketFactory.getDefault() as SSLSocketFactory)
-                .createSocket(rawSocket, hostname, DOT_PORT, true) as SSLSocket
-
-            sslSocket.use { tls ->
-                tls.soTimeout = DOT_TIMEOUT_MS
-                tls.sslParameters = tls.sslParameters.apply {
-                    endpointIdentificationAlgorithm = "HTTPS"
-                }
-                tls.startHandshake()
-
-                val out = DataOutputStream(tls.outputStream)
-                out.writeShort(queryPayload.size)
-                out.write(queryPayload)
-                out.flush()
-
-                val input = DataInputStream(tls.inputStream)
-                val responseLen = input.readUnsignedShort()
-                if (responseLen <= 0 || responseLen > 4096) return null
-                ByteArray(responseLen).also { input.readFully(it) }
-            }
-        }.getOrNull()
-    }
-
-    private fun shutdownVpn() {
+    private fun shutdownVpn(keepForeground: Boolean = false) {
         loopJob?.cancel()
         loopJob = null
         serviceScope?.cancel()
         serviceScope = null
+        forwarder?.close()
+        forwarder = null
         runCatching { vpnInterface?.close() }
         vpnInterface = null
         _isRunning.value = false
         _activeHostname.value = null
+        if (!keepForeground) {
+            runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+        }
     }
 
     companion object {
@@ -179,8 +229,8 @@ class PureGLocalDnsVpnService : VpnService() {
         private const val VIRTUAL_TUN_IP = "10.215.173.1"
         private const val VIRTUAL_DNS_IP = "10.215.173.2"
         private const val VPN_MTU = 1500
-        private const val DOT_PORT = 853
-        private const val DOT_TIMEOUT_MS = 5_000
+        private const val FOREGROUND_NOTIFICATION_ID = 4109
+        private const val NOTIFICATION_CHANNEL_ID = "pureg_local_dns_vpn"
 
         private val _isRunning = MutableStateFlow(false)
         val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
@@ -193,7 +243,7 @@ class PureGLocalDnsVpnService : VpnService() {
                 action = ACTION_START
                 putExtra(EXTRA_HOSTNAME, hostname)
             }
-            context.startService(intent)
+            ContextCompat.startForegroundService(context, intent)
         }
 
         fun stop(context: Context) {

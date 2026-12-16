@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -34,7 +35,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
 import io.pureg.launcher.ui.theme.LocalGlassPalette
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
@@ -201,23 +201,9 @@ fun Modifier.liquidGlassBackground(
     val resolvedFallbackColor = if (fallbackColor != Color.Unspecified) fallbackColor else scheme.topBarFloatingBackground
     val resolvedBaseTintColor = if (baseTintColor != Color.Unspecified) baseTintColor else scheme.surfaceContainerLow
     val isClearGlass = scheme.profile == PureGDesignProfile.GLASS_CRISTAL
-    val isMonochromeAdaptive = scheme.profile == PureGDesignProfile.GLASS_MONOCHROME
-    val isPrismaGlass = scheme.profile == PureGDesignProfile.GLASS_PRISMA
 
-    // 1. Monocromo: vidro fosco limpo e uniforme — SEM efeito espelhado/metálico nem gradiente.
-    if (isMonochromeAdaptive) {
-        return@composed this
-            .clip(shape)
-            .background(resolvedFallbackColor, shape)
-            .border(
-                border = BorderStroke(1.dp, glassPalette.borderStrong),
-                shape = shape,
-            )
-    }
-
-    // 2. Cristal, Day Mode claro, Modo Ultra-Leve (<= 2 GB RAM) ou API 26-32:
-    // substitui o shader espelhado/refracao pesada por superficies translucidas leves e borda fina limpa,
-    // preservando contraste AAA (especialmente #181818 em Cristal Dia e #090C12 em Prisma Dia).
+    // Cristal, Day Mode claro, Modo Ultra-Leve (<= 2 GB RAM) ou API 26-32:
+    // usa superfícies translúcidas leves e borda fina limpa, preservando contraste #181818 em Dia.
     if (!visualConfig.enableLiquidGlassShader ||
         !glassPalette.allowMirrorShader ||
         glassPalette.isLightCapsuleSurface ||
@@ -225,7 +211,20 @@ fun Modifier.liquidGlassBackground(
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
     ) {
         if (isClearGlass) {
-            val baseSurface = if (backdrop != null && !visualConfig.ultraLightActive) {
+            if (visualConfig.ultraLightActive) {
+                // Fallback translúcido leve em boxes <= 2 GB RAM: sem blur nem brilho especular pesado.
+                val lightFallback = resolvedFallbackColor.copy(
+                    alpha = resolvedFallbackColor.alpha.coerceAtLeast(0.86f),
+                )
+                return@composed this
+                    .clip(shape)
+                    .background(lightFallback, shape)
+                    .border(
+                        border = BorderStroke(1.dp, glassPalette.borderStrong),
+                        shape = shape,
+                    )
+            }
+            val baseSurface = if (backdrop != null) {
                 val blurImage = remember(backdrop) { backdrop.blurBitmap.asImageBitmap() }
                 this
                     .clip(shape)
@@ -249,34 +248,28 @@ fun Modifier.liquidGlassBackground(
                     .clip(shape)
                     .background(resolvedFallbackColor, shape)
             }
+            val topSpecularColor = scheme.glassTopSpecular
             return@composed baseSurface
                 .then(
-                    if (glassPalette.allowTopBarSheen && glassPalette.topbarSheenColors.size >= 2) {
-                        Modifier.background(
-                            brush = Brush.verticalGradient(glassPalette.topbarSheenColors),
-                            shape = shape,
-                        )
+                    if (topSpecularColor.alpha > 0f) {
+                        Modifier.drawWithCache {
+                            val strokePx = 1.dp.toPx()
+                            val insetX = cornerRadius.toPx().coerceAtMost(size.width * 0.25f)
+                            onDrawBehind {
+                                drawLine(
+                                    color = topSpecularColor,
+                                    start = Offset(insetX, strokePx * 0.5f),
+                                    end = Offset(size.width - insetX, strokePx * 0.5f),
+                                    strokeWidth = strokePx,
+                                )
+                            }
+                        }
                     } else {
                         Modifier
                     },
                 )
                 .border(
                     border = BorderStroke(1.dp, glassPalette.borderStrong),
-                    shape = shape,
-                )
-        }
-
-        if (isPrismaGlass) {
-            val edgeBrush = if (glassPalette.prismaEdgeColors.size >= 2) {
-                Brush.linearGradient(glassPalette.prismaEdgeColors)
-            } else {
-                Brush.linearGradient(listOf(glassPalette.borderStrong, glassPalette.borderSoft))
-            }
-            return@composed this
-                .clip(shape)
-                .background(resolvedFallbackColor, shape)
-                .border(
-                    border = BorderStroke(1.dp, edgeBrush),
                     shape = shape,
                 )
         }

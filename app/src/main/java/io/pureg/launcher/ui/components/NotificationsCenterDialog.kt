@@ -101,10 +101,10 @@ fun NotificationsCenterDialog(
                     .weight(1f)
                     .fillMaxWidth()
                     .background(
-                        scheme.cardSurface.copy(alpha = 0.45f),
+                        scheme.itemNormalBg,
                         RoundedCornerShape(scheme.cardRadius),
                     )
-                    .padding(horizontal = 16.dp, vertical = 18.dp),
+                    .padding(horizontal = 18.dp, vertical = 20.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
@@ -160,7 +160,7 @@ fun NotificationsCenterDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(1.dp)
-                                .background(scheme.outlineVariant.copy(alpha = 0.2f)),
+                                .background(scheme.dividerSubtle),
                         )
                     }
                 }

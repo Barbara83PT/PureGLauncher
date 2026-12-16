@@ -111,14 +111,6 @@ class Fase1DesignSystemAndPerfTest {
     }
 
     @Test
-    fun `prismaGlassBrush e prismaNavBrush reutilizam singletons sem alocacao por recomposicao`() {
-        assertSame(prismaGlassBrush(isDay = true), prismaGlassBrush(isDay = true))
-        assertSame(prismaGlassBrush(isDay = false), prismaGlassBrush(isDay = false))
-        assertSame(prismaNavBrush(isDay = true), prismaNavBrush(isDay = true))
-        assertSame(prismaNavBrush(isDay = false), prismaNavBrush(isDay = false))
-    }
-
-    @Test
     fun `estado global mutavel PureGTokens e PureGColors foram removidos da base Compose`() {
         val colorKt = appFile("src/main/java/io/pureg/launcher/ui/theme/Color.kt").readText()
         assertFalse("Color.kt não pode conter mutableStateOf", colorKt.contains("mutableStateOf"))

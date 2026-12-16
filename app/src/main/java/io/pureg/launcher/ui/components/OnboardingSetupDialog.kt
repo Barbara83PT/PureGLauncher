@@ -86,15 +86,9 @@ import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperUiState
 import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
-import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
 import io.pureg.launcher.ui.theme.GlassDayNightMode
-import io.pureg.launcher.ui.theme.GlyphAccentPalette
-import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.NothingVariant
-import io.pureg.launcher.ui.theme.PrismaAccentPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -126,7 +120,7 @@ internal object OnboardingNavigationPolicy {
 /**
  * Assistente de configuração inicial em **3 passos translúcidos** sobre a Home e wallpaper reais
  * (100% compatível com a Google Play Store, sem empilhar modais secundários):
- * 1. Idioma & Estilo Visual ao vivo (Material / Glass / Nothing + Dia/Noite + variantes)
+ * 1. Idioma & Estilo Visual ao vivo (PureG Material / PureG Glass / PureG Nothing + Dia/Noite)
  * 2. Botão Home via Acessibilidade com Divulgação Proeminente integrada no próprio passo
  * 3. Apps Favoritas rápidas num clique
  */
@@ -152,20 +146,8 @@ fun OnboardingSetupDialog(
     selectedFavoritePackages: Set<String> = emptySet(),
     onToggleFavorite: (String) -> Unit = {},
     onAccessibilityDisclosureDeclined: () -> Unit = {},
-    selectedMaterialVariant: MaterialVariant = MaterialVariant.TONAL,
-    selectedLiquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.CLEAR_GLASS,
-    selectedNothingVariant: NothingVariant = NothingVariant.DOT,
-    onMaterialVariantChange: (MaterialVariant) -> Unit = {},
-    onLiquidGlassVariantChange: (LiquidGlassVariant) -> Unit = {},
-    onNothingVariantChange: (NothingVariant) -> Unit = {},
     selectedGlassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
-    selectedExpressiveAccentPalette: ExpressiveAccentPalette = ExpressiveAccentPalette.PUREG,
-    selectedPrismaAccentPalette: PrismaAccentPalette = PrismaAccentPalette.AURORA_PG,
-    selectedGlyphAccentPalette: GlyphAccentPalette = GlyphAccentPalette.CLASSICO,
     onGlassDayNightModeChange: (GlassDayNightMode) -> Unit = {},
-    onExpressiveAccentPaletteChange: (ExpressiveAccentPalette) -> Unit = {},
-    onPrismaAccentPaletteChange: (PrismaAccentPalette) -> Unit = {},
-    onGlyphAccentPaletteChange: (GlyphAccentPalette) -> Unit = {},
 ) {
     val perf = LocalPerformanceProfile.current
     val scheme = LocalPureGVisualScheme.current
@@ -316,19 +298,20 @@ fun OnboardingSetupDialog(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Image(
                             painter = painterResource(R.drawable.img_pureg_pg_symbol),
                             contentDescription = null,
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.size(44.dp),
                         )
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleMedium.copy(
+                                style = MaterialTheme.typography.headlineSmall.copy(
                                     fontFamily = scheme.headlineFont,
                                     fontWeight = FontWeight.Bold,
+                                    fontSize = 24.sp,
                                     shadow = scheme.wallpaperTextShadow,
                                 ),
                                 color = scheme.wallpaperText,
@@ -339,41 +322,47 @@ fun OnboardingSetupDialog(
                                 text = stringResource(R.string.onboarding_setup_subtitle),
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontFamily = scheme.bodyFont,
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     shadow = scheme.wallpaperTextShadow,
                                 ),
-                                color = scheme.wallpaperText.copy(alpha = 0.85f),
-                                maxLines = 1,
+                                color = scheme.wallpaperText.copy(alpha = 0.88f),
+                                maxLines = 2,
                                 overflow = TextOverflow.Visible,
                             )
                         }
                     }
 
-                    // Indicador compacto dos 3 passos sobre o fundo vivo
+                    // Indicador compacto dos 3 passos sobre o fundo vivo (estilo Stitch 34._onboarding_passo_1)
                     Column(
                         modifier = Modifier
                             .background(
-                                scheme.sheetSurface.copy(alpha = 0.72f),
+                                scheme.sheetSurface.copy(alpha = 0.78f),
                                 RoundedCornerShape(scheme.cardRadius),
                             )
-                            .border(
-                                1.dp,
-                                scheme.outlineVariant.copy(alpha = 0.24f),
-                                RoundedCornerShape(scheme.cardRadius),
+                            .then(
+                                if (scheme.profile.isMaterial) {
+                                    Modifier
+                                } else {
+                                    Modifier.border(
+                                        1.dp,
+                                        scheme.sheetBorder,
+                                        RoundedCornerShape(scheme.cardRadius),
+                                    )
+                                },
                             )
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                            .padding(horizontal = 18.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         stepTitles.forEachIndexed { idx, label ->
                             val isActive = idx == step
                             val isDone = idx < step
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(24.dp)
+                                        .size(28.dp)
                                         .clip(CircleShape)
                                         .background(
                                             when {
@@ -401,7 +390,7 @@ fun OnboardingSetupDialog(
                                     text = label,
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontFamily = scheme.headlineFont,
-                                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                                        fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
                                         fontSize = 14.sp,
                                     ),
                                     color = if (isActive || isDone) scheme.onSurface else scheme.onSurfaceVariant,
@@ -418,7 +407,7 @@ fun OnboardingSetupDialog(
                     shape = RoundedCornerShape(scheme.cardRadius),
                     cornerRadius = scheme.cardRadius,
                     acquireBackdropBlur = false,
-                    fallbackContainerColor = scheme.sheetSurface.copy(alpha = 0.88f),
+                    fallbackContainerColor = scheme.sheetSurface,
                     modifier = Modifier
                         .widthIn(min = 400.dp, max = 460.dp)
                         .width(448.dp)
@@ -455,7 +444,7 @@ fun OnboardingSetupDialog(
                                 style = MaterialTheme.typography.titleLarge.copy(
                                     fontFamily = scheme.headlineFont,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 19.sp,
+                                    fontSize = 20.sp,
                                 ),
                                 color = scheme.onSurface,
                                 maxLines = 2,
@@ -467,7 +456,7 @@ fun OnboardingSetupDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(1.dp)
-                                .background(scheme.outlineVariant.copy(alpha = 0.22f)),
+                                .background(scheme.dividerSubtle),
                         )
 
                         // Corpo rolável com altura finita e folga para focusScale
@@ -487,24 +476,12 @@ fun OnboardingSetupDialog(
                                     showAllLanguagesInline = showAllLanguagesInline,
                                     onToggleAllLanguages = { showAllLanguagesInline = !showAllLanguagesInline },
                                     selectedMenuThemeMode = selectedMenuThemeMode,
-                                    selectedMaterialVariant = selectedMaterialVariant,
-                                    selectedLiquidGlassVariant = selectedLiquidGlassVariant,
-                                    selectedNothingVariant = selectedNothingVariant,
                                     selectedGlassDayNightMode = selectedGlassDayNightMode,
-                                    selectedExpressiveAccentPalette = selectedExpressiveAccentPalette,
-                                    selectedPrismaAccentPalette = selectedPrismaAccentPalette,
-                                    selectedGlyphAccentPalette = selectedGlyphAccentPalette,
                                     bodyFirstFocusRequester = bodyFirstFocusRequester,
                                     footerFocusRequester = footerFocusRequester,
                                     onLanguageChange = onLanguageChange,
                                     onMenuThemeModeChange = onMenuThemeModeChange,
-                                    onMaterialVariantChange = onMaterialVariantChange,
-                                    onLiquidGlassVariantChange = onLiquidGlassVariantChange,
-                                    onNothingVariantChange = onNothingVariantChange,
                                     onGlassDayNightModeChange = onGlassDayNightModeChange,
-                                    onExpressiveAccentPaletteChange = onExpressiveAccentPaletteChange,
-                                    onPrismaAccentPaletteChange = onPrismaAccentPaletteChange,
-                                    onGlyphAccentPaletteChange = onGlyphAccentPaletteChange,
                                 )
 
                                 1 -> OnboardingStepHomeAndDisclosure(
@@ -533,7 +510,7 @@ fun OnboardingSetupDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(1.dp)
-                                .background(scheme.outlineVariant.copy(alpha = 0.20f)),
+                                .background(scheme.dividerSubtle),
                         )
 
                         // Rodapé fixo com ponte para o corpo e cancel no fundo
@@ -566,24 +543,12 @@ private fun OnboardingStepLanguageAndTheme(
     showAllLanguagesInline: Boolean,
     onToggleAllLanguages: () -> Unit,
     selectedMenuThemeMode: MenuThemeMode,
-    selectedMaterialVariant: MaterialVariant,
-    selectedLiquidGlassVariant: LiquidGlassVariant,
-    selectedNothingVariant: NothingVariant,
     selectedGlassDayNightMode: GlassDayNightMode,
-    selectedExpressiveAccentPalette: ExpressiveAccentPalette,
-    selectedPrismaAccentPalette: PrismaAccentPalette,
-    selectedGlyphAccentPalette: GlyphAccentPalette,
     bodyFirstFocusRequester: FocusRequester,
     footerFocusRequester: FocusRequester,
     onLanguageChange: (String) -> Unit,
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
-    onMaterialVariantChange: (MaterialVariant) -> Unit,
-    onLiquidGlassVariantChange: (LiquidGlassVariant) -> Unit,
-    onNothingVariantChange: (NothingVariant) -> Unit,
     onGlassDayNightModeChange: (GlassDayNightMode) -> Unit,
-    onExpressiveAccentPaletteChange: (ExpressiveAccentPalette) -> Unit,
-    onPrismaAccentPaletteChange: (PrismaAccentPalette) -> Unit,
-    onGlyphAccentPaletteChange: (GlyphAccentPalette) -> Unit,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val allEntries = remember(automaticLabel) {
@@ -652,157 +617,26 @@ private fun OnboardingStepLanguageAndTheme(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         OnboardingChoiceTile(
-            title = stringResource(R.string.settings_family_material_short),
+            title = stringResource(R.string.settings_menu_theme_google_tv),
             subtitle = "",
             selected = selectedMenuThemeMode == MenuThemeMode.GOOGLE_TV,
             onClick = { onMenuThemeModeChange(MenuThemeMode.GOOGLE_TV) },
             modifier = Modifier.weight(1f),
         )
         OnboardingChoiceTile(
-            title = stringResource(R.string.settings_family_glass_short),
+            title = stringResource(R.string.settings_menu_theme_liquid_glass),
             subtitle = "",
             selected = selectedMenuThemeMode == MenuThemeMode.LIQUID_GLASS,
             onClick = { onMenuThemeModeChange(MenuThemeMode.LIQUID_GLASS) },
             modifier = Modifier.weight(1f),
         )
         OnboardingChoiceTile(
-            title = stringResource(R.string.settings_family_nothing_short),
+            title = stringResource(R.string.settings_menu_theme_nothing_os),
             subtitle = "",
             selected = selectedMenuThemeMode == MenuThemeMode.NOTHING_OS,
             onClick = { onMenuThemeModeChange(MenuThemeMode.NOTHING_OS) },
             modifier = Modifier.weight(1f),
         )
-    }
-
-    when (selectedMenuThemeMode) {
-        MenuThemeMode.GOOGLE_TV -> {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                MaterialVariant.entries.forEach { variant ->
-                    val labelRes = when (variant) {
-                        MaterialVariant.TONAL -> R.string.settings_material_variant_tonal
-                        MaterialVariant.EXPRESSIVE -> R.string.settings_material_variant_expressive
-                        MaterialVariant.OLED -> R.string.settings_material_variant_oled
-                    }
-                    OnboardingChoiceTile(
-                        title = stringResource(labelRes),
-                        subtitle = "",
-                        selected = selectedMaterialVariant == variant,
-                        onClick = { onMaterialVariantChange(variant) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            if (selectedMaterialVariant == MaterialVariant.EXPRESSIVE) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ExpressiveAccentPalette.entries.forEach { palette ->
-                        val labelRes = when (palette) {
-                            ExpressiveAccentPalette.PUREG -> R.string.settings_expressive_palette_pureg
-                            ExpressiveAccentPalette.GLACIAL -> R.string.settings_expressive_palette_glacial
-                            ExpressiveAccentPalette.CORAL -> R.string.settings_expressive_palette_coral
-                        }
-                        OnboardingChoiceTile(
-                            title = stringResource(labelRes),
-                            subtitle = "",
-                            selected = selectedExpressiveAccentPalette == palette,
-                            onClick = { onExpressiveAccentPaletteChange(palette) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-        }
-
-        MenuThemeMode.LIQUID_GLASS -> {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                LiquidGlassVariant.entries.forEach { variant ->
-                    val labelRes = when (variant) {
-                        LiquidGlassVariant.MONOCHROME_ADAPTIVE -> R.string.settings_glass_variant_monochrome
-                        LiquidGlassVariant.CLEAR_GLASS -> R.string.settings_glass_variant_cristal
-                        LiquidGlassVariant.OBSIDIAN_ORIGINAL -> R.string.settings_glass_variant_prisma
-                    }
-                    OnboardingChoiceTile(
-                        title = stringResource(labelRes),
-                        subtitle = "",
-                        selected = selectedLiquidGlassVariant == variant,
-                        onClick = { onLiquidGlassVariantChange(variant) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            if (selectedLiquidGlassVariant == LiquidGlassVariant.OBSIDIAN_ORIGINAL) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    PrismaAccentPalette.entries.forEach { palette ->
-                        val labelRes = when (palette) {
-                            PrismaAccentPalette.AURORA_PG -> R.string.settings_prisma_palette_aurora
-                            PrismaAccentPalette.ESMERALDA -> R.string.settings_prisma_palette_esmeralda
-                            PrismaAccentPalette.OCASO -> R.string.settings_prisma_palette_ocaso
-                        }
-                        OnboardingChoiceTile(
-                            title = stringResource(labelRes),
-                            subtitle = "",
-                            selected = selectedPrismaAccentPalette == palette,
-                            onClick = { onPrismaAccentPaletteChange(palette) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-        }
-
-        MenuThemeMode.NOTHING_OS -> {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                NothingVariant.entries.forEach { variant ->
-                    val labelRes = when (variant) {
-                        NothingVariant.DOT -> R.string.settings_nothing_variant_dot
-                        NothingVariant.GLYPH -> R.string.settings_nothing_variant_glyph
-                        NothingVariant.MONO -> R.string.settings_nothing_variant_mono
-                    }
-                    OnboardingChoiceTile(
-                        title = stringResource(labelRes),
-                        subtitle = "",
-                        selected = selectedNothingVariant == variant,
-                        onClick = { onNothingVariantChange(variant) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            if (selectedNothingVariant == NothingVariant.GLYPH) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    GlyphAccentPalette.entries.forEach { palette ->
-                        val labelRes = when (palette) {
-                            GlyphAccentPalette.CLASSICO -> R.string.settings_glyph_palette_classico
-                            GlyphAccentPalette.CIANO_PUREG -> R.string.settings_glyph_palette_ciano
-                            GlyphAccentPalette.CARMESIM -> R.string.settings_glyph_palette_carmesim
-                        }
-                        OnboardingChoiceTile(
-                            title = stringResource(labelRes),
-                            subtitle = "",
-                            selected = selectedGlyphAccentPalette == palette,
-                            onClick = { onGlyphAccentPaletteChange(palette) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-        }
     }
 
     // 3. Iluminação (Dia / Noite / Automático) — altura mínima 48 dp, ponte para o rodapé
@@ -967,7 +801,6 @@ private fun OnboardingStepQuickFavorites(
                             targetWidthPx = 72,
                             targetHeightPx = 72,
                             preferRgb565 = preferRgb565,
-                            monochromeActive = false,
                         ),
                         contentDescription = app.label,
                         contentScale = ContentScale.Fit,

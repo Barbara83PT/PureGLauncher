@@ -100,7 +100,7 @@ import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
-import io.pureg.launcher.ui.theme.prismaGlassBrush
+import io.pureg.launcher.ui.themes.material.MaterialWatchNextContent
 
 /**
  * Ecrã Continuar a Ver redesenhado:
@@ -196,19 +196,11 @@ fun WatchNextScreen(
     )
 
     val scheme = LocalPureGVisualScheme.current
-    val isOledOpaque = scheme.profile == PureGDesignProfile.MATERIAL_OLED
-    val isDarkCinemaBackdrop = showHero && shelves.isNotEmpty() && !isOledOpaque && !scheme.isDay
+    val isDarkCinemaBackdrop = showHero && shelves.isNotEmpty() && !scheme.isDay
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .then(
-                if (isOledOpaque) {
-                    Modifier.background(scheme.surfaceDim)
-                } else {
-                    Modifier
-                },
-            )
             .then(
                 if (scheme.profile == PureGDesignProfile.NOTHING_DOT && shelves.isEmpty()) {
                     Modifier.nothingDotMatrixBackground(scheme)
@@ -217,7 +209,7 @@ fun WatchNextScreen(
                 },
             ),
     ) {
-        if (shelves.isNotEmpty() && !isOledOpaque) {
+        if (shelves.isNotEmpty() && scheme.profile != PureGDesignProfile.MATERIAL_TONAL) {
             ContinueWatchingHeroBackdrop(
                 backdropUrl = heroBackdropUrl,
                 modifier = Modifier.fillMaxSize(),
@@ -394,470 +386,6 @@ fun WatchNextScreen(
                 }
 
                 when (scheme.profile) {
-                    PureGDesignProfile.MATERIAL_EXPRESSIVE -> {
-                        // Expressive: Destaque Central (3 colunas Anterior | Em Foco | Seguinte) + contador
-                        // Dono do hero: sempre o controlo primário visível do ramo (centro/play).
-                        // firstContent (TopBar) tem prioridade; previewPlay é o dono local
-                        // quando o requester externo não chega — nunca fica sem alvo montado.
-                        val heroCenterFocusRequester = firstContentFocusRequester ?: previewPlayFocusRequester
-                        val prevFocusRequester = remember { FocusRequester() }
-                        val nextFocusRequester = remember { FocusRequester() }
-                        val prevIndex = if (flatQueueEntries.size > 1) {
-                            (activeQueueIndex - 1 + flatQueueEntries.size) % flatQueueEntries.size
-                        } else null
-                        val nextIndex = if (flatQueueEntries.size > 2) {
-                            (activeQueueIndex + 1) % flatQueueEntries.size
-                        } else if (flatQueueEntries.size == 2) {
-                            (activeQueueIndex + 1) % flatQueueEntries.size
-                        } else null
-                        val activeEntry = activeQueueEntry
-                        val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-                        val cardShape = RoundedCornerShape(scheme.cardRadius)
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .padding(start = 48.dp, end = 48.dp, top = 4.dp, bottom = 20.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f),
-                                horizontalArrangement = Arrangement.spacedBy(18.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                if (prevIndex != null) {
-                                    val (prevShelf, prevProgram) = flatQueueEntries[prevIndex]
-                                    WatchNextExpressiveSideCard(
-                                        badge = "${stringResource(R.string.watch_next_previous_badge).uppercase()} · ${prevShelf.appLabel.uppercase()}",
-                                        item = prevProgram,
-                                        containerColor = scheme.secondaryContainer,
-                                        contentColor = scheme.onSecondaryContainer,
-                                        scheme = scheme,
-                                        ultraLight = ultraLight,
-                                        onClick = {
-                                            activeQueueIndex = prevIndex
-                                            focusedProgram = prevProgram
-                                        },
-                                        modifier = Modifier
-                                            .weight(0.25f)
-                                            .focusRequester(prevFocusRequester)
-                                            .focusProperties {
-                                                up = topActionsFocusRequester ?: topBarFocusRequester ?: FocusRequester.Default
-                                                applyHorizontalFocus(
-                                                    layoutDirection = layoutDirection,
-                                                    end = heroCenterFocusRequester,
-                                                )
-                                            },
-                                    )
-                                }
-
-                                // Cartão Central "Em Foco" (tertiaryContainer + borda onTertiaryContainer)
-                                val focusCardShape = RoundedCornerShape(scheme.cardRadius)
-                                val centerLabel = activeEntry?.first?.appLabel.orEmpty()
-                                val centerProg = activeEntry?.second
-                                val centerSub = centerProg?.let { buildItemMetadataSubtitle(it) }
-                                Surface(
-                                    onClick = { previewItem?.let(playCallback) ?: centerProg?.let(onOpenProgram) },
-                                    modifier = Modifier
-                                        .weight(0.50f)
-                                        .fillMaxHeight(0.84f)
-                                        .focusRequester(heroCenterFocusRequester)
-                                        .focusProperties {
-                                            up = topActionsFocusRequester ?: topBarFocusRequester ?: FocusRequester.Default
-                                            applyHorizontalFocus(
-                                                layoutDirection = layoutDirection,
-                                                start = if (prevIndex != null) prevFocusRequester else null,
-                                                end = if (nextIndex != null) nextFocusRequester else null,
-                                            )
-                                        },
-                                    shape = ClickableSurfaceDefaults.shape(shape = focusCardShape),
-                                    colors = ClickableSurfaceDefaults.colors(
-                                        containerColor = scheme.tertiaryContainer,
-                                        contentColor = scheme.onTertiaryContainer,
-                                        focusedContainerColor = scheme.itemFocusedBg,
-                                        focusedContentColor = scheme.itemFocusedText,
-                                    ),
-                                    border = ClickableSurfaceDefaults.border(
-                                        border = Border(
-                                            border = BorderStroke(1.5.dp, scheme.onTertiaryContainer.copy(alpha = 0.65f)),
-                                            shape = focusCardShape,
-                                        ),
-                                        focusedBorder = Border(
-                                            border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
-                                            shape = focusCardShape,
-                                        ),
-                                    ),
-                                    scale = ClickableSurfaceDefaults.scale(
-                                        focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
-                                    ),
-                                ) {
-                                    var centerFocused by remember { mutableStateOf(false) }
-                                    val cText = if (centerFocused) scheme.itemFocusedText else scheme.onTertiaryContainer
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .onFocusChanged { centerFocused = it.isFocused }
-                                            .padding(24.dp),
-                                        verticalArrangement = Arrangement.SpaceBetween,
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Text(
-                                                text = "${stringResource(R.string.watch_next_focused_badge).uppercase()} · ${centerLabel.uppercase()}",
-                                                style = MaterialTheme.typography.labelMedium.copy(
-                                                    fontFamily = scheme.labelFont,
-                                                    fontWeight = FontWeight.Bold,
-                                                ),
-                                                color = if (centerFocused) scheme.itemFocusedBg else scheme.onSurface,
-                                                modifier = Modifier
-                                                    .background(
-                                                        color = if (centerFocused) scheme.itemFocusedText else scheme.surfaceContainer,
-                                                        shape = CircleShape,
-                                                    )
-                                                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                                            )
-                                            if (centerProg != null && !centerProg.seasonNumber.isNullOrBlank() && !centerProg.episodeNumber.isNullOrBlank()) {
-                                                Text(
-                                                    text = stringResource(R.string.watch_next_episode_format, centerProg.seasonNumber, centerProg.episodeNumber),
-                                                    style = MaterialTheme.typography.labelLarge.copy(
-                                                        fontFamily = scheme.labelFont,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                    ),
-                                                    color = cText.copy(alpha = 0.85f),
-                                                )
-                                            }
-                                        }
-
-                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(
-                                                text = previewItem?.title ?: centerProg?.title.orEmpty(),
-                                                style = MaterialTheme.typography.displaySmall.copy(
-                                                    fontFamily = scheme.displayFont,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    fontSize = 32.sp,
-                                                    lineHeight = 36.sp,
-                                                ),
-                                                color = cText,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                            val descText = previewItem?.overview?.takeIf { it.isNotBlank() } ?: centerSub
-                                            if (!descText.isNullOrBlank()) {
-                                                Text(
-                                                    text = descText,
-                                                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont),
-                                                    color = cText.copy(alpha = 0.86f),
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                            }
-                                        }
-
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .background(
-                                                        color = if (centerFocused) scheme.itemFocusedText else scheme.onTertiaryContainer,
-                                                        shape = CircleShape,
-                                                    )
-                                                    .padding(horizontal = 20.dp, vertical = 9.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.PlayArrow,
-                                                    contentDescription = null,
-                                                    tint = if (centerFocused) scheme.itemFocusedBg else scheme.tertiaryContainer,
-                                                    modifier = Modifier.size(18.dp),
-                                                )
-                                                Text(
-                                                    text = stringResource(R.string.watch_next_resume_button),
-                                                    style = MaterialTheme.typography.labelLarge.copy(
-                                                        fontFamily = scheme.labelFont,
-                                                        fontWeight = FontWeight.Bold,
-                                                    ),
-                                                    color = if (centerFocused) scheme.itemFocusedBg else scheme.tertiaryContainer,
-                                                )
-                                            }
-                                            Text(
-                                                text = "${activeQueueIndex + 1} / ${flatQueueEntries.size}",
-                                                style = MaterialTheme.typography.labelLarge.copy(
-                                                    fontFamily = scheme.labelFont,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                ),
-                                                color = cText,
-                                            )
-                                        }
-                                    }
-                                }
-
-                                if (nextIndex != null && flatQueueEntries.size > 1) {
-                                    val (nextShelf, nextProgram) = flatQueueEntries[nextIndex]
-                                    WatchNextExpressiveSideCard(
-                                        badge = "${stringResource(R.string.watch_next_next_badge).uppercase()} · ${nextShelf.appLabel.uppercase()}",
-                                        item = nextProgram,
-                                        containerColor = scheme.primaryContainer,
-                                        contentColor = scheme.onPrimaryContainer,
-                                        scheme = scheme,
-                                        ultraLight = ultraLight,
-                                        onClick = {
-                                            activeQueueIndex = nextIndex
-                                            focusedProgram = nextProgram
-                                        },
-                                        modifier = Modifier
-                                            .weight(0.25f)
-                                            .focusRequester(nextFocusRequester)
-                                            .focusProperties {
-                                                up = topActionsFocusRequester ?: topBarFocusRequester ?: FocusRequester.Default
-                                                applyHorizontalFocus(
-                                                    layoutDirection = layoutDirection,
-                                                    start = heroCenterFocusRequester,
-                                                )
-                                            },
-                                    )
-                                }
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = if (flatQueueEntries.size == 1) {
-                                        stringResource(R.string.watch_next_queue_count_one)
-                                    } else {
-                                        stringResource(R.string.watch_next_queue_count_other, flatQueueEntries.size)
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = scheme.labelFont,
-                                        fontWeight = FontWeight.Medium,
-                                    ),
-                                    color = scheme.onSurface,
-                                    modifier = Modifier
-                                        .background(scheme.surfaceContainer, RoundedCornerShape(scheme.pillRadius))
-                                        .border(1.dp, scheme.outlineVariant, RoundedCornerShape(scheme.pillRadius))
-                                        .padding(horizontal = 18.dp, vertical = 6.dp),
-                                )
-                            }
-                        }
-                    }
-
-                    PureGDesignProfile.MATERIAL_OLED -> {
-                        // OLED: Foco Único minimalista (Chevron < | Cartão Split Contrastado | Chevron > + Pontos)
-                        val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .padding(start = 48.dp, end = 48.dp, top = 8.dp, bottom = 22.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f),
-                                horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                // Idem no ramo OLED: dono = botão Play visível do hero.
-                                val heroPlayRequester = firstContentFocusRequester ?: previewPlayFocusRequester
-                                val prevFocus = remember { FocusRequester() }
-                                val nextFocus = remember { FocusRequester() }
-                                if (flatQueueEntries.size > 1) {
-                                    WatchNextOledChevronButton(
-                                        isPrevious = true,
-                                        scheme = scheme,
-                                        ultraLight = ultraLight,
-                                        onClick = {
-                                            val nextIdx = (activeQueueIndex - 1 + flatQueueEntries.size) % flatQueueEntries.size
-                                            activeQueueIndex = nextIdx
-                                            focusedProgram = flatQueueEntries[nextIdx].second
-                                        },
-                                        modifier = Modifier
-                                            .focusRequester(prevFocus)
-                                            .focusProperties {
-                                                up = topActionsFocusRequester ?: topBarFocusRequester ?: FocusRequester.Default
-                                                applyHorizontalFocus(layoutDirection, end = if (previewItem != null) heroPlayRequester else null)
-                                            },
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .widthIn(max = 880.dp)
-                                        .fillMaxHeight(),
-                                ) {
-                                    ContinueWatchingHeroInfoBlock(
-                                        item = previewItem,
-                                        visible = previewItem != null,
-                                        useSplitCard = true,
-                                        splitPreviewImageUrl = previewCardImageUrl,
-                                        playFocusRequester = heroPlayRequester,
-                                        backToQueueFocusRequester = if (flatQueueEntries.size > 1) prevFocus else null,
-                                        upFocusRequester = topActionsFocusRequester ?: topBarFocusRequester,
-                                        onPlayClick = playCallback,
-                                        cardBgColor = scheme.surfaceContainerLowest,
-                                        cardBorderColor = scheme.outlineVariant.copy(alpha = 0.72f),
-                                        headlineColor = scheme.onSurface,
-                                        subtitleColor = scheme.onSurfaceVariant,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                                if (flatQueueEntries.size > 1) {
-                                    WatchNextOledChevronButton(
-                                        isPrevious = false,
-                                        scheme = scheme,
-                                        ultraLight = ultraLight,
-                                        onClick = {
-                                            val nextIdx = (activeQueueIndex + 1) % flatQueueEntries.size
-                                            activeQueueIndex = nextIdx
-                                            focusedProgram = flatQueueEntries[nextIdx].second
-                                        },
-                                        modifier = Modifier
-                                            .focusRequester(nextFocus)
-                                            .focusProperties {
-                                                up = topActionsFocusRequester ?: topBarFocusRequester ?: FocusRequester.Default
-                                                applyHorizontalFocus(layoutDirection, start = if (previewItem != null) heroPlayRequester else null)
-                                            },
-                                    )
-                                }
-                            }
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                val dotCount = flatQueueEntries.size.coerceAtMost(8)
-                                val activeDot = if (flatQueueEntries.size <= 8) activeQueueIndex else {
-                                    ((activeQueueIndex.toFloat() / flatQueueEntries.lastIndex.coerceAtLeast(1)) * (dotCount - 1)).toInt()
-                                }
-                                for (d in 0 until dotCount) {
-                                    val isCurrent = d == activeDot
-                                    Box(
-                                        modifier = Modifier
-                                            .width(if (isCurrent) 28.dp else 8.dp)
-                                            .height(6.dp)
-                                            .clip(CircleShape)
-                                            .background(if (isCurrent) scheme.primary else scheme.outlineVariant),
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "${activeQueueIndex + 1} / ${flatQueueEntries.size}",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = scheme.labelFont,
-                                        fontWeight = FontWeight.SemiBold,
-                                    ),
-                                    color = scheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-
-                    PureGDesignProfile.GLASS_MONOCHROME -> {
-                        // Glass Mono: Barra lateral de serviços à esquerda + grelha 2 colunas à direita
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .padding(start = 48.dp, end = 48.dp, top = 4.dp, bottom = 24.dp),
-                            horizontalArrangement = Arrangement.spacedBy(20.dp),
-                        ) {
-                            val sidebarShape = RoundedCornerShape(scheme.cardRadius)
-                            val gridFocus = remember { FocusRequester() }
-                            Column(
-                                modifier = Modifier
-                                    .weight(0.26f)
-                                    .fillMaxHeight()
-                                    .background(scheme.sheetSurface, sidebarShape)
-                                    .border(1.dp, scheme.sheetBorder, sidebarShape)
-                                    .padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.watch_next_services_button).uppercase(),
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = scheme.labelFont,
-                                        letterSpacing = 1.sp,
-                                    ),
-                                    color = scheme.onSurfaceVariant,
-                                )
-                                WatchNextServiceFilterRow(
-                                    label = stringResource(R.string.watch_next_all_services_count, flatQueueEntries.size),
-                                    selected = selectedServicePkg == null,
-                                    scheme = scheme,
-                                    onClick = { selectedServicePkg = null },
-                                    modifier = Modifier
-                                        .focusProperties {
-                                            up = topActionsFocusRequester ?: topBarFocusRequester ?: FocusRequester.Default
-                                            applyHorizontalFocus(
-                                                layoutDirection,
-                                                end = if (filteredQueueEntries.isNotEmpty()) (firstContentFocusRequester ?: gridFocus) else null,
-                                            )
-                                        },
-                                )
-                                shelves.forEach { shelf ->
-                                    WatchNextServiceFilterRow(
-                                        label = "${shelf.appLabel} (${shelf.items.size})",
-                                        selected = selectedServicePkg == shelf.packageName,
-                                        scheme = scheme,
-                                        onClick = { selectedServicePkg = shelf.packageName },
-                                        modifier = Modifier.focusProperties {
-                                            applyHorizontalFocus(
-                                                layoutDirection,
-                                                end = if (filteredQueueEntries.isNotEmpty()) (firstContentFocusRequester ?: gridFocus) else null,
-                                            )
-                                        },
-                                    )
-                                }
-                            }
-                            LazyVerticalGrid(
-                                state = watchNextGridState,
-                                columns = GridCells.Fixed(2),
-                                modifier = Modifier
-                                    .weight(0.74f)
-                                    .fillMaxHeight(),
-                                contentPadding = PaddingValues(4.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                gridItemsIndexed(
-                                    items = filteredQueueEntries,
-                                    key = { _, pair -> "gm:${pair.first.packageName}:${pair.second.id}" },
-                                    contentType = { _, _ -> "watch_next_card" },
-                                ) { idx, (shelf, program) ->
-                                    WatchNextPanoramicCard(
-                                        item = program,
-                                        shelf = shelf,
-                                        cardFormat = cardFormat,
-                                        overridePosterUrl = if (cardFormat == WatchNextCardFormat.POSTER) enrichedPosterUrls[program.id] else null,
-                                        isActiveQueueSelection = focusedProgram?.id == program.id,
-                                        useSchemeSurface = true,
-                                        onClick = { onOpenProgram(program) },
-                                        surfaceModifier = Modifier
-                                            .then(if (idx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
-                                            .then(if (idx == 0) Modifier.focusRequester(gridFocus) else Modifier)
-                                            .onFocusChanged { if (it.isFocused) focusedProgram = program }
-                                            .focusProperties {
-                                                if (idx < 2) up = topActionsFocusRequester ?: topBarFocusRequester ?: FocusRequester.Default
-                                            },
-                                    )
-                                }
-                            }
-                        }
-                    }
-
                     PureGDesignProfile.GLASS_CRISTAL -> {
                         // Glass Cristal: Artwork em cima + Bottom Sheet cristalina com grelha 2 colunas em baixo
                         Column(
@@ -974,130 +502,6 @@ fun WatchNextScreen(
                         }
                     }
 
-                    PureGDesignProfile.GLASS_PRISMA -> {
-                        // Glass Prisma: Painel em L (Hero 66% + Filtros & Estado 34% no topo; grelha 2 colunas em baixo)
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .padding(start = 48.dp, end = 48.dp, top = 4.dp, bottom = 20.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(0.58f),
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            ) {
-                                val prismaShape = RoundedCornerShape(scheme.cardRadius)
-                                Box(
-                                    modifier = Modifier
-                                        .weight(0.66f)
-                                        .fillMaxHeight()
-                                        .border(1.2.dp, prismaGlassBrush(scheme.isDay), prismaShape),
-                                ) {
-                                    ContinueWatchingHeroInfoBlock(
-                                        item = previewItem,
-                                        visible = previewItem != null,
-                                        useSplitCard = true,
-                                        splitPreviewImageUrl = previewCardImageUrl,
-                                        playFocusRequester = previewPlayFocusRequester,
-                                        upFocusRequester = topActionsFocusRequester ?: topBarFocusRequester,
-                                        onPlayClick = playCallback,
-                                        cardBgColor = scheme.sheetSurface,
-                                        cardBorderColor = Color.Transparent,
-                                        headlineColor = scheme.onSurface,
-                                        subtitleColor = scheme.onSurfaceVariant,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                                Column(
-                                    modifier = Modifier
-                                        .weight(0.34f)
-                                        .fillMaxHeight()
-                                        .background(scheme.sheetSurface, prismaShape)
-                                        .border(1.2.dp, prismaGlassBrush(scheme.isDay), prismaShape)
-                                        .padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.watch_next_filters_status_title),
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                fontFamily = scheme.headlineFont,
-                                                fontWeight = FontWeight.Bold,
-                                            ),
-                                            color = scheme.onSurface,
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.watch_next_items_count, flatQueueEntries.size),
-                                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont),
-                                            color = scheme.primary,
-                                        )
-                                    }
-                                    WatchNextServiceFilterRow(
-                                        label = stringResource(R.string.watch_next_all_services),
-                                        selected = selectedServicePkg == null,
-                                        scheme = scheme,
-                                        onClick = { selectedServicePkg = null },
-                                        modifier = Modifier.focusProperties {
-                                            up = topActionsFocusRequester ?: topBarFocusRequester ?: FocusRequester.Default
-                                        },
-                                    )
-                                    shelves.take(4).forEach { shelf ->
-                                        WatchNextServiceFilterRow(
-                                            label = "${shelf.appLabel} (${shelf.items.size})",
-                                            selected = selectedServicePkg == shelf.packageName,
-                                            scheme = scheme,
-                                            onClick = { selectedServicePkg = shelf.packageName },
-                                        )
-                                    }
-                                }
-                            }
-                            LazyVerticalGrid(
-                                state = watchNextGridState,
-                                columns = GridCells.Fixed(2),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(0.42f),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                gridItemsIndexed(
-                                    items = filteredQueueEntries,
-                                    key = { _, pair -> "gp:${pair.first.packageName}:${pair.second.id}" },
-                                    contentType = { _, _ -> "watch_next_card" },
-                                ) { idx, (shelf, program) ->
-                                    WatchNextPanoramicCard(
-                                        item = program,
-                                        shelf = shelf,
-                                        cardFormat = cardFormat,
-                                        overridePosterUrl = if (cardFormat == WatchNextCardFormat.POSTER) enrichedPosterUrls[program.id] else null,
-                                        isActiveQueueSelection = focusedProgram?.id == program.id,
-                                        useSchemeSurface = true,
-                                        onClick = { onOpenProgram(program) },
-                                        surfaceModifier = Modifier
-                                            .then(if (idx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
-                                            .onFocusChanged { if (it.isFocused) focusedProgram = program }
-                                            .focusProperties {
-                                                if (idx < 2) {
-                                                    up = if (previewItem != null) {
-                                                        previewPlayFocusRequester
-                                                    } else {
-                                                        topActionsFocusRequester ?: topBarFocusRequester ?: FocusRequester.Default
-                                                    }
-                                                }
-                                            },
-                                    )
-                                }
-                            }
-                        }
-                    }
-
                     PureGDesignProfile.NOTHING_DOT -> {
                         // Nothing Dot: Consola Dot-Matrix 2×2 com barra segmentada de 6 blocos
                         val ultraLight = LocalPerformanceProfile.current.ultraLightActive
@@ -1140,339 +544,36 @@ fun WatchNextScreen(
                         }
                     }
 
-                    PureGDesignProfile.NOTHING_MONO -> {
-                        // Nothing Mono: 2 Colunas P&B Puras com inversão nítida ao focar
-                        val cols = flatQueueEntries.size.coerceIn(1, 2)
-                        val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-                        LazyVerticalGrid(
-                            state = watchNextGridState,
-                            columns = GridCells.Fixed(cols),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .padding(horizontal = 48.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            gridItemsIndexed(
-                                items = flatQueueEntries,
-                                key = { _, pair -> "nm:${pair.first.packageName}:${pair.second.id}" },
-                                contentType = { _, _ -> "nothing_mono_card" },
-                            ) { idx, (shelf, program) ->
-                                WatchNextNothingMonoCard(
-                                    item = program,
-                                    shelf = shelf,
-                                    isSelected = idx == activeQueueIndex,
-                                    scheme = scheme,
-                                    ultraLight = ultraLight,
-                                    onClick = { onOpenProgram(program) },
-                                    modifier = Modifier
-                                        .then(if (idx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
-                                        .onFocusChanged {
-                                            if (it.isFocused) {
-                                                activeQueueIndex = idx
-                                                focusedProgram = program
-                                            }
-                                        }
-                                        .focusProperties {
-                                            if (idx < cols) up = topActionsFocusRequester ?: topBarFocusRequester ?: FocusRequester.Default
-                                        },
-                                )
-                            }
-                        }
-                    }
-
-                    PureGDesignProfile.NOTHING_GLYPH -> {
-                        // Nothing Glyph: Bento 50/50 — Destaque à esquerda + Anéis circulares Glyph à direita
-                        val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-                        val heroProg = activeQueueEntry?.second
-                        val heroShelf = activeQueueEntry?.first
-                        val heroPct = ((heroProg?.progressFraction ?: 0f).coerceIn(0f, 1f) * 100).toInt()
-                        val cardShape = RoundedCornerShape(scheme.cardRadius)
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .padding(start = 48.dp, end = 48.dp, top = 6.dp, bottom = 22.dp),
-                            horizontalArrangement = Arrangement.spacedBy(20.dp),
-                        ) {
-                            // Coluna esquerda: Bento Hero Glyph com anel circular e CTA RETOMAR
-                            Surface(
-                                onClick = { previewItem?.let(playCallback) ?: heroProg?.let(onOpenProgram) },
-                                modifier = Modifier
-                                    .weight(0.50f)
-                                    .fillMaxHeight()
-                                    .focusRequester(previewPlayFocusRequester)
-                                    .focusProperties {
-                                        up = topActionsFocusRequester ?: topBarFocusRequester ?: FocusRequester.Default
-                                        applyHorizontalFocus(
-                                            layoutDirection = layoutDirection,
-                                            end = activeQueueRequester,
-                                        )
-                                    },
-                                shape = ClickableSurfaceDefaults.shape(shape = cardShape),
-                                colors = ClickableSurfaceDefaults.colors(
-                                    containerColor = scheme.sheetSurface,
-                                    contentColor = scheme.onSurface,
-                                    focusedContainerColor = scheme.sheetSurface,
-                                    focusedContentColor = scheme.onSurface,
-                                ),
-                                border = ClickableSurfaceDefaults.border(
-                                    border = Border(
-                                        border = BorderStroke(1.dp, scheme.onSurface.copy(alpha = 0.45f)),
-                                        shape = cardShape,
-                                    ),
-                                    focusedBorder = Border(
-                                        border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
-                                        shape = cardShape,
-                                    ),
-                                ),
-                                scale = ClickableSurfaceDefaults.scale(
-                                    focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
-                                ),
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(24.dp),
-                                    verticalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        val headerMeta = buildString {
-                                            append((heroShelf?.appLabel ?: "").uppercase())
-                                            if (heroProg != null && !heroProg.seasonNumber.isNullOrBlank() && !heroProg.episodeNumber.isNullOrBlank()) {
-                                                append(" · ")
-                                                append(stringResource(R.string.watch_next_episode_format, heroProg.seasonNumber, heroProg.episodeNumber))
-                                            }
-                                        }
-                                        Text(
-                                            text = headerMeta,
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontFamily = scheme.labelFont,
-                                                fontWeight = FontWeight.SemiBold,
-                                            ),
-                                            color = scheme.onSurface,
-                                        )
-                                        GlyphCircularProgressRing(
-                                            progress = heroProg?.progressFraction ?: 0f,
-                                            sizeDp = 48.dp,
-                                            activeColor = scheme.onSurface,
-                                            trackColor = scheme.outlineVariant,
-                                        )
-                                    }
-
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(
-                                            text = previewItem?.title ?: heroProg?.title.orEmpty(),
-                                            style = MaterialTheme.typography.headlineLarge.copy(
-                                                fontFamily = scheme.headlineFont,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 30.sp,
-                                                lineHeight = 36.sp,
-                                            ),
-                                            color = scheme.onSurface,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        val heroMeta = heroProg?.let { buildItemMetadataSubtitle(it) } ?: previewItem?.overview
-                                        if (!heroMeta.isNullOrBlank()) {
-                                            Text(
-                                                text = heroMeta,
-                                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont),
-                                                color = scheme.onSurfaceVariant,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = "$heroPct%",
-                                            style = MaterialTheme.typography.headlineMedium.copy(
-                                                fontFamily = scheme.displayFont,
-                                                fontWeight = FontWeight.Bold,
-                                            ),
-                                            color = scheme.onSurface,
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.watch_next_resume_button).uppercase(),
-                                            style = MaterialTheme.typography.labelLarge.copy(
-                                                fontFamily = scheme.labelFont,
-                                                fontWeight = FontWeight.Bold,
-                                            ),
-                                            color = scheme.onActiveAccent,
-                                            modifier = Modifier
-                                                .background(scheme.activeAccent, CircleShape)
-                                                .padding(horizontal = 20.dp, vertical = 8.dp),
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Coluna direita: Fila compacta com anéis Glyph por item
-                            LazyColumn(
-                                modifier = Modifier
-                                    .weight(0.50f)
-                                    .fillMaxHeight(),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                itemsIndexed(
-                                    items = flatQueueEntries,
-                                    key = { _, pair -> "ng:${pair.first.packageName}:${pair.second.id}" },
-                                    contentType = { _, _ -> "nothing_glyph_row" },
-                                ) { idx, (shelf, program) ->
-                                    val rowFocusReq = queueFocusRequesters[idx]
-                                    WatchNextGlyphQueueCard(
-                                        item = program,
-                                        shelf = shelf,
-                                        isSelected = idx == activeQueueIndex,
-                                        scheme = scheme,
-                                        ultraLight = ultraLight,
-                                        onClick = { onOpenProgram(program) },
-                                        modifier = Modifier
-                                            .focusRequester(rowFocusReq)
-                                            .then(if (idx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
-                                            .onFocusChanged {
-                                                if (it.isFocused) {
-                                                    activeQueueIndex = idx
-                                                    focusedProgram = program
-                                                }
-                                            }
-                                            .focusProperties {
-                                                if (idx == 0) up = topActionsFocusRequester ?: topBarFocusRequester ?: FocusRequester.Default
-                                                applyHorizontalFocus(
-                                                    layoutDirection = layoutDirection,
-                                                    start = previewPlayFocusRequester,
-                                                )
-                                            },
-                                    )
-                                }
-                            }
-                        }
-                    }
-
                     PureGDesignProfile.MATERIAL_TONAL -> {
-                        // Material Tonal: Cinema Spotlight no topo + grelha larga 2 colunas "Na tua fila" em baixo
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .padding(bottom = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(0.52f),
-                                contentAlignment = Alignment.CenterStart,
-                            ) {
-                                ContinueWatchingHeroInfoBlock(
-                                    item = previewItem,
-                                    visible = previewItem != null,
-                                    useSplitCard = false,
-                                    playFocusRequester = previewPlayFocusRequester,
-                                    backToQueueFocusRequester = activeQueueRequester,
-                                    upFocusRequester = topActionsFocusRequester ?: topBarFocusRequester,
-                                    onPlayClick = playCallback,
-                                )
-                            }
-
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(0.48f)
-                                    .padding(horizontal = 48.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.watch_next_queue_title),
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontFamily = scheme.headlineFont,
-                                            fontWeight = FontWeight.Bold,
-                                        ),
-                                        color = scheme.onSurface,
-                                    )
-                                    Text(
-                                        text = if (flatQueueEntries.size == 1) {
-                                            stringResource(R.string.watch_next_queue_count_one)
-                                        } else {
-                                            stringResource(R.string.watch_next_queue_count_other, flatQueueEntries.size)
-                                        },
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = scheme.labelFont,
-                                            fontWeight = FontWeight.SemiBold,
-                                        ),
-                                        color = scheme.primary,
-                                    )
-                                }
-
-                                LazyVerticalGrid(
-                                    state = watchNextGridState,
-                                    columns = GridCells.Fixed(2),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    gridItemsIndexed(
-                                        items = flatQueueEntries,
-                                        key = { _, pair -> "mt:${pair.first.packageName}:${pair.second.id}" },
-                                        contentType = { _, _ -> "watch_next_card" },
-                                    ) { idx, (shelf, program) ->
-                                        val rowFocusReq = queueFocusRequesters[idx]
-                                        WatchNextPanoramicCard(
-                                            item = program,
-                                            shelf = shelf,
-                                            cardFormat = cardFormat,
-                                            overridePosterUrl = if (cardFormat == WatchNextCardFormat.POSTER) enrichedPosterUrls[program.id] else null,
-                                            isActiveQueueSelection = idx == activeQueueIndex,
-                                            useSchemeSurface = true,
-                                            onClick = { onOpenProgram(program) },
-                                            surfaceModifier = Modifier
-                                                .focusRequester(rowFocusReq)
-                                                .then(
-                                                    if (idx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) {
-                                                        Modifier.focusRequester(firstContentFocusRequester)
-                                                    } else {
-                                                        Modifier
-                                                    },
-                                                )
-                                                .onFocusChanged {
-                                                    if (it.isFocused) {
-                                                        activeQueueIndex = idx
-                                                        focusedProgram = program
-                                                    }
-                                                }
-                                                .focusProperties {
-                                                    if (idx < 2) up = previewPlayFocusRequester
-                                                },
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        MaterialWatchNextContent(
+                            entries = flatQueueEntries,
+                            enrichedPosterUrls = enrichedPosterUrls,
+                            activeQueueIndex = activeQueueIndex,
+                            sectionTitle = stringResource(R.string.watch_next_queue_title),
+                            countLabel = if (flatQueueEntries.size == 1) {
+                                stringResource(R.string.watch_next_queue_count_one)
+                            } else {
+                                stringResource(R.string.watch_next_queue_count_other, flatQueueEntries.size)
+                            },
+                            onActiveQueueIndexChange = { activeQueueIndex = it },
+                            onProgramFocused = { focusedProgram = it },
+                            onOpenProgram = onOpenProgram,
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            upFocusRequester = topActionsFocusRequester ?: topBarFocusRequester,
+                            firstContentFocusRequester = firstContentFocusRequester,
+                        )
                     }
                 }
             }
 
             watchNext.accessRestricted -> {
-                Box(modifier = Modifier.padding(horizontal = 48.dp)) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 48.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
                     WatchNextRestrictedStateCard(
                         isStandardOemRestricted = !uiState.debloatCapability.isCompanionReady &&
                             watchNext.isOemPermissionRestricted,
@@ -1482,7 +583,13 @@ fun WatchNextScreen(
             }
 
             watchNext.needsPermissionPrompt -> {
-                Box(modifier = Modifier.padding(horizontal = 48.dp)) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 48.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
                     WatchNextPermissionCard(
                         canOpenAppSettings = watchNext.canRequestRuntimePermission,
                         onGrantPermission = onRequestListingPermission,
@@ -1493,7 +600,13 @@ fun WatchNextScreen(
             }
 
             else -> {
-                Box(modifier = Modifier.padding(horizontal = 48.dp)) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 48.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
                     WatchNextEmptyStateCard(
                         onConfigureServices = onOpenServicesSettings,
                         upFocusRequester = topActionsFocusRequester ?: topBarFocusRequester,
@@ -1522,8 +635,8 @@ private fun WatchNextActionPillButton(
     val buttonShape = RoundedCornerShape(scheme.pillRadius)
     val resolvedContainerColor = when {
         highlighted -> scheme.primary
-        darkCinemaAdapted && !scheme.isDay -> Color(0xB80E121C)
-        else -> scheme.itemNormalBg
+        darkCinemaAdapted && !scheme.isDay -> scheme.topBarFloatingBackground
+        else -> scheme.topBarFloatingBackground
     }
     val resolvedContentColor = when {
         highlighted -> scheme.onPrimary
@@ -1631,132 +744,6 @@ private fun WatchNextServiceFilterRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
         )
-    }
-}
-
-@Composable
-private fun WatchNextExpressiveSideCard(
-    badge: String,
-    item: WatchNextProgramItem,
-    containerColor: Color,
-    contentColor: Color,
-    scheme: PureGVisualScheme,
-    ultraLight: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val cardShape = RoundedCornerShape(scheme.cardRadius)
-    val sub = buildItemMetadataSubtitle(item)
-    var isFocused by remember { mutableStateOf(false) }
-    val fg = if (isFocused) scheme.itemFocusedText else contentColor
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .fillMaxHeight(0.72f)
-            .onFocusChanged { isFocused = it.isFocused },
-        shape = ClickableSurfaceDefaults.shape(shape = cardShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-            focusedContainerColor = scheme.itemFocusedBg,
-            focusedContentColor = scheme.itemFocusedText,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, contentColor.copy(alpha = 0.22f)), shape = cardShape),
-            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
-        ),
-        scale = ClickableSurfaceDefaults.scale(
-            focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = badge,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = scheme.labelFont,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                color = fg.copy(alpha = 0.85f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = scheme.headlineFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 19.sp,
-                        lineHeight = 24.sp,
-                    ),
-                    color = fg,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (!sub.isNullOrBlank()) {
-                    Text(
-                        text = sub,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = scheme.bodyFont,
-                            fontSize = 13.sp,
-                        ),
-                        color = fg.copy(alpha = 0.84f),
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WatchNextOledChevronButton(
-    isPrevious: Boolean,
-    scheme: PureGVisualScheme,
-    ultraLight: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.size(52.dp),
-        shape = ClickableSurfaceDefaults.shape(shape = CircleShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = scheme.surfaceContainerLowest,
-            contentColor = if (isPrevious) scheme.onSurfaceVariant else scheme.primary,
-            focusedContainerColor = scheme.itemFocusedBg,
-            focusedContentColor = scheme.itemFocusedText,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(
-                border = BorderStroke(1.dp, if (isPrevious) scheme.outlineVariant else scheme.primary),
-                shape = CircleShape,
-            ),
-            focusedBorder = Border(
-                border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
-                shape = CircleShape,
-            ),
-        ),
-        scale = ClickableSurfaceDefaults.scale(
-            focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
-        ),
-    ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_chevron_right),
-                contentDescription = stringResource(
-                    if (isPrevious) R.string.watch_next_previous_badge else R.string.watch_next_next_badge,
-                ),
-                modifier = Modifier
-                    .size(26.dp)
-                    .then(if (isPrevious) Modifier.rotate(180f) else Modifier),
-            )
-        }
     }
 }
 
@@ -1925,285 +912,6 @@ private fun WatchNextNothingDotCard(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun WatchNextNothingMonoCard(
-    item: WatchNextProgramItem,
-    shelf: WatchNextServiceShelf,
-    isSelected: Boolean,
-    scheme: PureGVisualScheme,
-    ultraLight: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var isFocused by remember { mutableStateOf(false) }
-    val cardShape = RoundedCornerShape(scheme.cardRadius)
-    val pct = ((item.progressFraction ?: 0f).coerceIn(0f, 1f) * 100).toInt()
-    val sub = buildItemMetadataSubtitle(item)
-    val metaLine = buildString {
-        append(shelf.appLabel.uppercase())
-        if (!item.seasonNumber.isNullOrBlank() && !item.episodeNumber.isNullOrBlank()) {
-            append(" · ")
-            append(stringResource(R.string.watch_next_episode_format, item.seasonNumber, item.episodeNumber))
-        }
-    }
-    val fg = when {
-        isFocused -> scheme.itemFocusedText
-        isSelected -> scheme.itemSelectedText
-        else -> scheme.onSurface
-    }
-    val mutedFg = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.85f) else scheme.onSurfaceVariant
-
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(152.dp)
-            .onFocusChanged { isFocused = it.isFocused },
-        shape = ClickableSurfaceDefaults.shape(shape = cardShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (isSelected) scheme.itemSelectedBg else scheme.itemNormalBg,
-            contentColor = fg,
-            focusedContainerColor = scheme.itemFocusedBg,
-            focusedContentColor = scheme.itemFocusedText,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(
-                border = BorderStroke(
-                    width = if (isSelected) scheme.selectedBorderWidth else 1.dp,
-                    color = if (isSelected) scheme.itemSelectedBorder else scheme.itemNormalBorder,
-                ),
-                shape = cardShape,
-            ),
-            focusedBorder = Border(
-                border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
-                shape = cardShape,
-            ),
-        ),
-        scale = ClickableSurfaceDefaults.scale(
-            focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = metaLine,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = scheme.labelFont,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                color = mutedFg,
-                maxLines = 1,
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = scheme.headlineFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 21.sp,
-                        lineHeight = 25.sp,
-                    ),
-                    color = fg,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (!sub.isNullOrBlank()) {
-                    Text(
-                        text = sub,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = scheme.bodyFont,
-                            fontSize = 13.sp,
-                        ),
-                        color = mutedFg,
-                        maxLines = 1,
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = String.format(java.util.Locale.US, "%02d%%", pct),
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = scheme.displayFont,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = fg,
-                )
-                if (isFocused || isSelected) {
-                    Text(
-                        text = stringResource(R.string.watch_next_resume_button).uppercase(),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = scheme.labelFont,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = if (isFocused) scheme.itemFocusedBg else scheme.surfaceDim,
-                        modifier = Modifier
-                            .background(fg, CircleShape)
-                            .padding(horizontal = 14.dp, vertical = 5.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WatchNextGlyphQueueCard(
-    item: WatchNextProgramItem,
-    shelf: WatchNextServiceShelf,
-    isSelected: Boolean,
-    scheme: PureGVisualScheme,
-    ultraLight: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var isFocused by remember { mutableStateOf(false) }
-    val cardShape = RoundedCornerShape(scheme.cardRadius)
-    val pct = ((item.progressFraction ?: 0f).coerceIn(0f, 1f) * 100).toInt()
-    val metaLine = buildString {
-        append(shelf.appLabel.uppercase())
-        if (!item.seasonNumber.isNullOrBlank() && !item.episodeNumber.isNullOrBlank()) {
-            append(" · ")
-            append(stringResource(R.string.watch_next_episode_format, item.seasonNumber, item.episodeNumber))
-        }
-    }
-    val fg = when {
-        isFocused -> scheme.itemFocusedText
-        isSelected -> scheme.itemSelectedText
-        else -> scheme.onSurface
-    }
-    val mutedFg = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.85f) else scheme.onSurfaceVariant
-
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .onFocusChanged { isFocused = it.isFocused },
-        shape = ClickableSurfaceDefaults.shape(shape = cardShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (isSelected) scheme.itemSelectedBg else scheme.itemNormalBg,
-            contentColor = fg,
-            focusedContainerColor = scheme.itemFocusedBg,
-            focusedContentColor = scheme.itemFocusedText,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(
-                border = BorderStroke(
-                    width = if (isSelected) scheme.selectedBorderWidth else 1.dp,
-                    color = if (isSelected) scheme.itemSelectedBorder else scheme.itemNormalBorder,
-                ),
-                shape = cardShape,
-            ),
-            focusedBorder = Border(
-                border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
-                shape = cardShape,
-            ),
-        ),
-        scale = ClickableSurfaceDefaults.scale(
-            focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
-        ),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = metaLine,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = scheme.labelFont,
-                        fontSize = 12.sp,
-                    ),
-                    color = mutedFg,
-                    maxLines = 1,
-                )
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = scheme.headlineFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        lineHeight = 22.sp,
-                    ),
-                    color = fg,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "$pct%",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = scheme.labelFont,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    color = fg,
-                )
-                GlyphCircularProgressRing(
-                    progress = item.progressFraction ?: 0f,
-                    sizeDp = 38.dp,
-                    activeColor = fg,
-                    trackColor = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.25f) else scheme.outlineVariant,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun GlyphCircularProgressRing(
-    progress: Float,
-    sizeDp: androidx.compose.ui.unit.Dp,
-    activeColor: Color,
-    trackColor: Color,
-    modifier: Modifier = Modifier,
-) {
-    val clamped = progress.coerceIn(0f, 1f)
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val stroke = remember(density, sizeDp) {
-        Stroke(
-            width = with(density) { (if (sizeDp >= 44.dp) 4.dp else 3.dp).toPx() },
-            cap = StrokeCap.Round,
-        )
-    }
-    Canvas(modifier = modifier.size(sizeDp)) {
-        drawArc(
-            color = trackColor,
-            startAngle = 0f,
-            sweepAngle = 360f,
-            useCenter = false,
-            style = stroke,
-        )
-        if (clamped > 0f) {
-            drawArc(
-                color = activeColor,
-                startAngle = -90f,
-                sweepAngle = clamped * 360f,
-                useCenter = false,
-                style = stroke,
-            )
         }
     }
 }
@@ -2436,7 +1144,7 @@ private fun WatchNextPanoramicCard(
 }
 
 @Composable
-private fun WatchNextPosterAppFallback(
+internal fun WatchNextPosterAppFallback(
     packageName: String,
     activityName: String,
     appLabel: String,
@@ -2453,13 +1161,11 @@ private fun WatchNextPosterAppFallback(
         contentAlignment = Alignment.Center,
     ) {
         if (!fallbackFailed && packageName.isNotBlank()) {
-            val monochromeActive = scheme.profile == PureGDesignProfile.GLASS_MONOCHROME
             val request = remember(
                 packageName,
                 activityName,
                 hasTvBanner,
                 profile.preferRgb565,
-                monochromeActive,
             ) {
                 AppIconRequest(
                     packageName = packageName,
@@ -2469,7 +1175,6 @@ private fun WatchNextPosterAppFallback(
                     targetHeightPx = if (hasTvBanner) 90 else 160,
                     preferRgb565 = profile.preferRgb565,
                     padNonAdaptiveIcon = !hasTvBanner,
-                    monochromeActive = monochromeActive,
                 )
             }
             AsyncImage(
@@ -2495,7 +1200,7 @@ private fun WatchNextPosterAppFallback(
 }
 
 @Composable
-private fun buildItemMetadataSubtitle(item: WatchNextProgramItem): String? {
+internal fun buildItemMetadataSubtitle(item: WatchNextProgramItem): String? {
     val episodePart = when {
         !item.seasonNumber.isNullOrBlank() && !item.episodeNumber.isNullOrBlank() ->
             stringResource(R.string.watch_next_episode_format, item.seasonNumber, item.episodeNumber)
@@ -2529,84 +1234,97 @@ private fun WatchNextPermissionCard(
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 32.dp, vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
+    Surface(
+        modifier = modifier.widthIn(max = 620.dp),
+        shape = cardShape,
+        colors = SurfaceDefaults.colors(
+            containerColor = scheme.sheetSurface,
+            contentColor = scheme.onSurface,
+        ),
+        border = if (scheme.profile.isMaterial) {
+            Border.None
+        } else {
+            Border(BorderStroke(1.dp, scheme.sheetBorder), shape = cardShape)
+        },
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .size(48.dp)
-                .background(
-                    color = scheme.primaryContainer.copy(alpha = 0.72f),
-                    shape = CircleShape,
-                ),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Lock,
-                contentDescription = null,
-                tint = scheme.onPrimaryContainer,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = stringResource(R.string.watch_next_permission_title),
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = scheme.headlineFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 20.sp,
-                shadow = scheme.wallpaperTextShadow,
-            ),
-            color = scheme.wallpaperText,
-            textAlign = TextAlign.Center,
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Text(
-            text = stringResource(R.string.watch_next_permission_desc),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = scheme.bodyFont,
-                fontSize = 14.sp,
-                shadow = scheme.wallpaperTextShadow,
-            ),
-            color = scheme.wallpaperText.copy(alpha = 0.84f),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 560.dp),
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            WatchNextActionPillButton(
-                label = stringResource(R.string.watch_next_permission_grant),
-                icon = Icons.Rounded.Check,
-                highlighted = true,
-                onClick = onGrantPermission,
-            )
-            if (canOpenAppSettings) {
-                WatchNextActionPillButton(
-                    label = stringResource(R.string.watch_next_permission_open_settings),
-                    icon = Icons.Rounded.Settings,
-                    highlighted = false,
-                    onClick = onOpenAppSettings,
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .background(
+                        color = scheme.primary.copy(alpha = 0.16f),
+                        shape = CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Lock,
+                    contentDescription = null,
+                    tint = scheme.primary,
+                    modifier = Modifier.size(26.dp),
                 )
             }
-            WatchNextActionPillButton(
-                label = stringResource(R.string.watch_next_configure_services),
-                icon = Icons.Rounded.Settings,
-                highlighted = false,
-                onClick = onConfigureServices,
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text(
+                text = stringResource(R.string.watch_next_permission_title),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = scheme.headlineFont,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 22.sp,
+                ),
+                color = scheme.onSurface,
+                textAlign = TextAlign.Center,
             )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = stringResource(R.string.watch_next_permission_desc),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = scheme.bodyFont,
+                    fontSize = 14.sp,
+                ),
+                color = scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = 520.dp),
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                WatchNextActionPillButton(
+                    label = stringResource(R.string.watch_next_permission_grant),
+                    icon = Icons.Rounded.Check,
+                    highlighted = true,
+                    onClick = onGrantPermission,
+                )
+                if (canOpenAppSettings) {
+                    WatchNextActionPillButton(
+                        label = stringResource(R.string.watch_next_permission_open_settings),
+                        icon = Icons.Rounded.Settings,
+                        highlighted = false,
+                        onClick = onOpenAppSettings,
+                    )
+                }
+                WatchNextActionPillButton(
+                    label = stringResource(R.string.watch_next_configure_services),
+                    icon = Icons.Rounded.Settings,
+                    highlighted = false,
+                    onClick = onConfigureServices,
+                )
+            }
         }
     }
 }
@@ -2621,76 +1339,89 @@ private fun WatchNextEmptyStateCard(
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 32.dp, vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
+    Surface(
+        modifier = modifier.widthIn(max = 600.dp),
+        shape = cardShape,
+        colors = SurfaceDefaults.colors(
+            containerColor = scheme.sheetSurface,
+            contentColor = scheme.onSurface,
+        ),
+        border = if (scheme.profile.isMaterial) {
+            Border.None
+        } else {
+            Border(BorderStroke(1.dp, scheme.sheetBorder), shape = cardShape)
+        },
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .size(48.dp)
-                .background(
-                    color = scheme.primaryContainer.copy(alpha = 0.72f),
-                    shape = CircleShape,
-                ),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_play_tv),
-                contentDescription = null,
-                tint = scheme.onPrimaryContainer,
-                modifier = Modifier.size(24.dp),
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .background(
+                        color = scheme.primary.copy(alpha = 0.16f),
+                        shape = CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_play_tv),
+                    contentDescription = null,
+                    tint = scheme.primary,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text(
+                text = stringResource(R.string.watch_next_empty_title),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = scheme.headlineFont,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 22.sp,
+                ),
+                color = scheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = stringResource(R.string.watch_next_empty_desc),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontFamily = scheme.bodyFont,
+                    fontSize = 14.sp,
+                ),
+                color = scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = 520.dp),
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            WatchNextActionPillButton(
+                label = stringResource(R.string.watch_next_configure_services),
+                icon = Icons.Rounded.Settings,
+                highlighted = true,
+                onClick = onConfigureServices,
+                modifier = if (upFocusRequester != null) {
+                    Modifier.focusProperties { up = upFocusRequester }
+                } else {
+                    Modifier
+                },
             )
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = stringResource(R.string.watch_next_empty_title),
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = scheme.headlineFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 20.sp,
-                shadow = scheme.wallpaperTextShadow,
-            ),
-            color = scheme.wallpaperText,
-            textAlign = TextAlign.Center,
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Text(
-            text = stringResource(R.string.watch_next_empty_desc),
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontFamily = scheme.bodyFont,
-                fontSize = 14.sp,
-                shadow = scheme.wallpaperTextShadow,
-            ),
-            color = scheme.wallpaperText.copy(alpha = 0.84f),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 560.dp),
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        WatchNextActionPillButton(
-            label = stringResource(R.string.watch_next_configure_services),
-            icon = Icons.Rounded.Settings,
-            highlighted = true,
-            onClick = onConfigureServices,
-            modifier = if (upFocusRequester != null) {
-                Modifier.focusProperties { up = upFocusRequester }
-            } else {
-                Modifier
-            },
-        )
     }
 }
 
 /**
- * Estado restrito por firmware da TV (design leve sobre o wallpaper).
+ * Estado restrito por firmware da TV (cartão translúcido centrado estilo Stitch).
  */
 @Composable
 private fun WatchNextRestrictedStateCard(
@@ -2699,78 +1430,93 @@ private fun WatchNextRestrictedStateCard(
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    Column(
+    val shape = RoundedCornerShape(scheme.cardRadius)
+    Surface(
         modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 32.dp, vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .widthIn(max = 620.dp)
+            .padding(horizontal = 24.dp),
+        shape = shape,
+        colors = SurfaceDefaults.colors(
+            containerColor = scheme.sheetSurface,
+            contentColor = scheme.onSurface,
+        ),
+        border = if (scheme.profile.isMaterial) {
+            Border.None
+        } else {
+            Border(BorderStroke(1.dp, scheme.sheetBorder), shape = shape)
+        },
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .size(48.dp)
-                .background(
-                    color = scheme.surfaceContainerHigh.copy(alpha = 0.78f),
-                    shape = CircleShape,
-                ),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_play_tv),
-                contentDescription = null,
-                tint = scheme.tertiary,
-                modifier = Modifier.size(24.dp),
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .background(
+                        color = scheme.tertiary.copy(alpha = 0.16f),
+                        shape = CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_play_tv),
+                    contentDescription = null,
+                    tint = scheme.tertiary,
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text(
+                text = stringResource(
+                    if (isStandardOemRestricted) {
+                        R.string.watch_next_restricted_oem_standard_title
+                    } else {
+                        R.string.watch_next_restricted_title
+                    },
+                ),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = scheme.headlineFont,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 22.sp,
+                ),
+                color = scheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = stringResource(
+                    if (isStandardOemRestricted) {
+                        R.string.watch_next_restricted_oem_standard_desc
+                    } else {
+                        R.string.watch_next_restricted_desc
+                    },
+                ),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontFamily = scheme.bodyFont,
+                    fontSize = 14.sp,
+                ),
+                color = scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = 520.dp),
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            WatchNextActionPillButton(
+                label = stringResource(R.string.watch_next_configure_services),
+                icon = Icons.Rounded.Settings,
+                highlighted = false,
+                onClick = onConfigureServices,
             )
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = stringResource(
-                if (isStandardOemRestricted) {
-                    R.string.watch_next_restricted_oem_standard_title
-                } else {
-                    R.string.watch_next_restricted_title
-                },
-            ),
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = scheme.headlineFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 19.sp,
-                shadow = scheme.wallpaperTextShadow,
-            ),
-            color = scheme.wallpaperText,
-            textAlign = TextAlign.Center,
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Text(
-            text = stringResource(
-                if (isStandardOemRestricted) {
-                    R.string.watch_next_restricted_oem_standard_desc
-                } else {
-                    R.string.watch_next_restricted_desc
-                },
-            ),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = scheme.bodyFont,
-                fontSize = 14.sp,
-                shadow = scheme.wallpaperTextShadow,
-            ),
-            color = scheme.wallpaperText.copy(alpha = 0.84f),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 580.dp),
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        WatchNextActionPillButton(
-            label = stringResource(R.string.watch_next_configure_services),
-            icon = Icons.Rounded.Settings,
-            highlighted = false,
-            onClick = onConfigureServices,
-        )
     }
 }
 

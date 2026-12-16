@@ -46,6 +46,7 @@ import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.themes.material.MaterialAppInfoSheet
 
 /**
  * Info da App & Desinstalar (Stitch `info_da_app_desinstalar_*`): pacote/versão visíveis
@@ -70,6 +71,20 @@ fun AppInfoDialog(
         runCatching { onClosedFocusRequester?.requestFocus() }
     }
     val scheme = LocalPureGVisualScheme.current
+    if (scheme.profile.isMaterial) {
+        MaterialAppInfoSheet(
+            app = app,
+            versionName = versionName,
+            onDismiss = onDismiss,
+            onOpenApp = onOpenApp,
+            onToggleFavorite = onToggleFavorite,
+            onToggleHidden = onToggleHidden,
+            onOpenSystemInfo = onOpenSystemInfo,
+            onUninstallConfirmed = onUninstallConfirmed,
+            onClosedFocusRequester = onClosedFocusRequester,
+        )
+        return
+    }
     val firstFocus = remember(app.packageName) { FocusRequester() }
     var confirmingUninstall by remember(app.packageName) { mutableStateOf(false) }
 

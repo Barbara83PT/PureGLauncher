@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -107,6 +108,7 @@ import io.pureg.launcher.ui.glass.LocalModalBlurController
 import io.pureg.launcher.ui.glass.ModalBlurController
 import io.pureg.launcher.ui.glass.readViewScreenOrigin
 import io.pureg.launcher.ui.glass.rememberGlassBackdropSnapshot
+import io.pureg.launcher.ui.glass.shouldEnableBackdropSampler
 import io.pureg.launcher.ui.navigation.LauncherDestination
 import io.pureg.launcher.ui.navigation.TopNavigationBar
 import io.pureg.launcher.ui.screens.AppsScreen
@@ -116,11 +118,7 @@ import io.pureg.launcher.ui.screens.WatchNextScreen
 import io.pureg.launcher.ui.screens.WidgetsScreen
 import io.pureg.launcher.ui.theme.LocalClockTickMillisFlow
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
-import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
-import io.pureg.launcher.ui.theme.GlyphAccentPalette
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.LiquidGlassVariant
-import io.pureg.launcher.ui.theme.PrismaAccentPalette
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGTheme
@@ -242,13 +240,6 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         keepScreenActiveTemporarily()
-        if (ContextCompat.checkSelfPermission(
-                this,
-                WatchNextRepository.READ_TV_LISTINGS_PERMISSION,
-            ) == PackageManager.PERMISSION_GRANTED
-        ) {
-            LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(this, false)
-        }
         viewModel.onActivityResumed()
     }
 
@@ -319,6 +310,11 @@ class MainActivity : ComponentActivity() {
             val homePressCount by homePressNonce.collectAsStateWithLifecycle()
             val lifecycleOwner = LocalLifecycleOwner.current
 
+            LaunchedEffect(Unit) {
+                withFrameNanos { }
+                viewModel.onFirstFrameRendered()
+            }
+
             LaunchedEffect(lifecycleOwner) {
                 lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                     while (true) {
@@ -336,12 +332,8 @@ class MainActivity : ComponentActivity() {
                 materialVariant = uiState.materialVariant,
                 nothingVariant = uiState.nothingVariant,
                 nothingDotDensity = uiState.nothingDotDensity,
-                nothingMonoDirectInversion = uiState.nothingMonoDirectInversion,
                 nothingDotMatrixClockEnabled = uiState.nothingDotMatrixClockEnabled,
                 liquidGlassVariant = uiState.liquidGlassVariant,
-                expressiveAccentPalette = uiState.expressiveAccentPalette,
-                prismaAccentPalette = uiState.prismaAccentPalette,
-                glyphAccentPalette = uiState.glyphAccentPalette,
                 dayPeriod = uiState.dayPeriod,
                 expressiveFocusScaleEnabled = uiState.expressiveFocusScaleEnabled,
                 dominantIconAccentEnabled = uiState.dominantIconAccentEnabled,
@@ -401,10 +393,14 @@ class MainActivity : ComponentActivity() {
                     { if (activeScene == null) 0f else animatedScrim }
                 }
                 val effectiveVisualConfig = LocalExpressiveVisualConfig.current
+                val needsBackdropSample = shouldEnableBackdropSampler(
+                    ultraLightActive = uiState.memoryProfile.ultraLightActive,
+                    isModalActive = modalBlurController.isModalActive,
+                    menuThemeMode = uiState.menuThemeMode,
+                    enableLiquidClock = effectiveVisualConfig.enableLiquidClock,
+                )
                 val glassBackdrop = rememberGlassBackdropSnapshot(
-                    enabled = effectiveVisualConfig.enableLiquidGlassShader ||
-                        effectiveVisualConfig.enableLiquidClock ||
-                        effectiveVisualConfig.enableDialogBackdropBlur,
+                    enabled = needsBackdropSample,
                     dynamicScene = activeScene,
                     wallpaperSpec = uiState.wallpaperSpec,
                     extraScrimAlpha = backdropExtraScrim,
@@ -530,16 +526,9 @@ class MainActivity : ComponentActivity() {
                     onLiquidGlassToggle = viewModel::setLiquidGlassEnabled,
                     onLiquidClockToggle = viewModel::setLiquidClockEnabled,
                     onMenuThemeModeChange = viewModel::setMenuThemeMode,
-                    onMaterialVariantChange = viewModel::setMaterialVariant,
-                    onNothingVariantChange = viewModel::setNothingVariant,
                     onNothingDotDensityChange = viewModel::setNothingDotDensity,
                     onNothingDotMatrixClockEnabled = viewModel::setNothingDotMatrixClockEnabled,
-                    onNothingMonoDirectInversion = viewModel::setNothingMonoDirectInversion,
-                    onLiquidGlassVariantChange = viewModel::setLiquidGlassVariant,
                     onGlassDayNightModeChange = viewModel::setGlassDayNightMode,
-                    onExpressiveAccentPaletteChange = viewModel::setExpressiveAccentPalette,
-                    onPrismaAccentPaletteChange = viewModel::setPrismaAccentPalette,
-                    onGlyphAccentPaletteChange = viewModel::setGlyphAccentPalette,
                     onAppIconShapeChange = viewModel::setAppIconShape,
                     onAppIconSizeChange = viewModel::setAppIconSize,
                     onDominantIconAccentEnabled = viewModel::setDominantIconAccentEnabled,
@@ -951,20 +940,8 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onMenuThemeModeChange = viewModel::setMenuThemeMode,
-                        selectedMaterialVariant = uiState.materialVariant,
-                        selectedLiquidGlassVariant = uiState.liquidGlassVariant,
-                        selectedNothingVariant = uiState.nothingVariant,
-                        onMaterialVariantChange = viewModel::setMaterialVariant,
-                        onLiquidGlassVariantChange = viewModel::setLiquidGlassVariant,
-                        onNothingVariantChange = viewModel::setNothingVariant,
                         selectedGlassDayNightMode = uiState.glassDayNightMode,
-                        selectedExpressiveAccentPalette = uiState.expressiveAccentPalette,
-                        selectedPrismaAccentPalette = uiState.prismaAccentPalette,
-                        selectedGlyphAccentPalette = uiState.glyphAccentPalette,
                         onGlassDayNightModeChange = viewModel::setGlassDayNightMode,
-                        onExpressiveAccentPaletteChange = viewModel::setExpressiveAccentPalette,
-                        onPrismaAccentPaletteChange = viewModel::setPrismaAccentPalette,
-                        onGlyphAccentPaletteChange = viewModel::setGlyphAccentPalette,
                         onDynamicWallpaperSearchCities = viewModel::searchWallpaperCities,
                         onDynamicWallpaperSelectCity = viewModel::selectWallpaperCity,
                         onDynamicWallpaperClearCitySearch = viewModel::clearWallpaperCitySearch,
@@ -1079,16 +1056,9 @@ private fun PureGLauncherShell(
     debloatFeatureProvider: DebloatFeatureProvider,
     onSelectDestination: (LauncherDestination) -> Unit,
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
-    onMaterialVariantChange: (io.pureg.launcher.ui.theme.MaterialVariant) -> Unit,
-    onNothingVariantChange: (io.pureg.launcher.ui.theme.NothingVariant) -> Unit,
     onNothingDotDensityChange: (io.pureg.launcher.ui.theme.NothingDotDensity) -> Unit,
     onNothingDotMatrixClockEnabled: (Boolean) -> Unit,
-    onNothingMonoDirectInversion: (Boolean) -> Unit,
-    onLiquidGlassVariantChange: (LiquidGlassVariant) -> Unit,
     onGlassDayNightModeChange: (io.pureg.launcher.ui.theme.GlassDayNightMode) -> Unit,
-    onExpressiveAccentPaletteChange: (ExpressiveAccentPalette) -> Unit = {},
-    onPrismaAccentPaletteChange: (PrismaAccentPalette) -> Unit = {},
-    onGlyphAccentPaletteChange: (GlyphAccentPalette) -> Unit = {},
     onLaunchApp: (InstalledApp) -> Unit,
     onOpenAppMenu: (InstalledApp, AppTileSource) -> Unit,
     onMoveFavoriteDelta: (Int) -> Unit,
@@ -1325,18 +1295,8 @@ private fun PureGLauncherShell(
             return@Box
         }
 
-        val activeProfile = LocalPureGVisualScheme.current.profile
-        val hasUpNextContent = uiState.watchNextData.watchNextItems.isNotEmpty() ||
-            uiState.watchNextData.items.isNotEmpty()
-        val hasHomeUpNextCard = hasUpNextContent && (
-            activeProfile == PureGDesignProfile.MATERIAL_EXPRESSIVE ||
-                activeProfile == PureGDesignProfile.GLASS_PRISMA ||
-                activeProfile == PureGDesignProfile.NOTHING_GLYPH
-            )
-        val hasHomeRightCard = hasHomeUpNextCard || (
-            uiState.personalMessageState.activeMessage != null &&
-                uiState.personalMessageState.isEnabled
-            )
+        val hasHomeRightCard = uiState.personalMessageState.activeMessage != null &&
+            uiState.personalMessageState.isEnabled
         val watchNextHasShelves = uiState.watchNextShelves.isNotEmpty()
         // BAIXO na barra superior acompanha a navegação espacial: só desce ao conteúdo
         // quando existe um alvo único e previsível. Aplica-se o mesmo destino aos grupos
@@ -1351,7 +1311,6 @@ private fun PureGLauncherShell(
             LauncherDestination.WIDGETS -> widgetsContentFocusRequester
             LauncherDestination.APPS -> appsFirstFilterFocusRequester
             LauncherDestination.SETTINGS -> settingsMenuFocusRequester
-            else -> null
         }
         val activeSettingsDownRequester = when (activeDestination) {
             LauncherDestination.HOME -> if (hasHomeRightCard) {
@@ -1463,16 +1422,9 @@ private fun PureGLauncherShell(
                         onLiquidGlassToggle = onLiquidGlassToggle,
                         onLiquidClockToggle = onLiquidClockToggle,
                         onMenuThemeModeChange = onMenuThemeModeChange,
-                        onMaterialVariantChange = onMaterialVariantChange,
-                        onNothingVariantChange = onNothingVariantChange,
                         onNothingDotDensityChange = onNothingDotDensityChange,
                         onNothingDotMatrixClockEnabled = onNothingDotMatrixClockEnabled,
-                        onNothingMonoDirectInversion = onNothingMonoDirectInversion,
-                        onLiquidGlassVariantChange = onLiquidGlassVariantChange,
                         onGlassDayNightModeChange = onGlassDayNightModeChange,
-                        onExpressiveAccentPaletteChange = onExpressiveAccentPaletteChange,
-                        onPrismaAccentPaletteChange = onPrismaAccentPaletteChange,
-                        onGlyphAccentPaletteChange = onGlyphAccentPaletteChange,
                         onAppIconShapeChange = onAppIconShapeChange,
                         onAppIconSizeChange = onAppIconSizeChange,
                         onDominantIconAccentEnabled = onDominantIconAccentEnabled,

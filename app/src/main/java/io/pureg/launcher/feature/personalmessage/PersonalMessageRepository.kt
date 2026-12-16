@@ -1,8 +1,10 @@
 package io.pureg.launcher.feature.personalmessage
 
+import io.pureg.launcher.core.coroutines.PureGCoroutineHandlers
 import io.pureg.launcher.core.network.BoundedHttpReader
 import io.pureg.launcher.core.preferences.LauncherPreferences
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,8 +30,9 @@ import java.time.LocalDate
  */
 class PersonalMessageRepository(
     private val preferencesRepository: LauncherPreferencesRepository,
+    exceptionHandler: CoroutineExceptionHandler = PureGCoroutineHandlers.defaultHandler("PersonalMessage"),
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
     private val syncMutex = Mutex()
 
     private val _parsedFeed = MutableStateFlow(ParsedPersonalMessageFeed())

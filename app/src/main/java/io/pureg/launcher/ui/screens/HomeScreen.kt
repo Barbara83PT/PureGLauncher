@@ -48,6 +48,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -86,9 +87,8 @@ import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.theme.LocalClockTickMillisFlow
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGDesignProfile
+import io.pureg.launcher.ui.themes.material.MaterialHomeFavoritesShelf
 import io.pureg.launcher.ui.theme.PureGVisualScheme
-import io.pureg.launcher.ui.theme.prismaGlassBrush
-import io.pureg.launcher.ui.theme.prismaNavBrush
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -96,31 +96,11 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-private enum class HomeArchetype {
-    ZEN,
-    CLOCK_PLUS_DYNAMIC,
-    TRIO_DOCK,
-}
-
-private fun PureGDesignProfile.homeArchetype(): HomeArchetype = when (this) {
-    PureGDesignProfile.MATERIAL_TONAL,
-    PureGDesignProfile.GLASS_CRISTAL,
-    PureGDesignProfile.NOTHING_DOT -> HomeArchetype.ZEN
-
-    PureGDesignProfile.MATERIAL_EXPRESSIVE,
-    PureGDesignProfile.GLASS_PRISMA,
-    PureGDesignProfile.NOTHING_GLYPH -> HomeArchetype.CLOCK_PLUS_DYNAMIC
-
-    PureGDesignProfile.MATERIAL_OLED,
-    PureGDesignProfile.GLASS_MONOCHROME,
-    PureGDesignProfile.NOTHING_MONO -> HomeArchetype.TRIO_DOCK
-}
-
 /**
  * Ecrã Início cinematográfico:
  * - Wallpaper 100% vivo em cima/centro (scrim apenas nos ~150.dp inferiores atrás da dock);
- * - Relógio e meteorologia tipográficos flutuantes com sombra suave nos 3 arquétipos;
- * - Apenas cartões com conteúdo real (*A Seguir*, *A Tocar*, *Mensagem Pessoal*), zero blocos vazios ou fallback DNS;
+ * - Relógio e meteorologia tipográficos flutuantes com sombra suave;
+ * - Apenas cartões com conteúdo real (*Mensagem Pessoal*), zero blocos vazios ou fallback DNS;
  * - Dock de favoritas justa (`vertical = 12.dp`) + botão discreto `+ Gerir` no fim da fila.
  */
 @Composable
@@ -179,27 +159,22 @@ fun HomeScreen(
     }
 
     val scheme = LocalPureGVisualScheme.current
-    val archetype = scheme.profile.homeArchetype()
     val cardMessage = personalMessageState.activeMessage?.takeIf { personalMessageState.isEnabled }
-    val upNextItem = remember(uiState.watchNextData.watchNextItems, uiState.watchNextData.items) {
-        uiState.watchNextData.watchNextItems.firstOrNull()
-            ?: uiState.watchNextData.items.firstOrNull()
-    }
-    val hasUpNextCard = archetype == HomeArchetype.CLOCK_PLUS_DYNAMIC && upNextItem != null
-    val hasTopRightFocusableCard = cardMessage != null || hasUpNextCard
+    val hasTopRightFocusableCard = cardMessage != null
 
     val hasDynamicScene = uiState.dynamicWallpaperUiState.isEnabled && uiState.dynamicWallpaperUiState.scene != null
     val bottomDockScrimAlpha = when {
-        hasDynamicScene -> if (scheme.isDay) 0.42f else 0.52f
-        !scheme.isDay -> 0.45f
+        scheme.profile.isGlass && scheme.isDay -> 0.14f
+        hasDynamicScene -> if (scheme.isDay) 0.36f else 0.78f
+        !scheme.isDay -> 0.65f
         else -> 0f
     }
-    val bottomDockScrimColor = Color(0xFF090C11)
+    val bottomDockScrimColor = if (scheme.isDay && !hasDynamicScene) scheme.surface else scheme.readabilityScrim
 
     Box(
         modifier = modifier.fillMaxSize(),
     ) {
-        // Wallpaper 100% vivo em cima/centro; gradiente suave apenas nos 150.dp inferiores atrás da dock.
+        // Wallpaper 100% vivo na metade superior; gradiente cinematográfico suave apenas nos 150.dp inferiores.
         if (bottomDockScrimAlpha > 0f) {
             Box(
                 modifier = Modifier
@@ -209,7 +184,7 @@ fun HomeScreen(
                     .drawWithCache {
                         val dockBrush = Brush.verticalGradient(
                             0.0f to Color.Transparent,
-                            0.45f to bottomDockScrimColor.copy(alpha = bottomDockScrimAlpha * 0.42f),
+                            0.45f to bottomDockScrimColor.copy(alpha = bottomDockScrimAlpha * 0.45f),
                             1.0f to bottomDockScrimColor.copy(alpha = bottomDockScrimAlpha),
                         )
                         onDrawBehind {
@@ -227,21 +202,12 @@ fun HomeScreen(
         ) {
             HomeTopHeader(
                 uiState = uiState,
-                archetype = archetype,
                 hasDynamicScene = hasDynamicScene,
                 cardMessage = cardMessage,
                 isMessageRevealed = personalMessageState.isRevealed,
-                upNextItem = upNextItem,
                 onRevealPersonalMessage = onRevealPersonalMessage,
                 onOpenMessageReader = { message -> readerDialogMessage = message },
                 onDateChanged = onPersonalMessageDateChanged,
-                onOpenUpNext = {
-                    if (upNextItem != null) {
-                        onOpenWatchNextProgram(upNextItem)
-                    } else {
-                        onOpenWatchNextTab()
-                    }
-                },
                 topBarFocusRequester = topBarFocusRequester,
                 favoritesFocusRequester = firstFavoriteFocusRequester,
                 topRightCardFocusRequester = topRightCardFocusRequester,
@@ -252,25 +218,45 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            HomeFavoritesShelf(
-                archetype = archetype,
-                hasDynamicScene = hasDynamicScene,
-                favoriteApps = uiState.favoriteApps,
-                iconMetrics = uiState.appIconMetrics,
-                moveMode = moveMode,
-                favoritesRowState = favoritesRowState,
-                firstVisibleFavoriteIndex = firstVisibleFavoriteIndex,
-                onLaunchApp = onLaunchApp,
-                onOpenAppMenu = onOpenAppMenu,
-                onMoveFavoriteDelta = onMoveFavoriteDelta,
-                onFinishMoveMode = onFinishMoveMode,
-                onBrowseApps = { showSelectFavoritesDialog = true },
-                topBarFocusRequester = topBarFocusRequester,
-                firstFavoriteFocusRequester = firstFavoriteFocusRequester,
-                topRightCardFocusRequester = topRightCardFocusRequester,
-                hasTopRightCard = hasTopRightFocusableCard,
-                modifier = Modifier.semantics { testTag = "home_favorites_shelf" },
-            )
+            if (scheme.profile.isMaterial) {
+                MaterialHomeFavoritesShelf(
+                    hasDynamicScene = hasDynamicScene,
+                    favoriteApps = uiState.favoriteApps,
+                    iconMetrics = uiState.appIconMetrics,
+                    moveMode = moveMode,
+                    favoritesRowState = favoritesRowState,
+                    firstVisibleFavoriteIndex = firstVisibleFavoriteIndex,
+                    onLaunchApp = onLaunchApp,
+                    onOpenAppMenu = onOpenAppMenu,
+                    onMoveFavoriteDelta = onMoveFavoriteDelta,
+                    onFinishMoveMode = onFinishMoveMode,
+                    onBrowseApps = { showSelectFavoritesDialog = true },
+                    topBarFocusRequester = topBarFocusRequester,
+                    firstFavoriteFocusRequester = firstFavoriteFocusRequester,
+                    topRightCardFocusRequester = topRightCardFocusRequester,
+                    hasTopRightCard = hasTopRightFocusableCard,
+                    modifier = Modifier.semantics { testTag = "home_favorites_shelf" },
+                )
+            } else {
+                HomeFavoritesShelf(
+                    hasDynamicScene = hasDynamicScene,
+                    favoriteApps = uiState.favoriteApps,
+                    iconMetrics = uiState.appIconMetrics,
+                    moveMode = moveMode,
+                    favoritesRowState = favoritesRowState,
+                    firstVisibleFavoriteIndex = firstVisibleFavoriteIndex,
+                    onLaunchApp = onLaunchApp,
+                    onOpenAppMenu = onOpenAppMenu,
+                    onMoveFavoriteDelta = onMoveFavoriteDelta,
+                    onFinishMoveMode = onFinishMoveMode,
+                    onBrowseApps = { showSelectFavoritesDialog = true },
+                    topBarFocusRequester = topBarFocusRequester,
+                    firstFavoriteFocusRequester = firstFavoriteFocusRequester,
+                    topRightCardFocusRequester = topRightCardFocusRequester,
+                    hasTopRightCard = hasTopRightFocusableCard,
+                    modifier = Modifier.semantics { testTag = "home_favorites_shelf" },
+                )
+            }
         }
 
         val activeDialogMessage = readerDialogMessage
@@ -299,15 +285,12 @@ fun HomeScreen(
 @Composable
 private fun HomeTopHeader(
     uiState: LauncherUiState,
-    archetype: HomeArchetype,
     hasDynamicScene: Boolean,
     cardMessage: ResolvedPersonalMessage?,
     isMessageRevealed: Boolean,
-    upNextItem: WatchNextProgramItem?,
     onRevealPersonalMessage: (String) -> Unit,
     onOpenMessageReader: (ResolvedPersonalMessage) -> Unit,
     onDateChanged: (LocalDate) -> Unit,
-    onOpenUpNext: () -> Unit,
     modifier: Modifier = Modifier,
     topBarFocusRequester: FocusRequester? = null,
     favoritesFocusRequester: FocusRequester? = null,
@@ -326,14 +309,6 @@ private fun HomeTopHeader(
     val timeText = remember(zonedNow, locale) {
         zonedNow.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
     }
-    val dateText = remember(zonedNow, locale) {
-        zonedNow.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale))
-            .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
-    }
-    val shortDateText = remember(zonedNow, locale) {
-        zonedNow.format(DateTimeFormatter.ofPattern("EEE, d MMM", locale))
-            .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
-    }
     val weatherCompact = formatWeatherCompact(uiState.weatherState)
 
     val handleMessageClick: (ResolvedPersonalMessage) -> Unit = { msg ->
@@ -344,61 +319,24 @@ private fun HomeTopHeader(
         }
     }
 
-    when (archetype) {
-        HomeArchetype.ZEN -> HomeZenTopStrip(
-            scheme = scheme,
-            hasDynamicScene = hasDynamicScene,
-            timeText = timeText,
-            weatherCompact = weatherCompact,
-            cardMessage = cardMessage,
-            isMessageRevealed = isMessageRevealed,
-            onMessageClick = handleMessageClick,
-            topBarFocusRequester = topBarFocusRequester,
-            favoritesFocusRequester = favoritesFocusRequester,
-            topRightCardFocusRequester = topRightCardFocusRequester,
-            modifier = modifier,
-        )
-
-        HomeArchetype.CLOCK_PLUS_DYNAMIC -> HomeExpressiveTopSection(
-            scheme = scheme,
-            hasDynamicScene = hasDynamicScene,
-            timeText = timeText,
-            dateText = dateText,
-            shortDateText = shortDateText,
-            weatherCompact = weatherCompact,
-            upNextItem = upNextItem,
-            cardMessage = cardMessage,
-            isMessageRevealed = isMessageRevealed,
-            onOpenUpNext = onOpenUpNext,
-            onMessageClick = handleMessageClick,
-            topBarFocusRequester = topBarFocusRequester,
-            favoritesFocusRequester = favoritesFocusRequester,
-            topRightCardFocusRequester = topRightCardFocusRequester,
-            modifier = modifier,
-        )
-
-        HomeArchetype.TRIO_DOCK -> HomeTrioTopSection(
-            scheme = scheme,
-            hasDynamicScene = hasDynamicScene,
-            uiState = uiState,
-            timeText = timeText,
-            dateText = dateText,
-            weatherCompact = weatherCompact,
-            cardMessage = cardMessage,
-            isMessageRevealed = isMessageRevealed,
-            onMessageClick = handleMessageClick,
-            topBarFocusRequester = topBarFocusRequester,
-            favoritesFocusRequester = favoritesFocusRequester,
-            topRightCardFocusRequester = topRightCardFocusRequester,
-            modifier = modifier,
-        )
-    }
+    HomeZenTopStrip(
+        scheme = scheme,
+        hasDynamicScene = hasDynamicScene,
+        timeText = timeText,
+        weatherCompact = weatherCompact,
+        cardMessage = cardMessage,
+        isMessageRevealed = isMessageRevealed,
+        onMessageClick = handleMessageClick,
+        topBarFocusRequester = topBarFocusRequester,
+        favoritesFocusRequester = favoritesFocusRequester,
+        topRightCardFocusRequester = topRightCardFocusRequester,
+        modifier = modifier,
+    )
 }
 
 private fun homeCardContainerColor(scheme: PureGVisualScheme): Color = when {
     scheme.profile.isGlass -> scheme.hudSurface
-    scheme.profile == PureGDesignProfile.MATERIAL_OLED || scheme.profile.isNothing ->
-        scheme.surfaceDim.copy(alpha = 0.86f)
+    scheme.profile.isNothing -> scheme.surfaceDim.copy(alpha = 0.86f)
     else -> scheme.cardSurface.copy(alpha = if (scheme.isDay) 0.90f else 0.82f)
 }
 
@@ -433,50 +371,115 @@ private fun HomeZenTopStrip(
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val isDot = scheme.profile == PureGDesignProfile.NOTHING_DOT
+    val isGlass = scheme.profile == PureGDesignProfile.GLASS_CRISTAL
     val (fg, sub, shadow) = homeFloatingInkColors(scheme, hasDynamicScene)
 
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
-        Row(
-            modifier = Modifier.padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = timeText,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = scheme.displayFont,
-                    fontFeatureSettings = "tnum",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                    shadow = shadow,
-                ),
-                color = fg,
-            )
-            Text(
-                text = "·",
-                style = MaterialTheme.typography.bodyLarge.copy(shadow = shadow),
-                color = sub,
-            )
-            Icon(
-                painter = painterResource(id = R.drawable.ic_weather),
-                contentDescription = null,
-                tint = if (isDot) scheme.error else fg,
-                modifier = Modifier.size(16.dp),
-            )
-            Text(
-                text = if (isDot) weatherCompact.uppercase() else weatherCompact,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = if (isDot) scheme.labelFont else scheme.bodyFont,
-                    shadow = shadow,
-                ),
-                color = sub,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        if (isGlass || isDot) {
+            // Stitch Glass & Nothing: relógio hero 44–48.sp alinhado na linha de base com a meteorologia.
+            Row(
+                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(
+                    text = timeText,
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontFamily = scheme.displayFont,
+                        fontFeatureSettings = "tnum",
+                        fontWeight = if (isDot) FontWeight.Normal else FontWeight.SemiBold,
+                        fontSize = if (isDot) 46.sp else 48.sp,
+                        lineHeight = 52.sp,
+                        letterSpacing = if (isDot) 1.sp else (-1).sp,
+                        shadow = shadow,
+                    ),
+                    color = fg,
+                )
+                val weatherPillMod = if (isGlass) {
+                    Modifier
+                        .background(scheme.topBarFloatingBackground, CircleShape)
+                        .border(1.dp, scheme.hudBorder, CircleShape)
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                } else {
+                    Modifier
+                }
+                Row(
+                    modifier = weatherPillMod,
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_weather),
+                        contentDescription = null,
+                        tint = when {
+                            isDot -> scheme.primary
+                            isGlass -> scheme.primary
+                            else -> fg
+                        },
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = if (isDot) weatherCompact.uppercase() else weatherCompact,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = if (isDot) scheme.headlineFont else scheme.bodyFont,
+                            fontSize = if (isDot) 14.sp else 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = if (isDot) 0.8.sp else 0.sp,
+                            shadow = if (isGlass) null else shadow,
+                        ),
+                        color = if (isGlass) scheme.onSurface else fg,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        } else {
+            // Stitch Material Tonal: relógio cinematográfico 44.sp + meteorologia logo abaixo à esquerda.
+            Column(
+                modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = timeText,
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontFamily = scheme.displayFont,
+                        fontFeatureSettings = "tnum",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 48.sp,
+                        lineHeight = 52.sp,
+                        letterSpacing = (-0.6).sp,
+                        shadow = shadow,
+                    ),
+                    color = fg,
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_weather),
+                        contentDescription = null,
+                        tint = if (scheme.profile.isMaterial) scheme.primary else scheme.tertiary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = weatherCompact,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = scheme.bodyFont,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            shadow = shadow,
+                        ),
+                        color = sub,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
 
         if (cardMessage != null) {
@@ -508,548 +511,6 @@ private fun HomeZenTopStrip(
     }
 }
 
-/**
- * Arquitetura 2 — **Relógio Tipográfico + Cartão Dinâmico Opcional** (`Material Expressive`, `Glass Prisma`, `Nothing Glyph`).
- */
-@Composable
-private fun HomeExpressiveTopSection(
-    scheme: PureGVisualScheme,
-    hasDynamicScene: Boolean,
-    timeText: String,
-    dateText: String,
-    shortDateText: String,
-    weatherCompact: String,
-    upNextItem: WatchNextProgramItem?,
-    cardMessage: ResolvedPersonalMessage?,
-    isMessageRevealed: Boolean,
-    onOpenUpNext: () -> Unit,
-    onMessageClick: (ResolvedPersonalMessage) -> Unit,
-    topBarFocusRequester: FocusRequester?,
-    favoritesFocusRequester: FocusRequester?,
-    topRightCardFocusRequester: FocusRequester?,
-    modifier: Modifier = Modifier,
-) {
-    val upNextFocusRequester = remember { FocusRequester() }
-    val messageFocusRequester = remember { FocusRequester() }
-    val layoutDirection = LocalLayoutDirection.current
-    val (fg, sub, shadow) = homeFloatingInkColors(scheme, hasDynamicScene)
-    val hasRightCards = upNextItem != null || cardMessage != null
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        // Coluna Esquerda: Relógio e meteorologia tipográficos flutuantes (sem caixas pesadas)
-        Box(modifier = Modifier.weight(0.95f)) {
-            when (scheme.profile) {
-                PureGDesignProfile.MATERIAL_EXPRESSIVE,
-                PureGDesignProfile.GLASS_PRISMA -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = timeText,
-                            style = MaterialTheme.typography.displayLarge.copy(
-                                fontFamily = scheme.displayFont,
-                                fontFeatureSettings = "tnum",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 54.sp,
-                                shadow = shadow,
-                            ),
-                            color = fg,
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_weather),
-                                contentDescription = null,
-                                tint = if (scheme.profile == PureGDesignProfile.MATERIAL_EXPRESSIVE) scheme.primary else fg,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = "$dateText · $weatherCompact",
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = scheme.bodyFont,
-                                    shadow = shadow,
-                                ),
-                                color = sub,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-
-                else -> {
-                    // NOTHING_GLYPH: anel LED circular Glyph + hora e meta flutuantes
-                    val trackColor = fg.copy(alpha = 0.28f)
-                    val arcColor = fg
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(18.dp),
-                    ) {
-                        Canvas(modifier = Modifier.size(52.dp)) {
-                            val stroke = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
-                            drawCircle(
-                                color = trackColor,
-                                style = Stroke(width = 2.2.dp.toPx()),
-                            )
-                            drawArc(
-                                color = arcColor,
-                                startAngle = -90f,
-                                sweepAngle = 90f,
-                                useCenter = false,
-                                style = stroke,
-                            )
-                            drawArc(
-                                color = arcColor,
-                                startAngle = 90f,
-                                sweepAngle = 70f,
-                                useCenter = false,
-                                style = stroke,
-                            )
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = timeText,
-                                style = MaterialTheme.typography.displayLarge.copy(
-                                    fontFamily = scheme.displayFont,
-                                    fontFeatureSettings = "tnum",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 50.sp,
-                                    letterSpacing = 1.2.sp,
-                                    shadow = shadow,
-                                ),
-                                color = fg,
-                            )
-                            Text(
-                                text = "${shortDateText.uppercase()} · ${weatherCompact.uppercase()}",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = scheme.labelFont,
-                                    fontSize = 13.sp,
-                                    shadow = shadow,
-                                ),
-                                color = sub,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Coluna Direita: mostrada apenas quando existe conteúdo real (A Seguir ou Mensagem Pessoal)
-        if (hasRightCards) {
-            Column(
-                modifier = Modifier.weight(1.05f),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (upNextItem != null) {
-                    HomeUpNextDynamicCard(
-                        scheme = scheme,
-                        item = upNextItem,
-                        onClick = onOpenUpNext,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(upNextFocusRequester)
-                            .then(
-                                if (topRightCardFocusRequester != null) {
-                                    Modifier.focusRequester(topRightCardFocusRequester)
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .focusProperties {
-                                if (topBarFocusRequester != null) {
-                                    up = topBarFocusRequester
-                                    applyHorizontalFocus(layoutDirection = layoutDirection, start = topBarFocusRequester)
-                                }
-                                if (cardMessage != null) {
-                                    down = messageFocusRequester
-                                } else if (favoritesFocusRequester != null) {
-                                    down = favoritesFocusRequester
-                                }
-                            },
-                    )
-                }
-
-                if (cardMessage != null) {
-                    HomeCompactMessagePill(
-                        message = cardMessage,
-                        isRevealed = isMessageRevealed,
-                        scheme = scheme,
-                        onClick = { onMessageClick(cardMessage) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(messageFocusRequester)
-                            .then(
-                                if (upNextItem == null && topRightCardFocusRequester != null) {
-                                    Modifier.focusRequester(topRightCardFocusRequester)
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .focusProperties {
-                                val resolvedUp = if (upNextItem != null) upNextFocusRequester else topBarFocusRequester
-                                if (resolvedUp != null) {
-                                    up = resolvedUp
-                                }
-                                if (upNextItem == null && topBarFocusRequester != null) {
-                                    applyHorizontalFocus(layoutDirection = layoutDirection, start = topBarFocusRequester)
-                                }
-                                if (favoritesFocusRequester != null) {
-                                    down = favoritesFocusRequester
-                                }
-                            },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeUpNextDynamicCard(
-    scheme: PureGVisualScheme,
-    item: WatchNextProgramItem,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var isFocused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(scheme.cardRadius)
-    val isExpressive = scheme.profile == PureGDesignProfile.MATERIAL_EXPRESSIVE
-    val isPrisma = scheme.profile == PureGDesignProfile.GLASS_PRISMA
-    val isGlyph = scheme.profile == PureGDesignProfile.NOTHING_GLYPH
-
-    val restingBg = when {
-        isExpressive -> scheme.tertiaryContainer.copy(alpha = 0.90f)
-        isPrisma -> homeCardContainerColor(scheme)
-        else -> scheme.surfaceDim.copy(alpha = 0.84f)
-    }
-    val restingFg = when {
-        isExpressive -> scheme.onTertiaryContainer
-        else -> scheme.onSurface
-    }
-    val restingSub = when {
-        isExpressive -> scheme.onTertiaryContainer.copy(alpha = 0.85f)
-        else -> scheme.onSurfaceVariant
-    }
-
-    val service = item.appLabel.ifBlank { item.packageName }.uppercase()
-    val epInfo = listOfNotNull(
-        item.seasonNumber?.takeIf { it.isNotBlank() }?.let { "T$it" },
-        item.episodeNumber?.takeIf { it.isNotBlank() }?.let { "E$it" },
-    ).joinToString(" ")
-    val sourceLine = if (epInfo.isNotBlank()) "$service · $epInfo" else service
-    val badgeLabel = if (isGlyph) "GLYPH · $sourceLine" else stringResource(R.string.home_up_next_badge, sourceLine)
-    val mainTitle = if (!item.episodeTitle.isNullOrBlank()) "${item.title} — ${item.episodeTitle}" else item.title
-    val subtitle = stringResource(R.string.home_up_next_resume)
-    val ctaLabel = stringResource(R.string.home_up_next_resume)
-
-    Surface(
-        onClick = onClick,
-        modifier = modifier.onFocusChanged { isFocused = it.isFocused },
-        shape = ClickableSurfaceDefaults.shape(shape = shape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = restingBg,
-            contentColor = restingFg,
-            focusedContainerColor = scheme.itemFocusedBg,
-            focusedContentColor = scheme.itemFocusedText,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = if (isPrisma) {
-                Border(BorderStroke(1.dp, prismaGlassBrush(scheme.isDay)), shape = shape)
-            } else {
-                Border.None
-            },
-            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScaleLine),
-    ) {
-        val primaryColor = if (isFocused) scheme.itemFocusedText else restingFg
-        val secondaryColor = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.85f) else restingSub
-        val accentColor = when {
-            isFocused -> scheme.itemFocusedText
-            isExpressive -> scheme.onTertiaryContainer
-            isPrisma -> scheme.primary
-            else -> scheme.onSurfaceVariant
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(
-                    if (isPrisma && !isFocused) Modifier.background(prismaNavBrush(scheme.isDay), shape) else Modifier,
-                )
-                .padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                val iconBoxShape = if (isGlyph) CircleShape else RoundedCornerShape(scheme.chipRadius)
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .then(
-                            when {
-                                isFocused -> Modifier.background(scheme.itemFocusedText.copy(alpha = 0.16f), iconBoxShape)
-                                isExpressive -> Modifier.background(scheme.surfaceContainer, iconBoxShape)
-                                isPrisma -> Modifier.background(scheme.primaryContainer.copy(alpha = 0.70f), iconBoxShape)
-                                else -> Modifier.background(scheme.surfaceContainerHigh, iconBoxShape)
-                            },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        tint = when {
-                            isFocused -> scheme.itemFocusedText
-                            isExpressive -> scheme.tertiary
-                            isPrisma -> scheme.primary
-                            else -> scheme.onSurface
-                        },
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        text = badgeLabel,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = scheme.labelFont,
-                            fontSize = 12.sp,
-                            letterSpacing = if (isGlyph) 0.9.sp else 0.3.sp,
-                        ),
-                        color = accentColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = mainTitle,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = scheme.headlineFont,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = primaryColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = if (isGlyph) scheme.labelFont else scheme.bodyFont,
-                        ),
-                        color = secondaryColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            val pillBg = when {
-                isFocused -> scheme.itemFocusedText
-                isExpressive -> scheme.onTertiaryContainer
-                isPrisma -> scheme.primary
-                else -> scheme.onSurface
-            }
-            val pillFg = when {
-                isFocused -> scheme.itemFocusedBg
-                isExpressive -> scheme.tertiaryContainer
-                isPrisma -> scheme.onPrimary
-                else -> scheme.surfaceDim
-            }
-            Text(
-                text = if (isGlyph) ctaLabel.uppercase() else ctaLabel,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = if (isGlyph) scheme.labelFont else scheme.bodyFont,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                color = pillFg,
-                modifier = Modifier
-                    .background(pillBg, CircleShape)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        }
-    }
-}
-
-/**
- * Arquitetura 3 — **Trio Limpo + Dock** (`Material OLED`, `Glass Monocromo`, `Nothing Mono`):
- * relógio + meteorologia tipográficos flutuantes e apenas cartões com conteúdo real (Mensagem Pessoal
- * e/ou A Tocar). Zero caixas vazias permanentes ou fallback técnico DNS.
- */
-@Composable
-private fun HomeTrioTopSection(
-    scheme: PureGVisualScheme,
-    hasDynamicScene: Boolean,
-    uiState: LauncherUiState,
-    timeText: String,
-    dateText: String,
-    weatherCompact: String,
-    cardMessage: ResolvedPersonalMessage?,
-    isMessageRevealed: Boolean,
-    onMessageClick: (ResolvedPersonalMessage) -> Unit,
-    topBarFocusRequester: FocusRequester?,
-    favoritesFocusRequester: FocusRequester?,
-    topRightCardFocusRequester: FocusRequester?,
-    modifier: Modifier = Modifier,
-) {
-    val isOled = scheme.profile == PureGDesignProfile.MATERIAL_OLED
-    val isMono = scheme.profile == PureGDesignProfile.NOTHING_MONO
-    val layoutDirection = LocalLayoutDirection.current
-    val (fg, sub, shadow) = homeFloatingInkColors(scheme, hasDynamicScene)
-    val nowPlaying = uiState.nowPlaying
-    val hasRightContent = cardMessage != null || nowPlaying != null
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        // Coluna esquerda: Hora & Meteorologia tipográficos flutuantes
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = timeText,
-                style = MaterialTheme.typography.displayLarge.copy(
-                    fontFamily = scheme.displayFont,
-                    fontFeatureSettings = "tnum",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 52.sp,
-                    shadow = shadow,
-                ),
-                color = fg,
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_weather),
-                    contentDescription = null,
-                    tint = if (isOled) scheme.primary else fg,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = if (isMono) {
-                        "${dateText.uppercase()} · ${weatherCompact.uppercase()}"
-                    } else {
-                        "$dateText · $weatherCompact"
-                    },
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = if (isMono) scheme.labelFont else scheme.bodyFont,
-                        shadow = shadow,
-                    ),
-                    color = sub,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-
-        // Coluna direita: só aparece se existir Mensagem Pessoal ou média em reprodução
-        if (hasRightContent) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (cardMessage != null) {
-                    HomeCompactMessagePill(
-                        message = cardMessage,
-                        isRevealed = isMessageRevealed,
-                        scheme = scheme,
-                        onClick = { onMessageClick(cardMessage) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(
-                                if (topRightCardFocusRequester != null) {
-                                    Modifier.focusRequester(topRightCardFocusRequester)
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .focusProperties {
-                                if (topBarFocusRequester != null) {
-                                    up = topBarFocusRequester
-                                    applyHorizontalFocus(layoutDirection = layoutDirection, start = topBarFocusRequester)
-                                }
-                                if (favoritesFocusRequester != null) {
-                                    down = favoritesFocusRequester
-                                }
-                            },
-                    )
-                }
-
-                if (nowPlaying != null) {
-                    val cardShape = RoundedCornerShape(scheme.cardRadius)
-                    val mediaAccent = if (isOled) scheme.success else scheme.primary
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(homeCardContainerColor(scheme), cardShape)
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_music_note),
-                            contentDescription = null,
-                            tint = mediaAccent,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Text(
-                                text = nowPlaying.title.ifBlank { stringResource(R.string.home_now_playing_title) },
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = scheme.headlineFont,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                                color = scheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val artistOrApp = nowPlaying.artist.takeIf { it.isNotBlank() } ?: nowPlaying.appLabel
-                            if (artistOrApp.isNotBlank()) {
-                                Text(
-                                    text = if (isMono) artistOrApp.uppercase() else artistOrApp,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = if (isMono) scheme.labelFont else scheme.bodyFont,
-                                        fontSize = 14.sp,
-                                    ),
-                                    color = scheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun HomeCompactMessagePill(
     message: ResolvedPersonalMessage,
@@ -1063,7 +524,6 @@ private fun HomeCompactMessagePill(
     val shape = RoundedCornerShape(scheme.chipRadius)
     val bg = homeCardContainerColor(scheme)
     val isDot = scheme.profile == PureGDesignProfile.NOTHING_DOT
-    val isPrisma = scheme.profile == PureGDesignProfile.GLASS_PRISMA
 
     Surface(
         onClick = onClick,
@@ -1076,11 +536,7 @@ private fun HomeCompactMessagePill(
             focusedContentColor = scheme.itemFocusedText,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = if (isPrisma) {
-                Border(BorderStroke(1.dp, prismaGlassBrush(scheme.isDay)), shape = shape)
-            } else {
-                Border.None
-            },
+            border = Border.None,
             focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScaleLine),
@@ -1098,22 +554,13 @@ private fun HomeCompactMessagePill(
         ) { revealed ->
             val text = if (revealed) message.messageText else message.promptText
             val fg = if (isFocused) scheme.itemFocusedText else scheme.onSurface
-            val accent = when {
-                isFocused -> scheme.itemFocusedText
-                isDot -> scheme.error
-                else -> scheme.primary
-            }
 
             Row(
-                modifier = Modifier
-                    .then(
-                        if (isPrisma && !isFocused) Modifier.background(prismaNavBrush(scheme.isDay), shape) else Modifier,
-                    )
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (isDot || scheme.profile == PureGDesignProfile.NOTHING_GLYPH) {
+                if (isDot) {
                     Box(
                         modifier = Modifier
                             .size(8.dp)
@@ -1151,7 +598,13 @@ private fun HomeCompactMessagePill(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
-                    color = accent,
+                    color = if (isFocused) {
+                        scheme.itemFocusedText
+                    } else if (isDot) {
+                        scheme.error
+                    } else {
+                        scheme.primary
+                    },
                     maxLines = 1,
                 )
             }
@@ -1182,7 +635,6 @@ private fun formatWeatherCompact(state: WeatherState): String {
  */
 @Composable
 private fun HomeFavoritesShelf(
-    archetype: HomeArchetype,
     hasDynamicScene: Boolean,
     favoriteApps: List<InstalledApp>,
     iconMetrics: AppIconMetrics,
@@ -1207,7 +659,7 @@ private fun HomeFavoritesShelf(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = if (archetype == HomeArchetype.TRIO_DOCK) Alignment.CenterHorizontally else Alignment.Start,
+        horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (moveMode != null) {
@@ -1231,7 +683,7 @@ private fun HomeFavoritesShelf(
                     onClick = onFinishMoveMode,
                 )
             }
-        } else if (archetype != HomeArchetype.TRIO_DOCK && favoriteApps.isNotEmpty()) {
+        } else if (favoriteApps.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1246,27 +698,48 @@ private fun HomeFavoritesShelf(
                         stringResource(R.string.home_favorites_title)
                     },
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = if (isNothing) scheme.labelFont else scheme.headlineFont,
-                        fontSize = if (isNothing) 13.sp else 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = if (isNothing) 0.9.sp else 0.sp,
+                        fontFamily = if (isNothing) scheme.headlineFont else scheme.headlineFont,
+                        fontSize = if (isNothing) 14.sp else 18.sp,
+                        fontWeight = if (isNothing) FontWeight.Bold else FontWeight.SemiBold,
+                        letterSpacing = if (isNothing) 1.5.sp else 0.sp,
                         shadow = shadow,
                     ),
-                    color = if (scheme.isDay && !hasDynamicScene) scheme.onSurface else Color.White,
+                    color = if (scheme.isDay && !hasDynamicScene) scheme.onSurface else scheme.wallpaperText,
                 )
-                Text(
-                    text = if (isNothing) {
-                        stringResource(R.string.home_favorites_zen_hint).uppercase()
-                    } else {
-                        stringResource(R.string.home_favorites_zen_hint)
-                    },
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = if (isNothing) scheme.labelFont else scheme.bodyFont,
-                        fontSize = 14.sp,
-                        shadow = shadow,
-                    ),
-                    color = if (scheme.isDay && !hasDynamicScene) subColor else Color.White.copy(alpha = 0.80f),
-                )
+                val hintPillMod = if (!isNothing) {
+                    Modifier
+                        .background(scheme.topBarFloatingBackground, CircleShape)
+                        .then(
+                            if (scheme.profile.isGlass) {
+                                Modifier.border(1.dp, scheme.hudBorder, CircleShape)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .padding(horizontal = 14.dp, vertical = 5.dp)
+                } else {
+                    Modifier
+                }
+                Box(modifier = hintPillMod) {
+                    Text(
+                        text = if (isNothing) {
+                            stringResource(R.string.home_favorites_zen_hint).uppercase()
+                        } else {
+                            stringResource(R.string.home_favorites_zen_hint)
+                        },
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = if (isNothing) scheme.headlineFont else scheme.bodyFont,
+                            fontSize = 14.sp,
+                            letterSpacing = if (isNothing) 0.4.sp else 0.sp,
+                            shadow = if (isNothing) shadow else null,
+                        ),
+                        color = if (isNothing) {
+                            if (scheme.isDay && !hasDynamicScene) subColor else scheme.wallpaperTextMuted
+                        } else {
+                            scheme.onSurfaceVariant
+                        },
+                    )
+                }
             }
         }
 
@@ -1282,8 +755,7 @@ private fun HomeFavoritesShelf(
                 upFocusRequester = emptyUpTarget,
             )
         } else {
-            val isDock = archetype == HomeArchetype.TRIO_DOCK
-            val hasShelfTray = isDock || scheme.profile.isGlass
+            val hasShelfTray = scheme.profile.isGlass
             val tileLabelColor = when {
                 hasShelfTray -> scheme.onSurface
                 hasDynamicScene -> Color.White
@@ -1300,7 +772,7 @@ private fun HomeFavoritesShelf(
             val favoritesRow: @Composable () -> Unit = {
                 LazyRow(
                     state = favoritesRowState,
-                    modifier = if (isDock) Modifier.wrapContentWidth() else Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     contentPadding = rowContentPadding,
                     horizontalArrangement = Arrangement.spacedBy(iconMetrics.rowSpacing),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1384,21 +856,32 @@ private fun HomeFavoritesShelf(
             }
 
             if (hasShelfTray) {
-                val trayShape = when {
-                    isDock && scheme.profile != PureGDesignProfile.MATERIAL_OLED -> CircleShape
-                    else -> RoundedCornerShape(scheme.cardRadius)
-                }
-                val trayContainer = homeCardContainerColor(scheme)
-                val trayBorder = when (scheme.profile) {
-                    PureGDesignProfile.GLASS_PRISMA -> Border(BorderStroke(1.dp, prismaGlassBrush(scheme.isDay)), shape = trayShape)
-                    PureGDesignProfile.GLASS_CRISTAL,
-                    PureGDesignProfile.GLASS_MONOCHROME -> Border(BorderStroke(1.dp, scheme.hudBorder), shape = trayShape)
-                    else -> Border.None
+                val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+                val trayShape = RoundedCornerShape(scheme.cardRadius)
+                val trayContainer = scheme.sheetSurface
+                val trayBorder = Border(BorderStroke(1.dp, scheme.sheetBorder), shape = trayShape)
+                val topSpecularMod = if (!ultraLight && scheme.glassTopSpecular.alpha > 0f) {
+                    Modifier.drawWithCache {
+                        val strokePx = 1.dp.toPx()
+                        val insetX = scheme.cardRadius.toPx().coerceAtMost(size.width * 0.25f)
+                        onDrawWithContent {
+                            drawContent()
+                            drawLine(
+                                color = scheme.glassTopSpecular,
+                                start = Offset(insetX, strokePx * 0.5f),
+                                end = Offset(size.width - insetX, strokePx * 0.5f),
+                                strokeWidth = strokePx,
+                            )
+                        }
+                    }
+                } else {
+                    Modifier
                 }
                 Surface(
                     modifier = Modifier
                         .padding(horizontal = 48.dp)
-                        .then(if (isDock) Modifier.widthIn(max = 864.dp) else Modifier.fillMaxWidth()),
+                        .fillMaxWidth()
+                        .then(topSpecularMod),
                     shape = trayShape,
                     colors = SurfaceDefaults.colors(containerColor = trayContainer),
                     border = trayBorder,

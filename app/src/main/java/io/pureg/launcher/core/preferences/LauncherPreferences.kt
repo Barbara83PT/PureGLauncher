@@ -11,11 +11,8 @@ import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.feature.widgets.WidgetLayoutEntry
 import io.pureg.launcher.feature.widgets.WidgetLayoutPolicy
-import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
 import io.pureg.launcher.ui.theme.GlassDayNightMode
-import io.pureg.launcher.ui.theme.GlyphAccentPalette
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
-import io.pureg.launcher.ui.theme.PrismaAccentPalette
 import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingDotDensity
@@ -35,12 +32,8 @@ data class LauncherPreferences(
     val nothingVariant: NothingVariant = NothingVariant.DOT,
     val nothingDotDensity: NothingDotDensity = NothingDotDensity.FINE,
     val nothingDotMatrixClockEnabled: Boolean = true,
-    val nothingMonoDirectInversion: Boolean = true,
-    val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
+    val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.CLEAR_GLASS,
     val glassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
-    val expressiveAccentPalette: ExpressiveAccentPalette = ExpressiveAccentPalette.PUREG,
-    val prismaAccentPalette: PrismaAccentPalette = PrismaAccentPalette.AURORA_PG,
-    val glyphAccentPalette: GlyphAccentPalette = GlyphAccentPalette.CLASSICO,
     val appIconShape: AppIconShape = AppIconShape.BANNER,
     val appIconSize: AppIconSize = AppIconSize.MEDIUM,
     val dominantIconAccentEnabled: Boolean = true,

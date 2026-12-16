@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -59,6 +60,7 @@ import androidx.tv.material3.SelectableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.media.NowPlayingState
 import io.pureg.launcher.ui.components.DebugBadge
 import io.pureg.launcher.ui.components.DynamicMediaIsland
@@ -67,17 +69,16 @@ import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGVisualScheme
-import io.pureg.launcher.ui.theme.prismaNavBrush
 
 /**
  * Barra de navegação superior limpa e única (`56.dp` de altura útil, margens `48.dp` H):
- * - Separadores principais centrados (**Início · Continuar a Ver · Aplicações · Widgets**),
- *   com pílula subtil única em `Glass` / `Material Dia` ou texto limpo em `Material Noite` / `OLED` / `Nothing`;
- * - Apenas o separador ativo exibe destaque subtil (~12%) e o focado acende cápsula sólida;
- * - Botões utilitários uniformes (`40.dp`) à direita (VPN discreta apenas com ponto verde/vermelho,
- *   Notificações e Definições) + Ilha Dinâmica sem deslocar abas nem ícones.
+ * - **PureG Material:** separadores alinhados à esquerda (Start, estilo Google TV LauncherX)
+ *   sem caixa pesada à volta, com [Spacer] elástico até ao bloco utilitário à direita;
+ * - **PureG Glass / Nothing:** separadores centrados (pílula translúcida no Glass; barra plana no Nothing);
+ * - Regra *Quiet Until Focused* (apenas o separador ativo tem destaque tonal e o focado acende cápsula/borda);
+ * - Botões utilitários uniformes (`40.dp`) à direita (Ilha Dinâmica, VPN discreta no flavor `github`,
+ *   Notificações e Definições) com suporte RTL completo.
  */
 @Composable
 fun TopNavigationBar(
@@ -159,19 +160,14 @@ fun TopNavigationBar(
             lastPrimaryTabRequester
         }
 
-        // Layout de 3 slots em faixa única (height = 56.dp):
-        // centra as abas matematicamente quando há espaço e impede que expandir a Ilha Dinâmica as empurre.
-        Layout(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            content = {
-                // Slot 0 (Esquerda): apenas selo DEBUG discreto (vazio em release)
-                Box(contentAlignment = Alignment.CenterStart) {
-                    DebugBadge()
-                }
-
-                // Slot 1 (Centro): Separadores principais
+        if (scheme.profile.isMaterial) {
+            // Material (estilo Google TV LauncherX): separadores à esquerda (Start, safe area 48.dp) + Spacer elástico até aos utilitários à direita.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 TopBarNavigationCluster(
                     primaryTabs = primaryTabs,
                     currentDestination = currentDestination,
@@ -190,144 +186,276 @@ fun TopNavigationBar(
                     onSelectDestination = onSelectDestination,
                 )
 
-                // Slot 2 (Direita): Ilha Dinâmica (largura reservada fixa) + botões 40.dp uniformes
-                Row(
-                    modifier = Modifier.zIndex(5f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                ) {
-                    AnimatedVisibility(
-                        visible = nowPlaying != null,
-                        enter = fadeIn() + scaleIn(initialScale = 0.92f),
-                        exit = fadeOut() + scaleOut(targetScale = 0.92f),
-                    ) {
-                        val activeMedia = nowPlaying ?: return@AnimatedVisibility
-                        DynamicMediaIsland(
-                            state = activeMedia,
-                            onPlayPause = onMediaPlayPause,
-                            onSkipPrevious = onMediaSkipPrevious,
-                            onSkipNext = onMediaSkipNext,
-                            onOpenApp = onOpenNowPlayingApp,
-                            collapsedFocusRequester = dynamicIslandFocusRequester,
-                            leftFocusRequester = lastPrimaryTabRequester,
-                            rightFocusRequester = rightOfLeftClusterRequester,
-                            downFocusRequester = downFocusRequester,
-                        )
+                Spacer(modifier = Modifier.weight(1f))
+
+                TopBarUtilityCluster(
+                    includeDebugBadge = true,
+                    nowPlaying = nowPlaying,
+                    onMediaPlayPause = onMediaPlayPause,
+                    onMediaSkipPrevious = onMediaSkipPrevious,
+                    onMediaSkipNext = onMediaSkipNext,
+                    onOpenNowPlayingApp = onOpenNowPlayingApp,
+                    dynamicIslandFocusRequester = dynamicIslandFocusRequester,
+                    lastPrimaryTabRequester = lastPrimaryTabRequester,
+                    rightOfLeftClusterRequester = rightOfLeftClusterRequester,
+                    downFocusRequester = downFocusRequester,
+                    settingsDownFocusRequester = settingsDownFocusRequester,
+                    topBarLayoutDirection = topBarLayoutDirection,
+                    navDebouncer = navDebouncer,
+                    showVpnButton = showVpnButton,
+                    isVpnActive = isVpnActive,
+                    onVpnClick = onVpnClick,
+                    vpnFocusRequester = vpnFocusRequester,
+                    showNotificationsButton = showNotificationsButton,
+                    notificationsBadgeCount = notificationsBadgeCount,
+                    onNotificationsClick = onNotificationsClick,
+                    notificationsFocusRequester = notificationsFocusRequester,
+                    currentDestination = currentDestination,
+                    resolvedSettingsRequester = resolvedSettingsRequester,
+                    leftOfRightControlsRequester = leftOfRightControlsRequester,
+                    scheme = scheme,
+                    darkCinemaTopBar = darkCinemaTopBar,
+                    hasAvailableUpdateBadge = hasAvailableUpdateBadge,
+                    onSelectDestination = onSelectDestination,
+                )
+            }
+        } else {
+            // Glass & Nothing: layout de 3 slots centrando as abas matematicamente sem deslocar com a Ilha Dinâmica.
+            Layout(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                content = {
+                    // Slot 0 (Esquerda): apenas selo DEBUG discreto (vazio em release)
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        DebugBadge()
                     }
 
-                    if (showVpnButton) {
-                        TopBarVpnIconButton(
-                            isVpnActive = isVpnActive,
-                            onClick = onVpnClick,
-                            scheme = scheme,
-                            darkCinemaTopBar = darkCinemaTopBar,
-                            modifier = Modifier
-                                .focusRequester(vpnFocusRequester)
-                                .onFocusChanged { state ->
-                                    navDebouncer.notifyManualItemFocus(
-                                        key = "topbar_vpn",
-                                        isFocused = state.isFocused,
-                                    )
-                                }
-                                .focusProperties {
-                                    if (settingsDownFocusRequester != null) {
-                                        down = settingsDownFocusRequester
-                                    }
-                                    applyHorizontalFocus(
-                                        layoutDirection = topBarLayoutDirection,
-                                        start = leftOfRightControlsRequester,
-                                        end = if (showNotificationsButton) notificationsFocusRequester else resolvedSettingsRequester,
-                                    )
-                                },
-                        )
-                    }
+                    // Slot 1 (Centro): Separadores principais
+                    TopBarNavigationCluster(
+                        primaryTabs = primaryTabs,
+                        currentDestination = currentDestination,
+                        homeFocusRequester = homeFocusRequester,
+                        tabFocusRequesters = tabFocusRequesters,
+                        lastPrimaryDestination = lastPrimaryDestination,
+                        dynamicIslandFocusRequester = dynamicIslandFocusRequester,
+                        rightOfLeftClusterRequester = rightOfLeftClusterRequester,
+                        downFocusRequester = downFocusRequester,
+                        hasNowPlaying = nowPlaying != null,
+                        topBarLayoutDirection = topBarLayoutDirection,
+                        navDebouncer = navDebouncer,
+                        scheme = scheme,
+                        darkCinemaTopBar = darkCinemaTopBar,
+                        suppressSelectedPill = false,
+                        onSelectDestination = onSelectDestination,
+                    )
 
-                    if (showNotificationsButton) {
-                        TopBarUtilityIconButton(
-                            scheme = scheme,
-                            darkCinemaTopBar = darkCinemaTopBar,
-                            iconRes = R.drawable.ic_notifications,
-                            contentDescription = stringResource(R.string.notifications_title),
-                            badgeCount = notificationsBadgeCount,
-                            onClick = onNotificationsClick,
-                            modifier = Modifier
-                                .semantics { testTag = "topbar_notifications" }
-                                .then(if (notificationsFocusRequester != null) Modifier.focusRequester(notificationsFocusRequester) else Modifier)
-                                .focusProperties {
-                                    if (settingsDownFocusRequester != null) down = settingsDownFocusRequester
-                                    applyHorizontalFocus(
-                                        layoutDirection = topBarLayoutDirection,
-                                        start = if (showVpnButton) vpnFocusRequester else leftOfRightControlsRequester,
-                                        end = resolvedSettingsRequester,
-                                    )
-                                },
-                        )
-                    }
+                    // Slot 2 (Direita): Ilha Dinâmica (largura reservada fixa) + botões 40.dp uniformes
+                    TopBarUtilityCluster(
+                        includeDebugBadge = false,
+                        nowPlaying = nowPlaying,
+                        onMediaPlayPause = onMediaPlayPause,
+                        onMediaSkipPrevious = onMediaSkipPrevious,
+                        onMediaSkipNext = onMediaSkipNext,
+                        onOpenNowPlayingApp = onOpenNowPlayingApp,
+                        dynamicIslandFocusRequester = dynamicIslandFocusRequester,
+                        lastPrimaryTabRequester = lastPrimaryTabRequester,
+                        rightOfLeftClusterRequester = rightOfLeftClusterRequester,
+                        downFocusRequester = downFocusRequester,
+                        settingsDownFocusRequester = settingsDownFocusRequester,
+                        topBarLayoutDirection = topBarLayoutDirection,
+                        navDebouncer = navDebouncer,
+                        showVpnButton = showVpnButton,
+                        isVpnActive = isVpnActive,
+                        onVpnClick = onVpnClick,
+                        vpnFocusRequester = vpnFocusRequester,
+                        showNotificationsButton = showNotificationsButton,
+                        notificationsBadgeCount = notificationsBadgeCount,
+                        onNotificationsClick = onNotificationsClick,
+                        notificationsFocusRequester = notificationsFocusRequester,
+                        currentDestination = currentDestination,
+                        resolvedSettingsRequester = resolvedSettingsRequester,
+                        leftOfRightControlsRequester = leftOfRightControlsRequester,
+                        scheme = scheme,
+                        darkCinemaTopBar = darkCinemaTopBar,
+                        hasAvailableUpdateBadge = hasAvailableUpdateBadge,
+                        onSelectDestination = onSelectDestination,
+                    )
+                },
+            ) { measurables, constraints ->
+                val maxW = constraints.maxWidth
+                val barH = constraints.maxHeight
+                val looseConstraints = Constraints(minWidth = 0, maxWidth = maxW, minHeight = 0, maxHeight = barH)
 
-                    val leftOfSettingsRequester = when {
-                        showNotificationsButton -> notificationsFocusRequester ?: vpnFocusRequester
-                        showVpnButton -> vpnFocusRequester
-                        else -> leftOfRightControlsRequester
+                val leftPlaceable = measurables[0].measure(looseConstraints)
+                val rightPlaceable = measurables[2].measure(looseConstraints)
+                val gapPx = 16.dp.roundToPx()
+                val availableForTabs = (maxW - rightPlaceable.width - gapPx).coerceAtLeast(0)
+                val centerPlaceable = measurables[1].measure(
+                    Constraints(minWidth = 0, maxWidth = availableForTabs, minHeight = 0, maxHeight = barH),
+                )
+
+                layout(maxW, barH) {
+                    val idealCenterX = (maxW - centerPlaceable.width) / 2
+                    val maxCenterX = (maxW - rightPlaceable.width - gapPx - centerPlaceable.width)
+                        .coerceAtLeast(0)
+                    val minCenterX = if (leftPlaceable.width > 0) leftPlaceable.width + gapPx else 0
+                    val placedCenterX = idealCenterX
+                        .coerceAtMost(maxCenterX)
+                        .coerceAtLeast(minCenterX.coerceAtMost(maxCenterX))
+
+                    if (leftPlaceable.width > 0 && leftPlaceable.width + 8.dp.roundToPx() <= placedCenterX) {
+                        leftPlaceable.placeRelative(0, (barH - leftPlaceable.height) / 2)
                     }
-                    val settingsModifier = (if (resolvedSettingsRequester != null) {
-                        Modifier.focusRequester(resolvedSettingsRequester)
-                    } else {
-                        Modifier
-                    }).semantics { testTag = "topbar_settings" }.onFocusChanged { state ->
+                    centerPlaceable.placeRelative(placedCenterX, (barH - centerPlaceable.height) / 2)
+                    rightPlaceable.placeRelative(maxW - rightPlaceable.width, (barH - rightPlaceable.height) / 2)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopBarUtilityCluster(
+    includeDebugBadge: Boolean,
+    nowPlaying: NowPlayingState?,
+    onMediaPlayPause: () -> Unit,
+    onMediaSkipPrevious: () -> Unit,
+    onMediaSkipNext: () -> Unit,
+    onOpenNowPlayingApp: () -> Unit,
+    dynamicIslandFocusRequester: FocusRequester,
+    lastPrimaryTabRequester: FocusRequester?,
+    rightOfLeftClusterRequester: FocusRequester?,
+    downFocusRequester: FocusRequester?,
+    settingsDownFocusRequester: FocusRequester?,
+    topBarLayoutDirection: androidx.compose.ui.unit.LayoutDirection,
+    navDebouncer: FocusSelectionDebouncer,
+    showVpnButton: Boolean,
+    isVpnActive: Boolean,
+    onVpnClick: () -> Unit,
+    vpnFocusRequester: FocusRequester,
+    showNotificationsButton: Boolean,
+    notificationsBadgeCount: Int,
+    onNotificationsClick: () -> Unit,
+    notificationsFocusRequester: FocusRequester?,
+    currentDestination: LauncherDestination,
+    resolvedSettingsRequester: FocusRequester?,
+    leftOfRightControlsRequester: FocusRequester?,
+    scheme: PureGVisualScheme,
+    darkCinemaTopBar: Boolean,
+    hasAvailableUpdateBadge: Boolean,
+    onSelectDestination: (LauncherDestination) -> Unit,
+) {
+    Row(
+        modifier = Modifier.zIndex(5f),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+    ) {
+        if (includeDebugBadge) {
+            DebugBadge()
+        }
+
+        AnimatedVisibility(
+            visible = nowPlaying != null,
+            enter = fadeIn() + scaleIn(initialScale = 0.92f),
+            exit = fadeOut() + scaleOut(targetScale = 0.92f),
+        ) {
+            val activeMedia = nowPlaying ?: return@AnimatedVisibility
+            DynamicMediaIsland(
+                state = activeMedia,
+                onPlayPause = onMediaPlayPause,
+                onSkipPrevious = onMediaSkipPrevious,
+                onSkipNext = onMediaSkipNext,
+                onOpenApp = onOpenNowPlayingApp,
+                collapsedFocusRequester = dynamicIslandFocusRequester,
+                leftFocusRequester = lastPrimaryTabRequester,
+                rightFocusRequester = rightOfLeftClusterRequester,
+                downFocusRequester = downFocusRequester,
+            )
+        }
+
+        if (showVpnButton) {
+            TopBarVpnIconButton(
+                isVpnActive = isVpnActive,
+                onClick = onVpnClick,
+                scheme = scheme,
+                darkCinemaTopBar = darkCinemaTopBar,
+                modifier = Modifier
+                    .focusRequester(vpnFocusRequester)
+                    .onFocusChanged { state ->
                         navDebouncer.notifyManualItemFocus(
-                            key = LauncherDestination.SETTINGS,
+                            key = "topbar_vpn",
                             isFocused = state.isFocused,
                         )
-                    }.focusProperties {
+                    }
+                    .focusProperties {
                         if (settingsDownFocusRequester != null) {
                             down = settingsDownFocusRequester
                         }
                         applyHorizontalFocus(
                             layoutDirection = topBarLayoutDirection,
-                            start = leftOfSettingsRequester,
-                            end = FocusRequester.Cancel,
+                            start = leftOfRightControlsRequester,
+                            end = if (showNotificationsButton) notificationsFocusRequester else resolvedSettingsRequester,
                         )
-                    }
-                    SettingsIconButton(
-                        selected = currentDestination == LauncherDestination.SETTINGS,
-                        debouncer = navDebouncer,
-                        scheme = scheme,
-                        darkCinemaTopBar = darkCinemaTopBar,
-                        hasAvailableUpdateBadge = hasAvailableUpdateBadge,
-                        onClick = { onSelectDestination(LauncherDestination.SETTINGS) },
-                        modifier = settingsModifier,
-                    )
-                }
-            },
-        ) { measurables, constraints ->
-            val maxW = constraints.maxWidth
-            val barH = constraints.maxHeight
-            val looseConstraints = Constraints(minWidth = 0, maxWidth = maxW, minHeight = 0, maxHeight = barH)
-
-            val leftPlaceable = measurables[0].measure(looseConstraints)
-            val rightPlaceable = measurables[2].measure(looseConstraints)
-            val gapPx = 16.dp.roundToPx()
-            val availableForTabs = (maxW - rightPlaceable.width - gapPx).coerceAtLeast(0)
-            val centerPlaceable = measurables[1].measure(
-                Constraints(minWidth = 0, maxWidth = availableForTabs, minHeight = 0, maxHeight = barH),
+                    },
             )
-
-            layout(maxW, barH) {
-                val idealCenterX = (maxW - centerPlaceable.width) / 2
-                val maxCenterX = (maxW - rightPlaceable.width - gapPx - centerPlaceable.width)
-                    .coerceAtLeast(0)
-                val minCenterX = if (leftPlaceable.width > 0) leftPlaceable.width + gapPx else 0
-                val placedCenterX = idealCenterX
-                    .coerceAtMost(maxCenterX)
-                    .coerceAtLeast(minCenterX.coerceAtMost(maxCenterX))
-
-                if (leftPlaceable.width > 0 && leftPlaceable.width + 8.dp.roundToPx() <= placedCenterX) {
-                    leftPlaceable.placeRelative(0, (barH - leftPlaceable.height) / 2)
-                }
-                centerPlaceable.placeRelative(placedCenterX, (barH - centerPlaceable.height) / 2)
-                rightPlaceable.placeRelative(maxW - rightPlaceable.width, (barH - rightPlaceable.height) / 2)
-            }
         }
+
+        if (showNotificationsButton) {
+            TopBarUtilityIconButton(
+                scheme = scheme,
+                darkCinemaTopBar = darkCinemaTopBar,
+                iconRes = R.drawable.ic_notifications,
+                contentDescription = stringResource(R.string.notifications_title),
+                badgeCount = notificationsBadgeCount,
+                onClick = onNotificationsClick,
+                modifier = Modifier
+                    .semantics { testTag = "topbar_notifications" }
+                    .then(if (notificationsFocusRequester != null) Modifier.focusRequester(notificationsFocusRequester) else Modifier)
+                    .focusProperties {
+                        if (settingsDownFocusRequester != null) down = settingsDownFocusRequester
+                        applyHorizontalFocus(
+                            layoutDirection = topBarLayoutDirection,
+                            start = if (showVpnButton) vpnFocusRequester else leftOfRightControlsRequester,
+                            end = resolvedSettingsRequester,
+                        )
+                    },
+            )
+        }
+
+        val leftOfSettingsRequester = when {
+            showNotificationsButton -> notificationsFocusRequester ?: vpnFocusRequester
+            showVpnButton -> vpnFocusRequester
+            else -> leftOfRightControlsRequester
+        }
+        val settingsModifier = (if (resolvedSettingsRequester != null) {
+            Modifier.focusRequester(resolvedSettingsRequester)
+        } else {
+            Modifier
+        }).semantics { testTag = "topbar_settings" }.onFocusChanged { state ->
+            navDebouncer.notifyManualItemFocus(
+                key = LauncherDestination.SETTINGS,
+                isFocused = state.isFocused,
+            )
+        }.focusProperties {
+            if (settingsDownFocusRequester != null) {
+                down = settingsDownFocusRequester
+            }
+            applyHorizontalFocus(
+                layoutDirection = topBarLayoutDirection,
+                start = leftOfSettingsRequester,
+                end = FocusRequester.Cancel,
+            )
+        }
+        SettingsIconButton(
+            selected = currentDestination == LauncherDestination.SETTINGS,
+            debouncer = navDebouncer,
+            scheme = scheme,
+            darkCinemaTopBar = darkCinemaTopBar,
+            hasAvailableUpdateBadge = hasAvailableUpdateBadge,
+            onClick = { onSelectDestination(LauncherDestination.SETTINGS) },
+            modifier = settingsModifier,
+        )
     }
 }
 
@@ -351,25 +479,34 @@ private fun TopBarNavigationCluster(
 ) {
     val isNothing = scheme.profile.isNothing
     val isGlass = scheme.profile.isGlass
-    val hasOuterCapsule = isGlass || (scheme.profile.isMaterial && scheme.isDay)
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+    // Glass usa pílula única centrada; Material (estilo LauncherX à esquerda) e Nothing dispensam cápsula envolvente pesada.
+    val hasOuterCapsule = isGlass
 
     val capsuleModifier = if (hasOuterCapsule) {
         val capsuleShape = CircleShape
-        val bgModifier = when (scheme.profile) {
-            PureGDesignProfile.GLASS_MONOCHROME -> Modifier
-                .background(scheme.hudSurface, capsuleShape)
-                .border(1.dp, scheme.hudBorder, capsuleShape)
-            PureGDesignProfile.GLASS_CRISTAL -> Modifier
-                .background(scheme.hudSurface, capsuleShape)
-                .border(1.dp, scheme.hudBorder, capsuleShape)
-            PureGDesignProfile.GLASS_PRISMA -> Modifier
-                .background(prismaNavBrush(scheme.isDay), capsuleShape)
-                .border(1.dp, scheme.hudBorder, capsuleShape)
-            else -> Modifier
-                .background(scheme.surfaceContainerLowest.copy(alpha = 0.88f), capsuleShape)
-                .border(1.dp, scheme.outlineVariant.copy(alpha = 0.50f), capsuleShape)
-        }
-        bgModifier.padding(horizontal = 6.dp, vertical = 4.dp)
+        Modifier
+            .background(scheme.topBarFloatingBackground, capsuleShape)
+            .then(
+                if (!ultraLight && scheme.glassTopSpecular.alpha > 0f) {
+                    Modifier.drawWithCache {
+                        val strokePx = 1.dp.toPx()
+                        val insetX = size.height * 0.5f
+                        onDrawBehind {
+                            drawLine(
+                                color = scheme.glassTopSpecular,
+                                start = Offset(insetX, strokePx * 0.5f),
+                                end = Offset(size.width - insetX, strokePx * 0.5f),
+                                strokeWidth = strokePx,
+                            )
+                        }
+                    }
+                } else {
+                    Modifier
+                },
+            )
+            .border(1.dp, scheme.hudBorder, capsuleShape)
+            .padding(horizontal = 6.dp, vertical = 4.dp)
     } else {
         Modifier
     }
@@ -379,9 +516,8 @@ private fun TopBarNavigationCluster(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(
             when {
-                isNothing -> 8.dp
                 hasOuterCapsule -> 4.dp
-                else -> 10.dp
+                else -> 8.dp
             },
         ),
     ) {
@@ -468,17 +604,26 @@ private fun TopBarNavigationTab(
         scheme.profile.isGlass && !scheme.isDay -> scheme.onSurface.copy(alpha = 0.85f)
         scheme.profile.isGlass && scheme.isDay -> scheme.onSurface
         inCapsule -> scheme.onSurfaceVariant
+        scheme.profile.isMaterial && scheme.isDay -> scheme.onSurface.copy(alpha = 0.68f)
+        scheme.profile.isMaterial -> scheme.wallpaperText.copy(alpha = 0.66f)
         else -> scheme.wallpaperText.copy(alpha = 0.88f)
     }
 
     val tabShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
     val normalBorder = Border.None
-    val selectedBg = scheme.onSurface.copy(alpha = 0.12f)
-    val selectedText = if (inCapsule || scheme.isDay) scheme.onSurface else scheme.wallpaperText
-    val selectedBorder = Border(
-        border = BorderStroke(scheme.selectedBorderWidth, scheme.onSurface.copy(alpha = 0.22f)),
-        shape = tabShape,
-    )
+    val selectedBg = when {
+        isNothing -> scheme.activeAccent
+        scheme.profile.isGlass -> scheme.itemSelectedBg
+        scheme.profile.isMaterial -> Color.Transparent
+        else -> scheme.surfaceContainerHighest.copy(alpha = if (scheme.isDay) 0.92f else 0.88f)
+    }
+    val selectedText = when {
+        isNothing -> scheme.onActiveAccent
+        scheme.profile.isGlass -> scheme.itemSelectedText
+        scheme.profile.isMaterial -> scheme.onSurface
+        else -> scheme.onSurface
+    }
+    val selectedBorder = Border.None
     val focusedBorder = Border(
         border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
         shape = tabShape,
@@ -532,10 +677,19 @@ private fun TopBarNavigationTab(
         ),
     ) {
         val tabLabel = stringResource(destination.labelRes)
-        val useTextShadow = !inCapsule && !showGradientColor && !isNeutralSelected && !scheme.isDay
+        val textShadow = when {
+            inCapsule || showGradientColor || isNeutralSelected -> Shadow.None
+            scheme.profile.isMaterial && scheme.isDay && !darkCinemaTopBar -> Shadow(
+                color = scheme.surface.copy(alpha = 0.72f),
+                offset = Offset(0f, 1f),
+                blurRadius = 6f,
+            )
+            !scheme.isDay -> scheme.wallpaperTextShadow
+            else -> Shadow.None
+        }
         Row(
             modifier = Modifier.padding(
-                horizontal = if (isNothing) 12.dp else 16.dp,
+                horizontal = if (isNothing) 14.dp else 18.dp,
                 vertical = if (isNothing) 7.dp else 8.dp,
             ),
             verticalAlignment = Alignment.CenterVertically,
@@ -550,11 +704,11 @@ private fun TopBarNavigationTab(
             Text(
                 text = if (isNothing) tabLabel.uppercase() else tabLabel,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = if (isNothing) scheme.labelFont else scheme.displayFont,
-                    fontSize = if (isNothing) 12.sp else 15.sp,
+                    fontFamily = if (isNothing) scheme.headlineFont else scheme.displayFont,
+                    fontSize = if (isNothing) 14.sp else 15.sp,
                     fontWeight = if (isNeutralSelected || showGradientColor) FontWeight.SemiBold else FontWeight.Medium,
-                    letterSpacing = if (isNothing) 0.5.sp else 0.sp,
-                    shadow = if (useTextShadow) scheme.wallpaperTextShadow else Shadow.None,
+                    letterSpacing = if (isNothing) 0.8.sp else 0.sp,
+                    shadow = textShadow,
                 ),
                 color = textColor,
                 maxLines = 1,
@@ -608,10 +762,10 @@ private fun resolveUtilityContainerColor(
     scheme: PureGVisualScheme,
     darkCinemaTopBar: Boolean,
 ): Color = when {
-    darkCinemaTopBar && !scheme.isDay -> scheme.hudSurface
-    scheme.profile.isGlass -> scheme.hudSurface
-    scheme.profile.isNothing -> scheme.surfaceContainerLow.copy(alpha = 0.85f)
-    else -> scheme.surfaceContainer.copy(alpha = 0.82f)
+    darkCinemaTopBar && !scheme.isDay -> scheme.topBarFloatingBackground
+    scheme.profile.isGlass -> scheme.topBarFloatingBackground
+    scheme.profile.isNothing -> scheme.surfaceContainer.copy(alpha = 0.90f)
+    else -> scheme.surfaceContainerLow.copy(alpha = 0.82f)
 }
 
 @Composable
@@ -803,15 +957,18 @@ private fun TopBarUtilityIconButton(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 2.dp, end = 2.dp)
-                        // Cápsula ≥12.sp: legível a 2–3 m para 1 e 2 dígitos.
+                        // Cápsula ≥12.sp: legível a 2–3 m para 1 e 2 dígitos (alinhada ao Stitch).
                         .defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
-                        .background(scheme.error, RoundedCornerShape(999.dp)),
+                        .background(scheme.notificationBadgeBg, RoundedCornerShape(999.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = badgeCount.toString(),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                        color = scheme.onError,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = scheme.notificationBadgeFg,
                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
                     )
                 }

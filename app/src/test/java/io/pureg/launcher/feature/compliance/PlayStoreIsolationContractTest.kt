@@ -95,6 +95,14 @@ class PlayStoreIsolationContractTest {
         assertTrue(githubManifest.contains("BIND_VPN_SERVICE"))
         assertTrue(githubManifest.contains("PureGLocalDnsVpnService"))
         assertTrue(githubManifest.contains("REQUEST_INSTALL_PACKAGES"))
+        assertTrue(githubManifest.contains("RECEIVE_BOOT_COMPLETED"))
+        assertTrue(githubManifest.contains("LocalDnsBootReceiver"))
+        assertTrue(githubManifest.contains("foregroundServiceType=\"specialUse\""))
+
+        val playStoreManifest = appFile("src/playStore/AndroidManifest.xml").readText()
+        assertTrue(playStoreManifest.contains("RECEIVE_BOOT_COMPLETED"))
+        assertTrue(playStoreManifest.contains("tools:node=\"remove\""))
+        assertTrue(playStoreManifest.contains("FOREGROUND_SERVICE"))
     }
 
     @Test

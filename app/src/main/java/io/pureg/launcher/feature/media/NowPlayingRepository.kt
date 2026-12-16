@@ -9,17 +9,21 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
+import io.pureg.launcher.core.coroutines.PureGCoroutineHandlers
 import io.pureg.launcher.core.performance.DeviceMemoryMonitor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
@@ -85,13 +89,15 @@ class NowPlayingRepository(
     context: Context,
     private val memoryMonitor: DeviceMemoryMonitor,
     workerDispatcher: CoroutineDispatcher = defaultWorkerDispatcher(),
+    exceptionHandler: CoroutineExceptionHandler = PureGCoroutineHandlers.defaultHandler("NowPlaying"),
 ) {
     private val appContext = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
     private val sessionManager =
         appContext.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
 
-    private val workerScope = CoroutineScope(SupervisorJob() + workerDispatcher)
+    private val closed = AtomicBoolean(false)
+    private val workerScope = CoroutineScope(SupervisorJob() + workerDispatcher + exceptionHandler)
     private val coordinator = NowPlayingSyncCoordinator { pkg ->
         val pm = appContext.packageManager
         val info = pm.getApplicationInfo(pkg, 0)
@@ -124,8 +130,9 @@ class NowPlayingRepository(
         }
     }
 
-    init {
+        init {
         PureGMediaNotificationListener.setConnectionListener { connected ->
+            if (closed.get()) return@setConnectionListener
             if (connected) {
                 _isListenerPermissionGranted.value = true
             }
@@ -136,10 +143,24 @@ class NowPlayingRepository(
     }
 
     /**
+     * Liberta de forma idempotente e simétrica o listener estático, listeners de sessões
+     * e o scope de fundo (PERF-14).
+     */
+    fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        PureGMediaNotificationListener.setConnectionListener(null)
+        unregisterSessionListenerLocked()
+        clearControllersLocked()
+        _nowPlaying.value = null
+        workerScope.cancel()
+    }
+
+    /**
      * Sincroniza permissões e sessões ativas de forma 100% assíncrona e serializada fora da Main Thread.
      * Seguro de invocar simultaneamente a partir de `Dispatchers.IO`, Main Thread ou callbacks de sistema.
      */
     fun syncPermissionAndSessions() {
+        if (closed.get()) return
         workerScope.launch {
             try {
                 coordinator.runSerialized {

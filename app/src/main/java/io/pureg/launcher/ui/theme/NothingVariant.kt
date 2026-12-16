@@ -4,21 +4,16 @@ import androidx.annotation.StringRes
 import io.pureg.launcher.R
 
 /**
- * Variantes visuais do tema **PureG Nothing** ([MenuThemeMode.NOTHING_OS]),
- * portadas do protótipo `nothing-lab.html`:
+ * Variante visual única e oficial do tema **PureG Nothing** ([MenuThemeMode.NOTHING_OS]):
  * - [DOT]: estética clássica Nothing OS, dot-matrix e acento cirúrgico `#D71921`.
- * - [GLYPH]: grafite técnica com anel de foco luminoso estilo LED Glyph.
- * - [MONO]: 100% monocromático (preto, branco e cinzas neutros), reservando cor apenas ao escudo VPN.
  */
 enum class NothingVariant(val storedValue: String) {
     DOT("DOT"),
-    GLYPH("GLYPH"),
-    MONO("MONO"),
     ;
 
     companion object {
-        fun fromStored(raw: String?): NothingVariant =
-            entries.firstOrNull { it.storedValue.equals(raw, ignoreCase = true) } ?: DOT
+        /** Normaliza quaisquer valores legados (`GLYPH`, `MONO`, etc.) para [DOT]. */
+        fun fromStored(raw: String?): NothingVariant = DOT
     }
 }
 

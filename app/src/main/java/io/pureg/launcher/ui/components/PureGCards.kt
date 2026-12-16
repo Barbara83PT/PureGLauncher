@@ -196,7 +196,8 @@ fun PureGActionRowCard(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scheme = LocalPureGVisualScheme.current
-    val cardShape = RoundedCornerShape(scheme.cardRadius)
+    val rowRadius = if (scheme.profile.isGlass) 16.dp else scheme.chipRadius
+    val cardShape = RoundedCornerShape(rowRadius)
     val titleColor = if (isFocused) scheme.itemFocusedText else scheme.onSurface
     val subColor = if (isFocused) scheme.focusSubtext else scheme.onSurfaceVariant
 
@@ -206,7 +207,7 @@ fun PureGActionRowCard(
             .fillMaxWidth()
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
-        colors = TvFocusDefaults.cardColors(),
+        colors = TvFocusDefaults.cardColors(containerColor = scheme.itemNormalBg),
         border = TvFocusDefaults.cardBorder(shape = cardShape),
         scale = TvFocusDefaults.cardScale(isListRow = true),
         glow = TvFocusDefaults.cardGlow(),
@@ -214,13 +215,6 @@ fun PureGActionRowCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(
-                    if (isFocused && scheme.usePrismaGradientFocus) {
-                        Modifier.background(scheme.focusChipBackgroundBrush)
-                    } else {
-                        Modifier
-                    },
-                )
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -229,6 +223,7 @@ fun PureGActionRowCard(
                 iconRes = iconRes,
                 iconVector = iconVector,
                 tint = accentColor,
+                isFocused = isFocused,
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -254,8 +249,8 @@ fun PureGActionRowCard(
             if (trailingText != null) {
                 PureGStatusPill(
                     text = trailingText,
-                    containerColor = scheme.surfaceContainerHigh,
-                    contentColor = scheme.primary,
+                    containerColor = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.16f) else scheme.surfaceContainerHigh,
+                    contentColor = if (isFocused) scheme.itemFocusedText else scheme.primary,
                 )
             }
         }
@@ -277,7 +272,8 @@ fun PureGToggleRowCard(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scheme = LocalPureGVisualScheme.current
-    val cardShape = RoundedCornerShape(scheme.cardRadius)
+    val rowRadius = if (scheme.profile.isGlass) 16.dp else scheme.chipRadius
+    val cardShape = RoundedCornerShape(rowRadius)
     val titleColor = if (isFocused) scheme.itemFocusedText else scheme.onSurface
     val subColor = if (isFocused) scheme.focusSubtext else scheme.onSurfaceVariant
 
@@ -293,7 +289,7 @@ fun PureGToggleRowCard(
             }
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
-        colors = TvFocusDefaults.cardColors(),
+        colors = TvFocusDefaults.cardColors(containerColor = scheme.itemNormalBg),
         border = TvFocusDefaults.cardBorder(shape = cardShape),
         scale = TvFocusDefaults.cardScale(isListRow = true),
         glow = TvFocusDefaults.cardGlow(),
@@ -309,6 +305,7 @@ fun PureGToggleRowCard(
                 iconRes = iconRes,
                 iconVector = iconVector,
                 tint = if (checked) scheme.success else scheme.primary,
+                isFocused = isFocused,
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -358,24 +355,24 @@ fun PureGSwitch(
     val trackShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
     val thumbShape = if (isNothing) RoundedCornerShape(5.dp) else CircleShape
 
-    val trackModifier = if (checked) {
-        if (isNothing && isParentFocused) {
-            Modifier
-                .background(scheme.switchFocusedOnTrack, trackShape)
-                .border(1.dp, scheme.switchFocusedOnTrack, trackShape)
-        } else {
-            Modifier
-                .background(scheme.switchOnTrackBrush, trackShape)
-                .border(1.dp, scheme.switchOnBorder, trackShape)
-        }
-    } else {
-        Modifier
+    val isSolidFocusCollision = isParentFocused && !scheme.profile.isGlass
+    val trackModifier = when {
+        isSolidFocusCollision && checked -> Modifier
+            .background(scheme.itemFocusedText.copy(alpha = 0.28f), trackShape)
+            .border(1.5.dp, scheme.itemFocusedText.copy(alpha = 0.90f), trackShape)
+        isSolidFocusCollision -> Modifier
+            .background(scheme.itemFocusedText.copy(alpha = 0.12f), trackShape)
+            .border(1.5.dp, scheme.itemFocusedText.copy(alpha = 0.65f), trackShape)
+        checked -> Modifier
+            .background(scheme.switchOnTrackBrush, trackShape)
+            .border(1.dp, scheme.switchOnBorder, trackShape)
+        else -> Modifier
             .background(scheme.switchOffTrack, trackShape)
             .border(1.5.dp, scheme.switchOffBorder, trackShape)
     }
 
     val thumbColor = when {
-        checked && isNothing && isParentFocused -> scheme.switchFocusedOnThumb
+        isSolidFocusCollision -> scheme.itemFocusedText
         checked -> scheme.switchOnThumb
         else -> scheme.switchOffThumb
     }
@@ -433,7 +430,7 @@ fun PureGFilterChip(
     val chipShape = if (scheme.chipRadius >= 900.dp) PureGPillShape else RoundedCornerShape(scheme.chipRadius)
     val selectedBg = scheme.itemSelectedBg
     val selectedTextColor = scheme.itemSelectedText
-    val unselectedContainer = scheme.cardSurface
+    val unselectedContainer = scheme.itemNormalBg
 
     Surface(
         selected = selected,
@@ -531,19 +528,29 @@ private fun PureGLeadingIconBadge(
     @DrawableRes iconRes: Int?,
     iconVector: ImageVector?,
     tint: Color,
+    isFocused: Boolean = false,
 ) {
     if (iconRes == null && iconVector == null) return
 
     val scheme = LocalPureGVisualScheme.current
     val badgeShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(14.dp))
+    val containerBg = if (isFocused) {
+        scheme.itemFocusedText.copy(alpha = 0.14f)
+    } else {
+        scheme.iconBadgeContainer
+    }
     Box(
         modifier = Modifier
             .size(44.dp)
             .clip(badgeShape)
-            .background(scheme.iconBadgeContainer, badgeShape),
+            .background(containerBg, badgeShape),
         contentAlignment = Alignment.Center,
     ) {
-        val resolvedTint = if (tint != scheme.primary) tint else scheme.iconBadgeTint
+        val resolvedTint = when {
+            isFocused -> scheme.itemFocusedText
+            tint != scheme.primary -> tint
+            else -> scheme.iconBadgeTint
+        }
         if (iconRes != null) {
             Icon(
                 painter = painterResource(id = iconRes),
@@ -630,6 +637,36 @@ private fun PureGContainedCanvasLoadingIndicator(
     containerColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalPerformanceProfile.current.ultraLightActive) {
+        Canvas(modifier = modifier) {
+            drawCircle(color = containerColor)
+            val strokeWidth = 3.2.dp.toPx()
+            val inset = size.minDimension * 0.23f
+            val arcSide = (size.minDimension - inset * 2f).coerceAtLeast(1f)
+            val topLeft = Offset((size.width - arcSide) * 0.5f, (size.height - arcSide) * 0.5f)
+            val arcSize = Size(arcSide, arcSide)
+            drawArc(
+                color = indicatorColor.copy(alpha = 0.24f),
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokeWidth),
+            )
+            drawArc(
+                color = indicatorColor,
+                startAngle = -90f,
+                sweepAngle = 210f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+            )
+        }
+        return
+    }
+
     val transition = rememberInfiniteTransition(label = "PureGLoadingIndicator")
     val rotation by transition.animateFloat(
         initialValue = 0f,

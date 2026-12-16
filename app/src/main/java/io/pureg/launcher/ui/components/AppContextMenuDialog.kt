@@ -6,16 +6,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
@@ -39,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
@@ -48,15 +48,15 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.InstalledApp
-import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
-import io.pureg.launcher.ui.glass.PureGTvDialog
+import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import kotlinx.coroutines.delay
 
 /**
- * Modal de opções da aplicação aberto ao manter premido OK (ou premir Menu).
- * Contém: Abrir, Favoritos, Mover, Mover para pasta, Info da app, Ocultar/Mostrar e Desinstalar.
+ * Painel lateral de opções da aplicação aberto ao manter premido OK (ou premir Menu),
+ * transposto do Stitch (`03._in_cio_menu_contextual`) em `PureGSideSheet` à direita
+ * deixando o ecrã Início/Aplicações visível à esquerda e dispensável com a tecla BACK.
  */
 @Composable
 fun AppContextMenuDialog(
@@ -73,10 +73,6 @@ fun AppContextMenuDialog(
     showMoveAction: Boolean = true,
     onClosedFocusRequester: FocusRequester? = null,
 ) {
-    fun close() {
-        onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
-    }
     val firstActionFocusRequester = remember(app.packageName) { FocusRequester() }
     val confirmKeyGuard = remember(app.packageName) { DpadConfirmKeyGuard() }
     val scheme = LocalPureGVisualScheme.current
@@ -87,44 +83,23 @@ fun AppContextMenuDialog(
         runCatching { firstActionFocusRequester.requestFocus() }
     }
 
-    PureGTvDialog(onDismissRequest = { close() }) {
-        PureGGlassDialogSurface(
-            shape = RoundedCornerShape(scheme.cardRadius),
-            cornerRadius = scheme.cardRadius,
-            fallbackContainerColor = scheme.sheetSurface,
+    PureGSideSheet(
+        title = app.label,
+        subtitle = app.packageName,
+        onDismiss = onDismiss,
+        width = 416.dp,
+        fillMaxSafeHeight = true,
+        onClosedFocusRequester = onClosedFocusRequester,
+        modifier = Modifier.onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent),
+    ) {
+        LazyColumn(
             modifier = Modifier
-                .widthIn(min = 400.dp, max = 540.dp)
-                .onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent),
+                .weight(1f)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding = PaddingValues(vertical = 2.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 22.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = app.label,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = scheme.headlineFont,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = scheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Visible,
-                    )
-                    Text(
-                        text = "${stringResource(R.string.app_menu_title)} · ${app.packageName}",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = scheme.bodyFont,
-                        ),
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Visible,
-                    )
-                }
-
+            item(key = "ctx_open") {
                 AppContextMenuActionRow(
                     title = stringResource(R.string.app_menu_open),
                     subtitle = stringResource(R.string.app_menu_open_desc, app.label),
@@ -135,7 +110,9 @@ fun AppContextMenuDialog(
                     onClick = onOpenApp,
                     modifier = Modifier.focusRequester(firstActionFocusRequester),
                 )
+            }
 
+            item(key = "ctx_favorite") {
                 AppContextMenuActionRow(
                     title = if (app.isFavorite) {
                         stringResource(R.string.app_menu_remove_favorite)
@@ -149,8 +126,10 @@ fun AppContextMenuDialog(
                     ultraLight = ultraLight,
                     onClick = onToggleFavorite,
                 )
+            }
 
-                if (showMoveAction) {
+            if (showMoveAction) {
+                item(key = "ctx_move") {
                     AppContextMenuActionRow(
                         title = stringResource(R.string.app_menu_move),
                         subtitle = stringResource(R.string.app_menu_move_desc),
@@ -161,8 +140,10 @@ fun AppContextMenuDialog(
                         onClick = onMove,
                     )
                 }
+            }
 
-                if (!app.isHidden) {
+            if (!app.isHidden) {
+                item(key = "ctx_folder") {
                     AppContextMenuActionRow(
                         title = stringResource(R.string.app_menu_move_to_folder),
                         subtitle = if (!currentFolderName.isNullOrBlank()) {
@@ -177,7 +158,9 @@ fun AppContextMenuDialog(
                         onClick = onMoveToFolder,
                     )
                 }
+            }
 
+            item(key = "ctx_hidden") {
                 AppContextMenuActionRow(
                     title = if (app.isHidden) {
                         stringResource(R.string.app_menu_unhide)
@@ -191,7 +174,9 @@ fun AppContextMenuDialog(
                     ultraLight = ultraLight,
                     onClick = onToggleHidden,
                 )
+            }
 
+            item(key = "ctx_info") {
                 AppContextMenuActionRow(
                     title = stringResource(R.string.app_menu_info),
                     subtitle = stringResource(R.string.app_menu_info_desc),
@@ -201,7 +186,9 @@ fun AppContextMenuDialog(
                     ultraLight = ultraLight,
                     onClick = onOpenAppInfo,
                 )
+            }
 
+            item(key = "ctx_uninstall") {
                 AppContextMenuActionRow(
                     title = stringResource(R.string.app_menu_uninstall),
                     subtitle = app.packageName,
@@ -210,16 +197,6 @@ fun AppContextMenuDialog(
                     scheme = scheme,
                     ultraLight = ultraLight,
                     onClick = onUninstall,
-                )
-
-                AppContextMenuActionRow(
-                    title = stringResource(R.string.app_menu_close),
-                    subtitle = app.label,
-                    iconVector = Icons.Rounded.Close,
-                    accentColor = scheme.onSurfaceVariant,
-                    scheme = scheme,
-                    ultraLight = ultraLight,
-                    onClick = { close() },
                 )
             }
         }
@@ -239,18 +216,20 @@ private fun AppContextMenuActionRow(
     iconVector: ImageVector? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val rowShape = RoundedCornerShape(scheme.cardRadius)
+    val rowRadius = if (scheme.profile.isGlass) 16.dp else scheme.chipRadius
+    val rowShape = RoundedCornerShape(rowRadius)
     val fg = if (isFocused) scheme.itemFocusedText else scheme.onSurface
-    val mutedFg = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.85f) else scheme.onSurfaceVariant
+    val mutedFg = if (isFocused) scheme.focusSubtext else scheme.onSurfaceVariant
 
     Surface(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 52.dp)
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = rowShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = scheme.cardSurface,
+            containerColor = if (scheme.profile.isMaterial) Color.Transparent else scheme.itemNormalBg,
             contentColor = scheme.onSurface,
             focusedContainerColor = scheme.itemFocusedBg,
             focusedContentColor = scheme.itemFocusedText,
@@ -258,31 +237,28 @@ private fun AppContextMenuActionRow(
             pressedContentColor = scheme.itemFocusedText,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border(
-                border = BorderStroke(1.dp, scheme.itemNormalBorder),
-                shape = rowShape,
-            ),
+            border = Border.None,
             focusedBorder = Border(
                 border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
                 shape = rowShape,
             ),
         ),
         scale = ClickableSurfaceDefaults.scale(
-            focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
+            focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine,
         ),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 9.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(36.dp)
                     .background(
-                        color = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.16f) else accentColor.copy(alpha = 0.16f),
+                        color = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.16f) else accentColor.copy(alpha = 0.14f),
                         shape = RoundedCornerShape(10.dp),
                     ),
                 contentAlignment = Alignment.Center,
@@ -313,6 +289,7 @@ private fun AppContextMenuActionRow(
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = scheme.headlineFont,
                         fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
                     ),
                     color = fg,
                     maxLines = 2,
@@ -321,8 +298,9 @@ private fun AppContextMenuActionRow(
                 if (subtitle.isNotBlank()) {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall.copy(
+                        style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = scheme.bodyFont,
+                            fontSize = 14.sp,
                         ),
                         color = mutedFg,
                         maxLines = 2,

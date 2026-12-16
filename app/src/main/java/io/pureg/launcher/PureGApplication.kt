@@ -9,7 +9,7 @@ import coil3.memory.MemoryCache
 import coil3.request.allowHardware
 import coil3.request.allowRgb565
 import coil3.request.crossfade
-import io.pureg.launcher.core.coroutines.runSuspendCatching
+import io.pureg.launcher.core.coroutines.PureGCoroutineHandlers
 import io.pureg.launcher.core.device.DeviceFormFactorDetector
 import io.pureg.launcher.core.performance.DeviceMemoryMonitor
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
@@ -31,49 +31,91 @@ import io.pureg.launcher.feature.wallpaper.data.DynamicWallpaperRepository
 import io.pureg.launcher.feature.wallpaper.data.LocationResolver
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.data.WallpaperPackRepository
-import io.pureg.launcher.feature.wallpaper.data.WeatherSyncWorker
 import io.pureg.launcher.feature.watchnext.WatchNextRepository
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineExceptionHandler
 import okio.Path.Companion.toOkioPath
 
 /**
  * Contentor manual de dependências da aplicação.
- * Evita reflexão ou geração pesada de código para manter o arranque rápido em boxes com <= 2 GB RAM.
+ *
+ * Auditoria [PERF-08]: repositórios secundários usam inicialização `by lazy(SYNCHRONIZED)`
+ * e partilham um [CoroutineExceptionHandler] centralizado, evitando sobrecarga de IPC/I/O
+ * síncrona em `Application.onCreate()` antes do 1.º frame em boxes `<= 2 GB RAM`.
  */
 class AppContainer(application: Application) {
     val applicationContext = application.applicationContext
-    val preferencesRepository = LauncherPreferencesRepository(application)
-    val memoryMonitor = DeviceMemoryMonitor(application)
-    val formFactorDetector = DeviceFormFactorDetector(application)
-    val openMeteoClient = OpenMeteoClient()
-    val locationResolver = LocationResolver(preferencesRepository)
-    val wallpaperPackRepository = WallpaperPackRepository(application)
-    val dynamicWallpaperRepository = DynamicWallpaperRepository(
-        preferencesRepository = preferencesRepository,
-        openMeteoClient = openMeteoClient,
-        locationResolver = locationResolver,
-        packRepository = wallpaperPackRepository,
-        appContext = application,
-    )
-    val installedAppsRepository = InstalledAppsRepository(application)
-    val personalMessageRepository = PersonalMessageRepository(preferencesRepository)
-    val nowPlayingRepository = NowPlayingRepository(application, memoryMonitor)
-    val localDnsVpnGateway: LocalDnsVpnGateway = createFlavorLocalDnsVpnGateway()
-    val privateDnsManager = PrivateDnsManager(application, localDnsVpnGateway)
-    val screensaverManager = ScreensaverManager(application)
-    val homeButtonManager = HomeButtonManager(application)
-    val debloatFeatureProvider: DebloatFeatureProvider =
-        createFlavorDebloatFeatureProvider(application)
-    val watchNextRepository = WatchNextRepository(
+    val coroutineExceptionHandler: CoroutineExceptionHandler =
+        PureGCoroutineHandlers.defaultHandler("AppContainer")
+
+    val preferencesRepository = LauncherPreferencesRepository(
         context = application,
-        preferencesRepository = preferencesRepository,
-        debloatFeatureProvider = debloatFeatureProvider,
+        exceptionHandler = coroutineExceptionHandler,
     )
-    val updaterGateway: UpdaterGateway = createFlavorUpdaterGateway(application)
+    val memoryMonitor = DeviceMemoryMonitor(application)
+    val installedAppsRepository = InstalledAppsRepository(
+        context = application,
+        exceptionHandler = coroutineExceptionHandler,
+    )
+    val nowPlayingRepository = NowPlayingRepository(
+        context = application,
+        memoryMonitor = memoryMonitor,
+        exceptionHandler = coroutineExceptionHandler,
+    )
+
+    val formFactorDetector: DeviceFormFactorDetector by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        DeviceFormFactorDetector(application)
+    }
+    val openMeteoClient: OpenMeteoClient by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        OpenMeteoClient()
+    }
+    val locationResolver: LocationResolver by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        LocationResolver(preferencesRepository)
+    }
+    val wallpaperPackRepository: WallpaperPackRepository by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        WallpaperPackRepository(application)
+    }
+    val dynamicWallpaperRepository: DynamicWallpaperRepository by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        DynamicWallpaperRepository(
+            preferencesRepository = preferencesRepository,
+            openMeteoClient = openMeteoClient,
+            locationResolver = locationResolver,
+            packRepository = wallpaperPackRepository,
+            appContext = application,
+        )
+    }
+    val personalMessageRepository: PersonalMessageRepository by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        PersonalMessageRepository(
+            preferencesRepository = preferencesRepository,
+            exceptionHandler = coroutineExceptionHandler,
+        )
+    }
+    val localDnsVpnGateway: LocalDnsVpnGateway by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        createFlavorLocalDnsVpnGateway()
+    }
+    val privateDnsManager: PrivateDnsManager by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        PrivateDnsManager(application, localDnsVpnGateway)
+    }
+    val screensaverManager: ScreensaverManager by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        ScreensaverManager(application)
+    }
+    val homeButtonManager: HomeButtonManager by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        HomeButtonManager(application)
+    }
+    val debloatFeatureProvider: DebloatFeatureProvider by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        createFlavorDebloatFeatureProvider(application)
+    }
+    val watchNextRepository: WatchNextRepository by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        WatchNextRepository(
+            context = application,
+            preferencesRepository = preferencesRepository,
+            debloatFeatureProvider = debloatFeatureProvider,
+            autoRefreshOnInit = false,
+            exceptionHandler = coroutineExceptionHandler,
+        )
+    }
+    val updaterGateway: UpdaterGateway by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        createFlavorUpdaterGateway(application)
+    }
 }
 
 class PureGApplication : Application(), SingletonImageLoader.Factory {
@@ -84,12 +126,6 @@ class PureGApplication : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            runSuspendCatching {
-                val enabled = container.preferencesRepository.preferences.first().dynamicWallpaperEnabled
-                WeatherSyncWorker.syncScheduling(this@PureGApplication, enabled)
-            }
-        }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {

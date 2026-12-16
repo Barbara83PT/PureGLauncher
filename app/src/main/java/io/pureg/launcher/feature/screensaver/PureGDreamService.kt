@@ -67,6 +67,12 @@ class PureGDreamService : DreamService() {
     private var lastDayPeriod: DayPeriod = DayPeriod.DAY
     private var lastAppliedStyleKey: Pair<PureGDesignProfile, DayPeriod>? = null
 
+    @Volatile
+    private var latestWeatherUpdatedAtMillis: Long = 0L
+
+    @Volatile
+    private var lastWeatherSyncAttemptMillis: Long = 0L
+
     private var wallpaperImage: ImageView? = null
     private var clockPlaque: LinearLayout? = null
     private var clockText: TextView? = null
@@ -141,6 +147,7 @@ class PureGDreamService : DreamService() {
                     )
                     Triple(prefs, weather, nowPlaying)
                 }.collectLatest { (prefs, weather, nowPlaying) ->
+                    latestWeatherUpdatedAtMillis = prefs.cachedWeatherUpdatedAtMillis
                     applyWidgetState(prefs, weather, nowPlaying)
                 }
             }
@@ -195,7 +202,14 @@ class PureGDreamService : DreamService() {
                 val nowMs = System.currentTimeMillis()
                 dreamMinuteTick.value = nowMs
                 updateClockAndAntiBurnIn(nowMs = nowMs, advanceBurnIn = true)
-                if (container != null) {
+                if (container != null &&
+                    shouldTriggerDreamWeatherSync(
+                        nowMs = nowMs,
+                        lastAttemptMs = lastWeatherSyncAttemptMillis,
+                        cachedUpdatedAtMs = latestWeatherUpdatedAtMillis,
+                    )
+                ) {
+                    lastWeatherSyncAttemptMillis = nowMs
                     launch {
                         container.dynamicWallpaperRepository.syncWeatherIfConfigured()
                     }
@@ -216,13 +230,42 @@ class PureGDreamService : DreamService() {
 
     override fun onDetachedFromWindow() {
         clockJob?.cancel()
+        clockJob = null
         serviceScope?.cancel()
         serviceScope = null
         lastAppliedWallpaperUri = null
         lastAppliedStyleKey = null
-        wallpaperImage = null
+        clearViewReferences()
         super.onDetachedFromWindow()
     }
+
+    internal fun clearViewReferences() {
+        wallpaperImage = null
+        clockPlaque = null
+        clockText = null
+        weekdayText = null
+        weatherPill = null
+        nothingDot = null
+        weatherText = null
+        nowPlayingContainer = null
+        musicBadge = null
+        nowPlayingTitle = null
+        nowPlayingSubtitle = null
+    }
+
+    internal fun hasAnyRetainedViewReference(): Boolean = listOf(
+        wallpaperImage,
+        clockPlaque,
+        clockText,
+        weekdayText,
+        weatherPill,
+        nothingDot,
+        weatherText,
+        nowPlayingContainer,
+        musicBadge,
+        nowPlayingTitle,
+        nowPlayingSubtitle,
+    ).any { it != null }
 
     private fun applyDreamWallpaper(
         scene: io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene?,
@@ -330,10 +373,7 @@ class PureGDreamService : DreamService() {
         val surfaceColor = when {
             profile.isGlass && scheme.isDay -> scheme.surfaceContainerLowest.copy(alpha = 0.80f).toArgb()
             profile.isGlass -> scheme.surface.copy(alpha = 0.62f).toArgb()
-            profile == PureGDesignProfile.MATERIAL_OLED || profile.isNothing ->
-                scheme.surfaceDim.copy(alpha = 0.92f).toArgb()
-            profile == PureGDesignProfile.MATERIAL_EXPRESSIVE ->
-                scheme.surfaceContainerHigh.copy(alpha = 0.95f).toArgb()
+            profile.isNothing -> scheme.surfaceDim.copy(alpha = 0.92f).toArgb()
             else -> scheme.surfaceContainerLow.copy(alpha = 0.95f).toArgb()
         }
         val borderColor = if (profile.isGlass && scheme.isDay) {
@@ -342,12 +382,11 @@ class PureGDreamService : DreamService() {
             scheme.outlineVariant.copy(alpha = 0.65f).toArgb()
         }
         val plaqueRadiusDp = when {
-            profile == PureGDesignProfile.NOTHING_MONO -> 8f
             profile.isNothing -> 14f
-            profile == PureGDesignProfile.MATERIAL_EXPRESSIVE || profile.isGlass -> 28f
+            profile.isGlass -> 28f
             else -> 18f
         }
-        val pillRadiusDp = if (profile == PureGDesignProfile.NOTHING_MONO) 8f else 999f
+        val pillRadiusDp = 999f
         val badgeBgColor = scheme.primaryContainer.toArgb()
         val badgeBorderColor = scheme.primary.copy(alpha = 0.45f).toArgb()
         val badgeRadiusDp = if (profile.isNothing) 8f else 999f
@@ -413,20 +452,6 @@ class PureGDreamService : DreamService() {
                 nowPlayingTitle?.typeface = bodyFont
                 nowPlayingSubtitle?.typeface = monoFont
             }
-            profile.isNothing -> {
-                nothingDot?.visibility = if (profile == PureGDesignProfile.NOTHING_GLYPH) View.VISIBLE else View.GONE
-                nothingDot?.background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(scheme.onSurface.toArgb())
-                }
-                val bodyFont = ResourcesCompat.getFont(this, R.font.space_grotesk_bold) ?: Typeface.SANS_SERIF
-                val monoFont = ResourcesCompat.getFont(this, R.font.spline_sans_mono_regular) ?: Typeface.MONOSPACE
-                clockText?.typeface = if (profile == PureGDesignProfile.NOTHING_MONO) monoFont else bodyFont
-                weekdayText?.typeface = monoFont
-                weatherText?.typeface = monoFont
-                nowPlayingTitle?.typeface = bodyFont
-                nowPlayingSubtitle?.typeface = monoFont
-            }
             profile.isGlass -> {
                 nothingDot?.visibility = View.GONE
                 val displayFont = ResourcesCompat.getFont(this, R.font.wix_madefor_display_bold) ?: Typeface.SANS_SERIF
@@ -473,5 +498,20 @@ class PureGDreamService : DreamService() {
         clockPlaque?.translationY = 0f
         weatherPill?.translationX = 0f
         nowPlayingContainer?.translationX = 0f
+    }
+
+    companion object {
+        private const val DREAM_WEATHER_SYNC_TTL_MS = 10L * 60L * 1000L
+
+        internal fun shouldTriggerDreamWeatherSync(
+            nowMs: Long,
+            lastAttemptMs: Long,
+            cachedUpdatedAtMs: Long,
+            ttlMs: Long = DREAM_WEATHER_SYNC_TTL_MS,
+        ): Boolean {
+            val attemptExpired = lastAttemptMs <= 0L || (nowMs - lastAttemptMs) >= ttlMs
+            val cacheExpired = cachedUpdatedAtMs <= 0L || (nowMs - cachedUpdatedAtMs) >= ttlMs
+            return attemptExpired && cacheExpired
+        }
     }
 }

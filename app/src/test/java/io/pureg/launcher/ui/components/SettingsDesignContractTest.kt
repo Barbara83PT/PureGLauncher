@@ -74,9 +74,8 @@ class SettingsDesignContractTest {
         assertTrue(text.contains(">PureG Material<"))
         assertTrue(text.contains(">PureG Glass<"))
         assertTrue(text.contains(">PureG Nothing<"))
-        assertTrue(text.contains(">Monochrome<"))
-        assertTrue(text.contains(">Crystal<"))
-        assertTrue(text.contains(">Prism<"))
+        assertFalse(text.contains(">Monochrome<"))
+        assertFalse(text.contains(">Prism<"))
 
         assertFalse("Google TV como nome de tema", text.contains(">TV Material (Google TV)<"))
         assertFalse("tvOS como nome de tema", text.contains(">Liquid Glass / tvOS<"))

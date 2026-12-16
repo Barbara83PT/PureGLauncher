@@ -437,8 +437,17 @@ fun DevLabSettingsPane(
                     }
                     .clickable { fullscreenAssetName = null },
             ) {
+                val fullscreenRequest = remember(assetUri) {
+                    ImageRequest.Builder(context)
+                        .data(assetUri)
+                        .size(1280, 720)
+                        .bitmapConfig(android.graphics.Bitmap.Config.RGB_565)
+                        .allowRgb565(true)
+                        .allowHardware(true)
+                        .build()
+                }
                 AsyncImage(
-                    model = assetUri,
+                    model = fullscreenRequest,
                     contentDescription = assetFile,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),

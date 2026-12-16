@@ -56,7 +56,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
-import io.pureg.launcher.ui.theme.prismaGlassBrush
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -117,7 +116,6 @@ fun WidgetsScreen(
         if (ultraLight) R.string.widgets_ultra_light_on else R.string.widgets_ultra_light_off,
     )
 
-    val isOled = scheme.profile == PureGDesignProfile.MATERIAL_OLED
     var showManageWidgets by remember { mutableStateOf(false) }
     val manageWidgetsFocusRequester = remember { FocusRequester() }
 
@@ -134,7 +132,6 @@ fun WidgetsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .then(if (isOled) Modifier.background(scheme.surfaceDim) else Modifier)
             .then(
                 if (scheme.profile == PureGDesignProfile.NOTHING_DOT) {
                     Modifier.nothingDotMatrixBackground(scheme)
@@ -154,6 +151,7 @@ fun WidgetsScreen(
         ) {
             WidgetsRefreshButton(
                 label = stringResource(R.string.widgets_manage_title),
+                iconRes = R.drawable.ic_widgets,
                 onClick = { showManageWidgets = true },
                 modifier = Modifier.focusRequester(manageWidgetsFocusRequester),
             )
@@ -336,21 +334,9 @@ fun WidgetsScreen(
                 io.pureg.launcher.feature.widgets.BuiltinWidgetId.RAM to ramTile,
             )
             fun paletteFor(id: io.pureg.launcher.feature.widgets.BuiltinWidgetId): Pair<Color?, Color?> = when (scheme.profile) {
-                PureGDesignProfile.MATERIAL_EXPRESSIVE -> when (id) {
-                    io.pureg.launcher.feature.widgets.BuiltinWidgetId.CLOCK -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-                    io.pureg.launcher.feature.widgets.BuiltinWidgetId.MEDIA -> scheme.primaryContainer to scheme.onPrimaryContainer
-                    io.pureg.launcher.feature.widgets.BuiltinWidgetId.NETWORK,
-                    io.pureg.launcher.feature.widgets.BuiltinWidgetId.STORAGE -> scheme.secondaryContainer to scheme.onSecondaryContainer
-                    else -> scheme.surfaceContainer to scheme.onSurface
-                }
                 PureGDesignProfile.MATERIAL_TONAL -> null to null
-                PureGDesignProfile.MATERIAL_OLED -> scheme.surfaceContainerLow to scheme.onSurface
-                PureGDesignProfile.GLASS_MONOCHROME -> null to null
                 PureGDesignProfile.GLASS_CRISTAL -> if (id == io.pureg.launcher.feature.widgets.BuiltinWidgetId.CLOCK) scheme.itemSelectedBg to scheme.itemSelectedText else null to null
-                PureGDesignProfile.GLASS_PRISMA -> null to null
                 PureGDesignProfile.NOTHING_DOT -> null to null
-                PureGDesignProfile.NOTHING_GLYPH -> null to null
-                PureGDesignProfile.NOTHING_MONO -> if (id == io.pureg.launcher.feature.widgets.BuiltinWidgetId.CLOCK) scheme.itemSelectedBg to scheme.itemSelectedText else null to null
             }
             val rows = mutableListOf<List<io.pureg.launcher.feature.widgets.WidgetLayoutEntry>>()
             var currentRow = mutableListOf<io.pureg.launcher.feature.widgets.WidgetLayoutEntry>()
@@ -455,11 +441,11 @@ private fun WidgetsTelemetryTile(
 ) {
     val cardShape = RoundedCornerShape(scheme.cardRadius)
     var isFocused by remember { mutableStateOf(false) }
-    val normalBg = containerColorOverride ?: scheme.cardSurface.copy(alpha = 0.64f)
+    val normalBg = containerColorOverride ?: if (scheme.profile.isMaterial) scheme.cardSurface else scheme.sheetSurface
     val normalFg = contentColorOverride ?: scheme.onSurface
     val normalMuted = if (contentColorOverride != null) contentColorOverride.copy(alpha = 0.85f) else scheme.onSurfaceVariant
     val resolvedFg = if (isFocused) scheme.itemFocusedText else normalFg
-    val resolvedMuted = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.85f) else normalMuted
+    val resolvedMuted = if (isFocused) scheme.focusSubtext else normalMuted
     val resolvedAccent = if (isFocused) scheme.itemFocusedText else accentColor
 
     Surface(
@@ -475,8 +461,8 @@ private fun WidgetsTelemetryTile(
             focusedContentColor = scheme.itemFocusedText,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = if (scheme.profile == PureGDesignProfile.GLASS_PRISMA) {
-                Border(BorderStroke(1.dp, prismaGlassBrush(scheme.isDay)), shape = cardShape)
+            border = if (scheme.profile.isGlass || scheme.profile.isNothing) {
+                Border(BorderStroke(1.dp, scheme.sheetBorder), shape = cardShape)
             } else {
                 Border.None
             },
@@ -489,7 +475,7 @@ private fun WidgetsTelemetryTile(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = 22.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
@@ -506,6 +492,7 @@ private fun WidgetsTelemetryTile(
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = scheme.labelFont,
                         fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
                         letterSpacing = if (scheme.profile.isNothing) 0.8.sp else 0.1.sp,
                     ),
                     color = resolvedAccent,
@@ -518,8 +505,8 @@ private fun WidgetsTelemetryTile(
                 text = headline,
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontFamily = scheme.displayFont,
-                    fontSize = if (headlineLarge) 38.sp else 23.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = if (headlineLarge) 40.sp else 24.sp,
+                    fontWeight = FontWeight.SemiBold,
                     fontFeatureSettings = "tnum",
                 ),
                 color = resolvedFg,
@@ -531,7 +518,7 @@ private fun WidgetsTelemetryTile(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontFamily = scheme.bodyFont,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                 ),
                 color = resolvedMuted,
                 maxLines = 2,
@@ -546,17 +533,18 @@ private fun WidgetsRefreshButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    @androidx.annotation.DrawableRes iconRes: Int? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-    val buttonShape = RoundedCornerShape(scheme.pillRadius)
+    val buttonShape = if (scheme.profile.isMaterial) RoundedCornerShape(scheme.chipRadius) else RoundedCornerShape(scheme.pillRadius)
 
     Surface(
         onClick = onClick,
         modifier = modifier,
         shape = ClickableSurfaceDefaults.shape(shape = buttonShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = scheme.itemNormalBg.copy(alpha = 0.64f),
+            containerColor = if (scheme.profile.isMaterial) scheme.surfaceContainerHigh else scheme.topBarFloatingBackground,
             contentColor = scheme.onSurface,
             focusedContainerColor = scheme.itemFocusedBg,
             focusedContentColor = scheme.itemFocusedText,
@@ -579,11 +567,19 @@ private fun WidgetsRefreshButton(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Refresh,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
+            if (iconRes != null) {
+                Icon(
+                    painter = androidx.compose.ui.res.painterResource(id = iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge.copy(

@@ -100,9 +100,9 @@ class Ciclo2VisualRegressionTest {
     @Test
     fun `Glass Dia usa tinta escura com halo e Cristal Noite usa par claro`() {
         val spec = read("ui/theme/ThemeSpec.kt")
-        // Glass Dia: tinta escura (#14161B) e halo claro definidos diretamente no PureGVisualScheme (sem globals mutáveis).
+        // Glass Dia: tinta escura (#191C20) e halo claro definidos diretamente no PureGVisualScheme (tokens Stitch).
         assertTrue(spec.contains("profile.isGlass && isDay"))
-        assertTrue(spec.contains("Color(0xFF14161B)"))
+        assertTrue(spec.contains("Color(0xFF191C20)"))
         assertTrue(spec.contains("GLASS_CRISTAL && !isDay"))
     }
 

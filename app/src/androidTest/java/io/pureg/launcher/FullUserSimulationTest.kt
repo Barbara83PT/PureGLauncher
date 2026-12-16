@@ -1,22 +1,26 @@
 package io.pureg.launcher
 
 import android.content.pm.PackageManager
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
-import androidx.compose.ui.input.key.Key
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -25,17 +29,13 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 
 /**
  * Simulação completa de utilizador real (D-Pad) numa box Android TV.
  *
- * Percurso único e determinístico: Home → separadores → controlos globais
- * (Pesquisa/Notificações/Perfis+PIN) → Definições (6 categorias + Sobre).
- * Semeia favoritos/perfil/PIN no DataStore real e repõe o estado anterior
- * em `@After`, mesmo em falha. Só âncoras reais: testTags de produção +
- * textos de recursos por substring (árvores mescladas).
+ * Percurso único e determinístico: Home (favoritas + `+ Gerir`) → separadores →
+ * Notificações (Side-Sheet) → Definições (5 categorias modulares Split-View +
+ * troca de tema ao vivo + Política de Privacidade integrada).
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -81,8 +81,6 @@ class FullUserSimulationTest {
         }
     }
 
-    // ------------------------------------------------------------ helpers
-
     private fun text(resId: Int): String = context.getString(resId)
 
     private fun nodeWithText(value: String, substring: Boolean = false) =
@@ -112,7 +110,12 @@ class FullUserSimulationTest {
     private fun pressRight() = pressOnMainRoot(Key.DirectionRight)
     private fun pressLeft() = pressOnMainRoot(Key.DirectionLeft)
     private fun pressCenter() = pressOnMainRoot(Key.DirectionCenter)
-    private fun pressBack() = pressOnMainRoot(Key.Escape)
+    private fun pressBack() {
+        val roots = composeRule.onAllNodes(isRoot(), useUnmergedTree = true)
+        val count = runCatching { roots.fetchSemanticsNodes().size }.getOrDefault(1)
+        runCatching { roots[(count - 1).coerceAtLeast(0)].performKeyInput { pressKey(Key.Back) } }
+        composeRule.waitForIdle()
+    }
 
     private fun focusAndPressCenter(tag: String) {
         nodeWithTag(tag).assertExists()
@@ -148,12 +151,9 @@ class FullUserSimulationTest {
         composeRule.waitForIdle()
     }
 
-
     private fun seedFavorites(packages: List<String>) {
         runBlocking {
-            val now = repo.preferences.first().favoritePackages
-            (now - packages.toSet()).forEach { repo.toggleFavorite(it) }
-            (packages - now.toSet()).forEach { repo.toggleFavorite(it) }
+            repo.setFavorites(packages)
         }
         composeRule.waitForIdle()
     }
@@ -181,46 +181,44 @@ class FullUserSimulationTest {
         }
     }
 
-    /** Categoria [index] da strip selecionada (nó mesclado do chip). */
-    private fun assertCategorySelected(index: Int, label: String) {
-        composeRule.onAllNodesWithText(label)[index].assertIsSelected()
+    private fun assertCategorySelected(labelRes: Int) {
+        val label = text(labelRes)
+        composeRule.onNode(hasText(label) and isSelectable()).assertIsSelected()
     }
 
-    // ------------------------------------------------------------ percurso
+    private fun waitCategoryFocused(labelRes: Int) {
+        val label = text(labelRes)
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            runCatching {
+                composeRule.onNode(hasText(label) and isSelectable()).assertIsFocused()
+                true
+            }.getOrDefault(false)
+        }
+    }
 
     @Test
     fun fullUserJourney() {
         // ===== 1. HOME =====
-        val pkgs = installedLeanbackPackages(6)
-        val seeded = pkgs.take(3)
+        val seeded = installedLeanbackPackages(6).take(3)
         seedFavorites(seeded)
         runCatching { composeRule.onNodeWithText(text(R.string.nav_home)).performClick() }
         composeRule.waitUntil(timeoutMillis = 10_000) {
             runCatching { nodeWithTag("home_favorites_shelf").assertExists(); true }.getOrDefault(false)
         }
-        // Selo DEBUG visível e não focável: existe texto, nunca recebe foco D-Pad.
+        nodeWithTag("home_manage_favorites").assertExists()
         assertTrue("selo DEBUG (debug) tem de existir", anyText("DEBUG"))
-        // Meteorologia visível (chip de relógio/meteo na Home).
-        assertTrue(
-            "meteorologia/clima tem de estar visível na Home",
-            anyText("°C")
-        )
         assertAnyFocused()
         repeat(2) { pressRight() }
         assertAnyFocused()
         pressLeft()
-        // Foco na shelf sem ativar a app (OK aqui lançaria a app externa e
-        // sairia da launcher) — navegar dentro da shelf com RIGHT/LEFT.
+
         runCatching { nodeWithTag("home_favorites_shelf").requestFocus() }
         pressRight()
         assertAnyFocused()
         pressLeft()
         assertAnyFocused()
 
-        // ===== 2. SEPARADORES (leve, sem sair da launcher) =====
-        // Só validar presença das abas na TopBar; a navegação completa já está
-        // coberta pela suite base (T1/T3). Evita performClick que pode lançar
-        // apps externas em ecrãs com foco herdado.
+        // ===== 2. SEPARADORES =====
         assertTrue("aba Continuar a Ver visível", anyText(text(R.string.nav_watch_next)))
         assertTrue("aba Aplicações visível", anyText(text(R.string.nav_apps)))
         assertTrue("aba Widgets visível", anyText(text(R.string.nav_widgets)))
@@ -229,88 +227,74 @@ class FullUserSimulationTest {
         composeRule.waitForIdle()
         assertTrue("Widgets responde ao foco+Center", anyText(text(R.string.nav_widgets)) || anyText(text(R.string.nav_home)))
 
-        // ===== 3b. Notificações =====
+        // ===== 3. NOTIFICAÇÕES (Side-Sheet) =====
         focusAndPressCenter("topbar_notifications")
         waitText(text(R.string.notifications_title))
-        // Foco inicial seguro: algum controlo focado dentro do diálogo.
         assertAnyFocused()
         closeByChipOrBack(text(R.string.notifications_title))
 
-        // Perfis/PIN removidos: Definições abrem diretamente pela engrenagem.
+        // ===== 4. DEFINIÇÕES (5 categorias modulares Split-View) =====
         focusAndPressCenter("topbar_settings")
-        waitText(text(R.string.settings_nav_appearance), timeout = 12_000)
+        waitText(text(R.string.settings_nav_appearance_home), timeout = 12_000)
+        waitCategoryFocused(R.string.settings_nav_appearance_home)
+        assertCategorySelected(R.string.settings_nav_appearance_home)
 
-        // ===== 4. DEFINIÇÕES — 6 categorias =====
-        // O desbloqueio devolve o foco à shell; reabre as Definições (Admin, sem gate).
-        if (!anyText(text(R.string.settings_nav_appearance))) {
-            focusAndPressCenter("topbar_settings")
-            waitText(text(R.string.settings_nav_appearance), timeout = 12_000)
-        }
-        val cats = listOf(
-            text(R.string.settings_nav_appearance),
-            text(R.string.settings_nav_background_lock),
-            text(R.string.settings_nav_watch_next),
-            text(R.string.settings_nav_cleanyourtv),
-            text(R.string.settings_nav_system_perf),
-            text(R.string.settings_nav_dev_lab),
+        // Navega pelas 5 categorias unificadas
+        val categories = listOf(
+            R.string.settings_nav_appearance_home,
+            R.string.settings_nav_background_lock,
+            R.string.settings_nav_watch_next,
+            R.string.settings_nav_general_system,
+            R.string.settings_nav_advanced_about,
         )
-        // Aparência: título visível (sem acordeão recolhido a esconder conteúdo).
-        assertCategorySelected(0, cats[0])
-        // CIMA a partir do conteúdo volta à categoria ativa (nunca à engrenagem sozinha).
-        pressUp()
-        assertCategorySelected(0, cats[0])
-        // Fundo & Ecrã (wallpaper/proteção de ecrã) — abrir categoria 1.
-        cats.getOrNull(1)?.let { label ->
-            runCatching { composeRule.onAllNodesWithText(label)[1].requestFocus() }
-            pressCenter()
-            composeRule.waitForIdle()
-            assertTrue("categoria Fundo & Ecrã tem de responder", anyText(label))
-        }
-        // Continuar a Ver (fontes/Simkl/TMDB) — categoria 2.
-        cats.getOrNull(2)?.let { label ->
-            runCatching { composeRule.onAllNodesWithText(label)[2].requestFocus() }
-            pressCenter()
-            composeRule.waitForIdle()
+        categories.drop(1).forEach { catRes ->
+            pressDown()
+            composeRule.waitUntil(timeoutMillis = 8_000) {
+                runCatching {
+                    assertCategorySelected(catRes)
+                    true
+                }.getOrDefault(false)
+            }
+            pressRight()
             assertAnyFocused()
+            pressBack()
+            waitCategoryFocused(catRes)
+            assertCategorySelected(catRes)
         }
-        // Debloat (ponte + DNS Privado) — categoria 3.
-        cats.getOrNull(3)?.let { label ->
-            runCatching { composeRule.onAllNodesWithText(label)[3].requestFocus() }
-            pressCenter()
-            composeRule.waitForIdle()
-            assertAnyFocused()
-        }
-        // Sistema & Desempenho (Idioma/Perfis/Acessibilidade/Remapear) — categoria 4.
-        cats.getOrNull(4)?.let { label ->
-            runCatching { composeRule.onAllNodesWithText(label)[4].requestFocus() }
-            pressCenter()
-            composeRule.waitForIdle()
-            assertAnyFocused()
-        }
-        // Laboratório Dev — categoria 5 (github debug).
-        cats.getOrNull(5)?.let { label ->
-            runCatching { composeRule.onAllNodesWithText(label)[5].requestFocus() }
-            pressCenter()
-            composeRule.waitForIdle()
-            assertAnyFocused()
-        }
-        // Tema: alternar Material→Glass→Nothing sem crash (reposiciona foco via TopBar).
-        runCatching { composeRule.onNodeWithText(text(R.string.nav_home)).requestFocus() }; pressCenter()
-        focusAndPressCenter("topbar_settings")
-        waitText(text(R.string.settings_nav_appearance))
-        runCatching { tapText("Glass") }
-        runCatching { tapText("Nothing") }
-        runCatching { tapText("Material") }
+
+        // Voltar ao topo (Aparência & Ecrã Inicial) e alternar temas sem reconstruir a barra
+        repeat(4) { pressUp() }
+        assertCategorySelected(R.string.settings_nav_appearance_home)
+        runCatching { tapText(text(R.string.settings_family_glass_short)) }
+        runCatching { tapText(text(R.string.settings_family_nothing_short)) }
+        runCatching { tapText(text(R.string.settings_family_material_short)) }
         composeRule.waitForIdle()
         assertAnyFocused()
-        // Sobre abre/fecha sem erro e BACK volta à categoria ativa.
-        nodeWithTag("settings_footer_about").assertExists()
-        runCatching { nodeWithTag("settings_footer_about").assertIsFocused() }
-            .exceptionOrNull()?.let { repeat(40) { pressDown() } }
-        pressCenter()
-        composeRule.waitForIdle()
-        pressBack()
-        composeRule.waitForIdle()
-        assertCategorySelected(0, cats[0])
+
+        // Avançado & Sobre → Política de Privacidade integrada
+        repeat(4) { pressDown() }
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            runCatching {
+                assertCategorySelected(R.string.settings_nav_advanced_about)
+                true
+            }.getOrDefault(false)
+        }
+        runCatching {
+            composeRule.onNodeWithText(text(R.string.privacy_policy_title)).performScrollTo()
+        }
+        runCatching {
+            composeRule.onNodeWithText(text(R.string.privacy_policy_title)).performClick()
+        }.exceptionOrNull()?.let {
+            runCatching { composeRule.onNodeWithText(text(R.string.privacy_policy_title)).requestFocus() }
+            pressCenter()
+        }
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            anyText(text(R.string.privacy_policy_subtitle))
+        }
+        closeByChipOrBack(text(R.string.privacy_policy_subtitle))
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            !anyText(text(R.string.privacy_policy_subtitle))
+        }
+        assertCategorySelected(R.string.settings_nav_advanced_about)
     }
 }

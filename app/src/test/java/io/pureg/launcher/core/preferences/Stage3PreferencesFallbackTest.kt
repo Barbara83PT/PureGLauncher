@@ -16,27 +16,27 @@ class Stage3PreferencesFallbackTest {
         assertTrue(defaults.tmdbEnrichmentEnabled)
         assertTrue(defaults.autoCheckUpdatesOnStartup)
         assertEquals(WatchNextCardFormat.LANDSCAPE, defaults.watchNextCardFormat)
-        assertEquals(LiquidGlassVariant.MONOCHROME_ADAPTIVE, defaults.liquidGlassVariant)
+        assertEquals(LiquidGlassVariant.CLEAR_GLASS, defaults.liquidGlassVariant)
         assertEquals(GlassDayNightMode.AUTO, defaults.glassDayNightMode)
     }
 
     @Test
-    fun `LiquidGlassVariant fromStored aceita nomes legados, nomes visiveis pt-en e fallback seguro`() {
-        assertEquals(LiquidGlassVariant.MONOCHROME_ADAPTIVE, LiquidGlassVariant.fromStored(null))
-        assertEquals(LiquidGlassVariant.MONOCHROME_ADAPTIVE, LiquidGlassVariant.fromStored(""))
-        assertEquals(LiquidGlassVariant.MONOCHROME_ADAPTIVE, LiquidGlassVariant.fromStored("MONOCHROME_ADAPTIVE"))
-        assertEquals(LiquidGlassVariant.MONOCHROME_ADAPTIVE, LiquidGlassVariant.fromStored("Monocromo"))
-        assertEquals(LiquidGlassVariant.MONOCHROME_ADAPTIVE, LiquidGlassVariant.fromStored("monochrome"))
+    fun `LiquidGlassVariant fromStored migra variantes legadas e desconhecidas para CLEAR_GLASS`() {
+        assertEquals(LiquidGlassVariant.CLEAR_GLASS, LiquidGlassVariant.fromStored(null))
+        assertEquals(LiquidGlassVariant.CLEAR_GLASS, LiquidGlassVariant.fromStored(""))
+        assertEquals(LiquidGlassVariant.CLEAR_GLASS, LiquidGlassVariant.fromStored("MONOCHROME_ADAPTIVE"))
+        assertEquals(LiquidGlassVariant.CLEAR_GLASS, LiquidGlassVariant.fromStored("Monocromo"))
+        assertEquals(LiquidGlassVariant.CLEAR_GLASS, LiquidGlassVariant.fromStored("monochrome"))
 
         assertEquals(LiquidGlassVariant.CLEAR_GLASS, LiquidGlassVariant.fromStored("CLEAR_GLASS"))
         assertEquals(LiquidGlassVariant.CLEAR_GLASS, LiquidGlassVariant.fromStored("Cristal"))
         assertEquals(LiquidGlassVariant.CLEAR_GLASS, LiquidGlassVariant.fromStored("crystal"))
 
-        assertEquals(LiquidGlassVariant.OBSIDIAN_ORIGINAL, LiquidGlassVariant.fromStored("OBSIDIAN_ORIGINAL"))
-        assertEquals(LiquidGlassVariant.OBSIDIAN_ORIGINAL, LiquidGlassVariant.fromStored("Prisma"))
-        assertEquals(LiquidGlassVariant.OBSIDIAN_ORIGINAL, LiquidGlassVariant.fromStored("prism"))
+        assertEquals(LiquidGlassVariant.CLEAR_GLASS, LiquidGlassVariant.fromStored("OBSIDIAN_ORIGINAL"))
+        assertEquals(LiquidGlassVariant.CLEAR_GLASS, LiquidGlassVariant.fromStored("Prisma"))
+        assertEquals(LiquidGlassVariant.CLEAR_GLASS, LiquidGlassVariant.fromStored("prism"))
 
-        assertEquals(LiquidGlassVariant.MONOCHROME_ADAPTIVE, LiquidGlassVariant.fromStored("UNKNOWN_LEGACY"))
+        assertEquals(LiquidGlassVariant.CLEAR_GLASS, LiquidGlassVariant.fromStored("UNKNOWN_LEGACY"))
     }
 
     @Test

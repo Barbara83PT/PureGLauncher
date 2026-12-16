@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +35,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -56,6 +60,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.core.performance.MemoryProfileMode
 import io.pureg.launcher.core.system.SystemIntentHelper
 import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
@@ -93,17 +98,14 @@ import io.pureg.launcher.ui.screens.settings.GeneralSystemSettingsPane
 import io.pureg.launcher.ui.screens.settings.HomeLivePreviewPane
 import io.pureg.launcher.ui.screens.settings.WallpaperLockSettingsPane
 import io.pureg.launcher.ui.screens.settings.WatchNextSettingsPane
-import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
 import io.pureg.launcher.ui.theme.GlassDayNightMode
-import io.pureg.launcher.ui.theme.GlyphAccentPalette
-import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingDotDensity
-import io.pureg.launcher.ui.theme.NothingVariant
-import io.pureg.launcher.ui.theme.PrismaAccentPalette
+import io.pureg.launcher.ui.theme.PureGDesignProfile
+import io.pureg.launcher.ui.theme.PureGPillShape
 import io.pureg.launcher.ui.theme.TvFocusDefaults
+import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
 
 private data class SettingsCategoryMeta(
     @StringRes val labelRes: Int,
@@ -200,16 +202,9 @@ fun SettingsScreen(
     onLiquidGlassToggle: (Boolean) -> Unit,
     onLiquidClockToggle: (Boolean) -> Unit,
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
-    onMaterialVariantChange: (MaterialVariant) -> Unit = {},
-    onNothingVariantChange: (NothingVariant) -> Unit = {},
     onNothingDotDensityChange: (NothingDotDensity) -> Unit = {},
     onNothingDotMatrixClockEnabled: (Boolean) -> Unit = {},
-    onNothingMonoDirectInversion: (Boolean) -> Unit = {},
-    onLiquidGlassVariantChange: (LiquidGlassVariant) -> Unit,
     onGlassDayNightModeChange: (GlassDayNightMode) -> Unit = {},
-    onExpressiveAccentPaletteChange: (ExpressiveAccentPalette) -> Unit = {},
-    onPrismaAccentPaletteChange: (PrismaAccentPalette) -> Unit = {},
-    onGlyphAccentPaletteChange: (GlyphAccentPalette) -> Unit = {},
     onAppIconShapeChange: (AppIconShape) -> Unit,
     onAppIconSizeChange: (AppIconSize) -> Unit,
     onDominantIconAccentEnabled: (Boolean) -> Unit = {},
@@ -499,42 +494,48 @@ fun SettingsScreen(
         )
     }
 
+    val modeLabel = stringResource(
+        if (uiState.dayPeriod == DayPeriod.DAY) R.string.dw_period_day else R.string.dw_period_night,
+    )
     val activeThemeLabel = when (uiState.menuThemeMode) {
-        MenuThemeMode.GOOGLE_TV -> {
-            val varLabel = when (uiState.materialVariant) {
-                MaterialVariant.TONAL -> stringResource(R.string.settings_material_variant_tonal)
-                MaterialVariant.EXPRESSIVE -> stringResource(R.string.settings_material_variant_expressive)
-                MaterialVariant.OLED -> stringResource(R.string.settings_material_variant_oled)
-            }
-            val modeLabel = stringResource(
-                if (uiState.dayPeriod == DayPeriod.DAY) R.string.dw_period_day else R.string.dw_period_night,
-            )
-            "${stringResource(R.string.settings_menu_theme_google_tv)} · $varLabel · $modeLabel"
-        }
-        MenuThemeMode.LIQUID_GLASS -> {
-            val varLabel = when (uiState.liquidGlassVariant) {
-                LiquidGlassVariant.MONOCHROME_ADAPTIVE -> stringResource(R.string.settings_glass_variant_monochrome)
-                LiquidGlassVariant.CLEAR_GLASS -> stringResource(R.string.settings_glass_variant_cristal)
-                LiquidGlassVariant.OBSIDIAN_ORIGINAL -> stringResource(R.string.settings_glass_variant_prisma)
-            }
-            "${stringResource(R.string.settings_menu_theme_liquid_glass)} · $varLabel"
-        }
-        MenuThemeMode.NOTHING_OS -> {
-            val varLabel = when (uiState.nothingVariant) {
-                NothingVariant.DOT -> stringResource(R.string.settings_nothing_variant_dot)
-                NothingVariant.GLYPH -> stringResource(R.string.settings_nothing_variant_glyph)
-                NothingVariant.MONO -> stringResource(R.string.settings_nothing_variant_mono)
-            }
-            val modeLabel = stringResource(
-                if (uiState.dayPeriod == DayPeriod.DAY) R.string.dw_period_day else R.string.dw_period_night,
-            )
-            "${stringResource(R.string.settings_menu_theme_nothing_os)} · $varLabel · $modeLabel"
-        }
+        MenuThemeMode.GOOGLE_TV -> "${stringResource(R.string.settings_menu_theme_google_tv)} · $modeLabel"
+        MenuThemeMode.LIQUID_GLASS -> "${stringResource(R.string.settings_menu_theme_liquid_glass)} · $modeLabel"
+        MenuThemeMode.NOTHING_OS -> "${stringResource(R.string.settings_menu_theme_nothing_os)} · $modeLabel"
     }
 
-    // Esqueleto Split-View único e invariante para todos os 9 perfis × Dia/Noite:
+    // Esqueleto Split-View único e invariante para os 3 temas × Dia/Noite:
     // Esquerda = Home/Sistema ao vivo sobre wallpaper real | Centro = 5 Categorias | Direita = Side-Sheet de Detalhes.
+    val perf = LocalPerformanceProfile.current
     val sheetShape = RoundedCornerShape(scheme.cardRadius)
+    val sheetBorderModifier = if (scheme.profile.isMaterial) {
+        Modifier
+    } else {
+        Modifier.border(BorderStroke(1.dp, scheme.sheetBorder), sheetShape)
+    }
+    val glassSpecularModifier = if (scheme.profile.isGlass && !perf.ultraLightActive) {
+        Modifier.drawWithCache {
+            val specularColor = scheme.glassTopSpecular
+            val strokePx = 1.dp.toPx()
+            val insetPx = 18.dp.toPx()
+            onDrawWithContent {
+                drawContent()
+                drawLine(
+                    color = specularColor,
+                    start = Offset(insetPx, strokePx * 0.5f),
+                    end = Offset((size.width - insetPx).coerceAtLeast(insetPx), strokePx * 0.5f),
+                    strokeWidth = strokePx,
+                )
+            }
+        }
+    } else {
+        Modifier
+    }
+    val nothingDotModifier = if (scheme.profile == PureGDesignProfile.NOTHING_DOT && !perf.ultraLightActive) {
+        Modifier.nothingDotMatrixBackground(scheme)
+    } else {
+        Modifier
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -542,7 +543,7 @@ fun SettingsScreen(
     ) {
         Row(
             modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.Top,
         ) {
             // 1. Pré-visualização ao vivo (não-focável) sobre o wallpaper real
@@ -558,9 +559,12 @@ fun SettingsScreen(
             Column(
                 modifier = Modifier
                     .width(196.dp)
+                    .heightIn(max = 470.dp)
                     .fillMaxHeight()
-                    .background(scheme.sheetSurface.copy(alpha = 0.78f), sheetShape)
-                    .border(1.dp, scheme.outlineVariant.copy(alpha = 0.22f), sheetShape)
+                    .clip(sheetShape)
+                    .background(scheme.sheetSurface.copy(alpha = if (scheme.profile.isGlass) 0.76f else 0.86f), sheetShape)
+                    .then(sheetBorderModifier)
+                    .then(glassSpecularModifier)
                     .padding(10.dp)
                     .focusGroup(),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -572,7 +576,11 @@ fun SettingsScreen(
                         ?.let { categoryFocusRequesters.getValue(it) }
                     val nextCatRequester = visibleCategories.getOrNull(index + 1)
                         ?.let { categoryFocusRequesters.getValue(it) }
-                    val itemShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(14.dp))
+                    val itemShape = if (scheme.profile.isGlass) {
+                        PureGPillShape
+                    } else {
+                        RoundedCornerShape(scheme.chipRadius)
+                    }
                     var catFocused by remember(category) { mutableStateOf(false) }
 
                     Surface(
@@ -616,7 +624,7 @@ fun SettingsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
@@ -651,21 +659,25 @@ fun SettingsScreen(
                 }
             }
 
-            // 3. Painel lateral direito (Side-Sheet translúcido único com largura ~414 dp)
+            // 3. Painel lateral direito (Side-Sheet translúcido único <= 470 dp)
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .widthIn(min = 380.dp, max = 440.dp)
+                    .heightIn(max = 470.dp)
                     .fillMaxHeight()
-                    .background(scheme.sheetSurface.copy(alpha = 0.88f), sheetShape)
-                    .border(BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.24f)), sheetShape)
+                    .clip(sheetShape)
+                    .background(scheme.sheetSurface, sheetShape)
+                    .then(nothingDotModifier)
+                    .then(sheetBorderModifier)
+                    .then(glassSpecularModifier)
                     .onFocusChanged { isRightPanelFocused = it.hasFocus }
                     .focusGroup(),
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
@@ -673,7 +685,7 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontFamily = scheme.headlineFont,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 19.sp,
+                            fontSize = 20.sp,
                         ),
                         color = scheme.onSurface,
                         maxLines = 1,
@@ -684,7 +696,7 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(1.dp)
-                        .background(scheme.outlineVariant.copy(alpha = 0.20f)),
+                        .background(scheme.dividerSubtle),
                 )
 
                 CompositionLocalProvider(
@@ -696,7 +708,7 @@ fun SettingsScreen(
                             .weight(1f)
                             .fillMaxWidth()
                             .verticalScroll(detailScrollState)
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         when (selectedCategory) {
@@ -707,16 +719,9 @@ fun SettingsScreen(
                                 activeCategoryRequester = activeCategoryRequester,
                                 onFirstItemPlaced = { firstDetailItemPlaced = true },
                                 onMenuThemeModeChange = onMenuThemeModeChange,
-                                onMaterialVariantChange = onMaterialVariantChange,
-                                onNothingVariantChange = onNothingVariantChange,
                                 onNothingDotDensityChange = onNothingDotDensityChange,
                                 onNothingDotMatrixClockEnabled = onNothingDotMatrixClockEnabled,
-                                onNothingMonoDirectInversion = onNothingMonoDirectInversion,
-                                onLiquidGlassVariantChange = onLiquidGlassVariantChange,
                                 onGlassDayNightModeChange = onGlassDayNightModeChange,
-                                onExpressiveAccentPaletteChange = onExpressiveAccentPaletteChange,
-                                onPrismaAccentPaletteChange = onPrismaAccentPaletteChange,
-                                onGlyphAccentPaletteChange = onGlyphAccentPaletteChange,
                                 onAppIconShapeChange = onAppIconShapeChange,
                                 onAppIconSizeChange = onAppIconSizeChange,
                                 onDominantIconAccentEnabled = onDominantIconAccentEnabled,

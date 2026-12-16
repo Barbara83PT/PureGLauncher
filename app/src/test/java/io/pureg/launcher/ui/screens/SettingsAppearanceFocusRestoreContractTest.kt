@@ -17,23 +17,13 @@ class SettingsAppearanceFocusRestoreContractTest {
     }
 
     @Test
-    fun `seletores com titulo opcional nao renderizam Text quando blank`() {
+    fun `seletor com titulo opcional nao renderiza Text quando blank`() {
         val components = readSource("ui/screens/SettingsComponents.kt")
-        listOf(
-            "SettingsChipSelectorRow",
-            "SettingsMaterialVariantSelectorRow",
-            "SettingsGlassVariantSelectorRow",
-            "SettingsNothingVariantSelectorRow",
-            "SettingsAccentPaletteRow",
-        ).forEach { name ->
-            assertTrue(
-                "$name deve declarar title opcional",
-                components.contains("$name(\n    title: String? = null") ||
-                    (components.contains("fun $name(") && components.contains("title: String? = null")),
-            )
-        }
-        assertTrue("guard isNullOrBlank deve existir nos seletores", components.contains("if (!title.isNullOrBlank())"))
-        assertTrue("contagem de guards deve cobrir os 5 seletores", components.split("if (!title.isNullOrBlank())").size - 1 >= 5)
+        assertTrue(
+            "SettingsChipSelectorRow deve declarar title opcional",
+            components.contains("fun <T> SettingsChipSelectorRow(") && components.contains("title: String? = null"),
+        )
+        assertTrue("guard isNullOrBlank deve existir em SettingsChipSelectorRow", components.contains("if (!title.isNullOrBlank())"))
     }
 
     @Test
@@ -47,11 +37,14 @@ class SettingsAppearanceFocusRestoreContractTest {
         assertFalse("hack withFrameNanos removido", settings.contains("withFrameNanos"))
         assertFalse("parkFocusOnStableSettings removido", settings.contains("parkFocusOnStableSettings"))
 
-        assertTrue("AppearanceSettingsPane mantém seletores unificados", appearance.contains("title = null,"))
-        assertTrue(appearance.contains("when (uiState.menuThemeMode)"))
-        assertTrue(appearance.contains("SettingsMaterialVariantSelectorRow("))
-        assertTrue(appearance.contains("SettingsGlassVariantSelectorRow("))
-        assertTrue(appearance.contains("SettingsNothingVariantSelectorRow("))
+        val components = readSource("ui/screens/SettingsComponents.kt")
+        val onboarding = readSource("ui/components/OnboardingSetupDialog.kt")
+        assertTrue("AppearanceSettingsPane usa seletor direto dos 3 temas", appearance.contains("SettingsThemeDirectSelectorRow("))
+        assertTrue("AppearanceSettingsPane mantém iluminacao unificada", appearance.contains("title = null,"))
+        assertFalse("zero seletores de sub-variantes ou monocromo", appearance.contains("VariantSelectorRow") || appearance.contains("nothingMonoDirectInversion"))
+        assertFalse("sem strings *_variant_* na UI", components.contains("_variant_") || appearance.contains("_variant_") || onboarding.contains("_variant_"))
+        assertTrue("cartões de tema usam descrições limpas sem variantes", components.contains("settings_menu_theme_material_desc") && components.contains("settings_menu_theme_glass_desc") && components.contains("settings_menu_theme_nothing_desc"))
+        assertFalse("Onboarding sem referencias a variantes no seletor de tema", onboarding.contains("MaterialVariant") || onboarding.contains("LiquidGlassVariant") || onboarding.contains("NothingVariant"))
     }
 
     @Test

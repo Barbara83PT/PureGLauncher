@@ -1,42 +1,41 @@
 package io.pureg.launcher
 
-import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.onParent
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.requestFocus
-import androidx.compose.ui.input.key.Key
-import io.pureg.launcher.feature.homebutton.AccessibilityServiceState
-import io.pureg.launcher.feature.homebutton.HomeButtonConfig
-import io.pureg.launcher.feature.weather.WeatherState
-import io.pureg.launcher.ui.components.OnboardingSetupDialog
-import io.pureg.launcher.ui.theme.GlassDayNightMode
-import io.pureg.launcher.ui.theme.LiquidGlassVariant
-import io.pureg.launcher.ui.theme.MaterialVariant
-import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.NothingVariant
-import org.junit.Assert.assertTrue
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import io.pureg.launcher.feature.homebutton.AccessibilityServiceState
+import io.pureg.launcher.feature.homebutton.HomeButtonConfig
+import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperUiState
+import io.pureg.launcher.feature.weather.WeatherState
+import io.pureg.launcher.ui.components.OnboardingSetupDialog
+import io.pureg.launcher.ui.theme.GlassDayNightMode
+import io.pureg.launcher.ui.theme.MenuThemeMode
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
 
 /**
- * Fluxo D-Pad do Assistente Inicial (diálogo isolado):
- * micro-intro sai com qualquer tecla, foco inicial no 1.º controlo,
- * BAIXO no corpo aterra no rodapé sem saltar ao topo, rodapé CIMA volta
- * ao corpo e BACK recua passo a passo até sair no passo 0.
+ * Fluxo D-Pad do Assistente Inicial em 3 passos translúcidos sobre a Home:
+ * 1. Idioma & Estilo Visual ao vivo;
+ * 2. Botão Home com Divulgação Proeminente integrada no mesmo passo;
+ * 3. Apps Favoritas rápidas, com Saltar desde o passo 1 e BACK passo a passo.
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -56,22 +55,20 @@ class OnboardingFlowTest {
 
     private fun press(key: Key) {
         val roots = composeRule.onAllNodes(isRoot(), useUnmergedTree = true)
-        runCatching { roots[0].performKeyInput { pressKey(key) } }
+        val count = runCatching { roots.fetchSemanticsNodes().size }.getOrDefault(1)
+        runCatching { roots[(count - 1).coerceAtLeast(0)].performKeyInput { pressKey(key) } }
         composeRule.waitForIdle()
     }
 
     private fun setOnboarding(onCompleteRef: () -> Unit) {
         composeRule.setContent {
             var theme by remember { mutableStateOf(MenuThemeMode.GOOGLE_TV) }
-            var matVar by remember { mutableStateOf(MaterialVariant.TONAL) }
-            var glassVar by remember { mutableStateOf(LiquidGlassVariant.CLEAR_GLASS) }
-            var nothingVar by remember { mutableStateOf(NothingVariant.DOT) }
             var dayNight by remember { mutableStateOf(GlassDayNightMode.AUTO) }
             OnboardingSetupDialog(
                 selectedLanguageTag = "",
                 selectedMenuThemeMode = theme,
                 weatherState = WeatherState(),
-                dynamicWallpaper = io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperUiState(),
+                dynamicWallpaper = DynamicWallpaperUiState(),
                 homeButtonConfig = HomeButtonConfig(
                     isServiceEnabledInSystem = false,
                     isInterceptEnabled = false,
@@ -88,12 +85,7 @@ class OnboardingFlowTest {
                 onOpenHomeLauncherSettings = {},
                 onRefreshSystemModules = {},
                 onComplete = onCompleteRef,
-                selectedMaterialVariant = matVar,
-                selectedLiquidGlassVariant = glassVar,
-                selectedNothingVariant = nothingVar,
-                onMaterialVariantChange = { matVar = it },
-                onLiquidGlassVariantChange = { glassVar = it },
-                onNothingVariantChange = { nothingVar = it },
+                selectedGlassDayNightMode = dayNight,
                 onGlassDayNightModeChange = { dayNight = it },
             )
         }
@@ -101,34 +93,45 @@ class OnboardingFlowTest {
     }
 
     private fun dismissMicroIntro() {
-        // Qualquer tecla salta a micro-intro; repetir até ao título do passo 1.
-        repeat(3) { press(Key.DirectionDown) }
         composeRule.waitUntil(timeoutMillis = 10_000) {
+            if (!anyText(text(R.string.onboarding_language_title))) {
+                press(Key.DirectionDown)
+            }
             anyText(text(R.string.onboarding_language_title))
         }
     }
 
+    private fun activateButton(labelRes: Int) {
+        val label = text(labelRes)
+        val node = composeRule.onNodeWithText(label)
+        runCatching { node.requestFocus() }
+        val focused = runCatching {
+            composeRule.waitUntil(timeoutMillis = 4_000) {
+                runCatching { node.assertIsFocused(); true }.getOrDefault(false)
+            }
+            true
+        }.getOrDefault(false)
+        if (focused) {
+            press(Key.DirectionCenter)
+        } else {
+            node.performClick()
+            composeRule.waitForIdle()
+        }
+    }
+
     @Test
-    fun passo1_focoInicialNoTileEAterranoRodapeSemBounce() {
+    fun passo1_focoInicialNaLinguagemEAterranoRodape() {
         var completed = false
         setOnboarding { completed = true }
         dismissMicroIntro()
-        // Foco inicial previsível: o 1.º tile (Predefinição do sistema) ou qualquer focado.
+
         composeRule.waitUntil(timeoutMillis = 8_000) {
-            runCatching {
-                composeRule.onAllNodes(androidx.compose.ui.test.isFocused())
-                    .fetchSemanticsNodes().isNotEmpty()
-                true
-            }.getOrDefault(false)
+            composeRule.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty()
         }
-        // BAIXO repetido: nunca deve voltar ao 1.º chip por ressalto — o foco
-        // fica no corpo inferior ou no rodapé (Saltar/Seguinte visíveis+focáveis).
-        repeat(4) { press(Key.DirectionDown) }
-        assertTrue(
-            "rodapé (Saltar/Seguinte) tem de estar alcançável por BAIXO",
-            anyText(text(R.string.onboarding_skip)) && anyText(text(R.string.onboarding_next))
-        )
-        assertTrue("não pode ter concluído por acidente", !completed)
+        repeat(6) { press(Key.DirectionDown) }
+        assertTrue(anyText(text(R.string.onboarding_skip)))
+        assertTrue(anyText(text(R.string.onboarding_next)))
+        assertFalse("não pode ter concluído por acidente", completed)
     }
 
     @Test
@@ -136,41 +139,48 @@ class OnboardingFlowTest {
         var completed = false
         setOnboarding { completed = true }
         dismissMicroIntro()
-        // O BACK de sistema é tratado pela policy (ExitOnboarding no passo 0,
-        // já coberta em JVM); aqui valida-se a saída real do utilizador:
-        // BAIXO até ao rodapé e OK em Saltar conclui a configuração.
-        repeat(6) { press(Key.DirectionDown) }
-        // O botão Saltar é um Surface mesclado: clicar no nó clicável cujo
-        // texto é "Saltar" (via pai) e, se falhar, focar + Center D-Pad.
-        val clicked = runCatching {
-            composeRule.onAllNodesWithText(text(R.string.onboarding_skip))
-                .fetchSemanticsNodes().isNotEmpty()
-            composeRule.onNodeWithText(text(R.string.onboarding_skip))
-                .onParent().performClick()
-            true
-        }.getOrDefault(false)
-        if (!clicked) press(Key.DirectionCenter)
-        composeRule.waitForIdle()
+
+        activateButton(R.string.onboarding_skip)
         assertTrue("Saltar no passo inicial sai da configuração (onComplete)", completed)
     }
 
     @Test
-    fun back_passoSeguinteRecuaUmPasso() {
+    fun passo2_mostraDivulgacaoIntegradaEBackRecuaParaPasso1() {
         var completed = false
         setOnboarding { completed = true }
         dismissMicroIntro()
-        // Avançar para o passo 2 (Botão Home) via Seguinte.
-        runCatching { composeRule.onNodeWithText(text(R.string.onboarding_next)).assertExists() }
-        repeat(8) { press(Key.DirectionDown) }
-        press(Key.DirectionCenter)
-        composeRule.waitForIdle()
-        // Se avançou, o título do passo 2 aparece; BACK volta ao passo 1.
-        if (anyText(text(R.string.onboarding_home_title))) {
-            press(Key.Escape)
-            composeRule.waitUntil(timeoutMillis = 8_000) {
-                anyText(text(R.string.onboarding_language_title))
-            }
+
+        activateButton(R.string.onboarding_next)
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            anyText(text(R.string.onboarding_home_title)) &&
+                anyText(text(R.string.accessibility_disclosure_title))
         }
-        assertTrue("BACK intermédio não pode concluir a saída", !completed)
+
+        press(Key.Back)
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            anyText(text(R.string.onboarding_language_title))
+        }
+        assertFalse("BACK intermédio não pode concluir o onboarding", completed)
+    }
+
+    @Test
+    fun passo3_avancaAteFavoritasEConcluiComTerminar() {
+        var completed = false
+        setOnboarding { completed = true }
+        dismissMicroIntro()
+
+        activateButton(R.string.onboarding_next)
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            anyText(text(R.string.onboarding_home_title))
+        }
+
+        activateButton(R.string.onboarding_next)
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            anyText(text(R.string.home_favorites_title)) &&
+                anyText(text(R.string.onboarding_finish))
+        }
+
+        activateButton(R.string.onboarding_finish)
+        assertTrue("Terminar no passo 3 conclui o onboarding", completed)
     }
 }

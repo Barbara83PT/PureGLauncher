@@ -85,7 +85,6 @@ import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
-import io.pureg.launcher.ui.theme.prismaGlassBrush
 
 /**
  * Política pura (testável em JVM) de navegação `BACK` em [AppsScreen]:
@@ -385,13 +384,17 @@ fun AppsScreen(
                     }
 
                     var chipFocused by remember { mutableStateOf(false) }
-                    val chipShape = if (scheme.profile.isNothing) RoundedCornerShape(scheme.pillRadius) else CircleShape
+                    val chipShape = when {
+                        scheme.profile.isNothing -> RoundedCornerShape(scheme.pillRadius)
+                        scheme.profile.isMaterial -> RoundedCornerShape(scheme.chipRadius)
+                        else -> CircleShape
+                    }
                     Surface(
                         selected = isSelected,
                         onClick = selectFilter,
                         shape = SelectableSurfaceDefaults.shape(shape = chipShape),
                         colors = SelectableSurfaceDefaults.colors(
-                            containerColor = scheme.itemNormalBg,
+                            containerColor = scheme.topBarFloatingBackground,
                             contentColor = scheme.itemNormalText,
                             selectedContainerColor = scheme.itemSelectedBg,
                             selectedContentColor = scheme.itemSelectedText,
@@ -401,10 +404,7 @@ fun AppsScreen(
                             focusedSelectedContentColor = scheme.itemFocusedText,
                         ),
                         border = SelectableSurfaceDefaults.border(
-                            border = Border(
-                                border = BorderStroke(1.dp, scheme.itemNormalBorder),
-                                shape = chipShape,
-                            ),
+                            border = Border.None,
                             selectedBorder = Border(
                                 border = BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder),
                                 shape = chipShape,
@@ -458,7 +458,14 @@ fun AppsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 OrganizerCompactControlButton(
-                    label = stringResource(uiState.appsSortOrder.labelRes),
+                    label = if (scheme.profile.isMaterial) {
+                        stringResource(
+                            R.string.apps_sort_label,
+                            stringResource(uiState.appsSortOrder.labelRes),
+                        )
+                    } else {
+                        stringResource(uiState.appsSortOrder.labelRes)
+                    },
                     iconRes = R.drawable.ic_sort,
                     onClick = {
                         if (moveMode != null) {
@@ -710,186 +717,29 @@ fun AppsScreen(
 
                     when (scheme.profile) {
                         PureGDesignProfile.MATERIAL_TONAL -> {
-                            // Tonal: Barra lateral de categorias + ordenação à esquerda + Grelha em painel tonal
-                            Row(
+                            // Material (LauncherX): filtros no topo + grelha tonal full-width,
+                            // sem painel lateral nem caixas aninhadas (Lote 1 Stitch).
+                            val activeFilterTarget = firstFilterFocusRequester ?: selectedFilterFocusRequester
+                            val gridCols = iconMetrics.gridColumns.coerceAtLeast(3)
+                            LazyVerticalGrid(
+                                state = normalGridState,
+                                columns = GridCells.Fixed(gridCols),
                                 modifier = Modifier.fillMaxSize(),
-                                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
                             ) {
-                                val panelShape = RoundedCornerShape(scheme.cardRadius)
-                                val gridFirstFocus = remember { FocusRequester() }
-                                val appsLayoutDirection = LocalLayoutDirection.current
-                                Column(
-                                    modifier = Modifier
-                                        .weight(0.27f)
-                                        .fillMaxHeight()
-                                        .background(scheme.sheetSurface, panelShape)
-                                        .border(1.dp, scheme.sheetBorder, panelShape)
-                                        .padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.apps_title).uppercase(),
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = scheme.labelFont,
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 0.8.sp,
-                                        ),
-                                        color = scheme.onSurfaceVariant,
-                                    )
-                                    filterTabs.forEachIndexed { tabIndex, tab ->
-                                        val isTabSelected = activeFilter == tab.filter
-                                        val pillShape = RoundedCornerShape(14.dp)
-                                        var tabFocused by remember { mutableStateOf(false) }
-                                        Surface(
-                                            onClick = {
-                                                showHiddenApps = false
-                                                activeFilter = tab.filter
-                                            },
-                                            shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = pillShape),
-                                            colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
-                                                containerColor = if (isTabSelected) scheme.itemSelectedBg else scheme.itemNormalBg,
-                                                contentColor = if (isTabSelected) scheme.itemSelectedText else scheme.itemNormalText,
-                                                focusedContainerColor = scheme.itemFocusedBg,
-                                                focusedContentColor = scheme.itemFocusedText,
-                                            ),
-                                            border = androidx.tv.material3.ClickableSurfaceDefaults.border(
-                                                border = Border(
-                                                    border = BorderStroke(
-                                                        width = if (isTabSelected) scheme.selectedBorderWidth else 1.dp,
-                                                        color = if (isTabSelected) scheme.itemSelectedBorder else scheme.itemNormalBorder,
-                                                    ),
-                                                    shape = pillShape,
-                                                ),
-                                                focusedBorder = Border(
-                                                    border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
-                                                    shape = pillShape,
-                                                ),
-                                            ),
-                                            scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(
-                                                focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
-                                            ),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .onFocusChanged { tabFocused = it.isFocused }
-                                                .focusProperties {
-                                                    if (tabIndex == 0) {
-                                                        up = activeFilterTarget
-                                                    }
-                                                    if (gridEntries.isNotEmpty()) {
-                                                        applyHorizontalFocus(
-                                                            layoutDirection = appsLayoutDirection,
-                                                            end = gridFirstFocus,
-                                                        )
-                                                    }
-                                                },
-                                        ) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Text(
-                                                    text = stringResource(tab.labelRes),
-                                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                                        fontFamily = scheme.bodyFont,
-                                                        fontWeight = if (isTabSelected || tabFocused) FontWeight.Bold else FontWeight.Medium,
-                                                    ),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.weight(1f),
-                                                )
-                                                Text(
-                                                    text = tab.count.toString(),
-                                                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont),
-                                                )
-                                            }
-                                        }
+                                itemsIndexed(
+                                    items = gridEntries,
+                                    key = { _, entry -> "tonal_${entry.stableKey}" },
+                                    contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
+                                ) { index, entry ->
+                                    val firstRowUpModifier = if (index < gridCols) {
+                                        Modifier.focusProperties { up = activeFilterTarget }
+                                    } else {
+                                        Modifier
                                     }
-                                    Spacer(modifier = Modifier.weight(1f))
-                                    OrganizerCompactControlButton(
-                                        label = stringResource(R.string.apps_sort_label, stringResource(uiState.appsSortOrder.labelRes)),
-                                        iconRes = R.drawable.ic_sort,
-                                        onClick = { onCycleSortOrder() },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .focusProperties {
-                                                if (gridEntries.isNotEmpty()) {
-                                                    applyHorizontalFocus(
-                                                        layoutDirection = appsLayoutDirection,
-                                                        end = gridFirstFocus,
-                                                    )
-                                                }
-                                            },
-                                    )
-                                }
-                                val gridCols = (iconMetrics.gridColumns - 1).coerceAtLeast(3)
-                                Box(
-                                    modifier = Modifier
-                                        .weight(0.73f)
-                                        .fillMaxHeight()
-                                        .background(scheme.sheetSurface, panelShape)
-                                        .border(1.dp, scheme.sheetBorder, panelShape)
-                                        .padding(10.dp),
-                                ) {
-                                    LazyVerticalGrid(
-                                        state = normalGridState,
-                                        columns = GridCells.Fixed(gridCols),
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
-                                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                                    ) {
-                                        itemsIndexed(
-                                            items = gridEntries,
-                                            key = { _, entry -> "tonal_${entry.stableKey}" },
-                                            contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
-                                        ) { index, entry ->
-                                            val firstRowUpModifier = if (index < gridCols) {
-                                                Modifier.focusProperties { up = activeFilterTarget }
-                                            } else {
-                                                Modifier
-                                            }
-                                            val firstFocusMod = if (index == 0) Modifier.focusRequester(gridFirstFocus) else Modifier
-                                            renderEntryTile(index, entry, firstFocusMod.then(firstRowUpModifier), true, true)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        PureGDesignProfile.MATERIAL_OLED -> {
-                            // OLED: Matriz 5×N minimalista de alto contraste sobre fundo puro
-                            val cols = iconMetrics.gridColumns.coerceAtLeast(5)
-                            val panelShape = RoundedCornerShape(scheme.cardRadius)
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(scheme.surfaceContainerLowest, panelShape)
-                                    .border(1.dp, scheme.outlineVariant.copy(alpha = 0.6f), panelShape)
-                                    .padding(8.dp),
-                            ) {
-                                LazyVerticalGrid(
-                                    state = normalGridState,
-                                    columns = GridCells.Fixed(cols),
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
-                                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                                ) {
-                                    itemsIndexed(
-                                        items = gridEntries,
-                                        key = { _, entry -> "oled_${entry.stableKey}" },
-                                        contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
-                                    ) { index, entry ->
-                                        val firstRowUpModifier = if (index < cols) {
-                                            Modifier.focusProperties { up = activeFilterTarget }
-                                        } else {
-                                            Modifier
-                                        }
-                                        renderEntryTile(index, entry, firstRowUpModifier, true, true)
-                                    }
+                                    renderEntryTile(index, entry, firstRowUpModifier, true, true)
                                 }
                             }
                         }
@@ -943,222 +793,6 @@ fun AppsScreen(
                             }
                         }
 
-                        PureGDesignProfile.GLASS_PRISMA -> {
-                            // Glass Prisma: Painel em L (Grelha principal + resumo lateral + faixa inferior)
-                            val primaryCols = (iconMetrics.gridColumns - 1).coerceAtLeast(3)
-                            val topLimit = primaryCols * 2
-                            val topEntries = gridEntries.take(topLimit)
-                            val bottomEntries = gridEntries.drop(topLimit)
-                            val cardShape = RoundedCornerShape(scheme.cardRadius)
-                            val prismaBorder = prismaGlassBrush(scheme.isDay)
-                            Column(
-                                modifier = Modifier.fillMaxSize(),
-                                verticalArrangement = Arrangement.spacedBy(14.dp),
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .weight(if (bottomEntries.isNotEmpty()) 0.64f else 1f)
-                                        .fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(0.74f)
-                                            .fillMaxHeight()
-                                            .background(scheme.sheetSurface, cardShape)
-                                            .border(1.2.dp, prismaBorder, cardShape)
-                                            .padding(10.dp),
-                                    ) {
-                                        LazyVerticalGrid(
-                                            columns = GridCells.Fixed(primaryCols),
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
-                                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                                        ) {
-                                            itemsIndexed(
-                                                items = topEntries,
-                                                key = { _, entry -> "prisma_top_${entry.stableKey}" },
-                                                contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
-                                            ) { index, entry ->
-                                                val firstRowUpModifier = if (index < primaryCols) {
-                                                    Modifier.focusProperties { up = activeFilterTarget }
-                                                } else {
-                                                    Modifier
-                                                }
-                                                renderEntryTile(index, entry, firstRowUpModifier, true, true)
-                                            }
-                                        }
-                                    }
-                                    Column(
-                                        modifier = Modifier
-                                            .weight(0.26f)
-                                            .fillMaxHeight()
-                                            .background(scheme.sheetSurface, cardShape)
-                                            .border(1.2.dp, prismaBorder, cardShape)
-                                            .padding(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                                    ) {
-                                        Text(
-                                            text = "${gridEntries.size}",
-                                            style = MaterialTheme.typography.displaySmall.copy(
-                                                fontFamily = scheme.displayFont,
-                                                fontWeight = FontWeight.Bold,
-                                            ),
-                                            color = scheme.accent,
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.apps_title),
-                                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = scheme.headlineFont),
-                                            color = scheme.onSurface,
-                                        )
-                                        groupedSections.take(4).forEach { sec ->
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                            ) {
-                                                Text(
-                                                    text = stringResource(sec.labelRes),
-                                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont),
-                                                    color = scheme.onSurfaceVariant,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.weight(1f),
-                                                )
-                                                Text(
-                                                    text = sec.entries.size.toString(),
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = scheme.labelFont),
-                                                    color = scheme.accent,
-                                                )
-                                            }
-                                        }
-                                        Spacer(modifier = Modifier.weight(1f))
-                                        Text(
-                                            text = stringResource(R.string.apps_sort_label, stringResource(uiState.appsSortOrder.labelRes)),
-                                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont),
-                                            color = scheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-                                if (bottomEntries.isNotEmpty()) {
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(0.36f)
-                                            .fillMaxWidth()
-                                            .background(scheme.sheetSurface, cardShape)
-                                            .border(1.2.dp, prismaBorder, cardShape)
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                                    ) {
-                                        LazyRow(
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            itemsIndexed(
-                                                items = bottomEntries,
-                                                key = { _, entry -> "prisma_bot_${entry.stableKey}" },
-                                                contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
-                                            ) { index, entry ->
-                                                renderEntryTile(index, entry, Modifier, false, true)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        PureGDesignProfile.NOTHING_MONO -> {
-                            // Nothing Mono: Tipografia Gigante P&B à esquerda + Grelha Monocromática à direita
-                            Row(
-                                modifier = Modifier.fillMaxSize(),
-                                horizontalArrangement = Arrangement.spacedBy(18.dp),
-                            ) {
-                                val monoShape = RoundedCornerShape(scheme.cardRadius)
-                                Column(
-                                    modifier = Modifier
-                                        .weight(0.25f)
-                                        .fillMaxHeight()
-                                        .background(scheme.sheetSurface, monoShape)
-                                        .border(1.dp, scheme.outlineVariant, monoShape)
-                                        .padding(18.dp),
-                                    verticalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(
-                                            text = "${gridEntries.size}",
-                                            style = MaterialTheme.typography.displayLarge.copy(
-                                                fontFamily = scheme.displayFont,
-                                                fontSize = 54.sp,
-                                                fontWeight = FontWeight.Bold,
-                                            ),
-                                            color = scheme.onSurface,
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.apps_title).uppercase(),
-                                            style = MaterialTheme.typography.labelLarge.copy(
-                                                fontFamily = scheme.labelFont,
-                                                letterSpacing = 1.4.sp,
-                                            ),
-                                            color = scheme.onSurfaceVariant,
-                                        )
-                                    }
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        groupedSections.take(5).forEach { sec ->
-                                            Text(
-                                                text = "${stringResource(sec.labelRes).uppercase()} · ${sec.entries.size}",
-                                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont),
-                                                color = scheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = stringResource(R.string.apps_sort_label, stringResource(uiState.appsSortOrder.labelRes)).uppercase(),
-                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = scheme.labelFont),
-                                            color = scheme.primary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-                                val gridCols = (iconMetrics.gridColumns - 1).coerceAtLeast(3)
-                                Box(
-                                    modifier = Modifier
-                                        .weight(0.75f)
-                                        .fillMaxHeight()
-                                        .background(scheme.sheetSurface, monoShape)
-                                        .border(1.dp, scheme.outlineVariant, monoShape)
-                                        .padding(10.dp),
-                                ) {
-                                    LazyVerticalGrid(
-                                        state = normalGridState,
-                                        columns = GridCells.Fixed(gridCols),
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
-                                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                                    ) {
-                                        itemsIndexed(
-                                            items = gridEntries,
-                                            key = { _, entry -> "nmono_${entry.stableKey}" },
-                                            contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
-                                        ) { index, entry ->
-                                            val firstRowUpModifier = if (index < gridCols) {
-                                                Modifier.focusProperties { up = activeFilterTarget }
-                                            } else {
-                                                Modifier
-                                            }
-                                            renderEntryTile(index, entry, firstRowUpModifier, true, true)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
                         PureGDesignProfile.NOTHING_DOT -> {
                             // Nothing Dot: Grelha Dot-Matrix unificada
                             val dotCols = iconMetrics.gridColumns.coerceAtLeast(4)
@@ -1189,260 +823,6 @@ fun AppsScreen(
                                             Modifier
                                         }
                                         renderEntryTile(index, entry, firstRowUpModifier, true, true)
-                                    }
-                                }
-                            }
-                        }
-
-                        PureGDesignProfile.MATERIAL_EXPRESSIVE -> {
-                            // Material Expressive: Blocos coloridos por categoria (tertiary/primary/secondaryContainer)
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(top = 4.dp, bottom = 14.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp),
-                            ) {
-                                itemsIndexed(
-                                    items = groupedSections,
-                                    key = { _, section -> "expr_${section.key}" },
-                                    contentType = { _, _ -> "expressive_section" },
-                                ) { sectionIndex, section ->
-                                    val isPrimarySection = sectionIndex == 0
-                                    val sectionShape = RoundedCornerShape(scheme.cardRadius)
-                                    val (secBg, secFg) = when (sectionIndex % 3) {
-                                        0 -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-                                        1 -> scheme.primaryContainer to scheme.onPrimaryContainer
-                                        else -> scheme.secondaryContainer to scheme.onSecondaryContainer
-                                    }
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .background(secBg, sectionShape)
-                                            .border(1.dp, secFg.copy(alpha = 0.25f), sectionShape)
-                                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 6.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        ) {
-                                            Text(
-                                                text = stringResource(section.labelRes).uppercase(),
-                                                style = MaterialTheme.typography.titleMedium.copy(
-                                                    fontFamily = scheme.headlineFont,
-                                                    fontSize = 17.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                ),
-                                                color = secFg,
-                                            )
-                                            Text(
-                                                text = section.entries.size.toString(),
-                                                style = MaterialTheme.typography.labelMedium.copy(
-                                                    fontFamily = scheme.labelFont,
-                                                    fontWeight = FontWeight.Bold,
-                                                ),
-                                                color = scheme.onSurface,
-                                                modifier = Modifier
-                                                    .clip(CircleShape)
-                                                    .background(scheme.surfaceContainer)
-                                                    .padding(horizontal = 10.dp, vertical = 2.dp),
-                                            )
-                                        }
-                                        LazyRow(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
-                                        ) {
-                                            itemsIndexed(
-                                                items = section.entries,
-                                                key = { _, entry -> "${section.key}_${entry.stableKey}" },
-                                                contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
-                                            ) { entryIndex, entry ->
-                                                val topRowUpModifier = if (isPrimarySection) {
-                                                    Modifier.focusProperties { up = activeFilterTarget }
-                                                } else {
-                                                    Modifier
-                                                }
-                                                when (entry) {
-                                                    is AppsGridEntry.FolderEntry -> {
-                                                        PureGAppFolderCard(
-                                                            folder = entry.folder,
-                                                            apps = entry.apps,
-                                                            metrics = iconMetrics,
-                                                            onClick = { openedFolderId = entry.folder.id },
-                                                            fillAvailableWidth = false,
-                                                            modifier = topRowUpModifier,
-                                                        )
-                                                    }
-
-                                                    is AppsGridEntry.AppEntry -> {
-                                                        val app = entry.app
-                                                        PureGAppIconCard(
-                                                            app = app,
-                                                            metrics = iconMetrics,
-                                                            indexInContainer = entryIndex,
-                                                            onClick = { onLaunchApp(app) },
-                                                            onLongClick = { onOpenAppMenu(app) },
-                                                            showFavoriteBadge = true,
-                                                            fillAvailableWidth = false,
-                                                            labelColorOverride = secFg,
-                                                            focusedLabelColorOverride = secFg,
-                                                            surfaceModifier = topRowUpModifier,
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        PureGDesignProfile.GLASS_MONOCHROME,
-                        PureGDesignProfile.NOTHING_GLYPH,
-                        -> {
-                            // Glass Mono (barra A-Z lateral + faixas vidro) e Nothing Glyph (blocos Glyph com LED)
-                            val isGlassMono = scheme.profile == PureGDesignProfile.GLASS_MONOCHROME
-                            val isGlyph = scheme.profile == PureGDesignProfile.NOTHING_GLYPH
-                            Row(
-                                modifier = Modifier.fillMaxSize(),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            ) {
-                                if (isGlassMono) {
-                                    val letters = remember(gridEntries) {
-                                        gridEntries.mapNotNull { entry ->
-                                            val ch = when (entry) {
-                                                is AppsGridEntry.FolderEntry -> entry.folder.name.firstOrNull()
-                                                is AppsGridEntry.AppEntry -> entry.app.label.firstOrNull()
-                                            }?.uppercaseChar()
-                                            ch?.takeIf { it.isLetterOrDigit() }
-                                        }.distinct().take(10)
-                                    }
-                                    Column(
-                                        modifier = Modifier
-                                            .width(46.dp)
-                                            .fillMaxHeight()
-                                            .background(scheme.sheetSurface, CircleShape)
-                                            .border(1.dp, scheme.sheetBorder, CircleShape)
-                                            .padding(vertical = 12.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.SpaceEvenly,
-                                    ) {
-                                        letters.forEachIndexed { letterIdx, letter ->
-                                            val isFirstLetter = letterIdx == 0
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(30.dp)
-                                                    .clip(CircleShape)
-                                                    .background(if (isFirstLetter) scheme.activeAccent else Color.Transparent),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Text(
-                                                    text = letter.toString(),
-                                                    style = MaterialTheme.typography.labelMedium.copy(
-                                                        fontFamily = scheme.labelFont,
-                                                        fontWeight = FontWeight.Bold,
-                                                    ),
-                                                    color = if (isFirstLetter) scheme.onActiveAccent else scheme.onSurfaceVariant,
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                LazyColumn(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                    contentPadding = PaddingValues(top = 4.dp, bottom = 14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                                ) {
-                                    itemsIndexed(
-                                        items = groupedSections,
-                                        key = { _, section -> section.key },
-                                        contentType = { _, _ -> "grouped_apps_section" },
-                                    ) { sectionIndex, section ->
-                                        val isPrimarySection = sectionIndex == 0
-                                        val sectionShape = RoundedCornerShape(scheme.cardRadius)
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .background(scheme.sheetSurface, sectionShape)
-                                                .border(
-                                                    width = 1.dp,
-                                                    color = if (isGlyph && isPrimarySection) scheme.onSurface.copy(alpha = 0.60f) else scheme.sheetBorder,
-                                                    shape = sectionShape,
-                                                )
-                                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 6.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                            ) {
-                                                if (isGlyph) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .size(8.dp)
-                                                            .background(
-                                                                if (isPrimarySection) scheme.accent else scheme.onSurfaceVariant,
-                                                                CircleShape,
-                                                            ),
-                                                    )
-                                                }
-                                                Text(
-                                                    text = if (isGlyph) stringResource(section.labelRes).uppercase() else stringResource(section.labelRes),
-                                                    style = MaterialTheme.typography.titleMedium.copy(
-                                                        fontFamily = if (isGlyph) scheme.labelFont else scheme.headlineFont,
-                                                        fontSize = 17.sp,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                    ),
-                                                    color = scheme.onSurface,
-                                                )
-                                                Box(
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(50))
-                                                        .background(scheme.cardSurface)
-                                                        .border(
-                                                            1.dp,
-                                                            if (isPrimarySection) scheme.accent.copy(alpha = 0.6f) else scheme.sheetBorder,
-                                                            RoundedCornerShape(50),
-                                                        )
-                                                        .padding(horizontal = 10.dp, vertical = 2.dp),
-                                                    contentAlignment = Alignment.Center,
-                                                ) {
-                                                    Text(
-                                                        text = section.entries.size.toString(),
-                                                        style = MaterialTheme.typography.labelMedium.copy(
-                                                            fontFamily = scheme.labelFont,
-                                                            fontSize = 12.sp,
-                                                            fontWeight = FontWeight.SemiBold,
-                                                        ),
-                                                        color = if (isPrimarySection) scheme.accent else scheme.onSurfaceVariant,
-                                                    )
-                                                }
-                                            }
-
-                                            LazyRow(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
-                                            ) {
-                                                itemsIndexed(
-                                                    items = section.entries,
-                                                    key = { _, entry -> "${section.key}_${entry.stableKey}" },
-                                                    contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
-                                                ) { entryIndex, entry ->
-                                                    val topRowUpModifier = if (isPrimarySection) {
-                                                        Modifier.focusProperties { up = activeFilterTarget }
-                                                    } else {
-                                                        Modifier
-                                                    }
-                                                    renderEntryTile(entryIndex, entry, topRowUpModifier, false, true)
-                                                }
-                                            }
-                                        }
                                     }
                                 }
                             }
@@ -1583,7 +963,11 @@ private fun OrganizerCompactControlButton(
 ) {
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-    val pillShape = if (scheme.profile.isNothing) RoundedCornerShape(scheme.pillRadius) else CircleShape
+    val pillShape = when {
+        scheme.profile.isNothing -> RoundedCornerShape(scheme.pillRadius)
+        scheme.profile.isMaterial -> RoundedCornerShape(scheme.chipRadius)
+        else -> CircleShape
+    }
 
     Surface(
         onClick = onClick,
@@ -1648,12 +1032,13 @@ private fun OrganizerHiddenAppsIconButton(
 ) {
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+    val hiddenShape = if (scheme.profile.isMaterial) RoundedCornerShape(scheme.chipRadius) else CircleShape
 
     Surface(
         selected = selected,
         onClick = onClick,
         modifier = modifier.size(38.dp),
-        shape = SelectableSurfaceDefaults.shape(shape = CircleShape),
+        shape = SelectableSurfaceDefaults.shape(shape = hiddenShape),
         colors = SelectableSurfaceDefaults.colors(
             containerColor = scheme.itemNormalBg,
             contentColor = scheme.onSurface,
@@ -1665,10 +1050,10 @@ private fun OrganizerHiddenAppsIconButton(
             focusedSelectedContentColor = scheme.itemFocusedText,
         ),
         border = SelectableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = CircleShape),
-            selectedBorder = Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = CircleShape),
-            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = CircleShape),
-            focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = CircleShape),
+            border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = hiddenShape),
+            selectedBorder = Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = hiddenShape),
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = hiddenShape),
+            focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = hiddenShape),
         ),
         scale = SelectableSurfaceDefaults.scale(
             focusedScale = if (ultraLight) 1.0f else scheme.focusScale,

@@ -3,29 +3,27 @@ package io.pureg.launcher
 import android.content.pm.PackageManager
 import android.view.KeyEvent
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onParent
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.input.key.Key
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -90,9 +88,7 @@ class DpadCriticalFlowTest {
 
     private fun seedFavorites(packages: List<String>) {
         runBlocking {
-            val now = repo.preferences.first().favoritePackages
-            (now - packages.toSet()).forEach { repo.toggleFavorite(it) }
-            (packages - now.toSet()).forEach { repo.toggleFavorite(it) }
+            repo.setFavorites(packages)
         }
         composeRule.waitForIdle()
     }
@@ -142,7 +138,12 @@ class DpadCriticalFlowTest {
 
     private fun pressDown() = press(Key.DirectionDown)
     private fun pressUp() = press(Key.DirectionUp)
-    private fun pressBack() = press(Key.Escape)
+    private fun pressBack() {
+        val roots = composeRule.onAllNodes(isRoot(), useUnmergedTree = true)
+        val count = runCatching { roots.fetchSemanticsNodes().size }.getOrDefault(1)
+        runCatching { roots[(count - 1).coerceAtLeast(0)].performKeyInput { pressKey(Key.Back) } }
+        composeRule.waitForIdle()
+    }
     private fun pressCenter() = press(Key.DirectionCenter)
     private fun pressRight() = press(Key.DirectionRight)
 
@@ -187,6 +188,11 @@ class DpadCriticalFlowTest {
     fun t2_baixoPosScroll_mantemAlvoVisivel() {
         val pkgs = installedLeanbackPackages(16)
         assertTrue("preciso de >=8 apps reais instaladas para semear, tenho ${pkgs.size}", pkgs.size >= 8)
+        // Com poucos favoritos, "+ Gerir" fica logo visível na dock.
+        seedFavorites(pkgs.take(3))
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            runCatching { nodeWithTag("home_manage_favorites").assertExists(); true }.getOrDefault(false)
+        }
         seedFavorites(pkgs)
         // Garante a aba Início (mesclada) e espera a shelf composta antes de rolar.
         runCatching { composeRule.onNodeWithText(text(R.string.nav_home)).performClick() }
@@ -226,20 +232,40 @@ class DpadCriticalFlowTest {
     fun t3_definicoes_semTeleporteNemBolso() {
         seedFavorites(emptyList())
         focusAndPressCenter("topbar_settings")
-        composeRule.waitForIdle()
-        // 1.º item do conteúdo + CIMA -> categoria ativa na strip (nunca a engrenagem).
-        pressUp()
-        assertCategorySelected(0)
-        // Rodapé "Sobre": BACK volta à strip (não sai das Definições).
-        nodeWithTag("settings_footer_about").assertExists()
-        runCatching {
-            nodeWithTag("settings_footer_about").assertIsFocused()
-        }.exceptionOrNull()?.let {
-            repeat(40) { pressDown() }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            anyTextCompat(text(R.string.settings_nav_appearance_home))
         }
-        nodeWithTag("settings_footer_about").assertIsFocused()
+        waitCategoryFocused(R.string.settings_nav_appearance_home)
+        assertCategorySelected(R.string.settings_nav_appearance_home)
+
+        // Direita entra no painel de detalhes; BACK (2 estágios) volta à barra de categorias sem fechar Definições.
+        pressRight()
+        composeRule.waitForIdle()
         pressBack()
-        assertCategorySelected(0)
+        waitCategoryFocused(R.string.settings_nav_appearance_home)
+        assertCategorySelected(R.string.settings_nav_appearance_home)
+
+        // Desce pelas 5 categorias unificadas até Avançado & Sobre (índice 4).
+        val orderedCats = listOf(
+            R.string.settings_nav_background_lock,
+            R.string.settings_nav_watch_next,
+            R.string.settings_nav_general_system,
+            R.string.settings_nav_advanced_about,
+        )
+        orderedCats.forEach { expectedCat ->
+            pressDown()
+            composeRule.waitUntil(timeoutMillis = 6_000) {
+                runCatching {
+                    assertCategorySelected(expectedCat)
+                    true
+                }.getOrDefault(false)
+            }
+        }
+        pressRight()
+        composeRule.waitForIdle()
+        pressBack()
+        waitCategoryFocused(R.string.settings_nav_advanced_about)
+        assertCategorySelected(R.string.settings_nav_advanced_about)
     }
 
     // ------------------------------------------------------------------ T4
@@ -260,19 +286,43 @@ class DpadCriticalFlowTest {
 
     private fun openAboutAndClose() {
         focusAndPressCenter("topbar_settings")
-        composeRule.waitForIdle()
-        nodeWithTag("settings_footer_about").assertExists()
-        runCatching {
-            nodeWithTag("settings_footer_about").assertIsFocused()
-        }.exceptionOrNull()?.let {
-            repeat(40) { pressDown() }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            anyTextCompat(text(R.string.settings_nav_appearance_home))
         }
-        pressCenter()
-        composeRule.waitForIdle()
-        pressBack()
-        composeRule.waitForIdle()
-        // Voltou às Definições (categoria ativa continua selecionada).
-        assertCategorySelected(0)
+        waitCategoryFocused(R.string.settings_nav_appearance_home)
+        val orderedCats = listOf(
+            R.string.settings_nav_background_lock,
+            R.string.settings_nav_watch_next,
+            R.string.settings_nav_general_system,
+            R.string.settings_nav_advanced_about,
+        )
+        orderedCats.forEach { expectedCat ->
+            pressDown()
+            composeRule.waitUntil(timeoutMillis = 6_000) {
+                runCatching {
+                    assertCategorySelected(expectedCat)
+                    true
+                }.getOrDefault(false)
+            }
+        }
+        // Entra em Avançado & Sobre e abre a Política de Privacidade integrada.
+        runCatching {
+            composeRule.onNodeWithText(text(R.string.privacy_policy_title)).performScrollTo()
+        }
+        runCatching {
+            composeRule.onNodeWithText(text(R.string.privacy_policy_title)).performClick()
+        }.exceptionOrNull()?.let {
+            runCatching { composeRule.onNodeWithText(text(R.string.privacy_policy_title)).requestFocus() }
+            pressCenter()
+        }
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            anyTextCompat(text(R.string.privacy_policy_subtitle))
+        }
+        closeChipAndBack(text(R.string.privacy_policy_subtitle))
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            !anyTextCompat(text(R.string.privacy_policy_subtitle))
+        }
+        assertCategorySelected(R.string.settings_nav_advanced_about)
     }
 
     // ------------------------------------------------------------------ T8: TopBar
@@ -332,11 +382,20 @@ class DpadCriticalFlowTest {
     }
 
 
-    /** Assevera que a categoria de índice [index] na strip está selecionada. */
-    private fun assertCategorySelected(index: Int) {
-        val appearance = text(R.string.settings_nav_appearance)
-        // A seleção vive no Surface clicável (mesclado) do chip, não no texto filho.
-        composeRule.onAllNodesWithText(appearance)[index].assertIsSelected()
+    /** Assevera que a categoria identificada por [labelRes] na barra lateral está selecionada. */
+    private fun assertCategorySelected(labelRes: Int) {
+        val label = text(labelRes)
+        composeRule.onNode(hasText(label) and isSelectable()).assertIsSelected()
+    }
+
+    private fun waitCategoryFocused(labelRes: Int) {
+        val label = text(labelRes)
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            runCatching {
+                composeRule.onNode(hasText(label) and isSelectable()).assertIsFocused()
+                true
+            }.getOrDefault(false)
+        }
     }
 
 

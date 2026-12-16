@@ -216,22 +216,22 @@ val NothingOsTypography = Typography(
     titleLarge = TextStyle(
         fontFamily = PureGFonts.NothingBody,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 19.sp,
-        lineHeight = 25.sp,
-        letterSpacing = 0.2.sp,
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
+        letterSpacing = 0.sp,
     ),
     titleMedium = TextStyle(
         fontFamily = PureGFonts.NothingBody,
         fontWeight = FontWeight.Medium,
-        fontSize = 15.sp,
-        lineHeight = 21.sp,
-        letterSpacing = 0.2.sp,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+        letterSpacing = 0.1.sp,
     ),
     bodyLarge = TextStyle(
         fontFamily = PureGFonts.NothingBody,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 21.sp,
+        fontWeight = FontWeight.Medium,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
     ),
     bodyMedium = TextStyle(
         fontFamily = PureGFonts.NothingBody,
@@ -240,18 +240,18 @@ val NothingOsTypography = Typography(
         lineHeight = 20.sp,
     ),
     labelLarge = TextStyle(
-        fontFamily = PureGFonts.NothingMono,
+        fontFamily = PureGFonts.NothingBody,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         lineHeight = 18.sp,
-        letterSpacing = 0.5.sp,
+        letterSpacing = 0.8.sp,
     ),
     labelMedium = TextStyle(
         fontFamily = PureGFonts.NothingMono,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.5.sp,
+        letterSpacing = 0.4.sp,
     ),
     bodySmall = TextStyle(
         fontFamily = PureGFonts.NothingBody,
@@ -264,21 +264,18 @@ val NothingOsTypography = Typography(
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.5.sp,
+        letterSpacing = 0.4.sp,
     ),
 )
 
 /**
- * Variante Dot do tema PureG Nothing com títulos Display em Tiny5 dot-matrix.
+ * Variante Dot do tema PureG Nothing: Display (relógio/telemetria) em Tiny5 dot-matrix
+ * e títulos/corpo em Space Grotesk de elevada legibilidade a 3 metros (alinhado ao Stitch).
  */
 val NothingDotTypography = NothingOsTypography.copy(
     displaySmall = NothingOsTypography.displaySmall.copy(
         fontFamily = PureGFonts.NothingDot,
-        letterSpacing = 0.8.sp,
-    ),
-    headlineMedium = NothingOsTypography.headlineMedium.copy(
-        fontFamily = PureGFonts.NothingDot,
-        letterSpacing = 0.6.sp,
+        letterSpacing = 1.sp,
     ),
 )
 
@@ -289,15 +286,7 @@ fun typographyForTheme(mode: MenuThemeMode): Typography = when (mode) {
 }
 
 fun typographyForProfile(profile: PureGDesignProfile): Typography = when (profile) {
-    PureGDesignProfile.MATERIAL_TONAL,
-    PureGDesignProfile.MATERIAL_EXPRESSIVE,
-    PureGDesignProfile.MATERIAL_OLED -> PureGTypography
-
-    PureGDesignProfile.GLASS_MONOCHROME,
-    PureGDesignProfile.GLASS_CRISTAL,
-    PureGDesignProfile.GLASS_PRISMA -> GlassTypography
-
+    PureGDesignProfile.MATERIAL_TONAL -> PureGTypography
+    PureGDesignProfile.GLASS_CRISTAL -> GlassTypography
     PureGDesignProfile.NOTHING_DOT -> NothingDotTypography
-    PureGDesignProfile.NOTHING_GLYPH,
-    PureGDesignProfile.NOTHING_MONO -> NothingOsTypography
 }

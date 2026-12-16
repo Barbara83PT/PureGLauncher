@@ -88,18 +88,6 @@ fun LanguageSelectorDialog(
         onDismiss = { close() },
         fillMaxSafeHeight = true,
         onClosedFocusRequester = onClosedFocusRequester,
-        footerContent = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                PureGFilterChip(
-                    label = stringResource(R.string.app_menu_close),
-                    selected = false,
-                    onClick = { close() },
-                )
-            }
-        },
     ) {
         LazyColumn(
             state = listState,
@@ -139,7 +127,8 @@ private fun LanguageDialogOptionItem(
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    val itemShape = RoundedCornerShape(scheme.cardRadius)
+    val rowRadius = if (scheme.profile.isGlass) 16.dp else scheme.chipRadius
+    val itemShape = RoundedCornerShape(rowRadius)
     val subtitleText = when {
         !automaticSubtitle.isNullOrBlank() -> automaticSubtitle
         entry.nativeName.isNotBlank() &&
@@ -185,7 +174,7 @@ private fun LanguageDialogOptionItem(
                 if (subtitleText != null) {
                     Text(
                         text = subtitleText,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
                         color = scheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

@@ -18,17 +18,13 @@ class HomeScreenContractTest {
     }
 
     @Test
-    fun `HomeScreen mapeia os 9 perfis nas 3 arquiteturas oficiais do Stitch`() {
+    fun `HomeScreen mapeia os 3 temas finais no layout Zen unificado`() {
         val src = appFile("src/main/java/io/pureg/launcher/ui/screens/HomeScreen.kt").readText()
-        for (profile in PureGDesignProfile.entries) {
-            assertTrue(
-                "HomeScreen tem de mapear o perfil ${profile.name}",
-                src.contains("PureGDesignProfile.${profile.name}"),
-            )
-        }
+        assertEquals(3, PureGDesignProfile.entries.size)
         assertTrue(src.contains("HomeZenTopStrip"))
-        assertTrue(src.contains("HomeExpressiveTopSection"))
-        assertTrue(src.contains("HomeTrioTopSection"))
+        assertFalse(src.contains("TRIO_DOCK"))
+        assertFalse(src.contains("HomeExpressiveTopSection"))
+        assertFalse(src.contains("HomeTrioTopSection"))
     }
 
     @Test
@@ -40,7 +36,7 @@ class HomeScreenContractTest {
         assertFalse(homeSrc.contains("scrimGradient"))
         assertTrue(homeSrc.contains(".align(Alignment.BottomCenter)"))
         assertFalse(homeSrc.contains("0.62f"))
-        // Remoção do fallback técnico DNS e caixas vazias no TRIO_DOCK
+        // Remoção do fallback técnico DNS e caixas vazias
         assertFalse(homeSrc.contains("settings_private_dns_title"))
         assertFalse(homeSrc.contains("home_trio_messages_empty"))
         // Dock justa e botão + Gerir sempre presente quando moveMode == null
@@ -49,10 +45,9 @@ class HomeScreenContractTest {
         assertTrue(homeSrc.contains("home_favorites_manage_short"))
         assertTrue(homeSrc.contains("showSelectFavoritesDialog = true"))
 
-        // MainActivity só considera cartão direito ativo quando há conteúdo real no A Seguir ou Mensagem
+        // MainActivity considera cartão direito ativo apenas quando há Mensagem Pessoal ativa
         val mainSrc = appFile("src/main/java/io/pureg/launcher/MainActivity.kt").readText()
-        assertTrue(mainSrc.contains("val hasUpNextContent ="))
-        assertTrue(mainSrc.contains("val hasHomeUpNextCard = hasUpNextContent &&"))
+        assertTrue(mainSrc.contains("val hasHomeRightCard = uiState.personalMessageState.activeMessage != null"))
     }
 
     @Test
@@ -63,6 +58,8 @@ class HomeScreenContractTest {
         assertTrue(topBarSrc.contains(".size(40.dp)"))
         assertFalse("TopNavigationBar não deve ter Color(0x...) literal", topBarSrc.contains("Color(0x"))
         assertFalse("TopNavigationBar não deve ter leftSpacerWeight assimétrico", topBarSrc.contains("leftSpacerWeight"))
+        assertTrue("Material alinha abas ao Start com Spacer(weight(1f))", topBarSrc.contains("if (scheme.profile.isMaterial)") && topBarSrc.contains("Spacer(modifier = Modifier.weight(1f))"))
+        assertTrue("Material sem cápsula envolvente pesada (só Glass)", topBarSrc.contains("val hasOuterCapsule = isGlass"))
 
         val islandSrc = appFile("src/main/java/io/pureg/launcher/ui/components/DynamicMediaIsland.kt").readText()
         assertTrue(islandSrc.contains("lockedCollapsedWidthPx"))

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -55,8 +58,6 @@ fun SelectFavoritesDialog(
     onClosedFocusRequester: FocusRequester? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    val isMonochromeAdaptive = scheme.profile == PureGDesignProfile.GLASS_MONOCHROME ||
-        scheme.profile == PureGDesignProfile.NOTHING_MONO
     val firstAppFocusRequester = remember { FocusRequester() }
     val applyFocusRequester = remember { FocusRequester() }
     var selectedPackages by remember(initialFavoritePackages) {
@@ -136,7 +137,8 @@ fun SelectFavoritesDialog(
                 items(sortedApps, key = { it.packageName }) { app ->
                     val isFirstApp = sortedApps.firstOrNull()?.packageName == app.packageName
                     val isSelected = app.packageName in selectedPackages
-                    val shape = RoundedCornerShape(scheme.cardRadius)
+                    val rowRadius = if (scheme.profile.isGlass) 16.dp else scheme.chipRadius
+                    val shape = RoundedCornerShape(rowRadius)
                     Surface(
                         onClick = {
                             selectedPackages = if (isSelected) {
@@ -156,21 +158,14 @@ fun SelectFavoritesDialog(
                             containerColor = if (isSelected) {
                                 scheme.itemSelectedBg
                             } else {
-                                scheme.itemNormalBg.copy(alpha = 0.55f)
+                                scheme.itemNormalBg
                             },
                             focusedContainerColor = scheme.itemFocusedBg,
                             contentColor = if (isSelected) scheme.itemSelectedText else scheme.onSurface,
                             focusedContentColor = scheme.itemFocusedText,
                         ),
                         border = ClickableSurfaceDefaults.border(
-                            border = if (isSelected) {
-                                Border(
-                                    BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder),
-                                    shape = shape,
-                                )
-                            } else {
-                                Border.None
-                            },
+                            border = Border.None,
                             focusedBorder = Border(
                                 BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
                                 shape = shape,
@@ -181,9 +176,9 @@ fun SelectFavoritesDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             AsyncImage(
                                 model = AppIconRequest(
@@ -193,7 +188,6 @@ fun SelectFavoritesDialog(
                                     targetWidthPx = 96,
                                     targetHeightPx = 96,
                                     preferRgb565 = false,
-                                    monochromeActive = isMonochromeAdaptive,
                                 ),
                                 contentDescription = app.label,
                                 contentScale = ContentScale.Fit,
@@ -204,7 +198,7 @@ fun SelectFavoritesDialog(
                             Text(
                                 text = app.label,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                     fontSize = 14.sp,
                                 ),
                                 maxLines = 1,
@@ -212,13 +206,10 @@ fun SelectFavoritesDialog(
                                 modifier = Modifier.weight(1f),
                             )
                             if (isSelected) {
-                                Text(
-                                    text = "✓",
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp,
-                                    ),
-                                    color = scheme.accent,
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }

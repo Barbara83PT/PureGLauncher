@@ -15,36 +15,49 @@ import kotlinx.coroutines.withContext
 class DeviceFormFactorDetector(context: Context) {
     private val appContext = context.applicationContext
 
-    fun collectSignals(): DeviceDetectionSignals {
+    @Volatile
+    private var cachedDetection: Pair<DeviceFormFactor, DeviceDetectionSignals>? = null
+
+    fun collectSignals(knownPackageNames: Collection<String>? = null): DeviceDetectionSignals {
         val packageManager = appContext.packageManager
         val hasLiveTvFeature = packageManager.hasSystemFeature(PackageManager.FEATURE_LIVE_TV)
         val hardwareInputs = countPhysicalTvInputs()
-        val hasOemTvPackage = hasAnyOemTvSystemPackage(packageManager)
         val manufacturer = Build.MANUFACTURER.orEmpty()
         val model = Build.MODEL.orEmpty()
         val device = Build.DEVICE.orEmpty()
         val product = Build.PRODUCT.orEmpty()
+        val matchedKnownBox = isKnownBoxDevice(device, model, product)
+        val hasOemTvPackage = if (hasLiveTvFeature && hardwareInputs == 0 && !matchedKnownBox) {
+            hasAnyOemTvSystemPackage(packageManager, knownPackageNames)
+        } else {
+            false
+        }
 
         return DeviceDetectionSignals(
             hasLiveTvFeature = hasLiveTvFeature,
             hasHardwareTvInputs = hardwareInputs > 0,
             hardwareInputCount = hardwareInputs,
             hasOemTvSystemPackage = hasOemTvPackage,
-            matchedKnownBoxDevice = isKnownBoxDevice(device, model, product),
+            matchedKnownBoxDevice = matchedKnownBox,
             manufacturer = manufacturer,
             model = model,
             device = device,
         )
     }
 
-    fun detectFormFactor(): Pair<DeviceFormFactor, DeviceDetectionSignals> {
-        val signals = collectSignals()
-        return classify(signals) to signals
+    fun detectFormFactor(
+        knownPackageNames: Collection<String>? = null,
+    ): Pair<DeviceFormFactor, DeviceDetectionSignals> {
+        cachedDetection?.let { return it }
+        val signals = collectSignals(knownPackageNames = knownPackageNames)
+        return (classify(signals) to signals).also { cachedDetection = it }
     }
 
-    suspend fun detectFormFactorAsync(): Pair<DeviceFormFactor, DeviceDetectionSignals> {
+    suspend fun detectFormFactorAsync(
+        knownPackageNames: Collection<String>? = null,
+    ): Pair<DeviceFormFactor, DeviceDetectionSignals> {
         return withContext(Dispatchers.IO) {
-            detectFormFactor()
+            detectFormFactor(knownPackageNames = knownPackageNames)
         }
     }
 
@@ -78,7 +91,15 @@ class DeviceFormFactorDetector(context: Context) {
         }
     }
 
-    private fun hasAnyOemTvSystemPackage(packageManager: PackageManager): Boolean {
+    private fun hasAnyOemTvSystemPackage(
+        packageManager: PackageManager,
+        knownPackageNames: Collection<String>? = null,
+    ): Boolean {
+        if (!knownPackageNames.isNullOrEmpty()) {
+            return knownPackageNames.any { packageName ->
+                OEM_TV_PACKAGE_PREFIXES.any { prefix -> packageName.startsWith(prefix) }
+            }
+        }
         return try {
             val installedApps = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 packageManager.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0))

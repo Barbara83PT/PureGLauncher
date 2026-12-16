@@ -71,9 +71,7 @@ import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.watchnext.ContinueWatchingItem
 import io.pureg.launcher.ui.glass.liquidGlassBackground
-import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.TvFocusDefaults
@@ -421,12 +419,12 @@ fun ContinueWatchingHeroInfoBlock(
                     modifier = ctaMod,
                     shape = ClickableSurfaceDefaults.shape(shape = playShape),
                     colors = ClickableSurfaceDefaults.colors(
-                        containerColor = if (scheme.profile == PureGDesignProfile.MATERIAL_TONAL || scheme.profile == PureGDesignProfile.MATERIAL_OLED) {
+                        containerColor = if (scheme.profile == PureGDesignProfile.MATERIAL_TONAL) {
                             scheme.primary
                         } else {
                             Color.Transparent
                         },
-                        contentColor = if (scheme.profile == PureGDesignProfile.MATERIAL_TONAL || scheme.profile == PureGDesignProfile.MATERIAL_OLED) {
+                        contentColor = if (scheme.profile == PureGDesignProfile.MATERIAL_TONAL) {
                             scheme.onPrimary
                         } else {
                             Color.White
@@ -451,8 +449,7 @@ fun ContinueWatchingHeroInfoBlock(
                     ),
                 ) {
                     val useSolidPrimary = playFocused ||
-                        scheme.profile == PureGDesignProfile.MATERIAL_TONAL ||
-                        scheme.profile == PureGDesignProfile.MATERIAL_OLED
+                        scheme.profile == PureGDesignProfile.MATERIAL_TONAL
                     val ctaTextColor = when {
                         playFocused -> scheme.itemFocusedText
                         useSolidPrimary -> scheme.onPrimary
@@ -635,11 +632,7 @@ private fun HeroMetaBadge(
             Icon(
                 imageVector = Icons.Rounded.Star,
                 contentDescription = null,
-                tint = if (scheme.profile == PureGDesignProfile.GLASS_MONOCHROME) {
-                    if (darkTextSurface) scheme.onSurface else scheme.wallpaperText
-                } else {
-                    if (darkTextSurface) scheme.primary else scheme.tertiary
-                },
+                tint = if (darkTextSurface) scheme.primary else scheme.tertiary,
                 modifier = Modifier.size(13.dp),
             )
         }

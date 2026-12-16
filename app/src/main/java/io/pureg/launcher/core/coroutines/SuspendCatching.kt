@@ -1,6 +1,8 @@
 package io.pureg.launcher.core.coroutines
 
+import android.util.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 
 /**
  * Alternativa segura a `runCatching` para código `suspend` e corrotinas:
@@ -15,4 +17,18 @@ inline fun <R> runSuspendCatching(block: () -> R): Result<R> {
     } catch (t: Throwable) {
         Result.failure(t)
     }
+}
+
+/**
+ * Handler centralizado para scopes de aplicação/repositório, evitando falhas silenciosas
+ * ou terminação inesperada de corrotinas de fundo. Seguro tanto em Android como em JVM tests.
+ */
+object PureGCoroutineHandlers {
+    fun defaultHandler(tag: String): CoroutineExceptionHandler =
+        CoroutineExceptionHandler { _, throwable ->
+            if (throwable is CancellationException) return@CoroutineExceptionHandler
+            runCatching {
+                Log.w("PureGCoroutine[$tag]", "Exceção não tratada em corrotina de fundo", throwable)
+            }
+        }
 }

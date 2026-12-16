@@ -93,8 +93,11 @@ class PreferencesMigrationAndFallbackTest {
         assertEquals(StaticWallpaperStyle.NOTHING_TECH_GRID, StaticWallpaperStyle.fromStored("nothing_tech_grid"))
         assertEquals(StaticWallpaperStyle.SYSTEM_THEME, StaticWallpaperStyle.fromStored("DESCONHECIDO"))
 
-        assertEquals(NothingVariant.GLYPH, NothingVariant.fromStored("glyph"))
+        assertEquals(NothingVariant.DOT, NothingVariant.fromStored("glyph"))
+        assertEquals(NothingVariant.DOT, NothingVariant.fromStored("MONO"))
         assertEquals(NothingVariant.DOT, NothingVariant.fromStored("DESCONHECIDO"))
+        assertEquals(MaterialVariant.TONAL, MaterialVariant.fromStored("EXPRESSIVE"))
+        assertEquals(MaterialVariant.TONAL, MaterialVariant.fromStored("OLED"))
         assertEquals(NothingDotDensity.COMPACT, NothingDotDensity.fromStored("COMPACT"))
         assertEquals(NothingDotDensity.FINE, NothingDotDensity.fromStored("DESCONHECIDO"))
     }
@@ -106,7 +109,6 @@ class PreferencesMigrationAndFallbackTest {
         assertEquals(NothingVariant.DOT, defaults.nothingVariant)
         assertEquals(NothingDotDensity.FINE, defaults.nothingDotDensity)
         assertTrue(defaults.nothingDotMatrixClockEnabled)
-        assertTrue(defaults.nothingMonoDirectInversion)
         assertEquals(MemoryProfileMode.AUTO, defaults.memoryProfileMode)
         assertEquals(MemoryProfileMode.AUTO, defaults.memoryProfileMode)
         assertTrue(defaults.dominantIconAccentEnabled)

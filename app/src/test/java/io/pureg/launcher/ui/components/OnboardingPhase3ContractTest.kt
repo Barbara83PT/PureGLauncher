@@ -28,10 +28,8 @@ class OnboardingPhase3ContractTest {
         assertFalse("zero 2o modal WeatherCityDialog empilhado", s.contains("WeatherCityDialog("))
         assertFalse("zero 2o modal RemoteRemapDialog empilhado", s.contains("RemoteRemapDialog("))
 
-        assertTrue("selecao rapida de 3 familias", s.contains("MenuThemeMode.GOOGLE_TV") && s.contains("MenuThemeMode.LIQUID_GLASS") && s.contains("MenuThemeMode.NOTHING_OS"))
-        assertTrue("paleta Expressive condicional", s.contains("selectedMaterialVariant == MaterialVariant.EXPRESSIVE"))
-        assertTrue("paleta Prisma condicional", s.contains("selectedLiquidGlassVariant == LiquidGlassVariant.OBSIDIAN_ORIGINAL"))
-        assertTrue("paleta Glyph condicional", s.contains("selectedNothingVariant == NothingVariant.GLYPH"))
+        assertTrue("selecao direta dos 3 temas", s.contains("MenuThemeMode.GOOGLE_TV") && s.contains("MenuThemeMode.LIQUID_GLASS") && s.contains("MenuThemeMode.NOTHING_OS"))
+        assertFalse("zero sub-variantes no Onboarding Passo 1", s.contains("MaterialVariant") || s.contains("LiquidGlassVariant") || s.contains("NothingVariant"))
         assertTrue("iluminacao Auto/Dia/Noite", s.contains("GlassDayNightMode.entries"))
         assertTrue("favoritas rapidas com RGB_565", s.contains("preferRgb565 = preferRgb565"))
     }

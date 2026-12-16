@@ -28,7 +28,8 @@ class DebugBadgeRegressionTest {
         assertTrue(badge.contains("if (!BuildConfig.DEBUG) return"))
         assertTrue("texto do selo a 12.sp", badge.contains("fontSize = 12.sp"))
         assertFalse("nunca abaixo de 12.sp", badge.contains("fontSize = 9.sp") || badge.contains("fontSize = 11.sp"))
-        assertTrue(badge.contains("0xFFF59E0B"))
+        assertTrue(badge.contains("scheme.debugBadgeBg"))
+        assertTrue(readMain("ui/theme/ThemeSpec.kt").contains("0xFFF59E0B"))
         assertFalse("selo nunca focavel/clicavel", badge.contains(".clickable(") || badge.contains(".focusable("))
         assertFalse(badge.contains("focusRequester("))
     }

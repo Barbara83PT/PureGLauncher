@@ -170,7 +170,11 @@ private fun ManageWidgetRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                if (moving) scheme.itemSelectedBg else scheme.cardSurface.copy(alpha = 0.50f),
+                when {
+                    moving -> scheme.itemSelectedBg
+                    scheme.profile.isMaterial -> androidx.compose.ui.graphics.Color.Transparent
+                    else -> scheme.cardSurface.copy(alpha = 0.50f)
+                },
                 shape,
             )
             .then(

@@ -40,8 +40,10 @@ import io.pureg.launcher.ui.components.DebugBadge
 import io.pureg.launcher.ui.components.SettingsPanelHeader
 import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.LocalClockTickMillisFlow
+import io.pureg.launcher.ui.theme.LocalNothingDotMatrixClockEnabled
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGDesignProfile
+import io.pureg.launcher.ui.theme.PureGPillShape
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -92,9 +94,14 @@ internal fun HomeLivePreviewPane(
                 .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
         }
         val perf = LocalPerformanceProfile.current
-        val isMonochrome = scheme.profile == PureGDesignProfile.GLASS_MONOCHROME ||
-            scheme.profile == PureGDesignProfile.NOTHING_MONO
+        val dotMatrixClock = LocalNothingDotMatrixClockEnabled.current
         val dockShape = RoundedCornerShape(scheme.cardRadius)
+        val badgeShape = if (scheme.profile.isGlass) PureGPillShape else RoundedCornerShape(scheme.chipRadius)
+        val clockFont = if (scheme.profile == PureGDesignProfile.NOTHING_DOT && dotMatrixClock) {
+            scheme.displayFont
+        } else {
+            scheme.headlineFont
+        }
 
         Column(
             modifier = modifier
@@ -107,10 +114,12 @@ internal fun HomeLivePreviewPane(
                 Text(
                     text = timeText,
                     style = MaterialTheme.typography.displayMedium.copy(
-                        fontFamily = scheme.headlineFont,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 36.sp,
-                        lineHeight = 40.sp,
+                        fontFamily = clockFont,
+                        fontWeight = if (scheme.profile == PureGDesignProfile.NOTHING_DOT) FontWeight.Bold else FontWeight.Light,
+                        fontSize = 44.sp,
+                        lineHeight = 46.sp,
+                        letterSpacing = if (scheme.profile == PureGDesignProfile.NOTHING_DOT) 1.5.sp else (-1.2).sp,
+                        fontFeatureSettings = "tnum",
                         shadow = scheme.wallpaperTextShadow,
                     ),
                     color = scheme.wallpaperText,
@@ -131,15 +140,17 @@ internal fun HomeLivePreviewPane(
                 Box(
                     modifier = Modifier
                         .background(
-                            scheme.cardSurface.copy(alpha = 0.72f),
-                            RoundedCornerShape(scheme.chipRadius.coerceAtMost(14.dp)),
+                            scheme.topBarFloatingBackground,
+                            badgeShape,
                         )
-                        .border(
-                            1.dp,
-                            scheme.outlineVariant.copy(alpha = 0.30f),
-                            RoundedCornerShape(scheme.chipRadius.coerceAtMost(14.dp)),
+                        .then(
+                            if (scheme.profile.isMaterial) {
+                                Modifier
+                            } else {
+                                Modifier.border(1.dp, scheme.sheetBorder, badgeShape)
+                            },
                         )
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
                     Text(
                         text = activeThemeLabel,
@@ -161,8 +172,14 @@ internal fun HomeLivePreviewPane(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(scheme.sheetSurface.copy(alpha = 0.80f), dockShape)
-                            .border(BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.25f)), dockShape)
+                            .background(scheme.sheetSurface, dockShape)
+                            .then(
+                                if (scheme.profile.isMaterial) {
+                                    Modifier
+                                } else {
+                                    Modifier.border(BorderStroke(1.dp, scheme.sheetBorder), dockShape)
+                                },
+                            )
                             .padding(horizontal = 10.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -183,7 +200,6 @@ internal fun HomeLivePreviewPane(
                                         targetWidthPx = 96,
                                         targetHeightPx = 96,
                                         preferRgb565 = perf.preferRgb565,
-                                        monochromeActive = isMonochrome,
                                     ),
                                     contentDescription = app.label,
                                     contentScale = ContentScale.Fit,
@@ -223,14 +239,17 @@ internal fun HomeLivePreviewPane(
                 .padding(vertical = 8.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
+            val headerShape = RoundedCornerShape(scheme.cardRadius)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(scheme.sheetSurface.copy(alpha = 0.72f), RoundedCornerShape(scheme.cardRadius))
-                    .border(
-                        1.dp,
-                        scheme.outlineVariant.copy(alpha = 0.22f),
-                        RoundedCornerShape(scheme.cardRadius),
+                    .background(scheme.sheetSurface, headerShape)
+                    .then(
+                        if (scheme.profile.isMaterial) {
+                            Modifier
+                        } else {
+                            Modifier.border(1.dp, scheme.sheetBorder, headerShape)
+                        },
                     )
                     .padding(14.dp),
             ) {

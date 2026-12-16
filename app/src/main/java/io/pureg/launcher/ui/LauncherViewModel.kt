@@ -2,8 +2,10 @@ package io.pureg.launcher.ui
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.runtime.Immutable
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -17,6 +19,7 @@ import io.pureg.launcher.core.performance.DeviceMemoryMonitor
 import io.pureg.launcher.core.performance.DeviceMemoryProfile
 import io.pureg.launcher.core.performance.MemoryProfileMode
 import io.pureg.launcher.core.preferences.LauncherPreferences
+import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
 import io.pureg.launcher.core.system.LocaleHelper
 import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.core.wallpaper.WallpaperSpec
@@ -68,6 +71,7 @@ import io.pureg.launcher.feature.watchnext.WatchNextMapper
 import io.pureg.launcher.feature.watchnext.toContinueWatchingItem
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
+import io.pureg.launcher.feature.watchnext.WatchNextRepository
 import io.pureg.launcher.feature.watchnext.WatchNextServiceCandidate
 import io.pureg.launcher.feature.watchnext.WatchNextServiceSettingItem
 import io.pureg.launcher.feature.watchnext.WatchNextServiceShelf
@@ -75,12 +79,9 @@ import io.pureg.launcher.feature.watchnext.WatchNextUiData
 import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.navigation.LauncherDestination
 import io.pureg.launcher.ui.navigation.SettingsSection
-import io.pureg.launcher.ui.theme.ExpressiveAccentPalette
 import io.pureg.launcher.ui.theme.ExpressiveVisualConfig
 import io.pureg.launcher.ui.theme.GlassDayNightMode
-import io.pureg.launcher.ui.theme.GlyphAccentPalette
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
-import io.pureg.launcher.ui.theme.PrismaAccentPalette
 import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingDotDensity
@@ -105,6 +106,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
+import java.util.concurrent.atomic.AtomicBoolean
 
 enum class AppTileSource {
     HOME_FAVORITES,
@@ -164,12 +166,8 @@ data class LauncherUiState(
     val nothingVariant: NothingVariant = NothingVariant.DOT,
     val nothingDotDensity: NothingDotDensity = NothingDotDensity.FINE,
     val nothingDotMatrixClockEnabled: Boolean = true,
-    val nothingMonoDirectInversion: Boolean = true,
-    val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
+    val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.CLEAR_GLASS,
     val glassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
-    val expressiveAccentPalette: ExpressiveAccentPalette = ExpressiveAccentPalette.PUREG,
-    val prismaAccentPalette: PrismaAccentPalette = PrismaAccentPalette.AURORA_PG,
-    val glyphAccentPalette: GlyphAccentPalette = GlyphAccentPalette.CLASSICO,
     val dayPeriod: DayPeriod = DayPeriod.DAY,
     val appIconShape: AppIconShape,
     val appIconSize: AppIconSize,
@@ -381,8 +379,6 @@ class LauncherViewModel(
     init {
         viewModelScope.launch(Dispatchers.IO) {
             memorySnapshotFlow.value = container.memoryMonitor.readSnapshot()
-            hardwareStateFlow.value = container.formFactorDetector.detectFormFactor()
-            container.wallpaperPackRepository.warmUpIndex()
             val prefs = runSuspendCatching { container.preferencesRepository.preferences.first() }.getOrNull()
             if (prefs != null && prefs.simklAccessToken.isNotBlank()) {
                 latestSimklToken = prefs.simklAccessToken
@@ -391,67 +387,6 @@ class LauncherViewModel(
                     simklItemsFlow.value = cached
                 }
             }
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            uiState
-                .map { state ->
-                    TmdbPosterBatchPlanner.buildBatchSignature(
-                        cardFormat = state.watchNextCardFormat,
-                        shelves = state.watchNextShelves,
-                        token = state.tmdbReadAccessToken,
-                        enabled = state.tmdbEnrichmentEnabled,
-                    )
-                }
-                .distinctUntilChanged()
-                .collectLatest { signature ->
-                    if (signature.cardFormat != WatchNextCardFormat.POSTER || signature.programIds.isEmpty()) {
-                        return@collectLatest
-                    }
-                    val currentState = uiState.value
-                    val knownMap = TmdbPosterBatchPlanner.collectKnownPosterUrls(
-                        shelves = currentState.watchNextShelves,
-                        continueWatchingItems = currentState.continueWatchingItems,
-                        existing = enrichedPosterUrlsFlow.value,
-                    ).toMutableMap()
-                    if (knownMap.size != enrichedPosterUrlsFlow.value.size) {
-                        enrichedPosterUrlsFlow.value = knownMap.toMap()
-                    }
-                    if (!signature.enabled || signature.token.isBlank()) {
-                        return@collectLatest
-                    }
-                    if (tmdbEnrichmentClient.isAuthCircuitOpen(signature.token)) {
-                        return@collectLatest
-                    }
-                    val pending = TmdbPosterBatchPlanner.selectMissingPrograms(
-                        shelves = currentState.watchNextShelves,
-                        continueWatchingItems = currentState.continueWatchingItems,
-                        knownUrls = knownMap,
-                        limit = TmdbPosterBatchPlanner.MAX_BATCH_ITEMS,
-                    )
-                    var pendingBatchCount = 0
-                    for ((prog, baseItem) in pending) {
-                        if (tmdbEnrichmentClient.isAuthCircuitOpen(signature.token)) break
-                        val enriched = runSuspendCatching {
-                            tmdbEnrichmentClient.enrichItem(
-                                item = baseItem,
-                                readAccessToken = signature.token,
-                                languageTag = currentState.selectedLanguageTag,
-                            )
-                        }.getOrNull()
-                        val resolvedPoster = enriched?.posterUrl?.takeIf { it.isNotBlank() }
-                        if (resolvedPoster != null) {
-                            knownMap[prog.id] = resolvedPoster
-                            pendingBatchCount += 1
-                            if (pendingBatchCount >= TmdbPosterBatchPlanner.EMIT_BATCH_SIZE) {
-                                enrichedPosterUrlsFlow.value = knownMap.toMap()
-                                pendingBatchCount = 0
-                            }
-                        }
-                    }
-                    if (pendingBatchCount > 0) {
-                        enrichedPosterUrlsFlow.value = knownMap.toMap()
-                    }
-                }
         }
     }
 
@@ -757,12 +692,8 @@ class LauncherViewModel(
             nothingVariant = prefs.nothingVariant,
             nothingDotDensity = prefs.nothingDotDensity,
             nothingDotMatrixClockEnabled = prefs.nothingDotMatrixClockEnabled,
-            nothingMonoDirectInversion = prefs.nothingMonoDirectInversion,
             liquidGlassVariant = prefs.liquidGlassVariant,
             glassDayNightMode = prefs.glassDayNightMode,
-            expressiveAccentPalette = prefs.expressiveAccentPalette,
-            prismaAccentPalette = prefs.prismaAccentPalette,
-            glyphAccentPalette = prefs.glyphAccentPalette,
             dayPeriod = dayPeriod,
             appIconShape = prefs.appIconShape,
             appIconSize = prefs.appIconSize,
@@ -874,6 +805,71 @@ class LauncherViewModel(
         initialValue = buildInitialState(),
     )
 
+    init {
+        // Registado após inicialização de `uiState` para evitar NPE em corrida na inicialização.
+        viewModelScope.launch(Dispatchers.IO) {
+            uiState
+                .map { state ->
+                    TmdbPosterBatchPlanner.buildBatchSignature(
+                        cardFormat = state.watchNextCardFormat,
+                        shelves = state.watchNextShelves,
+                        token = state.tmdbReadAccessToken,
+                        enabled = state.tmdbEnrichmentEnabled,
+                    )
+                }
+                .distinctUntilChanged()
+                .collectLatest { signature ->
+                    if (signature.cardFormat != WatchNextCardFormat.POSTER || signature.programIds.isEmpty()) {
+                        return@collectLatest
+                    }
+                    val currentState = uiState.value
+                    val knownMap = TmdbPosterBatchPlanner.collectKnownPosterUrls(
+                        shelves = currentState.watchNextShelves,
+                        continueWatchingItems = currentState.continueWatchingItems,
+                        existing = enrichedPosterUrlsFlow.value,
+                    ).toMutableMap()
+                    if (knownMap.size != enrichedPosterUrlsFlow.value.size) {
+                        enrichedPosterUrlsFlow.value = knownMap.toMap()
+                    }
+                    if (!signature.enabled || signature.token.isBlank()) {
+                        return@collectLatest
+                    }
+                    if (tmdbEnrichmentClient.isAuthCircuitOpen(signature.token)) {
+                        return@collectLatest
+                    }
+                    val pending = TmdbPosterBatchPlanner.selectMissingPrograms(
+                        shelves = currentState.watchNextShelves,
+                        continueWatchingItems = currentState.continueWatchingItems,
+                        knownUrls = knownMap,
+                        limit = TmdbPosterBatchPlanner.MAX_BATCH_ITEMS,
+                    )
+                    var pendingBatchCount = 0
+                    for ((prog, baseItem) in pending) {
+                        if (tmdbEnrichmentClient.isAuthCircuitOpen(signature.token)) break
+                        val enriched = runSuspendCatching {
+                            tmdbEnrichmentClient.enrichItem(
+                                item = baseItem,
+                                readAccessToken = signature.token,
+                                languageTag = currentState.selectedLanguageTag,
+                            )
+                        }.getOrNull()
+                        val resolvedPoster = enriched?.posterUrl?.takeIf { it.isNotBlank() }
+                        if (resolvedPoster != null) {
+                            knownMap[prog.id] = resolvedPoster
+                            pendingBatchCount += 1
+                            if (pendingBatchCount >= TmdbPosterBatchPlanner.EMIT_BATCH_SIZE) {
+                                enrichedPosterUrlsFlow.value = knownMap.toMap()
+                                pendingBatchCount = 0
+                            }
+                        }
+                    }
+                    if (pendingBatchCount > 0) {
+                        enrichedPosterUrlsFlow.value = knownMap.toMap()
+                    }
+                }
+        }
+    }
+
     private fun buildInitialState(): LauncherUiState {
         val defaultPrefs = LauncherPreferences()
         val memorySnapshot = memorySnapshotFlow.value
@@ -904,11 +900,7 @@ class LauncherViewModel(
             nothingVariant = defaultPrefs.nothingVariant,
             nothingDotDensity = defaultPrefs.nothingDotDensity,
             nothingDotMatrixClockEnabled = defaultPrefs.nothingDotMatrixClockEnabled,
-            nothingMonoDirectInversion = defaultPrefs.nothingMonoDirectInversion,
             liquidGlassVariant = defaultPrefs.liquidGlassVariant,
-            expressiveAccentPalette = defaultPrefs.expressiveAccentPalette,
-            prismaAccentPalette = defaultPrefs.prismaAccentPalette,
-            glyphAccentPalette = defaultPrefs.glyphAccentPalette,
             dayPeriod = DayPeriod.DAY,
             appIconShape = defaultPrefs.appIconShape,
             appIconSize = defaultPrefs.appIconSize,
@@ -969,6 +961,28 @@ class LauncherViewModel(
     }
 
     private var firstResumeCompleted = false
+    private val firstFrameTasksDispatched = AtomicBoolean(false)
+
+    /**
+     * Tarefas secundárias de arranque adiadas para após o 1.º frame renderizado (`withFrameNanos`),
+     * evitando saturação do `PackageManager` (Binder), WorkManager e eMMC antes do Frame 0 (PERF-08).
+     */
+    fun onFirstFrameRendered() {
+        if (!firstFrameTasksDispatched.compareAndSet(false, true)) return
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            container.wallpaperPackRepository.warmUpIndex()
+            val knownPackages = container.installedAppsRepository.rawApps.value.map { it.packageName }
+            hardwareStateFlow.value = container.formFactorDetector.detectFormFactor(knownPackages)
+            container.watchNextRepository.refresh()
+            val prefs = runSuspendCatching { container.preferencesRepository.preferences.first() }.getOrNull()
+            if (prefs != null) {
+                WeatherSyncWorker.syncScheduling(
+                    context = container.applicationContext,
+                    dynamicWallpaperEnabled = prefs.dynamicWallpaperEnabled,
+                )
+            }
+        }
+    }
 
     fun onActivityResumed() {
         activeDateFlow.value = LocalDate.now()
@@ -977,6 +991,16 @@ class LauncherViewModel(
         firstResumeCompleted = true
 
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            if (ContextCompat.checkSelfPermission(
+                    container.applicationContext,
+                    WatchNextRepository.READ_TV_LISTINGS_PERMISSION,
+                ) == PackageManager.PERMISSION_GRANTED
+            ) {
+                LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(
+                    container.applicationContext,
+                    false,
+                )
+            }
             if (isColdStart) {
                 kotlinx.coroutines.delay(250L)
             }
@@ -1025,18 +1049,6 @@ class LauncherViewModel(
     }
 
 
-    fun setMaterialVariant(variant: MaterialVariant) {
-        viewModelScope.launch {
-            container.preferencesRepository.setMaterialVariant(variant)
-        }
-    }
-
-    fun setNothingVariant(variant: NothingVariant) {
-        viewModelScope.launch {
-            container.preferencesRepository.setNothingVariant(variant)
-        }
-    }
-
     fun setNothingDotDensity(density: NothingDotDensity) {
         viewModelScope.launch {
             container.preferencesRepository.setNothingDotDensity(density)
@@ -1046,12 +1058,6 @@ class LauncherViewModel(
     fun setNothingDotMatrixClockEnabled(enabled: Boolean) {
         viewModelScope.launch {
             container.preferencesRepository.setNothingDotMatrixClockEnabled(enabled)
-        }
-    }
-
-    fun setNothingMonoDirectInversion(enabled: Boolean) {
-        viewModelScope.launch {
-            container.preferencesRepository.setNothingMonoDirectInversion(enabled)
         }
     }
 
@@ -1125,33 +1131,9 @@ class LauncherViewModel(
         }
     }
 
-    fun setLiquidGlassVariant(variant: LiquidGlassVariant) {
-        viewModelScope.launch {
-            container.preferencesRepository.setLiquidGlassVariant(variant)
-        }
-    }
-
     fun setGlassDayNightMode(mode: GlassDayNightMode) {
         viewModelScope.launch {
             container.preferencesRepository.setGlassDayNightMode(mode)
-        }
-    }
-
-    fun setExpressiveAccentPalette(palette: ExpressiveAccentPalette) {
-        viewModelScope.launch {
-            container.preferencesRepository.setExpressiveAccentPalette(palette)
-        }
-    }
-
-    fun setPrismaAccentPalette(palette: PrismaAccentPalette) {
-        viewModelScope.launch {
-            container.preferencesRepository.setPrismaAccentPalette(palette)
-        }
-    }
-
-    fun setGlyphAccentPalette(palette: GlyphAccentPalette) {
-        viewModelScope.launch {
-            container.preferencesRepository.setGlyphAccentPalette(palette)
         }
     }
 

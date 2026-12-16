@@ -145,7 +145,7 @@ fun PureGSideSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(1.dp)
-                            .background(scheme.outlineVariant.copy(alpha = 0.28f)),
+                            .background(scheme.dividerSubtle),
                     )
 
                     content()
@@ -155,7 +155,7 @@ fun PureGSideSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(1.dp)
-                                .background(scheme.outlineVariant.copy(alpha = 0.24f)),
+                                .background(scheme.dividerSubtle),
                         )
                         Column(
                             modifier = Modifier.fillMaxWidth(),

@@ -100,11 +100,9 @@ fun PureGAppFolderCard(
     }
 
     val previewApps = remember(apps) { apps.take(4) }
-    val monochromeActive = scheme.profile == PureGDesignProfile.GLASS_MONOCHROME
     val previewRequests = remember(
         previewApps,
         performanceProfile.preferRgb565,
-        monochromeActive,
     ) {
         previewApps.map { app ->
             AppIconRequest(
@@ -115,7 +113,6 @@ fun PureGAppFolderCard(
                 targetHeightPx = 48,
                 preferRgb565 = performanceProfile.preferRgb565,
                 padNonAdaptiveIcon = false,
-                monochromeActive = monochromeActive,
             )
         }
     }

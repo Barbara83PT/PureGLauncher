@@ -80,6 +80,10 @@ object RemoteRemapStore {
 
     fun isProtectedKeyCode(keyCode: Int): Boolean = keyCode in PROTECTED_KEYCODES
 
+    fun preload(context: Context) {
+        getMap(context)
+    }
+
     fun hasAnyMapping(context: Context): Boolean = getMap(context).isNotEmpty()
 
     fun loadAll(context: Context): List<RemoteKeyMapping> {
@@ -88,6 +92,20 @@ object RemoteRemapStore {
 
     fun findMapping(context: Context, keyCode: Int, scanCode: Int): RemoteKeyMapping? {
         val map = getMap(context)
+        return findInMap(map, keyCode, scanCode)
+    }
+
+    /** Consulta exclusivamente em memória (sem ler `SharedPreferences` na Main Thread). */
+    fun findMappingFromCache(keyCode: Int, scanCode: Int): RemoteKeyMapping? {
+        val map = cachedMappings ?: return null
+        return findInMap(map, keyCode, scanCode)
+    }
+
+    private fun findInMap(
+        map: Map<String, RemoteKeyMapping>,
+        keyCode: Int,
+        scanCode: Int,
+    ): RemoteKeyMapping? {
         if (keyCode != KeyEvent.KEYCODE_UNKNOWN) {
             map["kc_$keyCode"]?.let { return it }
         }

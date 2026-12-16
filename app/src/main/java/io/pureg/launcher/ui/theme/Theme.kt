@@ -91,12 +91,8 @@ fun PureGTheme(
     materialVariant: MaterialVariant = MaterialVariant.TONAL,
     nothingVariant: NothingVariant = NothingVariant.DOT,
     nothingDotDensity: NothingDotDensity = NothingDotDensity.FINE,
-    nothingMonoDirectInversion: Boolean = true,
     nothingDotMatrixClockEnabled: Boolean = true,
-    liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.MONOCHROME_ADAPTIVE,
-    expressiveAccentPalette: ExpressiveAccentPalette = ExpressiveAccentPalette.PUREG,
-    prismaAccentPalette: PrismaAccentPalette = PrismaAccentPalette.AURORA_PG,
-    glyphAccentPalette: GlyphAccentPalette = GlyphAccentPalette.CLASSICO,
+    liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.CLEAR_GLASS,
     dayPeriod: DayPeriod = DayPeriod.DAY,
     expressiveFocusScaleEnabled: Boolean = true,
     dominantIconAccentEnabled: Boolean = true,
@@ -108,18 +104,10 @@ fun PureGTheme(
     content: @Composable () -> Unit,
 ) {
     // Sem mutação global: tudo deriva do PureGVisualScheme imutável via CompositionLocal.
-    // Cada tema controla o seu próprio acabamento visual (vidro/sheen apenas no PureG Glass;
-    // Monocromo nunca usa shader espelhado/metálico nem gradiente sheen).
-    val effectiveVisualConfig = remember(visualConfig, menuThemeMode, liquidGlassVariant) {
+    // Cada tema controla o seu próprio acabamento visual (vidro apenas no PureG Glass Cristal).
+    val effectiveVisualConfig = remember(visualConfig, menuThemeMode) {
         when (menuThemeMode) {
-            MenuThemeMode.LIQUID_GLASS -> if (liquidGlassVariant == LiquidGlassVariant.MONOCHROME_ADAPTIVE) {
-                visualConfig.copy(
-                    enableSheen = false,
-                    enableLiquidGlassShader = false,
-                )
-            } else {
-                visualConfig
-            }
+            MenuThemeMode.LIQUID_GLASS -> visualConfig
             MenuThemeMode.GOOGLE_TV -> visualConfig.copy(
                 enableSheen = false,
                 enableAdaptiveFocusGlow = false,
@@ -145,36 +133,22 @@ fun PureGTheme(
             nothingDotDensity = nothingDotDensity,
         )
     }
-    val materialPalette = remember(materialVariant, dayPeriod) {
-        resolveMaterialPalette(materialVariant, dayPeriod)
+    val materialPalette = remember(dayPeriod) {
+        resolveMaterialPalette(period = dayPeriod)
     }
-    val nothingPalette = remember(nothingVariant, dayPeriod, nothingMonoDirectInversion) {
-        resolveNothingPalette(nothingVariant, dayPeriod, nothingMonoDirectInversion)
+    val nothingPalette = remember(dayPeriod) {
+        resolveNothingPalette(period = dayPeriod)
     }
-    val resolvedGlassPalette = remember(liquidGlassVariant, dayPeriod) {
-        resolveGlassPalette(liquidGlassVariant, dayPeriod)
+    val resolvedGlassPalette = remember(dayPeriod) {
+        resolveGlassPalette(period = dayPeriod)
     }
-    val designProfile = remember(menuThemeMode, materialVariant, liquidGlassVariant, nothingVariant) {
-        resolveDesignProfile(
-            menuThemeMode = menuThemeMode,
-            materialVariant = materialVariant,
-            liquidGlassVariant = liquidGlassVariant,
-            nothingVariant = nothingVariant,
-        )
+    val designProfile = remember(menuThemeMode) {
+        resolveDesignProfile(menuThemeMode = menuThemeMode)
     }
-    val accentSelection = remember(expressiveAccentPalette, prismaAccentPalette, glyphAccentPalette) {
-        AccentPaletteSelection(
-            expressive = expressiveAccentPalette,
-            prisma = prismaAccentPalette,
-            glyph = glyphAccentPalette,
-        )
-    }
-    val visualScheme = remember(designProfile, dayPeriod, accentSelection, nothingMonoDirectInversion) {
+    val visualScheme = remember(designProfile, dayPeriod) {
         resolveVisualScheme(
             profile = designProfile,
             dayPeriod = dayPeriod,
-            accents = accentSelection,
-            monoDirectInversion = nothingMonoDirectInversion,
         )
     }
     val materialColorScheme = remember(visualScheme) {

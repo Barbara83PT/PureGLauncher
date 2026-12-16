@@ -2,8 +2,8 @@ package io.pureg.launcher.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -64,27 +64,6 @@ fun WeatherCityDialog(
         onDismiss = { close() },
         fillMaxSafeHeight = true,
         onClosedFocusRequester = onClosedFocusRequester,
-        footerContent = {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                PureGFilterChip(
-                    label = stringResource(R.string.weather_dialog_clear),
-                    selected = false,
-                    onClick = {
-                        onClearCity()
-                        close()
-                    },
-                )
-                PureGFilterChip(
-                    label = stringResource(R.string.app_menu_close),
-                    selected = false,
-                    onClick = { close() },
-                )
-            }
-        },
     ) {
         PureGTvTextField(
             value = query,
@@ -101,16 +80,31 @@ fun WeatherCityDialog(
                 .focusRequester(inputFocusRequester),
         )
 
-        PureGFilterChip(
-            label = stringResource(R.string.dw_city_dialog_search),
-            selected = true,
-            onClick = {
-                if (query.trim().length >= 2) {
-                    hasSearched = true
-                    onSearch(query.trim())
-                }
-            },
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            PureGFilterChip(
+                label = stringResource(R.string.dw_city_dialog_search),
+                selected = true,
+                onClick = {
+                    if (query.trim().length >= 2) {
+                        hasSearched = true
+                        onSearch(query.trim())
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            )
+            PureGFilterChip(
+                label = stringResource(R.string.weather_dialog_clear),
+                selected = false,
+                onClick = {
+                    onClearCity()
+                    close()
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
 
         LazyColumn(
             modifier = Modifier

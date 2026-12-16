@@ -60,9 +60,10 @@ class DpadRtlFocusResolverTest {
     }
 
     @Test
-    fun `ExpressiveTileEffects usa drawWithCache e DynamicWallpaperLayer respeita RGB_565`() {
+    fun `ExpressiveTileEffects usa cache em DrawModifierNode e DynamicWallpaperLayer respeita RGB_565`() {
         val expressive = appFile("src/main/java/io/pureg/launcher/ui/components/ExpressiveTileEffects.kt").readText()
-        assertTrue(expressive.contains("this.drawWithCache"))
+        assertTrue(expressive.contains("DrawModifierNode"))
+        assertTrue(expressive.contains("buildCachedGeometry"))
         assertFalse(expressive.contains("this.drawWithContent"))
 
         val dynamicWall = appFile("src/main/java/io/pureg/launcher/feature/wallpaper/ui/DynamicWallpaperLayer.kt").readText()

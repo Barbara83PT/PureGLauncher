@@ -55,9 +55,8 @@ class SettingsInitialStateAndStitchContractTest {
         )
         assertFalse(componentsSrc.contains("R.string.settings_section_state_open"))
         assertTrue(appearanceSrc.contains("SettingsSectionGroup("))
-        assertTrue(appearanceSrc.contains("SettingsMaterialVariantSelectorRow("))
-        assertTrue(appearanceSrc.contains("SettingsNothingVariantSelectorRow("))
-        assertTrue(appearanceSrc.contains("MenuThemeMode.NOTHING_OS ->"))
+        assertTrue(appearanceSrc.contains("SettingsThemeDirectSelectorRow("))
+        assertTrue(appearanceSrc.contains("designProfile == PureGDesignProfile.NOTHING_DOT"))
 
         assertTrue(componentsSrc.contains("up = activeCategoryRequester"))
         assertTrue(settingsSrc.contains("topBarSettingsFocusRequester"))
@@ -70,9 +69,9 @@ class SettingsInitialStateAndStitchContractTest {
 
         val topBarSrc = readSource("ui/navigation/TopNavigationBar.kt")
         assertTrue(
-            "Selected tab without focus must use 1dp selected border and never focus border",
+            "Selected tab without focus must follow Quiet Until Focused (Border.None) and never focus border",
             topBarSrc.contains("selectedBorder = if (suppressSelectedPill) normalBorder else selectedBorder") &&
-                topBarSrc.contains("scheme.selectedBorderWidth") &&
+                topBarSrc.contains("val selectedBorder = Border.None") &&
                 topBarSrc.contains("scheme.focusBorderWidth"),
         )
         assertFalse(settingsSrc.contains("material-preview-strip"))
