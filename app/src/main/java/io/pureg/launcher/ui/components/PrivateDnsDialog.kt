@@ -25,6 +25,7 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
 import io.pureg.launcher.feature.dns.DEFAULT_PRIVATE_DNS_HOST
+import io.pureg.launcher.feature.dns.PrivateDnsLabels
 import io.pureg.launcher.feature.dns.PrivateDnsMode
 import io.pureg.launcher.feature.dns.PrivateDnsState
 import io.pureg.launcher.feature.dns.PrivateDnsValidator
@@ -58,11 +59,7 @@ fun PrivateDnsDialog(
     val normalizedCustom = PrivateDnsValidator.normalizeHostname(customHostInput)
     val isCustomValid = selectedMode != PrivateDnsMode.CUSTOM ||
         PrivateDnsValidator.isValidHostname(normalizedCustom)
-    val activeTargetHost = when (selectedMode) {
-        PrivateDnsMode.OFF -> null
-        PrivateDnsMode.ADGUARD_DEFAULT -> DEFAULT_PRIVATE_DNS_HOST
-        PrivateDnsMode.CUSTOM -> normalizedCustom.takeIf { isCustomValid }
-    }
+    val activeTargetHost = PrivateDnsValidator.resolveTargetHostname(selectedMode, normalizedCustom)
 
     fun close() {
         onDismiss()
@@ -88,15 +85,17 @@ fun PrivateDnsDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     PrivateDnsMode.entries.forEachIndexed { index, mode ->
-                        val labelRes = when (mode) {
-                            PrivateDnsMode.OFF -> R.string.dns_mode_off
-                            PrivateDnsMode.ADGUARD_DEFAULT -> R.string.dns_mode_adguard
-                            PrivateDnsMode.CUSTOM -> R.string.dns_mode_custom
-                        }
                         PureGFilterChip(
-                            label = stringResource(labelRes),
+                            label = stringResource(PrivateDnsLabels.modeLabelRes(mode)),
                             selected = selectedMode == mode,
-                            onClick = { selectedMode = mode },
+                            onClick = {
+                                selectedMode = mode
+                                // Presets aplicam-se de imediato (troca rápida); Personalizado
+                                // aguarda o hostname válido + «Aplicar DNS».
+                                if (mode != PrivateDnsMode.CUSTOM) {
+                                    onApplyDns(mode, customHostInput)
+                                }
+                            },
                             modifier = if (index == 0) {
                                 Modifier.focusRequester(firstModeFocusRequester)
                             } else {

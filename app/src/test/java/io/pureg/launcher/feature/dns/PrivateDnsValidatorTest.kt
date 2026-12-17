@@ -49,4 +49,50 @@ class PrivateDnsValidatorTest {
             PrivateDnsValidator.buildAdbGrantCommand("io.pureg.launcher"),
         )
     }
+
+    @Test
+    fun `presets rapidos resolvem os anfitrioes DoT conhecidos`() {
+        assertNull(PrivateDnsValidator.resolveTargetHostname(PrivateDnsMode.OFF, ""))
+        assertEquals(
+            "dns.adguard-dns.com",
+            PrivateDnsValidator.resolveTargetHostname(PrivateDnsMode.ADGUARD_DEFAULT, ""),
+        )
+        assertEquals(
+            "one.one.one.one",
+            PrivateDnsValidator.resolveTargetHostname(PrivateDnsMode.CLOUDFLARE, ""),
+        )
+        assertEquals(
+            "dns.google",
+            PrivateDnsValidator.resolveTargetHostname(PrivateDnsMode.GOOGLE, ""),
+        )
+        assertEquals(
+            "dns.quad9.net",
+            PrivateDnsValidator.resolveTargetHostname(PrivateDnsMode.QUAD9, ""),
+        )
+        assertTrue(PrivateDnsValidator.isValidHostname(PrivateDnsValidator.CLOUDFLARE_PRIVATE_DNS_HOST))
+        assertTrue(PrivateDnsValidator.isValidHostname(PrivateDnsValidator.GOOGLE_PRIVATE_DNS_HOST))
+        assertTrue(PrivateDnsValidator.isValidHostname(PrivateDnsValidator.QUAD9_PRIVATE_DNS_HOST))
+    }
+
+    @Test
+    fun `labelResForHostname reconhece os presets e devolve null no desconhecido`() {
+        assertEquals(
+            io.pureg.launcher.R.string.dns_preset_adguard,
+            PrivateDnsLabels.labelResForHostname("DNS.AdGuard-DNS.com"),
+        )
+        assertEquals(
+            io.pureg.launcher.R.string.dns_preset_cloudflare,
+            PrivateDnsLabels.labelResForHostname("one.one.one.one"),
+        )
+        assertEquals(
+            io.pureg.launcher.R.string.dns_preset_google,
+            PrivateDnsLabels.labelResForHostname("dns.google"),
+        )
+        assertEquals(
+            io.pureg.launcher.R.string.dns_preset_quad9,
+            PrivateDnsLabels.labelResForHostname("dns.quad9.net"),
+        )
+        assertNull(PrivateDnsLabels.labelResForHostname("dns.example.org"))
+        assertNull(PrivateDnsLabels.labelResForHostname(null))
+    }
 }

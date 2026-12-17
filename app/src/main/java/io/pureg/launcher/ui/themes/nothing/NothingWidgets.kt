@@ -36,6 +36,9 @@ import io.pureg.launcher.ui.theme.TvFocusDefaults
  * `12.dp` com grelha *dot-matrix* `8.dp` (condicional a `!ultraLightActive`), etiqueta mono
  * MAIÚSCULAS + ponto indicador no topo, número principal em letra dot-matrix e detalhe
  * técnico em corpo normal. Foco D-Pad invertido monocromático + anel `2.5.dp`.
+ * [customContent] substitui etiqueta/número/subtítulo por conteúdo rico (ex.: barras do
+ * widget «Sistema & Rede»), mantendo o módulo, a grelha dot-matrix e o foco invertido;
+ * recebe o estado de foco para inverter cores como o resto do módulo.
  */
 @Composable
 internal fun NothingWidgetsTile(
@@ -47,6 +50,7 @@ internal fun NothingWidgetsTile(
     ultraLight: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    customContent: (@Composable (Boolean) -> Unit)? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val tokens = rememberNothingDotTokens()
@@ -96,6 +100,10 @@ internal fun NothingWidgetsTile(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
+            if (customContent != null) {
+                customContent(focused)
+                return@Column
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

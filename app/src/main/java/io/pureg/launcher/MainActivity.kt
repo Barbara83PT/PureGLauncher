@@ -82,6 +82,7 @@ import io.pureg.launcher.feature.homebutton.HomeRedirectPromptPolicy
 import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
 import io.pureg.launcher.feature.homebutton.RemoteRemapStore
 import io.pureg.launcher.feature.updater.UpdaterGateway
+import io.pureg.launcher.ui.components.UpdateAvailableBanner
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
@@ -1157,6 +1158,8 @@ private fun PureGLauncherShell(
     val settingsIconFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.SETTINGS)
     val settingsMenuFocusRequester = remember { FocusRequester() }
     var showNotifications by remember { mutableStateOf(false) }
+    var showUpdateBanner by remember { mutableStateOf(false) }
+    var showBannerUpdaterDialog by remember { mutableStateOf(false) }
     val notificationsFocusRequester = remember { FocusRequester() }
     val watchNextContentFocusRequester = remember { FocusRequester() }
     val watchNextActionsFocusRequester = remember { FocusRequester() }
@@ -1170,6 +1173,14 @@ private fun PureGLauncherShell(
             runCatching {
                 topBarTabFocusRequesters.getValue(LauncherDestination.HOME).requestFocus()
             }
+        }
+    }
+
+    // Banner discreto de atualização: mostrado uma vez por sessão quando a
+    // verificação automática (flavor `github`) deteta uma nova versão.
+    LaunchedEffect(uiState.startupUpdateNotice.isUpdateAvailable) {
+        if (uiState.startupUpdateNotice.isUpdateAvailable) {
+            showUpdateBanner = true
         }
     }
 
@@ -1393,9 +1404,8 @@ private fun PureGLauncherShell(
                         uiState = uiState,
                         onRefreshWidgets = onRefreshWidgets,
                         onWidgetLayoutChange = onWidgetLayoutChange,
-                        onNavigateToWatchNext = { onSelectDestination(LauncherDestination.WATCH_NEXT) },
-                        onOpenVpnSettings = { onSelectDestination(LauncherDestination.SETTINGS) },
-                        onOpenNowPlayingApp = onOpenNowPlayingApp,
+                        onApplyPrivateDns = onApplyPrivateDns,
+                        onToggleLocalDnsVpn = onToggleLocalDnsVpn,
                         topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.WIDGETS),
                         firstContentFocusRequester = widgetsContentFocusRequester,
                     )
@@ -1568,6 +1578,29 @@ private fun PureGLauncherShell(
                     },
                     onDismiss = { showNotifications = false },
                     onClosedFocusRequester = notificationsFocusRequester,
+                )
+            }
+
+            if (BuildConfig.ENABLE_GITHUB_UPDATER && showUpdateBanner && uiState.startupUpdateNotice.isUpdateAvailable) {
+                UpdateAvailableBanner(
+                    versionTag = uiState.startupUpdateNotice.availableVersionTag.orEmpty(),
+                    onUpdate = {
+                        showUpdateBanner = false
+                        showBannerUpdaterDialog = true
+                    },
+                    onLater = {
+                        showUpdateBanner = false
+                        runCatching {
+                            topBarTabFocusRequesters.getValue(activeDestination).requestFocus()
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+
+            if (BuildConfig.ENABLE_GITHUB_UPDATER && showBannerUpdaterDialog && updaterGateway?.isSupported == true) {
+                updaterGateway.UpdaterDialog(
+                    onDismiss = { showBannerUpdaterDialog = false },
                 )
             }
         }

@@ -126,6 +126,59 @@ class GitHubUpdaterTest {
     }
 
     @Test
+    fun `parser seleciona o asset exato das releases assinadas pelo workflow`() {
+        // Release oficial (release.yml): PureGLauncher-github-release.apk + SHA256SUMS.
+        val oficialJson = """
+            {
+              "tag_name": "v0.0.39",
+              "name": "PureG Launcher 0.0.39",
+              "published_at": "2026-12-17T10:00:00Z",
+              "body": "Notas da release",
+              "assets": [
+                {
+                  "name": "PureGLauncher-github-release.apk",
+                  "url": "https://api.github.com/repos/Exemplo/PureGLauncher/releases/assets/201",
+                  "size": 17120000,
+                  "content_type": "application/vnd.android.package-archive"
+                },
+                {
+                  "name": "SHA256SUMS",
+                  "url": "https://api.github.com/repos/Exemplo/PureGLauncher/releases/assets/202",
+                  "size": 120,
+                  "content_type": "text/plain"
+                }
+              ]
+            }
+        """.trimIndent()
+        val oficial = GitHubReleaseParser.parseLatestRelease(oficialJson)
+        assertNotNull(oficial)
+        assertEquals("PureGLauncher-github-release.apk", oficial?.apkAsset?.name)
+        assertNotNull("Asset SHA256SUMS deve ficar associado ao APK", oficial?.apkAsset?.checksumUrl)
+
+        // Pre-release dev-latest (build.yml): debug e release juntos — prefere release.
+        val devLatestJson = """
+            {
+              "tag_name": "dev-latest",
+              "assets": [
+                {
+                  "name": "app-github-debug.apk",
+                  "url": "https://api.github.com/repos/Exemplo/PureGLauncher/releases/assets/301",
+                  "size": 17000000
+                },
+                {
+                  "name": "app-github-release.apk",
+                  "url": "https://api.github.com/repos/Exemplo/PureGLauncher/releases/assets/302",
+                  "size": 17100000
+                }
+              ]
+            }
+        """.trimIndent()
+        val devLatest = GitHubReleaseParser.parseLatestRelease(devLatestJson)
+        assertNotNull(devLatest)
+        assertEquals("app-github-release.apk", devLatest?.apkAsset?.name)
+    }
+
+    @Test
     fun `parser associa o asset SHA256SUMS e extrai o hash por nome de ficheiro`() {
         val json = """
             {

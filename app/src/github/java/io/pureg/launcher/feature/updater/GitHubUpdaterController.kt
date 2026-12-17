@@ -182,6 +182,7 @@ class GitHubUpdaterController(context: Context) {
 
     private suspend fun checkForUpdatesInternal(
         tokenOverride: String? = null,
+        previousEtag: String? = null,
     ): GitHubReleaseClient.ReleaseFetchResult {
         val repo = _uiState.value.repositorySlug
         _uiState.update {
@@ -194,49 +195,119 @@ class GitHubUpdaterController(context: Context) {
         }
 
         val effectiveToken = tokenOverride ?: vault.loadToken()
-        val result = client.fetchLatestRelease(repo, effectiveToken)
+        val result = client.fetchLatestRelease(repo, effectiveToken, previousEtag)
         when (result) {
-            is GitHubReleaseClient.ReleaseFetchResult.Failure -> {
-                val verifiedState = if (
-                    result.errorKind == UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED ||
-                    result.errorKind == UpdaterErrorKind.REPO_ACCESS_DENIED
-                ) {
-                    false
-                } else {
-                    _uiState.value.tokenVerified
-                }
-                _uiState.update {
-                    it.copy(
-                        phase = UpdatePhase.ERROR,
-                        errorKind = result.errorKind,
-                        errorDetail = result.detail,
-                        tokenVerified = verifiedState,
-                    )
-                }
-            }
+            is GitHubReleaseClient.ReleaseFetchResult.Failure ->
+                applyCheckFailure(result, effectiveToken)
             is GitHubReleaseClient.ReleaseFetchResult.Success -> {
-                val isNewer = GitHubVersionComparator.isRemoteNewer(
-                    currentVersion = BuildConfig.VERSION_NAME,
-                    remoteTag = result.release.tagName,
-                )
-                val info = result.release.copy(isNewerThanCurrent = isNewer)
-                _uiState.update {
-                    val keepDownloaded = it.latestRelease?.tagName == info.tagName &&
-                        it.latestRelease.apkAsset.name == info.apkAsset.name &&
-                        !it.downloadedApkPath.isNullOrBlank() &&
-                        File(it.downloadedApkPath).isFile
-                    it.copy(
-                        phase = if (isNewer) UpdatePhase.UPDATE_AVAILABLE else UpdatePhase.UP_TO_DATE,
-                        latestRelease = info,
-                        downloadedApkPath = if (keepDownloaded) it.downloadedApkPath else null,
-                        tokenVerified = !effectiveToken.isNullOrBlank(),
-                        errorKind = null,
-                        errorDetail = null,
-                    )
-                }
+                applyReleaseToState(result.release, effectiveToken)
+                persistCheckState(result.etag, result.rawJson)
             }
+            is GitHubReleaseClient.ReleaseFetchResult.NotModified ->
+                applyNotModified(effectiveToken, previousEtag)
         }
         return result
+    }
+
+    /**
+     * Ciclo automático no arranque: pedido condicional com `If-None-Match` contra o
+     * ETag guardado e, num `304`, reposição do estado a partir do corpo em cache.
+     * O chamador (gateway) só regista o timestamp do throttle em sucesso/304.
+     */
+    suspend fun runStartupCheck(): GitHubReleaseClient.ReleaseFetchResult {
+        val cachedEtag = UpdateCheckStateStore.load(updatesCacheDir)?.etag
+        return checkForUpdatesInternal(previousEtag = cachedEtag)
+    }
+
+    private fun applyCheckFailure(
+        result: GitHubReleaseClient.ReleaseFetchResult.Failure,
+        effectiveToken: String?,
+    ) {
+        val verifiedState = if (
+            result.errorKind == UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED ||
+            result.errorKind == UpdaterErrorKind.REPO_ACCESS_DENIED
+        ) {
+            false
+        } else {
+            _uiState.value.tokenVerified
+        }
+        _uiState.update {
+            it.copy(
+                phase = UpdatePhase.ERROR,
+                errorKind = result.errorKind,
+                errorDetail = result.detail,
+                tokenVerified = verifiedState,
+            )
+        }
+    }
+
+    private fun applyReleaseToState(
+        release: GitHubReleaseInfo,
+        effectiveToken: String?,
+    ) {
+        val isNewer = GitHubVersionComparator.isRemoteNewer(
+            currentVersion = BuildConfig.VERSION_NAME,
+            remoteTag = release.tagName,
+        )
+        val info = release.copy(isNewerThanCurrent = isNewer)
+        _uiState.update {
+            val keepDownloaded = it.latestRelease?.tagName == info.tagName &&
+                it.latestRelease.apkAsset.name == info.apkAsset.name &&
+                !it.downloadedApkPath.isNullOrBlank() &&
+                File(it.downloadedApkPath).isFile
+            it.copy(
+                phase = if (isNewer) UpdatePhase.UPDATE_AVAILABLE else UpdatePhase.UP_TO_DATE,
+                latestRelease = info,
+                downloadedApkPath = if (keepDownloaded) it.downloadedApkPath else null,
+                tokenVerified = !effectiveToken.isNullOrBlank(),
+                errorKind = null,
+                errorDetail = null,
+            )
+        }
+    }
+
+    private suspend fun applyNotModified(
+        effectiveToken: String?,
+        previousEtag: String?,
+    ) {
+        val cachedRelease = UpdateCheckStateStore.load(updatesCacheDir)
+            ?.let { state -> runCatching { GitHubReleaseParser.parseLatestRelease(state.rawJson) }.getOrNull() }
+        if (cachedRelease != null) {
+            applyReleaseToState(cachedRelease, effectiveToken)
+            return
+        }
+        if (previousEtag.isNullOrBlank()) {
+            // 304 inesperado sem ETag enviado e sem cache: estado neutro "em dia".
+            _uiState.update {
+                it.copy(phase = UpdatePhase.UP_TO_DATE, errorKind = null, errorDetail = null)
+            }
+            return
+        }
+        // Cache perdida: refetch completo único (sem ETag).
+        when (val retry = client.fetchLatestRelease(_uiState.value.repositorySlug, effectiveToken, null)) {
+            is GitHubReleaseClient.ReleaseFetchResult.Success -> {
+                applyReleaseToState(retry.release, effectiveToken)
+                persistCheckState(retry.etag, retry.rawJson)
+            }
+            is GitHubReleaseClient.ReleaseFetchResult.Failure ->
+                applyCheckFailure(retry, effectiveToken)
+            is GitHubReleaseClient.ReleaseFetchResult.NotModified ->
+                _uiState.update {
+                    it.copy(phase = UpdatePhase.UP_TO_DATE, errorKind = null, errorDetail = null)
+                }
+        }
+    }
+
+    private fun persistCheckState(etag: String?, rawJson: String) {
+        if (rawJson.isBlank()) return
+        UpdateCheckStateStore.save(
+            updatesCacheDir,
+            UpdateCheckState(
+                etag = etag,
+                savedAtMillis = System.currentTimeMillis(),
+                rawJson = rawJson,
+            ),
+        )
     }
 
     fun downloadAndInstall() {
@@ -438,6 +509,15 @@ class GitHubUpdaterController(context: Context) {
                     receivedFromPhone = receivedFromPhone,
                     tokenVerified = true,
                     successDetail = fetchRes.release.tagName,
+                )
+            }
+            is GitHubReleaseClient.ReleaseFetchResult.NotModified -> {
+                // 304: o pedido condicional autenticou com o token candidato — token válido.
+                persistValidatedToken(
+                    sanitized = sanitized,
+                    receivedFromPhone = receivedFromPhone,
+                    tokenVerified = true,
+                    successDetail = null,
                 )
             }
         }

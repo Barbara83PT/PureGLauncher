@@ -207,6 +207,7 @@ class LauncherPreferencesRepository(
                 ),
                 simklPlaybackTarget = prefs[KEY_SIMKL_PLAYBACK_TARGET] ?: "AUTO",
                 autoCheckUpdatesOnStartup = prefs[KEY_AUTO_CHECK_UPDATES_ON_STARTUP] ?: true,
+                lastAutoUpdateCheckMillis = prefs[KEY_LAST_AUTO_UPDATE_CHECK_MILLIS] ?: 0L,
                 personalMessageEnabled = prefs[KEY_PERSONAL_MESSAGE_ENABLED] ?: false,
                 personalMessageFeedUrl = prefs[KEY_PERSONAL_MESSAGE_FEED_URL].orEmpty(),
                 personalMessageCachedContent = prefs[KEY_PERSONAL_MESSAGE_CACHED_CONTENT].orEmpty(),
@@ -608,6 +609,10 @@ class LauncherPreferencesRepository(
         dataStore.edit { prefs -> prefs[KEY_AUTO_CHECK_UPDATES_ON_STARTUP] = enabled }
     }
 
+    suspend fun setLastAutoUpdateCheckMillis(millis: Long) {
+        dataStore.edit { prefs -> prefs[KEY_LAST_AUTO_UPDATE_CHECK_MILLIS] = millis }
+    }
+
     suspend fun setTmdbReadAccessToken(token: String) {
         val clean = token.trim()
         if (clean.isEmpty()) {
@@ -794,6 +799,7 @@ class LauncherPreferencesRepository(
         private val KEY_SIMKL_ACCESS_TOKEN = stringPreferencesKey("simkl_access_token")
         private val KEY_SIMKL_PLAYBACK_TARGET = stringPreferencesKey("simkl_playback_target")
         private val KEY_AUTO_CHECK_UPDATES_ON_STARTUP = booleanPreferencesKey("auto_check_updates_on_startup")
+        private val KEY_LAST_AUTO_UPDATE_CHECK_MILLIS = longPreferencesKey("last_auto_update_check_millis")
         private val KEY_PERSONAL_MESSAGE_ENABLED = booleanPreferencesKey("personal_message_enabled")
         private val KEY_PERSONAL_MESSAGE_FEED_URL = stringPreferencesKey("personal_message_feed_url")
         private val KEY_PERSONAL_MESSAGE_CACHED_CONTENT = stringPreferencesKey("personal_message_cached_content")

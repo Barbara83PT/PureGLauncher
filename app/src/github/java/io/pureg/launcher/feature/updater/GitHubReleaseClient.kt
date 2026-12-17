@@ -16,7 +16,17 @@ import java.security.MessageDigest
 class GitHubReleaseClient {
 
     sealed interface ReleaseFetchResult {
-        data class Success(val release: GitHubReleaseInfo) : ReleaseFetchResult
+        data class Success(
+            val release: GitHubReleaseInfo,
+            /** ETag da resposta (para o próximo `If-None-Match` no ciclo automático). */
+            val etag: String? = null,
+            /** Corpo JSON cru da resposta (para cache no `UpdateCheckStateStore`). */
+            val rawJson: String = "",
+        ) : ReleaseFetchResult
+
+        /** HTTP 304: a release não mudou desde a última verificação concluída. */
+        data class NotModified(val etag: String? = null) : ReleaseFetchResult
+
         data class Failure(
             val errorKind: UpdaterErrorKind,
             val detail: String? = null,
@@ -34,6 +44,7 @@ class GitHubReleaseClient {
     private data class JsonHttpResponse(
         val statusCode: Int,
         val rateRemaining: String?,
+        val etag: String?,
         val body: String,
     ) {
         fun safeMessage(): String? {
@@ -47,6 +58,7 @@ class GitHubReleaseClient {
     suspend fun fetchLatestRelease(
         repoSlug: String,
         token: String?,
+        previousEtag: String? = null,
     ): ReleaseFetchResult = withContext(Dispatchers.IO) {
         val cleanedRepo = GitHubVersionComparator.normalizeRepoSlug(repoSlug)
         if (!GitHubVersionComparator.isValidRepoSlug(cleanedRepo)) {
@@ -54,12 +66,14 @@ class GitHubReleaseClient {
         }
 
         val cleanedToken = GitHubTokenVault.sanitizeToken(token).ifEmpty { null }
+        val cleanedEtag = previousEtag?.trim()?.takeIf { it.isNotEmpty() }
         val latestUrl = "https://api.github.com/repos/$cleanedRepo/releases/latest"
 
         runCatching {
-            val latestResp = executeGetJson(latestUrl, cleanedToken)
+            val latestResp = executeGetJson(latestUrl, cleanedToken, cleanedEtag)
             val status = latestResp.statusCode
             when {
+                status == 304 -> ReleaseFetchResult.NotModified(etag = latestResp.etag ?: cleanedEtag)
                 status == 401 -> ReleaseFetchResult.Failure(
                     UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED,
                     detail = formatHttpDetail(status, latestResp.safeMessage()),
@@ -80,7 +94,11 @@ class GitHubReleaseClient {
                 else -> {
                     val parsed = GitHubReleaseParser.parseLatestRelease(latestResp.body)
                     if (parsed != null) {
-                        ReleaseFetchResult.Success(parsed)
+                        ReleaseFetchResult.Success(
+                            release = parsed,
+                            etag = latestResp.etag,
+                            rawJson = latestResp.body.takeIf { it.sizeInBytes() <= MAX_CACHEABLE_RESPONSE_BYTES } ?: "",
+                        )
                     } else {
                         fetchReleasesFallback(cleanedRepo, cleanedToken)
                             ?: ReleaseFetchResult.Failure(
@@ -145,7 +163,11 @@ class GitHubReleaseClient {
         if (listResp.statusCode !in 200..299) return null
         val parsed = GitHubReleaseParser.parseReleasesList(listResp.body)
         return if (parsed != null) {
-            ReleaseFetchResult.Success(parsed)
+            ReleaseFetchResult.Success(
+                release = parsed,
+                etag = listResp.etag,
+                rawJson = listResp.body.takeIf { it.sizeInBytes() <= MAX_CACHEABLE_RESPONSE_BYTES } ?: "",
+            )
         } else {
             ReleaseFetchResult.Failure(
                 UpdaterErrorKind.NO_COMPATIBLE_ASSET,
@@ -154,7 +176,7 @@ class GitHubReleaseClient {
         }
     }
 
-    private fun executeGetJson(urlString: String, token: String?): JsonHttpResponse {
+    private fun executeGetJson(urlString: String, token: String?, previousEtag: String? = null): JsonHttpResponse {
         val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = CONNECT_TIMEOUT_MS
@@ -165,18 +187,29 @@ class GitHubReleaseClient {
             if (!token.isNullOrEmpty()) {
                 setRequestProperty("Authorization", "Bearer $token")
             }
+            if (!previousEtag.isNullOrEmpty()) {
+                setRequestProperty("If-None-Match", previousEtag)
+            }
         }
 
         try {
             val status = conn.responseCode
             val rateRemaining = conn.getHeaderField("X-RateLimit-Remaining")
+            val etag = conn.getHeaderField("ETag")?.trim()?.takeIf { it.isNotEmpty() }
             val stream = if (status in 200..299) conn.inputStream else conn.errorStream
             val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            return JsonHttpResponse(statusCode = status, rateRemaining = rateRemaining, body = body)
+            return JsonHttpResponse(
+                statusCode = status,
+                rateRemaining = rateRemaining,
+                etag = etag,
+                body = body,
+            )
         } finally {
             conn.disconnect()
         }
     }
+
+    private fun String.sizeInBytes(): Int = toByteArray(Charsets.UTF_8).size
 
     suspend fun downloadAsset(
         asset: GitHubReleaseAsset,
@@ -389,5 +422,8 @@ class GitHubReleaseClient {
         private const val DOWNLOAD_READ_TIMEOUT_MS = 60_000
         private const val MAX_REDIRECTS = 4
         private const val MAX_CHECKSUM_BYTES = 64 * 1024
+
+        /** Corpos maiores não são cacheados para ETag (continuam a funcionar sem cache). */
+        private const val MAX_CACHEABLE_RESPONSE_BYTES = UpdateCheckStateStore.MAX_BODY_BYTES
     }
 }

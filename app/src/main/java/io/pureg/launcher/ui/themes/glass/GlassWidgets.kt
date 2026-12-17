@@ -40,6 +40,9 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
  * etiqueta, número/relógio em tabular e subtítulo, foco = fundo tvOS do esquema
  * (Noite `#1E2C44@68%` / Dia `#FFFFFF@88%`) com anel `2.5dp` `#7DD3FC`/`#0284C7`.
  * Todos os dados continuam reais (relógio, meteorologia, fila, DNS, RAM/disco).
+ * [customContent] substitui o bloco etiqueta/número/subtítulo por conteúdo rico
+ * (ex.: barras de progresso do widget «Sistema & Rede»), mantendo o chrome de vidro;
+ * recebe o estado de foco para inverter cores como o resto do cartão.
  */
 @Composable
 fun GlassWidgetsTile(
@@ -50,6 +53,7 @@ fun GlassWidgetsTile(
     headlineLarge: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    customContent: (@Composable (Boolean) -> Unit)? = null,
 ) {
     val tokens = rememberGlassTvOsTokens()
     val scheme = LocalPureGVisualScheme.current
@@ -96,6 +100,10 @@ fun GlassWidgetsTile(
                 .padding(horizontal = 26.dp, vertical = 22.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
+            if (customContent != null) {
+                customContent(isFocused)
+                return@Column
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -40,6 +40,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.widgets.BuiltinWidgetId
@@ -94,12 +95,12 @@ fun ManageWidgetsDialog(
                 contentType = { _, _ -> "manage_widget_row" },
             ) { index, entry ->
                 val titleRes = when (entry.id) {
-                    BuiltinWidgetId.CLOCK -> R.string.widgets_clock_title_simple
-                    BuiltinWidgetId.WEATHER -> R.string.widgets_weather_title_simple
-                    BuiltinWidgetId.MEDIA -> R.string.widgets_media_title_simple
-                    BuiltinWidgetId.NETWORK -> R.string.widgets_network_title_simple
-                    BuiltinWidgetId.STORAGE -> R.string.widgets_storage_title_simple
-                    BuiltinWidgetId.RAM -> R.string.widgets_ram_title_simple
+                    BuiltinWidgetId.SYSTEM_NETWORK -> R.string.widgets_system_network_title
+                    BuiltinWidgetId.DNS -> if (BuildConfig.ENABLE_GITHUB_UPDATER) {
+                        R.string.widgets_dns_vpn_title
+                    } else {
+                        R.string.widgets_dns_network_title
+                    }
                 }
                 val isMoving = movingId == entry.id
                 ManageWidgetRow(

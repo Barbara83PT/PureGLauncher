@@ -83,6 +83,7 @@ data class LauncherPreferences(
     val simklAccessToken: String = "",
     val simklPlaybackTarget: String = "AUTO",
     val autoCheckUpdatesOnStartup: Boolean = true,
+    val lastAutoUpdateCheckMillis: Long = 0L,
     val personalMessageEnabled: Boolean = false,
     val personalMessageFeedUrl: String = "",
     val personalMessageCachedContent: String = "",

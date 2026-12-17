@@ -60,9 +60,12 @@ class Lote3UxAccessibilityTest {
 
     @Test
     fun `modo DNS usa rotulos localizados em vez do nome cru do enum`() {
-        assertEquals(R.string.dns_mode_off, PrivateDnsLabels.modeLabelRes(PrivateDnsMode.OFF))
-        assertEquals(R.string.dns_mode_adguard, PrivateDnsLabels.modeLabelRes(PrivateDnsMode.ADGUARD_DEFAULT))
-        assertEquals(R.string.dns_mode_custom, PrivateDnsLabels.modeLabelRes(PrivateDnsMode.CUSTOM))
+        assertEquals(R.string.dns_preset_automatic, PrivateDnsLabels.modeLabelRes(PrivateDnsMode.OFF))
+        assertEquals(R.string.dns_preset_adguard, PrivateDnsLabels.modeLabelRes(PrivateDnsMode.ADGUARD_DEFAULT))
+        assertEquals(R.string.dns_preset_cloudflare, PrivateDnsLabels.modeLabelRes(PrivateDnsMode.CLOUDFLARE))
+        assertEquals(R.string.dns_preset_google, PrivateDnsLabels.modeLabelRes(PrivateDnsMode.GOOGLE))
+        assertEquals(R.string.dns_preset_quad9, PrivateDnsLabels.modeLabelRes(PrivateDnsMode.QUAD9))
+        assertEquals(R.string.dns_preset_custom, PrivateDnsLabels.modeLabelRes(PrivateDnsMode.CUSTOM))
 
         val settings = appFile("src/main/java/io/pureg/launcher/ui/screens/SettingsScreen.kt").readText()
         assertFalse("SettingsScreen não pode expor enum cru dnsState.configuredMode.name", settings.contains("dnsState.configuredMode.name"))

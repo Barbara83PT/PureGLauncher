@@ -9,6 +9,9 @@ const val DEFAULT_PRIVATE_DNS_HOST = "dns.adguard-dns.com"
 enum class PrivateDnsMode {
     OFF,
     ADGUARD_DEFAULT,
+    CLOUDFLARE,
+    GOOGLE,
+    QUAD9,
     CUSTOM,
 }
 
@@ -18,9 +21,22 @@ enum class PrivateDnsMode {
 object PrivateDnsLabels {
     @StringRes
     fun modeLabelRes(mode: PrivateDnsMode): Int = when (mode) {
-        PrivateDnsMode.OFF -> R.string.dns_mode_off
-        PrivateDnsMode.ADGUARD_DEFAULT -> R.string.dns_mode_adguard
-        PrivateDnsMode.CUSTOM -> R.string.dns_mode_custom
+        PrivateDnsMode.OFF -> R.string.dns_preset_automatic
+        PrivateDnsMode.ADGUARD_DEFAULT -> R.string.dns_preset_adguard
+        PrivateDnsMode.CLOUDFLARE -> R.string.dns_preset_cloudflare
+        PrivateDnsMode.GOOGLE -> R.string.dns_preset_google
+        PrivateDnsMode.QUAD9 -> R.string.dns_preset_quad9
+        PrivateDnsMode.CUSTOM -> R.string.dns_preset_custom
+    }
+
+    /** Nome do preset quando o hostname ativo corresponde a um dos servidores conhecidos. */
+    @StringRes
+    fun labelResForHostname(hostname: String?): Int? = when (hostname?.trim()?.lowercase(java.util.Locale.ROOT)) {
+        "dns.adguard-dns.com" -> R.string.dns_preset_adguard
+        "one.one.one.one", "1dot1dot1dot1.cloudflare-dns.com" -> R.string.dns_preset_cloudflare
+        "dns.google" -> R.string.dns_preset_google
+        "dns.quad9.net" -> R.string.dns_preset_quad9
+        else -> null
     }
 }
 

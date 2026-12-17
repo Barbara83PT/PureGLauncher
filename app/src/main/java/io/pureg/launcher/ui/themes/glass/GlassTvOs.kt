@@ -21,7 +21,7 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 /**
  * Tokens do sistema de design **Apple tvOS** do tema `PureG Glass`, alinhados aos
  * tokens v2 do pacote Stitch (`Noite`: painéis `#121826@46%`, cartões `#182030@30-32%`,
- * texto `#F8FAFC`; `Dia`: pílula `#FFFFFF@70%`, painéis `@62%`, cartões `@44%`,
+ * texto `#F8FAFC`; `Dia`: pílula `#FFFFFF@70%`, painéis `@62%`, cartões `@70%`,
  * texto `#191C20`), em espelho de `GlassPalette` (Cristal). Só é usado quando o
  * tema ativo é `PureG Glass` (`scheme.profile.isGlass`); Material e Nothing nunca o leem.
  *
@@ -72,13 +72,16 @@ fun resolveGlassTvOsTokens(isDay: Boolean): GlassTvOsTokens = if (isDay) {
         glassBg = Color(0x9EFFFFFF),
         glassStrong = Color(0xE0F8F8FC),
         pillBg = Color(0xB3FFFFFF),
-        cardRest = Color(0x70FFFFFF),
+        // Dia: cartão em repouso mais opaco (~70%) para texto legível sobre
+        // wallpapers de neve/céu claro sem perder o aspeto de vidro.
+        cardRest = Color(0xB3FFFFFF),
         cardHover = Color(0xB8FFFFFF),
         focusBg = Color(0xFFFFFFFF),
         focusText = Color(0xFF191C20),
         focusSubtext = Color(0xFF404750),
         text = Color(0xFF191C20),
-        textMuted = Color(0xAD3C3C43),
+        // Dia: texto secundário sólido escuro (contraste confortável no modo Dia).
+        textMuted = Color(0xFF2E3540),
         border = Color(0x14000000),
         specular = Color(0xD9FFFFFF),
     )

@@ -7,6 +7,10 @@ import java.util.Locale
  */
 object PrivateDnsValidator {
 
+    const val CLOUDFLARE_PRIVATE_DNS_HOST = "one.one.one.one"
+    const val GOOGLE_PRIVATE_DNS_HOST = "dns.google"
+    const val QUAD9_PRIVATE_DNS_HOST = "dns.quad9.net"
+
     private val LABEL_REGEX = Regex("^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
     private val TLD_REGEX = Regex("^[a-z]{2,63}$")
 
@@ -43,6 +47,9 @@ object PrivateDnsValidator {
         return when (mode) {
             PrivateDnsMode.OFF -> null
             PrivateDnsMode.ADGUARD_DEFAULT -> DEFAULT_PRIVATE_DNS_HOST
+            PrivateDnsMode.CLOUDFLARE -> CLOUDFLARE_PRIVATE_DNS_HOST
+            PrivateDnsMode.GOOGLE -> GOOGLE_PRIVATE_DNS_HOST
+            PrivateDnsMode.QUAD9 -> QUAD9_PRIVATE_DNS_HOST
             PrivateDnsMode.CUSTOM -> {
                 val normalized = normalizeHostname(customHost)
                 normalized.takeIf { isValidHostname(it) }
