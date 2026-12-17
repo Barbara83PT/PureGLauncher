@@ -51,6 +51,8 @@ import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGVisualScheme
+import io.pureg.launcher.ui.themes.glass.GlassAppContextMenuSheet
+import io.pureg.launcher.ui.themes.nothing.NothingAppContextMenuSheet
 import kotlinx.coroutines.delay
 
 /**
@@ -77,6 +79,47 @@ fun AppContextMenuDialog(
     val confirmKeyGuard = remember(app.packageName) { DpadConfirmKeyGuard() }
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+
+    if (scheme.profile.isGlass) {
+        // Lote 1 — Glass (Apple tvOS): painel flutuante à direita com *White Focus Pill*.
+        GlassAppContextMenuSheet(
+            app = app,
+            currentFolderName = currentFolderName,
+            confirmKeyGuard = confirmKeyGuard,
+            onDismiss = onDismiss,
+            onOpenApp = onOpenApp,
+            onToggleFavorite = onToggleFavorite,
+            onMove = onMove,
+            onMoveToFolder = onMoveToFolder,
+            onToggleHidden = onToggleHidden,
+            onOpenAppInfo = onOpenAppInfo,
+            onUninstall = onUninstall,
+            showMoveAction = showMoveAction,
+            onClosedFocusRequester = onClosedFocusRequester,
+        )
+        return
+    }
+
+    if (scheme.profile.isNothing) {
+        // Lote 1 — Nothing (Dot-Matrix Modular): painel técnico `12.dp` com ações em letra
+        // dot-matrix MAIÚSCULAS e foco invertido monocromático + ponto `#D71921`.
+        NothingAppContextMenuSheet(
+            app = app,
+            currentFolderName = currentFolderName,
+            confirmKeyGuard = confirmKeyGuard,
+            onDismiss = onDismiss,
+            onOpenApp = onOpenApp,
+            onToggleFavorite = onToggleFavorite,
+            onMove = onMove,
+            onMoveToFolder = onMoveToFolder,
+            onToggleHidden = onToggleHidden,
+            onOpenAppInfo = onOpenAppInfo,
+            onUninstall = onUninstall,
+            showMoveAction = showMoveAction,
+            onClosedFocusRequester = onClosedFocusRequester,
+        )
+        return
+    }
 
     LaunchedEffect(app.packageName) {
         delay(60)

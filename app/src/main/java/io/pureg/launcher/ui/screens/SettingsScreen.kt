@@ -36,8 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -106,6 +104,8 @@ import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGPillShape
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
+import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
+import io.pureg.launcher.ui.themes.glass.GlassSettingsScreen
 import io.pureg.launcher.ui.themes.material.MaterialSettingsSplitView
 
 private data class SettingsCategoryMeta(
@@ -613,24 +613,6 @@ fun SettingsScreen(
     } else {
         Modifier.border(BorderStroke(1.dp, scheme.sheetBorder), sheetShape)
     }
-    val glassSpecularModifier = if (scheme.profile.isGlass && !perf.ultraLightActive) {
-        Modifier.drawWithCache {
-            val specularColor = scheme.glassTopSpecular
-            val strokePx = 1.dp.toPx()
-            val insetPx = 18.dp.toPx()
-            onDrawWithContent {
-                drawContent()
-                drawLine(
-                    color = specularColor,
-                    start = Offset(insetPx, strokePx * 0.5f),
-                    end = Offset((size.width - insetPx).coerceAtLeast(insetPx), strokePx * 0.5f),
-                    strokeWidth = strokePx,
-                )
-            }
-        }
-    } else {
-        Modifier
-    }
     val nothingDotModifier = if (scheme.profile == PureGDesignProfile.NOTHING_DOT && !perf.ultraLightActive) {
         Modifier.nothingDotMatrixBackground(scheme)
     } else {
@@ -639,6 +621,34 @@ fun SettingsScreen(
 
     if (scheme.profile.isMaterial) {
         MaterialSettingsSplitView(
+            categories = visibleCategories,
+            selectedCategory = selectedCategory,
+            categoryFocusRequesters = categoryFocusRequesters,
+            topBarSettingsFocusRequester = topBarSettingsFocusRequester,
+            activeCategoryRequester = activeCategoryRequester,
+            rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+            firstDetailItemPlaced = firstDetailItemPlaced,
+            detailScrollState = detailScrollState,
+            onSelectCategory = { category ->
+                selectedCategory = category
+                pendingMoveRightToPanel = true
+            },
+            onRightPanelFocusChange = { isRightPanelFocused = it },
+            modifier = modifier,
+        ) {
+            CompositionLocalProvider(
+                LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester,
+                LocalSettingsActiveCategoryFocusRequester provides activeCategoryRequester,
+            ) {
+                settingsPaneContent()
+            }
+        }
+    } else if (scheme.profile.isGlass) {
+        // Lote 2A — Glass (Apple tvOS): Centro de Controlo flutuante à direita com Home viva à esquerda.
+        GlassSettingsScreen(
+            uiState = uiState,
+            activeThemeLabel = activeThemeLabel,
+            editionLabel = editionLabel,
             categories = visibleCategories,
             selectedCategory = selectedCategory,
             categoryFocusRequesters = categoryFocusRequesters,
@@ -690,7 +700,6 @@ fun SettingsScreen(
                     .clip(sheetShape)
                     .background(scheme.sheetSurface.copy(alpha = if (scheme.profile.isGlass) 0.76f else 0.86f), sheetShape)
                     .then(sheetBorderModifier)
-                    .then(glassSpecularModifier)
                     .padding(10.dp)
                     .focusGroup(),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -796,7 +805,6 @@ fun SettingsScreen(
                     .background(scheme.sheetSurface, sheetShape)
                     .then(nothingDotModifier)
                     .then(sheetBorderModifier)
-                    .then(glassSpecularModifier)
                     .onFocusChanged { isRightPanelFocused = it.hasFocus }
                     .focusGroup(),
             ) {
@@ -855,6 +863,32 @@ fun SettingsScreen(
     if (BuildConfig.ENABLE_COMPANION_BRIDGE && showDebloatSheet) {
         val debloatFirstFocus = remember { FocusRequester() }
         val debloatBackFocus = remember { FocusRequester() }
+        if (scheme.profile.isGlass) {
+            // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita para o Clean Debloat.
+            GlassOverlayCardShell(
+                title = stringResource(R.string.settings_acc_debloat_title),
+                subtitle = stringResource(R.string.settings_summary_bridge_ready),
+                onDismiss = { showDebloatSheet = false },
+                fillMaxSafeHeight = true,
+                onClosedFocusRequester = activeCategoryRequester,
+            ) {
+                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+                    debloatFeatureProvider.SettingsSectionEntry(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        firstItemFocusRequester = debloatFirstFocus,
+                        backToLeftFocusRequester = debloatBackFocus,
+                        onOpenCompanion = { showCompanionOverlay = true },
+                        onSystemPermissionUpdated = onRefreshSystemModules,
+                        onFirstItemPlaced = {},
+                        themeModeName = uiState.menuThemeMode.name,
+                        languageTag = uiState.selectedLanguageTag,
+                        ultraLight = uiState.visualConfig.ultraLightActive,
+                    )
+                }
+            }
+        } else {
         PureGSideSheet(
             title = stringResource(R.string.settings_acc_debloat_title),
             subtitle = stringResource(R.string.settings_summary_bridge_ready),
@@ -878,11 +912,42 @@ fun SettingsScreen(
                 )
             }
         }
+        }
     }
 
     if (BuildConfig.ENABLE_DEV_LAB && showDevLabSheet) {
         val devFirstFocus = remember { FocusRequester() }
         val devBackFocus = remember { FocusRequester() }
+        if (scheme.profile.isGlass) {
+            // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita para o Laboratório Dev.
+            GlassOverlayCardShell(
+                title = stringResource(R.string.settings_nav_dev_lab),
+                subtitle = stringResource(R.string.settings_dev_lab_banner_desc),
+                onDismiss = { showDevLabSheet = false },
+                fillMaxSafeHeight = true,
+                onClosedFocusRequester = activeCategoryRequester,
+            ) {
+                DevLabSettingsPane(
+                    uiState = uiState,
+                    firstItemFocusRequester = devFirstFocus,
+                    backToLeftFocusRequester = devBackFocus,
+                    onOpenOnboardingNow = onOpenOnboardingNow,
+                    onResetOnboardingFlag = onResetOnboardingFlag,
+                    onTestScreensaverNow = { showScreensaverPreviewOverlay = true },
+                    onMenuThemeModeChange = onMenuThemeModeChange,
+                    onDynamicWallpaperPreviewChange = onDynamicWallpaperPreviewChange,
+                    onDynamicWallpaperResetPreview = onDynamicWallpaperResetPreview,
+                    onDynamicWallpaperEnterFullScreen = onDynamicWallpaperEnterFullScreen,
+                    onShowWatchNextDiagnosticsToggle = onShowWatchNextDiagnosticsToggle,
+                    onLiquidGlassToggle = onLiquidGlassToggle,
+                    onLiquidClockToggle = onLiquidClockToggle,
+                    onPersonalMessageTestSync = onPersonalMessageTestSync,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                )
+            }
+        } else {
         PureGSideSheet(
             title = stringResource(R.string.settings_nav_dev_lab),
             subtitle = stringResource(R.string.settings_dev_lab_banner_desc),
@@ -909,6 +974,7 @@ fun SettingsScreen(
                     .weight(1f)
                     .fillMaxWidth(),
             )
+        }
         }
     }
 

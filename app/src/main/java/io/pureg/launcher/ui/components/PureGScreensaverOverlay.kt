@@ -1,9 +1,7 @@
 package io.pureg.launcher.ui.components
 
 import android.view.KeyEvent
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -18,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Lock
@@ -68,6 +64,8 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
+import io.pureg.launcher.ui.themes.glass.PureGGlassScreensaver
+import io.pureg.launcher.ui.themes.nothing.NothingScreensaver
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.time.Instant
@@ -76,7 +74,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-private data class LockScreenRenderModel(
+internal data class LockScreenRenderModel(
     val timeText: String,
     val shortDateText: String,
     val fullDateText: String,
@@ -240,8 +238,8 @@ fun PureGScreensaverOverlay(
             ) {
                 when (scheme.profile) {
                     PureGDesignProfile.MATERIAL_TONAL -> BloqueioMaterialTonal(model, scheme)
-                    PureGDesignProfile.GLASS_CRISTAL -> BloqueioGlassCristal(model, scheme)
-                    PureGDesignProfile.NOTHING_DOT -> BloqueioNothingDot(model, scheme)
+                    PureGDesignProfile.GLASS_CRISTAL -> PureGGlassScreensaver(model = model)
+                    PureGDesignProfile.NOTHING_DOT -> NothingScreensaver(model = model, scheme = scheme)
                 }
             }
         }
@@ -260,58 +258,6 @@ fun PureGScreensaverOverlay(
         }
     } else {
         overlayContent()
-    }
-}
-
-private fun lockCardBg(scheme: PureGVisualScheme): Color = when {
-    scheme.profile.isGlass && scheme.isDay -> scheme.surfaceContainerLowest.copy(alpha = 0.78f)
-    scheme.profile.isGlass -> scheme.surface.copy(alpha = 0.62f)
-    scheme.profile.isNothing -> scheme.surfaceDim.copy(alpha = 0.92f)
-    else -> scheme.surfaceContainerLow.copy(alpha = 0.95f)
-}
-
-@Composable
-private fun LockHintPill(
-    scheme: PureGVisualScheme,
-    modifier: Modifier = Modifier,
-    @Suppress("UNUSED_PARAMETER") compactBadgeText: Boolean = false,
-) {
-    val bg = lockCardBg(scheme)
-    val shape = CircleShape
-    val borderColor = if (scheme.profile.isGlass) {
-        if (scheme.isDay) Color.White.copy(alpha = 0.80f) else scheme.onSurface.copy(alpha = 0.25f)
-    } else {
-        scheme.outlineVariant.copy(alpha = 0.70f)
-    }
-
-    Row(
-        modifier = modifier
-            .background(bg, shape)
-            .border(1.dp, borderColor, shape)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (!compactBadgeText) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = null,
-                tint = if (scheme.profile.isMaterial) scheme.primary else scheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        Text(
-            text = stringResource(
-                if (compactBadgeText) R.string.screensaver_back_badge else R.string.screensaver_exit_hint,
-            ),
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = if (scheme.profile.isNothing) scheme.labelFont else scheme.bodyFont,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-            ),
-            color = scheme.onSurfaceVariant,
-            maxLines = 1,
-        )
     }
 }
 
@@ -463,221 +409,6 @@ private fun BloqueioMaterialTonal(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun BloqueioGlassCristal(
-    model: LockScreenRenderModel,
-    scheme: PureGVisualScheme,
-) {
-    val bg = lockCardBg(scheme)
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        if (model.hasHud) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .size(236.dp)
-                    .background(bg, CircleShape)
-                    .border(2.dp, scheme.primary.copy(alpha = 0.50f), CircleShape)
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                model.temperatureText?.let { temp ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_weather),
-                            contentDescription = null,
-                            tint = scheme.primary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = temp,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont),
-                            color = scheme.onSurface,
-                        )
-                    }
-                }
-                if (model.showClock) {
-                    Text(
-                        text = model.timeText,
-                        style = MaterialTheme.typography.displayLarge.copy(
-                            fontFamily = scheme.displayFont,
-                            fontFeatureSettings = "tnum",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 54.sp,
-                        ),
-                        color = scheme.onSurface,
-                    )
-                }
-                if (model.showWeekday) {
-                    Text(
-                        text = model.shortDateText,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont),
-                        color = scheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-
-        Column(
-            modifier = Modifier.align(Alignment.BottomEnd),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            model.nowPlaying?.let { media ->
-                val title = media.title.ifBlank { stringResource(R.string.home_now_playing_title) }
-                val sub = media.artist.ifBlank { media.appLabel }
-                Row(
-                    modifier = Modifier
-                        .widthIn(max = 460.dp)
-                        .background(bg, CircleShape)
-                        .border(1.dp, scheme.primary.copy(alpha = 0.40f), CircleShape)
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(scheme.primary.copy(alpha = 0.25f), CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = null,
-                            tint = scheme.primary,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = scheme.headlineFont,
-                                fontWeight = FontWeight.SemiBold,
-                            ),
-                            color = scheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (sub.isNotBlank()) {
-                            Text(
-                                text = sub,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont),
-                                color = scheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
-            LockHintPill(scheme = scheme)
-        }
-    }
-}
-
-@Composable
-private fun BloqueioNothingDot(
-    model: LockScreenRenderModel,
-    scheme: PureGVisualScheme,
-) {
-    val bg = lockCardBg(scheme)
-    val border = scheme.outlineVariant
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        if (model.hasHud) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .background(bg, RoundedCornerShape(scheme.cardRadius))
-                    .border(1.dp, border, RoundedCornerShape(scheme.cardRadius))
-                    .padding(horizontal = 24.dp, vertical = 18.dp),
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (model.showClock) {
-                    Text(
-                        text = model.timeText,
-                        style = MaterialTheme.typography.displayLarge.copy(
-                            fontFamily = scheme.displayFont,
-                            fontFeatureSettings = "tnum",
-                            fontSize = 54.sp,
-                        ),
-                        color = scheme.onSurface,
-                    )
-                }
-                val meta = listOfNotNull(
-                    model.dotDateText.takeIf { model.showWeekday },
-                    model.weatherCityText?.uppercase(),
-                ).joinToString(" // ")
-                if (meta.isNotBlank()) {
-                    Text(
-                        text = meta,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = scheme.labelFont,
-                            letterSpacing = 0.7.sp,
-                        ),
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-
-        model.nowPlaying?.let { media ->
-            val title = media.title.ifBlank { stringResource(R.string.home_now_playing_title) }
-            val source = media.appLabel.ifBlank { media.artist }
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .widthIn(max = 460.dp)
-                    .background(bg, CircleShape)
-                    .border(1.dp, border, CircleShape)
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .background(scheme.error, CircleShape),
-                )
-                Column {
-                    Text(
-                        text = title.uppercase(),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = scheme.displayFont,
-                            letterSpacing = 0.6.sp,
-                        ),
-                        color = scheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (source.isNotBlank()) {
-                        Text(
-                            text = source.uppercase(),
-                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont),
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-
-        LockHintPill(
-            scheme = scheme,
-            compactBadgeText = true,
-            modifier = Modifier.align(Alignment.BottomEnd),
-        )
     }
 }
 

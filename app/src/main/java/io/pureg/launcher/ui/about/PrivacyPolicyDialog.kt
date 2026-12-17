@@ -56,6 +56,7 @@ import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGTokens
+import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -141,61 +142,74 @@ fun PrivacyPolicyDialog(
                     },
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                PrivacyPolicySection(
-                    title = stringResource(R.string.privacy_policy_section_local_title),
-                    body = stringResource(R.string.privacy_policy_section_local_body),
+                PrivacyPolicyBody(
+                    qrMatrix = qrMatrix,
+                    policyUrl = policyUrl,
                 )
-                PrivacyPolicySection(
-                    title = stringResource(R.string.privacy_policy_section_network_title),
-                    body = stringResource(R.string.privacy_policy_section_network_body),
-                )
-                PrivacyPolicySection(
-                    title = stringResource(R.string.privacy_policy_section_permissions_title),
-                    body = stringResource(R.string.privacy_policy_section_permissions_body),
-                )
-                PrivacyPolicySection(
-                    title = stringResource(R.string.privacy_policy_section_control_title),
-                    body = stringResource(R.string.privacy_policy_section_control_body),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(104.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White)
-                            .padding(6.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val matrix = qrMatrix
-                        if (matrix != null) {
-                            BitMatrixQrGraphic(
-                                matrix = matrix,
-                                modifier = Modifier.fillMaxSize(),
-                            )
+            }
+        }
+        return
+    }
+
+    if (scheme.profile.isGlass) {
+        // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita (não colado à margem).
+        val bodyFocusRequester = remember { FocusRequester() }
+        LaunchedEffect(Unit) {
+            runCatching { bodyFocusRequester.requestFocus() }
+        }
+        GlassOverlayCardShell(
+            title = stringResource(R.string.privacy_policy_title),
+            subtitle = stringResource(R.string.privacy_policy_subtitle),
+            onDismiss = { dismissWithRestore() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState)
+                    .focusRequester(bodyFocusRequester)
+                    .focusable()
+                    .onPreviewKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyDown) {
+                            when (event.key) {
+                                Key.DirectionDown -> {
+                                    if (scrollState.value < scrollState.maxValue) {
+                                        scope.launch {
+                                            scrollState.animateScrollTo(
+                                                (scrollState.value + 110).coerceAtMost(scrollState.maxValue),
+                                            )
+                                        }
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                                Key.DirectionUp -> {
+                                    if (scrollState.value > 0) {
+                                        scope.launch {
+                                            scrollState.animateScrollTo(
+                                                (scrollState.value - 110).coerceAtLeast(0),
+                                            )
+                                        }
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                                else -> false
+                            }
+                        } else {
+                            false
                         }
-                    }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = stringResource(R.string.privacy_policy_url_label),
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
-                            ),
-                            color = scheme.accent,
-                        )
-                        Text(
-                            text = policyUrl,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+                    },
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                PrivacyPolicyBody(
+                    qrMatrix = qrMatrix,
+                    policyUrl = policyUrl,
+                )
             }
         }
         return
@@ -436,6 +450,69 @@ private fun PrivacyPolicySection(
             ),
             color = scheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun PrivacyPolicyBody(
+    qrMatrix: BitMatrix?,
+    policyUrl: String,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    PrivacyPolicySection(
+        title = stringResource(R.string.privacy_policy_section_local_title),
+        body = stringResource(R.string.privacy_policy_section_local_body),
+    )
+    PrivacyPolicySection(
+        title = stringResource(R.string.privacy_policy_section_network_title),
+        body = stringResource(R.string.privacy_policy_section_network_body),
+    )
+    PrivacyPolicySection(
+        title = stringResource(R.string.privacy_policy_section_permissions_title),
+        body = stringResource(R.string.privacy_policy_section_permissions_body),
+    )
+    PrivacyPolicySection(
+        title = stringResource(R.string.privacy_policy_section_control_title),
+        body = stringResource(R.string.privacy_policy_section_control_body),
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(104.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.White)
+                .padding(6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val matrix = qrMatrix
+            if (matrix != null) {
+                BitMatrixQrGraphic(
+                    matrix = matrix,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = stringResource(R.string.privacy_policy_url_label),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                ),
+                color = scheme.accent,
+            )
+            Text(
+                text = policyUrl,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                color = scheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

@@ -59,7 +59,14 @@ class HomeScreenContractTest {
         assertFalse("TopNavigationBar não deve ter Color(0x...) literal", topBarSrc.contains("Color(0x"))
         assertFalse("TopNavigationBar não deve ter leftSpacerWeight assimétrico", topBarSrc.contains("leftSpacerWeight"))
         assertTrue("Material alinha abas ao Start com Spacer(weight(1f))", topBarSrc.contains("if (scheme.profile.isMaterial)") && topBarSrc.contains("Spacer(modifier = Modifier.weight(1f))"))
-        assertTrue("Material sem cápsula envolvente pesada (só Glass)", topBarSrc.contains("val hasOuterCapsule = isGlass"))
+        // Lote 1 Glass (Apple tvOS): pílula flutuante dedicada em ui/themes/glass, ativada só quando o tema é PureG Glass.
+        assertTrue(
+            "Glass usa a pílula dedicada GlassTopBarTabRow (só quando isGlass)",
+            topBarSrc.contains("if (isGlass)") && topBarSrc.contains("GlassTopBarTabRow"),
+        )
+        val glassTopBarSrc = appFile("src/main/java/io/pureg/launcher/ui/themes/glass/GlassTopBar.kt").readText()
+        assertTrue("Pílula Glass centrada com pílula tvOS", glassTopBarSrc.contains("GlassTvOsDimensions"))
+        assertTrue("Separadores Glass com auto-seleção imediata por foco", glassTopBarSrc.contains("autoSelectOnFocus"))
 
         val islandSrc = appFile("src/main/java/io/pureg/launcher/ui/components/DynamicMediaIsland.kt").readText()
         assertTrue(islandSrc.contains("lockedCollapsedWidthPx"))

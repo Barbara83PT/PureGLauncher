@@ -56,6 +56,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
+import io.pureg.launcher.ui.themes.glass.GlassWidgetsTile
+import io.pureg.launcher.ui.themes.nothing.NothingWidgetsTile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -441,6 +443,33 @@ private fun WidgetsTelemetryTile(
 ) {
     val cardShape = RoundedCornerShape(scheme.cardRadius)
     var isFocused by remember { mutableStateOf(false) }
+    if (scheme.profile.isGlass) {
+        // Lote 1 — Glass (Apple tvOS): bloco de vidro tvOS com foco branco luminoso.
+        GlassWidgetsTile(
+            tag = tag,
+            headline = headline,
+            subtitle = subtitle,
+            accentColor = accentColor,
+            headlineLarge = headlineLarge,
+            onClick = onClick,
+            modifier = modifier,
+        )
+        return
+    }
+    if (scheme.profile.isNothing) {
+        // Lote 1 — Stitch Nothing: módulo bento 12dp com grelha dot-matrix 8dp e foco invertido.
+        NothingWidgetsTile(
+            tag = tag,
+            headline = headline,
+            subtitle = subtitle,
+            accentColor = accentColor,
+            headlineLarge = headlineLarge,
+            ultraLight = ultraLight,
+            onClick = onClick,
+            modifier = modifier,
+        )
+        return
+    }
     val normalBg = containerColorOverride ?: if (scheme.profile.isMaterial) scheme.cardSurface else scheme.sheetSurface
     val normalFg = contentColorOverride ?: scheme.onSurface
     val normalMuted = if (contentColorOverride != null) contentColorOverride.copy(alpha = 0.85f) else scheme.onSurfaceVariant

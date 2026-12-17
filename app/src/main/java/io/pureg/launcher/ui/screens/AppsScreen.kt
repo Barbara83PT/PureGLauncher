@@ -85,6 +85,10 @@ import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
+import io.pureg.launcher.ui.themes.glass.GlassAppsGridContainer
+import io.pureg.launcher.ui.themes.glass.GlassHiddenAppsBanner
+import io.pureg.launcher.ui.themes.nothing.NothingAppsGridPanel
+import io.pureg.launcher.ui.themes.nothing.NothingAppsHeaderRow
 
 /**
  * Política pura (testável em JVM) de navegação `BACK` em [AppsScreen]:
@@ -330,6 +334,11 @@ fun AppsScreen(
             .padding(start = 48.dp, end = 48.dp, top = 8.dp, bottom = 27.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // Lote 1 — Stitch Nothing: cabeçalho técnico "APLICAÇÕES // N INSTALADAS" (só tema Nothing).
+        if (scheme.profile.isNothing) {
+            NothingAppsHeaderRow(appCount = uiState.allVisibleApps.size)
+        }
+
         // 1. Barra Única do Organizador: filtros inteligentes à esquerda + 3 controlos compactos à direita
         Row(
             modifier = Modifier
@@ -544,6 +553,53 @@ fun AppsScreen(
 
                 showHiddenApps -> {
                     val activeFilterTarget = firstFilterFocusRequester ?: selectedFilterFocusRequester
+                    if (scheme.profile.isGlass) {
+                        // Lote 1 — Glass (Apple tvOS): faixa de vidro + grelha em painel flutuante.
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            GlassHiddenAppsBanner(hiddenCount = hiddenApps.size)
+                            GlassAppsGridContainer(
+                                showGrabber = false,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                LazyVerticalGrid(
+                                    state = hiddenGridState,
+                                    columns = GridCells.Fixed(iconMetrics.gridColumns),
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                                ) {
+                                    itemsIndexed(
+                                        items = hiddenApps,
+                                        key = { _, app -> "hidden_${app.packageName}" },
+                                        contentType = { _, _ -> "hidden_app_tile" },
+                                    ) { index, app ->
+                                        val firstRowUpModifier = if (index < iconMetrics.gridColumns) {
+                                            Modifier.focusProperties { up = activeFilterTarget }
+                                        } else {
+                                            Modifier
+                                        }
+                                        PureGAppIconCard(
+                                            app = app,
+                                            metrics = iconMetrics,
+                                            indexInContainer = index,
+                                            gridColumns = iconMetrics.gridColumns,
+                                            onClick = { onLaunchApp(app) },
+                                            onLongClick = { onOpenAppMenu(app) },
+                                            showFavoriteBadge = false,
+                                            fillAvailableWidth = true,
+                                            labelColorOverride = scheme.onSurface,
+                                            focusedLabelColorOverride = scheme.onSurface,
+                                            surfaceModifier = tileFocusModifier(app, index, firstRowUpModifier),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else {
                     Column(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -609,6 +665,7 @@ fun AppsScreen(
                                 )
                             }
                         }
+                    }
                     }
                 }
 
@@ -745,65 +802,38 @@ fun AppsScreen(
                         }
 
                         PureGDesignProfile.GLASS_CRISTAL -> {
-                            // Glass Cristal: Wallpaper em cima + Bottom Sheet cristalina em baixo
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                Spacer(modifier = Modifier.weight(0.18f))
-                                val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
-                                Column(
-                                    modifier = Modifier
-                                        .weight(0.82f)
-                                        .fillMaxWidth()
-                                        .background(scheme.sheetSurface, sheetShape)
-                                        .border(1.dp, scheme.sheetBorder, sheetShape)
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                            // Lote 1 — Glass (Apple tvOS): grelha dentro de um painel de vidro
+                            // flutuante com pega superior (Stitch `pureg_glass_aplica_es`).
+                            GlassAppsGridContainer {
+                                LazyVerticalGrid(
+                                    state = normalGridState,
+                                    columns = GridCells.Fixed(iconMetrics.gridColumns),
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .width(48.dp)
-                                            .height(4.dp)
-                                            .clip(CircleShape)
-                                            .background(scheme.onSurface.copy(alpha = 0.36f))
-                                            .align(Alignment.CenterHorizontally),
-                                    )
-                                    LazyVerticalGrid(
-                                        state = normalGridState,
-                                        columns = GridCells.Fixed(iconMetrics.gridColumns),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .weight(1f),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
-                                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                                    ) {
-                                        itemsIndexed(
-                                            items = gridEntries,
-                                            key = { _, entry -> "cristal_${entry.stableKey}" },
-                                            contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
-                                        ) { index, entry ->
-                                            val firstRowUpModifier = if (index < iconMetrics.gridColumns) {
-                                                Modifier.focusProperties { up = activeFilterTarget }
-                                            } else {
-                                                Modifier
-                                            }
-                                            renderEntryTile(index, entry, firstRowUpModifier, true, true)
+                                    itemsIndexed(
+                                        items = gridEntries,
+                                        key = { _, entry -> "cristal_${entry.stableKey}" },
+                                        contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
+                                    ) { index, entry ->
+                                        val firstRowUpModifier = if (index < iconMetrics.gridColumns) {
+                                            Modifier.focusProperties { up = activeFilterTarget }
+                                        } else {
+                                            Modifier
                                         }
+                                        renderEntryTile(index, entry, firstRowUpModifier, true, true)
                                     }
                                 }
                             }
                         }
 
                         PureGDesignProfile.NOTHING_DOT -> {
-                            // Nothing Dot: Grelha Dot-Matrix unificada
+                            // Lote 1 — Stitch Nothing: grelha modular dentro do painel técnico
+                            // `12.dp` com grelha dot-matrix `8.dp` (condicional a `!ultraLightActive`).
                             val dotCols = iconMetrics.gridColumns.coerceAtLeast(4)
-                            val dotShape = RoundedCornerShape(scheme.cardRadius)
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(scheme.sheetSurface, dotShape)
-                                    .border(1.dp, scheme.sheetBorder, dotShape)
-                                    .padding(12.dp),
-                            ) {
+                            NothingAppsGridPanel {
                                 LazyVerticalGrid(
                                     state = normalGridState,
                                     columns = GridCells.Fixed(dotCols),
@@ -899,6 +929,11 @@ fun AppsScreen(
 
         // 3. Dica compacta no canto inferior direito apenas quando há aplicações na grelha
         if (!showHiddenApps || hiddenApps.isNotEmpty()) {
+            val hintShape = if (scheme.profile.isNothing) {
+                RoundedCornerShape(scheme.chipRadius)
+            } else {
+                CircleShape
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -908,8 +943,8 @@ fun AppsScreen(
             ) {
                 Row(
                     modifier = Modifier
-                        .background(scheme.sheetSurface.copy(alpha = if (scheme.isDay) 0.90f else 0.78f), CircleShape)
-                        .border(1.dp, scheme.sheetBorder, CircleShape)
+                        .background(scheme.sheetSurface.copy(alpha = if (scheme.isDay) 0.90f else 0.78f), hintShape)
+                        .border(1.dp, scheme.sheetBorder, hintShape)
                         .padding(horizontal = 12.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1032,7 +1067,12 @@ private fun OrganizerHiddenAppsIconButton(
 ) {
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-    val hiddenShape = if (scheme.profile.isMaterial) RoundedCornerShape(scheme.chipRadius) else CircleShape
+    // Nothing: cantos geométricos secos 8.dp (zero pílulas circulares).
+    val hiddenShape = when {
+        scheme.profile.isNothing -> RoundedCornerShape(scheme.chipRadius)
+        scheme.profile.isMaterial -> RoundedCornerShape(scheme.chipRadius)
+        else -> CircleShape
+    }
 
     Surface(
         selected = selected,

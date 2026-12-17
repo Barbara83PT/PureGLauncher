@@ -1,0 +1,561 @@
+package io.pureg.launcher.ui.themes.glass
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Glow
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import coil3.compose.AsyncImage
+import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.feature.apps.AppIconRequest
+import io.pureg.launcher.feature.apps.InstalledApp
+import io.pureg.launcher.ui.components.DpadConfirmKeyGuard
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import kotlinx.coroutines.delay
+
+/**
+ * Linha de menu tvOS (*Quiet Until Focused*): repouso transparente com ícone em
+ * caixa suave; foco = pílula branca luminosa com inversão automática de tinta.
+ */
+@Composable
+fun GlassTvOsMenuRow(
+    title: String,
+    subtitle: String,
+    accentColor: Color,
+    iconVector: ImageVector?,
+    iconPainterRes: Int?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    requestFocusOnAttach: FocusRequester? = null,
+) {
+    val tokens = rememberGlassTvOsTokens()
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+    val scheme = LocalPureGVisualScheme.current
+    var isFocused by remember { mutableStateOf(false) }
+    val rowShape = RoundedCornerShape(GlassTvOsDimensions.menuRowRadius)
+
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .then(if (requestFocusOnAttach != null) Modifier.focusRequester(requestFocusOnAttach) else Modifier)
+            .onFocusChanged { isFocused = it.isFocused },
+        shape = ClickableSurfaceDefaults.shape(shape = rowShape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = tokens.text,
+            focusedContainerColor = tokens.focusBg,
+            focusedContentColor = tokens.focusText,
+            pressedContainerColor = tokens.focusBg,
+            pressedContentColor = tokens.focusText,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border.None,
+            focusedBorder = Border.None,
+        ),
+        glow = ClickableSurfaceDefaults.glow(
+            glow = Glow.None,
+            focusedGlow = if (ultraLight || !LocalPerformanceProfile.current.enableHeavyShadowsAndGlow) {
+                Glow.None
+            } else {
+                Glow(elevationColor = Color.Black.copy(alpha = 0.50f), elevation = 20.dp)
+            },
+        ),
+        scale = ClickableSurfaceDefaults.scale(
+            focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_CARD,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(
+                        color = if (isFocused) tokens.focusText.copy(alpha = 0.10f) else accentColor.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(12.dp),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                when {
+                    iconPainterRes != null -> Icon(
+                        painter = painterResource(iconPainterRes),
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    iconVector != null -> Icon(
+                        imageVector = iconVector,
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = scheme.headlineFont,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp,
+                    ),
+                    color = if (isFocused) tokens.focusText else tokens.text,
+                    maxLines = 2,
+                    overflow = TextOverflow.Visible,
+                )
+                if (subtitle.isNotBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = scheme.bodyFont,
+                            fontSize = 14.sp,
+                        ),
+                        color = if (isFocused) tokens.focusSubtext else tokens.textMuted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Visible,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Menu contextual exclusivo Glass (`pureg_glass_menu_contextual_app_2`): painel
+ * flutuante à direita (`460.dp`, raio `28.dp`) com as ações reais da app e a
+ * *White Focus Pill* tvOS. A guarda de teclas D-Pad (`confirmKeyGuard`) e o
+ * restauro de foco são preservados na íntegra.
+ */
+@Composable
+internal fun GlassAppContextMenuSheet(
+    app: InstalledApp,
+    currentFolderName: String?,
+    confirmKeyGuard: DpadConfirmKeyGuard,
+    onDismiss: () -> Unit,
+    onOpenApp: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onMove: () -> Unit,
+    onMoveToFolder: () -> Unit,
+    onToggleHidden: () -> Unit,
+    onOpenAppInfo: () -> Unit,
+    onUninstall: () -> Unit,
+    showMoveAction: Boolean,
+    onClosedFocusRequester: FocusRequester?,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val firstActionFocusRequester = remember(app.packageName) { FocusRequester() }
+
+    LaunchedEffect(app.packageName) {
+        delay(60)
+        runCatching { firstActionFocusRequester.requestFocus() }
+    }
+
+    GlassFloatingSidePanel(
+        onDismiss = onDismiss,
+        onClosedFocusRequester = onClosedFocusRequester,
+        panelWidth = GlassTvOsDimensions.contextPanelWidth,
+        panelMaxWidth = GlassTvOsDimensions.contextPanelWidth,
+        maxHeight = null,
+        fillPanelHeight = true,
+        keyGuardModifier = Modifier.onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 8.dp)) {
+            Text(
+                text = app.label,
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontFamily = scheme.headlineFont,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 24.sp,
+                ),
+                color = scheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Visible,
+            )
+            Text(
+                text = app.packageName,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = scheme.bodyFont,
+                    fontSize = 14.sp,
+                ),
+                color = scheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Visible,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(scheme.dividerSubtle),
+        )
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding = PaddingValues(vertical = 2.dp),
+        ) {
+            item(key = "ctx_open") {
+                GlassTvOsMenuRow(
+                    title = stringResource(R.string.app_menu_open),
+                    subtitle = stringResource(R.string.app_menu_open_desc, app.label),
+                    accentColor = scheme.primary,
+                    iconVector = Icons.Rounded.PlayArrow,
+                    iconPainterRes = null,
+                    onClick = onOpenApp,
+                    requestFocusOnAttach = firstActionFocusRequester,
+                )
+            }
+            item(key = "ctx_favorite") {
+                GlassTvOsMenuRow(
+                    title = if (app.isFavorite) {
+                        stringResource(R.string.app_menu_remove_favorite)
+                    } else {
+                        stringResource(R.string.app_menu_add_favorite)
+                    },
+                    subtitle = stringResource(R.string.home_favorites_title),
+                    accentColor = scheme.secondary,
+                    iconVector = Icons.Rounded.Star,
+                    iconPainterRes = null,
+                    onClick = onToggleFavorite,
+                )
+            }
+            if (showMoveAction) {
+                item(key = "ctx_move") {
+                    GlassTvOsMenuRow(
+                        title = stringResource(R.string.app_menu_move),
+                        subtitle = stringResource(R.string.app_menu_move_desc),
+                        accentColor = scheme.primary,
+                        iconVector = null,
+                        iconPainterRes = R.drawable.ic_move,
+                        onClick = onMove,
+                    )
+                }
+            }
+            if (!app.isHidden) {
+                item(key = "ctx_folder") {
+                    GlassTvOsMenuRow(
+                        title = stringResource(R.string.app_menu_move_to_folder),
+                        subtitle = if (!currentFolderName.isNullOrBlank()) {
+                            stringResource(R.string.app_menu_current_folder_format, currentFolderName)
+                        } else {
+                            stringResource(R.string.app_menu_move_to_folder_desc)
+                        },
+                        accentColor = scheme.primary,
+                        iconVector = null,
+                        iconPainterRes = R.drawable.ic_folder,
+                        onClick = onMoveToFolder,
+                    )
+                }
+            }
+            item(key = "ctx_hidden") {
+                GlassTvOsMenuRow(
+                    title = if (app.isHidden) {
+                        stringResource(R.string.app_menu_unhide)
+                    } else {
+                        stringResource(R.string.app_menu_hide)
+                    },
+                    subtitle = stringResource(R.string.apps_tab_hidden),
+                    accentColor = scheme.tertiary,
+                    iconVector = null,
+                    iconPainterRes = R.drawable.ic_visibility_off,
+                    onClick = onToggleHidden,
+                )
+            }
+            item(key = "ctx_info") {
+                GlassTvOsMenuRow(
+                    title = stringResource(R.string.app_menu_info),
+                    subtitle = stringResource(R.string.app_menu_info_desc),
+                    accentColor = scheme.onSurfaceVariant,
+                    iconVector = Icons.Rounded.Settings,
+                    iconPainterRes = null,
+                    onClick = onOpenAppInfo,
+                )
+            }
+            item(key = "ctx_uninstall") {
+                GlassTvOsMenuRow(
+                    title = stringResource(R.string.app_menu_uninstall),
+                    subtitle = app.packageName,
+                    accentColor = scheme.error,
+                    iconVector = Icons.Rounded.Delete,
+                    iconPainterRes = null,
+                    onClick = onUninstall,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Info da App exclusiva Glass (`pureg_glass_info_da_app_2`): painel flutuante à
+ * direita (`440.dp`, raio `22.dp`) com ícone real da app, pacote/versão e linhas
+ * limpas (sem cartões dentro de cartões nem bordas permanentes) + confirmação de
+ * desinstalação inline, mantendo a linha `Fechar` sempre alcançável por D-Pad.
+ */
+@Composable
+fun GlassAppInfoSheet(
+    app: InstalledApp,
+    versionName: String?,
+    onDismiss: () -> Unit,
+    onOpenApp: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onToggleHidden: () -> Unit,
+    onOpenSystemInfo: () -> Unit,
+    onUninstallConfirmed: () -> Unit,
+    onClosedFocusRequester: FocusRequester?,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val profile = LocalPerformanceProfile.current
+    val firstFocus = remember(app.packageName) { FocusRequester() }
+    var confirmingUninstall by remember(app.packageName) { mutableStateOf(false) }
+
+    LaunchedEffect(app.packageName) {
+        runCatching { firstFocus.requestFocus() }
+    }
+
+    val iconRequest = remember(app.packageName, app.activityName, profile.preferRgb565) {
+        AppIconRequest(
+            packageName = app.packageName,
+            activityName = app.activityName,
+            preferBanner = false,
+            targetWidthPx = 112,
+            targetHeightPx = 112,
+            preferRgb565 = profile.preferRgb565,
+            padNonAdaptiveIcon = true,
+        )
+    }
+
+    GlassFloatingSidePanel(
+        onDismiss = onDismiss,
+        onClosedFocusRequester = onClosedFocusRequester,
+        panelWidth = GlassTvOsDimensions.infoPanelWidth,
+        panelMaxWidth = GlassTvOsDimensions.overlayPanelMaxWidth,
+        maxHeight = 470.dp,
+        fillPanelHeight = false,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .background(
+                            color = scheme.primary.copy(alpha = 0.20f),
+                            shape = RoundedCornerShape(16.dp),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AsyncImage(
+                        model = iconRequest,
+                        contentDescription = app.label,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                        modifier = Modifier.size(44.dp),
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = app.label,
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontFamily = scheme.headlineFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 24.sp,
+                        ),
+                        color = scheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Visible,
+                    )
+                    Text(
+                        text = buildString {
+                            append(app.packageName)
+                            if (!versionName.isNullOrBlank()) {
+                                append(" · v")
+                                append(versionName)
+                            }
+                        },
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = scheme.bodyFont,
+                            fontSize = 14.sp,
+                        ),
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Visible,
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 14.dp)
+                    .height(1.dp)
+                    .background(scheme.dividerSubtle),
+            )
+            Column(
+                modifier = Modifier.padding(top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (confirmingUninstall) {
+                    Text(
+                        text = stringResource(R.string.app_info_uninstall_confirm_title, app.label),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = scheme.headlineFont,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = scheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Visible,
+                    )
+                    Text(
+                        text = stringResource(R.string.app_info_uninstall_confirm_desc),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = scheme.bodyFont,
+                            fontSize = 14.sp,
+                        ),
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 4,
+                        overflow = TextOverflow.Visible,
+                    )
+                    GlassTvOsMenuRow(
+                        title = stringResource(R.string.app_info_uninstall),
+                        subtitle = app.packageName,
+                        accentColor = scheme.error,
+                        iconVector = Icons.Rounded.Delete,
+                        iconPainterRes = null,
+                        onClick = onUninstallConfirmed,
+                        requestFocusOnAttach = firstFocus,
+                    )
+                    GlassTvOsMenuRow(
+                        title = stringResource(R.string.app_menu_close),
+                        subtitle = app.label,
+                        accentColor = scheme.onSurfaceVariant,
+                        iconVector = Icons.Rounded.Close,
+                        iconPainterRes = null,
+                        onClick = { confirmingUninstall = false },
+                    )
+                } else {
+                    GlassTvOsMenuRow(
+                        title = stringResource(R.string.app_info_open),
+                        subtitle = stringResource(R.string.app_menu_open_desc, app.label),
+                        accentColor = scheme.primary,
+                        iconVector = Icons.Rounded.PlayArrow,
+                        iconPainterRes = null,
+                        onClick = onOpenApp,
+                        requestFocusOnAttach = firstFocus,
+                    )
+                    GlassTvOsMenuRow(
+                        title = if (app.isFavorite) {
+                            stringResource(R.string.app_info_favorite_remove)
+                        } else {
+                            stringResource(R.string.app_info_favorite_add)
+                        },
+                        subtitle = stringResource(R.string.home_favorites_title),
+                        accentColor = scheme.secondary,
+                        iconVector = Icons.Rounded.Star,
+                        iconPainterRes = null,
+                        onClick = onToggleFavorite,
+                    )
+                    GlassTvOsMenuRow(
+                        title = if (app.isHidden) {
+                            stringResource(R.string.app_info_unhide)
+                        } else {
+                            stringResource(R.string.app_info_hide)
+                        },
+                        subtitle = stringResource(R.string.apps_tab_hidden),
+                        accentColor = scheme.tertiary,
+                        iconVector = Icons.Rounded.Close,
+                        iconPainterRes = null,
+                        onClick = onToggleHidden,
+                    )
+                    GlassTvOsMenuRow(
+                        title = stringResource(R.string.app_info_system),
+                        subtitle = stringResource(R.string.app_menu_info_desc),
+                        accentColor = scheme.onSurfaceVariant,
+                        iconVector = Icons.Rounded.Settings,
+                        iconPainterRes = null,
+                        onClick = onOpenSystemInfo,
+                    )
+                    if (!app.isSystemApp) {
+                        GlassTvOsMenuRow(
+                            title = stringResource(R.string.app_info_uninstall),
+                            subtitle = app.packageName,
+                            accentColor = scheme.error,
+                            iconVector = Icons.Rounded.Delete,
+                            iconPainterRes = null,
+                            onClick = { confirmingUninstall = true },
+                        )
+                    }
+                    GlassTvOsMenuRow(
+                        title = stringResource(R.string.app_menu_close),
+                        subtitle = app.label,
+                        accentColor = scheme.onSurfaceVariant,
+                        iconVector = Icons.Rounded.Close,
+                        iconPainterRes = null,
+                        onClick = {
+                            onDismiss()
+                            runCatching { onClosedFocusRequester?.requestFocus() }
+                        },
+                    )
+                }
+            }
+        }
+    }
+}

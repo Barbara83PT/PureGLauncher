@@ -49,6 +49,7 @@ import io.pureg.launcher.ui.components.PureGSectionCard
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.screens.SettingsActionCard
 import io.pureg.launcher.ui.screens.settingsRightPanelItemFocus
+import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import kotlinx.coroutines.launch
 
@@ -283,6 +284,38 @@ internal fun CleanYourTvCompanionDialog(
         runCatching { firstFocusRequester.requestFocus() }
     }
 
+    val scheme = LocalPureGVisualScheme.current
+    if (scheme.profile.isGlass) {
+        // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita (não colado à margem).
+        GlassOverlayCardShell(
+            title = "",
+            onDismiss = onDismiss,
+            fillMaxSafeHeight = true,
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CompanionDialogBody(
+                    status = status,
+                    client = client,
+                    context = context,
+                    scope = scope,
+                    firstFocusRequester = firstFocusRequester,
+                    themeModeName = themeModeName,
+                    languageTag = languageTag,
+                    ultraLight = ultraLight,
+                    onSystemPermissionUpdated = onSystemPermissionUpdated,
+                    onDismiss = onDismiss,
+                )
+            }
+        }
+        return
+    }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -304,82 +337,110 @@ internal fun CleanYourTvCompanionDialog(
                         color = scheme.onSurface,
                     )
 
-                    if (status.isReady) {
-                        val ver = status.companionVersionName.ifBlank { "1.0" }
-                        PureGSectionCard(
-                            title = stringResource(R.string.companion_connected_title),
-                            description = stringResource(
-                                R.string.companion_connected_desc,
-                                ver,
-                                status.adbStatus,
-                            ),
-                            iconRes = R.drawable.ic_shield_clean,
-                            accentColor = scheme.secondary,
-                            descriptionMaxLines = Int.MAX_VALUE,
-                        )
-                        PureGActionRowCard(
-                            title = stringResource(R.string.companion_open_app_btn),
-                            subtitle = stringResource(R.string.companion_open_app_desc),
-                            iconRes = R.drawable.ic_shield_clean,
-                            accentColor = scheme.primary,
-                            onClick = {
-                                val intent = client.buildOpenPanelIntent(
-                                    initialTab = CleanYourTvBridgeContract.TAB_OVERVIEW,
-                                    themeMode = themeModeName,
-                                    languageTag = languageTag,
-                                    ultraLight = ultraLight,
-                                )
-                                if (intent != null) {
-                                    runCatching { context.startActivity(intent) }
-                                }
-                                onDismiss()
-                            },
-                            modifier = Modifier.focusRequester(firstFocusRequester),
-                        )
-                        PureGActionRowCard(
-                            title = stringResource(R.string.companion_sync_status_btn),
-                            subtitle = stringResource(R.string.companion_sync_status_desc),
-                            iconRes = R.drawable.ic_refresh,
-                            accentColor = scheme.secondary,
-                            onClick = {
-                                scope.launch {
-                                    client.refreshStatus()
-                                    onSystemPermissionUpdated()
-                                }
-                            },
-                        )
-                    } else {
-                        PureGSectionCard(
-                            title = stringResource(R.string.companion_missing_title),
-                            description = stringResource(R.string.companion_missing_desc),
-                            iconRes = R.drawable.ic_shield_clean,
-                            accentColor = scheme.primary,
-                            descriptionMaxLines = Int.MAX_VALUE,
-                        )
-                        PureGActionRowCard(
-                            title = stringResource(R.string.companion_open_github_btn),
-                            subtitle = stringResource(
-                                R.string.companion_open_github_desc,
-                                BuildConfig.CLEANYOURTV_RELEASES_URL,
-                            ),
-                            iconRes = R.drawable.ic_tv_box,
-                            accentColor = scheme.secondary,
-                            onClick = { openGitHubReleasesBrowser(context) },
-                            modifier = Modifier.focusRequester(firstFocusRequester),
-                        )
-                    }
-
-                    PureGActionRowCard(
-                        title = stringResource(R.string.app_menu_close),
-                        subtitle = "",
-                        iconVector = Icons.Rounded.Close,
-                        accentColor = scheme.onSurfaceVariant,
-                        onClick = onDismiss,
+                    CompanionDialogBody(
+                        status = status,
+                        client = client,
+                        context = context,
+                        scope = scope,
+                        firstFocusRequester = firstFocusRequester,
+                        themeModeName = themeModeName,
+                        languageTag = languageTag,
+                        ultraLight = ultraLight,
+                        onSystemPermissionUpdated = onSystemPermissionUpdated,
+                        onDismiss = onDismiss,
                     )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun CompanionDialogBody(
+    status: CleanYourTvBridgeStatus,
+    client: CleanYourTvCompanionClient,
+    context: Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+    firstFocusRequester: FocusRequester,
+    themeModeName: String,
+    languageTag: String,
+    ultraLight: Boolean,
+    onSystemPermissionUpdated: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    if (status != null && status.isReady) {
+        val ver = status.companionVersionName.ifBlank { "1.0" }
+        PureGSectionCard(
+            title = stringResource(R.string.companion_connected_title),
+            description = stringResource(
+                R.string.companion_connected_desc,
+                ver,
+                status.adbStatus,
+            ),
+            iconRes = R.drawable.ic_shield_clean,
+            accentColor = scheme.secondary,
+            descriptionMaxLines = Int.MAX_VALUE,
+        )
+        PureGActionRowCard(
+            title = stringResource(R.string.companion_open_app_btn),
+            subtitle = stringResource(R.string.companion_open_app_desc),
+            iconRes = R.drawable.ic_shield_clean,
+            accentColor = scheme.primary,
+            onClick = {
+                val intent = client.buildOpenPanelIntent(
+                    initialTab = CleanYourTvBridgeContract.TAB_OVERVIEW,
+                    themeMode = themeModeName,
+                    languageTag = languageTag,
+                    ultraLight = ultraLight,
+                )
+                if (intent != null) {
+                    runCatching { context.startActivity(intent) }
+                }
+                onDismiss()
+            },
+            modifier = Modifier.focusRequester(firstFocusRequester),
+        )
+        PureGActionRowCard(
+            title = stringResource(R.string.companion_sync_status_btn),
+            subtitle = stringResource(R.string.companion_sync_status_desc),
+            iconRes = R.drawable.ic_refresh,
+            accentColor = scheme.secondary,
+            onClick = {
+                scope.launch {
+                    client.refreshStatus()
+                    onSystemPermissionUpdated()
+                }
+            },
+        )
+    } else {
+        PureGSectionCard(
+            title = stringResource(R.string.companion_missing_title),
+            description = stringResource(R.string.companion_missing_desc),
+            iconRes = R.drawable.ic_shield_clean,
+            accentColor = scheme.primary,
+            descriptionMaxLines = Int.MAX_VALUE,
+        )
+        PureGActionRowCard(
+            title = stringResource(R.string.companion_open_github_btn),
+            subtitle = stringResource(
+                R.string.companion_open_github_desc,
+                BuildConfig.CLEANYOURTV_RELEASES_URL,
+            ),
+            iconRes = R.drawable.ic_tv_box,
+            accentColor = scheme.secondary,
+            onClick = { openGitHubReleasesBrowser(context) },
+            modifier = Modifier.focusRequester(firstFocusRequester),
+        )
+    }
+
+    PureGActionRowCard(
+        title = stringResource(R.string.app_menu_close),
+        subtitle = "",
+        iconVector = Icons.Rounded.Close,
+        accentColor = scheme.onSurfaceVariant,
+        onClick = onDismiss,
+    )
 }
 
 @Composable

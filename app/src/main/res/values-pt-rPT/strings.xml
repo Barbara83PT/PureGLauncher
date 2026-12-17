@@ -573,6 +573,10 @@
     <string name="settings_nothing_density_compact">Compacta</string>
     <string name="settings_nothing_dot_clock_title">Relógio Dot-Matrix 5×7 no Início</string>
     <string name="settings_nothing_dot_clock_desc">Desenha o relógio do Início em matriz de pontos 5×7 leve no tema PureG Nothing</string>
+    <string name="nothing_menu_dpad_nav">D-PAD ↑↓ navegar</string>
+    <string name="nothing_menu_dpad_actions">OK confirmar · BACK fechar</string>
+    <string name="nothing_apps_header_format">Aplicações // %1$d instaladas</string>
+    <string name="nothing_system_module_title">Estado do sistema</string>
     <string name="settings_memory_profile_title">Perfil de Memória (RAM)</string>
     <string name="settings_memory_profile_auto">Automático</string>
     <string name="settings_memory_profile_balanced">Equilibrado</string>

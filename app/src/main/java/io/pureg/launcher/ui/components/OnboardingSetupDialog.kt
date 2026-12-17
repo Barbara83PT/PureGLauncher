@@ -89,6 +89,7 @@ import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
+import io.pureg.launcher.ui.themes.glass.GlassOnboardingCard
 import io.pureg.launcher.ui.themes.material.MaterialOnboardingCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -337,6 +338,16 @@ fun OnboardingSetupDialog(
 
         if (scheme.profile.isMaterial) {
             MaterialOnboardingCard(
+                step = step,
+                totalSteps = OnboardingNavigationPolicy.TOTAL_STEPS,
+                stepTitles = stepTitles,
+                detailScrollState = onboardingScrollState,
+                content = onboardingStepContent,
+                footer = onboardingFooter,
+            )
+        } else if (scheme.profile.isGlass) {
+            // Lote 2C — Glass (Apple tvOS): cartão de vidro flutuante CENTRADO sobre o wallpaper vivo.
+            GlassOnboardingCard(
                 step = step,
                 totalSteps = OnboardingNavigationPolicy.TOTAL_STEPS,
                 stepTitles = stepTitles,

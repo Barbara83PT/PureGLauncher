@@ -39,6 +39,7 @@ import io.pureg.launcher.feature.profiles.NotificationKind
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGPillShape
+import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
 
 /**
  * Painel lateral estilo TV para o Centro de Notificações.
@@ -77,92 +78,138 @@ fun NotificationsCenterDialog(
         }
     }
 
+    val overlayFooter: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            NotificationsChip(
+                label = stringResource(R.string.app_menu_close),
+                onClick = { close() },
+                modifier = Modifier.focusRequester(closeFocus),
+            )
+        }
+    }
+
+    if (scheme.profile.isGlass) {
+        // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita (não colado à margem).
+        GlassOverlayCardShell(
+            title = stringResource(R.string.notifications_title),
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = overlayFooter,
+        ) {
+            NotificationsCenterContent(
+                visible = visible,
+                nowPlayingTitle = nowPlayingTitle,
+                updateVersionTag = updateVersionTag,
+                firstActionFocus = firstActionFocus,
+                onOpen = {
+                    close()
+                    onOpenKind(it)
+                },
+                onDismissKind = { dismissed = dismissed + it },
+            )
+        }
+        return
+    }
+
     PureGSideSheet(
         title = stringResource(R.string.notifications_title),
         onDismiss = { close() },
         fillMaxSafeHeight = true,
         onClosedFocusRequester = onClosedFocusRequester,
-        footerContent = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                NotificationsChip(
-                    label = stringResource(R.string.app_menu_close),
-                    onClick = { close() },
-                    modifier = Modifier.focusRequester(closeFocus),
-                )
-            }
-        },
+        footerContent = overlayFooter,
     ) {
-        if (visible.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .background(
-                        if (scheme.profile.isMaterial) androidx.compose.ui.graphics.Color.Transparent else scheme.itemNormalBg,
-                        RoundedCornerShape(scheme.cardRadius),
-                    )
-                    .padding(horizontal = 18.dp, vertical = 20.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Text(
-                    text = stringResource(R.string.notifications_empty_desc),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = scheme.bodyFont,
-                        fontSize = 14.sp,
-                    ),
-                    color = scheme.onSurfaceVariant,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
+        NotificationsCenterContent(
+            visible = visible,
+            nowPlayingTitle = nowPlayingTitle,
+            updateVersionTag = updateVersionTag,
+            firstActionFocus = firstActionFocus,
+            onOpen = {
+                close()
+                onOpenKind(it)
+            },
+            onDismissKind = { dismissed = dismissed + it },
+        )
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.NotificationsCenterContent(
+    visible: List<NotificationKind>,
+    nowPlayingTitle: String?,
+    updateVersionTag: String?,
+    firstActionFocus: FocusRequester,
+    onOpen: (NotificationKind) -> Unit,
+    onDismissKind: (NotificationKind) -> Unit,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    if (visible.isEmpty()) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .background(
+                    if (scheme.profile.isMaterial) androidx.compose.ui.graphics.Color.Transparent else scheme.itemNormalBg,
+                    RoundedCornerShape(scheme.cardRadius),
                 )
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(vertical = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                itemsIndexed(visible, key = { _, kind -> kind.name }) { index, kind ->
-                    val (title, desc) = when (kind) {
-                        NotificationKind.NOW_PLAYING -> stringResource(R.string.notifications_nowplaying_title) to
-                            (nowPlayingTitle ?: stringResource(R.string.home_now_playing_title))
-                        NotificationKind.CONTINUE_WATCHING_PERMISSION -> stringResource(R.string.notifications_continue_title) to
-                            stringResource(R.string.notifications_continue_desc)
-                        NotificationKind.SIMKL_NOT_CONNECTED -> stringResource(R.string.notifications_simkl_title) to
-                            stringResource(R.string.notifications_simkl_not_connected)
-                        NotificationKind.ACCESSIBILITY -> stringResource(R.string.notifications_accessibility_title) to
-                            stringResource(R.string.notifications_accessibility_desc)
-                        NotificationKind.UPDATE_AVAILABLE -> stringResource(R.string.notifications_update_title) to
-                            (updateVersionTag ?: "")
-                        NotificationKind.DEBLOAT_BRIDGE -> stringResource(R.string.notifications_debloat_title) to
-                            stringResource(R.string.notifications_debloat_desc)
-                    }
-                    NotificationsRow(
-                        title = title,
-                        description = desc,
-                        onOpen = {
-                            close()
-                            onOpenKind(kind)
-                        },
-                        onDismissKind = { dismissed = dismissed + kind },
-                        openButtonModifier = if (index == 0) {
-                            Modifier.focusRequester(firstActionFocus)
-                        } else {
-                            Modifier
-                        },
+                .padding(horizontal = 18.dp, vertical = 20.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = stringResource(R.string.notifications_empty_desc),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = scheme.bodyFont,
+                    fontSize = 14.sp,
+                ),
+                color = scheme.onSurfaceVariant,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(vertical = 2.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            itemsIndexed(visible, key = { _, kind -> kind.name }) { index, kind ->
+                val (title, desc) = when (kind) {
+                    NotificationKind.NOW_PLAYING -> stringResource(R.string.notifications_nowplaying_title) to
+                        (nowPlayingTitle ?: stringResource(R.string.home_now_playing_title))
+                    NotificationKind.CONTINUE_WATCHING_PERMISSION -> stringResource(R.string.notifications_continue_title) to
+                        stringResource(R.string.notifications_continue_desc)
+                    NotificationKind.SIMKL_NOT_CONNECTED -> stringResource(R.string.notifications_simkl_title) to
+                        stringResource(R.string.notifications_simkl_not_connected)
+                    NotificationKind.ACCESSIBILITY -> stringResource(R.string.notifications_accessibility_title) to
+                        stringResource(R.string.notifications_accessibility_desc)
+                    NotificationKind.UPDATE_AVAILABLE -> stringResource(R.string.notifications_update_title) to
+                        (updateVersionTag ?: "")
+                    NotificationKind.DEBLOAT_BRIDGE -> stringResource(R.string.notifications_debloat_title) to
+                        stringResource(R.string.notifications_debloat_desc)
+                }
+                NotificationsRow(
+                    title = title,
+                    description = desc,
+                    onOpen = { onOpen(kind) },
+                    onDismissKind = { onDismissKind(kind) },
+                    openButtonModifier = if (index == 0) {
+                        Modifier.focusRequester(firstActionFocus)
+                    } else {
+                        Modifier
+                    },
+                )
+                if (index < visible.lastIndex) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(scheme.dividerSubtle),
                     )
-                    if (index < visible.lastIndex) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(scheme.dividerSubtle),
-                        )
-                    }
                 }
             }
         }

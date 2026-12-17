@@ -54,6 +54,7 @@ import io.pureg.launcher.feature.homebutton.RemoteRemapStore
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
 
 private data class DetectedRemoteKey(
     val keyCode: Int,
@@ -385,6 +386,24 @@ fun RemoteRemapDialog(
         ) {
             remapColumn()
         }
+        return
+    }
+
+    if (scheme.profile.isGlass) {
+        // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita; BACK cancela a captação de tecla antes de sair.
+        GlassOverlayCardShell(
+            title = "",
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            onBack = {
+                if (isLearningKey) {
+                    isLearningKey = false
+                } else {
+                    close()
+                }
+            },
+        ) { remapColumn() }
         return
     }
 

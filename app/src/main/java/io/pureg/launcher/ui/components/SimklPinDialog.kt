@@ -39,6 +39,7 @@ import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
 import kotlinx.coroutines.delay
 
 /**
@@ -249,6 +250,17 @@ fun SimklPinDialog(
         ) {
             simklPinColumn()
         }
+        return
+    }
+
+    if (scheme.profile.isGlass) {
+        // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita em vez do diálogo centrado.
+        GlassOverlayCardShell(
+            title = "",
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+        ) { simklPinColumn() }
         return
     }
 

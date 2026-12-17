@@ -60,7 +60,6 @@ import androidx.tv.material3.SelectableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
-import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.media.NowPlayingState
 import io.pureg.launcher.ui.components.DebugBadge
 import io.pureg.launcher.ui.components.DynamicMediaIsland
@@ -70,6 +69,8 @@ import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGVisualScheme
+import io.pureg.launcher.ui.themes.glass.GlassTopBarTabRow
+import io.pureg.launcher.ui.themes.glass.GlassTopBarUtilityCluster
 
 /**
  * Barra de navegação superior limpa e única (`56.dp` de altura útil, margens `48.dp` H):
@@ -346,6 +347,89 @@ private fun TopBarUtilityCluster(
     hasAvailableUpdateBadge: Boolean,
     onSelectDestination: (LauncherDestination) -> Unit,
 ) {
+    val isGlass = scheme.profile.isGlass
+    val leftOfSettingsRequester = when {
+        showNotificationsButton -> notificationsFocusRequester ?: vpnFocusRequester
+        showVpnButton -> vpnFocusRequester
+        else -> leftOfRightControlsRequester
+    }
+    // Lote 1 — Glass (Apple tvOS): bolhas utilitárias flutuantes `44.dp` dedicadas
+    // (`ui/themes/glass`), mantendo exatamente o mesmo encaminhamento de foco.
+    if (isGlass) {
+        val glassVpnModifier = Modifier
+            .focusRequester(vpnFocusRequester)
+            .onFocusChanged { state ->
+                navDebouncer.notifyManualItemFocus(
+                    key = "topbar_vpn",
+                    isFocused = state.isFocused,
+                )
+            }
+            .focusProperties {
+                if (settingsDownFocusRequester != null) {
+                    down = settingsDownFocusRequester
+                }
+                applyHorizontalFocus(
+                    layoutDirection = topBarLayoutDirection,
+                    start = leftOfRightControlsRequester,
+                    end = if (showNotificationsButton) notificationsFocusRequester else resolvedSettingsRequester,
+                )
+            }
+        val glassNotificationsModifier = (if (notificationsFocusRequester != null) {
+            Modifier.focusRequester(notificationsFocusRequester)
+        } else {
+            Modifier
+        }).focusProperties {
+            if (settingsDownFocusRequester != null) down = settingsDownFocusRequester
+            applyHorizontalFocus(
+                layoutDirection = topBarLayoutDirection,
+                start = if (showVpnButton) vpnFocusRequester else leftOfRightControlsRequester,
+                end = resolvedSettingsRequester,
+            )
+        }
+        val glassSettingsModifier = (if (resolvedSettingsRequester != null) {
+            Modifier.focusRequester(resolvedSettingsRequester)
+        } else {
+            Modifier
+        }).onFocusChanged { state ->
+            navDebouncer.notifyManualItemFocus(
+                key = LauncherDestination.SETTINGS,
+                isFocused = state.isFocused,
+            )
+        }.focusProperties {
+            if (settingsDownFocusRequester != null) {
+                down = settingsDownFocusRequester
+            }
+            applyHorizontalFocus(
+                layoutDirection = topBarLayoutDirection,
+                start = leftOfSettingsRequester,
+                end = FocusRequester.Cancel,
+            )
+        }
+        GlassTopBarUtilityCluster(
+            nowPlaying = nowPlaying,
+            onMediaPlayPause = onMediaPlayPause,
+            onMediaSkipPrevious = onMediaSkipPrevious,
+            onMediaSkipNext = onMediaSkipNext,
+            onOpenNowPlayingApp = onOpenNowPlayingApp,
+            dynamicIslandFocusRequester = dynamicIslandFocusRequester,
+            lastPrimaryTabRequester = lastPrimaryTabRequester,
+            rightOfLeftClusterRequester = rightOfLeftClusterRequester,
+            downFocusRequester = downFocusRequester,
+            showVpnButton = showVpnButton,
+            isVpnActive = isVpnActive,
+            onVpnClick = onVpnClick,
+            vpnModifier = glassVpnModifier,
+            showNotificationsButton = showNotificationsButton,
+            notificationsBadgeCount = notificationsBadgeCount,
+            onNotificationsClick = onNotificationsClick,
+            notificationsModifier = glassNotificationsModifier,
+            isSettingsSelected = currentDestination == LauncherDestination.SETTINGS,
+            onSettingsClick = { onSelectDestination(LauncherDestination.SETTINGS) },
+            settingsModifier = glassSettingsModifier,
+        )
+        return
+    }
+
     Row(
         modifier = Modifier.zIndex(5f),
         verticalAlignment = Alignment.CenterVertically,
@@ -423,11 +507,6 @@ private fun TopBarUtilityCluster(
             )
         }
 
-        val leftOfSettingsRequester = when {
-            showNotificationsButton -> notificationsFocusRequester ?: vpnFocusRequester
-            showVpnButton -> vpnFocusRequester
-            else -> leftOfRightControlsRequester
-        }
         val settingsModifier = (if (resolvedSettingsRequester != null) {
             Modifier.focusRequester(resolvedSettingsRequester)
         } else {
@@ -479,47 +558,30 @@ private fun TopBarNavigationCluster(
 ) {
     val isNothing = scheme.profile.isNothing
     val isGlass = scheme.profile.isGlass
-    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-    // Glass usa pílula única centrada; Material (estilo LauncherX à esquerda) e Nothing dispensam cápsula envolvente pesada.
-    val hasOuterCapsule = isGlass
-
-    val capsuleModifier = if (hasOuterCapsule) {
-        val capsuleShape = CircleShape
-        Modifier
-            .background(scheme.topBarFloatingBackground, capsuleShape)
-            .then(
-                if (!ultraLight && scheme.glassTopSpecular.alpha > 0f) {
-                    Modifier.drawWithCache {
-                        val strokePx = 1.dp.toPx()
-                        val insetX = size.height * 0.5f
-                        onDrawBehind {
-                            drawLine(
-                                color = scheme.glassTopSpecular,
-                                start = Offset(insetX, strokePx * 0.5f),
-                                end = Offset(size.width - insetX, strokePx * 0.5f),
-                                strokeWidth = strokePx,
-                            )
-                        }
-                    }
-                } else {
-                    Modifier
-                },
-            )
-            .border(1.dp, scheme.hudBorder, capsuleShape)
-            .padding(horizontal = 6.dp, vertical = 4.dp)
-    } else {
-        Modifier
+    // Lote 1 — Glass (Apple tvOS): pílula flutuante centrada dedicada em `ui/themes/glass`
+    // com *White Focus Pill*; Material (LauncherX) e Nothing mantêm o layout original.
+    if (isGlass) {
+        GlassTopBarTabRow(
+            primaryTabs = primaryTabs,
+            currentDestination = currentDestination,
+            onSelectDestination = onSelectDestination,
+            homeFocusRequester = homeFocusRequester,
+            tabFocusRequesters = tabFocusRequesters,
+            lastPrimaryDestination = lastPrimaryDestination,
+            dynamicIslandFocusRequester = dynamicIslandFocusRequester,
+            rightOfLeftClusterRequester = rightOfLeftClusterRequester,
+            downFocusRequester = downFocusRequester,
+            hasNowPlaying = hasNowPlaying,
+            layoutDirection = topBarLayoutDirection,
+            navDebouncer = navDebouncer,
+        )
+        return
     }
+    val hasOuterCapsule = false
 
     Row(
-        modifier = capsuleModifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(
-            when {
-                hasOuterCapsule -> 4.dp
-                else -> 8.dp
-            },
-        ),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         primaryTabs.forEachIndexed { index, destination ->
             val requesterForTab = if (destination == LauncherDestination.HOME) {
@@ -601,8 +663,6 @@ private fun TopBarNavigationTab(
         isNothing && !scheme.isDay -> scheme.wallpaperText.copy(alpha = 0.86f)
         isNothing -> scheme.onSurfaceVariant
         darkCinemaTopBar && !inCapsule -> scheme.wallpaperText.copy(alpha = 0.90f)
-        scheme.profile.isGlass && !scheme.isDay -> scheme.onSurface.copy(alpha = 0.85f)
-        scheme.profile.isGlass && scheme.isDay -> scheme.onSurface
         inCapsule -> scheme.onSurfaceVariant
         scheme.profile.isMaterial && scheme.isDay -> scheme.onSurface.copy(alpha = 0.68f)
         scheme.profile.isMaterial -> scheme.wallpaperText.copy(alpha = 0.66f)
@@ -613,13 +673,11 @@ private fun TopBarNavigationTab(
     val normalBorder = Border.None
     val selectedBg = when {
         isNothing -> scheme.activeAccent
-        scheme.profile.isGlass -> scheme.itemSelectedBg
         scheme.profile.isMaterial -> Color.Transparent
         else -> scheme.surfaceContainerHighest.copy(alpha = if (scheme.isDay) 0.92f else 0.88f)
     }
     val selectedText = when {
         isNothing -> scheme.onActiveAccent
-        scheme.profile.isGlass -> scheme.itemSelectedText
         scheme.profile.isMaterial -> scheme.onSurface
         else -> scheme.onSurface
     }

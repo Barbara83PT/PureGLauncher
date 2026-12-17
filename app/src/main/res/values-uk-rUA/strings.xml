@@ -573,6 +573,10 @@
     <string name="settings_nothing_density_compact">Compact</string>
     <string name="settings_nothing_dot_clock_title">5×7 Dot-Matrix Clock on Home</string>
     <string name="settings_nothing_dot_clock_desc">Draws the Home clock as a lightweight 5×7 dot-matrix when PureG Nothing is active</string>
+    <string name="nothing_menu_dpad_nav">D-PAD ↑↓ browse</string>
+    <string name="nothing_menu_dpad_actions">OK confirm · BACK close</string>
+    <string name="nothing_apps_header_format">Apps // %1$d installed</string>
+    <string name="nothing_system_module_title">System state</string>
     <string name="settings_memory_profile_title">Memory Profile (RAM)</string>
     <string name="settings_memory_profile_auto">Automatic</string>
     <string name="settings_memory_profile_balanced">Balanced</string>

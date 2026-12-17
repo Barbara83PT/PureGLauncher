@@ -100,7 +100,9 @@ import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
+import io.pureg.launcher.ui.themes.glass.GlassWatchNextSheet
 import io.pureg.launcher.ui.themes.material.MaterialWatchNextContent
+import io.pureg.launcher.ui.themes.nothing.NothingWatchNextContent
 
 /**
  * Ecrã Continuar a Ver redesenhado:
@@ -196,7 +198,9 @@ fun WatchNextScreen(
     )
 
     val scheme = LocalPureGVisualScheme.current
-    val isDarkCinemaBackdrop = showHero && shelves.isNotEmpty() && !scheme.isDay
+    // Nothing: ecrã técnico plano (sem backdrop cinematográfico) — fundo é a grelha dot-matrix.
+    val isDarkCinemaBackdrop = showHero && shelves.isNotEmpty() && !scheme.isDay &&
+        scheme.profile != PureGDesignProfile.NOTHING_DOT
 
     Box(
         modifier = modifier
@@ -209,7 +213,9 @@ fun WatchNextScreen(
                 },
             ),
     ) {
-        if (shelves.isNotEmpty() && scheme.profile != PureGDesignProfile.MATERIAL_TONAL) {
+        if (shelves.isNotEmpty() && scheme.profile != PureGDesignProfile.MATERIAL_TONAL &&
+            scheme.profile != PureGDesignProfile.NOTHING_DOT
+        ) {
             ContinueWatchingHeroBackdrop(
                 backdropUrl = heroBackdropUrl,
                 modifier = Modifier.fillMaxSize(),
@@ -344,7 +350,6 @@ fun WatchNextScreen(
                 val flatQueueEntries = remember(shelves) {
                     shelves.flatMap { shelf -> shelf.items.map { item -> shelf to item } }
                 }
-                val previewPlayFocusRequester = remember { FocusRequester() }
                 val queueFocusRequesters = remember(flatQueueEntries.size) {
                     List(flatQueueEntries.size) { FocusRequester() }
                 }
@@ -387,161 +392,46 @@ fun WatchNextScreen(
 
                 when (scheme.profile) {
                     PureGDesignProfile.GLASS_CRISTAL -> {
-                        // Glass Cristal: Artwork em cima + Bottom Sheet cristalina com grelha 2 colunas em baixo
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .padding(start = 48.dp, end = 48.dp, top = 8.dp, bottom = 0.dp),
-                            verticalArrangement = Arrangement.Bottom,
-                        ) {
-                            Spacer(modifier = Modifier.weight(0.24f))
-                            val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(0.76f)
-                                    .background(scheme.sheetSurface, sheetShape)
-                                    .border(1.dp, scheme.sheetBorder, sheetShape)
-                                    .padding(horizontal = 24.dp, vertical = 16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(48.dp)
-                                        .height(4.dp)
-                                        .clip(CircleShape)
-                                        .background(scheme.onSurface.copy(alpha = 0.36f))
-                                        .align(Alignment.CenterHorizontally),
-                                )
-                                val featuredProg = activeQueueEntry?.second
-                                val featuredApp = activeQueueEntry?.first?.appLabel.orEmpty()
-                                val featuredEp = if (featuredProg != null && !featuredProg.seasonNumber.isNullOrBlank() && !featuredProg.episodeNumber.isNullOrBlank()) {
-                                    " · ${stringResource(R.string.watch_next_episode_format, featuredProg.seasonNumber, featuredProg.episodeNumber)}"
-                                } else ""
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(bottom = 6.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                                    ) {
-                                        Text(
-                                            text = "${stringResource(R.string.watch_next_featured_badge).uppercase()} · $featuredApp$featuredEp",
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontFamily = scheme.labelFont,
-                                                letterSpacing = 0.8.sp,
-                                            ),
-                                            color = scheme.primary,
-                                            maxLines = 1,
-                                        )
-                                        Text(
-                                            text = previewItem?.title ?: featuredProg?.title.orEmpty(),
-                                            style = MaterialTheme.typography.headlineSmall.copy(
-                                                fontFamily = scheme.displayFont,
-                                                fontWeight = FontWeight.Bold,
-                                            ),
-                                            color = scheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    WatchNextActionPillButton(
-                                        label = stringResource(R.string.watch_next_resume_button),
-                                        icon = Icons.Rounded.PlayArrow,
-                                        highlighted = true,
-                                        onClick = { previewItem?.let(playCallback) },
-                                        modifier = Modifier
-                                            .focusRequester(previewPlayFocusRequester)
-                                            .focusProperties {
-                                                up = topActionsFocusRequester ?: topBarFocusRequester ?: FocusRequester.Default
-                                            },
-                                    )
-                                }
-                                LazyVerticalGrid(
-                                    state = watchNextGridState,
-                                    columns = GridCells.Fixed(2),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    gridItemsIndexed(
-                                        items = flatQueueEntries,
-                                        key = { _, pair -> "gc:${pair.first.packageName}:${pair.second.id}" },
-                                        contentType = { _, _ -> "watch_next_card" },
-                                    ) { idx, (shelf, program) ->
-                                        WatchNextPanoramicCard(
-                                            item = program,
-                                            shelf = shelf,
-                                            cardFormat = cardFormat,
-                                            overridePosterUrl = if (cardFormat == WatchNextCardFormat.POSTER) enrichedPosterUrls[program.id] else null,
-                                            isActiveQueueSelection = idx == activeQueueIndex,
-                                            useSchemeSurface = true,
-                                            onClick = { onOpenProgram(program) },
-                                            surfaceModifier = Modifier
-                                                .then(if (idx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
-                                                .onFocusChanged {
-                                                    if (it.isFocused) {
-                                                        activeQueueIndex = idx
-                                                        focusedProgram = program
-                                                    }
-                                                }
-                                                .focusProperties {
-                                                    if (idx < 2) up = previewPlayFocusRequester
-                                                },
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        // Lote 1 — Glass (Apple tvOS): folha de vidro tvOS suspensa com destaque,
+                        // botão Retomar e grelha 2 colunas (Stitch `pureg_glass_continuar_a_ver`).
+                        GlassWatchNextSheet(
+                            entries = flatQueueEntries,
+                            cardFormat = cardFormat,
+                            enrichedPosterUrls = enrichedPosterUrls,
+                            activeQueueIndex = activeQueueIndex,
+                            previewItem = previewItem,
+                            onActiveQueueIndexChange = { activeQueueIndex = it },
+                            onProgramFocused = { focusedProgram = it },
+                            onOpenProgram = onOpenProgram,
+                            onResumePreview = { previewItem?.let(playCallback) },
+                            gridState = watchNextGridState,
+                            firstVisibleWatchNextIndex = firstVisibleWatchNextIndex,
+                            firstContentFocusRequester = firstContentFocusRequester,
+                            upFocusRequester = topActionsFocusRequester ?: topBarFocusRequester,
+                        )
                     }
 
                     PureGDesignProfile.NOTHING_DOT -> {
-                        // Nothing Dot: Consola Dot-Matrix 2×2 com barra segmentada de 6 blocos
-                        val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-                        LazyVerticalGrid(
-                            state = watchNextGridState,
-                            columns = GridCells.Fixed(2),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .nothingDotMatrixBackground(scheme)
-                                .padding(horizontal = 48.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            gridItemsIndexed(
-                                items = flatQueueEntries,
-                                key = { _, pair -> "nd:${pair.first.packageName}:${pair.second.id}" },
-                                contentType = { _, _ -> "nothing_dot_card" },
-                            ) { idx, (shelf, program) ->
-                                WatchNextNothingDotCard(
-                                    item = program,
-                                    shelf = shelf,
-                                    isSelected = idx == activeQueueIndex,
-                                    scheme = scheme,
-                                    ultraLight = ultraLight,
-                                    onClick = { onOpenProgram(program) },
-                                    modifier = Modifier
-                                        .then(if (idx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) Modifier.focusRequester(firstContentFocusRequester) else Modifier)
-                                        .onFocusChanged {
-                                            if (it.isFocused) {
-                                                activeQueueIndex = idx
-                                                focusedProgram = program
-                                            }
-                                        }
-                                        .focusProperties {
-                                            if (idx < 2) up = topActionsFocusRequester ?: topBarFocusRequester ?: FocusRequester.Default
-                                        },
-                                )
-                            }
-                        }
+                        // Lote 1 — Stitch Nothing: cabeçalho técnico + grelha modular 3 colunas
+                        // (progresso cirúrgico `#D71921`) + faixa compacta dos itens seguintes.
+                        NothingWatchNextContent(
+                            entries = flatQueueEntries,
+                            activeQueueIndex = activeQueueIndex,
+                            onActiveQueueIndexChange = { activeQueueIndex = it },
+                            onProgramFocused = { focusedProgram = it },
+                            onOpenProgram = onOpenProgram,
+                            gridState = watchNextGridState,
+                            firstVisibleWatchNextIndex = firstVisibleWatchNextIndex,
+                            firstContentFocusRequester = firstContentFocusRequester,
+                            upFocusRequester = topActionsFocusRequester ?: topBarFocusRequester,
+                            navTitle = stringResource(R.string.nav_watch_next),
+                            queueTitle = stringResource(R.string.watch_next_queue_title),
+                            countLabel = if (flatQueueEntries.size == 1) {
+                                stringResource(R.string.watch_next_queue_count_one)
+                            } else {
+                                stringResource(R.string.watch_next_queue_count_other, flatQueueEntries.size)
+                            },
+                        )
                     }
 
                     PureGDesignProfile.MATERIAL_TONAL -> {
@@ -744,175 +634,6 @@ private fun WatchNextServiceFilterRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
         )
-    }
-}
-
-@Composable
-private fun WatchNextNothingDotCard(
-    item: WatchNextProgramItem,
-    shelf: WatchNextServiceShelf,
-    isSelected: Boolean,
-    scheme: PureGVisualScheme,
-    ultraLight: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var isFocused by remember { mutableStateOf(false) }
-    val cardShape = RoundedCornerShape(scheme.cardRadius)
-    val pct = ((item.progressFraction ?: 0f).coerceIn(0f, 1f) * 100).toInt()
-    val filledSegments = (((item.progressFraction ?: 0f).coerceIn(0f, 1f)) * 6f).toInt().coerceIn(0, 6)
-    val sub = buildItemMetadataSubtitle(item)
-    val metaLine = buildString {
-        append(shelf.appLabel.uppercase())
-        if (!item.seasonNumber.isNullOrBlank() && !item.episodeNumber.isNullOrBlank()) {
-            append(" · ")
-            append(stringResource(R.string.watch_next_episode_format, item.seasonNumber, item.episodeNumber))
-        }
-    }
-    val fg = when {
-        isFocused -> scheme.itemFocusedText
-        isSelected -> scheme.itemSelectedText
-        else -> scheme.onSurface
-    }
-    val mutedFg = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.85f) else scheme.onSurfaceVariant
-
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(156.dp)
-            .onFocusChanged { isFocused = it.isFocused },
-        shape = ClickableSurfaceDefaults.shape(shape = cardShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (isSelected) scheme.itemSelectedBg else scheme.itemNormalBg,
-            contentColor = fg,
-            focusedContainerColor = scheme.itemFocusedBg,
-            focusedContentColor = scheme.itemFocusedText,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(
-                border = BorderStroke(
-                    width = if (isSelected) scheme.selectedBorderWidth else 1.dp,
-                    color = if (isSelected) scheme.itemSelectedBorder else scheme.itemNormalBorder,
-                ),
-                shape = cardShape,
-            ),
-            focusedBorder = Border(
-                border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
-                shape = cardShape,
-            ),
-        ),
-        scale = ClickableSurfaceDefaults.scale(
-            focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (isFocused || isSelected) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .background(if (isFocused) scheme.itemFocusedText else scheme.error, CircleShape),
-                        )
-                    }
-                    Text(
-                        text = metaLine,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = scheme.labelFont,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = if (isFocused) scheme.itemFocusedText else if (isSelected) scheme.error else mutedFg,
-                    )
-                }
-                Text(
-                    text = "$pct%",
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = scheme.displayFont,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = fg,
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = scheme.headlineFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        lineHeight = 24.sp,
-                    ),
-                    color = fg,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (!sub.isNullOrBlank()) {
-                    Text(
-                        text = sub.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = scheme.labelFont,
-                            fontSize = 12.sp,
-                        ),
-                        color = mutedFg,
-                        maxLines = 1,
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    for (seg in 0 until 6) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(7.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(
-                                    if (seg < filledSegments) {
-                                        fg
-                                    } else {
-                                        if (isFocused) scheme.itemFocusedText.copy(alpha = 0.28f) else scheme.outlineVariant
-                                    },
-                                ),
-                        )
-                    }
-                }
-                if (isFocused || isSelected) {
-                    Text(
-                        text = stringResource(R.string.watch_next_resume_button).uppercase(),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = scheme.labelFont,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = if (isFocused) scheme.itemFocusedBg else scheme.surfaceDim,
-                        modifier = Modifier
-                            .background(fg, CircleShape)
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                    )
-                }
-            }
-        }
     }
 }
 

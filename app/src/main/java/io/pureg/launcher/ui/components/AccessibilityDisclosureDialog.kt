@@ -24,6 +24,7 @@ import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
 
 /**
  * Divulgação Proeminente (*Prominent Disclosure*) obrigatória antes de abrir as definições de
@@ -65,40 +66,36 @@ fun AccessibilityDisclosureDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.accessibility_disclosure_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurface,
+                DisclosureBody(
+                    acceptFocusRequester = acceptFocusRequester,
+                    onAccept = onAccept,
+                    onDecline = { declineWithRestore() },
                 )
-                PureGSectionCard(
-                    title = stringResource(R.string.accessibility_disclosure_privacy_title),
-                    description = stringResource(R.string.accessibility_disclosure_privacy_body),
-                    iconRes = R.drawable.ic_shield_clean,
-                    accentColor = scheme.success,
-                    descriptionMaxLines = Int.MAX_VALUE,
+            }
+        }
+        return
+    }
+
+    if (scheme.profile.isGlass) {
+        // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita (não colado à margem).
+        GlassOverlayCardShell(
+            title = stringResource(R.string.accessibility_disclosure_title),
+            onDismiss = { declineWithRestore() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                DisclosureBody(
+                    acceptFocusRequester = acceptFocusRequester,
+                    onAccept = onAccept,
+                    onDecline = { declineWithRestore() },
                 )
-                Text(
-                    text = stringResource(R.string.accessibility_disclosure_optional_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurfaceVariant,
-                )
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    PureGFilterChip(
-                        label = stringResource(R.string.accessibility_disclosure_accept),
-                        selected = true,
-                        onClick = onAccept,
-                        modifier = Modifier.focusRequester(acceptFocusRequester),
-                    )
-                    PureGFilterChip(
-                        label = stringResource(R.string.accessibility_disclosure_decline),
-                        selected = false,
-                        onClick = { declineWithRestore() },
-                    )
-                }
             }
         }
         return
@@ -128,38 +125,55 @@ fun AccessibilityDisclosureDialog(
                     )
                 }
 
-                PureGSectionCard(
-                    title = stringResource(R.string.accessibility_disclosure_privacy_title),
-                    description = stringResource(R.string.accessibility_disclosure_privacy_body),
-                    iconRes = R.drawable.ic_shield_clean,
-                    accentColor = scheme.success,
-                    descriptionMaxLines = Int.MAX_VALUE,
+                DisclosureBody(
+                    acceptFocusRequester = acceptFocusRequester,
+                    onAccept = onAccept,
+                    onDecline = { declineWithRestore() },
                 )
-
-                Text(
-                    text = stringResource(R.string.accessibility_disclosure_optional_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurfaceVariant,
-                )
-
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    PureGFilterChip(
-                        label = stringResource(R.string.accessibility_disclosure_accept),
-                        selected = true,
-                        onClick = onAccept,
-                        modifier = Modifier.focusRequester(acceptFocusRequester),
-                    )
-                    PureGFilterChip(
-                        label = stringResource(R.string.accessibility_disclosure_decline),
-                        selected = false,
-                        onClick = { declineWithRestore() },
-                    )
-                }
             }
         }
+    }
+}
+
+@Composable
+private fun DisclosureBody(
+    acceptFocusRequester: FocusRequester,
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    Text(
+        text = stringResource(R.string.accessibility_disclosure_body),
+        style = MaterialTheme.typography.bodyMedium,
+        color = scheme.onSurface,
+    )
+    PureGSectionCard(
+        title = stringResource(R.string.accessibility_disclosure_privacy_title),
+        description = stringResource(R.string.accessibility_disclosure_privacy_body),
+        iconRes = R.drawable.ic_shield_clean,
+        accentColor = scheme.success,
+        descriptionMaxLines = Int.MAX_VALUE,
+    )
+    Text(
+        text = stringResource(R.string.accessibility_disclosure_optional_note),
+        style = MaterialTheme.typography.bodyMedium,
+        color = scheme.onSurfaceVariant,
+    )
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PureGFilterChip(
+            label = stringResource(R.string.accessibility_disclosure_accept),
+            selected = true,
+            onClick = onAccept,
+            modifier = Modifier.focusRequester(acceptFocusRequester),
+        )
+        PureGFilterChip(
+            label = stringResource(R.string.accessibility_disclosure_decline),
+            selected = false,
+            onClick = onDecline,
+        )
     }
 }

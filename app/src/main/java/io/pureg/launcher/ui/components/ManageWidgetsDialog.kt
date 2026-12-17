@@ -44,6 +44,7 @@ import io.pureg.launcher.feature.widgets.WidgetLayoutPolicy
 import io.pureg.launcher.feature.widgets.WidgetSize
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.themes.glass.rememberGlassTvOsTokens
 
 /**
  * Painel lateral estilo TV para gerir os widgets embutidos:
@@ -166,17 +167,17 @@ private fun ManageWidgetRow(
 ) {
     val scheme = LocalPureGVisualScheme.current
     val shape = RoundedCornerShape(scheme.cardRadius)
+    // Lote 1 — Glass (Apple tvOS): linha em vidro translúcido `card-rest` (foco fica no switch).
+    val restingBg = when {
+        moving -> scheme.itemSelectedBg
+        scheme.profile.isMaterial -> androidx.compose.ui.graphics.Color.Transparent
+        scheme.profile.isGlass -> rememberGlassTvOsTokens().cardRest
+        else -> scheme.cardSurface.copy(alpha = 0.50f)
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                when {
-                    moving -> scheme.itemSelectedBg
-                    scheme.profile.isMaterial -> androidx.compose.ui.graphics.Color.Transparent
-                    else -> scheme.cardSurface.copy(alpha = 0.50f)
-                },
-                shape,
-            )
+            .background(restingBg, shape)
             .then(
                 if (moving) {
                     Modifier.border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape)

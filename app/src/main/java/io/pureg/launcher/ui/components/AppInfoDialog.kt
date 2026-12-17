@@ -46,7 +46,9 @@ import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.themes.glass.GlassAppInfoSheet
 import io.pureg.launcher.ui.themes.material.MaterialAppInfoSheet
+import io.pureg.launcher.ui.themes.nothing.NothingAppInfoSheet
 
 /**
  * Info da App & Desinstalar (Stitch `info_da_app_desinstalar_*`): pacote/versão visíveis
@@ -73,6 +75,37 @@ fun AppInfoDialog(
     val scheme = LocalPureGVisualScheme.current
     if (scheme.profile.isMaterial) {
         MaterialAppInfoSheet(
+            app = app,
+            versionName = versionName,
+            onDismiss = onDismiss,
+            onOpenApp = onOpenApp,
+            onToggleFavorite = onToggleFavorite,
+            onToggleHidden = onToggleHidden,
+            onOpenSystemInfo = onOpenSystemInfo,
+            onUninstallConfirmed = onUninstallConfirmed,
+            onClosedFocusRequester = onClosedFocusRequester,
+        )
+        return
+    }
+    if (scheme.profile.isGlass) {
+        // Lote 1 — Glass (Apple tvOS): painel flutuante à direita com ícone real e linhas tvOS.
+        GlassAppInfoSheet(
+            app = app,
+            versionName = versionName,
+            onDismiss = onDismiss,
+            onOpenApp = onOpenApp,
+            onToggleFavorite = onToggleFavorite,
+            onToggleHidden = onToggleHidden,
+            onOpenSystemInfo = onOpenSystemInfo,
+            onUninstallConfirmed = onUninstallConfirmed,
+            onClosedFocusRequester = onClosedFocusRequester,
+        )
+        return
+    }
+    if (scheme.profile.isNothing) {
+        // Lote 1 — Nothing (Dot-Matrix Modular): painel técnico com resumo à esquerda
+        // e ações MAIÚSCULAS à direita (foco invertido monocromático + ponto `#D71921`).
+        NothingAppInfoSheet(
             app = app,
             versionName = versionName,
             onDismiss = onDismiss,
