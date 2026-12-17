@@ -10,6 +10,21 @@ import java.time.ZoneOffset
 
 class WallpaperStateResolverTest {
 
+    private val baseDaySnapshot = WeatherSnapshot(
+        cityName = "Lisbon",
+        latitude = 38.7223,
+        longitude = -9.1393,
+        wmoCode = 1,
+        cloudCoverPercent = 50,
+        precipitationMm = 0.0,
+        isDay = true,
+        temperatureCelsius = 22.0,
+        sunriseEpochMillis = Instant.parse("2026-07-15T05:20:00Z").toEpochMilli(),
+        sunsetEpochMillis = Instant.parse("2026-07-15T19:55:00Z").toEpochMilli(),
+        timezoneId = "UTC",
+        updatedAtMillis = 1_000L,
+    )
+
     private class FakeLookup(
         private val availableFiles: Set<String>,
         private val hasMaskSeasons: Set<Season> = emptySet(),
@@ -169,6 +184,9 @@ class WallpaperStateResolverTest {
         assertEquals(Season.SUMMER, clearScene.season)
         assertEquals(WeatherCondition.PARTLY_CLOUDY, clearScene.condition)
         assertTrue(clearScene.showWaterReflection)
+        assertEquals(CelestialStage.ZENITH, clearScene.activeCelestialStage)
+        assertTrue(clearScene.reflectionAlpha > 0.05f)
+        assertTrue(clearScene.reflectionAlpha < 0.45f)
         assertFalse(clearScene.isStormActive)
         assertNull(clearScene.moonSpriteUri)
 
@@ -289,8 +307,88 @@ class WallpaperStateResolverTest {
         )
         assertTrue(nightScene.celestial.moon.isVisible)
         assertTrue(nightScene.celestial.moon.phaseIndex in 1..7)
+        assertEquals(CelestialStage.EARLY, nightScene.celestial.moon.stage)
         assertTrue(nightScene.celestial.moon.x in CelestialPositionCalculator.ARC_MIN_X..CelestialPositionCalculator.ARC_MAX_X)
         assertTrue(nightScene.celestial.moon.y <= CelestialPositionCalculator.DEFAULT_HORIZON_Y)
         assertEquals("asset://moon_${nightScene.celestial.moon.phaseIndex}.webp", nightScene.moonSpriteUri)
+    }
+
+    @Test
+    fun `reflexos atenuam progressivamente com nebulosidade e desaparecem com oclusão`() {
+        val lookup = FakeLookup(availableFiles = setOf("summer_day_clear.webp"))
+
+        fun sceneFor(wmoCode: Int, clouds: Int, precipitationMm: Double = 0.0) =
+            WallpaperStateResolver.resolveScene(
+                snapshot = baseDaySnapshot.copy(
+                    wmoCode = wmoCode,
+                    cloudCoverPercent = clouds,
+                    precipitationMm = precipitationMm,
+                ),
+                nowInstant = Instant.parse("2026-07-15T12:30:00Z"),
+                fallbackZoneId = ZoneOffset.UTC,
+                previewOverride = WallpaperPreviewOverride(enabled = false),
+                assetLookup = lookup,
+            )
+
+        val clearLowClouds = sceneFor(wmoCode = 0, clouds = 10)
+        val clearMidClouds = sceneFor(wmoCode = 0, clouds = 55)
+        val clearHeavyClouds = sceneFor(wmoCode = 0, clouds = 85)
+        val rain = sceneFor(wmoCode = 61, clouds = 90, precipitationMm = 1.2)
+
+        assertTrue(clearLowClouds.showWaterReflection)
+        assertTrue(clearLowClouds.reflectionAlpha > clearMidClouds.reflectionAlpha)
+        assertTrue(clearMidClouds.reflectionAlpha > 0f)
+        assertFalse(clearHeavyClouds.showWaterReflection)
+        assertEquals(0f, clearHeavyClouds.reflectionAlpha, 0.0001f)
+        assertFalse("Chuva deve ocultar o reflexo na água", rain.showWaterReflection)
+        assertEquals(0f, rain.reflectionAlpha, 0.0001f)
+        assertFalse("Chuva forte deve ocultar o Sol (banho de luz a zero)", rain.celestial.sun.isVisible)
+        assertEquals(0f, rain.celestial.sun.alpha, 0.0001f)
+    }
+
+    @Test
+    fun `Natal ativo preserva a paisagem da estação e a camada festiva fica sinalizada`() {
+        val lookup = FakeLookup(
+            availableFiles = setOf(
+                "winter_night_clear.webp",
+                "winter_night_storm_wet_dark.webp",
+                "winter_night_storm_wet_flash.webp",
+            ),
+        )
+        val decNightInstant = Instant.parse("2026-12-25T22:00:00Z")
+
+        val clearScene = WallpaperStateResolver.resolveScene(
+            snapshot = null,
+            nowInstant = decNightInstant,
+            fallbackZoneId = ZoneOffset.UTC,
+            previewOverride = WallpaperPreviewOverride(enabled = false),
+            assetLookup = lookup,
+            christmasMode = ChristmasWallpaperMode.AUTO,
+        )
+        assertTrue(clearScene.isChristmasActive)
+        assertEquals("asset://winter_night_clear.webp", clearScene.primaryImageUri)
+        assertFalse(clearScene.isFallbackAsset)
+        assertNull(clearScene.flashImageUri)
+
+        val stormSnapshot = baseDaySnapshot.copy(
+            wmoCode = 96,
+            cloudCoverPercent = 95,
+            precipitationMm = 4.0,
+            isDay = false,
+            temperatureCelsius = 4.0,
+            updatedAtMillis = decNightInstant.toEpochMilli(),
+        )
+        val stormScene = WallpaperStateResolver.resolveScene(
+            snapshot = stormSnapshot,
+            nowInstant = decNightInstant,
+            fallbackZoneId = ZoneOffset.UTC,
+            previewOverride = WallpaperPreviewOverride(enabled = false),
+            assetLookup = lookup,
+            christmasMode = ChristmasWallpaperMode.AUTO,
+        )
+        assertTrue(stormScene.isChristmasActive)
+        assertTrue(stormScene.isStormActive)
+        assertEquals("asset://winter_night_storm_wet_flash.webp", stormScene.flashImageUri)
+        assertEquals("asset://winter_night_storm_wet_dark.webp", stormScene.primaryImageUri)
     }
 }

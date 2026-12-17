@@ -37,6 +37,32 @@ enum class ChristmasWallpaperMode(val storedValue: String) {
 }
 
 /**
+ * Patamares discretos da trajetória diária do Sol e da Lua sobre o arco celeste.
+ * Cada patamar ocupa uma faixa fixa do progresso diurno (`sunrise..sunset`) ou noturno
+ * (`sunset..sunrise`) e um slot de posição fixo, eliminando a deriva contínua por minutos:
+ * a cena visual só muda quando o patamar muda.
+ */
+enum class CelestialStage(val minProgress: Float, val maxProgress: Float) {
+    RISE(0.00f, 0.18f),
+    EARLY(0.18f, 0.40f),
+    ZENITH(0.40f, 0.60f),
+    LATE(0.60f, 0.82f),
+    SET(0.82f, 1.00f),
+    ;
+
+    companion object {
+        /**
+         * Mapeia de forma determinística um progresso contínuo (0..1) para o patamar fixo
+         * correspondente; valores fora do intervalo são presos em [RISE] / [SET].
+         */
+        fun fromProgress(progress: Float): CelestialStage {
+            val clamped = progress.coerceIn(0f, 1f)
+            return entries.firstOrNull { clamped < it.maxProgress } ?: SET
+        }
+    }
+}
+
+/**
  * Período solar diário que determina a iluminação principal da paisagem.
  */
 enum class DayPeriod(val assetKey: String) {
@@ -85,6 +111,8 @@ data class MoonPhaseInfo(
 
 /**
  * Posição normalizada, opacidade e temperatura de cor do Sol sobre o arco celeste.
+ * A posição (`x`, `y`) corresponde ao slot fixo do patamar [stage]; `progress` mantém
+ * o progresso contínuo do dia para leitura informativa (simulador/definições).
  */
 @Immutable
 data class SunPosition(
@@ -93,11 +121,13 @@ data class SunPosition(
     val alpha: Float,
     val colorArgb: Long,
     val progress: Float,
+    val stage: CelestialStage,
     val isVisible: Boolean,
 )
 
 /**
- * Posição normalizada, rotação paralática, fase e opacidade da Lua.
+ * Posição normalizada, fase e opacidade da Lua. A rotação é fixa em 0° e a posição
+ * (`x`, `y`) corresponde ao slot fixo do patamar [stage] durante a noite.
  */
 @Immutable
 data class MoonPosition(
@@ -108,6 +138,7 @@ data class MoonPosition(
     val phaseIndex: Int,
     val illuminationFraction: Float,
     val progress: Float,
+    val stage: CelestialStage,
     val isVisible: Boolean,
 )
 
@@ -176,6 +207,7 @@ data class ResolvedWallpaperScene(
     val waterMaskUri: String? = null,
     val isFallbackAsset: Boolean = false,
     val isChristmasActive: Boolean = false,
+    val activeCelestialStage: CelestialStage = CelestialStage.ZENITH,
 )
 
 /**
@@ -201,9 +233,4 @@ interface WallpaperAssetLookup {
     fun resolveSkyMaskUri(): String? = null
 
     fun resolveWaterMaskUri(): String? = null
-
-    fun resolveChristmasUri(
-        period: DayPeriod,
-        condition: WeatherCondition,
-    ): String? = null
 }

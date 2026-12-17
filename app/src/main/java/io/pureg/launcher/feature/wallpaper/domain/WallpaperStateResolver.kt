@@ -170,25 +170,17 @@ object WallpaperStateResolver {
         val reflectionColorArgb = if (sunDominant) celestial.sun.colorArgb else 0xFFDCEBFFL
 
         val localDate = LocalDate.from(localNow)
+        // O Modo Natal é apenas uma camada de efeitos festivos por cima da paisagem real:
+        // a imagem de fundo resolve SEMPRE a estação + período + meteorologia ativa.
         val isChristmasActive = christmasMode.isActive(localDate)
-        val christmasUri = if (isChristmasActive) {
-            assetLookup.resolveChristmasUri(period, condition)
-        } else {
-            null
-        }
-        val primaryUri = christmasUri ?: assetLookup.resolvePrimaryUri(season, period, condition)
-        val expectedExactFile = if (christmasUri != null) {
-            null
-        } else {
-            WallpaperFallbackPlanner.fileNameForPrimary(season, period, condition)
-                ?: WallpaperFallbackPlanner.buildPrimaryCandidates(season, period, condition).firstOrNull()?.second
-        }
+        val primaryUri = assetLookup.resolvePrimaryUri(season, period, condition)
+        val expectedExactFile = WallpaperFallbackPlanner.fileNameForPrimary(season, period, condition)
+            ?: WallpaperFallbackPlanner.buildPrimaryCandidates(season, period, condition).firstOrNull()?.second
         val resolvedFileName = primaryUri.substringAfterLast('/')
         val isFallbackAsset = expectedExactFile != null && !resolvedFileName.equals(expectedExactFile, ignoreCase = true)
 
-        // No Modo Natal não substituímos o fundo com árvore por um *_flash.webp normal;
-        // devolvendo null a UI desenha o relâmpago atmosférico recortado pela sky_mask/water_mask.
-        val flashUri = if (condition.isStorm && christmasUri == null) {
+        // O clarão de tormenta funciona normalmente mesmo com Natal ativo.
+        val flashUri = if (condition.isStorm) {
             assetLookup.resolveFlashUri(season, period, condition)
         } else {
             null
@@ -221,7 +213,12 @@ object WallpaperStateResolver {
             skyMaskUri = skyMaskUri,
             waterMaskUri = waterMaskUri,
             isFallbackAsset = isFallbackAsset,
-            isChristmasActive = christmasUri != null,
+            isChristmasActive = isChristmasActive,
+            activeCelestialStage = when {
+                sunDominant -> celestial.sun.stage
+                celestial.moon.isVisible -> celestial.moon.stage
+                else -> celestial.sun.stage
+            },
         )
     }
 

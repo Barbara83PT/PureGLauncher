@@ -10,81 +10,129 @@ class CelestialPositionCalculatorTest {
     private val fullMoon = MoonPhaseCalculator.infoForPhaseIndex(4)
     private val newMoon = MoonPhaseCalculator.infoForPhaseIndex(0)
 
+    private fun calculateAt(
+        nowMinutesOfDay: Double,
+        sunriseMinutesOfDay: Double = 6 * 60.0,
+        sunsetMinutesOfDay: Double = 18 * 60.0,
+        latitude: Double = 38.7,
+        moonPhase: MoonPhaseInfo = fullMoon,
+        condition: WeatherCondition = WeatherCondition.CLEAR,
+        cloudCoverPercent: Int = 0,
+        useFixedNightArcForMoon: Boolean = false,
+    ): CelestialState = CelestialPositionCalculator.calculate(
+        nowMinutesOfDay = nowMinutesOfDay,
+        sunriseMinutesOfDay = sunriseMinutesOfDay,
+        sunsetMinutesOfDay = sunsetMinutesOfDay,
+        latitude = latitude,
+        moonPhase = moonPhase,
+        condition = condition,
+        cloudCoverPercent = cloudCoverPercent,
+        useFixedNightArcForMoon = useFixedNightArcForMoon,
+    )
+
     @Test
-    fun `arco solar segue parábola entre nascer e pôr-do-sol com temperatura de cor dinâmica`() {
+    fun `sol ocupa 5 patamares fixos discretos entre nascer e pôr-do-sol`() {
         val sunrise = 6 * 60.0
         val sunset = 18 * 60.0
 
-        val atSunrise = CelestialPositionCalculator.calculate(
-            nowMinutesOfDay = sunrise,
+        fun sunAt(progress: Double) = calculateAt(
+            nowMinutesOfDay = sunrise + progress * (sunset - sunrise),
             sunriseMinutesOfDay = sunrise,
             sunsetMinutesOfDay = sunset,
-            latitude = 38.7,
-            moonPhase = fullMoon,
-            condition = WeatherCondition.CLEAR,
-            cloudCoverPercent = 0,
-        )
-        assertTrue(atSunrise.sun.isVisible)
-        assertEquals(CelestialPositionCalculator.ARC_MIN_X, atSunrise.sun.x, 0.001f)
-        assertEquals(CelestialPositionCalculator.DEFAULT_HORIZON_Y, atSunrise.sun.y, 0.001f)
-        assertEquals(0xFFFF9E44L, atSunrise.sun.colorArgb)
+        ).sun
 
-        val atNoon = CelestialPositionCalculator.calculate(
-            nowMinutesOfDay = 12 * 60.0,
-            sunriseMinutesOfDay = sunrise,
-            sunsetMinutesOfDay = sunset,
-            latitude = 38.7,
-            moonPhase = fullMoon,
-            condition = WeatherCondition.CLEAR,
-            cloudCoverPercent = 0,
-        )
-        assertEquals(0.52f, atNoon.sun.x, 0.001f)
+        // 1. Nascer do sol (baixo-esquerda, luz dourada/âmbar rasante)
+        val rise = sunAt(0.05)
+        assertEquals(CelestialStage.RISE, rise.stage)
+        assertEquals(CelestialPositionCalculator.ARC_MIN_X, rise.x, 0.001f)
+        assertEquals(CelestialPositionCalculator.DEFAULT_HORIZON_Y, rise.y, 0.001f)
+        assertEquals(0xFFFF9E44L, rise.colorArgb)
+        assertTrue(rise.isVisible)
+
+        // 2. Meio da manhã (subida média-esquerda, luz quente suave)
+        val early = sunAt(0.25)
+        assertEquals(CelestialStage.EARLY, early.stage)
         assertEquals(
-            CelestialPositionCalculator.DEFAULT_HORIZON_Y - CelestialPositionCalculator.DEFAULT_SUN_ARC_HEIGHT,
-            atNoon.sun.y,
+            CelestialPositionCalculator.stageSlotX(CelestialStage.EARLY),
+            early.x,
             0.001f,
         )
-        assertEquals(0xFFFFFDF2L, atNoon.sun.colorArgb)
-
-        val atNight = CelestialPositionCalculator.calculate(
-            nowMinutesOfDay = 22 * 60.0,
-            sunriseMinutesOfDay = sunrise,
-            sunsetMinutesOfDay = sunset,
-            latitude = 38.7,
-            moonPhase = fullMoon,
-            condition = WeatherCondition.CLEAR,
-            cloudCoverPercent = 0,
+        assertEquals(
+            CelestialPositionCalculator.stageSlotY(CelestialStage.EARLY, CelestialPositionCalculator.DEFAULT_SUN_ARC_HEIGHT),
+            early.y,
+            0.001f,
         )
-        assertFalse(atNight.sun.isVisible)
-        assertEquals(0f, atNight.sun.alpha, 0.0001f)
+
+        // 3. Meio-dia (alto-centro, luz solar brilhante e limpa)
+        val zenith = sunAt(0.50)
+        assertEquals(CelestialStage.ZENITH, zenith.stage)
+        assertEquals(0.52f, zenith.x, 0.001f)
+        assertEquals(
+            CelestialPositionCalculator.DEFAULT_HORIZON_Y - CelestialPositionCalculator.DEFAULT_SUN_ARC_HEIGHT,
+            zenith.y,
+            0.001f,
+        )
+        assertEquals(0xFFFFFDF2L, zenith.colorArgb)
+
+        // 4. Meio da tarde (descida média-direita, luz dourada morna)
+        val late = sunAt(0.75)
+        assertEquals(CelestialStage.LATE, late.stage)
+        assertEquals(
+            CelestialPositionCalculator.stageSlotX(CelestialStage.LATE),
+            late.x,
+            0.001f,
+        )
+        assertEquals(
+            CelestialPositionCalculator.stageSlotY(CelestialStage.LATE, CelestialPositionCalculator.DEFAULT_SUN_ARC_HEIGHT),
+            late.y,
+            0.001f,
+        )
+
+        // 5. Pôr do sol (baixo-direita, luz laranja/dourada intensa)
+        val set = sunAt(0.95)
+        assertEquals(CelestialStage.SET, set.stage)
+        assertEquals(CelestialPositionCalculator.ARC_MAX_X, set.x, 0.001f)
+        assertEquals(CelestialPositionCalculator.DEFAULT_HORIZON_Y, set.y, 0.001f)
+    }
+
+    @Test
+    fun `dentro do mesmo patamar a posição é estável sem deriva contínua`() {
+        val earlyA = calculateAt(nowMinutesOfDay = 9 * 60.0).sun // progress 0.25 -> EARLY
+        val earlyB = calculateAt(nowMinutesOfDay = 10 * 60.0 + 24.0).sun // progress 0.3667 -> EARLY
+        assertEquals(earlyA.stage, earlyB.stage)
+        assertEquals(earlyA.x, earlyB.x, 0.0001f)
+        assertEquals(earlyA.y, earlyB.y, 0.0001f)
+
+        val zenithA = calculateAt(nowMinutesOfDay = 11 * 60.0).sun // progress 0.4167 -> ZENITH
+        val zenithB = calculateAt(nowMinutesOfDay = 13 * 60.0).sun // progress 0.5833 -> ZENITH
+        assertEquals(zenithA.stage, zenithB.stage)
+        assertEquals(zenithA.x, zenithB.x, 0.0001f)
+        assertEquals(zenithA.y, zenithB.y, 0.0001f)
+    }
+
+    @Test
+    fun `mapeamento de patamar por progresso é determinístico nas fronteiras`() {
+        assertEquals(CelestialStage.RISE, CelestialStage.fromProgress(0.0f))
+        assertEquals(CelestialStage.RISE, CelestialStage.fromProgress(0.17f))
+        assertEquals(CelestialStage.EARLY, CelestialStage.fromProgress(0.18f))
+        assertEquals(CelestialStage.EARLY, CelestialStage.fromProgress(0.39f))
+        assertEquals(CelestialStage.ZENITH, CelestialStage.fromProgress(0.40f))
+        assertEquals(CelestialStage.LATE, CelestialStage.fromProgress(0.60f))
+        assertEquals(CelestialStage.SET, CelestialStage.fromProgress(0.82f))
+        assertEquals(CelestialStage.SET, CelestialStage.fromProgress(1.0f))
+        assertEquals(CelestialStage.RISE, CelestialStage.fromProgress(-0.2f))
     }
 
     @Test
     fun `sol e lua atenuam por nuvens e ficam ocultos com chuva, nevoeiro, neve e trovoada`() {
-        val clear = CelestialPositionCalculator.calculate(
+        val clear = calculateAt(nowMinutesOfDay = 12 * 60.0, cloudCoverPercent = 0)
+        val partlyCloudy = calculateAt(
             nowMinutesOfDay = 12 * 60.0,
-            sunriseMinutesOfDay = 360.0,
-            sunsetMinutesOfDay = 1080.0,
-            latitude = 38.7,
-            moonPhase = fullMoon,
-            condition = WeatherCondition.CLEAR,
-            cloudCoverPercent = 0,
-        )
-        val partlyCloudy = CelestialPositionCalculator.calculate(
-            nowMinutesOfDay = 12 * 60.0,
-            sunriseMinutesOfDay = 360.0,
-            sunsetMinutesOfDay = 1080.0,
-            latitude = 38.7,
-            moonPhase = fullMoon,
             condition = WeatherCondition.PARTLY_CLOUDY,
             cloudCoverPercent = 47,
         )
-        val cloudy = CelestialPositionCalculator.calculate(
+        val cloudy = calculateAt(
             nowMinutesOfDay = 12 * 60.0,
-            sunriseMinutesOfDay = 360.0,
-            sunsetMinutesOfDay = 1080.0,
-            latitude = 38.7,
-            moonPhase = fullMoon,
             condition = WeatherCondition.CLOUDY,
             cloudCoverPercent = 88,
         )
@@ -101,24 +149,16 @@ class CelestialPositionCalculatorTest {
             WeatherCondition.STORM_WET,
         )
         for (cond in occludedConditions) {
-            val dayResult = CelestialPositionCalculator.calculate(
+            val dayResult = calculateAt(
                 nowMinutesOfDay = 720.0,
-                sunriseMinutesOfDay = 360.0,
-                sunsetMinutesOfDay = 1080.0,
-                latitude = 38.7,
-                moonPhase = fullMoon,
                 condition = cond,
                 cloudCoverPercent = 90,
             )
             assertFalse("Sol devia estar oculto em $cond", dayResult.sun.isVisible)
             assertEquals(0f, dayResult.sun.alpha, 0.0001f)
 
-            val nightResult = CelestialPositionCalculator.calculate(
+            val nightResult = calculateAt(
                 nowMinutesOfDay = 23 * 60.0,
-                sunriseMinutesOfDay = 360.0,
-                sunsetMinutesOfDay = 1080.0,
-                latitude = 38.7,
-                moonPhase = fullMoon,
                 condition = cond,
                 cloudCoverPercent = 90,
             )
@@ -128,54 +168,65 @@ class CelestialPositionCalculatorTest {
     }
 
     @Test
-    fun `lua aplica atraso orbital, rotação paralática invertida entre hemisférios e oculta na Lua Nova`() {
-        // Lua Cheia (~14.765d -> lag ~12h após o nascer do sol das 06:00 = nasce às 18:00 e atinge apogeu às 00:00)
-        // Às 20:00 (progress ~0.167) -> rotação negativa no Norte, positiva no Sul; às 04:00 (progress ~0.833) -> invertido
-        val northEarly = CelestialPositionCalculator.calculate(
-            nowMinutesOfDay = 20 * 60.0,
-            sunriseMinutesOfDay = 360.0,
-            sunsetMinutesOfDay = 1080.0,
-            latitude = 38.7,
-            moonPhase = fullMoon,
-            condition = WeatherCondition.CLEAR,
-            cloudCoverPercent = 0,
+    fun `lua ocupa 5 patamares fixos durante a noite preservando as fases reais`() {
+        val sunrise = 6 * 60.0
+        val sunset = 18 * 60.0
+
+        fun moonAt(nowMinutes: Double, phaseIdx: Int) = calculateAt(
+            nowMinutesOfDay = nowMinutes,
+            sunriseMinutesOfDay = sunrise,
+            sunsetMinutesOfDay = sunset,
+            moonPhase = MoonPhaseCalculator.infoForPhaseIndex(phaseIdx),
+            useFixedNightArcForMoon = true,
+        ).moon
+
+        val rise = moonAt(18 * 60.0 + 30.0, 4)
+        assertEquals(CelestialStage.RISE, rise.stage)
+        assertEquals(CelestialPositionCalculator.ARC_MIN_X, rise.x, 0.001f)
+        assertEquals(CelestialPositionCalculator.DEFAULT_HORIZON_Y, rise.y, 0.001f)
+        assertEquals(4, rise.phaseIndex)
+
+        val early = moonAt(20 * 60.0, 3)
+        assertEquals(CelestialStage.EARLY, early.stage)
+        assertEquals(CelestialPositionCalculator.stageSlotX(CelestialStage.EARLY), early.x, 0.001f)
+        assertEquals(
+            CelestialPositionCalculator.stageSlotY(CelestialStage.EARLY, CelestialPositionCalculator.DEFAULT_MOON_ARC_HEIGHT),
+            early.y,
+            0.001f,
         )
-        val southEarly = CelestialPositionCalculator.calculate(
-            nowMinutesOfDay = 20 * 60.0,
-            sunriseMinutesOfDay = 360.0,
-            sunsetMinutesOfDay = 1080.0,
-            latitude = -23.5,
-            moonPhase = fullMoon,
-            condition = WeatherCondition.CLEAR,
-            cloudCoverPercent = 0,
-        )
+
+        val zenith = moonAt(0.0, 4)
+        assertEquals(CelestialStage.ZENITH, zenith.stage)
+        assertEquals(0.52f, zenith.x, 0.001f)
+        assertEquals(0.162f, zenith.y, 0.001f)
+
+        val late = moonAt(3 * 60.0, 6)
+        assertEquals(CelestialStage.LATE, late.stage)
+        assertEquals(CelestialPositionCalculator.stageSlotX(CelestialStage.LATE), late.x, 0.001f)
+
+        val set = moonAt(6 * 60.0, 5)
+        assertEquals(CelestialStage.SET, set.stage)
+        assertEquals(CelestialPositionCalculator.ARC_MAX_X, set.x, 0.001f)
+        assertEquals(CelestialPositionCalculator.DEFAULT_HORIZON_Y, set.y, 0.001f)
+    }
+
+    @Test
+    fun `lua mantém rotação fixa, simetria entre hemisférios e ocultação na Lua Nova`() {
+        // Lua Cheia (~14.765d -> lag ~12h após o nascer do sol das 06:00 = nasce às 18:00)
+        // Às 20:00 (progress ~0.167) -> patamar EARLY no Norte e no Sul; às 04:00 (progress ~0.833) -> SET
+        val northEarly = calculateAt(nowMinutesOfDay = 20 * 60.0)
+        val southEarly = calculateAt(nowMinutesOfDay = 20 * 60.0, latitude = -23.5)
         assertTrue(northEarly.moon.isVisible)
         assertEquals(northEarly.moon.x, southEarly.moon.x, 0.001f)
         assertEquals(0f, northEarly.moon.rotationDeg, 0.001f)
         assertEquals(0f, southEarly.moon.rotationDeg, 0.001f)
 
-        val northLate = CelestialPositionCalculator.calculate(
-            nowMinutesOfDay = 4 * 60.0,
-            sunriseMinutesOfDay = 360.0,
-            sunsetMinutesOfDay = 1080.0,
-            latitude = 38.7,
-            moonPhase = fullMoon,
-            condition = WeatherCondition.CLEAR,
-            cloudCoverPercent = 0,
-        )
+        val northLate = calculateAt(nowMinutesOfDay = 4 * 60.0)
         assertTrue(northLate.moon.isVisible)
         assertEquals(0f, northLate.moon.rotationDeg, 0.001f)
 
         // Lua Nova oculta mesmo sob céu limpo
-        val newMoonAtNoon = CelestialPositionCalculator.calculate(
-            nowMinutesOfDay = 12 * 60.0,
-            sunriseMinutesOfDay = 360.0,
-            sunsetMinutesOfDay = 1080.0,
-            latitude = 38.7,
-            moonPhase = newMoon,
-            condition = WeatherCondition.CLEAR,
-            cloudCoverPercent = 0,
-        )
+        val newMoonAtNoon = calculateAt(nowMinutesOfDay = 12 * 60.0, moonPhase = newMoon)
         assertFalse(newMoonAtNoon.moon.isVisible)
         assertEquals(0f, newMoonAtNoon.moon.alpha, 0.0001f)
     }
@@ -184,14 +235,9 @@ class CelestialPositionCalculatorTest {
     fun `modo QA garante visibilidade de todas as fases 1 a 7 à noite e mantém Lua Nova oculta`() {
         for (phaseIdx in 1..7) {
             val info = MoonPhaseCalculator.infoForPhaseIndex(phaseIdx)
-            val nightQa = CelestialPositionCalculator.calculate(
+            val nightQa = calculateAt(
                 nowMinutesOfDay = 22.5 * 60.0,
-                sunriseMinutesOfDay = 360.0,
-                sunsetMinutesOfDay = 1080.0,
-                latitude = 38.7,
                 moonPhase = info,
-                condition = WeatherCondition.CLEAR,
-                cloudCoverPercent = 0,
                 useFixedNightArcForMoon = true,
             )
             assertTrue("Fase $phaseIdx devia estar visível à noite em modo QA", nightQa.moon.isVisible)
@@ -202,14 +248,9 @@ class CelestialPositionCalculatorTest {
             )
         }
 
-        val qaNewMoon = CelestialPositionCalculator.calculate(
+        val qaNewMoon = calculateAt(
             nowMinutesOfDay = 22.5 * 60.0,
-            sunriseMinutesOfDay = 360.0,
-            sunsetMinutesOfDay = 1080.0,
-            latitude = 38.7,
             moonPhase = newMoon,
-            condition = WeatherCondition.CLEAR,
-            cloudCoverPercent = 0,
             useFixedNightArcForMoon = true,
         )
         assertFalse(qaNewMoon.moon.isVisible)
@@ -220,30 +261,26 @@ class CelestialPositionCalculatorTest {
     fun `arco celeste nasce e poe-se exatamente sobre o horizonte e colinas da paisagem`() {
         assertEquals(0.26f, CelestialPositionCalculator.ARC_MIN_X, 0.0001f)
         assertEquals(0.78f, CelestialPositionCalculator.ARC_MAX_X, 0.0001f)
+        assertEquals(0.52f, CelestialPositionCalculator.ARC_CENTER_X, 0.0001f)
+        assertEquals(0.39f, CelestialPositionCalculator.MID_STAGE_X, 0.0001f)
         assertEquals(0.422f, CelestialPositionCalculator.DEFAULT_HORIZON_Y, 0.0001f)
         assertEquals(0.28f, CelestialPositionCalculator.DEFAULT_SUN_ARC_HEIGHT, 0.0001f)
         assertEquals(0.26f, CelestialPositionCalculator.DEFAULT_MOON_ARC_HEIGHT, 0.0001f)
 
-        val atSunset = CelestialPositionCalculator.calculate(
-            nowMinutesOfDay = 18 * 60.0,
-            sunriseMinutesOfDay = 6 * 60.0,
-            sunsetMinutesOfDay = 18 * 60.0,
-            latitude = 38.7,
-            moonPhase = fullMoon,
-            condition = WeatherCondition.CLEAR,
-            cloudCoverPercent = 0,
-        )
+        // Slots fixos dos 5 patamares ao longo do arco entre as colinas
+        assertEquals(0.26f, CelestialPositionCalculator.stageSlotX(CelestialStage.RISE), 0.0001f)
+        assertEquals(0.39f, CelestialPositionCalculator.stageSlotX(CelestialStage.EARLY), 0.0001f)
+        assertEquals(0.52f, CelestialPositionCalculator.stageSlotX(CelestialStage.ZENITH), 0.0001f)
+        assertEquals(0.65f, CelestialPositionCalculator.stageSlotX(CelestialStage.LATE), 0.0001f)
+        assertEquals(0.78f, CelestialPositionCalculator.stageSlotX(CelestialStage.SET), 0.0001f)
+
+        val atSunset = calculateAt(nowMinutesOfDay = 18 * 60.0)
         assertEquals(0.78f, atSunset.sun.x, 0.001f)
         assertEquals(0.422f, atSunset.sun.y, 0.001f)
 
-        val fixedMoonAtMidnight = CelestialPositionCalculator.calculate(
+        val fixedMoonAtMidnight = calculateAt(
             nowMinutesOfDay = 0.0,
-            sunriseMinutesOfDay = 6 * 60.0,
-            sunsetMinutesOfDay = 18 * 60.0,
-            latitude = 38.7,
             moonPhase = MoonPhaseCalculator.infoForPhaseIndex(6),
-            condition = WeatherCondition.CLEAR,
-            cloudCoverPercent = 0,
             useFixedNightArcForMoon = true,
         )
         assertTrue(fixedMoonAtMidnight.moon.isVisible)

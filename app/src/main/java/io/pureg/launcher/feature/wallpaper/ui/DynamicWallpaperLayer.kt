@@ -7,7 +7,12 @@ import android.net.Uri
 import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -23,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -62,11 +68,11 @@ import coil3.request.allowHardware
 import coil3.request.allowRgb565
 import coil3.request.bitmapConfig
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.feature.wallpaper.domain.CelestialStage
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene
 import io.pureg.launcher.feature.wallpaper.domain.WeatherCondition
 import io.pureg.launcher.ui.glass.rememberAntiBandingNoiseBrush
-import androidx.compose.ui.draw.drawBehind
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +84,7 @@ import java.io.File
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -132,13 +139,20 @@ fun DynamicWallpaperLayer(
 
     val recycleScope = rememberCoroutineScope()
     var bakedWallpaper by remember { mutableStateOf<BakedWallpaperHolder?>(null) }
+    var fadingOutHolder by remember { mutableStateOf<BakedWallpaperHolder?>(null) }
+    val stageCrossfade = remember { Animatable(1f) }
 
     DisposableEffect(Unit) {
         onDispose {
             val toRelease = bakedWallpaper
+            val toReleaseFading = fadingOutHolder
             bakedWallpaper = null
+            fadingOutHolder = null
             if (toRelease != null) {
                 scheduleSafeBitmapRecycle(toRelease.androidBitmap)
+            }
+            if (toReleaseFading != null) {
+                scheduleSafeBitmapRecycle(toReleaseFading.androidBitmap)
             }
         }
     }
@@ -183,15 +197,32 @@ fun DynamicWallpaperLayer(
             val previous = bakedWallpaper
             bakedWallpaper = composed
             if (previous != null && previous.androidBitmap !== composed.androidBitmap) {
-                recycleScope.launch {
-                    // Aguarda 2 frames de composição + drenagem do RenderThread antes de reciclar,
-                    // garantindo 0 risco de "Canvas: trying to use a recycled bitmap".
-                    withContext(NonCancellable) {
-                        runCatching { withFrameNanos { } }
-                        runCatching { withFrameNanos { } }
-                        delay(120L)
-                        if (!previous.androidBitmap.isRecycled) {
-                            previous.androidBitmap.recycle()
+                if (!profile.ultraLightActive) {
+                    try {
+                        // Transição suave apenas quando a cena/patamar muda: o bake anterior
+                        // fica por baixo e a nova textura faz fade-in (0 invalidações por frame
+                        // fora da fase Draw, sem re-render contínuo).
+                        fadingOutHolder = previous
+                        stageCrossfade.snapTo(0f)
+                        stageCrossfade.animateTo(
+                            targetValue = 1f,
+                            animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+                        )
+                    } finally {
+                        fadingOutHolder = null
+                        scheduleSafeBitmapRecycle(previous.androidBitmap)
+                    }
+                } else {
+                    recycleScope.launch {
+                        // Aguarda 2 frames de composição + drenagem do RenderThread antes de reciclar,
+                        // garantindo 0 risco de "Canvas: trying to use a recycled bitmap".
+                        withContext(NonCancellable) {
+                            runCatching { withFrameNanos { } }
+                            runCatching { withFrameNanos { } }
+                            delay(120L)
+                            if (!previous.androidBitmap.isRecycled) {
+                                previous.androidBitmap.recycle()
+                            }
                         }
                     }
                 }
@@ -212,13 +243,24 @@ fun DynamicWallpaperLayer(
                 }
             },
     ) {
+        val fadeFrom = fadingOutHolder
+        if (fadeFrom != null && !fadeFrom.androidBitmap.isRecycled) {
+            Image(
+                bitmap = fadeFrom.imageBitmap,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         val activeHolder = bakedWallpaper
         if (activeHolder != null && !activeHolder.androidBitmap.isRecycled) {
             Image(
                 bitmap = activeHolder.imageBitmap,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = stageCrossfade.value },
             )
         }
 
@@ -243,6 +285,12 @@ fun DynamicWallpaperLayer(
                         }
                     },
             )
+        }
+
+        // Camada de efeitos festivos do Modo Natal, por cima da paisagem real da estação
+        // (grinalda/bokeh quente nas margens superiores + neve/brilho festivo a cair devagar)
+        if (scene.isChristmasActive) {
+            ChristmasFestiveLayer(ultraLightActive = profile.ultraLightActive)
         }
 
         // Relâmpago (apenas em STORM_DRY ou STORM_WET, pausável em background)
@@ -339,6 +387,24 @@ private fun bakeStaticWallpaperBitmap(
                 // evitando empilhar 3 bitmaps full-screen simultâneos em RAM ([CRIT-06]).
                 baseBmp.recycle()
                 baseAndroid = null
+            }
+
+            // Banho de luz direcional alinhado ao patamar ativo: feixe quente à esquerda no
+            // nascer, iluminação superior suave ao meio-dia, banho dourado à direita ao pôr do
+            // sol; a intensidade já inclui a atenuação meteorológica (desaparece suavemente
+            // sob chuva forte/tempestade/neve/nevoeiro denso).
+            if (hasSun) {
+                drawStageLightBath(
+                    stage = sun.stage,
+                    xNorm = sun.x,
+                    intensity = sun.alpha,
+                )
+            } else if (hasMoon) {
+                drawStageMoonLightBath(
+                    stage = moon.stage,
+                    intensity = moon.alpha,
+                    illumination = moon.illuminationFraction,
+                )
             }
 
             // Grupo Sol + Lua (composto 1 única vez fora do loop de frames)
@@ -471,15 +537,23 @@ private fun bakeStaticWallpaperBitmap(
                 }
             }
 
-            // Reflexo cintilante na água
+            // Reflexo especular na água alinhado ao `x` do patamar ativo: mais largo e dourado
+            // no Nascer/Pôr do sol, mais focado ao Meio-dia; prateado/azulado com a Lua.
             if (!ultraLightActive && scene.showWaterReflection && scene.reflectionAlpha > 0.01f) {
+                val stageWidthScale = when (scene.activeCelestialStage) {
+                    CelestialStage.RISE, CelestialStage.SET -> 1.5f
+                    CelestialStage.EARLY, CelestialStage.LATE -> 1.15f
+                    CelestialStage.ZENITH -> 0.85f
+                }
                 if (useLowGpuFootprint || waterMaskBitmap == null) {
+                    // Sem máscara aquática disponível, mantém o reflexo confinado à baía central
                     drawWaterShimmerReflection(
                         centerX = (scene.reflectionX * w).coerceIn(w * 0.28f, w * 0.56f),
                         topY = h * 0.445f,
                         bottomY = h * 0.675f,
                         baseColor = Color(scene.reflectionColorArgb),
                         alpha = scene.reflectionAlpha * (if (useLowGpuFootprint) 0.72f else 1f),
+                        widthScale = stageWidthScale.coerceAtMost(1.15f),
                     )
                 } else {
                     val wBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
@@ -493,11 +567,12 @@ private fun bakeStaticWallpaperBitmap(
                         size = sizeF,
                     ) {
                         drawWaterShimmerReflection(
-                            centerX = (scene.reflectionX * w).coerceIn(w * 0.28f, w * 0.56f),
+                            centerX = (scene.reflectionX * w).coerceIn(w * 0.24f, w * 0.80f),
                             topY = h * 0.445f,
                             bottomY = h * 0.690f,
                             baseColor = Color(scene.reflectionColorArgb),
                             alpha = scene.reflectionAlpha,
+                            widthScale = stageWidthScale,
                         )
                         drawImage(
                             image = waterMaskBitmap,
@@ -769,6 +844,287 @@ private fun fallbackAtmosphereBrushFor(condition: WeatherCondition): Brush? = wh
         0.72f to Color.Transparent,
     )
     else -> null
+}
+
+/**
+ * Banho de luz direcional sobre a paisagem, alinhado ao slot fixo do patamar ativo do Sol:
+ * feixe quente rasante à esquerda no Nascer, iluminação superior suave ao Meio-dia e
+ * banho dourado à direita no Pôr do sol. A intensidade já transporta a atenuação
+ * meteorológica (nebulosidade/oclusão), pelo que os reflexos desaparecem suavemente
+ * sob chuva forte, tempestade, neve cerrada ou nevoeiro denso.
+ */
+private fun DrawScope.drawStageLightBath(
+    stage: CelestialStage,
+    xNorm: Float,
+    intensity: Float,
+) {
+    val clamped = intensity.coerceIn(0f, 1f)
+    if (clamped <= 0.01f) return
+    val w = size.width
+    val h = size.height
+    val (bathColor, edgeAlpha) = when (stage) {
+        CelestialStage.RISE, CelestialStage.SET -> Color(0xFFFF9E44) to 0.34f
+        CelestialStage.EARLY, CelestialStage.LATE -> Color(0xFFFFC87A) to 0.24f
+        CelestialStage.ZENITH -> Color(0xFFFFF6DC) to 0.16f
+    }
+    val a = edgeAlpha * clamped
+    when (stage) {
+        CelestialStage.RISE -> {
+            drawRect(
+                brush = Brush.horizontalGradient(
+                    0.0f to bathColor.copy(alpha = a),
+                    0.42f to bathColor.copy(alpha = a * 0.45f),
+                    0.80f to Color.Transparent,
+                ),
+            )
+            drawSoftHorizonGlow(xNorm = xNorm, intensity = a, color = bathColor)
+        }
+        CelestialStage.SET -> {
+            drawRect(
+                brush = Brush.horizontalGradient(
+                    0.20f to Color.Transparent,
+                    0.58f to bathColor.copy(alpha = a * 0.45f),
+                    1.0f to bathColor.copy(alpha = a),
+                ),
+            )
+            drawSoftHorizonGlow(xNorm = xNorm, intensity = a, color = bathColor)
+        }
+        CelestialStage.EARLY -> drawRect(
+            brush = Brush.linearGradient(
+                0.0f to bathColor.copy(alpha = a),
+                0.55f to bathColor.copy(alpha = a * 0.38f),
+                1.0f to Color.Transparent,
+                start = Offset.Zero,
+                end = Offset(w * 0.85f, h * 0.95f),
+            ),
+        )
+        CelestialStage.LATE -> drawRect(
+            brush = Brush.linearGradient(
+                0.0f to Color.Transparent,
+                0.45f to bathColor.copy(alpha = a * 0.38f),
+                1.0f to bathColor.copy(alpha = a),
+                start = Offset(w * 0.15f, h * 0.95f),
+                end = Offset(w, 0f),
+            ),
+        )
+        CelestialStage.ZENITH -> drawRect(
+            brush = Brush.verticalGradient(
+                0.0f to bathColor.copy(alpha = a),
+                0.52f to bathColor.copy(alpha = a * 0.30f),
+                0.85f to Color.Transparent,
+            ),
+        )
+    }
+}
+
+private fun DrawScope.drawSoftHorizonGlow(
+    xNorm: Float,
+    intensity: Float,
+    color: Color,
+) {
+    val center = Offset(xNorm * size.width, size.height * 0.46f)
+    val radius = size.width * 0.28f
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                color.copy(alpha = intensity.coerceIn(0f, 0.20f)),
+                Color.Transparent,
+            ),
+            center = center,
+            radius = radius,
+        ),
+        radius = radius,
+        center = center,
+    )
+}
+
+/**
+ * Brilho lunar subtil e frio (prateado/azulado) sobre a paisagem, alinhado ao slot
+ * do patamar noturno ativo e escalado pela fração iluminada da fase real da Lua.
+ */
+private fun DrawScope.drawStageMoonLightBath(
+    stage: CelestialStage,
+    intensity: Float,
+    illumination: Float,
+) {
+    val clamped = intensity.coerceIn(0f, 1f)
+    if (clamped <= 0.01f) return
+    val a = (0.12f * clamped * (0.35f + 0.65f * illumination)).coerceIn(0f, 0.12f)
+    val color = Color(0xFFDCEBFF)
+    when (stage) {
+        CelestialStage.RISE, CelestialStage.EARLY -> drawRect(
+            brush = Brush.horizontalGradient(
+                0.0f to color.copy(alpha = a),
+                0.55f to Color.Transparent,
+            ),
+        )
+        CelestialStage.LATE, CelestialStage.SET -> drawRect(
+            brush = Brush.horizontalGradient(
+                0.45f to Color.Transparent,
+                1.0f to color.copy(alpha = a),
+            ),
+        )
+        CelestialStage.ZENITH -> drawRect(
+            brush = Brush.verticalGradient(
+                0.0f to color.copy(alpha = a),
+                0.60f to Color.Transparent,
+            ),
+        )
+    }
+}
+
+private const val CHRISTMAS_LIGHT_COUNT = 16
+private const val CHRISTMAS_SNOW_COUNT = 14
+
+/**
+ * Camada de efeitos festivos do Modo Natal, desenhada por cima da paisagem real da
+ * estação/meteorologia ativa:
+ * - Atmosfera quente muito subtil de inverno/Natal;
+ * - Grinalda/bokeh quente discreto nas margens superiores (raios e alfas pequenos,
+ *   sem tapar a TopBar);
+ * - Partículas suaves de neve/brilho festivo a cair devagar (desligadas em ultra-leve).
+ * Em `ultraLightActive` renderiza apenas gradientes estáticos em `drawWithCache`,
+ * sem animações contínuas nem alocações por frame.
+ */
+@Composable
+private fun ChristmasFestiveLayer(
+    ultraLightActive: Boolean,
+) {
+    val phase: State<Float>? = if (ultraLightActive) {
+        null
+    } else {
+        rememberInfiniteTransition(label = "christmas_festive_phase").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 26_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "christmas_festive_phase_value",
+        )
+    }
+    Spacer(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val cache = buildChristmasFestiveCache(width = size.width, height = size.height)
+                onDrawBehind {
+                    drawChristmasFestivity(
+                        cache = cache,
+                        phase = phase?.value ?: 0.42f,
+                        animated = phase != null,
+                    )
+                }
+            },
+    )
+}
+
+private class ChristmasFestiveCache(
+    val atmosphereBrush: Brush,
+    val lightX: FloatArray,
+    val lightY: FloatArray,
+    val lightRadius: FloatArray,
+    val lightPhase: FloatArray,
+    val lightSpeed: FloatArray,
+    val snowBaseX: FloatArray,
+    val snowSeedY: FloatArray,
+    val snowSpeed: FloatArray,
+    val snowPhase: FloatArray,
+    val snowRadius: FloatArray,
+    val snowAlpha: FloatArray,
+)
+
+private fun buildChristmasFestiveCache(width: Float, height: Float): ChristmasFestiveCache {
+    fun hash01(i: Int, salt: Float): Float {
+        val v = sin((i + 1) * 12.9898f + salt) * 43758.5453f
+        return v - floor(v)
+    }
+    val lightCount = CHRISTMAS_LIGHT_COUNT
+    val snowCount = CHRISTMAS_SNOW_COUNT
+    return ChristmasFestiveCache(
+        atmosphereBrush = Brush.verticalGradient(
+            0.0f to Color(0xFFB56A28).copy(alpha = 0.10f),
+            0.22f to Color(0xFFC77B3A).copy(alpha = 0.05f),
+            0.45f to Color.Transparent,
+            0.84f to Color(0xFF8A4A20).copy(alpha = 0.045f),
+            1.0f to Color.Transparent,
+        ),
+        lightX = FloatArray(lightCount) { i -> width * ((i + 0.5f) / lightCount) },
+        lightY = FloatArray(lightCount) { i ->
+            height * (0.018f + 0.032f * hash01(i, 1.7f))
+        },
+        lightRadius = FloatArray(lightCount) { i ->
+            height * (0.007f + 0.006f * hash01(i, 2.3f))
+        },
+        lightPhase = FloatArray(lightCount) { i -> hash01(i, 3.1f) },
+        lightSpeed = FloatArray(lightCount) { i -> 0.6f + 1.1f * hash01(i, 4.9f) },
+        snowBaseX = FloatArray(snowCount) { i -> width * hash01(i, 5.2f) },
+        snowSeedY = FloatArray(snowCount) { i -> hash01(i, 6.4f) },
+        snowSpeed = FloatArray(snowCount) { i -> 0.55f + 0.75f * hash01(i, 7.8f) },
+        snowPhase = FloatArray(snowCount) { i -> hash01(i, 8.6f) },
+        snowRadius = FloatArray(snowCount) { i -> height * (0.0025f + 0.0035f * hash01(i, 9.3f)) },
+        snowAlpha = FloatArray(snowCount) { i -> 0.22f + 0.20f * hash01(i, 10.5f) },
+    )
+}
+
+private fun DrawScope.drawChristmasFestivity(
+    cache: ChristmasFestiveCache,
+    phase: Float,
+    animated: Boolean,
+) {
+    val w = size.width
+    val h = size.height
+    val twoPi = (2.0 * PI).toFloat()
+    drawRect(brush = cache.atmosphereBrush)
+
+    // Grinalda/bokeh quente discreto ao longo da margem superior
+    for (i in 0 until CHRISTMAS_LIGHT_COUNT) {
+        val twinkle = if (animated) {
+            0.30f * sin(twoPi * (phase * cache.lightSpeed[i] + cache.lightPhase[i]))
+        } else {
+            0f
+        }
+        val alpha = (0.30f + twinkle).coerceIn(0.10f, 0.55f)
+        val cx = cache.lightX[i]
+        val cy = cache.lightY[i]
+        val r = cache.lightRadius[i]
+        drawCircle(
+            color = Color(0xFFFFC36B),
+            radius = r * 2.6f,
+            center = Offset(cx, cy),
+            alpha = (alpha * 0.32f).coerceIn(0f, 1f),
+        )
+        drawCircle(
+            color = Color(0xFFFFE3B0),
+            radius = r,
+            center = Offset(cx, cy),
+            alpha = alpha,
+        )
+    }
+
+    if (!animated) return
+
+    // Partículas suaves de neve/brilho festivo a cair devagar (apenas fora do ultra-leve)
+    for (i in 0 until CHRISTMAS_SNOW_COUNT) {
+        val yNorm = cache.snowSeedY[i] + phase * cache.snowSpeed[i]
+        val y = (yNorm - floor(yNorm)) * h
+        val sway = sin(twoPi * (phase * (0.4f + 0.5f * cache.snowPhase[i]) + cache.snowPhase[i]))
+        val x = cache.snowBaseX[i] + sway * w * 0.028f
+        val color = if (i % 5 == 0) Color(0xFFFFD9A0) else Color(0xFFF4F8FF)
+        val alpha = cache.snowAlpha[i]
+        drawCircle(
+            color = color,
+            radius = cache.snowRadius[i] * 2.2f,
+            center = Offset(x, y),
+            alpha = (alpha * 0.30f).coerceIn(0f, 1f),
+        )
+        drawCircle(
+            color = color,
+            radius = cache.snowRadius[i],
+            center = Offset(x, y),
+            alpha = alpha,
+        )
+    }
 }
 
 @Composable
@@ -1100,9 +1456,10 @@ private fun DrawScope.drawWaterShimmerReflection(
     bottomY: Float,
     baseColor: Color,
     alpha: Float,
+    widthScale: Float = 1f,
 ) {
     val bandHeight = (bottomY - topY).coerceAtLeast(1f)
-    val baseRadius = size.width * 0.065f
+    val baseRadius = size.width * 0.065f * widthScale
     val clampedAlpha = alpha.coerceIn(0f, 1f)
 
     // 1. Coluna difusa suave sobre a baía
@@ -1134,7 +1491,7 @@ private fun DrawScope.drawWaterShimmerReflection(
     for (i in 0 until streakCount) {
         val t = (i + 0.5f) / streakCount
         val y = topY + t * t * bandHeight * 0.92f
-        val halfWidth = size.width * (0.018f + 0.052f * t)
+        val halfWidth = size.width * (0.018f + 0.052f * t) * widthScale
         val jitter = ((i % 3) - 1) * size.width * 0.0045f * t
         val streakAlpha = clampedAlpha * (0.68f - 0.34f * t) * (if (i % 2 == 0) 1.0f else 0.72f)
         val strokeW = (bandHeight * (0.010f + 0.014f * t)).coerceAtLeast(1.4f)

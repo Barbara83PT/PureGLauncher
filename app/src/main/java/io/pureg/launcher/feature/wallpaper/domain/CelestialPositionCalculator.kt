@@ -5,8 +5,10 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Calcula a trajetória parabólica diária do Sol e da Lua, temperatura cromática,
- * atraso orbital lunar, rotação paralática Norte/Sul e atenuação por nebulosidade.
+ * Calcula os 5 patamares fixos discretos do Sol e da Lua, temperatura cromática,
+ * atraso orbital lunar e atenuação por nebulosidade. A posição deixa de derivar
+ * continuamente por minutos: cada faixa de progresso (diurna ou noturna) mapeia
+ * para um slot fixo do arco celeste, e a cena visual só muda quando o patamar muda.
  */
 object CelestialPositionCalculator {
 
@@ -16,6 +18,10 @@ object CelestialPositionCalculator {
     const val DEFAULT_MOON_ARC_HEIGHT: Float = 0.26f
     const val ARC_MIN_X: Float = 0.26f
     const val ARC_MAX_X: Float = 0.78f
+    const val ARC_CENTER_X: Float = (ARC_MIN_X + ARC_MAX_X) / 2f
+
+    // Slot da subida média-esquerda (Meio da manhã); a descida média-direita é o espelho simétrico
+    const val MID_STAGE_X: Float = 0.39f
 
     private const val COLOR_HORIZON_WARM = 0xFFFF9E44L
     private const val COLOR_LOW_SUN = 0xFFFFB35CL
@@ -41,9 +47,10 @@ object CelestialPositionCalculator {
         var sunAltitude = 0f
 
         val sun = if (sunProgress in 0f..1f) {
-            val sunX = lerp(ARC_MIN_X, ARC_MAX_X, sunProgress)
-            val altitude = sin(sunProgress * PI).toFloat().coerceIn(0f, 1f)
+            val stage = CelestialStage.fromProgress(sunProgress)
+            val altitude = stageSlotAltitude(stage)
             sunAltitude = altitude
+            val sunX = stageSlotX(stage)
             val sunY = horizonY - altitude * sunArcHeight
             val edgeFade = (altitude / 0.05f).coerceIn(0.20f, 1f)
             val sunAlpha = (weatherFactor * edgeFade).coerceIn(0f, 1f)
@@ -53,6 +60,7 @@ object CelestialPositionCalculator {
                 alpha = sunAlpha,
                 colorArgb = computeSunColor(altitude),
                 progress = sunProgress,
+                stage = stage,
                 isVisible = sunAlpha > 0.005f,
             )
         } else {
@@ -62,6 +70,7 @@ object CelestialPositionCalculator {
                 alpha = 0f,
                 colorArgb = COLOR_HORIZON_WARM,
                 progress = sunProgress.coerceIn(0f, 1f),
+                stage = if (sunProgress < 0f) CelestialStage.RISE else CelestialStage.SET,
                 isVisible = false,
             )
         }
@@ -91,8 +100,9 @@ object CelestialPositionCalculator {
         }
 
         val moon = if (moonProgress in 0f..1f) {
-            val moonX = lerp(ARC_MIN_X, ARC_MAX_X, moonProgress)
-            val moonAlt = sin(moonProgress * PI).toFloat().coerceIn(0f, 1f)
+            val stage = CelestialStage.fromProgress(moonProgress)
+            val moonAlt = stageSlotAltitude(stage)
+            val moonX = stageSlotX(stage)
             val moonY = horizonY - moonAlt * moonArcHeight
             // Eixo de rotação fixo em 0° para as fases lunares ficarem sempre verticais e naturais na TV
             val rotationDeg = 0f
@@ -116,6 +126,7 @@ object CelestialPositionCalculator {
                 phaseIndex = moonPhase.moonPhaseIndex,
                 illuminationFraction = moonPhase.illuminationFraction,
                 progress = moonProgress,
+                stage = stage,
                 isVisible = moonAlpha > 0.005f,
             )
         } else {
@@ -127,12 +138,38 @@ object CelestialPositionCalculator {
                 phaseIndex = moonPhase.moonPhaseIndex,
                 illuminationFraction = moonPhase.illuminationFraction,
                 progress = 0f,
+                stage = CelestialStage.RISE,
                 isVisible = false,
             )
         }
 
         return CelestialState(sun = sun, moon = moon)
     }
+
+    /**
+     * Slot horizontal fixo do arco celeste para cada patamar:
+     * baixo-esquerda (nascer) → subida média-esquerda → alto-centro →
+     * descida média-direita → baixo-direita (pôr do sol).
+     */
+    fun stageSlotX(stage: CelestialStage): Float = when (stage) {
+        CelestialStage.RISE -> ARC_MIN_X
+        CelestialStage.EARLY -> MID_STAGE_X
+        CelestialStage.ZENITH -> ARC_CENTER_X
+        CelestialStage.LATE -> ARC_CENTER_X + (ARC_CENTER_X - MID_STAGE_X)
+        CelestialStage.SET -> ARC_MAX_X
+    }
+
+    internal fun stageSlotAltitude(stage: CelestialStage): Float = when (stage) {
+        CelestialStage.RISE, CelestialStage.SET -> 0f
+        CelestialStage.EARLY, CelestialStage.LATE -> 0.5f
+        CelestialStage.ZENITH -> 1f
+    }
+
+    fun stageSlotY(
+        stage: CelestialStage,
+        arcHeight: Float,
+        horizonY: Float = DEFAULT_HORIZON_Y,
+    ): Float = horizonY - stageSlotAltitude(stage) * arcHeight
 
     internal fun computeWeatherTransmission(condition: WeatherCondition, cloudCoverPercent: Int): Float {
         if (condition.occludesCelestials) return 0f
