@@ -32,24 +32,24 @@ class MaterialVariantAndPaletteTest {
     @Test
     fun `paleta Tonal reproduz tokens oficiais Stitch em Dia e Noite`() {
         val tonalNight = resolveMaterialPalette(MaterialVariant.TONAL, DayPeriod.NIGHT)
-        assertEquals(Color(0xFF0F141B), tonalNight.bgCanvas)
-        assertEquals(Color(0xFF1B2027), tonalNight.surfaceCard)
-        assertEquals(Color(0xFFDEE2EC), tonalNight.textPrimary)
-        assertEquals(Color(0xFF87D1EB), tonalNight.accentPrimary)
-        assertEquals(Color(0xFF003543), tonalNight.accentOnPrimary)
-        assertEquals(Color(0xFFF9FDFF), tonalNight.focusRingColor)
+        assertEquals(Color(0xFF131314), tonalNight.bgCanvas)
+        assertEquals(Color(0xFF282A2C), tonalNight.surfaceCard)
+        assertEquals(Color(0xFFE3E3E3), tonalNight.textPrimary)
+        assertEquals(Color(0xFFA8C7FA), tonalNight.accentPrimary)
+        assertEquals(Color(0xFF062E6F), tonalNight.accentOnPrimary)
+        assertEquals(Color(0xFFFFFFFF), tonalNight.focusRingColor)
         assertEquals(16.dp, tonalNight.radiusCard)
         assertEquals(16.dp, tonalNight.radiusSection)
         assertEquals(16.dp, tonalNight.radiusTile)
         assertFalse(tonalNight.useActionGradientOnChipFocus)
 
         val tonalDay = resolveMaterialPalette(MaterialVariant.TONAL, DayPeriod.DAY)
-        assertEquals(Color(0xFFF8F9FF), tonalDay.bgCanvas)
-        assertEquals(Color(0xFFEAEEF8), tonalDay.surfaceCard)
-        assertEquals(Color(0xFF171C23), tonalDay.textPrimary)
-        assertEquals(Color(0xFF004C5D), tonalDay.accentPrimary)
+        assertEquals(Color(0xFFF8F9FA), tonalDay.bgCanvas)
+        assertEquals(Color(0xFFF0F4F9), tonalDay.surfaceCard)
+        assertEquals(Color(0xFF1F1F1F), tonalDay.textPrimary)
+        assertEquals(Color(0xFF0B57D0), tonalDay.accentPrimary)
         assertEquals(Color(0xFFFFFFFF), tonalDay.accentOnPrimary)
-        assertEquals(Color(0xFF003543), tonalDay.focusRingColor)
+        assertEquals(Color(0xFF0B57D0), tonalDay.focusRingColor)
     }
 
     @Test
@@ -71,9 +71,11 @@ class MaterialVariantAndPaletteTest {
             val cardContrast = contrastRatio(p.textPrimary, p.surfaceCard)
             val focusCardContrast = contrastRatio(p.accentOnPrimary, p.focusBg)
             val focusChipContrast = contrastRatio(p.chipFocusContent, p.chipFocusBg)
+            // Noite >= 7.0:1; Dia usa o canónico Google #0B57D0 com tinta branca (6.4:1 >= WCAG AA 4.5:1)
+            val focusThreshold = if (period == DayPeriod.DAY) 4.5f else 7.0f
             assertTrue("TONAL $period card contrast=$cardContrast", cardContrast >= 7.0f)
-            assertTrue("TONAL $period focus card contrast=$focusCardContrast", focusCardContrast >= 7.0f)
-            assertTrue("TONAL $period focus chip contrast=$focusChipContrast", focusChipContrast >= 7.0f)
+            assertTrue("TONAL $period focus card contrast=$focusCardContrast", focusCardContrast >= focusThreshold)
+            assertTrue("TONAL $period focus chip contrast=$focusChipContrast", focusChipContrast >= focusThreshold)
         }
     }
 

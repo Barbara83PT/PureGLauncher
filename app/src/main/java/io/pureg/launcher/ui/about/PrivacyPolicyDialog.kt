@@ -2,11 +2,13 @@ package io.pureg.launcher.ui.about
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,6 +59,7 @@ import io.pureg.launcher.ui.glass.PureGTvDialog
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -164,53 +167,37 @@ fun PrivacyPolicyDialog(
             fillMaxSafeHeight = true,
             onClosedFocusRequester = onClosedFocusRequester,
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .focusRequester(bodyFocusRequester)
-                    .focusable()
-                    .onPreviewKeyEvent { event ->
-                        if (event.type == KeyEventType.KeyDown) {
-                            when (event.key) {
-                                Key.DirectionDown -> {
-                                    if (scrollState.value < scrollState.maxValue) {
-                                        scope.launch {
-                                            scrollState.animateScrollTo(
-                                                (scrollState.value + 110).coerceAtMost(scrollState.maxValue),
-                                            )
-                                        }
-                                        true
-                                    } else {
-                                        false
-                                    }
-                                }
-                                Key.DirectionUp -> {
-                                    if (scrollState.value > 0) {
-                                        scope.launch {
-                                            scrollState.animateScrollTo(
-                                                (scrollState.value - 110).coerceAtLeast(0),
-                                            )
-                                        }
-                                        true
-                                    } else {
-                                        false
-                                    }
-                                }
-                                else -> false
-                            }
-                        } else {
-                            false
-                        }
-                    },
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                PrivacyPolicyBody(
-                    qrMatrix = qrMatrix,
-                    policyUrl = policyUrl,
-                )
-            }
+            PrivacyPolicyScrollableBody(
+                bodyFocusRequester = bodyFocusRequester,
+                scrollState = scrollState,
+                scope = scope,
+                qrMatrix = qrMatrix,
+                policyUrl = policyUrl,
+            )
+        }
+        return
+    }
+
+    if (scheme.profile.isNothing) {
+        // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita.
+        val bodyFocusRequester = remember { FocusRequester() }
+        LaunchedEffect(Unit) {
+            runCatching { bodyFocusRequester.requestFocus() }
+        }
+        NothingOverlayCardShell(
+            title = stringResource(R.string.privacy_policy_title),
+            subtitle = stringResource(R.string.privacy_policy_subtitle),
+            onDismiss = { dismissWithRestore() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+        ) {
+            PrivacyPolicyScrollableBody(
+                bodyFocusRequester = bodyFocusRequester,
+                scrollState = scrollState,
+                scope = scope,
+                qrMatrix = qrMatrix,
+                policyUrl = policyUrl,
+            )
         }
         return
     }
@@ -424,6 +411,63 @@ fun PrivacyPolicyDialog(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ColumnScope.PrivacyPolicyScrollableBody(
+    bodyFocusRequester: FocusRequester,
+    scrollState: ScrollState,
+    scope: kotlinx.coroutines.CoroutineScope,
+    qrMatrix: BitMatrix?,
+    policyUrl: String,
+) {
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .verticalScroll(scrollState)
+            .focusRequester(bodyFocusRequester)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) {
+                    when (event.key) {
+                        Key.DirectionDown -> {
+                            if (scrollState.value < scrollState.maxValue) {
+                                scope.launch {
+                                    scrollState.animateScrollTo(
+                                        (scrollState.value + 110).coerceAtMost(scrollState.maxValue),
+                                    )
+                                }
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.DirectionUp -> {
+                            if (scrollState.value > 0) {
+                                scope.launch {
+                                    scrollState.animateScrollTo(
+                                        (scrollState.value - 110).coerceAtLeast(0),
+                                    )
+                                }
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        else -> false
+                    }
+                } else {
+                    false
+                }
+            },
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        PrivacyPolicyBody(
+            qrMatrix = qrMatrix,
+            policyUrl = policyUrl,
+        )
     }
 }
 

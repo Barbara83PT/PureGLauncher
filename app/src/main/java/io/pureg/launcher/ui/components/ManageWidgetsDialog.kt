@@ -6,8 +6,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -38,6 +41,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.widgets.BuiltinWidgetId
 import io.pureg.launcher.feature.widgets.WidgetLayoutEntry
 import io.pureg.launcher.feature.widgets.WidgetLayoutPolicy
@@ -45,6 +49,8 @@ import io.pureg.launcher.feature.widgets.WidgetSize
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.themes.glass.rememberGlassTvOsTokens
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayMonoFooter
 
 /**
  * Painel lateral estilo TV para gerir os widgets embutidos:
@@ -58,6 +64,7 @@ fun ManageWidgetsDialog(
     onClosedFocusRequester: FocusRequester? = null,
 ) {
     var movingId by remember { mutableStateOf<BuiltinWidgetId?>(null) }
+    val scheme = LocalPureGVisualScheme.current
     val firstFocus = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
@@ -73,35 +80,7 @@ fun ManageWidgetsDialog(
         movingId = null
     }
 
-    PureGSideSheet(
-        title = stringResource(R.string.widgets_manage_title),
-        subtitle = stringResource(R.string.widgets_manage_move),
-        onDismiss = { close() },
-        fillMaxSafeHeight = true,
-        onClosedFocusRequester = onClosedFocusRequester,
-        footerContent = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                PureGFilterChip(
-                    label = stringResource(R.string.widgets_manage_reset),
-                    selected = false,
-                    onClick = {
-                        movingId = null
-                        onLayoutChange(WidgetLayoutPolicy.reset())
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-                PureGFilterChip(
-                    label = stringResource(R.string.widgets_manage_done),
-                    selected = true,
-                    onClick = { close() },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        },
-    ) {
+    val manageRows: @Composable ColumnScope.() -> Unit = {
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -150,6 +129,59 @@ fun ManageWidgetsDialog(
             }
         }
     }
+    val actionChips: @Composable RowScope.() -> Unit = {
+        PureGFilterChip(
+            label = stringResource(R.string.widgets_manage_reset),
+            selected = false,
+            onClick = {
+                movingId = null
+                onLayoutChange(WidgetLayoutPolicy.reset())
+            },
+            modifier = Modifier.weight(1f),
+        )
+        PureGFilterChip(
+            label = stringResource(R.string.widgets_manage_done),
+            selected = true,
+            onClick = { close() },
+            modifier = Modifier.weight(1f),
+        )
+    }
+    if (scheme.profile.isNothing) {
+        NothingOverlayCardShell(
+            title = stringResource(R.string.widgets_manage_title),
+            subtitle = stringResource(R.string.widgets_manage_move),
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    content = actionChips,
+                )
+                NothingOverlayMonoFooter()
+            },
+        ) {
+            manageRows()
+        }
+    } else {
+        PureGSideSheet(
+            title = stringResource(R.string.widgets_manage_title),
+            subtitle = stringResource(R.string.widgets_manage_move),
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    content = actionChips,
+                )
+            },
+        ) {
+            manageRows()
+        }
+    }
 }
 
 @Composable
@@ -166,10 +198,14 @@ private fun ManageWidgetRow(
     onMoveStep: (Int) -> Unit,
 ) {
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val shape = RoundedCornerShape(scheme.cardRadius)
-    // Lote 1 — Glass (Apple tvOS): linha em vidro translúcido `card-rest` (foco fica no switch).
+    // Lote 1 — Glass (Apple tvOS): linha em vidro translúcido `card-rest`; o foco fica no switch
+    // e a linha reage ao foco interno com o fundo tvOS do esquema + anel 2.5dp (consistente com o tema).
+    var rowHasFocus by remember { mutableStateOf(false) }
     val restingBg = when {
         moving -> scheme.itemSelectedBg
+        rowHasFocus && scheme.profile.isGlass -> scheme.itemFocusedBg
         scheme.profile.isMaterial -> androidx.compose.ui.graphics.Color.Transparent
         scheme.profile.isGlass -> rememberGlassTvOsTokens().cardRest
         else -> scheme.cardSurface.copy(alpha = 0.50f)
@@ -177,12 +213,19 @@ private fun ManageWidgetRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .onFocusChanged { rowHasFocus = it.hasFocus }
             .background(restingBg, shape)
             .then(
-                if (moving) {
-                    Modifier.border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape)
-                } else {
-                    Modifier
+                when {
+                    moving -> Modifier.border(
+                        BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder),
+                        shape,
+                    )
+                    rowHasFocus && scheme.profile.isGlass && !ultraLight -> Modifier.border(
+                        BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                        shape,
+                    )
+                    else -> Modifier
                 },
             )
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -201,7 +244,11 @@ private fun ManageWidgetRow(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                     ),
-                    color = if (moving) scheme.itemSelectedText else scheme.onSurface,
+                    color = when {
+                        moving -> scheme.itemSelectedText
+                        rowHasFocus && scheme.profile.isGlass -> scheme.itemFocusedText
+                        else -> scheme.onSurface
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -212,7 +259,7 @@ private fun ManageWidgetRow(
                         stringResource(R.string.widgets_manage_size_compact)
                     },
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont, fontSize = 12.sp),
-                    color = scheme.onSurfaceVariant,
+                    color = if (rowHasFocus && scheme.profile.isGlass) scheme.focusSubtext else scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -223,11 +270,17 @@ private fun ManageWidgetRow(
                     role = Role.Switch
                     toggleableState = ToggleableState(enabled)
                 },
-                shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(999.dp)),
+                shape = ClickableSurfaceDefaults.shape(
+                    shape = if (scheme.profile.isNothing) RoundedCornerShape(scheme.chipRadius) else RoundedCornerShape(999.dp),
+                ),
                 colors = ClickableSurfaceDefaults.colors(
                     containerColor = androidx.compose.ui.graphics.Color.Transparent,
                     contentColor = scheme.onSurface,
-                    focusedContainerColor = scheme.itemFocusedBg,
+                    focusedContainerColor = if (scheme.profile.isGlass) {
+                        androidx.compose.ui.graphics.Color.Transparent
+                    } else {
+                        scheme.itemFocusedBg
+                    },
                     focusedContentColor = scheme.itemFocusedText,
                 ),
             ) {

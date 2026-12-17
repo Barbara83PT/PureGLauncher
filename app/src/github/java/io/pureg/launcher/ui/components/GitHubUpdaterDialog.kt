@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,6 +41,7 @@ import io.pureg.launcher.feature.updater.UpdatePhase
 import io.pureg.launcher.feature.updater.UpdaterErrorKind
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 
 /**
  * Painel lateral estilo TV exclusivo do flavor `github` para procurar e instalar novas versões.
@@ -99,38 +101,7 @@ fun GitHubUpdaterDialog(
         }
     }
 
-    PureGSideSheet(
-        title = stringResource(R.string.updater_dialog_title),
-        subtitle = stringResource(R.string.updater_current_version_format, state.currentVersionName),
-        onDismiss = { close() },
-        fillMaxSafeHeight = true,
-        onClosedFocusRequester = onClosedFocusRequester,
-        footerContent = {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                PureGFilterChip(
-                    label = stringResource(R.string.updater_check_button),
-                    selected = state.phase != UpdatePhase.UPDATE_AVAILABLE &&
-                        state.phase != UpdatePhase.READY_TO_INSTALL,
-                    onClick = controller::checkForUpdates,
-                    modifier = Modifier.focusRequester(checkButtonFocusRequester),
-                )
-                PureGFilterChip(
-                    label = stringResource(R.string.settings_updater_advanced_title),
-                    selected = showAdvancedConfig,
-                    onClick = { showAdvancedConfig = !showAdvancedConfig },
-                )
-                PureGFilterChip(
-                    label = stringResource(R.string.app_menu_close),
-                    selected = false,
-                    onClick = { close() },
-                )
-            }
-        },
-    ) {
+    val updaterBody: @Composable ColumnScope.() -> Unit = {
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -341,6 +312,61 @@ fun GitHubUpdaterDialog(
                 }
             }
         }
+    }
+
+    val updaterFooter: @Composable ColumnScope.() -> Unit = {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PureGFilterChip(
+                label = stringResource(R.string.updater_check_button),
+                selected = state.phase != UpdatePhase.UPDATE_AVAILABLE &&
+                    state.phase != UpdatePhase.READY_TO_INSTALL,
+                onClick = controller::checkForUpdates,
+                modifier = Modifier.focusRequester(checkButtonFocusRequester),
+            )
+            PureGFilterChip(
+                label = stringResource(R.string.settings_updater_advanced_title),
+                selected = showAdvancedConfig,
+                onClick = { showAdvancedConfig = !showAdvancedConfig },
+            )
+            if (!scheme.profile.isNothing) {
+                PureGFilterChip(
+                    label = stringResource(R.string.app_menu_close),
+                    selected = false,
+                    onClick = { close() },
+                )
+            }
+        }
+    }
+
+    if (scheme.profile.isNothing) {
+        // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita;
+        // BACK fecha (sem chip «Fechar» proeminente no rodapé).
+        NothingOverlayCardShell(
+            title = stringResource(R.string.updater_dialog_title),
+            subtitle = stringResource(R.string.updater_current_version_format, state.currentVersionName),
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = updaterFooter,
+        ) {
+            updaterBody()
+        }
+        return
+    }
+
+    PureGSideSheet(
+        title = stringResource(R.string.updater_dialog_title),
+        subtitle = stringResource(R.string.updater_current_version_format, state.currentVersionName),
+        onDismiss = { close() },
+        fillMaxSafeHeight = true,
+        onClosedFocusRequester = onClosedFocusRequester,
+        footerContent = updaterFooter,
+    ) {
+        updaterBody()
     }
 }
 

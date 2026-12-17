@@ -39,7 +39,7 @@ class WatchNextScreenContractTest {
         assertTrue(src.contains("MaterialWatchNextContent("))
         assertTrue(src.contains("ContinueWatchingHeroLogic.shouldShowHeroBackdrop("))
         assertTrue(src.contains("WatchNextPanoramicCard"))
-        assertTrue(src.contains("WatchNextNothingDotCard"))
+        assertTrue(src.contains("NothingWatchNextContent("))
         assertFalse(src.contains("WatchNextNothingMonoCard"))
         assertFalse(src.contains("WatchNextGlyphQueueCard"))
         assertFalse(src.contains("GlyphCircularProgressRing"))

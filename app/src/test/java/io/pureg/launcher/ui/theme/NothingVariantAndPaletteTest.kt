@@ -42,6 +42,9 @@ class NothingVariantAndPaletteTest {
         assertEquals(Color(0xFFF4F4F6), dotNight.textPrimary)
         assertEquals(Color(0xFFD71921), dotNight.accentPrimary)
         assertEquals(Color(0xFFD71921), dotNight.clockDotColon)
+        // Foco D-Pad = bloco invertido monocromático (o vermelho fica reservado a indicadores pontuais).
+        assertEquals(Color(0xFFF4F4F6), dotNight.focusBg)
+        assertEquals(Color(0xFF0B0B0D), dotNight.focusContent)
         assertEquals(12.dp, dotNight.radiusCard)
         assertEquals(12.dp, dotNight.radiusSection)
         assertEquals(8.dp, dotNight.radiusChip)
@@ -51,6 +54,8 @@ class NothingVariantAndPaletteTest {
         assertEquals(Color(0xFFFFFFFF), dotDay.surfaceCard)
         assertEquals(Color(0xFF111114), dotDay.textPrimary)
         assertEquals(Color(0xFFD71921), dotDay.accentPrimary)
+        assertEquals(Color(0xFF111114), dotDay.focusBg)
+        assertEquals(Color(0xFFF2F2F4), dotDay.focusContent)
         assertEquals(Color(0xFF111114), dotDay.badgeMobileBg)
         assertEquals(Color(0xFFFFFFFF), dotDay.badgeMobileFg)
     }

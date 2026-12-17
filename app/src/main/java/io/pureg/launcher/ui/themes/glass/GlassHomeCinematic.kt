@@ -115,7 +115,7 @@ fun GlassHomeClockBlock(
             Icon(
                 painter = painterResource(id = R.drawable.ic_weather),
                 contentDescription = null,
-                tint = scheme.primary,
+                tint = if (scheme.isDay) scheme.primary else Color(0xFFFFD60A),
                 modifier = Modifier.size(18.dp),
             )
             Text(

@@ -91,6 +91,8 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.themes.glass.GlassOnboardingCard
 import io.pureg.launcher.ui.themes.material.MaterialOnboardingCard
+import io.pureg.launcher.ui.themes.nothing.NothingOnboardingCard
+import io.pureg.launcher.ui.themes.nothing.NothingOnboardingFooterRow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -354,6 +356,32 @@ fun OnboardingSetupDialog(
                 detailScrollState = onboardingScrollState,
                 content = onboardingStepContent,
                 footer = onboardingFooter,
+            )
+        } else if (scheme.profile.isNothing) {
+            // Lote 2C — Nothing (Dot-Matrix Modular): layout assimétrico técnico com
+            // numeração gigante 01/02/03 e painel de seleção modular à direita.
+            NothingOnboardingCard(
+                step = step,
+                totalSteps = OnboardingNavigationPolicy.TOTAL_STEPS,
+                stepTitles = stepTitles,
+                detailScrollState = onboardingScrollState,
+                content = onboardingStepContent,
+                footer = {
+                    NothingOnboardingFooterRow(
+                        step = step,
+                        onSkip = onComplete,
+                        onBack = { if (step > 0) step -= 1 },
+                        onNextOrFinish = {
+                            if (step < OnboardingNavigationPolicy.TOTAL_STEPS - 1) {
+                                step += 1
+                            } else {
+                                onComplete()
+                            }
+                        },
+                        bodyFirstFocusRequester = bodyFirstFocusRequester,
+                        footerFocusRequester = footerFocusRequester,
+                    )
+                },
             )
         } else {
         Box(

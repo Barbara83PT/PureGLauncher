@@ -19,10 +19,11 @@ import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
- * Tokens do sistema de design **Apple tvOS** do tema `PureG Glass`, transpostos
- * exclusivamente do guia `pureg_glass_infraestrutura_apple_tvos_guia_glm.md`
- * (tabela §2 Modo Noite vs. Modo Dia). Só é usado quando o tema ativo é
- * `PureG Glass` (`scheme.profile.isGlass`); Material e Nothing nunca o leem.
+ * Tokens do sistema de design **Apple tvOS** do tema `PureG Glass`, alinhados aos
+ * tokens v2 do pacote Stitch (`Noite`: painéis `#121826@46%`, cartões `#182030@30-32%`,
+ * texto `#F8FAFC`; `Dia`: pílula `#FFFFFF@70%`, painéis `@62%`, cartões `@44%`,
+ * texto `#191C20`), em espelho de `GlassPalette` (Cristal). Só é usado quando o
+ * tema ativo é `PureG Glass` (`scheme.profile.isGlass`); Material e Nothing nunca o leem.
  *
  * Regras guardadas neste ficheiro:
  * - **Foco Luminoso Branco**: o elemento focado torna-se pílula/cartão branco
@@ -68,15 +69,15 @@ object GlassTvOsDimensions {
 fun resolveGlassTvOsTokens(isDay: Boolean): GlassTvOsTokens = if (isDay) {
     GlassTvOsTokens(
         isDay = true,
-        glassBg = Color(0xC7F2F2F7),
+        glassBg = Color(0x9EFFFFFF),
         glassStrong = Color(0xE0F8F8FC),
-        pillBg = Color(0xB8EBEBF2),
-        cardRest = Color(0x7AFFFFFF),
+        pillBg = Color(0xB3FFFFFF),
+        cardRest = Color(0x70FFFFFF),
         cardHover = Color(0xB8FFFFFF),
         focusBg = Color(0xFFFFFFFF),
-        focusText = Color(0xFF1C1C1E),
-        focusSubtext = Color(0x991C1C1E),
-        text = Color(0xFF1C1C1E),
+        focusText = Color(0xFF191C20),
+        focusSubtext = Color(0xFF404750),
+        text = Color(0xFF191C20),
         textMuted = Color(0xAD3C3C43),
         border = Color(0x14000000),
         specular = Color(0xD9FFFFFF),
@@ -84,15 +85,15 @@ fun resolveGlassTvOsTokens(isDay: Boolean): GlassTvOsTokens = if (isDay) {
 } else {
     GlassTvOsTokens(
         isDay = false,
-        glassBg = Color(0xA81C1C1E),
+        glassBg = Color(0x75121826),
         glassStrong = Color(0xC718181C),
-        pillBg = Color(0x9926262A),
-        cardRest = Color(0x17FFFFFF),
+        pillBg = Color(0x75121826),
+        cardRest = Color(0x52182030),
         cardHover = Color(0x29FFFFFF),
         focusBg = Color(0xF5FFFFFF),
         focusText = Color(0xFF111111),
         focusSubtext = Color(0x9E111111),
-        text = Color(0xFFFFFFFF),
+        text = Color(0xFFF8FAFC),
         textMuted = Color(0xA8EBEBF5),
         border = Color(0x24FFFFFF),
         specular = Color(0x3DFFFFFF),

@@ -25,6 +25,7 @@ import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 
 /**
  * Divulgação Proeminente (*Prominent Disclosure*) obrigatória antes de abrir as definições de
@@ -79,6 +80,31 @@ fun AccessibilityDisclosureDialog(
     if (scheme.profile.isGlass) {
         // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita (não colado à margem).
         GlassOverlayCardShell(
+            title = stringResource(R.string.accessibility_disclosure_title),
+            onDismiss = { declineWithRestore() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                DisclosureBody(
+                    acceptFocusRequester = acceptFocusRequester,
+                    onAccept = onAccept,
+                    onDecline = { declineWithRestore() },
+                )
+            }
+        }
+        return
+    }
+
+    if (scheme.profile.isNothing) {
+        // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita (Divulgação Proeminente).
+        NothingOverlayCardShell(
             title = stringResource(R.string.accessibility_disclosure_title),
             onDismiss = { declineWithRestore() },
             fillMaxSafeHeight = true,

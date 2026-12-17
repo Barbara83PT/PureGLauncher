@@ -98,7 +98,7 @@ fun GlassWatchNextSheet(
         verticalArrangement = Arrangement.Bottom,
     ) {
         Spacer(modifier = Modifier.weight(0.24f))
-        val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        val sheetShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -233,7 +233,7 @@ private fun GlassWatchNextResumeButton(
         shape = ClickableSurfaceDefaults.shape(shape = buttonShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = scheme.primary,
-            contentColor = scheme.onPrimary,
+            contentColor = if (scheme.isDay) scheme.onPrimary else Color(0xFF0F172A),
             focusedContainerColor = tokens.focusBg,
             focusedContentColor = tokens.focusText,
             pressedContainerColor = tokens.focusBg,

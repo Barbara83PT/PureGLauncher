@@ -181,66 +181,6 @@ internal fun NothingSideSheetPanel(
     }
 }
 
-/** Chip de fecho focável Nothing (saída visível e D-Pad-acessível de todos os diálogos). */
-@Composable
-internal fun NothingCloseChip(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = LocalPureGVisualScheme.current
-    val tokens = rememberNothingDotTokens()
-    var isFocused by remember { mutableStateOf(false) }
-    val chipShape = nothingChipShape(scheme)
-
-    Surface(
-        onClick = onClick,
-        modifier = modifier.onFocusChanged { isFocused = it.isFocused },
-        shape = ClickableSurfaceDefaults.shape(shape = chipShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = scheme.surfaceContainer,
-            contentColor = scheme.onSurface,
-            focusedContainerColor = tokens.focusSurface,
-            focusedContentColor = tokens.focusContent,
-            pressedContainerColor = tokens.focusSurface,
-            pressedContentColor = tokens.focusContent,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, scheme.sheetBorder), shape = chipShape),
-            focusedBorder = Border(
-                border = BorderStroke(scheme.focusBorderWidth, tokens.focusRing),
-                shape = chipShape,
-            ),
-            pressedBorder = Border(
-                border = BorderStroke(scheme.focusBorderWidth, tokens.focusRing),
-                shape = chipShape,
-            ),
-        ),
-        scale = TvFocusDefaults.cardScale(isListRow = true),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (isFocused) {
-                DotIndicator(color = tokens.focusDot, sizeDp = 8.dp)
-            }
-            Text(
-                text = label.uppercase(),
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = scheme.displayFont,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp,
-                ),
-                color = scheme.onSurface,
-                maxLines = 1,
-            )
-        }
-    }
-}
-
 /** Rodapé técnico Nothing: `D-PAD ↑↓ navegar` à esquerda, `OK confirmar · BACK fechar` à direita. */
 @Composable
 internal fun NothingSheetFooter(modifier: Modifier = Modifier) {
@@ -390,7 +330,7 @@ internal fun NothingMenuRow(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = minRowHeight.value)
+            .heightIn(min = minRowHeight)
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = rowShape),
         colors = ClickableSurfaceDefaults.colors(

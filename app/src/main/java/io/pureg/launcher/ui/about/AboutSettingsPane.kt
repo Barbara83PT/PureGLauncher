@@ -113,13 +113,15 @@ fun AboutSettingsPane(
                 scale = TvFocusDefaults.cardScale(isListRow = true),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    // Faixa fina de destaque adaptada ao tema ativo
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .background(scheme.accentBarBrush),
-                    )
+                    // Faixa fina de destaque: exclusiva dos temas Glass/Nothing (Stitch Material não a usa)
+                    if (!scheme.profile.isMaterial) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .background(scheme.accentBarBrush),
+                        )
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -311,13 +313,15 @@ fun AboutSettingsPane(
                     modifier = Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    // Faixa fina com gradiente quente oficial PureG Dev
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .background(scheme.accentBarBrush),
-                    )
+                    // Faixa fina com gradiente quente oficial PureG Dev: exclusiva dos temas Glass/Nothing
+                    if (!scheme.profile.isMaterial) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .background(scheme.accentBarBrush),
+                        )
+                    }
                     Column(
                         modifier = Modifier
                             .fillMaxSize()

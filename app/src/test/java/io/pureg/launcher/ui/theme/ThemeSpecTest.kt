@@ -86,12 +86,12 @@ class ThemeSpecTest {
     fun `tokens Stitch exatos de Material Tonal, Glass Cristal e Nothing Dot estao alinhados`() {
         val matNight = resolveVisualScheme(PureGDesignProfile.MATERIAL_TONAL, DayPeriod.NIGHT)
         val matDay = resolveVisualScheme(PureGDesignProfile.MATERIAL_TONAL, DayPeriod.DAY)
-        assertEquals(Color(0xFF0F141B), matNight.surface)
-        assertEquals(Color(0xFF87D1EB), matNight.itemFocusedBg)
-        assertEquals(Color(0xFFF9FDFF), matNight.itemFocusedBorder)
-        assertEquals(Color(0xFFF8F9FF), matDay.surface)
-        assertEquals(Color(0xFF004C5D), matDay.itemFocusedBg)
-        assertEquals(Color(0xFF003543), matDay.itemFocusedBorder)
+        assertEquals(Color(0xFF131314), matNight.surface)
+        assertEquals(Color(0xFFA8C7FA), matNight.itemFocusedBg)
+        assertEquals(Color(0xFFFFFFFF), matNight.itemFocusedBorder)
+        assertEquals(Color(0xFFF8F9FA), matDay.surface)
+        assertEquals(Color(0xFF0B57D0), matDay.itemFocusedBg)
+        assertEquals(Color(0xFF0B57D0), matDay.itemFocusedBorder)
 
         val glassNight = resolveVisualScheme(PureGDesignProfile.GLASS_CRISTAL, DayPeriod.NIGHT)
         val glassDay = resolveVisualScheme(PureGDesignProfile.GLASS_CRISTAL, DayPeriod.DAY)
@@ -108,10 +108,10 @@ class ThemeSpecTest {
         val nothingDay = resolveVisualScheme(PureGDesignProfile.NOTHING_DOT, DayPeriod.DAY)
         assertEquals(Color(0xFF0B0B0D), nothingNight.surface)
         assertEquals(Color(0xFFD71921), nothingNight.primary)
-        assertEquals(Color(0xFFD71921), nothingNight.itemFocusedBg)
+        assertEquals(Color(0xFFF4F4F6), nothingNight.itemFocusedBg)
         assertEquals(Color(0xFFF4F4F6), nothingNight.onSurface)
         assertEquals(Color(0xFFF2F2F4), nothingDay.surface)
         assertEquals(Color(0xFF111114), nothingDay.onSurface)
-        assertEquals(Color(0xFFD71921), nothingDay.itemFocusedBg)
+        assertEquals(Color(0xFF111114), nothingDay.itemFocusedBg)
     }
 }

@@ -210,6 +210,7 @@ internal fun GlassAppContextMenuSheet(
         panelMaxWidth = GlassTvOsDimensions.contextPanelWidth,
         maxHeight = null,
         fillPanelHeight = true,
+        cornerRadius = GlassTvOsDimensions.panelRadius,
         keyGuardModifier = Modifier.onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent),
     ) {
         Column(modifier = Modifier.padding(horizontal = 8.dp)) {

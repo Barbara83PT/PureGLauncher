@@ -285,6 +285,7 @@ internal fun SettingsActionCard(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val rowRadius = if (scheme.profile.isGlass) 16.dp else scheme.chipRadius
     val cardShape = RoundedCornerShape(rowRadius)
     val titleColor = if (isFocused) scheme.itemFocusedText else scheme.onSurface
@@ -326,7 +327,7 @@ internal fun SettingsActionCard(
             TvFocusDefaults.cardBorder(shape = cardShape)
         },
         scale = if (scheme.profile.isMaterial) {
-            ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale)
+            ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale)
         } else {
             TvFocusDefaults.cardScale(isListRow = true)
         },
@@ -422,6 +423,7 @@ internal fun SettingsToggleCard(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val rowRadius = if (scheme.profile.isGlass) 16.dp else scheme.chipRadius
     val cardShape = RoundedCornerShape(rowRadius)
     val titleColor = if (isFocused) scheme.itemFocusedText else scheme.onSurface
@@ -468,7 +470,7 @@ internal fun SettingsToggleCard(
             TvFocusDefaults.cardBorder(shape = cardShape)
         },
         scale = if (scheme.profile.isMaterial) {
-            ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale)
+            ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale)
         } else {
             TvFocusDefaults.cardScale(isListRow = true)
         },
@@ -557,6 +559,7 @@ internal fun SettingsServiceToggleCard(
     val profile = LocalPerformanceProfile.current
     var isFocused by remember { mutableStateOf(false) }
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val rowRadius = if (scheme.profile.isGlass) 16.dp else scheme.chipRadius
     val cardShape = RoundedCornerShape(rowRadius)
     val iconShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(12.dp))
@@ -615,7 +618,7 @@ internal fun SettingsServiceToggleCard(
             TvFocusDefaults.cardBorder(shape = cardShape)
         },
         scale = if (scheme.profile.isMaterial) {
-            ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale)
+            ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale)
         } else {
             TvFocusDefaults.cardScale(isListRow = true)
         },
@@ -873,6 +876,7 @@ internal fun SettingsThemeDirectSelectorRow(
     modeFocusRequesters: Map<MenuThemeMode, FocusRequester> = emptyMap(),
 ) {
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val fallbackRequesters = remember { List(MenuThemeMode.entries.size) { FocusRequester() } }
     val itemRequesters = MenuThemeMode.entries.mapIndexed { index, mode ->
         modeFocusRequesters[mode] ?: fallbackRequesters[index]
@@ -887,7 +891,7 @@ internal fun SettingsThemeDirectSelectorRow(
             val isSelected = mode == selectedMode
             val swatchBrush = when (mode) {
                 MenuThemeMode.GOOGLE_TV -> Brush.linearGradient(
-                    listOf(Color(0xFF004C5D), Color(0xFF87D1EB)),
+                    listOf(Color(0xFF0B57D0), Color(0xFFA8C7FA)),
                 )
                 MenuThemeMode.LIQUID_GLASS -> Brush.linearGradient(
                     listOf(Color(0xFF0E6BA8), Color(0xFF99CBFF)),
@@ -942,8 +946,8 @@ internal fun SettingsThemeDirectSelectorRow(
                 colors = SelectableSurfaceDefaults.colors(
                     containerColor = if (scheme.profile.isMaterial) scheme.surfaceContainerHigh else scheme.itemNormalBg,
                     contentColor = scheme.itemNormalText,
-                    selectedContainerColor = if (scheme.profile.isMaterial) scheme.surfaceContainerHigh else scheme.itemSelectedBg,
-                    selectedContentColor = if (scheme.profile.isMaterial) scheme.onSurface else scheme.itemSelectedText,
+                    selectedContainerColor = if (scheme.profile.isMaterial) scheme.primaryContainer else scheme.itemSelectedBg,
+                    selectedContentColor = if (scheme.profile.isMaterial) scheme.onPrimaryContainer else scheme.itemSelectedText,
                     focusedContainerColor = scheme.itemFocusedBg,
                     focusedContentColor = scheme.itemFocusedText,
                     focusedSelectedContainerColor = scheme.itemFocusedBg,
@@ -956,20 +960,20 @@ internal fun SettingsThemeDirectSelectorRow(
                     focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
                 ),
                 scale = SelectableSurfaceDefaults.scale(
-                    focusedScale = scheme.focusScale,
+                    focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
                     selectedScale = 1.0f,
-                    focusedSelectedScale = scheme.focusScale,
+                    focusedSelectedScale = if (ultraLight) 1.0f else scheme.focusScale,
                 ),
             ) {
                 val primaryTextColor = when {
                     isFocused -> scheme.itemFocusedText
-                    isSelected && scheme.profile.isMaterial -> scheme.primary
+                    isSelected && scheme.profile.isMaterial -> scheme.onPrimaryContainer
                     isSelected -> scheme.itemSelectedText
                     else -> scheme.onSurface
                 }
                 val subTextColor = when {
                     isFocused -> scheme.itemFocusedText.copy(alpha = 0.85f)
-                    isSelected && scheme.profile.isMaterial -> scheme.onSurfaceVariant
+                    isSelected && scheme.profile.isMaterial -> scheme.onPrimaryContainer.copy(alpha = 0.85f)
                     isSelected -> scheme.itemSelectedText.copy(alpha = 0.85f)
                     else -> scheme.onSurfaceVariant
                 }

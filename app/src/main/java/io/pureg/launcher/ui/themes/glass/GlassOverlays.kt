@@ -49,6 +49,7 @@ fun GlassFloatingSidePanel(
     fillPanelHeight: Boolean,
     modifier: Modifier = Modifier,
     keyGuardModifier: Modifier = Modifier,
+    cornerRadius: Dp = GlassTvOsDimensions.cardRadius,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tokens = rememberGlassTvOsTokens()
@@ -90,6 +91,7 @@ fun GlassFloatingSidePanel(
             GlassTvOsPanel(
                 tokens = tokens,
                 ultraLight = ultraLight,
+                cornerRadius = cornerRadius,
                 modifier = panelModifier.then(keyGuardModifier),
             ) {
                 Column(
@@ -169,6 +171,7 @@ fun GlassOverlayCardShell(
             GlassTvOsPanel(
                 tokens = tokens,
                 ultraLight = ultraLight,
+                cornerRadius = GlassTvOsDimensions.cardRadius,
                 modifier = panelModifier,
             ) {
                 Column(

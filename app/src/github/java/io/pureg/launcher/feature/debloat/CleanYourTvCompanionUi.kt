@@ -50,6 +50,7 @@ import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.screens.SettingsActionCard
 import io.pureg.launcher.ui.screens.settingsRightPanelItemFocus
 import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import kotlinx.coroutines.launch
 
@@ -288,6 +289,37 @@ internal fun CleanYourTvCompanionDialog(
     if (scheme.profile.isGlass) {
         // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita (não colado à margem).
         GlassOverlayCardShell(
+            title = "",
+            onDismiss = onDismiss,
+            fillMaxSafeHeight = true,
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CompanionDialogBody(
+                    status = status,
+                    client = client,
+                    context = context,
+                    scope = scope,
+                    firstFocusRequester = firstFocusRequester,
+                    themeModeName = themeModeName,
+                    languageTag = languageTag,
+                    ultraLight = ultraLight,
+                    onSystemPermissionUpdated = onSystemPermissionUpdated,
+                    onDismiss = onDismiss,
+                )
+            }
+        }
+        return
+    }
+
+    if (scheme.profile.isNothing) {
+        // Lote 2B — Nothing (Dot-Matrix Modular): painel técnico à direita para o CleanYourTV.
+        NothingOverlayCardShell(
             title = "",
             onDismiss = onDismiss,
             fillMaxSafeHeight = true,

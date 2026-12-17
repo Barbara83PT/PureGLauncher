@@ -37,7 +37,8 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 /**
  * Lote 1 — Cartão de widget exclusivo do tema `PureG Glass` (Stitch
  * `pureg_glass_widgets`): bloco de vidro `min-h 144.dp` com ponto de acento +
- * etiqueta, número/relógio em tabular e subtítulo, foco = pílula branca tvOS.
+ * etiqueta, número/relógio em tabular e subtítulo, foco = fundo tvOS do esquema
+ * (Noite `#1E2C44@68%` / Dia `#FFFFFF@88%`) com anel `2.5dp` `#7DD3FC`/`#0284C7`.
  * Todos os dados continuam reais (relógio, meteorologia, fila, DNS, RAM/disco).
  */
 @Composable
@@ -65,14 +66,17 @@ fun GlassWidgetsTile(
         colors = ClickableSurfaceDefaults.colors(
             containerColor = tokens.cardRest,
             contentColor = tokens.text,
-            focusedContainerColor = tokens.focusBg,
-            focusedContentColor = tokens.focusText,
-            pressedContainerColor = tokens.focusBg,
-            pressedContentColor = tokens.focusText,
+            focusedContainerColor = scheme.itemFocusedBg,
+            focusedContentColor = scheme.itemFocusedText,
+            pressedContainerColor = scheme.itemFocusedBg,
+            pressedContentColor = scheme.itemFocusedText,
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border(BorderStroke(1.dp, tokens.border), shape = cardShape),
-            focusedBorder = Border.None,
+            focusedBorder = Border(
+                border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                shape = cardShape,
+            ),
         ),
         glow = ClickableSurfaceDefaults.glow(
             glow = Glow.None,
@@ -100,7 +104,7 @@ fun GlassWidgetsTile(
                     modifier = Modifier
                         .size(8.dp)
                         .background(
-                            if (isFocused) tokens.focusSubtext else accentColor,
+                            if (isFocused) scheme.focusSubtext else accentColor,
                             CircleShape,
                         ),
                 )
@@ -111,7 +115,7 @@ fun GlassWidgetsTile(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                     ),
-                    color = if (isFocused) tokens.focusSubtext else tokens.textMuted,
+                    color = if (isFocused) scheme.focusSubtext else tokens.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -130,7 +134,7 @@ fun GlassWidgetsTile(
                     lineHeight = if (headlineLarge) 52.sp else 30.sp,
                     fontFeatureSettings = "tnum",
                 ),
-                color = if (isFocused) tokens.focusText else tokens.text,
+                color = if (isFocused) scheme.itemFocusedText else tokens.text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

@@ -1,5 +1,6 @@
 package io.pureg.launcher.ui.theme
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
@@ -12,6 +13,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 
 /**
@@ -190,9 +192,9 @@ data class PureGVisualScheme(
     /** Cor canónica do anel externo de foco D-Pad (`2.5.dp`) de acordo com as tabelas do Stitch. */
     val focusRingColor: Color
         get() = when (profile) {
-            PureGDesignProfile.MATERIAL_TONAL -> if (isDay) Color(0xFF003543) else Color(0xFFF9FDFF)
+            PureGDesignProfile.MATERIAL_TONAL -> if (isDay) Color(0xFF0B57D0) else Color(0xFFFFFFFF)
             PureGDesignProfile.GLASS_CRISTAL -> if (isDay) Color(0xFF0284C7) else Color(0xFF7DD3FC)
-            PureGDesignProfile.NOTHING_DOT -> Color(0xFFD71921)
+            PureGDesignProfile.NOTHING_DOT -> if (isDay) Color(0xFF111114) else Color(0xFFF4F4F6)
         }
 }
 
@@ -226,39 +228,39 @@ fun resolveVisualScheme(
 
     val themed = when (profile) {
         PureGDesignProfile.MATERIAL_TONAL -> if (!isDay) {
-            // PureG Material (Tonal) — Noite (Ardósia Limpa)
+            // PureG Material (Tonal) — Noite (Google TV canónica)
             PureGVisualScheme(
                 profile = profile,
                 isDay = false,
-                surface = Color(0xFF0F141B),
-                surfaceDim = Color(0xFF0F141B),
-                surfaceContainerLowest = Color(0xFF0B1016),
-                surfaceContainerLow = Color(0xFF171C23),
-                surfaceContainer = Color(0xFF1B2027),
-                surfaceContainerHigh = Color(0xFF252A32),
-                surfaceContainerHighest = Color(0xFF30353D),
-                onSurface = Color(0xFFDEE2EC),
-                onSurfaceVariant = Color(0xFFBFC8CC),
-                primary = Color(0xFF87D1EB),
-                onPrimary = Color(0xFF003543),
-                primaryContainer = Color(0xFF00657C),
-                onPrimaryContainer = Color(0xFFDCF5FF),
-                secondary = Color(0xFFAFCBD6),
-                onSecondary = Color(0xFF19343D),
-                secondaryContainer = Color(0xFF334D56),
-                onSecondaryContainer = Color(0xFFDCF5FF),
+                surface = Color(0xFF131314),
+                surfaceDim = Color(0xFF131314),
+                surfaceContainerLowest = Color(0xFF0F1011),
+                surfaceContainerLow = Color(0xFF1E1F20),
+                surfaceContainer = Color(0xFF282A2C),
+                surfaceContainerHigh = Color(0xFF333537),
+                surfaceContainerHighest = Color(0xFF444746),
+                onSurface = Color(0xFFE3E3E3),
+                onSurfaceVariant = Color(0xFFC4C7C5),
+                primary = Color(0xFFA8C7FA),
+                onPrimary = Color(0xFF062E6F),
+                primaryContainer = Color(0xFF004A77),
+                onPrimaryContainer = Color(0xFFC2E7FF),
+                secondary = Color(0xFFA8C7FA),
+                onSecondary = Color(0xFF062E6F),
+                secondaryContainer = Color(0xFF004A77),
+                onSecondaryContainer = Color(0xFFC2E7FF),
                 tertiary = Color(0xFFFFD09A),
                 onTertiary = Color(0xFF472A00),
                 tertiaryContainer = Color(0xFFF4AF55),
                 onTertiaryContainer = Color(0xFF6C4300),
-                error = Color(0xFFFFB4AB),
+                error = Color(0xFFF2B8B5),
                 onError = Color(0xFF690005),
                 errorContainer = Color(0xFF93000A),
                 onErrorContainer = Color(0xFFFFDAD6),
-                outline = Color(0xFF899296),
-                outlineVariant = Color(0xFF3F484C),
+                outline = Color(0xFF8E918F),
+                outlineVariant = Color(0xFF444746),
                 success = Color(0xFF22C55E),
-                accent = Color(0xFF87D1EB),
+                accent = Color(0xFFA8C7FA),
                 displayFont = displayFont,
                 headlineFont = headlineFont,
                 bodyFont = bodyFont,
@@ -267,49 +269,48 @@ fun resolveVisualScheme(
                 chipRadius = 12.dp,
                 pillRadius = 999.dp,
                 borderWidth = 1.dp,
-                activeAccent = Color(0xFF87D1EB),
-                onActiveAccent = Color(0xFF003543),
+                activeAccent = Color(0xFFA8C7FA),
+                onActiveAccent = Color(0xFF062E6F),
                 backdropScrimAlpha = 0.48f,
-                itemNormalBg = Color(0xFF1B2027),
+                itemNormalBg = Color(0xFF282A2C),
                 itemNormalBorder = Color.Transparent,
-                itemNormalText = Color(0xFFBFC8CC),
-                itemSelectedBg = Color(0xFF00657C),
-                itemSelectedBorder = Color(0x8087D1EB),
-                itemSelectedText = Color(0xFFDCF5FF),
-                itemFocusedBg = Color(0xFF87D1EB),
-                itemFocusedBorder = Color(0xFFF9FDFF),
-                itemFocusedText = Color(0xFF003543),
-                focusSubtext = Color(0xFF004E60),
-                settingsSelectedBg = Color(0xFF004E60),
-                settingsSelectedBorder = Color(0xFF87D1EB),
-                settingsSelectedIcon = Color(0xFFDCF5FF),
+                itemNormalText = Color(0xFFC4C7C5),
+                itemSelectedBg = Color(0xFF004A77),
+                itemSelectedBorder = Color.Transparent,
+                itemSelectedText = Color(0xFFC2E7FF),
+                itemFocusedBg = Color(0xFFA8C7FA),
+                itemFocusedBorder = Color(0xFFFFFFFF),
+                itemFocusedText = Color(0xFF062E6F),
+                settingsSelectedBg = Color(0xFF004A77),
+                settingsSelectedBorder = Color(0xFFA8C7FA),
+                settingsSelectedIcon = Color(0xFFC2E7FF),
                 debugBadgeBg = Color(0xFFF59E0B),
                 debugBadgeFg = Color(0xFF171C23),
                 notificationBadgeBg = Color(0xFFDE3730),
                 notificationBadgeFg = Color(0xFFFFFFFF),
             )
         } else {
-            // PureG Material (Tonal) — Dia (Porcelana Suave)
+            // PureG Material (Tonal) — Dia (Google TV canónica)
             PureGVisualScheme(
                 profile = profile,
                 isDay = true,
-                surface = Color(0xFFF8F9FF),
-                surfaceDim = Color(0xFFEAEEF8),
-                surfaceContainerLowest = Color(0xFFF8F9FF),
-                surfaceContainerLow = Color(0xFFF0F4FE),
-                surfaceContainer = Color(0xFFEAEEF8),
-                surfaceContainerHigh = Color(0xFFE4E8F2),
-                surfaceContainerHighest = Color(0xFFDEE2EC),
-                onSurface = Color(0xFF171C23),
-                onSurfaceVariant = Color(0xFF3F484C),
-                primary = Color(0xFF004C5D),
+                surface = Color(0xFFF8F9FA),
+                surfaceDim = Color(0xFFF0F4F9),
+                surfaceContainerLowest = Color(0xFFF8F9FA),
+                surfaceContainerLow = Color(0xFFFFFFFF),
+                surfaceContainer = Color(0xFFF0F4F9),
+                surfaceContainerHigh = Color(0xFFE1E5EA),
+                surfaceContainerHighest = Color(0xFFD7DBE0),
+                onSurface = Color(0xFF1F1F1F),
+                onSurfaceVariant = Color(0xFF444746),
+                primary = Color(0xFF0B57D0),
                 onPrimary = Color(0xFFFFFFFF),
-                primaryContainer = Color(0xFF00657C),
-                onPrimaryContainer = Color(0xFFDCF5FF),
-                secondary = Color(0xFF48626C),
+                primaryContainer = Color(0xFFD3E3FD),
+                onPrimaryContainer = Color(0xFF041E49),
+                secondary = Color(0xFF444746),
                 onSecondary = Color(0xFFFFFFFF),
-                secondaryContainer = Color(0xFFCBE7F3),
-                onSecondaryContainer = Color(0xFF19343D),
+                secondaryContainer = Color(0xFFD3E3FD),
+                onSecondaryContainer = Color(0xFF041E49),
                 tertiary = Color(0xFF855300),
                 onTertiary = Color(0xFFFFFFFF),
                 tertiaryContainer = Color(0xFFF4AF55),
@@ -318,10 +319,10 @@ fun resolveVisualScheme(
                 onError = Color(0xFFFFFFFF),
                 errorContainer = Color(0xFFFFDAD6),
                 onErrorContainer = Color(0xFF93000A),
-                outline = Color(0xFF687176),
-                outlineVariant = Color(0xFFBFC8CC),
+                outline = Color(0xFF747775),
+                outlineVariant = Color(0xFFC4C7C5),
                 success = Color(0xFF22C55E),
-                accent = Color(0xFF004C5D),
+                accent = Color(0xFF0B57D0),
                 displayFont = displayFont,
                 headlineFont = headlineFont,
                 bodyFont = bodyFont,
@@ -330,22 +331,21 @@ fun resolveVisualScheme(
                 chipRadius = 12.dp,
                 pillRadius = 999.dp,
                 borderWidth = 1.dp,
-                activeAccent = Color(0xFF004C5D),
+                activeAccent = Color(0xFF0B57D0),
                 onActiveAccent = Color(0xFFFFFFFF),
                 backdropScrimAlpha = 0.18f,
-                itemNormalBg = Color(0xFFEAEEF8),
+                itemNormalBg = Color(0xFFF0F4F9),
                 itemNormalBorder = Color.Transparent,
-                itemNormalText = Color(0xFF3F484C),
-                itemSelectedBg = Color(0xFFB6EBFF),
-                itemSelectedBorder = Color(0x80004C5D),
-                itemSelectedText = Color(0xFF001F28),
-                itemFocusedBg = Color(0xFF004C5D),
-                itemFocusedBorder = Color(0xFF003543),
+                itemNormalText = Color(0xFF444746),
+                itemSelectedBg = Color(0xFFD3E3FD),
+                itemSelectedBorder = Color.Transparent,
+                itemSelectedText = Color(0xFF041E49),
+                itemFocusedBg = Color(0xFF0B57D0),
+                itemFocusedBorder = Color(0xFF0B57D0),
                 itemFocusedText = Color(0xFFFFFFFF),
-                focusSubtext = Color(0xFFDCF5FF),
-                settingsSelectedBg = Color(0xFFB6EBFF),
-                settingsSelectedBorder = Color(0xFF004C5D),
-                settingsSelectedIcon = Color(0xFF001F28),
+                settingsSelectedBg = Color(0xFFD3E3FD),
+                settingsSelectedBorder = Color(0xFF0B57D0),
+                settingsSelectedIcon = Color(0xFF041E49),
                 debugBadgeBg = Color(0xFFF59E0B),
                 debugBadgeFg = Color(0xFF171C23),
                 notificationBadgeBg = Color(0xFFDE3730),
@@ -385,7 +385,7 @@ fun resolveVisualScheme(
                 onErrorContainer = Color(0xFFFFDAD6),
                 outline = Color(0xFF8A919B),
                 outlineVariant = Color(0xFF404750),
-                success = Color(0xFF22C55E),
+                success = Color(0xFF30D158),
                 accent = Color(0xFF7DD3FC),
                 displayFont = displayFont,
                 headlineFont = headlineFont,
@@ -414,7 +414,7 @@ fun resolveVisualScheme(
                 glassTopSpecular = Color(0x3DFFFFFF),
                 debugBadgeBg = Color(0xFFEAB308),
                 debugBadgeFg = Color(0xFF1C1917),
-                notificationBadgeBg = Color(0xFFDC2626),
+                notificationBadgeBg = Color(0xFFFF453A),
                 notificationBadgeFg = Color(0xFFFFFFFF),
             )
         } else {
@@ -449,7 +449,7 @@ fun resolveVisualScheme(
                 onErrorContainer = Color(0xFF93000A),
                 outline = Color(0xFF717881),
                 outlineVariant = Color(0xFFC0C7D1),
-                success = Color(0xFF22C55E),
+                success = Color(0xFF30D158),
                 accent = Color(0xFF0284C7),
                 displayFont = displayFont,
                 headlineFont = headlineFont,
@@ -478,7 +478,7 @@ fun resolveVisualScheme(
                 glassTopSpecular = Color(0xE6FFFFFF),
                 debugBadgeBg = Color(0xFFEAB308),
                 debugBadgeFg = Color(0xFF1C1917),
-                notificationBadgeBg = Color(0xFFDC2626),
+                notificationBadgeBg = Color(0xFFFF453A),
                 notificationBadgeFg = Color(0xFFFFFFFF),
             )
         }
@@ -496,12 +496,12 @@ fun resolveVisualScheme(
                 surfaceContainerHigh = Color(0xFF24242B),
                 surfaceContainerHighest = Color(0xFF2E2E36),
                 onSurface = Color(0xFFF4F4F6),
-                onSurfaceVariant = Color(0xFFA1A1AA),
+                onSurfaceVariant = Color(0xFFA6A6AD),
                 primary = Color(0xFFD71921),
                 onPrimary = Color(0xFFFFFFFF),
                 primaryContainer = Color(0xFF24242B),
                 onPrimaryContainer = Color(0xFFF4F4F6),
-                secondary = Color(0xFFA1A1AA),
+                secondary = Color(0xFFA6A6AD),
                 onSecondary = Color(0xFF0B0B0D),
                 secondaryContainer = Color(0xFF24242B),
                 onSecondaryContainer = Color(0xFFF4F4F6),
@@ -513,8 +513,8 @@ fun resolveVisualScheme(
                 onError = Color(0xFFFFFFFF),
                 errorContainer = Color(0xFF3F0D10),
                 onErrorContainer = Color(0xFFFFDAD6),
-                outline = Color(0xFF2E2E36),
-                outlineVariant = Color(0xFF2E2E36),
+                outline = Color(0xFF2C2C34),
+                outlineVariant = Color(0xFF2C2C34),
                 success = Color(0xFF22C55E),
                 accent = Color(0xFFD71921),
                 displayFont = displayFont,
@@ -530,14 +530,14 @@ fun resolveVisualScheme(
                 backdropScrimAlpha = 0.65f,
                 itemNormalBg = Color(0xFF1A1A1F),
                 itemNormalBorder = Color.Transparent,
-                itemNormalText = Color(0xFFA1A1AA),
+                itemNormalText = Color(0xFFA6A6AD),
                 itemSelectedBg = Color(0xFF24242B),
                 itemSelectedBorder = Color(0xFFD71921),
                 itemSelectedText = Color(0xFFF4F4F6),
-                itemFocusedBg = Color(0xFFD71921),
+                itemFocusedBg = Color(0xFFF4F4F6),
                 itemFocusedBorder = Color(0xFFF4F4F6),
-                itemFocusedText = Color(0xFFFFFFFF),
-                focusSubtext = Color(0xFFF4F4F6),
+                itemFocusedText = Color(0xFF0B0B0D),
+                focusSubtext = Color(0xFF0B0B0D),
                 settingsSelectedBg = Color(0xFF24242B),
                 settingsSelectedBorder = Color(0xFFD71921),
                 settingsSelectedIcon = Color(0xFFD71921),
@@ -556,21 +556,21 @@ fun resolveVisualScheme(
                 surfaceContainerLowest = Color(0xFFFFFFFF),
                 surfaceContainerLow = Color(0xFFFAFAFC),
                 surfaceContainer = Color(0xFFFFFFFF),
-                surfaceContainerHigh = Color(0xFFE4E4E8),
+                surfaceContainerHigh = Color(0xFFE8E8EC),
                 surfaceContainerHighest = Color(0xFFD4D4DC),
                 onSurface = Color(0xFF111114),
-                onSurfaceVariant = Color(0xFF52525B),
+                onSurfaceVariant = Color(0xFF5A5A62),
                 primary = Color(0xFFD71921),
                 onPrimary = Color(0xFFFFFFFF),
-                primaryContainer = Color(0xFFE4E4E8),
+                primaryContainer = Color(0xFFE8E8EC),
                 onPrimaryContainer = Color(0xFF111114),
-                secondary = Color(0xFF52525B),
+                secondary = Color(0xFF5A5A62),
                 onSecondary = Color(0xFFFFFFFF),
-                secondaryContainer = Color(0xFFE4E4E8),
+                secondaryContainer = Color(0xFFE8E8EC),
                 onSecondaryContainer = Color(0xFF111114),
                 tertiary = Color(0xFFD71921),
                 onTertiary = Color(0xFFFFFFFF),
-                tertiaryContainer = Color(0xFFE4E4E8),
+                tertiaryContainer = Color(0xFFE8E8EC),
                 onTertiaryContainer = Color(0xFF111114),
                 error = Color(0xFFD71921),
                 onError = Color(0xFFFFFFFF),
@@ -593,15 +593,15 @@ fun resolveVisualScheme(
                 backdropScrimAlpha = 0.35f,
                 itemNormalBg = Color(0xFFFFFFFF),
                 itemNormalBorder = Color.Transparent,
-                itemNormalText = Color(0xFF52525B),
-                itemSelectedBg = Color(0xFFE4E4E8),
+                itemNormalText = Color(0xFF5A5A62),
+                itemSelectedBg = Color(0xFFE8E8EC),
                 itemSelectedBorder = Color(0xFFD71921),
                 itemSelectedText = Color(0xFF111114),
-                itemFocusedBg = Color(0xFFD71921),
+                itemFocusedBg = Color(0xFF111114),
                 itemFocusedBorder = Color(0xFF111114),
-                itemFocusedText = Color(0xFFFFFFFF),
-                focusSubtext = Color(0xFFF4F4F6),
-                settingsSelectedBg = Color(0xFFE4E4E8),
+                itemFocusedText = Color(0xFFF2F2F4),
+                focusSubtext = Color(0xFFF2F2F4),
+                settingsSelectedBg = Color(0xFFE8E8EC),
                 settingsSelectedBorder = Color(0xFFD71921),
                 settingsSelectedIcon = Color(0xFFD71921),
                 debugBadgeBg = Color(0xFFF59E0B),
@@ -621,7 +621,7 @@ private fun enrichSchemeRuntimeTokens(scheme: PureGVisualScheme): PureGVisualSch
     val isGlass = profile.isGlass
     val isNothing = profile.isNothing
 
-    val resolvedSuccess = Color(0xFF22C55E)
+    val resolvedSuccess = if (profile.isGlass) Color(0xFF30D158) else Color(0xFF22C55E)
     val resolvedSuccessContainer = if (isDay) Color(0x2422C55E) else Color(0xFF052E16)
     val resolvedOnSuccessContainer = if (isDay) Color(0xFF052E16) else Color(0xFFC9F2DF)
     val resolvedWarning = if (isDay) Color(0xFFC2410C) else Color(0xFFF59E0B)
@@ -673,7 +673,7 @@ private fun enrichSchemeRuntimeTokens(scheme: PureGVisualScheme): PureGVisualSch
         isGlass && isDay -> Color(0xD9FFFFFF)
         isNothing && isDay -> Color(0x73FFFFFF)
         isGlass -> Color(0x7A000000)
-        profile.isMaterial -> Color(0xCC0F141B)
+        profile.isMaterial -> Color(0xCC131314)
         else -> Color(0xCC0B0B0D)
     }
     val wallpaperTextShadow = when {
@@ -703,35 +703,35 @@ private fun enrichSchemeRuntimeTokens(scheme: PureGVisualScheme): PureGVisualSch
         isGlass -> Color(0x5C000000)
         isNothing && isDay -> Color(0x59111114)
         isNothing -> Color(0xA6000000)
-        isDay -> Color(0x520F141B)
-        else -> Color(0xCC0F141B)
+        isDay -> Color(0x52131314)
+        else -> Color(0xCC131314)
     }
     val hudScrimTop = when {
         isGlass -> Color.Transparent
         isNothing && isDay -> Color(0xE6F2F2F4)
         isNothing -> Color(0xD90B0B0D)
-        isDay -> Color(0xD9F8F9FF)
-        else -> Color(0xD90F141B)
+        isDay -> Color(0xD9F8F9FA)
+        else -> Color(0xD9131314)
     }
     val hudSurface = when {
         isGlass -> scheme.cardSurface
         isNothing -> scheme.surfaceContainerLow
-        isDay -> Color(0xD9F0F4FE)
-        else -> Color(0xD9171C23)
+        isDay -> Color(0xD9F0F4F9)
+        else -> Color(0xD9282A2C)
     }
     val hudSurfaceFocused = when {
         isGlass -> scheme.itemFocusedBg
         isNothing -> scheme.itemFocusedBg
-        isDay -> Color(0xFF004C5D)
-        else -> Color(0xFF87D1EB)
+        isDay -> Color(0xFF0B57D0)
+        else -> Color(0xFFA8C7FA)
     }
     val topBarFloatingBg = when {
         isGlass && isDay -> Color(0xB3FFFFFF)
         isGlass -> Color(0x75121826)
         isNothing && isDay -> Color(0xF2FAFAFC)
         isNothing -> Color(0xF2121215)
-        isDay -> Color(0xD9F0F4FE)
-        else -> Color(0xD9171C23)
+        isDay -> Color(0xD9F0F4F9)
+        else -> Color(0xD9282A2C)
     }
     val iconBadgeContainer = when {
         isNothing -> scheme.surfaceContainerHigh
@@ -750,9 +750,9 @@ private fun enrichSchemeRuntimeTokens(scheme: PureGVisualScheme): PureGVisualSch
             listOf(Color(0xFF99CBFF), Color(0xFF7DD3FC))
         }
         PureGDesignProfile.MATERIAL_TONAL -> if (isDay) {
-            listOf(Color(0xFF004C5D), Color(0xFF00657C))
+            listOf(Color(0xFF0B57D0), Color(0xFF0B57D0))
         } else {
-            listOf(Color(0xFF87D1EB), Color(0xFF00657C))
+            listOf(Color(0xFFA8C7FA), Color(0xFF004A77))
         }
     }
     val accentBarBrush = Brush.horizontalGradient(accentColors)
@@ -771,7 +771,11 @@ private fun enrichSchemeRuntimeTokens(scheme: PureGVisualScheme): PureGVisualSch
         warningContainer = resolvedWarningContainer,
         primaryFixed = resolvedPrimaryFixed,
         tertiaryFixed = resolvedTertiaryFixed,
-        dividerSubtle = scheme.onSurface.copy(alpha = 0.12f),
+        dividerSubtle = when {
+            isNothing && isDay -> Color(0xFFE4E4EA)
+            isNothing -> Color(0xFF1F1F25)
+            else -> scheme.onSurface.copy(alpha = 0.12f)
+        },
         scrim = scrim,
         surfacePanelScrim = scheme.sheetSurface.copy(alpha = if (isGlass) 0.90f else 0.95f),
         switchOnTrack = switchOnTrack,
@@ -788,7 +792,7 @@ private fun enrichSchemeRuntimeTokens(scheme: PureGVisualScheme): PureGVisualSch
         topBarFloatingBackground = topBarFloatingBg,
         hudSurface = hudSurface,
         hudSurfaceFocused = hudSurfaceFocused,
-        hudBorder = if (isGlass) scheme.sheetBorder else if (isDay) Color(0x24171C23) else Color(0x26FFFFFF),
+        hudBorder = if (isGlass) scheme.sheetBorder else if (isDay) Color(0x241F1F1F) else Color(0x26FFFFFF),
         hudScrimTop = hudScrimTop,
         wallpaperText = wallpaperText,
         wallpaperTextMuted = wallpaperTextMuted,
@@ -816,13 +820,16 @@ val LocalPureGVisualScheme = compositionLocalOf {
 
 /**
  * Fundo técnico em grelha de pontos (para o tema Nothing Dot) sem alocações por frame (`drawWithCache`).
- * Alinhado à especificação Stitch (`8dp` de espaçamento, `6%` opacidade).
+ * Alinhado à especificação Stitch (`8dp` de espaçamento, `6%` opacidade) e
+ * desligada automaticamente no Modo Ultra-Leve (RAM ≤ 2 GB).
  */
+@Composable
 fun Modifier.nothingDotMatrixBackground(
     scheme: PureGVisualScheme,
     spacingDp: Dp = 8.dp,
 ): Modifier = nothingDotMatrixBackground(
-    enabled = scheme.profile == PureGDesignProfile.NOTHING_DOT,
+    enabled = scheme.profile == PureGDesignProfile.NOTHING_DOT &&
+        !LocalPerformanceProfile.current.ultraLightActive,
     dotColor = scheme.onSurface.copy(alpha = 0.06f),
     spacingDp = spacingDp,
 )

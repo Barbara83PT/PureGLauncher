@@ -40,6 +40,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
@@ -188,6 +189,7 @@ private fun MaterialInfoActionRow(
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     var isFocused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(scheme.chipRadius)
     Surface(
@@ -208,7 +210,7 @@ private fun MaterialInfoActionRow(
             border = Border.None,
             focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale),
     ) {
         Row(
             modifier = Modifier

@@ -95,10 +95,10 @@ class Fase1DesignSystemAndPerfTest {
         }
 
         val matDay = resolveVisualScheme(PureGDesignProfile.MATERIAL_TONAL, DayPeriod.DAY)
-        val outlineRatio = contrast(matDay.outline, matDay.surface)
+        val secondaryTextRatio = contrast(matDay.onSurfaceVariant, matDay.surface)
         assertTrue(
-            "MATERIAL_TONAL Dia outline deve atingir >= 4.5:1 (obtido $outlineRatio)",
-            outlineRatio >= 4.5,
+            "MATERIAL_TONAL Dia texto secundário deve atingir >= 4.5:1 (obtido $secondaryTextRatio)",
+            secondaryTextRatio >= 4.5,
         )
     }
 

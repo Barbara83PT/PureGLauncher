@@ -258,13 +258,14 @@ internal fun NothingAppInfoSheet(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    NothingCloseChip(
-                        label = stringResource(R.string.app_menu_close),
-                        onClick = { close() },
+                    NothingMonoLabel(
+                        text = stringResource(R.string.nothing_menu_dpad_actions),
+                        color = scheme.onSurfaceVariant,
+                        fontSizeSp = 11,
                     )
                     Box(modifier = Modifier.weight(1f))
                     NothingMonoLabel(
-                        text = stringResource(R.string.nothing_menu_dpad_actions),
+                        text = stringResource(R.string.nothing_overlay_footer_close),
                         color = scheme.onSurfaceVariant,
                         fontSizeSp = 11,
                     )
@@ -307,7 +308,7 @@ private fun NothingAppSummaryCard(
         Box(
             modifier = Modifier
                 .size(56.dp)
-                .background(scheme.surfaceHighest, iconShape)
+                .background(scheme.surfaceContainerHighest, iconShape)
                 .border(1.dp, scheme.sheetBorder, iconShape)
                 .padding(8.dp),
             contentAlignment = Alignment.Center,

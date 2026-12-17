@@ -361,7 +361,7 @@ private fun HomeTopHeader(
 
 private fun homeCardContainerColor(scheme: PureGVisualScheme): Color = when {
     scheme.profile.isGlass -> scheme.hudSurface
-    scheme.profile.isNothing -> scheme.surfaceDim.copy(alpha = 0.86f)
+    scheme.profile.isNothing -> scheme.surfaceContainerLow.copy(alpha = 0.86f)
     else -> scheme.cardSurface.copy(alpha = if (scheme.isDay) 0.90f else 0.82f)
 }
 
@@ -890,7 +890,7 @@ private fun HomeManageFavoritesButton(
                 Text(
                     text = if (scheme.profile.isNothing) labelText.uppercase() else labelText,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = scheme.labelFont,
+                        fontFamily = if (scheme.profile.isNothing) scheme.displayFont else scheme.labelFont,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),

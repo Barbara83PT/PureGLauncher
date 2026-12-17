@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,6 +60,7 @@ import androidx.tv.material3.SelectableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.media.NowPlayingState
 import io.pureg.launcher.ui.components.DebugBadge
 import io.pureg.launcher.ui.components.DynamicMediaIsland
@@ -76,7 +77,8 @@ import io.pureg.launcher.ui.themes.glass.GlassTopBarUtilityCluster
  * Barra de navegação superior limpa e única (`56.dp` de altura útil, margens `48.dp` H):
  * - **PureG Material:** separadores alinhados à esquerda (Start, estilo Google TV LauncherX)
  *   sem caixa pesada à volta, com [Spacer] elástico até ao bloco utilitário à direita;
- * - **PureG Glass / Nothing:** separadores centrados (pílula translúcida no Glass; barra plana no Nothing);
+ * - **PureG Glass:** separadores centrados (pílula translúcida tvOS);
+ * - **PureG Nothing:** separadores MAIÚSCULAS alinhados à esquerda com ponto cirúrgico `6.dp` na aba ativa;
  * - Regra *Quiet Until Focused* (apenas o separador ativo tem destaque tonal e o focado acende cápsula/borda);
  * - Botões utilitários uniformes (`40.dp`) à direita (Ilha Dinâmica, VPN discreta no flavor `github`,
  *   Notificações e Definições) com suporte RTL completo.
@@ -220,8 +222,67 @@ fun TopNavigationBar(
                     onSelectDestination = onSelectDestination,
                 )
             }
+        } else if (scheme.profile.isNothing) {
+            // Nothing (Dot-Matrix): abas MAIÚSCULAS alinhadas à esquerda + utilitários à direita (guia Stitch).
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TopBarNavigationCluster(
+                    primaryTabs = primaryTabs,
+                    currentDestination = currentDestination,
+                    homeFocusRequester = homeFocusRequester,
+                    tabFocusRequesters = tabFocusRequesters,
+                    lastPrimaryDestination = lastPrimaryDestination,
+                    dynamicIslandFocusRequester = dynamicIslandFocusRequester,
+                    rightOfLeftClusterRequester = rightOfLeftClusterRequester,
+                    downFocusRequester = downFocusRequester,
+                    hasNowPlaying = nowPlaying != null,
+                    topBarLayoutDirection = topBarLayoutDirection,
+                    navDebouncer = navDebouncer,
+                    scheme = scheme,
+                    darkCinemaTopBar = darkCinemaTopBar,
+                    suppressSelectedPill = false,
+                    onSelectDestination = onSelectDestination,
+                )
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                TopBarUtilityCluster(
+                    includeDebugBadge = false,
+                    nowPlaying = nowPlaying,
+                    onMediaPlayPause = onMediaPlayPause,
+                    onMediaSkipPrevious = onMediaSkipPrevious,
+                    onMediaSkipNext = onMediaSkipNext,
+                    onOpenNowPlayingApp = onOpenNowPlayingApp,
+                    dynamicIslandFocusRequester = dynamicIslandFocusRequester,
+                    lastPrimaryTabRequester = lastPrimaryTabRequester,
+                    rightOfLeftClusterRequester = rightOfLeftClusterRequester,
+                    downFocusRequester = downFocusRequester,
+                    settingsDownFocusRequester = settingsDownFocusRequester,
+                    topBarLayoutDirection = topBarLayoutDirection,
+                    navDebouncer = navDebouncer,
+                    showVpnButton = showVpnButton,
+                    isVpnActive = isVpnActive,
+                    onVpnClick = onVpnClick,
+                    vpnFocusRequester = vpnFocusRequester,
+                    showNotificationsButton = showNotificationsButton,
+                    notificationsBadgeCount = notificationsBadgeCount,
+                    onNotificationsClick = onNotificationsClick,
+                    notificationsFocusRequester = notificationsFocusRequester,
+                    currentDestination = currentDestination,
+                    resolvedSettingsRequester = resolvedSettingsRequester,
+                    leftOfRightControlsRequester = leftOfRightControlsRequester,
+                    scheme = scheme,
+                    darkCinemaTopBar = darkCinemaTopBar,
+                    hasAvailableUpdateBadge = hasAvailableUpdateBadge,
+                    onSelectDestination = onSelectDestination,
+                )
+            }
         } else {
-            // Glass & Nothing: layout de 3 slots centrando as abas matematicamente sem deslocar com a Ilha Dinâmica.
+            // Glass: layout de 3 slots centrando as abas matematicamente sem deslocar com a Ilha Dinâmica.
             Layout(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -657,6 +718,7 @@ private fun TopBarNavigationTab(
     val showGradientColor = isFocused
     val isNeutralSelected = visuallySelected && !isFocused && !suppressSelectedPill
     val isNothing = scheme.profile.isNothing
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
 
     val normalBgColor = Color.Transparent
     val normalTextColor = when {
@@ -672,12 +734,12 @@ private fun TopBarNavigationTab(
     val tabShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
     val normalBorder = Border.None
     val selectedBg = when {
-        isNothing -> scheme.activeAccent
+        isNothing -> Color.Transparent
         scheme.profile.isMaterial -> Color.Transparent
         else -> scheme.surfaceContainerHighest.copy(alpha = if (scheme.isDay) 0.92f else 0.88f)
     }
     val selectedText = when {
-        isNothing -> scheme.onActiveAccent
+        isNothing -> scheme.onSurface
         scheme.profile.isMaterial -> scheme.onSurface
         else -> scheme.onSurface
     }
@@ -729,9 +791,9 @@ private fun TopBarNavigationTab(
             focusedSelectedBorder = focusedBorder,
         ),
         scale = SelectableSurfaceDefaults.scale(
-            focusedScale = scheme.focusScale,
+            focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
             selectedScale = 1.0f,
-            focusedSelectedScale = scheme.focusScale,
+            focusedSelectedScale = if (ultraLight) 1.0f else scheme.focusScale,
         ),
     ) {
         val tabLabel = stringResource(destination.labelRes)
@@ -745,20 +807,13 @@ private fun TopBarNavigationTab(
             !scheme.isDay -> scheme.wallpaperTextShadow
             else -> Shadow.None
         }
-        Row(
+        Column(
             modifier = Modifier.padding(
                 horizontal = if (isNothing) 14.dp else 18.dp,
                 vertical = if (isNothing) 7.dp else 8.dp,
             ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (isNothing) {
-                TopBarNothingDestinationIcon(
-                    destination = destination,
-                    tint = textColor,
-                )
-            }
             Text(
                 text = if (isNothing) tabLabel.uppercase() else tabLabel,
                 style = MaterialTheme.typography.labelLarge.copy(
@@ -772,46 +827,16 @@ private fun TopBarNavigationTab(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (isNothing && visuallySelected) {
+                // Ponto cirúrgico 6.dp sob a aba ativa (guia Nothing: sem cápsula, só indicador).
+                Box(
+                    modifier = Modifier
+                        .padding(top = 3.dp)
+                        .size(6.dp)
+                        .background(scheme.activeAccent, CircleShape),
+                )
+            }
         }
-    }
-}
-
-@Composable
-private fun TopBarNothingDestinationIcon(
-    destination: LauncherDestination,
-    tint: Color,
-) {
-    when (destination) {
-        LauncherDestination.HOME -> Icon(
-            imageVector = Icons.Rounded.Home,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(16.dp),
-        )
-        LauncherDestination.WATCH_NEXT -> Icon(
-            painter = painterResource(id = R.drawable.ic_play_circle),
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(16.dp),
-        )
-        LauncherDestination.APPS -> Icon(
-            painter = painterResource(id = R.drawable.ic_apps_grid),
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(16.dp),
-        )
-        LauncherDestination.WIDGETS -> Icon(
-            painter = painterResource(id = R.drawable.ic_widgets),
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(16.dp),
-        )
-        LauncherDestination.SETTINGS -> Icon(
-            imageVector = Icons.Rounded.Settings,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(16.dp),
-        )
     }
 }
 
@@ -1017,7 +1042,10 @@ private fun TopBarUtilityIconButton(
                         .padding(top = 2.dp, end = 2.dp)
                         // Cápsula ≥12.sp: legível a 2–3 m para 1 e 2 dígitos (alinhada ao Stitch).
                         .defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
-                        .background(scheme.notificationBadgeBg, RoundedCornerShape(999.dp)),
+                        .background(
+                            scheme.notificationBadgeBg,
+                            RoundedCornerShape(if (scheme.profile.isNothing) 4.dp else 999.dp),
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

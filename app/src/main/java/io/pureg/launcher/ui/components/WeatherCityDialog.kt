@@ -2,6 +2,7 @@ package io.pureg.launcher.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,7 @@ import io.pureg.launcher.feature.wallpaper.data.DynamicWallpaperRepository
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 
 /**
  * Painel lateral estilo TV para pesquisar e fixar a cidade de meteorologia,
@@ -58,13 +60,7 @@ fun WeatherCityDialog(
         runCatching { inputFocusRequester.requestFocus() }
     }
 
-    PureGSideSheet(
-        title = stringResource(R.string.dw_city_dialog_title),
-        subtitle = stringResource(R.string.dw_city_dialog_subtitle),
-        onDismiss = { close() },
-        fillMaxSafeHeight = true,
-        onClosedFocusRequester = onClosedFocusRequester,
-    ) {
+    val weatherCityContent: @Composable ColumnScope.() -> Unit = {
         PureGTvTextField(
             value = query,
             onValueChange = { query = it },
@@ -171,5 +167,29 @@ fun WeatherCityDialog(
                 }
             }
         }
+    }
+
+    if (scheme.profile.isNothing) {
+        // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita (Noite e Dia).
+        NothingOverlayCardShell(
+            title = stringResource(R.string.dw_city_dialog_title),
+            subtitle = stringResource(R.string.dw_city_dialog_subtitle),
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+        ) {
+            weatherCityContent()
+        }
+        return
+    }
+
+    PureGSideSheet(
+        title = stringResource(R.string.dw_city_dialog_title),
+        subtitle = stringResource(R.string.dw_city_dialog_subtitle),
+        onDismiss = { close() },
+        fillMaxSafeHeight = true,
+        onClosedFocusRequester = onClosedFocusRequester,
+    ) {
+        weatherCityContent()
     }
 }

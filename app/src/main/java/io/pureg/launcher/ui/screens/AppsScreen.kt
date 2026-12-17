@@ -414,10 +414,14 @@ fun AppsScreen(
                         ),
                         border = SelectableSurfaceDefaults.border(
                             border = Border.None,
-                            selectedBorder = Border(
-                                border = BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder),
-                                shape = chipShape,
-                            ),
+                            selectedBorder = if (scheme.profile.isMaterial) {
+                                Border.None
+                            } else {
+                                Border(
+                                    border = BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder),
+                                    shape = chipShape,
+                                )
+                            },
                             focusedBorder = Border(
                                 border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
                                 shape = chipShape,
@@ -1091,7 +1095,11 @@ private fun OrganizerHiddenAppsIconButton(
         ),
         border = SelectableSurfaceDefaults.border(
             border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = hiddenShape),
-            selectedBorder = Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = hiddenShape),
+            selectedBorder = if (scheme.profile.isMaterial) {
+                Border.None
+            } else {
+                Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = hiddenShape)
+            },
             focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = hiddenShape),
             focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = hiddenShape),
         ),

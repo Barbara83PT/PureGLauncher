@@ -3,6 +3,7 @@ package io.pureg.launcher.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +40,7 @@ import io.pureg.launcher.core.system.LocaleHelper
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 
 /**
  * Painel lateral estilo TV para escolher o idioma da launcher (`<= 470.dp`),
@@ -56,6 +58,7 @@ fun LanguageSelectorDialog(
         runCatching { onClosedFocusRequester?.requestFocus() }
     }
 
+    val scheme = LocalPureGVisualScheme.current
     val automaticLabel = stringResource(R.string.device_mode_auto)
     val systemDefaultLabel = stringResource(R.string.settings_language_system)
     val normalizedSelectedTag = remember(selectedLanguageTag) {
@@ -84,13 +87,7 @@ fun LanguageSelectorDialog(
         }
     }
 
-    PureGSideSheet(
-        title = stringResource(R.string.settings_language_title),
-        subtitle = currentSummary,
-        onDismiss = { close() },
-        fillMaxSafeHeight = true,
-        onClosedFocusRequester = onClosedFocusRequester,
-    ) {
+    val languageListContent: @Composable ColumnScope.() -> Unit = {
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -117,6 +114,30 @@ fun LanguageSelectorDialog(
                 )
             }
         }
+    }
+
+    if (scheme.profile.isNothing) {
+        // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita (Noite e Dia).
+        NothingOverlayCardShell(
+            title = stringResource(R.string.settings_language_title),
+            subtitle = currentSummary,
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+        ) {
+            languageListContent()
+        }
+        return
+    }
+
+    PureGSideSheet(
+        title = stringResource(R.string.settings_language_title),
+        subtitle = currentSummary,
+        onDismiss = { close() },
+        fillMaxSafeHeight = true,
+        onClosedFocusRequester = onClosedFocusRequester,
+    ) {
+        languageListContent()
     }
 }
 

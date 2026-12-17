@@ -1,6 +1,7 @@
 package io.pureg.launcher.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,7 @@ import io.pureg.launcher.R
 import io.pureg.launcher.feature.homebutton.HomeButtonConfig
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 
 /**
  * Painel lateral estilo TV objetivo de 2 estados (Ativo / Inativo + ação principal) para
@@ -68,46 +70,7 @@ fun HomeButtonConfigDialog(
         else -> R.string.home_button_status_inactive_desc
     }
 
-    PureGSideSheet(
-        title = stringResource(R.string.home_button_dialog_title),
-        subtitle = stringResource(R.string.home_button_dialog_desc),
-        onDismiss = { close() },
-        fillMaxSafeHeight = true,
-        onClosedFocusRequester = onClosedFocusRequester,
-        footerContent = {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                PureGFilterChip(
-                    label = stringResource(R.string.home_button_open_accessibility),
-                    selected = !config.isServiceOperational,
-                    onClick = { showAccessibilityDisclosure = true },
-                    modifier = Modifier.focusRequester(openAccessibilityFocusRequester),
-                )
-                if (config.isZombie || !config.isServiceOperational) {
-                    PureGFilterChip(
-                        label = stringResource(R.string.home_button_open_app_details),
-                        selected = false,
-                        onClick = onOpenAppDetailsSettings,
-                    )
-                }
-                if (onDontShowAgain != null) {
-                    PureGFilterChip(
-                        label = stringResource(R.string.home_button_dont_show_again),
-                        selected = false,
-                        onClick = onDontShowAgain,
-                    )
-                }
-                PureGFilterChip(
-                    label = stringResource(R.string.app_menu_close),
-                    selected = false,
-                    onClick = { close() },
-                )
-            }
-        },
-    ) {
+    val homeButtonContent: @Composable ColumnScope.() -> Unit = {
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -148,6 +111,69 @@ fun HomeButtonConfigDialog(
                 }
             }
         }
+    }
+
+    val homeButtonFooter: @Composable ColumnScope.() -> Unit = {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PureGFilterChip(
+                label = stringResource(R.string.home_button_open_accessibility),
+                selected = !config.isServiceOperational,
+                onClick = { showAccessibilityDisclosure = true },
+                modifier = Modifier.focusRequester(openAccessibilityFocusRequester),
+            )
+            if (config.isZombie || !config.isServiceOperational) {
+                PureGFilterChip(
+                    label = stringResource(R.string.home_button_open_app_details),
+                    selected = false,
+                    onClick = onOpenAppDetailsSettings,
+                )
+            }
+            if (onDontShowAgain != null) {
+                PureGFilterChip(
+                    label = stringResource(R.string.home_button_dont_show_again),
+                    selected = false,
+                    onClick = onDontShowAgain,
+                )
+            }
+            if (!scheme.profile.isNothing) {
+                PureGFilterChip(
+                    label = stringResource(R.string.app_menu_close),
+                    selected = false,
+                    onClick = { close() },
+                )
+            }
+        }
+    }
+
+    if (scheme.profile.isNothing) {
+        // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita;
+        // BACK fecha (sem chip «Fechar» proeminente no rodapé).
+        NothingOverlayCardShell(
+            title = stringResource(R.string.home_button_dialog_title),
+            subtitle = stringResource(R.string.home_button_dialog_desc),
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = homeButtonFooter,
+        ) {
+            homeButtonContent()
+        }
+        return
+    }
+
+    PureGSideSheet(
+        title = stringResource(R.string.home_button_dialog_title),
+        subtitle = stringResource(R.string.home_button_dialog_desc),
+        onDismiss = { close() },
+        fillMaxSafeHeight = true,
+        onClosedFocusRequester = onClosedFocusRequester,
+        footerContent = homeButtonFooter,
+    ) {
+        homeButtonContent()
     }
 
     if (showAccessibilityDisclosure) {

@@ -40,6 +40,8 @@ import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGPillShape
 import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayMonoFooter
 
 /**
  * Painel lateral estilo TV para o Centro de Notificações.
@@ -99,6 +101,31 @@ fun NotificationsCenterDialog(
             fillMaxSafeHeight = true,
             onClosedFocusRequester = onClosedFocusRequester,
             footerContent = overlayFooter,
+        ) {
+            NotificationsCenterContent(
+                visible = visible,
+                nowPlayingTitle = nowPlayingTitle,
+                updateVersionTag = updateVersionTag,
+                firstActionFocus = firstActionFocus,
+                onOpen = {
+                    close()
+                    onOpenKind(it)
+                },
+                onDismissKind = { dismissed = dismissed + it },
+            )
+        }
+        return
+    }
+
+    if (scheme.profile.isNothing) {
+        // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita;
+        // fecho limpo por BACK com rodapé mono (zero botões «Fechar» proeminentes).
+        NothingOverlayCardShell(
+            title = stringResource(R.string.notifications_title),
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = { NothingOverlayMonoFooter() },
         ) {
             NotificationsCenterContent(
                 visible = visible,

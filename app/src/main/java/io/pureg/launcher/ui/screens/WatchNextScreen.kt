@@ -957,7 +957,7 @@ private fun WatchNextPermissionCard(
     val scheme = LocalPureGVisualScheme.current
     val cardShape = RoundedCornerShape(scheme.cardRadius)
     Surface(
-        modifier = modifier.widthIn(max = 620.dp),
+        modifier = modifier.widthIn(max = if (scheme.profile.isGlass) 470.dp else 620.dp),
         shape = cardShape,
         colors = SurfaceDefaults.colors(
             containerColor = scheme.sheetSurface,

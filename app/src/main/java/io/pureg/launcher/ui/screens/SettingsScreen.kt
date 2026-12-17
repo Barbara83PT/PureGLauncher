@@ -107,6 +107,8 @@ import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
 import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
 import io.pureg.launcher.ui.themes.glass.GlassSettingsScreen
 import io.pureg.launcher.ui.themes.material.MaterialSettingsSplitView
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
+import io.pureg.launcher.ui.themes.nothing.NothingSettingsScreen
 
 private data class SettingsCategoryMeta(
     @StringRes val labelRes: Int,
@@ -671,6 +673,31 @@ fun SettingsScreen(
                 settingsPaneContent()
             }
         }
+    } else if (scheme.profile.isNothing) {
+        // Lote 2A — Nothing (Dot-Matrix Modular): Painel Técnico Modular Noite & Dia.
+        NothingSettingsScreen(
+            categories = visibleCategories,
+            selectedCategory = selectedCategory,
+            categoryFocusRequesters = categoryFocusRequesters,
+            topBarSettingsFocusRequester = topBarSettingsFocusRequester,
+            activeCategoryRequester = activeCategoryRequester,
+            rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+            firstDetailItemPlaced = firstDetailItemPlaced,
+            detailScrollState = detailScrollState,
+            onSelectCategory = { category ->
+                selectedCategory = category
+                pendingMoveRightToPanel = true
+            },
+            onRightPanelFocusChange = { isRightPanelFocused = it },
+            modifier = modifier,
+        ) {
+            CompositionLocalProvider(
+                LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester,
+                LocalSettingsActiveCategoryFocusRequester provides activeCategoryRequester,
+            ) {
+                settingsPaneContent()
+            }
+        }
     } else {
     Box(
         modifier = modifier
@@ -863,7 +890,32 @@ fun SettingsScreen(
     if (BuildConfig.ENABLE_COMPANION_BRIDGE && showDebloatSheet) {
         val debloatFirstFocus = remember { FocusRequester() }
         val debloatBackFocus = remember { FocusRequester() }
-        if (scheme.profile.isGlass) {
+        if (scheme.profile.isNothing) {
+            // Lote 2B — Nothing (Dot-Matrix Modular): painel técnico à direita para o Clean Debloat.
+            NothingOverlayCardShell(
+                title = stringResource(R.string.settings_acc_debloat_title),
+                subtitle = stringResource(R.string.settings_summary_bridge_ready),
+                onDismiss = { showDebloatSheet = false },
+                fillMaxSafeHeight = true,
+                onClosedFocusRequester = activeCategoryRequester,
+            ) {
+                CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+                    debloatFeatureProvider.SettingsSectionEntry(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        firstItemFocusRequester = debloatFirstFocus,
+                        backToLeftFocusRequester = debloatBackFocus,
+                        onOpenCompanion = { showCompanionOverlay = true },
+                        onSystemPermissionUpdated = onRefreshSystemModules,
+                        onFirstItemPlaced = {},
+                        themeModeName = uiState.menuThemeMode.name,
+                        languageTag = uiState.selectedLanguageTag,
+                        ultraLight = uiState.visualConfig.ultraLightActive,
+                    )
+                }
+            }
+        } else if (scheme.profile.isGlass) {
             // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita para o Clean Debloat.
             GlassOverlayCardShell(
                 title = stringResource(R.string.settings_acc_debloat_title),
@@ -918,7 +970,36 @@ fun SettingsScreen(
     if (BuildConfig.ENABLE_DEV_LAB && showDevLabSheet) {
         val devFirstFocus = remember { FocusRequester() }
         val devBackFocus = remember { FocusRequester() }
-        if (scheme.profile.isGlass) {
+        if (scheme.profile.isNothing) {
+            // Lote 2B — Nothing (Dot-Matrix Modular): painel técnico à direita para o Laboratório Dev.
+            NothingOverlayCardShell(
+                title = stringResource(R.string.settings_nav_dev_lab),
+                subtitle = stringResource(R.string.settings_dev_lab_banner_desc),
+                onDismiss = { showDevLabSheet = false },
+                fillMaxSafeHeight = true,
+                onClosedFocusRequester = activeCategoryRequester,
+            ) {
+                DevLabSettingsPane(
+                    uiState = uiState,
+                    firstItemFocusRequester = devFirstFocus,
+                    backToLeftFocusRequester = devBackFocus,
+                    onOpenOnboardingNow = onOpenOnboardingNow,
+                    onResetOnboardingFlag = onResetOnboardingFlag,
+                    onTestScreensaverNow = { showScreensaverPreviewOverlay = true },
+                    onMenuThemeModeChange = onMenuThemeModeChange,
+                    onDynamicWallpaperPreviewChange = onDynamicWallpaperPreviewChange,
+                    onDynamicWallpaperResetPreview = onDynamicWallpaperResetPreview,
+                    onDynamicWallpaperEnterFullScreen = onDynamicWallpaperEnterFullScreen,
+                    onShowWatchNextDiagnosticsToggle = onShowWatchNextDiagnosticsToggle,
+                    onLiquidGlassToggle = onLiquidGlassToggle,
+                    onLiquidClockToggle = onLiquidClockToggle,
+                    onPersonalMessageTestSync = onPersonalMessageTestSync,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                )
+            }
+        } else if (scheme.profile.isGlass) {
             // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita para o Laboratório Dev.
             GlassOverlayCardShell(
                 title = stringResource(R.string.settings_nav_dev_lab),

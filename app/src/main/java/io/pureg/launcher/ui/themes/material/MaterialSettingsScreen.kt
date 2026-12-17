@@ -49,6 +49,7 @@ import androidx.tv.material3.SelectableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
@@ -110,6 +111,7 @@ fun MaterialSettingsSplitView(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val layoutDirection = LocalLayoutDirection.current
     val categoryDebouncer = rememberFocusSelectionDebouncer(
         debounceMillis = MATERIAL_SETTINGS_CATEGORY_DEBOUNCE_MS,
@@ -124,13 +126,13 @@ fun MaterialSettingsSplitView(
     ) {
         Row(
             modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Coluna fixa de 5 categorias (sem bordas inativas).
             Column(
                 modifier = Modifier
-                    .width(264.dp)
+                    .width(288.dp)
                     .heightIn(max = 470.dp)
                     .fillMaxHeight()
                     .clip(panelShape)
@@ -146,11 +148,16 @@ fun MaterialSettingsSplitView(
                         ?.let { categoryFocusRequesters[it] }
                     val nextRequester = categories.getOrNull(index + 1)
                         ?.let { categoryFocusRequesters[it] }
-                    val rowShape = RoundedCornerShape(scheme.chipRadius)
+                    val rowShape = RoundedCornerShape(scheme.cardRadius)
                     var catFocused by remember(category) { mutableStateOf(false) }
                     val isSelectedInk = when {
                         catFocused -> scheme.itemFocusedText
                         isSelected -> scheme.primary
+                        else -> scheme.onSurfaceVariant
+                    }
+                    val isSelectedText = when {
+                        catFocused -> scheme.itemFocusedText
+                        isSelected -> scheme.onSurface
                         else -> scheme.onSurfaceVariant
                     }
 
@@ -189,8 +196,8 @@ fun MaterialSettingsSplitView(
                         colors = SelectableSurfaceDefaults.colors(
                             containerColor = Color.Transparent,
                             contentColor = scheme.onSurfaceVariant,
-                            selectedContainerColor = scheme.surfaceContainerHigh,
-                            selectedContentColor = scheme.primary,
+                            selectedContainerColor = scheme.surfaceContainer,
+                            selectedContentColor = scheme.onSurface,
                             focusedContainerColor = scheme.itemFocusedBg,
                             focusedContentColor = scheme.itemFocusedText,
                             focusedSelectedContainerColor = scheme.itemFocusedBg,
@@ -213,9 +220,9 @@ fun MaterialSettingsSplitView(
                             ),
                         ),
                         scale = SelectableSurfaceDefaults.scale(
-                            focusedScale = scheme.focusScale,
+                            focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
                             selectedScale = 1.0f,
-                            focusedSelectedScale = scheme.focusScale,
+                            focusedSelectedScale = if (ultraLight) 1.0f else scheme.focusScale,
                         ),
                     ) {
                         Row(
@@ -238,7 +245,7 @@ fun MaterialSettingsSplitView(
                                     fontWeight = if (isSelected || catFocused) FontWeight.SemiBold else FontWeight.Medium,
                                     fontSize = 16.sp,
                                 ),
-                                color = isSelectedInk,
+                                color = isSelectedText,
                                 maxLines = 2,
                                 overflow = TextOverflow.Visible,
                                 modifier = Modifier.weight(1f),
