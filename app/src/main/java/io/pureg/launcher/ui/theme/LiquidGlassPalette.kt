@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
+import java.time.LocalTime
 
 /**
  * Paleta central do tema Liquid Glass / tvOS.
@@ -102,10 +103,20 @@ fun resolveLiquidGlassPalette(
 /**
  * Política de Dia/Noite do tema Liquid Glass.
  * Segue o período real da cena do wallpaper dinâmico quando existe (incluindo o preview QA);
- * sem cena (wallpaper dinâmico desligado — o fundo estático por omissão é escuro), força
- * [DayPeriod.NIGHT] para garantir texto claro e legível sobre o fundo escuro.
+ * sem cena (wallpaper dinâmico desligado), usa a variante Dia entre as 07:00 e as 19:00 e
+ * [DayPeriod.NIGHT] no restante horário, acompanhando os fundos do Fundo Estático Base.
  */
-fun liquidGlassDayPeriod(scenePeriod: DayPeriod?): DayPeriod = scenePeriod ?: DayPeriod.NIGHT
+fun liquidGlassDayPeriod(
+    scenePeriod: DayPeriod?,
+    hourOfDay: Int = LocalTime.now().hour,
+): DayPeriod = scenePeriod ?: if (hourOfDay in DAY_START_HOUR until DAY_END_HOUR) {
+    DayPeriod.DAY
+} else {
+    DayPeriod.NIGHT
+}
+
+private const val DAY_START_HOUR = 7
+private const val DAY_END_HOUR = 19
 
 /**
  * Cor de fundo da cápsula do relógio/data e da micro-pílula de meteorologia do DreamService

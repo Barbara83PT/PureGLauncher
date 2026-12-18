@@ -22,6 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,7 +108,9 @@ fun MaterialSettingsSplitView(
     firstDetailItemPlaced: Boolean,
     detailScrollState: ScrollState,
     onSelectCategory: (SettingsSection) -> Unit,
+    onFocusCategory: (SettingsSection) -> Unit = onSelectCategory,
     onRightPanelFocusChange: (Boolean) -> Unit,
+    onOpenAndroidSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -116,6 +120,7 @@ fun MaterialSettingsSplitView(
     val categoryDebouncer = rememberFocusSelectionDebouncer(
         debounceMillis = MATERIAL_SETTINGS_CATEGORY_DEBOUNCE_MS,
     )
+    val androidSettingsRequester = remember { FocusRequester() }
     val panelShape = RoundedCornerShape(scheme.cardRadius)
     val selectedCategoryMeta = materialCategoryMeta(selectedCategory)
 
@@ -173,7 +178,7 @@ fun MaterialSettingsSplitView(
                                 debouncer = categoryDebouncer,
                                 key = category.name,
                                 isSelected = isSelected,
-                                onSelect = { onSelectCategory(category) },
+                                onSelect = { onFocusCategory(category) },
                             )
                             .focusProperties {
                                 up = if (index == 0) {
@@ -181,7 +186,7 @@ fun MaterialSettingsSplitView(
                                 } else {
                                     prevRequester ?: FocusRequester.Cancel
                                 }
-                                down = nextRequester ?: FocusRequester.Cancel
+                                down = nextRequester ?: androidSettingsRequester
                                 applyHorizontalFocus(
                                     layoutDirection = layoutDirection,
                                     start = FocusRequester.Cancel,
@@ -251,6 +256,73 @@ fun MaterialSettingsSplitView(
                                 modifier = Modifier.weight(1f),
                             )
                         }
+                    }
+                }
+
+                val lastCatRequester = categories.lastOrNull()?.let { categoryFocusRequesters[it] }
+                val androidShape = RoundedCornerShape(scheme.cardRadius)
+                var androidFocused by remember { mutableStateOf(false) }
+                Surface(
+                    onClick = onOpenAndroidSettings,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .focusRequester(androidSettingsRequester)
+                        .onFocusChanged { androidFocused = it.isFocused }
+                        .focusProperties {
+                            up = lastCatRequester ?: FocusRequester.Cancel
+                            down = FocusRequester.Cancel
+                            applyHorizontalFocus(
+                                layoutDirection = layoutDirection,
+                                start = FocusRequester.Cancel,
+                                end = FocusRequester.Cancel,
+                            )
+                        },
+                    shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = androidShape),
+                    colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
+                        containerColor = Color.Transparent,
+                        contentColor = scheme.onSurfaceVariant,
+                        focusedContainerColor = scheme.itemFocusedBg,
+                        focusedContentColor = scheme.itemFocusedText,
+                        pressedContainerColor = scheme.itemFocusedBg,
+                        pressedContentColor = scheme.itemFocusedText,
+                    ),
+                    border = androidx.tv.material3.ClickableSurfaceDefaults.border(
+                        border = Border.None,
+                        focusedBorder = Border(
+                            BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                            shape = androidShape,
+                        ),
+                    ),
+                    scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(
+                        focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = null,
+                            tint = if (androidFocused) scheme.itemFocusedText else scheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            text = stringResource(io.pureg.launcher.R.string.settings_system_settings_title),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = scheme.headlineFont,
+                                fontWeight = if (androidFocused) FontWeight.SemiBold else FontWeight.Medium,
+                                fontSize = 16.sp,
+                            ),
+                            color = if (androidFocused) scheme.itemFocusedText else scheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Visible,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }

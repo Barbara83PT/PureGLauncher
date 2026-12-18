@@ -180,7 +180,7 @@ class Phase5PerformanceAndServicesTest {
         assertTrue(cardsSrc.contains("LocalPerformanceProfile.current.ultraLightActive"))
 
         val dynWallpaperSrc = appFile("src/main/java/io/pureg/launcher/feature/wallpaper/ui/DynamicWallpaperLayer.kt").readText()
-        assertTrue(dynWallpaperSrc.contains("if (profile.ultraLightActive)"))
+        assertTrue(dynWallpaperSrc.contains("profile.ultraLightActive"))
         assertTrue(dynWallpaperSrc.contains("sharedMainRecycleHandler"))
         assertTrue(dynWallpaperSrc.contains(".drawWithCache"))
 

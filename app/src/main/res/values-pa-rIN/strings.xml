@@ -358,6 +358,11 @@
     <string name="dns_permission_needed_toast">No permission to change DNS here. Open the instructions in the DNS dialog and try again.</string>
     <string name="weather_stale">older data</string>
     <string name="weather_fallback_city">default city</string>
+    <string name="weather_forecast_hourly_title">Next hours</string>
+    <string name="weather_forecast_daily_title">Next 7 days</string>
+    <string name="weather_forecast_today">Today</string>
+    <string name="weather_forecast_refresh">Refresh</string>
+    <string name="weather_forecast_change_location">Change location</string>
     <string name="settings_tmdb_token_desc_configured">Configured · enriches backdrops, logos, ratings, and synopsis.</string>
     <string name="settings_tmdb_token_desc_unset">Optional · uses Watch Next artwork without a token.</string>
     <string name="settings_tmdb_token_dialog_hint">Paste your optional TMDB v4 Read Access Token. Leave empty to use Watch Next artwork only.</string>
@@ -459,9 +464,6 @@
     <string name="updater_error_installer">ਡਾਊਨਲੋਡ ਕੀਤੇ APK ਲਈ Android ਪੈਕੇਜ ਇੰਸਟਾਲਰ ਸ਼ੁਰੂ ਕਰਨ ਵਿੱਚ ਅਸਮਰੱਥ।</string>
     <string name="updater_error_unknown_sources">ਇਸ TV \'ਤੇ ਅਣਜਾਣ ਐਪਸ ਇੰਸਟਾਲ ਕਰਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹਣ ਵਿੱਚ ਅਸਮਰੱਥ।</string>
     <string name="updater_error_detail_format">ਵੇਰਵੇ: %1$s</string>
-    <string name="dw_settings_sky_only_home_title">ਹੋਮ \'ਤੇ ਸਿਰਫ਼ ਅਸਮਾਨ (ਨਿਰਵਿਘਨ ਤਬਦੀਲੀ)</string>
-    <string name="dw_settings_sky_only_home_desc_on">ਹੋਮ \'ਤੇ ਸਿਰਫ਼ ਡਾਇਨਾਮਿਕ ਅਸਮਾਨ ਦਿਖਾਉਂਦਾ ਹੈ ਅਤੇ ਸਕ੍ਰੀਨਸੇਵਰ ਵਿੱਚ ਨਿਰਵਿਘਨ ਢੰਗ ਨਾਲ ਪੂਰਾ ਦ੍ਰਿਸ਼ ਪ੍ਰਗਟ ਕਰਦਾ ਹੈ</string>
-    <string name="dw_settings_sky_only_home_desc_off">ਹੋਮ ਅਤੇ ਸਕ੍ਰੀਨਸੇਵਰ ਦੋਵਾਂ \'ਤੇ ਹਮੇਸ਼ਾ ਪੂਰਾ ਦ੍ਰਿਸ਼ ਦਿਖਾਉਂਦਾ ਹੈ</string>
     <string name="onboarding_back">ਪਿੱਛੇ</string>
     <string name="onboarding_skip">ਛੱਡੋ</string>
     <string name="onboarding_next">ਅੱਗੇ</string>
@@ -758,4 +760,6 @@
     <string name="settings_private_dns_system_guide">To configure Private DNS on this TV, open Android System Settings and enter your hostname manually.</string>
     <string name="settings_about_privacy_credits_title">About, Privacy &amp; Credits</string>
     <string name="onboarding_favorites_desc">Pin favourite apps to your Home dock in one click (optional).</string>
+    <string name="settings_show_home_app_labels_title">Show app names on Home</string>
+    <string name="settings_show_home_app_labels_desc">Display only the app name below each icon on Home, or hide names completely</string>
 </resources>

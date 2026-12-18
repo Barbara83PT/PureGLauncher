@@ -24,7 +24,6 @@ import io.pureg.launcher.feature.apps.AppOrganizer
 import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
-import io.pureg.launcher.feature.widgets.WidgetLayoutPolicy
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.LiquidGlassVariant
 import io.pureg.launcher.ui.theme.MaterialVariant
@@ -143,19 +142,7 @@ class LauncherPreferencesRepository(
                 appIconShape = AppIconShape.fromStored(prefs[KEY_APP_ICON_SHAPE]),
                 appIconSize = AppIconSize.fromStored(prefs[KEY_APP_ICON_SIZE]),
                 dominantIconAccentEnabled = prefs[KEY_DOMINANT_ICON_ACCENT_ENABLED] ?: true,
-                showWidgetsTab = prefs[KEY_SHOW_WIDGETS_TAB] ?: true,
-                widgetLayout = WidgetLayoutPolicy.normalize(
-                    storedOrder = decodePackageList(prefs[KEY_WIDGET_ORDER]),
-                    storedDisabled = prefs[KEY_WIDGET_DISABLED]?.toSet().orEmpty(),
-                    storedSizes = prefs[KEY_WIDGET_SIZES]
-                        ?.split(",")
-                        ?.mapNotNull { part ->
-                            val kv = part.split("=", limit = 2)
-                            if (kv.size == 2) kv[0].trim() to kv[1].trim() else null
-                        }
-                        ?.toMap()
-                        .orEmpty(),
-                ),
+                showHomeAppLabels = prefs[KEY_SHOW_HOME_APP_LABELS] ?: true,
                 mediaIslandEnabled = prefs[KEY_MEDIA_ISLAND_ENABLED] ?: true,
                 topBarVpnBadgeEnabled = BuildConfig.ENABLE_GITHUB_UPDATER && (prefs[KEY_TOPBAR_VPN_BADGE_ENABLED] ?: true),
                 expressiveFocusScaleEnabled = prefs[KEY_EXPRESSIVE_FOCUS_SCALE_ENABLED] ?: true,
@@ -180,7 +167,6 @@ class LauncherPreferencesRepository(
                 cachedSunsetEpochMillis = prefs[KEY_WEATHER_SUNSET_MS] ?: 0L,
                 cachedWeatherTimezone = prefs[KEY_WEATHER_TIMEZONE].orEmpty(),
                 dynamicWallpaperEnabled = prefs[KEY_DYNAMIC_WALLPAPER_ENABLED] ?: true,
-                dynamicWallpaperSkyOnlyHome = prefs[KEY_DYNAMIC_WALLPAPER_SKY_ONLY_HOME] ?: false,
                 dynamicWallpaperChristmasMode = prefs[KEY_DYNAMIC_WALLPAPER_CHRISTMAS_MODE] ?: "AUTO",
                 privateDnsMode = prefs[KEY_PRIVATE_DNS_MODE]
                     ?: LauncherPreferences.DEFAULT_PRIVATE_DNS_MODE,
@@ -260,22 +246,9 @@ class LauncherPreferencesRepository(
         }
     }
 
-    suspend fun setShowWidgetsTab(enabled: Boolean) {
+    suspend fun setShowHomeAppLabels(enabled: Boolean) {
         dataStore.edit { prefs ->
-            prefs[KEY_SHOW_WIDGETS_TAB] = enabled
-        }
-    }
-
-    suspend fun setWidgetLayout(layout: List<io.pureg.launcher.feature.widgets.WidgetLayoutEntry>) {
-        val normalized = WidgetLayoutPolicy.normalize(
-            storedOrder = WidgetLayoutPolicy.encodeOrder(layout),
-            storedDisabled = WidgetLayoutPolicy.encodeDisabled(layout),
-            storedSizes = WidgetLayoutPolicy.encodeSizes(layout),
-        )
-        dataStore.edit { prefs ->
-            prefs[KEY_WIDGET_ORDER] = encodePackageList(WidgetLayoutPolicy.encodeOrder(normalized))
-            prefs[KEY_WIDGET_DISABLED] = WidgetLayoutPolicy.encodeDisabled(normalized)
-            prefs[KEY_WIDGET_SIZES] = WidgetLayoutPolicy.encodeSizes(normalized).entries.joinToString(",") { "${it.key}=${it.value}" }
+            prefs[KEY_SHOW_HOME_APP_LABELS] = enabled
         }
     }
 
@@ -531,12 +504,6 @@ class LauncherPreferencesRepository(
         }
     }
 
-    suspend fun setDynamicWallpaperSkyOnlyHome(enabled: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[KEY_DYNAMIC_WALLPAPER_SKY_ONLY_HOME] = enabled
-        }
-    }
-
     suspend fun setDynamicWallpaperChristmasMode(mode: io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode) {
         dataStore.edit { prefs ->
             prefs[KEY_DYNAMIC_WALLPAPER_CHRISTMAS_MODE] = mode.storedValue
@@ -745,6 +712,7 @@ class LauncherPreferencesRepository(
         private val KEY_APP_ICON_SHAPE = stringPreferencesKey("app_icon_shape")
         private val KEY_APP_ICON_SIZE = stringPreferencesKey("app_icon_size")
         private val KEY_DOMINANT_ICON_ACCENT_ENABLED = booleanPreferencesKey("dominant_icon_accent_enabled")
+        private val KEY_SHOW_HOME_APP_LABELS = booleanPreferencesKey("show_home_app_labels")
         private val KEY_SHOW_WIDGETS_TAB = booleanPreferencesKey("show_widgets_tab")
         private val KEY_WIDGET_ORDER = stringPreferencesKey("widget_order")
         private val KEY_WIDGET_DISABLED = stringSetPreferencesKey("widget_disabled")
@@ -773,7 +741,6 @@ class LauncherPreferencesRepository(
         private val KEY_WEATHER_SUNSET_MS = longPreferencesKey("weather_sunset_ms")
         private val KEY_WEATHER_TIMEZONE = stringPreferencesKey("weather_timezone")
         private val KEY_DYNAMIC_WALLPAPER_ENABLED = booleanPreferencesKey("dynamic_wallpaper_enabled")
-        private val KEY_DYNAMIC_WALLPAPER_SKY_ONLY_HOME = booleanPreferencesKey("dynamic_wallpaper_sky_only_home")
         private val KEY_DYNAMIC_WALLPAPER_CHRISTMAS_MODE = stringPreferencesKey("dynamic_wallpaper_christmas_mode")
         private val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         private val KEY_ACCESSIBILITY_DISCLOSURE_DECLINED =

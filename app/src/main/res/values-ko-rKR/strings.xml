@@ -358,6 +358,11 @@
     <string name="dns_permission_needed_toast">No permission to change DNS here. Open the instructions in the DNS dialog and try again.</string>
     <string name="weather_stale">older data</string>
     <string name="weather_fallback_city">default city</string>
+    <string name="weather_forecast_hourly_title">Next hours</string>
+    <string name="weather_forecast_daily_title">Next 7 days</string>
+    <string name="weather_forecast_today">Today</string>
+    <string name="weather_forecast_refresh">Refresh</string>
+    <string name="weather_forecast_change_location">Change location</string>
     <string name="settings_tmdb_token_desc_configured">Configured · enriches backdrops, logos, ratings, and synopsis.</string>
     <string name="settings_tmdb_token_desc_unset">Optional · uses Watch Next artwork without a token.</string>
     <string name="settings_tmdb_token_dialog_hint">Paste your optional TMDB v4 Read Access Token. Leave empty to use Watch Next artwork only.</string>
@@ -459,9 +464,6 @@
     <string name="updater_error_installer">다운로드한 APK의 Android 패키지 설치 프로그램을 시작할 수 없습니다.</string>
     <string name="updater_error_unknown_sources">이 TV에서 알 수 없는 앱 설치 설정을 열 수 없습니다.</string>
     <string name="updater_error_detail_format">세부 정보: %1$s</string>
-    <string name="dw_settings_sky_only_home_title">홈 화면에 하늘만 표시 (부드러운 전환)</string>
-    <string name="dw_settings_sky_only_home_desc_on">홈에서는 다이내믹 하늘만 표시하고 화면 보호기에서 전체 풍경을 부드럽게 드러냅니다</string>
-    <string name="dw_settings_sky_only_home_desc_off">홈과 화면 보호기 모두에서 항상 전체 풍경을 표시합니다</string>
     <string name="onboarding_back">뒤로</string>
     <string name="onboarding_skip">건너뛰기</string>
     <string name="onboarding_next">다음</string>
@@ -758,4 +760,6 @@
     <string name="settings_private_dns_system_guide">To configure Private DNS on this TV, open Android System Settings and enter your hostname manually.</string>
     <string name="settings_about_privacy_credits_title">About, Privacy &amp; Credits</string>
     <string name="onboarding_favorites_desc">Pin favourite apps to your Home dock in one click (optional).</string>
+    <string name="settings_show_home_app_labels_title">Show app names on Home</string>
+    <string name="settings_show_home_app_labels_desc">Display only the app name below each icon on Home, or hide names completely</string>
 </resources>

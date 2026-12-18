@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -115,13 +117,16 @@ internal fun GlassSettingsScreen(
     firstDetailItemPlaced: Boolean,
     detailScrollState: ScrollState,
     onSelectCategory: (SettingsSection) -> Unit,
+    onFocusCategory: (SettingsSection) -> Unit = onSelectCategory,
     onRightPanelFocusChange: (Boolean) -> Unit,
+    onOpenAndroidSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tokens = rememberGlassTvOsTokens()
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val scheme = LocalPureGVisualScheme.current
+    val androidSettingsRequester = remember { FocusRequester() }
     val layoutDirection = LocalLayoutDirection.current
     val categoryDebouncer = rememberFocusSelectionDebouncer(
         debounceMillis = GLASS_SETTINGS_CATEGORY_DEBOUNCE_MS,
@@ -137,18 +142,7 @@ internal fun GlassSettingsScreen(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            // 1. Home viva à esquerda (não-focável, atualização imediata)
-            HomeLivePreviewPane(
-                uiState = uiState,
-                selectedCategory = selectedCategory,
-                activeThemeLabel = activeThemeLabel,
-                editionLabel = editionLabel,
-                modifier = Modifier.width(230.dp),
-            )
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            // 2. Painel flutuante de categorias (pílulas tvOS 999.dp)
+            // 1. Painel flutuante de categorias (pílulas tvOS 999.dp)
             Column(
                 modifier = Modifier
                     .width(196.dp)
@@ -183,7 +177,7 @@ internal fun GlassSettingsScreen(
                                 debouncer = categoryDebouncer,
                                 key = category.name,
                                 isSelected = isSelected,
-                                onSelect = { onSelectCategory(category) },
+                                onSelect = { onFocusCategory(category) },
                             )
                             .focusProperties {
                                 up = if (index == 0 && topBarSettingsFocusRequester != null) {
@@ -191,7 +185,7 @@ internal fun GlassSettingsScreen(
                                 } else {
                                     prevCatRequester ?: FocusRequester.Cancel
                                 }
-                                down = nextCatRequester ?: FocusRequester.Cancel
+                                down = nextCatRequester ?: androidSettingsRequester
                                 applyHorizontalFocus(
                                     layoutDirection = layoutDirection,
                                     start = FocusRequester.Cancel,
@@ -262,6 +256,69 @@ internal fun GlassSettingsScreen(
                         }
                     }
                 }
+
+                val lastCatRequester = categories.lastOrNull()?.let { categoryFocusRequesters[it] }
+                var androidFocused by remember { mutableStateOf(false) }
+                Surface(
+                    onClick = onOpenAndroidSettings,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(androidSettingsRequester)
+                        .onFocusChanged { androidFocused = it.isFocused }
+                        .focusProperties {
+                            up = lastCatRequester ?: FocusRequester.Cancel
+                            down = FocusRequester.Cancel
+                            applyHorizontalFocus(
+                                layoutDirection = layoutDirection,
+                                start = FocusRequester.Cancel,
+                                end = FocusRequester.Cancel,
+                            )
+                        },
+                    shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = PureGPillShape),
+                    colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
+                        containerColor = Color.Transparent,
+                        contentColor = tokens.text.copy(alpha = 0.88f),
+                        focusedContainerColor = tokens.focusBg,
+                        focusedContentColor = tokens.focusText,
+                        pressedContainerColor = tokens.focusBg,
+                        pressedContentColor = tokens.focusText,
+                    ),
+                    border = androidx.tv.material3.ClickableSurfaceDefaults.border(
+                        border = Border.None,
+                        focusedBorder = Border.None,
+                    ),
+                    scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(
+                        focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB,
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        val androidInk = if (androidFocused) tokens.focusText else tokens.text.copy(alpha = 0.88f)
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = null,
+                            tint = androidInk,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(io.pureg.launcher.R.string.settings_system_settings_title),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = scheme.headlineFont,
+                                fontWeight = if (androidFocused) FontWeight.SemiBold else FontWeight.Medium,
+                                fontSize = 14.sp,
+                            ),
+                            color = androidInk,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
             }
 
             // 3. Painel flutuante de detalhes à direita (<= 470.dp, margem exterior visível)
@@ -277,7 +334,6 @@ internal fun GlassSettingsScreen(
                     cornerRadius = GlassTvOsDimensions.cardRadius,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .widthIn(max = 470.dp)
                         .heightIn(max = 470.dp)
                         .fillMaxHeight()
                         .onFocusChanged { onRightPanelFocusChange(it.hasFocus) }

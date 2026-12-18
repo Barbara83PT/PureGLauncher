@@ -19,7 +19,6 @@ import io.pureg.launcher.feature.apps.InstalledAppsRepository
 import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
 import io.pureg.launcher.feature.debloat.createFlavorDebloatFeatureProvider
 import io.pureg.launcher.feature.dns.LocalDnsVpnGateway
-import io.pureg.launcher.feature.dns.PrivateDnsManager
 import io.pureg.launcher.feature.dns.createFlavorLocalDnsVpnGateway
 import io.pureg.launcher.feature.homebutton.HomeButtonManager
 import io.pureg.launcher.feature.media.NowPlayingRepository
@@ -91,9 +90,6 @@ class AppContainer(application: Application) {
     }
     val localDnsVpnGateway: LocalDnsVpnGateway by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         createFlavorLocalDnsVpnGateway()
-    }
-    val privateDnsManager: PrivateDnsManager by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        PrivateDnsManager(application, localDnsVpnGateway)
     }
     val screensaverManager: ScreensaverManager by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         ScreensaverManager(application)

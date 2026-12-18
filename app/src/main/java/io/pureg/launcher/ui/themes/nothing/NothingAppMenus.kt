@@ -93,7 +93,7 @@ internal fun NothingSideSheetPanel(
         onDismissRequest = { dismissAndRestoreFocus() },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            dismissOnBackPress = false,
+            dismissOnBackPress = true,
         ),
     ) {
         Box(

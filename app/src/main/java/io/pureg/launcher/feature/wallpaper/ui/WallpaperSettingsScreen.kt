@@ -120,7 +120,6 @@ fun WallpaperSettingsScreen(
     firstItemFocusRequester: FocusRequester,
     backToLeftFocusRequester: FocusRequester,
     onToggleEnabled: (Boolean) -> Unit,
-    onToggleSkyOnlyHome: (Boolean) -> Unit,
     onChristmasModeChange: (io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode) -> Unit = {},
     onOpenCityPicker: () -> Unit,
     onRefreshNow: () -> Unit,
@@ -130,6 +129,7 @@ fun WallpaperSettingsScreen(
     modifier: Modifier = Modifier,
     onFirstItemPlaced: () -> Unit = {},
     embedInParentScroll: Boolean = false,
+    staticWallpaperSlot: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
     val formattedLastSync = remember(uiState.lastSyncMillis, context) {
@@ -193,26 +193,6 @@ fun WallpaperSettingsScreen(
                 },
         )
 
-        // 1b. Modo Céu no Início → Paisagem Completa na Proteção de Ecrã
-        WallpaperToggleCard(
-            title = stringResource(R.string.dw_settings_sky_only_home_title),
-            subtitle = if (uiState.skyOnlyHomeEnabled) {
-                stringResource(R.string.dw_settings_sky_only_home_desc_on)
-            } else {
-                stringResource(R.string.dw_settings_sky_only_home_desc_off)
-            },
-            checked = uiState.skyOnlyHomeEnabled,
-            onCheckedChange = onToggleSkyOnlyHome,
-            iconRes = R.drawable.ic_screensaver,
-            modifier = Modifier.focusProperties {
-                applyHorizontalFocus(
-                    layoutDirection = layoutDirection,
-                    start = backToLeftFocusRequester,
-                    end = FocusRequester.Cancel,
-                )
-            },
-        )
-
         // 1c. Ambiente Natalício (Automático 1 dez – 6 jan / Dia de Reis, Ligado ou Desligado)
         WallpaperChipRow(
             title = stringResource(R.string.dw_settings_christmas_mode_title),
@@ -231,6 +211,9 @@ fun WallpaperSettingsScreen(
             onSelect = onChristmasModeChange,
             backToLeftFocusRequester = backToLeftFocusRequester,
         )
+
+        // 1d. Fundo estático de base (sempre visível abaixo do Ambiente Natalício)
+        staticWallpaperSlot()
 
         // 2. Cidade & Localização (nome legível sem coordenadas decimais no nível principal)
         val citySubtitle = if (uiState.cityName.isNotBlank()) {

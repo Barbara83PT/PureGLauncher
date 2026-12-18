@@ -37,10 +37,6 @@ import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.feature.apps.RawInstalledApp
 import io.pureg.launcher.feature.debloat.DebloatCapability
-import io.pureg.launcher.feature.dns.ApplyDnsResult
-import io.pureg.launcher.feature.dns.PrivateDnsMode
-import io.pureg.launcher.feature.dns.PrivateDnsState
-import io.pureg.launcher.feature.dns.PrivateDnsValidator
 import io.pureg.launcher.feature.homebutton.HomeButtonConfig
 import io.pureg.launcher.feature.homebutton.AccessibilityServiceState
 import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
@@ -76,7 +72,10 @@ import io.pureg.launcher.feature.watchnext.WatchNextServiceCandidate
 import io.pureg.launcher.feature.watchnext.WatchNextServiceSettingItem
 import io.pureg.launcher.feature.watchnext.WatchNextServiceShelf
 import io.pureg.launcher.feature.watchnext.WatchNextUiData
+import io.pureg.launcher.feature.weather.OpenMeteoParser
+import io.pureg.launcher.feature.weather.WeatherDetailUiState
 import io.pureg.launcher.feature.weather.WeatherState
+import kotlin.math.roundToInt
 import io.pureg.launcher.ui.navigation.LauncherDestination
 import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.ExpressiveVisualConfig
@@ -88,6 +87,7 @@ import io.pureg.launcher.ui.theme.NothingDotDensity
 import io.pureg.launcher.ui.theme.NothingVariant
 import io.pureg.launcher.ui.theme.liquidGlassDayPeriod
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -173,8 +173,7 @@ data class LauncherUiState(
     val appIconSize: AppIconSize,
     val appIconMetrics: AppIconMetrics,
     val dominantIconAccentEnabled: Boolean = true,
-    val showWidgetsTab: Boolean = true,
-    val widgetLayout: List<io.pureg.launcher.feature.widgets.WidgetLayoutEntry> = io.pureg.launcher.feature.widgets.WidgetLayoutPolicy.defaultLayout,
+    val showHomeAppLabels: Boolean = true,
     /** Falha de cifragem de token (fail-closed); `0` = sem falha pendente de feedback. */
     val tokenEncryptErrorNonce: Int = 0,
     val mediaIslandEnabled: Boolean = true,
@@ -219,7 +218,6 @@ data class LauncherUiState(
     val watchNextPosterUrls: Map<String, String> = emptyMap(),
     val autoCheckUpdatesOnStartup: Boolean = true,
     val startupUpdateNotice: StartupUpdateNotice = StartupUpdateNotice(),
-    val privateDnsState: PrivateDnsState,
     val screensaverConfig: ScreensaverConfig,
     val homeButtonConfig: HomeButtonConfig,
     val onboardingCompleted: Boolean = true,
@@ -355,6 +353,13 @@ class LauncherViewModel(
     private val simklItemsFlow = MutableStateFlow<List<ContinueWatchingItem>>(emptyList())
     private val simklManualSyncStateFlow = MutableStateFlow<SimklManualSyncState>(SimklManualSyncState.Idle)
     private val enrichedPosterUrlsFlow = MutableStateFlow<Map<String, String>>(emptyMap())
+    private val _weatherDetailState = MutableStateFlow(WeatherDetailUiState())
+    val weatherDetailState: StateFlow<WeatherDetailUiState> = _weatherDetailState.asStateFlow()
+    private var cachedExtendedLat: Double? = null
+    private var cachedExtendedLon: Double? = null
+    private var cachedExtendedAtMillis: Long = 0L
+    private var cachedExtendedForecast: OpenMeteoClient.ExtendedWeatherForecast? = null
+    private var weatherDetailJob: Job? = null
     private val simklSyncMutex = Mutex()
     private val moveMutex = Mutex()
     private val hardwareStateFlow = MutableStateFlow(
@@ -478,8 +483,7 @@ class LauncherViewModel(
         container.localDnsVpnGateway.activeHostname,
         PureGHomeAccessibilityService.isConnected,
         systemStatusTick,
-    ) { isVpnRunning, activeVpnHost, isAccessibilityConnected, _ ->
-        val (sysMode, sysSpec) = container.privateDnsManager.readSystemPrivateDns()
+    ) { _, _, isAccessibilityConnected, _ ->
         val resolvedHomePkg = container.homeButtonManager.resolveDefaultHomePackage()
         // Três estados reais: DISABLED / LISTED_ZOMBIE (após update do APK) / RUNNING.
         val accessibilityState = resolveAccessibilityServiceState(
@@ -490,11 +494,6 @@ class LauncherViewModel(
         )
         val isHomeServiceEnabled = accessibilityState == AccessibilityServiceState.RUNNING
         SystemModulesSnapshot(
-            hasWriteSecureSettings = container.privateDnsManager.hasWriteSecureSettings(),
-            systemDnsMode = sysMode,
-            systemDnsSpecifier = sysSpec,
-            isLocalDnsVpnActive = isVpnRunning,
-            activeLocalVpnHostname = activeVpnHost,
             isDreamSelected = container.screensaverManager.isSelectedAsSystemDream(),
             isHomeServiceEnabled = isHomeServiceEnabled,
             resolvedHomePackage = resolvedHomePkg,
@@ -604,13 +603,6 @@ class LauncherViewModel(
             null
         }
 
-        val dnsMode = runCatching { PrivateDnsMode.valueOf(prefs.privateDnsMode) }
-            .getOrDefault(PrivateDnsMode.ADGUARD_DEFAULT)
-        val effectiveDnsHost = PrivateDnsValidator.resolveTargetHostname(
-            mode = dnsMode,
-            customHost = prefs.privateDnsCustomHost,
-        )
-
         val refreshedContextMenu = core.interaction.contextMenuTarget?.let { target ->
             val updatedApp = appsByPackage[target.app.packageName]
             if (updatedApp != null) target.copy(app = updatedApp) else null
@@ -661,7 +653,6 @@ class LauncherViewModel(
         val dayPeriod = prefs.glassDayNightMode.resolveDayPeriod(detectedDayPeriod)
         val dynamicWallpaperUiState = DynamicWallpaperUiState(
             isEnabled = prefs.dynamicWallpaperEnabled,
-            skyOnlyHomeEnabled = prefs.dynamicWallpaperSkyOnlyHome,
             christmasMode = io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode.fromStored(
                 prefs.dynamicWallpaperChristmasMode,
             ),
@@ -699,8 +690,7 @@ class LauncherViewModel(
             appIconSize = prefs.appIconSize,
             appIconMetrics = AppIconStyleResolver.metricsFor(prefs.appIconShape, prefs.appIconSize),
             dominantIconAccentEnabled = prefs.dominantIconAccentEnabled,
-            showWidgetsTab = prefs.showWidgetsTab,
-            widgetLayout = prefs.widgetLayout,
+            showHomeAppLabels = prefs.showHomeAppLabels,
             tokenEncryptErrorNonce = core.tokenEncryptErrorNonce,
             mediaIslandEnabled = prefs.mediaIslandEnabled,
             topBarVpnBadgeEnabled = prefs.topBarVpnBadgeEnabled,
@@ -766,17 +756,6 @@ class LauncherViewModel(
                 }
                 ContinueWatchingMerger.merge(watchNextMapped, activeSimkl)
             },
-            privateDnsState = PrivateDnsState(
-                configuredMode = dnsMode,
-                customHostname = prefs.privateDnsCustomHost,
-                effectiveHostname = effectiveDnsHost,
-                hasWriteSecureSettings = systemModules.hasWriteSecureSettings,
-                systemMode = systemModules.systemDnsMode,
-                systemSpecifier = systemModules.systemDnsSpecifier,
-                isLocalVpnSupported = container.localDnsVpnGateway.isSupported,
-                isLocalVpnActive = container.localDnsVpnGateway.isSupported && systemModules.isLocalDnsVpnActive,
-                activeLocalVpnHostname = systemModules.activeLocalVpnHostname,
-            ),
             screensaverConfig = ScreensaverConfig(
                 showClock = prefs.dreamShowClock,
                 showWeather = prefs.dreamShowWeather,
@@ -808,6 +787,7 @@ class LauncherViewModel(
     init {
         // Registado após inicialização de `uiState` para evitar NPE em corrida na inicialização.
         viewModelScope.launch(Dispatchers.IO) {
+            var lastCardFormat: WatchNextCardFormat? = null
             uiState
                 .map { state ->
                     TmdbPosterBatchPlanner.buildBatchSignature(
@@ -819,16 +799,20 @@ class LauncherViewModel(
                 }
                 .distinctUntilChanged()
                 .collectLatest { signature ->
-                    if (signature.cardFormat != WatchNextCardFormat.POSTER || signature.programIds.isEmpty()) {
+                    if (signature.programIds.isEmpty()) {
                         return@collectLatest
                     }
+                    val formatChanged = lastCardFormat != null && lastCardFormat != signature.cardFormat
+                    lastCardFormat = signature.cardFormat
+                    val baseExisting = if (formatChanged) emptyMap() else enrichedPosterUrlsFlow.value
                     val currentState = uiState.value
                     val knownMap = TmdbPosterBatchPlanner.collectKnownPosterUrls(
                         shelves = currentState.watchNextShelves,
                         continueWatchingItems = currentState.continueWatchingItems,
-                        existing = enrichedPosterUrlsFlow.value,
+                        existing = baseExisting,
+                        cardFormat = signature.cardFormat,
                     ).toMutableMap()
-                    if (knownMap.size != enrichedPosterUrlsFlow.value.size) {
+                    if (formatChanged || knownMap.size != enrichedPosterUrlsFlow.value.size) {
                         enrichedPosterUrlsFlow.value = knownMap.toMap()
                     }
                     if (!signature.enabled || signature.token.isBlank()) {
@@ -853,9 +837,12 @@ class LauncherViewModel(
                                 languageTag = currentState.selectedLanguageTag,
                             )
                         }.getOrNull()
-                        val resolvedPoster = enriched?.posterUrl?.takeIf { it.isNotBlank() }
-                        if (resolvedPoster != null) {
-                            knownMap[prog.id] = resolvedPoster
+                        val resolvedArtwork = when (signature.cardFormat) {
+                            WatchNextCardFormat.POSTER -> enriched?.posterUrl?.takeIf { it.isNotBlank() }
+                            WatchNextCardFormat.LANDSCAPE -> enriched?.backdropUrl?.takeIf { it.isNotBlank() }
+                        }
+                        if (resolvedArtwork != null) {
+                            knownMap[prog.id] = resolvedArtwork
                             pendingBatchCount += 1
                             if (pendingBatchCount >= TmdbPosterBatchPlanner.EMIT_BATCH_SIZE) {
                                 enrichedPosterUrlsFlow.value = knownMap.toMap()
@@ -909,8 +896,6 @@ class LauncherViewModel(
                 defaultPrefs.appIconSize,
             ),
             dominantIconAccentEnabled = defaultPrefs.dominantIconAccentEnabled,
-            showWidgetsTab = defaultPrefs.showWidgetsTab,
-            widgetLayout = defaultPrefs.widgetLayout,
             mediaIslandEnabled = defaultPrefs.mediaIslandEnabled,
             topBarVpnBadgeEnabled = defaultPrefs.topBarVpnBadgeEnabled,
             expressiveFocusScaleEnabled = defaultPrefs.expressiveFocusScaleEnabled,
@@ -939,7 +924,6 @@ class LauncherViewModel(
             watchNextDiagnosticText = null,
             watchNextIncludeAppChannels = defaultPrefs.watchNextIncludeAppChannels,
             showWatchNextDiagnostics = defaultPrefs.showWatchNextDiagnostics,
-            privateDnsState = PrivateDnsState(),
             screensaverConfig = ScreensaverConfig(),
             homeButtonConfig = HomeButtonConfig(
                 isInterceptEnabled = defaultPrefs.homeButtonInterceptEnabled,
@@ -954,7 +938,6 @@ class LauncherViewModel(
         when (destination) {
             LauncherDestination.HOME -> container.personalMessageRepository.syncIfNeeded(force = false)
             LauncherDestination.WATCH_NEXT -> container.watchNextRepository.refreshIfStale()
-            LauncherDestination.WIDGETS -> refreshWidgets()
             LauncherDestination.APPS,
             LauncherDestination.SETTINGS -> Unit
         }
@@ -1067,18 +1050,9 @@ class LauncherViewModel(
         }
     }
 
-    fun setShowWidgetsTab(enabled: Boolean) {
-        if (!enabled && currentDestination.value == LauncherDestination.WIDGETS) {
-            currentDestination.value = LauncherDestination.HOME
-        }
+    fun setShowHomeAppLabels(enabled: Boolean) {
         viewModelScope.launch {
-            container.preferencesRepository.setShowWidgetsTab(enabled)
-        }
-    }
-
-    fun setWidgetLayout(layout: List<io.pureg.launcher.feature.widgets.WidgetLayoutEntry>) {
-        viewModelScope.launch {
-            container.preferencesRepository.setWidgetLayout(layout)
+            container.preferencesRepository.setShowHomeAppLabels(enabled)
         }
     }
 
@@ -1186,12 +1160,6 @@ class LauncherViewModel(
         }
     }
 
-    fun setDynamicWallpaperSkyOnlyHome(enabled: Boolean) {
-        viewModelScope.launch {
-            container.preferencesRepository.setDynamicWallpaperSkyOnlyHome(enabled)
-        }
-    }
-
     fun setDynamicWallpaperChristmasMode(
         mode: io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode,
     ) {
@@ -1245,6 +1213,78 @@ class LauncherViewModel(
 
     fun setWallpaperFullScreenPreview(fullScreen: Boolean) {
         isWallpaperFullScreenPreview.value = fullScreen
+    }
+
+    fun openWeatherForecast(forceRefresh: Boolean = false) {
+        val currentUi = uiState.value
+        val dyn = currentUi.dynamicWallpaperUiState
+        val weather = currentUi.weatherState
+        val lat = dyn.latitude ?: 38.7223
+        val lon = dyn.longitude ?: -9.1393
+        val city = dyn.cityName.ifBlank { weather.cityName.ifBlank { WeatherState.FALLBACK_CITY } }
+        val now = System.currentTimeMillis()
+        val cached = cachedExtendedForecast
+        val cacheValid = !forceRefresh &&
+            cached != null &&
+            cachedExtendedLat == lat &&
+            cachedExtendedLon == lon &&
+            (now - cachedExtendedAtMillis) < 30L * 60L * 1000L
+
+        if (cacheValid && cached != null) {
+            _weatherDetailState.value = WeatherDetailUiState(
+                isOpen = true,
+                isLoading = false,
+                hasError = false,
+                cityName = city,
+                currentTempCelsius = cached.current.temperatureCelsius.roundToInt(),
+                currentCondition = OpenMeteoParser.mapWmoCodeToCondition(cached.current.wmoCode),
+                hourly = cached.hourly,
+                daily = cached.daily,
+            )
+            return
+        }
+
+        _weatherDetailState.value = WeatherDetailUiState(
+            isOpen = true,
+            isLoading = true,
+            hasError = false,
+            cityName = city,
+            currentTempCelsius = weather.temperatureCelsius,
+            currentCondition = weather.condition,
+            hourly = cached?.hourly.orEmpty(),
+            daily = cached?.daily.orEmpty(),
+        )
+        weatherDetailJob?.cancel()
+        weatherDetailJob = viewModelScope.launch(Dispatchers.IO) {
+            val result = container.openMeteoClient.fetchExtendedForecastResult(lat, lon)
+            val forecast = result.getOrNull()
+            if (forecast != null) {
+                cachedExtendedLat = lat
+                cachedExtendedLon = lon
+                cachedExtendedAtMillis = System.currentTimeMillis()
+                cachedExtendedForecast = forecast
+                _weatherDetailState.value = WeatherDetailUiState(
+                    isOpen = true,
+                    isLoading = false,
+                    hasError = false,
+                    cityName = city,
+                    currentTempCelsius = forecast.current.temperatureCelsius.roundToInt(),
+                    currentCondition = OpenMeteoParser.mapWmoCodeToCondition(forecast.current.wmoCode),
+                    hourly = forecast.hourly,
+                    daily = forecast.daily,
+                )
+            } else {
+                _weatherDetailState.value = _weatherDetailState.value.copy(
+                    isLoading = false,
+                    hasError = true,
+                )
+            }
+        }
+    }
+
+    fun closeWeatherForecast() {
+        weatherDetailJob?.cancel()
+        _weatherDetailState.value = _weatherDetailState.value.copy(isOpen = false)
     }
 
     fun setPersonalMessageEnabled(enabled: Boolean) {
@@ -1564,27 +1604,6 @@ class LauncherViewModel(
         return false
     }
 
-    fun applyPrivateDns(mode: PrivateDnsMode, customHost: String): ApplyDnsResult {
-        val normalizedHost = PrivateDnsValidator.normalizeHostname(customHost)
-        if (mode == PrivateDnsMode.CUSTOM && !PrivateDnsValidator.isValidHostname(normalizedHost)) {
-            return ApplyDnsResult.InvalidHostname
-        }
-
-        val result = container.privateDnsManager.applyToSystemGlobal(mode, normalizedHost)
-        // Só persiste como "configurado" quando a aplicação teve sucesso real; em falha
-        // (sem permissão/erro) mantém o estado anterior e a UI mostra o passo seguinte.
-        if (result is ApplyDnsResult.AppliedViaSystem || result is ApplyDnsResult.LocalVpnStopped) {
-            viewModelScope.launch {
-                container.preferencesRepository.setPrivateDnsConfig(
-                    modeName = mode.name,
-                    customHost = normalizedHost,
-                )
-            }
-        }
-        systemStatusTick.update { it + 1L }
-        return result
-    }
-
     fun setDreamShowClock(enabled: Boolean) {
         viewModelScope.launch { container.preferencesRepository.setDreamShowClock(enabled) }
     }
@@ -1624,14 +1643,6 @@ class LauncherViewModel(
         viewModelScope.launch {
             container.preferencesRepository.setAccessibilityDisclosureDeclined(declined)
         }
-    }
-
-    fun refreshWidgets() {
-        wallpaperClockTickMillis.value = System.currentTimeMillis()
-        systemStatusTick.update { it + 1L }
-        refreshWeather()
-        container.watchNextRepository.refreshIfStale()
-        container.nowPlayingRepository.syncPermissionAndSessions()
     }
 
     fun setAppsViewMode(viewMode: AppsViewMode) {
@@ -1861,11 +1872,6 @@ class LauncherViewModel(
     )
 
     private data class SystemModulesSnapshot(
-        val hasWriteSecureSettings: Boolean,
-        val systemDnsMode: String?,
-        val systemDnsSpecifier: String?,
-        val isLocalDnsVpnActive: Boolean,
-        val activeLocalVpnHostname: String?,
         val isDreamSelected: Boolean,
         val isHomeServiceEnabled: Boolean,
         val resolvedHomePackage: String?,

@@ -31,7 +31,6 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
-import io.pureg.launcher.feature.dns.PrivateDnsState
 import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.components.SettingsSystemStatus
 import io.pureg.launcher.ui.components.readSettingsSystemStatus
@@ -55,12 +54,13 @@ internal fun NothingHomeHero(
     timeText: String,
     dateLine: String,
     weatherState: WeatherState,
-    privateDnsState: PrivateDnsState,
     ink: androidx.compose.ui.graphics.Color,
     inkSecondary: androidx.compose.ui.graphics.Color,
     inkShadow: Shadow?,
     moduleContainer: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
+    onWeatherClick: (() -> Unit)? = null,
+    weatherModifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
@@ -134,7 +134,8 @@ internal fun NothingHomeHero(
                 scheme = scheme,
                 container = moduleContainer,
                 ultraLight = ultraLight,
-                modifier = Modifier.weight(1f),
+                onClick = onWeatherClick,
+                modifier = weatherModifier.weight(1f),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -202,9 +203,9 @@ internal fun NothingHomeHero(
                 scheme = scheme,
                 container = moduleContainer,
                 ultraLight = ultraLight,
-                modifier = Modifier.weight(1f),
+                onClick = onWeatherClick,
+                modifier = weatherModifier.weight(1f),
             ) {
-                val isProtectionActive = privateDnsState.isLocalVpnActive || privateDnsState.isSystemHostnameActive
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -224,37 +225,19 @@ internal fun NothingHomeHero(
                         modifier = Modifier.weight(1f),
                     )
                     DotIndicator(
-                        color = if (isProtectionActive) {
-                            scheme.success
-                        } else {
-                            scheme.onSurfaceVariant.copy(alpha = 0.55f)
-                        },
+                        color = scheme.success,
                         sizeDp = 8.dp,
                     )
                 }
                 Text(
-                    text = stringResource(R.string.settings_private_dns_title).uppercase(),
+                    text = storageRamLine,
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontFamily = scheme.displayFont,
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         lineHeight = 18.sp,
-                        letterSpacing = 0.8.sp,
+                        letterSpacing = 0.6.sp,
                     ),
                     color = ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = (privateDnsState.activeLocalVpnHostname
-                        ?: privateDnsState.systemSpecifier)?.takeIf { isProtectionActive } ?: storageRamLine,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = scheme.labelFont,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        letterSpacing = 0.4.sp,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = inkSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -270,23 +253,68 @@ private fun NothingHeroModule(
     container: androidx.compose.ui.graphics.Color,
     ultraLight: Boolean,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val panelShape = nothingPanelShape(scheme)
-    Column(
-        modifier = modifier
-            .background(container, panelShape)
-            .border(1.dp, scheme.sheetBorder, panelShape)
-            .then(
-                Modifier.nothingPanelDotGrid(
-                    ultraLightActive = ultraLight,
-                    dotColor = scheme.onSurface.copy(alpha = 0.06f),
+    val innerContent: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    Modifier.nothingPanelDotGrid(
+                        ultraLightActive = ultraLight,
+                        dotColor = scheme.onSurface.copy(alpha = 0.06f),
+                    ),
+                )
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
+    }
+    if (onClick != null) {
+        androidx.tv.material3.Surface(
+            onClick = onClick,
+            modifier = modifier,
+            shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = panelShape),
+            colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
+                containerColor = container,
+                contentColor = scheme.onSurface,
+                focusedContainerColor = container,
+                focusedContentColor = scheme.onSurface,
+            ),
+            border = androidx.tv.material3.ClickableSurfaceDefaults.border(
+                border = androidx.tv.material3.Border(
+                    border = androidx.compose.foundation.BorderStroke(1.dp, scheme.sheetBorder),
+                    shape = panelShape,
                 ),
-            )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        content = content,
-    )
+                focusedBorder = androidx.tv.material3.Border(
+                    border = androidx.compose.foundation.BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                    shape = panelShape,
+                ),
+            ),
+            scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(
+                focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine,
+            ),
+        ) {
+            innerContent()
+        }
+    } else {
+        Column(
+            modifier = modifier
+                .background(container, panelShape)
+                .border(1.dp, scheme.sheetBorder, panelShape)
+                .then(
+                    Modifier.nothingPanelDotGrid(
+                        ultraLightActive = ultraLight,
+                        dotColor = scheme.onSurface.copy(alpha = 0.06f),
+                    ),
+                )
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
+    }
 }
 
 /**

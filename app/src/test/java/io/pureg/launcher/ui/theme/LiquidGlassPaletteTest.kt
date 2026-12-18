@@ -51,8 +51,13 @@ class LiquidGlassPaletteTest {
     }
 
     @Test
-    fun `fallback de dia noite sem cena forca NIGHT (fundo estatico escuro)`() {
-        assertEquals(DayPeriod.NIGHT, liquidGlassDayPeriod(null))
+    fun `fallback de dia noite sem cena segue horario 07h-19h e respeita cenas`() {
+        assertEquals(DayPeriod.DAY, liquidGlassDayPeriod(null, hourOfDay = 7))
+        assertEquals(DayPeriod.DAY, liquidGlassDayPeriod(null, hourOfDay = 12))
+        assertEquals(DayPeriod.DAY, liquidGlassDayPeriod(null, hourOfDay = 18))
+        assertEquals(DayPeriod.NIGHT, liquidGlassDayPeriod(null, hourOfDay = 6))
+        assertEquals(DayPeriod.NIGHT, liquidGlassDayPeriod(null, hourOfDay = 19))
+        assertEquals(DayPeriod.NIGHT, liquidGlassDayPeriod(null, hourOfDay = 23))
         assertEquals(DayPeriod.DAY, liquidGlassDayPeriod(DayPeriod.DAY))
         assertEquals(DayPeriod.TWILIGHT, liquidGlassDayPeriod(DayPeriod.TWILIGHT))
         assertEquals(DayPeriod.NIGHT, liquidGlassDayPeriod(DayPeriod.NIGHT))

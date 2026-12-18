@@ -24,7 +24,6 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.MemoryProfileMode
-import io.pureg.launcher.feature.dns.PrivateDnsMode
 import io.pureg.launcher.feature.updater.UpdaterUiNotice
 import io.pureg.launcher.ui.LauncherUiState
 import io.pureg.launcher.ui.about.CreditsConfig
@@ -46,7 +45,6 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 internal fun AdvancedAboutSettingsPane(
     uiState: LauncherUiState,
     editionLabel: String,
-    dnsSubtitle: String,
     updaterNotice: UpdaterUiNotice?,
     updaterSupported: Boolean,
     rightPanelFirstItemRequester: FocusRequester,
@@ -54,11 +52,9 @@ internal fun AdvancedAboutSettingsPane(
     aboutAnchorFocusRequester: FocusRequester,
     onFirstItemPlaced: () -> Unit,
     onMemoryProfileModeChange: (MemoryProfileMode) -> Unit,
-    onOpenPrivateDnsDialog: () -> Unit,
     onOpenDebloatSheet: () -> Unit,
     onOpenUpdaterDialog: () -> Unit,
     onAutoCheckUpdatesOnStartupToggle: (Boolean) -> Unit,
-    onOpenDevLabSheet: () -> Unit,
     onOpenPrivacyPolicyDialog: () -> Unit,
 ) {
     val scheme = LocalPureGVisualScheme.current
@@ -92,34 +88,8 @@ internal fun AdvancedAboutSettingsPane(
         )
     }
 
-    // 2. Rede & Privacidade
-    val dnsState = uiState.privateDnsState
-    SettingsSectionGroup(title = stringResource(R.string.settings_acc_network_title)) {
-        CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-            SettingsActionCard(
-                title = stringResource(R.string.settings_private_dns_title),
-                subtitle = dnsSubtitle,
-                iconRes = R.drawable.ic_dns,
-                accentColor = if (dnsState.isSystemHostnameActive || (dnsState.isLocalVpnSupported && dnsState.isLocalVpnActive)) {
-                    scheme.secondary
-                } else {
-                    scheme.primary
-                },
-                trailingBadge = when (dnsState.configuredMode) {
-                    PrivateDnsMode.OFF -> null
-                    else -> if (dnsState.isSystemHostnameActive || dnsState.isLocalVpnActive) {
-                        stringResource(R.string.common_active)
-                    } else {
-                        null
-                    }
-                },
-                onClick = onOpenPrivateDnsDialog,
-            )
-        }
-    }
-
-    // 3. Ferramentas `github` (ocultas completamente em playStore)
-    if (BuildConfig.ENABLE_COMPANION_BRIDGE || BuildConfig.ENABLE_GITHUB_UPDATER || BuildConfig.ENABLE_DEV_LAB) {
+    // 2. Ferramentas `github` (ocultas completamente em playStore)
+    if (BuildConfig.ENABLE_COMPANION_BRIDGE || BuildConfig.ENABLE_GITHUB_UPDATER) {
         SettingsSectionGroup(title = stringResource(R.string.settings_section_advanced_title)) {
             CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
                 if (BuildConfig.ENABLE_COMPANION_BRIDGE) {
@@ -149,14 +119,6 @@ internal fun AdvancedAboutSettingsPane(
                         checked = uiState.autoCheckUpdatesOnStartup,
                         onCheckedChange = onAutoCheckUpdatesOnStartupToggle,
                         iconRes = R.drawable.ic_refresh,
-                    )
-                }
-                if (BuildConfig.ENABLE_DEV_LAB) {
-                    SettingsActionCard(
-                        title = stringResource(R.string.settings_nav_dev_lab),
-                        subtitle = stringResource(R.string.settings_dev_lab_banner_desc),
-                        iconRes = R.drawable.ic_science,
-                        onClick = onOpenDevLabSheet,
                     )
                 }
             }

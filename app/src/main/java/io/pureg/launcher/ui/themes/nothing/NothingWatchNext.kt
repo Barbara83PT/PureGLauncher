@@ -1,6 +1,17 @@
 package io.pureg.launcher.ui.themes.nothing
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import coil3.request.ImageRequest
+import coil3.request.allowRgb565
+import coil3.request.bitmapConfig
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
+import io.pureg.launcher.ui.screens.WatchNextArtworkImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -27,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,7 +85,10 @@ internal object NothingWatchNextQueuePolicy {
  */
 @Composable
 internal fun NothingWatchNextContent(
+    shelves: List<WatchNextServiceShelf>,
     entries: List<Pair<WatchNextServiceShelf, WatchNextProgramItem>>,
+    cardFormat: WatchNextCardFormat = WatchNextCardFormat.LANDSCAPE,
+    enrichedPosterUrls: Map<String, String> = emptyMap(),
     activeQueueIndex: Int,
     onActiveQueueIndexChange: (Int) -> Unit,
     onProgramFocused: (WatchNextProgramItem) -> Unit,
@@ -122,35 +138,75 @@ internal fun NothingWatchNextContent(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            itemsIndexed(
-                items = heroEntries,
-                key = { _, pair -> "nw:${pair.first.packageName}:${pair.second.id}" },
-                contentType = { _, _ -> "nothing_watch_next_card" },
-            ) { _, (shelf, program) ->
-                val globalIndex = entries.indexOfFirst { it.second.id == program.id }
-                NothingWatchNextCard(
-                    item = program,
-                    shelf = shelf,
-                    isSelected = globalIndex == activeQueueIndex,
-                    onClick = { onOpenProgram(program) },
-                    modifier = Modifier
-                        .then(
-                            if (globalIndex == firstVisibleWatchNextIndex && firstContentFocusRequester != null) {
-                                Modifier.focusRequester(firstContentFocusRequester)
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .onFocusChanged {
-                            if (it.isFocused) {
-                                onActiveQueueIndexChange(globalIndex)
-                                onProgramFocused(program)
-                            }
+            shelves.forEachIndexed { shelfIdx, shelf ->
+                item(
+                    key = "nw_hdr:${shelf.packageName}",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "nothing_service_header",
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(top = if (shelfIdx == 0) 0.dp else 6.dp),
+                    ) {
+                        val serviceIconReq = remember(shelf.packageName, shelf.activityName) {
+                            io.pureg.launcher.feature.apps.AppIconRequest(
+                                packageName = shelf.packageName,
+                                activityName = shelf.activityName,
+                                preferBanner = false,
+                                padNonAdaptiveIcon = true,
+                                targetWidthPx = 52,
+                                targetHeightPx = 52,
+                                preferRgb565 = false,
+                            )
                         }
-                        .focusProperties {
-                            up = upFocusRequester ?: FocusRequester.Default
-                        },
-                )
+                        coil3.compose.AsyncImage(
+                            model = serviceIconReq,
+                            contentDescription = shelf.appLabel,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape),
+                        )
+                        NothingMonoLabel(
+                            text = shelf.appLabel.uppercase(),
+                            color = scheme.onSurfaceVariant,
+                            fontSizeSp = 12,
+                        )
+                    }
+                }
+                itemsIndexed(
+                    items = shelf.items,
+                    key = { _, program -> "nw:${shelf.packageName}:${program.id}" },
+                    contentType = { _, _ -> "nothing_watch_next_card" },
+                ) { _, program ->
+                    val globalIndex = entries.indexOfFirst { it.second.id == program.id }.coerceAtLeast(0)
+                    NothingWatchNextCard(
+                        item = program,
+                        shelf = shelf,
+                        cardFormat = cardFormat,
+                        overridePosterUrl = enrichedPosterUrls[program.id],
+                        isSelected = globalIndex == activeQueueIndex,
+                        onClick = { onOpenProgram(program) },
+                        modifier = Modifier
+                            .then(
+                                if (globalIndex == firstVisibleWatchNextIndex && firstContentFocusRequester != null) {
+                                    Modifier.focusRequester(firstContentFocusRequester)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .onFocusChanged {
+                                if (it.isFocused) {
+                                    onActiveQueueIndexChange(globalIndex)
+                                    onProgramFocused(program)
+                                }
+                            }
+                            .focusProperties {
+                                if (shelfIdx == 0) up = upFocusRequester ?: FocusRequester.Default
+                            },
+                    )
+                }
             }
         }
 
@@ -194,14 +250,22 @@ internal fun NothingWatchNextContent(
 private fun NothingWatchNextCard(
     item: WatchNextProgramItem,
     shelf: WatchNextServiceShelf,
+    cardFormat: WatchNextCardFormat,
+    overridePosterUrl: String?,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val tokens = rememberNothingDotTokens()
+    val context = LocalContext.current
+    val profile = LocalPerformanceProfile.current
     var isFocused by remember { mutableStateOf(false) }
     val cardShape = nothingPanelShape(scheme)
+    val resolvedArtworkUri = overridePosterUrl?.takeIf { it.isNotBlank() } ?: item.posterUri
+    var posterLoadFailed by remember(resolvedArtworkUri) { mutableStateOf(false) }
+    val validArtworkUri = resolvedArtworkUri?.takeIf { it.isNotBlank() && !posterLoadFailed }
+    val isLandscapeSlot = cardFormat == WatchNextCardFormat.LANDSCAPE
     val pct = ((item.progressFraction ?: 0f).coerceIn(0f, 1f) * 100).toInt()
     val episodeLabel = if (!item.seasonNumber.isNullOrBlank() && !item.episodeNumber.isNullOrBlank()) {
         stringResource(R.string.watch_next_episode_format, item.seasonNumber, item.episodeNumber)
@@ -216,7 +280,6 @@ private fun NothingWatchNextCard(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .height(184.dp)
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
@@ -247,61 +310,89 @@ private fun NothingWatchNextCard(
         scale = TvFocusDefaults.cardScale(),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+            if (validArtworkUri != null) {
+                val bitmapConfig = if (profile.preferRgb565) Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888
+                val imageRequest = remember(validArtworkUri, bitmapConfig, profile.preferRgb565) {
+                    ImageRequest.Builder(context)
+                        .data(validArtworkUri)
+                        .size(480, 270)
+                        .bitmapConfig(bitmapConfig)
+                        .allowRgb565(profile.preferRgb565)
+                        .build()
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(108.dp)
+                        .background(scheme.surfaceContainer),
+                ) {
+                    WatchNextArtworkImage(
+                        imageRequest = imageRequest,
+                        contentDescription = item.title,
+                        isLandscapeSlot = isLandscapeSlot,
+                        onError = { posterLoadFailed = true },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                NothingMonoLabel(
-                    text = episodeLabel,
-                    color = muted,
-                    fontSizeSp = 11,
-                )
-                if (isFocused) {
-                    DotIndicator(color = tokens.focusDot, sizeDp = 10.dp)
-                } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
                     NothingMonoLabel(
-                        text = shelf.appLabel,
+                        text = episodeLabel,
                         color = muted,
                         fontSizeSp = 11,
                     )
+                    if (isFocused) {
+                        DotIndicator(color = tokens.focusDot, sizeDp = 10.dp)
+                    } else {
+                        NothingMonoLabel(
+                            text = shelf.appLabel,
+                            color = muted,
+                            fontSizeSp = 11,
+                        )
+                    }
                 }
-            }
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = item.title.uppercase(),
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = scheme.displayFont,
-                        fontSize = 18.sp,
-                        lineHeight = 21.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp,
-                    ),
-                    color = content,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (item.progressFraction != null && item.progressFraction > 0f) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "$pct%",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = scheme.labelFont,
-                            fontSize = 12.sp,
-                            fontFeatureSettings = "tnum",
+                        text = item.title.uppercase(),
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = scheme.displayFont,
+                            fontSize = 16.sp,
+                            lineHeight = 19.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.6.sp,
                         ),
-                        color = muted,
+                        color = content,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    if (item.progressFraction != null && item.progressFraction > 0f) {
+                        Text(
+                            text = "$pct%",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = scheme.labelFont,
+                                fontSize = 12.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            color = muted,
+                            maxLines = 1,
+                        )
+                    }
                 }
-            }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -341,6 +432,7 @@ private fun NothingWatchNextCard(
                         )
                     }
                 }
+            }
             }
         }
     }

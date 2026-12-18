@@ -358,6 +358,11 @@
     <string name="dns_permission_needed_toast">No permission to change DNS here. Open the instructions in the DNS dialog and try again.</string>
     <string name="weather_stale">older data</string>
     <string name="weather_fallback_city">default city</string>
+    <string name="weather_forecast_hourly_title">Next hours</string>
+    <string name="weather_forecast_daily_title">Next 7 days</string>
+    <string name="weather_forecast_today">Today</string>
+    <string name="weather_forecast_refresh">Refresh</string>
+    <string name="weather_forecast_change_location">Change location</string>
     <string name="settings_tmdb_token_desc_configured">Configured · enriches backdrops, logos, ratings, and synopsis.</string>
     <string name="settings_tmdb_token_desc_unset">Optional · uses Watch Next artwork without a token.</string>
     <string name="settings_tmdb_token_dialog_hint">Paste your optional TMDB v4 Read Access Token. Leave empty to use Watch Next artwork only.</string>
@@ -459,9 +464,6 @@
     <string name="updater_error_installer">ಡೌನ್‌ಲೋಡ್ ಮಾಡಿದ APK ಗಾಗಿ Android ಪ್ಯಾಕೇಜ್ ಇನ್‌ಸ್ಟಾಲರ್ ಪ್ರಾರಂಭಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.</string>
     <string name="updater_error_unknown_sources">ಈ TV ಯಲ್ಲಿ ಅಪರಿಚಿತ ಆ್ಯಪ್‌ಗಳನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.</string>
     <string name="updater_error_detail_format">ವಿವರಗಳು: %1$s</string>
-    <string name="dw_settings_sky_only_home_title">ಮುಖಪುಟದಲ್ಲಿ ಆಕಾಶ ಮಾತ್ರ (ಸುಗಮ ಪರಿವರ್ತನೆ)</string>
-    <string name="dw_settings_sky_only_home_desc_on">ಮುಖಪುಟದಲ್ಲಿ ಡೈನಾಮಿಕ್ ಆಕಾಶವನ್ನು ಮಾತ್ರ ತೋರಿಸುತ್ತದೆ ಮತ್ತು ಸ್ಕ್ರೀನ್‌ಸೇವರ್‌ನಲ್ಲಿ ಪೂರ್ಣ ಭೂದೃಶ್ಯವನ್ನು ಸುಗಮವಾಗಿ ಬಹಿರಂಗಪಡಿಸುತ್ತದೆ</string>
-    <string name="dw_settings_sky_only_home_desc_off">ಮುಖಪುಟ ಮತ್ತು ಸ್ಕ್ರೀನ್‌ಸೇವರ್ ಎರಡರಲ್ಲೂ ಯಾವಾಗಲೂ ಪೂರ್ಣ ಭೂದೃಶ್ಯವನ್ನು ತೋರಿಸುತ್ತದೆ</string>
     <string name="onboarding_back">ಹಿಂದಕ್ಕೆ</string>
     <string name="onboarding_skip">ಸ್ಕಿಪ್ ಮಾಡಿ</string>
     <string name="onboarding_next">ಮುಂದೆ</string>
@@ -758,4 +760,6 @@
     <string name="settings_private_dns_system_guide">To configure Private DNS on this TV, open Android System Settings and enter your hostname manually.</string>
     <string name="settings_about_privacy_credits_title">About, Privacy &amp; Credits</string>
     <string name="onboarding_favorites_desc">Pin favourite apps to your Home dock in one click (optional).</string>
+    <string name="settings_show_home_app_labels_title">Show app names on Home</string>
+    <string name="settings_show_home_app_labels_desc">Display only the app name below each icon on Home, or hide names completely</string>
 </resources>

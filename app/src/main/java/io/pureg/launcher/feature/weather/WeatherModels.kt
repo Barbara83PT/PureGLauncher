@@ -45,3 +45,33 @@ data class WeatherState(
         WeatherCondition.FOG -> R.string.weather_condition_fog
     }
 }
+
+@Immutable
+data class HourlyForecastItem(
+    val timeLabel: String,
+    val temperatureCelsius: Int,
+    val condition: WeatherCondition,
+    val isNight: Boolean,
+    val precipitationProbability: Int,
+)
+
+@Immutable
+data class DailyForecastItem(
+    val dateIso: String,
+    val tempMinCelsius: Int,
+    val tempMaxCelsius: Int,
+    val condition: WeatherCondition,
+    val precipitationProbabilityMax: Int,
+)
+
+@Immutable
+data class WeatherDetailUiState(
+    val isOpen: Boolean = false,
+    val isLoading: Boolean = false,
+    val hasError: Boolean = false,
+    val cityName: String = "",
+    val currentTempCelsius: Int? = null,
+    val currentCondition: WeatherCondition = WeatherCondition.CLEAR,
+    val hourly: List<HourlyForecastItem> = emptyList(),
+    val daily: List<DailyForecastItem> = emptyList(),
+)

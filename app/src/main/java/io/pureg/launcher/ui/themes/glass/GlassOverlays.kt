@@ -66,7 +66,7 @@ fun GlassFloatingSidePanel(
         onDismissRequest = { dismissAndRestoreFocus() },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            dismissOnBackPress = false,
+            dismissOnBackPress = true,
         ),
     ) {
         Box(
@@ -151,7 +151,7 @@ fun GlassOverlayCardShell(
         onDismissRequest = { handleBack() },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            dismissOnBackPress = false,
+            dismissOnBackPress = true,
         ),
     ) {
         Box(

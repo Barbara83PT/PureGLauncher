@@ -156,7 +156,8 @@ class AppIconFetcher(
             drawable.background != null &&
             (drawable.background !is ColorDrawable || (drawable.background as ColorDrawable).alpha > 0)
 
-        val insetPx = if (hasOpaqueAdaptiveBg) {
+        val isOpaqueBitmap = isDrawableOpaque(drawable)
+        val insetPx = if (hasOpaqueAdaptiveBg || isOpaqueBitmap) {
             0
         } else {
             (sidePx * NON_ADAPTIVE_INSET_RATIO).roundToInt()
@@ -187,12 +188,27 @@ class AppIconFetcher(
             Bitmap.Config.ARGB_8888
         }
 
-        val left = (sidePx - drawW) / 2
-        val top = (sidePx - drawH) / 2
         val bitmap = Bitmap.createBitmap(sidePx, sidePx, targetConfig)
         val canvas = Canvas(bitmap)
-        drawable.setBounds(left, top, left + drawW, top + drawH)
-        drawable.draw(canvas)
+        if (drawable is AdaptiveIconDrawable && hasOpaqueAdaptiveBg) {
+            // Especificação oficial AdaptiveIcon (108dp -> viewport 72dp, bleed = 25% de cada lado):
+            // desenhar background e foreground sem a máscara do sistema preenche 100% do mosaico
+            // (Círculo/Quadrado/Squircle) sem margens cinzentas e sem cortar nenhum logótipo.
+            val bleed = (sidePx * 0.25f).roundToInt()
+            drawable.background?.let { bg ->
+                bg.setBounds(-bleed, -bleed, sidePx + bleed, sidePx + bleed)
+                bg.draw(canvas)
+            }
+            drawable.foreground?.let { fg ->
+                fg.setBounds(-bleed, -bleed, sidePx + bleed, sidePx + bleed)
+                fg.draw(canvas)
+            }
+        } else {
+            val left = (sidePx - drawW) / 2
+            val top = (sidePx - drawH) / 2
+            drawable.setBounds(left, top, left + drawW, top + drawH)
+            drawable.draw(canvas)
+        }
         return bitmap
     }
 

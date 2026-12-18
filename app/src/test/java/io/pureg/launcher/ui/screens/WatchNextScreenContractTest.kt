@@ -107,16 +107,24 @@ class WatchNextScreenContractTest {
             token = "tok1",
             enabled = true,
         )
-        assertTrue(sigLandscape.programIds.isEmpty())
+        assertEquals(18, sigLandscape.programIds.size)
         assertNotEquals(sigA, sigLandscape)
 
         val knownCw = ContinueWatchingItem(
             id = "prog_2",
             packageName = "pkg.stream",
             title = "Title 2",
+            backdropUrl = "https://img/b2.jpg",
             posterUrl = "https://img/p2.jpg",
             source = ContinueWatchingSourceType.WATCH_NEXT,
         )
+        val knownLandscape = TmdbPosterBatchPlanner.collectKnownPosterUrls(
+            shelves = listOf(shelf),
+            continueWatchingItems = listOf(knownCw),
+            existing = emptyMap(),
+            cardFormat = WatchNextCardFormat.LANDSCAPE,
+        )
+        assertEquals("https://img/b2.jpg", knownLandscape["prog_2"])
         val known = TmdbPosterBatchPlanner.collectKnownPosterUrls(
             shelves = listOf(shelf),
             continueWatchingItems = listOf(knownCw),

@@ -97,7 +97,6 @@ fun TopNavigationBar(
     onMediaSkipPrevious: () -> Unit = {},
     onMediaSkipNext: () -> Unit = {},
     onOpenNowPlayingApp: () -> Unit = {},
-    showWidgetsTab: Boolean = true,
     showNotificationsButton: Boolean = true,
     onNotificationsClick: () -> Unit = {},
     notificationsFocusRequester: FocusRequester? = null,
@@ -110,9 +109,7 @@ fun TopNavigationBar(
 ) {
     val scheme = LocalPureGVisualScheme.current
     val darkCinemaTopBar = isWatchNextEdgeToEdge && !scheme.isDay
-    val primaryTabs = remember(showWidgetsTab) {
-        LauncherDestination.primaryTabs.filter { it != LauncherDestination.WIDGETS || showWidgetsTab }
-    }
+    val primaryTabs = LauncherDestination.primaryTabs
     val fallbackHomeFocusRequester = remember { FocusRequester() }
     val homeFocusRequester = tabFocusRequesters[LauncherDestination.HOME] ?: fallbackHomeFocusRequester
     val dynamicIslandFocusRequester = remember { FocusRequester() }

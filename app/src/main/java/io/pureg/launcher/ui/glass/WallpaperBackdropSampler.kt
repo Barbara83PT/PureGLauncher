@@ -26,7 +26,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.core.wallpaper.WallpaperSpec
+import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
@@ -216,6 +218,8 @@ fun rememberGlassBackdropSnapshot(
     dynamicScene: ResolvedWallpaperScene?,
     wallpaperSpec: WallpaperSpec,
     extraScrimAlpha: Float,
+    staticStyle: StaticWallpaperStyle = StaticWallpaperStyle.SYSTEM_THEME,
+    dayPeriod: DayPeriod = DayPeriod.NIGHT,
 ): GlassBackdropSnapshot? {
     val context = LocalContext.current
     val fallbackBackgroundArgb = LocalPureGVisualScheme.current.surface.toArgb()
@@ -250,6 +254,8 @@ fun rememberGlassBackdropSnapshot(
         sunColor,
         wallpaperSpec,
         quantizedScrim,
+        staticStyle,
+        dayPeriod,
     ) {
         if (!enabled) {
             val previous = snapshot
@@ -270,6 +276,8 @@ fun rememberGlassBackdropSnapshot(
                 context = context,
                 dynamicScene = dynamicScene,
                 wallpaperSpec = wallpaperSpec,
+                staticStyle = staticStyle,
+                dayPeriod = dayPeriod,
                 extraScrimAlpha = extraScrimAlpha,
                 fallbackBackgroundArgb = fallbackBackgroundArgb,
                 version = versionCounter,
@@ -327,6 +335,8 @@ private fun buildBackdropSnapshot(
     context: Context,
     dynamicScene: ResolvedWallpaperScene?,
     wallpaperSpec: WallpaperSpec,
+    staticStyle: StaticWallpaperStyle,
+    dayPeriod: DayPeriod,
     extraScrimAlpha: Float,
     fallbackBackgroundArgb: Int,
     version: Int,
@@ -369,21 +379,35 @@ private fun buildBackdropSnapshot(
     } else {
         when (wallpaperSpec) {
             is WallpaperSpec.StaticGradient -> {
-                canvas.drawColor(wallpaperSpec.middleColorArgb.toInt())
-                val radialPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    shader = RadialGradient(
-                        SHARP_W * 0.5f,
-                        0f,
-                        SHARP_W * 0.85f,
-                        intArrayOf(
-                            Color(wallpaperSpec.accentGlowArgb).copy(alpha = 0.42f).toArgb(),
-                            android.graphics.Color.TRANSPARENT,
-                        ),
-                        floatArrayOf(0f, 1f),
-                        Shader.TileMode.CLAMP,
-                    )
+                val sampleOptions = BitmapFactory.Options().apply {
+                    inSampleSize = 4
+                    inScaled = false
                 }
-                canvas.drawRect(0f, 0f, SHARP_W.toFloat(), SHARP_H.toFloat(), radialPaint)
+                val staticBitmap = BitmapFactory.decodeResource(
+                    context.resources,
+                    staticStyle.backgroundRes(dayPeriod == DayPeriod.DAY),
+                    sampleOptions,
+                )
+                if (staticBitmap != null) {
+                    drawBitmapCenterCrop(staticBitmap, canvas, SHARP_W, SHARP_H, paint)
+                    staticBitmap.recycle()
+                } else {
+                    canvas.drawColor(wallpaperSpec.middleColorArgb.toInt())
+                    val radialPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        shader = RadialGradient(
+                            SHARP_W * 0.5f,
+                            0f,
+                            SHARP_W * 0.85f,
+                            intArrayOf(
+                                Color(wallpaperSpec.accentGlowArgb).copy(alpha = 0.42f).toArgb(),
+                                android.graphics.Color.TRANSPARENT,
+                            ),
+                            floatArrayOf(0f, 1f),
+                            Shader.TileMode.CLAMP,
+                        )
+                    }
+                    canvas.drawRect(0f, 0f, SHARP_W.toFloat(), SHARP_H.toFloat(), radialPaint)
+                }
             }
 
             is WallpaperSpec.StaticDrawable -> {

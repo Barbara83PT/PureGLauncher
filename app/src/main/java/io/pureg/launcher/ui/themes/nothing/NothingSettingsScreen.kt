@@ -89,7 +89,9 @@ internal fun NothingSettingsScreen(
     firstDetailItemPlaced: Boolean,
     detailScrollState: ScrollState,
     onSelectCategory: (SettingsSection) -> Unit,
+    onFocusCategory: (SettingsSection) -> Unit = onSelectCategory,
     onRightPanelFocusChange: (Boolean) -> Unit,
+    onOpenAndroidSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -101,6 +103,7 @@ internal fun NothingSettingsScreen(
         debounceMillis = NOTHING_SETTINGS_CATEGORY_DEBOUNCE_MS,
     )
     val panelShape = nothingPanelShape(scheme)
+    val androidSettingsRequester = remember { FocusRequester() }
 
     Box(
         modifier = modifier
@@ -184,7 +187,7 @@ internal fun NothingSettingsScreen(
                                     debouncer = categoryDebouncer,
                                     key = category.name,
                                     isSelected = isSelected,
-                                    onSelect = { onSelectCategory(category) },
+                                    onSelect = { onFocusCategory(category) },
                                 )
                                 .focusProperties {
                                     up = if (index == 0 && topBarSettingsFocusRequester != null) {
@@ -192,7 +195,7 @@ internal fun NothingSettingsScreen(
                                     } else {
                                         prevCategoryRequester ?: FocusRequester.Cancel
                                     }
-                                    down = nextCategoryRequester ?: FocusRequester.Cancel
+                                    down = nextCategoryRequester ?: androidSettingsRequester
                                     applyHorizontalFocus(
                                         layoutDirection = layoutDirection,
                                         start = FocusRequester.Cancel,
@@ -281,6 +284,83 @@ internal fun NothingSettingsScreen(
                                         modifier = Modifier.size(18.dp),
                                     )
                                 }
+                            }
+                        }
+                    }
+
+                    val lastCatRequester = categories.lastOrNull()?.let { categoryFocusRequesters[it] }
+                    val androidShape = nothingChipShape(scheme)
+                    var androidFocused by remember { mutableStateOf(false) }
+                    Surface(
+                        onClick = onOpenAndroidSettings,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp)
+                            .focusRequester(androidSettingsRequester)
+                            .onFocusChanged { androidFocused = it.isFocused }
+                            .focusProperties {
+                                up = lastCatRequester ?: FocusRequester.Cancel
+                                down = FocusRequester.Cancel
+                                applyHorizontalFocus(
+                                    layoutDirection = layoutDirection,
+                                    start = FocusRequester.Cancel,
+                                    end = FocusRequester.Cancel,
+                                )
+                            },
+                        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = androidShape),
+                        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
+                            containerColor = scheme.surfaceContainer.copy(alpha = if (scheme.isDay) 1f else 0.55f),
+                            contentColor = scheme.onSurface,
+                            focusedContainerColor = tokens.focusSurface,
+                            focusedContentColor = tokens.focusContent,
+                            pressedContainerColor = tokens.focusSurface,
+                            pressedContentColor = tokens.focusContent,
+                        ),
+                        border = androidx.tv.material3.ClickableSurfaceDefaults.border(
+                            border = if (scheme.isDay) {
+                                Border(BorderStroke(1.dp, scheme.surfaceContainerHigh), shape = androidShape)
+                            } else {
+                                Border.None
+                            },
+                            focusedBorder = Border(
+                                border = BorderStroke(scheme.focusBorderWidth, tokens.focusRing),
+                                shape = androidShape,
+                            ),
+                        ),
+                        scale = TvFocusDefaults.cardScale(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = "0${categories.size + 1}",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = scheme.displayFont,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp,
+                                ),
+                                color = if (androidFocused) tokens.focusDot else scheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = stringResource(io.pureg.launcher.R.string.settings_system_settings_title).uppercase(),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = scheme.displayFont,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp,
+                                ),
+                                color = if (androidFocused) tokens.focusContent else scheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (androidFocused) {
+                                DotIndicator(color = tokens.focusDot, sizeDp = 6.dp)
                             }
                         }
                     }

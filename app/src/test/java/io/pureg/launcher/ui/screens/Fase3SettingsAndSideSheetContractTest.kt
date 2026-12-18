@@ -78,7 +78,6 @@ class Fase3SettingsAndSideSheetContractTest {
             "src/main/java/io/pureg/launcher/ui/components/WeatherCityDialog.kt",
             "src/main/java/io/pureg/launcher/ui/components/NotificationsCenterDialog.kt",
             "src/main/java/io/pureg/launcher/ui/components/TmdbTokenDialog.kt",
-            "src/main/java/io/pureg/launcher/ui/components/PrivateDnsDialog.kt",
             "src/main/java/io/pureg/launcher/ui/components/HomeButtonConfigDialog.kt",
         )
         mainDialogs.forEach { rel ->
@@ -99,14 +98,6 @@ class Fase3SettingsAndSideSheetContractTest {
         val notif = appFile("src/main/java/io/pureg/launcher/ui/components/NotificationsCenterDialog.kt").readText()
         assertTrue(notif.contains("firstActionFocus.requestFocus()"))
         assertTrue(notif.contains("if (index == 0)"))
-    }
-
-    @Test
-    fun `PrivateDnsDialog oculta instrucoes adb shell no flavor playStore`() {
-        val dnsDialog = appFile("src/main/java/io/pureg/launcher/ui/components/PrivateDnsDialog.kt").readText()
-        assertFalse("PrivateDnsDialog não deve conter string literal adb shell pm grant", dnsDialog.contains("adb shell pm grant"))
-        assertTrue("Instruções ADB devem estar estritamente protegidas por ENABLE_GITHUB_UPDATER", dnsDialog.contains("if (BuildConfig.ENABLE_GITHUB_UPDATER)"))
-        assertTrue("Fallback limpo do sistema no playStore", dnsDialog.contains("R.string.settings_private_dns_system_guide"))
     }
 
     @Test

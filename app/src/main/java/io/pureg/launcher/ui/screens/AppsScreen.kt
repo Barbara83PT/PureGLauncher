@@ -175,6 +175,7 @@ fun AppsScreen(
     val hiddenGridState = rememberLazyGridState()
     val selectedFilterFocusRequester = remember { FocusRequester() }
     val hiddenButtonFocusRequester = remember { FocusRequester() }
+    val firstGridItemFocusRequester = remember { FocusRequester() }
     // Linha de filtros de Aplicações: dono do requester de descida da TopBar é o
     // primeiro filtro visível (ou o selecionado); nunca depende do índice 0 desmontado.
     val filterRowState = rememberLazyListState()
@@ -339,177 +340,41 @@ fun AppsScreen(
             NothingAppsHeaderRow(appCount = uiState.allVisibleApps.size)
         }
 
-        // 1. Barra Única do Organizador: filtros inteligentes à esquerda + 3 controlos compactos à direita
+        // 1. Barra do Organizador simplificada: apenas o botão de Apps Ocultas à direita
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.End,
         ) {
-            LazyRow(
-                state = filterRowState,
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                itemsIndexed(
-                    items = filterTabs,
-                    key = { _, tab ->
-                        when (val f = tab.filter) {
-                            AppsFilterOption.All -> "all"
-                            is AppsFilterOption.ByCategory -> "cat_${f.category.name}"
-                            is AppsFilterOption.BySource -> "src_${f.source.name}"
-                        }
-                    },
-                    contentType = { _, _ -> "apps_filter_chip" },
-                ) { index, tab ->
-                    val label = stringResource(
-                        R.string.apps_tab_with_count,
-                        stringResource(tab.labelRes),
-                        tab.count,
-                    )
-                    val isSelected = !showHiddenApps && activeFilter == tab.filter
-                    val selectFilter = {
-                        if (moveMode != null) {
-                            onFinishMoveMode()
-                        }
-                        showHiddenApps = false
-                        activeFilter = tab.filter
+            OrganizerHiddenAppsIconButton(
+                selected = showHiddenApps,
+                onClick = {
+                    if (moveMode != null) {
+                        onFinishMoveMode()
                     }
-                    val targetFocusRequester = when {
-                        isSelected || index == firstVisibleFilterIndex -> firstFilterFocusRequester ?: selectedFilterFocusRequester
-                        showHiddenApps && index == firstVisibleFilterIndex -> firstFilterFocusRequester
-                        else -> null
-                    }
-                    val baseModifier = (if (targetFocusRequester != null) {
-                        Modifier.focusRequester(targetFocusRequester)
-                    } else {
-                        Modifier
-                    }).focusProperties {
-                        if (topBarFocusRequester != null) {
-                            up = topBarFocusRequester
-                        }
-                    }
-
-                    var chipFocused by remember { mutableStateOf(false) }
-                    val chipShape = when {
-                        scheme.profile.isNothing -> RoundedCornerShape(scheme.pillRadius)
-                        scheme.profile.isMaterial -> RoundedCornerShape(scheme.chipRadius)
-                        else -> CircleShape
-                    }
-                    Surface(
-                        selected = isSelected,
-                        onClick = selectFilter,
-                        shape = SelectableSurfaceDefaults.shape(shape = chipShape),
-                        colors = SelectableSurfaceDefaults.colors(
-                            containerColor = scheme.topBarFloatingBackground,
-                            contentColor = scheme.itemNormalText,
-                            selectedContainerColor = scheme.itemSelectedBg,
-                            selectedContentColor = scheme.itemSelectedText,
-                            focusedContainerColor = scheme.itemFocusedBg,
-                            focusedContentColor = scheme.itemFocusedText,
-                            focusedSelectedContainerColor = scheme.itemFocusedBg,
-                            focusedSelectedContentColor = scheme.itemFocusedText,
-                        ),
-                        border = SelectableSurfaceDefaults.border(
-                            border = Border.None,
-                            selectedBorder = if (scheme.profile.isMaterial) {
-                                Border.None
-                            } else {
-                                Border(
-                                    border = BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder),
-                                    shape = chipShape,
-                                )
-                            },
-                            focusedBorder = Border(
-                                border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
-                                shape = chipShape,
-                            ),
-                            focusedSelectedBorder = Border(
-                                border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
-                                shape = chipShape,
-                            ),
-                        ),
-                        scale = SelectableSurfaceDefaults.scale(
-                            focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
-                            selectedScale = 1.0f,
-                            focusedSelectedScale = if (ultraLight) 1.0f else scheme.focusScale,
-                        ),
-                        modifier = baseModifier
-                            .pointerInput(tab.filter) {
-                                detectTapGestures { selectFilter() }
-                            }
-                            .onFocusChanged { chipFocused = it.isFocused },
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = scheme.labelFont,
-                                    fontWeight = if (chipFocused || isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                ),
-                                color = when {
-                                    chipFocused -> scheme.itemFocusedText
-                                    isSelected -> scheme.itemSelectedText
-                                    else -> scheme.itemNormalText
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
-
-            // À direita: 3 controlos compactos que exigem sempre premir OK
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OrganizerCompactControlButton(
-                    label = if (scheme.profile.isMaterial) {
-                        stringResource(
-                            R.string.apps_sort_label,
-                            stringResource(uiState.appsSortOrder.labelRes),
-                        )
-                    } else {
-                        stringResource(uiState.appsSortOrder.labelRes)
-                    },
-                    iconRes = R.drawable.ic_sort,
-                    onClick = {
-                        if (moveMode != null) {
-                            onFinishMoveMode()
-                        }
-                        onCycleSortOrder()
-                    },
-                    modifier = Modifier.focusProperties {
-                        if (topBarFocusRequester != null) {
-                            up = topBarFocusRequester
-                        }
-                    },
-                )
-
-                OrganizerHiddenAppsIconButton(
-                    selected = showHiddenApps,
-                    onClick = {
-                        if (moveMode != null) {
-                            onFinishMoveMode()
-                        }
-                        showHiddenApps = !showHiddenApps
-                    },
-                    modifier = Modifier
-                        .focusRequester(hiddenButtonFocusRequester)
-                        .focusProperties {
-                            if (topBarFocusRequester != null) {
-                                up = topBarFocusRequester
-                            }
+                    activeFilter = AppsFilterOption.All
+                    showHiddenApps = !showHiddenApps
+                },
+                modifier = Modifier
+                    .then(
+                        if (gridEntries.isEmpty() && !showHiddenApps && firstFilterFocusRequester != null) {
+                            Modifier.focusRequester(firstFilterFocusRequester)
+                        } else {
+                            Modifier
                         },
-                )
-            }
+                    )
+                    .focusRequester(hiddenButtonFocusRequester)
+                    .focusProperties {
+                        if (topBarFocusRequester != null) {
+                            up = topBarFocusRequester
+                        }
+                        if (gridEntries.isNotEmpty() || (showHiddenApps && hiddenApps.isNotEmpty())) {
+                            down = firstGridItemFocusRequester
+                        }
+                    },
+            )
         }
 
         // Indicador compacto do Modo Mover apenas quando ativo
@@ -746,6 +611,19 @@ fun AppsScreen(
                     }
 
                     val renderEntryTile: @Composable (Int, AppsGridEntry, Modifier, Boolean, Boolean) -> Unit = { idx, entry, mod, fillWidth, useSchemeLabels ->
+                        val firstItemModifier = if (idx == 0) {
+                            mod
+                                .focusRequester(firstGridItemFocusRequester)
+                                .then(
+                                    if (firstFilterFocusRequester != null) {
+                                        Modifier.focusRequester(firstFilterFocusRequester)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                        } else {
+                            mod
+                        }
                         when (entry) {
                             is AppsGridEntry.FolderEntry -> {
                                 PureGAppFolderCard(
@@ -754,7 +632,7 @@ fun AppsScreen(
                                     metrics = iconMetrics,
                                     onClick = { openedFolderId = entry.folder.id },
                                     fillAvailableWidth = fillWidth,
-                                    modifier = mod,
+                                    modifier = firstItemModifier,
                                 )
                             }
 
@@ -770,7 +648,7 @@ fun AppsScreen(
                                     fillAvailableWidth = fillWidth,
                                     labelColorOverride = if (useSchemeLabels) scheme.onSurface else null,
                                     focusedLabelColorOverride = if (useSchemeLabels) scheme.onSurface else null,
-                                    surfaceModifier = tileFocusModifier(app, idx, mod),
+                                    surfaceModifier = tileFocusModifier(app, idx, firstItemModifier),
                                 )
                             }
                         }
@@ -778,9 +656,8 @@ fun AppsScreen(
 
                     when (scheme.profile) {
                         PureGDesignProfile.MATERIAL_TONAL -> {
-                            // Material (LauncherX): filtros no topo + grelha tonal full-width,
+                            // Material (LauncherX): grelha tonal full-width,
                             // sem painel lateral nem caixas aninhadas (Lote 1 Stitch).
-                            val activeFilterTarget = firstFilterFocusRequester ?: selectedFilterFocusRequester
                             val gridCols = iconMetrics.gridColumns.coerceAtLeast(3)
                             LazyVerticalGrid(
                                 state = normalGridState,
@@ -796,7 +673,7 @@ fun AppsScreen(
                                     contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                 ) { index, entry ->
                                     val firstRowUpModifier = if (index < gridCols) {
-                                        Modifier.focusProperties { up = activeFilterTarget }
+                                        Modifier.focusProperties { up = hiddenButtonFocusRequester }
                                     } else {
                                         Modifier
                                     }
@@ -823,7 +700,7 @@ fun AppsScreen(
                                         contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                     ) { index, entry ->
                                         val firstRowUpModifier = if (index < iconMetrics.gridColumns) {
-                                            Modifier.focusProperties { up = activeFilterTarget }
+                                            Modifier.focusProperties { up = hiddenButtonFocusRequester }
                                         } else {
                                             Modifier
                                         }
@@ -852,7 +729,7 @@ fun AppsScreen(
                                         contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                     ) { index, entry ->
                                         val firstRowUpModifier = if (index < dotCols) {
-                                            Modifier.focusProperties { up = activeFilterTarget }
+                                            Modifier.focusProperties { up = hiddenButtonFocusRequester }
                                         } else {
                                             Modifier
                                         }

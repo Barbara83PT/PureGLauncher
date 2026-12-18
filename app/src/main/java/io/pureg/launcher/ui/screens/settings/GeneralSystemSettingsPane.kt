@@ -162,16 +162,6 @@ internal fun GeneralSystemSettingsPane(
                     }
                 },
             )
-            SettingsActionCard(
-                title = stringResource(R.string.settings_system_settings_title),
-                subtitle = stringResource(R.string.settings_system_settings_desc),
-                iconVector = Icons.Rounded.Settings,
-                onClick = {
-                    if (!SystemIntentHelper.openSystemSettings(context)) {
-                        onActionUnavailable()
-                    }
-                },
-            )
         }
     }
 

@@ -12,7 +12,6 @@ import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 @Immutable
 data class DynamicWallpaperUiState(
     val isEnabled: Boolean = true,
-    val skyOnlyHomeEnabled: Boolean = false,
     val christmasMode: ChristmasWallpaperMode = ChristmasWallpaperMode.AUTO,
     val scene: ResolvedWallpaperScene? = null,
     val cityName: String = "",

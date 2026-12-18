@@ -1,6 +1,10 @@
 package io.pureg.launcher.feature.wallpaper.data
 
+import io.pureg.launcher.feature.weather.DailyForecastItem
+import io.pureg.launcher.feature.weather.HourlyForecastItem
+import io.pureg.launcher.feature.weather.OpenMeteoParser
 import kotlinx.coroutines.Dispatchers
+import kotlin.math.roundToInt
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -50,6 +54,12 @@ class OpenMeteoClient(
         val timezoneId: String,
     )
 
+    data class ExtendedWeatherForecast(
+        val current: OpenMeteoForecast,
+        val hourly: List<HourlyForecastItem>,
+        val daily: List<DailyForecastItem>,
+    )
+
     suspend fun searchCitiesResult(
         query: String,
         languageCode: String = Locale.getDefault().language,
@@ -89,6 +99,24 @@ class OpenMeteoClient(
 
     suspend fun fetchForecast(latitude: Double, longitude: Double): OpenMeteoForecast? =
         fetchForecastResult(latitude, longitude).getOrNull()
+
+    suspend fun fetchExtendedForecastResult(latitude: Double, longitude: Double): Result<ExtendedWeatherForecast?> {
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val url = String.format(
+                    Locale.US,
+                    "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f" +
+                        "&current=weather_code,cloud_cover,precipitation,is_day,temperature_2m" +
+                        "&hourly=temperature_2m,weather_code,precipitation_probability,is_day" +
+                        "&daily=sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+                        "&timezone=auto&forecast_days=7",
+                    latitude,
+                    longitude,
+                )
+                parseExtendedForecastJson(fetchText(url))
+            }
+        }
+    }
 
     private fun fetchText(urlString: String): String {
         textFetcher?.let { return it(urlString) }
@@ -199,6 +227,94 @@ class OpenMeteoClient(
                     sunriseEpochMillis = sunriseMs,
                     sunsetEpochMillis = sunsetMs,
                     timezoneId = zoneId.id,
+                )
+            }.getOrNull()
+        }
+
+        fun parseExtendedForecastJson(
+            json: String,
+            nowEpochMillis: Long = System.currentTimeMillis(),
+        ): ExtendedWeatherForecast? {
+            val base = parseForecastJson(json) ?: return null
+            return runCatching {
+                val root = JSONObject(json)
+                val timezoneRaw = root.optString("timezone").trim()
+                val utcOffsetSeconds = root.optInt("utc_offset_seconds", 0)
+                val zoneId: ZoneId = if (timezoneRaw.isNotBlank()) {
+                    runCatching { ZoneId.of(timezoneRaw) }
+                        .getOrElse { ZoneOffset.ofTotalSeconds(utcOffsetSeconds) }
+                } else {
+                    ZoneOffset.ofTotalSeconds(utcOffsetSeconds)
+                }
+
+                val hourlyObj = root.optJSONObject("hourly")
+                val hourlyTimes = hourlyObj?.optJSONArray("time")
+                val hourlyTemps = hourlyObj?.optJSONArray("temperature_2m")
+                val hourlyCodes = hourlyObj?.optJSONArray("weather_code")
+                val hourlyPrecip = hourlyObj?.optJSONArray("precipitation_probability")
+                val hourlyIsDay = hourlyObj?.optJSONArray("is_day")
+
+                val currentHourThreshold = nowEpochMillis - 30L * 60L * 1000L
+                val hourlyList = buildList {
+                    if (hourlyTimes != null && hourlyTemps != null) {
+                        for (i in 0 until hourlyTimes.length()) {
+                            val iso = hourlyTimes.optString(i).trim()
+                            val epoch = parseLocalIsoToEpochMillis(iso, zoneId)
+                            if (epoch > 0L && epoch < currentHourThreshold) continue
+                            val t = hourlyTemps.optDouble(i, Double.NaN)
+                            if (t.isNaN()) continue
+                            val code = hourlyCodes?.optInt(i, 0) ?: 0
+                            val precip = hourlyPrecip?.optInt(i, 0)?.coerceIn(0, 100) ?: 0
+                            val isNight = (hourlyIsDay?.optInt(i, 1) ?: 1) == 0
+                            val label = iso.substringAfter('T', iso).take(5)
+                            add(
+                                HourlyForecastItem(
+                                    timeLabel = label,
+                                    temperatureCelsius = t.roundToInt(),
+                                    condition = OpenMeteoParser.mapWmoCodeToCondition(code),
+                                    isNight = isNight,
+                                    precipitationProbability = precip,
+                                ),
+                            )
+                            if (size >= 12) break
+                        }
+                    }
+                }
+
+                val dailyObj = root.optJSONObject("daily")
+                val dailyTimes = dailyObj?.optJSONArray("time")
+                val dailyCodes = dailyObj?.optJSONArray("weather_code")
+                val dailyMax = dailyObj?.optJSONArray("temperature_2m_max")
+                val dailyMin = dailyObj?.optJSONArray("temperature_2m_min")
+                val dailyPrecip = dailyObj?.optJSONArray("precipitation_probability_max")
+
+                val dailyList = buildList {
+                    if (dailyTimes != null && dailyMax != null && dailyMin != null) {
+                        for (i in 0 until dailyTimes.length()) {
+                            val dateIso = dailyTimes.optString(i).trim()
+                            val maxT = dailyMax.optDouble(i, Double.NaN)
+                            val minT = dailyMin.optDouble(i, Double.NaN)
+                            if (dateIso.isBlank() || maxT.isNaN() || minT.isNaN()) continue
+                            val code = dailyCodes?.optInt(i, 0) ?: 0
+                            val precip = dailyPrecip?.optInt(i, 0)?.coerceIn(0, 100) ?: 0
+                            add(
+                                DailyForecastItem(
+                                    dateIso = dateIso,
+                                    tempMinCelsius = minT.roundToInt(),
+                                    tempMaxCelsius = maxT.roundToInt(),
+                                    condition = OpenMeteoParser.mapWmoCodeToCondition(code),
+                                    precipitationProbabilityMax = precip,
+                                ),
+                            )
+                            if (size >= 7) break
+                        }
+                    }
+                }
+
+                ExtendedWeatherForecast(
+                    current = base,
+                    hourly = hourlyList,
+                    daily = dailyList,
                 )
             }.getOrNull()
         }

@@ -40,6 +40,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -75,9 +76,6 @@ import io.pureg.launcher.feature.apps.AppLaunchHelper
 import io.pureg.launcher.feature.apps.AppsFilterOption
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
-import io.pureg.launcher.feature.dns.ApplyDnsResult
-import io.pureg.launcher.feature.dns.DEFAULT_PRIVATE_DNS_HOST
-import io.pureg.launcher.feature.dns.PrivateDnsMode
 import io.pureg.launcher.feature.homebutton.HomeRedirectPromptPolicy
 import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
 import io.pureg.launcher.feature.homebutton.RemoteRemapStore
@@ -116,7 +114,6 @@ import io.pureg.launcher.ui.screens.AppsScreen
 import io.pureg.launcher.ui.screens.HomeScreen
 import io.pureg.launcher.ui.screens.SettingsScreen
 import io.pureg.launcher.ui.screens.WatchNextScreen
-import io.pureg.launcher.ui.screens.WidgetsScreen
 import io.pureg.launcher.ui.theme.LocalClockTickMillisFlow
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
@@ -141,20 +138,7 @@ class MainActivity : ComponentActivity() {
         LauncherViewModel.factory(appContainer)
     }
 
-    private var pendingVpnHostname: String = DEFAULT_PRIVATE_DNS_HOST
     private val homePressNonce = MutableStateFlow(0L)
-
-    private val vpnPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        if (!appContainer.localDnsVpnGateway.isSupported) return@registerForActivityResult
-        if (result.resultCode == Activity.RESULT_OK) {
-            appContainer.localDnsVpnGateway.start(this, pendingVpnHostname)
-            viewModel.refreshSystemModules()
-        } else {
-            showShortToast(getString(R.string.dns_vpn_permission_denied))
-        }
-    }
 
     private val watchNextPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -268,11 +252,6 @@ class MainActivity : ComponentActivity() {
         return intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        outState.putString(KEY_PENDING_VPN_HOSTNAME, pendingVpnHostname)
-        super.onSaveInstanceState(outState)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val existing = activeInstanceRef?.get()
@@ -300,13 +279,9 @@ class MainActivity : ComponentActivity() {
         }
         activeInstanceRef = WeakReference(this)
 
-        if (savedInstanceState != null) {
-            pendingVpnHostname = savedInstanceState.getString(KEY_PENDING_VPN_HOSTNAME)
-                ?: DEFAULT_PRIVATE_DNS_HOST
-        }
-
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val weatherDetailState by viewModel.weatherDetailState.collectAsStateWithLifecycle()
             val activeDestination by viewModel.activeDestinationFlow.collectAsStateWithLifecycle()
             val homePressCount by homePressNonce.collectAsStateWithLifecycle()
             val lifecycleOwner = LocalLifecycleOwner.current
@@ -356,6 +331,7 @@ class MainActivity : ComponentActivity() {
                     when (remapRoute) {
                         PureGHomeAccessibilityService.ROUTE_HOME -> {
                             showScreensaverOverlay = false
+                            viewModel.closeWeatherForecast()
                             viewModel.selectDestination(LauncherDestination.HOME)
                         }
                         PureGHomeAccessibilityService.ROUTE_APPS -> {
@@ -405,6 +381,8 @@ class MainActivity : ComponentActivity() {
                     dynamicScene = activeScene,
                     wallpaperSpec = uiState.wallpaperSpec,
                     extraScrimAlpha = backdropExtraScrim,
+                    staticStyle = uiState.staticWallpaperStyle,
+                    dayPeriod = uiState.dayPeriod,
                 )
                 val rootView = LocalView.current
                 var screenGeometry by remember { mutableStateOf(GlassScreenGeometry()) }
@@ -412,6 +390,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(homePressCount) {
                     if (homePressCount > 0L) {
                         showScreensaverOverlay = false
+                        viewModel.closeWeatherForecast()
                     }
                 }
 
@@ -421,6 +400,7 @@ class MainActivity : ComponentActivity() {
                             viewModel.setWallpaperFullScreenPreview(false)
                         }
                         showScreensaverOverlay -> showScreensaverOverlay = false
+                        weatherDetailState.isOpen -> viewModel.closeWeatherForecast()
                         uiState.moveFolderTarget != null -> viewModel.dismissMoveToFolderDialog()
                         uiState.contextMenuTarget != null -> viewModel.dismissContextMenu()
                         uiState.moveModeState != null -> viewModel.finishMoveMode()
@@ -429,11 +409,7 @@ class MainActivity : ComponentActivity() {
                             homeBackReturnNonce += 1
                         }
                         else -> {
-                            // No Início (sem modais nem prévia em ecrã cheio): BACK apenas
-                            // devolve o foco ao início do conteúdo de forma previsível.
-                            // NUNCA abre o protetor de ecrã por acidente — o gesto universal
-                            // de saída não pode transformar-se numa sequela BACK→dream→BACK.
-                            homeBackReturnNonce += 1
+                            showScreensaverOverlay = true
                         }
                     }
                 }
@@ -472,6 +448,7 @@ class MainActivity : ComponentActivity() {
                     homeContentFocusRequester = homeItemRestoreFocusRequester,
                     appsItemRestoreFocusRequester = appsItemRestoreFocusRequester,
                     uiState = uiState,
+                    weatherDetailState = weatherDetailState,
                     activeDestination = activeDestination,
                     homeBackReturnNonce = homeBackReturnNonce,
                     wallpaperScrimAlphaProvider = scrimAlphaProvider,
@@ -503,8 +480,10 @@ class MainActivity : ComponentActivity() {
                             showShortToast(getString(R.string.settings_action_unavailable))
                         }
                     },
-                    onRefreshWidgets = viewModel::refreshWidgets,
                     onOpenSettingsSection = viewModel::openSettingsSection,
+                    onOpenWeatherForecast = { viewModel.openWeatherForecast() },
+                    onRefreshWeatherForecast = { viewModel.openWeatherForecast(forceRefresh = true) },
+                    onCloseWeatherForecast = viewModel::closeWeatherForecast,
                     onOpenAboutSettings = viewModel::openAboutSettings,
                     onRefreshWatchNext = viewModel::refreshWatchNext,
                     onRequestWatchNextPermission = ::requestOrOpenWatchNextPermission,
@@ -533,7 +512,7 @@ class MainActivity : ComponentActivity() {
                     onAppIconShapeChange = viewModel::setAppIconShape,
                     onAppIconSizeChange = viewModel::setAppIconSize,
                     onDominantIconAccentEnabled = viewModel::setDominantIconAccentEnabled,
-                    onShowWidgetsTab = viewModel::setShowWidgetsTab,
+                    onShowHomeAppLabels = viewModel::setShowHomeAppLabels,
                     onMediaIslandEnabled = viewModel::setMediaIslandEnabled,
                     onTopBarVpnBadgeEnabled = viewModel::setTopBarVpnBadgeEnabled,
                     onExpressiveFocusScaleEnabled = viewModel::setExpressiveFocusScaleEnabled,
@@ -570,7 +549,6 @@ class MainActivity : ComponentActivity() {
                     },
                     onWeatherCityChange = viewModel::setWeatherCity,
                     onDynamicWallpaperEnabledToggle = viewModel::setDynamicWallpaperEnabled,
-                    onDynamicWallpaperSkyOnlyHomeToggle = viewModel::setDynamicWallpaperSkyOnlyHome,
                     onDynamicWallpaperChristmasModeChange = viewModel::setDynamicWallpaperChristmasMode,
                     isScreensaverActive = showScreensaverOverlay,
                     onDynamicWallpaperRefreshNow = viewModel::refreshDynamicWallpaperNow,
@@ -588,39 +566,6 @@ class MainActivity : ComponentActivity() {
                     onPersonalMessageEnabledToggle = viewModel::setPersonalMessageEnabled,
                     onPersonalMessageUrlSave = viewModel::savePersonalMessageFeedUrl,
                     onPersonalMessageTestSync = viewModel::testAndSyncPersonalMessage,
-                    onApplyPrivateDns = { mode, customHost ->
-                        when (val result = viewModel.applyPrivateDns(mode, customHost)) {
-                            is ApplyDnsResult.AppliedViaSystem -> {
-                                val label = result.activeHostname ?: getString(R.string.dns_mode_off)
-                                showShortToast(getString(R.string.dns_apply_success, label))
-                            }
-                            ApplyDnsResult.LocalVpnStopped ->
-                                showShortToast(getString(R.string.dns_vpn_stopped))
-                            ApplyDnsResult.PermissionRequired ->
-                                showShortToast(getString(R.string.dns_permission_needed_toast))
-                            ApplyDnsResult.InvalidHostname ->
-                                showShortToast(getString(R.string.dns_dialog_invalid_host))
-                            ApplyDnsResult.Failed ->
-                                showShortToast(getString(R.string.dns_apply_error))
-                        }
-                    },
-                    onToggleLocalDnsVpn = { hostname ->
-                        val gateway = appContainer.localDnsVpnGateway
-                        if (!gateway.isSupported) return@PureGLauncherShell
-                        if (gateway.isRunning.value) {
-                            gateway.stop(this@MainActivity)
-                            viewModel.refreshSystemModules()
-                        } else {
-                            pendingVpnHostname = hostname
-                            val prepareIntent = gateway.prepareConsentIntent(this@MainActivity)
-                            if (prepareIntent != null) {
-                                vpnPermissionLauncher.launch(prepareIntent)
-                            } else {
-                                gateway.start(this@MainActivity, hostname)
-                                viewModel.refreshSystemModules()
-                            }
-                        }
-                    },
                     onDreamClockToggle = viewModel::setDreamShowClock,
                     onDreamWeekdayToggle = viewModel::setDreamShowWeekday,
                     onDreamWeatherToggle = viewModel::setDreamShowWeather,
@@ -1072,9 +1017,11 @@ private fun PureGLauncherShell(
     onMediaSkipPrevious: () -> Unit,
     onMediaSkipNext: () -> Unit,
     onOpenNowPlayingApp: () -> Unit,
-    onRefreshWidgets: () -> Unit,
-    onWidgetLayoutChange: (List<io.pureg.launcher.feature.widgets.WidgetLayoutEntry>) -> Unit = {},
     onOpenSettingsSection: (io.pureg.launcher.ui.navigation.SettingsSection) -> Unit = {},
+    onOpenWeatherForecast: () -> Unit = {},
+    onRefreshWeatherForecast: () -> Unit = {},
+    onCloseWeatherForecast: () -> Unit = {},
+    weatherDetailState: io.pureg.launcher.feature.weather.WeatherDetailUiState = io.pureg.launcher.feature.weather.WeatherDetailUiState(),
     onOpenAboutSettings: () -> Unit = {},
     onRefreshWatchNext: () -> Unit,
     onRequestWatchNextPermission: () -> Unit,
@@ -1089,7 +1036,7 @@ private fun PureGLauncherShell(
     onAppIconShapeChange: (AppIconShape) -> Unit,
     onAppIconSizeChange: (AppIconSize) -> Unit,
     onDominantIconAccentEnabled: (Boolean) -> Unit,
-    onShowWidgetsTab: (Boolean) -> Unit,
+    onShowHomeAppLabels: (Boolean) -> Unit,
     onMediaIslandEnabled: (Boolean) -> Unit,
     onTopBarVpnBadgeEnabled: (Boolean) -> Unit,
     onExpressiveFocusScaleEnabled: (Boolean) -> Unit,
@@ -1114,7 +1061,6 @@ private fun PureGLauncherShell(
     onLanguageChange: (String) -> Unit,
     onWeatherCityChange: (String) -> Unit,
     onDynamicWallpaperEnabledToggle: (Boolean) -> Unit,
-    onDynamicWallpaperSkyOnlyHomeToggle: (Boolean) -> Unit,
     onDynamicWallpaperChristmasModeChange: (io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode) -> Unit = {},
     isScreensaverActive: Boolean,
     wallpaperScrimAlphaProvider: () -> Float = { 0f },
@@ -1133,8 +1079,6 @@ private fun PureGLauncherShell(
     onPersonalMessageEnabledToggle: (Boolean) -> Unit,
     onPersonalMessageUrlSave: (String) -> Unit,
     onPersonalMessageTestSync: () -> Unit,
-    onApplyPrivateDns: (PrivateDnsMode, String) -> Unit,
-    onToggleLocalDnsVpn: (String) -> Unit,
     onDreamClockToggle: (Boolean) -> Unit,
     onDreamWeekdayToggle: (Boolean) -> Unit,
     onDreamWeatherToggle: (Boolean) -> Unit,
@@ -1191,9 +1135,6 @@ private fun PureGLauncherShell(
                 scene = activeScene,
                 extraScrimAlphaProvider = wallpaperScrimAlphaProvider,
                 showReadabilityScrim = !isScreensaverActive && !dynamicWallpaper.isFullScreenPreview,
-                skyOnlyFraming = dynamicWallpaper.skyOnlyHomeEnabled &&
-                    !isScreensaverActive &&
-                    !dynamicWallpaper.isFullScreenPreview,
             )
         } else {
             LauncherWallpaperLayer(
@@ -1308,18 +1249,18 @@ private fun PureGLauncherShell(
 
         val hasHomeRightCard = uiState.personalMessageState.activeMessage != null &&
             uiState.personalMessageState.isEnabled
+        val homeWeatherFocusRequester = remember { FocusRequester() }
         val watchNextHasShelves = uiState.watchNextShelves.isNotEmpty()
         // BAIXO na barra superior acompanha a navegação espacial: só desce ao conteúdo
         // quando existe um alvo único e previsível. Aplica-se o mesmo destino aos grupos
         // de abas e ao botão de Definições para o anel de foco ser sempre o visível.
         val activeDownFocusRequester = when (activeDestination) {
-            LauncherDestination.HOME -> homeContentFocusRequester
+            LauncherDestination.HOME -> homeWeatherFocusRequester
             LauncherDestination.WATCH_NEXT -> if (watchNextHasShelves) {
                 watchNextContentFocusRequester
             } else {
                 watchNextActionsFocusRequester
             }
-            LauncherDestination.WIDGETS -> widgetsContentFocusRequester
             LauncherDestination.APPS -> appsFirstFilterFocusRequester
             LauncherDestination.SETTINGS -> settingsMenuFocusRequester
         }
@@ -1327,7 +1268,7 @@ private fun PureGLauncherShell(
             LauncherDestination.HOME -> if (hasHomeRightCard) {
                 homeRightCardFocusRequester
             } else {
-                homeContentFocusRequester
+                homeWeatherFocusRequester
             }
             LauncherDestination.WATCH_NEXT -> watchNextActionsFocusRequester
             else -> activeDownFocusRequester
@@ -1348,6 +1289,7 @@ private fun PureGLauncherShell(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .focusProperties { canFocus = !weatherDetailState.isOpen }
                     .then(
                         if (isEdgeToEdgeWatchNext) {
                             Modifier
@@ -1379,9 +1321,11 @@ private fun PureGLauncherShell(
                         },
                         onOpenWatchNextProgram = onOpenWatchNextProgram,
                         onOpenWatchNextTab = { onSelectDestination(LauncherDestination.WATCH_NEXT) },
+                        onOpenWeatherForecast = onOpenWeatherForecast,
                         topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.HOME),
                         firstFavoriteFocusRequester = homeContentFocusRequester,
                         topRightCardFocusRequester = homeRightCardFocusRequester,
+                        weatherFocusRequester = homeWeatherFocusRequester,
                     )
 
                     LauncherDestination.WATCH_NEXT -> WatchNextScreen(
@@ -1398,16 +1342,6 @@ private fun PureGLauncherShell(
                         topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.WATCH_NEXT),
                         firstContentFocusRequester = watchNextContentFocusRequester,
                         topActionsFocusRequester = watchNextActionsFocusRequester,
-                    )
-
-                    LauncherDestination.WIDGETS -> WidgetsScreen(
-                        uiState = uiState,
-                        onRefreshWidgets = onRefreshWidgets,
-                        onWidgetLayoutChange = onWidgetLayoutChange,
-                        onApplyPrivateDns = onApplyPrivateDns,
-                        onToggleLocalDnsVpn = onToggleLocalDnsVpn,
-                        topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.WIDGETS),
-                        firstContentFocusRequester = widgetsContentFocusRequester,
                     )
 
                     LauncherDestination.APPS -> AppsScreen(
@@ -1438,7 +1372,7 @@ private fun PureGLauncherShell(
                         onAppIconShapeChange = onAppIconShapeChange,
                         onAppIconSizeChange = onAppIconSizeChange,
                         onDominantIconAccentEnabled = onDominantIconAccentEnabled,
-                        onShowWidgetsTab = onShowWidgetsTab,
+                        onShowHomeAppLabels = onShowHomeAppLabels,
                         onMediaIslandEnabled = onMediaIslandEnabled,
                         onTopBarVpnBadgeEnabled = onTopBarVpnBadgeEnabled,
                         onExpressiveFocusScaleEnabled = onExpressiveFocusScaleEnabled,
@@ -1463,7 +1397,6 @@ private fun PureGLauncherShell(
                         onLanguageChange = onLanguageChange,
                         onWeatherCityChange = onWeatherCityChange,
                         onDynamicWallpaperEnabledToggle = onDynamicWallpaperEnabledToggle,
-                        onDynamicWallpaperSkyOnlyHomeToggle = onDynamicWallpaperSkyOnlyHomeToggle,
                         onDynamicWallpaperChristmasModeChange = onDynamicWallpaperChristmasModeChange,
                         onDynamicWallpaperRefreshNow = onDynamicWallpaperRefreshNow,
                         onDynamicWallpaperSearchCities = onDynamicWallpaperSearchCities,
@@ -1476,8 +1409,6 @@ private fun PureGLauncherShell(
                         onPersonalMessageEnabledToggle = onPersonalMessageEnabledToggle,
                         onPersonalMessageUrlSave = onPersonalMessageUrlSave,
                         onPersonalMessageTestSync = onPersonalMessageTestSync,
-                        onApplyPrivateDns = onApplyPrivateDns,
-                        onToggleLocalDnsVpn = onToggleLocalDnsVpn,
                         onDreamClockToggle = onDreamClockToggle,
                         onDreamWeekdayToggle = onDreamWeekdayToggle,
                         onDreamWeatherToggle = onDreamWeatherToggle,
@@ -1510,7 +1441,7 @@ private fun PureGLauncherShell(
             }
             val showVpnTopBar = BuildConfig.ENABLE_GITHUB_UPDATER && uiState.topBarVpnBadgeEnabled
             val isVpnActiveTopBar = if (showVpnTopBar) {
-                rememberIsAnyVpnActive(uiState.privateDnsState.isLocalVpnActive)
+                rememberIsAnyVpnActive(false)
             } else {
                 false
             }
@@ -1526,7 +1457,6 @@ private fun PureGLauncherShell(
                 onMediaSkipPrevious = onMediaSkipPrevious,
                 onMediaSkipNext = onMediaSkipNext,
                 onOpenNowPlayingApp = onOpenNowPlayingApp,
-                showWidgetsTab = uiState.showWidgetsTab,
                 showNotificationsButton = true,
                 onNotificationsClick = { showNotifications = true },
                 notificationsFocusRequester = notificationsFocusRequester,
@@ -1557,9 +1487,23 @@ private fun PureGLauncherShell(
                         }
                     }
                 },
-                modifier = Modifier.align(Alignment.TopCenter),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .focusProperties { canFocus = !weatherDetailState.isOpen },
             )
 
+            if (weatherDetailState.isOpen) {
+                io.pureg.launcher.ui.components.WeatherForecastSideSheet(
+                    state = weatherDetailState,
+                    dynamicWallpaperUiState = uiState.dynamicWallpaperUiState,
+                    onRefresh = onRefreshWeatherForecast,
+                    onSearchCities = onDynamicWallpaperSearchCities,
+                    onClearCitySearch = onDynamicWallpaperClearCitySearch,
+                    onSelectCity = onDynamicWallpaperSelectCity,
+                    onDismiss = onCloseWeatherForecast,
+                    onClosedFocusRequester = homeWeatherFocusRequester,
+                )
+            }
             if (showNotifications) {
                 io.pureg.launcher.ui.components.NotificationsCenterDialog(
                     kinds = notificationKinds,
@@ -1613,6 +1557,5 @@ private fun LauncherDestination.toScrimDestination(): WallpaperScrimProgression.
         LauncherDestination.HOME -> WallpaperScrimProgression.LauncherDestinationLike.HOME
         LauncherDestination.WATCH_NEXT -> WallpaperScrimProgression.LauncherDestinationLike.WATCH_NEXT
         LauncherDestination.APPS -> WallpaperScrimProgression.LauncherDestinationLike.APPS
-        LauncherDestination.WIDGETS -> WallpaperScrimProgression.LauncherDestinationLike.WIDGETS
         LauncherDestination.SETTINGS -> WallpaperScrimProgression.LauncherDestinationLike.SETTINGS
     }

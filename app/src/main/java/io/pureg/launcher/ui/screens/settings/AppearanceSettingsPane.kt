@@ -14,6 +14,8 @@ import io.pureg.launcher.feature.personalmessage.PersonalMessageUiState
 import io.pureg.launcher.ui.LauncherUiState
 import io.pureg.launcher.ui.screens.LocalSettingsTopBarFocusRequester
 import io.pureg.launcher.ui.screens.SettingsActionCard
+import io.pureg.launcher.ui.screens.SettingsAppIconShapePreviewRow
+import io.pureg.launcher.ui.screens.SettingsAppIconSizePreviewRow
 import io.pureg.launcher.ui.screens.SettingsChipSelectorRow
 import io.pureg.launcher.ui.screens.SettingsSectionGroup
 import io.pureg.launcher.ui.screens.SettingsThemeDirectSelectorRow
@@ -43,7 +45,7 @@ internal fun AppearanceSettingsPane(
     onAppIconShapeChange: (AppIconShape) -> Unit,
     onAppIconSizeChange: (AppIconSize) -> Unit,
     onDominantIconAccentEnabled: (Boolean) -> Unit,
-    onShowWidgetsTab: (Boolean) -> Unit,
+    onShowHomeAppLabels: (Boolean) -> Unit,
     onMediaIslandEnabled: (Boolean) -> Unit,
     onTopBarVpnBadgeEnabled: (Boolean) -> Unit,
     onPersonalMessageEnabledToggle: (Boolean) -> Unit,
@@ -119,29 +121,27 @@ internal fun AppearanceSettingsPane(
     // 3. Ícones (Forma & Tamanho + acento dominante)
     SettingsSectionGroup(title = stringResource(R.string.settings_acc_icons_title)) {
         CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-            SettingsChipSelectorRow(
+            SettingsAppIconShapePreviewRow(
                 title = stringResource(R.string.settings_icon_shape_title),
-                options = AppIconShape.entries,
-                selectedOption = uiState.appIconShape,
-                keySelector = { it.name },
-                labelProvider = { stringResource(it.labelRes) },
+                selectedShape = uiState.appIconShape,
                 onSelect = onAppIconShapeChange,
-                isFirstRow = false,
-                isLastRow = false,
                 rightPanelFirstItemRequester = dummyFirstRequester,
                 activeCategoryRequester = activeCategoryRequester,
             )
-            SettingsChipSelectorRow(
+            SettingsAppIconSizePreviewRow(
                 title = stringResource(R.string.settings_icon_size_title),
-                options = AppIconSize.entries,
-                selectedOption = uiState.appIconSize,
-                keySelector = { it.name },
-                labelProvider = { stringResource(it.labelRes) },
+                selectedSize = uiState.appIconSize,
+                previewShape = uiState.appIconShape,
                 onSelect = onAppIconSizeChange,
-                isFirstRow = false,
-                isLastRow = false,
                 rightPanelFirstItemRequester = dummyFirstRequester,
                 activeCategoryRequester = activeCategoryRequester,
+            )
+            SettingsToggleCard(
+                title = stringResource(R.string.settings_show_home_app_labels_title),
+                subtitle = stringResource(R.string.settings_show_home_app_labels_desc),
+                checked = uiState.showHomeAppLabels,
+                onCheckedChange = onShowHomeAppLabels,
+                iconRes = R.drawable.ic_apps_grid,
             )
             SettingsToggleCard(
                 title = stringResource(R.string.settings_dominant_icon_accent_title),
@@ -168,13 +168,6 @@ internal fun AppearanceSettingsPane(
     }
     SettingsSectionGroup(title = stringResource(R.string.settings_section_home_topbar_title)) {
         CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-            SettingsToggleCard(
-                title = stringResource(R.string.settings_show_widgets_tab_title),
-                subtitle = stringResource(R.string.settings_show_widgets_tab_desc),
-                checked = uiState.showWidgetsTab,
-                onCheckedChange = onShowWidgetsTab,
-                iconRes = R.drawable.ic_widgets,
-            )
             SettingsToggleCard(
                 title = stringResource(R.string.settings_media_island_title),
                 subtitle = stringResource(R.string.settings_media_island_desc),

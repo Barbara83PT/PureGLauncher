@@ -102,11 +102,11 @@ object AppIconStyleResolver {
                     gridColumns = 7,
                     gridSpacing = 14.dp,
                     fallbackBannerIconPadding = 14.dp,
-                    targetWidthPx = 240,
-                    targetHeightPx = 135,
+                    targetWidthPx = 360,
+                    targetHeightPx = 202,
                     ultraLightWidthPx = 192,
                     ultraLightHeightPx = 108,
-                    iconTargetPx = 80,
+                    iconTargetPx = 192,
                     ultraLightIconTargetPx = 64,
                 )
 
@@ -118,11 +118,11 @@ object AppIconStyleResolver {
                     gridColumns = 6,
                     gridSpacing = 16.dp,
                     fallbackBannerIconPadding = 16.dp,
-                    targetWidthPx = 280,
-                    targetHeightPx = 158,
+                    targetWidthPx = 440,
+                    targetHeightPx = 248,
                     ultraLightWidthPx = 220,
                     ultraLightHeightPx = 124,
-                    iconTargetPx = 96,
+                    iconTargetPx = 240,
                     ultraLightIconTargetPx = 72,
                 )
 
@@ -134,11 +134,11 @@ object AppIconStyleResolver {
                     gridColumns = 5,
                     gridSpacing = 18.dp,
                     fallbackBannerIconPadding = 18.dp,
-                    targetWidthPx = 320,
-                    targetHeightPx = 180,
+                    targetWidthPx = 520,
+                    targetHeightPx = 292,
                     ultraLightWidthPx = 240,
                     ultraLightHeightPx = 135,
-                    iconTargetPx = 112,
+                    iconTargetPx = 288,
                     ultraLightIconTargetPx = 88,
                 )
             }
@@ -152,11 +152,11 @@ object AppIconStyleResolver {
                     gridColumns = 8,
                     gridSpacing = 14.dp,
                     fallbackBannerIconPadding = 14.dp,
-                    targetWidthPx = 88,
-                    targetHeightPx = 88,
+                    targetWidthPx = 192,
+                    targetHeightPx = 192,
                     ultraLightWidthPx = 72,
                     ultraLightHeightPx = 72,
-                    iconTargetPx = 88,
+                    iconTargetPx = 192,
                     ultraLightIconTargetPx = 72,
                 )
 
@@ -168,11 +168,11 @@ object AppIconStyleResolver {
                     gridColumns = 7,
                     gridSpacing = 16.dp,
                     fallbackBannerIconPadding = 16.dp,
-                    targetWidthPx = 104,
-                    targetHeightPx = 104,
+                    targetWidthPx = 240,
+                    targetHeightPx = 240,
                     ultraLightWidthPx = 80,
                     ultraLightHeightPx = 80,
-                    iconTargetPx = 104,
+                    iconTargetPx = 240,
                     ultraLightIconTargetPx = 80,
                 )
 
@@ -184,11 +184,11 @@ object AppIconStyleResolver {
                     gridColumns = 6,
                     gridSpacing = 18.dp,
                     fallbackBannerIconPadding = 18.dp,
-                    targetWidthPx = 124,
-                    targetHeightPx = 124,
+                    targetWidthPx = 288,
+                    targetHeightPx = 288,
                     ultraLightWidthPx = 96,
                     ultraLightHeightPx = 96,
-                    iconTargetPx = 124,
+                    iconTargetPx = 288,
                     ultraLightIconTargetPx = 96,
                 )
             }

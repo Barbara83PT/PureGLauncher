@@ -63,6 +63,7 @@ import io.pureg.launcher.ui.AppMoveModeState
 import io.pureg.launcher.ui.components.AppTileDpadKeyHandler
 import io.pureg.launcher.ui.components.AppTileKeyAction
 import io.pureg.launcher.ui.components.FavoritesEmptyState
+import io.pureg.launcher.ui.components.PureGAppIconCard
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
@@ -76,59 +77,94 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 @Composable
 fun GlassHomeClockBlock(
     timeText: String,
+    dateLine: String,
     weatherCompact: String,
     inkColor: Color,
     textShadow: Shadow?,
+    onClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val tokens = rememberGlassTvOsTokens()
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val scheme = LocalPureGVisualScheme.current
+    val shape = RoundedCornerShape(scheme.cardRadius)
 
-    Column(
-        modifier = modifier.padding(top = 8.dp, bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = ClickableSurfaceDefaults.shape(shape = shape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = inkColor,
+            focusedContainerColor = scheme.hudSurfaceFocused.copy(alpha = 0.55f),
+            focusedContentColor = inkColor,
+            pressedContainerColor = scheme.hudSurfaceFocused.copy(alpha = 0.65f),
+            pressedContentColor = inkColor,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border.None,
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine),
     ) {
-        Text(
-            text = timeText,
-            style = MaterialTheme.typography.displaySmall.copy(
-                fontFamily = scheme.displayFont,
-                fontFeatureSettings = "tnum",
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 48.sp,
-                lineHeight = 52.sp,
-                letterSpacing = (-1).sp,
-                shadow = textShadow,
-            ),
-            color = inkColor,
-        )
-        Row(
-            modifier = Modifier.glassTvOsSurface(
-                tokens = tokens,
-                cornerRadius = 999.dp,
-                ultraLight = ultraLight,
-                baseColor = tokens.pillBg,
-            ).padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_weather),
-                contentDescription = null,
-                tint = if (scheme.isDay) scheme.primary else Color(0xFFFFD60A),
-                modifier = Modifier.size(18.dp),
-            )
             Text(
-                text = weatherCompact,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = scheme.bodyFont,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
+                text = timeText,
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = scheme.displayFont,
+                    fontFeatureSettings = "tnum",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 48.sp,
+                    lineHeight = 52.sp,
+                    letterSpacing = (-1).sp,
+                    shadow = textShadow,
                 ),
-                color = tokens.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                color = inkColor,
             )
+            if (dateLine.isNotBlank()) {
+                Text(
+                    text = dateLine,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = scheme.bodyFont,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        shadow = textShadow,
+                    ),
+                    color = inkColor.copy(alpha = 0.88f),
+                    maxLines = 1,
+                )
+            }
+            Row(
+                modifier = Modifier.glassTvOsSurface(
+                    tokens = tokens,
+                    cornerRadius = 999.dp,
+                    ultraLight = ultraLight,
+                    baseColor = tokens.pillBg,
+                ).padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_weather),
+                    contentDescription = null,
+                    tint = if (scheme.isDay) scheme.primary else Color(0xFFFFD60A),
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = weatherCompact,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = scheme.bodyFont,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    color = tokens.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -144,6 +180,7 @@ fun GlassHomeClockBlock(
 fun GlassHomeDock(
     favoriteApps: List<InstalledApp>,
     iconMetrics: AppIconMetrics,
+    showLabels: Boolean = true,
     moveMode: AppMoveModeState?,
     favoritesRowState: LazyListState,
     firstVisibleFavoriteIndex: Int,
@@ -156,6 +193,7 @@ fun GlassHomeDock(
     topBarFocusRequester: FocusRequester? = null,
     firstFavoriteFocusRequester: FocusRequester? = null,
     topRightCardFocusRequester: FocusRequester? = null,
+    weatherFocusRequester: FocusRequester? = null,
     hasTopRightCard: Boolean = false,
 ) {
     val tokens = rememberGlassTvOsTokens()
@@ -194,7 +232,7 @@ fun GlassHomeDock(
             FavoritesEmptyState(
                 onBrowseApps = onBrowseApps,
                 firstFocusRequester = firstFavoriteFocusRequester,
-                upFocusRequester = topBarFocusRequester,
+                upFocusRequester = weatherFocusRequester ?: topBarFocusRequester,
             )
         } else {
             Box(
@@ -211,37 +249,9 @@ fun GlassHomeDock(
                         .semantics { testTag = "home_favorites_shelf" },
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.home_favorites_title),
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontFamily = scheme.headlineFont,
-                                    fontSize = 24.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    lineHeight = 28.sp,
-                                ),
-                                color = tokens.text,
-                                maxLines = 1,
-                                overflow = TextOverflow.Visible,
-                            )
-                            Text(
-                                text = stringResource(R.string.home_favorites_zen_hint),
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = scheme.bodyFont,
-                                    fontSize = 14.sp,
-                                ),
-                                color = tokens.textMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Visible,
-                            )
-                        }
 
                         LazyRow(
                             state = favoritesRowState,
@@ -257,23 +267,25 @@ fun GlassHomeDock(
                                 val upTarget = if (
                                     hasTopRightCard &&
                                     topRightCardFocusRequester != null &&
-                                    (index >= 1 || favoriteApps.size == 1)
+                                    index >= 2
                                 ) {
                                     topRightCardFocusRequester
                                 } else {
-                                    topBarFocusRequester
+                                    weatherFocusRequester ?: topBarFocusRequester
                                 }
-                                GlassHomeDockCard(
+                                PureGAppIconCard(
                                     app = app,
                                     metrics = iconMetrics,
+                                    indexInContainer = index,
                                     isBeingMoved = moveMode?.packageName == app.packageName,
-                                    tokens = tokens,
-                                    ultraLight = ultraLight,
                                     onClick = { if (moveMode?.packageName == app.packageName) onFinishMoveMode() else onLaunchApp(app) },
                                     onLongClick = { if (!isBeingMovedCard(moveMode, app)) onOpenAppMenu(app) },
                                     onMoveDelta = onMoveFavoriteDelta,
                                     onFinishMove = onFinishMoveMode,
-                                    modifier = Modifier
+                                    showLabel = showLabels,
+                                    labelColorOverride = tokens.text,
+                                    focusedLabelColorOverride = tokens.focusText,
+                                    surfaceModifier = Modifier
                                         .then(
                                             if (index == firstVisibleFavoriteIndex && firstFavoriteFocusRequester != null) {
                                                 Modifier.focusRequester(firstFavoriteFocusRequester)
@@ -510,7 +522,7 @@ private fun GlassHomeDockManageCard(
         onClick = onClick,
         modifier = modifier
             .semantics { testTag = "home_manage_favorites" }
-            .width(160.dp)
+            .width(116.dp)
             .height(GlassTvOsDimensions.dockCardHeight)
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
@@ -551,7 +563,7 @@ private fun GlassHomeDockManageCard(
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "+ $label",
+                text = label.removePrefix("+ "),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = scheme.headlineFont,
                     fontSize = 16.sp,

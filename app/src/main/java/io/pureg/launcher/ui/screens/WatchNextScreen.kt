@@ -4,7 +4,9 @@ import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import coil3.compose.rememberAsyncImagePainter
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -244,52 +246,42 @@ fun WatchNextScreen(
             ) {
                 val canTriggerPermissionGrant = watchNext.needsPermissionPrompt &&
                     (watchNext.canRequestRuntimePermission || uiState.debloatCapability.isCompanionReady)
-                val headerActionNavModifier = Modifier.focusProperties {
-                    if (topBarFocusRequester != null) {
-                        up = topBarFocusRequester
+                if (canTriggerPermissionGrant || shelves.isEmpty()) {
+                    val headerActionNavModifier = Modifier.focusProperties {
+                        if (topBarFocusRequester != null) {
+                            up = topBarFocusRequester
+                        }
+                        if (shelves.isNotEmpty() && firstContentFocusRequester != null) {
+                            down = firstContentFocusRequester
+                        }
                     }
-                    if (shelves.isNotEmpty() && firstContentFocusRequester != null) {
-                        down = firstContentFocusRequester
-                    }
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (canTriggerPermissionGrant) {
-                        WatchNextActionPillButton(
-                            label = stringResource(R.string.watch_next_permission_grant),
-                            icon = Icons.Rounded.Check,
-                            highlighted = true,
-                            darkCinemaAdapted = isDarkCinemaBackdrop,
-                            onClick = onRequestListingPermission,
-                            modifier = headerActionNavModifier.then(
-                                if (topActionsFocusRequester != null) {
-                                    Modifier.focusRequester(topActionsFocusRequester)
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                        )
-                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (canTriggerPermissionGrant) {
+                            WatchNextActionPillButton(
+                                label = stringResource(R.string.watch_next_permission_grant),
+                                icon = Icons.Rounded.Check,
+                                highlighted = true,
+                                darkCinemaAdapted = isDarkCinemaBackdrop,
+                                onClick = onRequestListingPermission,
+                                modifier = headerActionNavModifier.then(
+                                    if (topActionsFocusRequester != null) {
+                                        Modifier.focusRequester(topActionsFocusRequester)
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                            )
+                        }
 
-                    if (shelves.isNotEmpty()) {
-                        val nextFormat = if (cardFormat == WatchNextCardFormat.LANDSCAPE) {
-                            WatchNextCardFormat.POSTER
-                        } else {
-                            WatchNextCardFormat.LANDSCAPE
-                        }
-                        val formatLabel = if (cardFormat == WatchNextCardFormat.LANDSCAPE) {
-                            stringResource(R.string.settings_watch_next_card_format_landscape)
-                        } else {
-                            stringResource(R.string.settings_watch_next_card_format_poster)
-                        }
                         WatchNextActionPillButton(
-                            label = formatLabel,
-                            icon = Icons.Rounded.Menu,
+                            label = stringResource(R.string.watch_next_services_button),
+                            icon = Icons.Rounded.Settings,
                             highlighted = false,
                             darkCinemaAdapted = isDarkCinemaBackdrop,
-                            onClick = { onCardFormatChange(nextFormat) },
+                            onClick = onOpenServicesSettings,
                             modifier = headerActionNavModifier.then(
                                 if (!canTriggerPermissionGrant && topActionsFocusRequester != null) {
                                     Modifier.focusRequester(topActionsFocusRequester)
@@ -298,34 +290,19 @@ fun WatchNextScreen(
                                 },
                             ),
                         )
-                    }
 
-                    WatchNextActionPillButton(
-                        label = stringResource(R.string.watch_next_services_button),
-                        icon = Icons.Rounded.Settings,
-                        highlighted = false,
-                        darkCinemaAdapted = isDarkCinemaBackdrop,
-                        onClick = onOpenServicesSettings,
-                        modifier = headerActionNavModifier.then(
-                            if (!canTriggerPermissionGrant && shelves.isEmpty() && topActionsFocusRequester != null) {
-                                Modifier.focusRequester(topActionsFocusRequester)
-                            } else {
-                                Modifier
+                        WatchNextActionPillButton(
+                            label = stringResource(R.string.watch_next_refresh),
+                            icon = Icons.Rounded.Refresh,
+                            highlighted = false,
+                            darkCinemaAdapted = isDarkCinemaBackdrop,
+                            onClick = {
+                                pendingRefreshToast = showDiagnostics
+                                onRefresh()
                             },
-                        ),
-                    )
-
-                    WatchNextActionPillButton(
-                        label = stringResource(R.string.watch_next_refresh),
-                        icon = Icons.Rounded.Refresh,
-                        highlighted = false,
-                        darkCinemaAdapted = isDarkCinemaBackdrop,
-                        onClick = {
-                            pendingRefreshToast = showDiagnostics
-                            onRefresh()
-                        },
-                        modifier = headerActionNavModifier,
-                    )
+                            modifier = headerActionNavModifier,
+                        )
+                    }
                 }
             }
 
@@ -395,6 +372,7 @@ fun WatchNextScreen(
                         // Lote 1 — Glass (Apple tvOS): folha de vidro tvOS suspensa com destaque,
                         // botão Retomar e grelha 2 colunas (Stitch `pureg_glass_continuar_a_ver`).
                         GlassWatchNextSheet(
+                            shelves = shelves,
                             entries = flatQueueEntries,
                             cardFormat = cardFormat,
                             enrichedPosterUrls = enrichedPosterUrls,
@@ -407,7 +385,7 @@ fun WatchNextScreen(
                             gridState = watchNextGridState,
                             firstVisibleWatchNextIndex = firstVisibleWatchNextIndex,
                             firstContentFocusRequester = firstContentFocusRequester,
-                            upFocusRequester = topActionsFocusRequester ?: topBarFocusRequester,
+                            upFocusRequester = topBarFocusRequester,
                         )
                     }
 
@@ -415,7 +393,10 @@ fun WatchNextScreen(
                         // Lote 1 — Stitch Nothing: cabeçalho técnico + grelha modular 3 colunas
                         // (progresso cirúrgico `#D71921`) + faixa compacta dos itens seguintes.
                         NothingWatchNextContent(
+                            shelves = shelves,
                             entries = flatQueueEntries,
+                            cardFormat = cardFormat,
+                            enrichedPosterUrls = enrichedPosterUrls,
                             activeQueueIndex = activeQueueIndex,
                             onActiveQueueIndexChange = { activeQueueIndex = it },
                             onProgramFocused = { focusedProgram = it },
@@ -423,7 +404,7 @@ fun WatchNextScreen(
                             gridState = watchNextGridState,
                             firstVisibleWatchNextIndex = firstVisibleWatchNextIndex,
                             firstContentFocusRequester = firstContentFocusRequester,
-                            upFocusRequester = topActionsFocusRequester ?: topBarFocusRequester,
+                            upFocusRequester = topBarFocusRequester,
                             navTitle = stringResource(R.string.nav_watch_next),
                             queueTitle = stringResource(R.string.watch_next_queue_title),
                             countLabel = if (flatQueueEntries.size == 1) {
@@ -436,20 +417,15 @@ fun WatchNextScreen(
 
                     PureGDesignProfile.MATERIAL_TONAL -> {
                         MaterialWatchNextContent(
-                            entries = flatQueueEntries,
+                            shelves = shelves,
+                            cardFormat = cardFormat,
                             enrichedPosterUrls = enrichedPosterUrls,
                             activeQueueIndex = activeQueueIndex,
-                            sectionTitle = stringResource(R.string.watch_next_queue_title),
-                            countLabel = if (flatQueueEntries.size == 1) {
-                                stringResource(R.string.watch_next_queue_count_one)
-                            } else {
-                                stringResource(R.string.watch_next_queue_count_other, flatQueueEntries.size)
-                            },
                             onActiveQueueIndexChange = { activeQueueIndex = it },
                             onProgramFocused = { focusedProgram = it },
                             onOpenProgram = onOpenProgram,
                             modifier = Modifier.fillMaxWidth().weight(1f),
-                            upFocusRequester = topActionsFocusRequester ?: topBarFocusRequester,
+                            upFocusRequester = topBarFocusRequester,
                             firstContentFocusRequester = firstContentFocusRequester,
                         )
                     }
@@ -1285,5 +1261,55 @@ private fun WatchNextDiagnosticBar(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+/**
+ * Renderiza capas em Continuar a Ver sem cortar posters verticais dentro de cartões panorâmicos 16:9:
+ * imagens panorâmicas preenchem o cartão (`Crop`), enquanto posters verticais são mostrados inteiros
+ * (`Fit`) sobre um fundo suave da própria capa.
+ */
+@Composable
+internal fun WatchNextArtworkImage(
+    imageRequest: ImageRequest,
+    contentDescription: String,
+    isLandscapeSlot: Boolean,
+    onError: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isPortraitArtwork by remember(imageRequest.data) { mutableStateOf(false) }
+    val painter = rememberAsyncImagePainter(
+        model = imageRequest,
+        onSuccess = { state ->
+            val img = state.result.image
+            val w = img.width
+            val h = img.height
+            isPortraitArtwork = isLandscapeSlot && w > 0 && h > 0 && h > w
+        },
+        onError = { onError() },
+    )
+    if (isPortraitArtwork) {
+        Box(modifier = modifier) {
+            Image(
+                painter = painter,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.28f,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Image(
+                painter = painter,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    } else {
+        Image(
+            painter = painter,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            modifier = modifier,
+        )
     }
 }

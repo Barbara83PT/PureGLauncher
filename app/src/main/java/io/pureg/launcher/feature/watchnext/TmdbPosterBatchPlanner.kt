@@ -26,15 +26,11 @@ internal object TmdbPosterBatchPlanner {
         enabled: Boolean,
     ): PosterBatchSignature = PosterBatchSignature(
         cardFormat = cardFormat,
-        programIds = if (cardFormat == WatchNextCardFormat.POSTER) {
-            shelves.asSequence()
-                .flatMap { it.items.asSequence() }
-                .map { it.id }
-                .take(MAX_BATCH_ITEMS)
-                .toList()
-        } else {
-            emptyList()
-        },
+        programIds = shelves.asSequence()
+            .flatMap { it.items.asSequence() }
+            .map { it.id }
+            .take(MAX_BATCH_ITEMS)
+            .toList(),
         token = token,
         enabled = enabled,
     )
@@ -43,6 +39,7 @@ internal object TmdbPosterBatchPlanner {
         shelves: List<WatchNextServiceShelf>,
         continueWatchingItems: List<ContinueWatchingItem>,
         existing: Map<String, String>,
+        cardFormat: WatchNextCardFormat = WatchNextCardFormat.POSTER,
     ): Map<String, String> {
         val result = LinkedHashMap(existing)
         shelves.asSequence()
@@ -53,9 +50,12 @@ internal object TmdbPosterBatchPlanner {
                         item.id == prog.id ||
                             (item.packageName == prog.packageName && item.title == prog.title)
                     }
-                    val knownPoster = matched?.posterUrl?.takeIf { it.isNotBlank() }
-                    if (knownPoster != null) {
-                        result[prog.id] = knownPoster
+                    val knownArtwork = when (cardFormat) {
+                        WatchNextCardFormat.POSTER -> matched?.posterUrl?.takeIf { it.isNotBlank() }
+                        WatchNextCardFormat.LANDSCAPE -> matched?.backdropUrl?.takeIf { it.isNotBlank() }
+                    }
+                    if (knownArtwork != null) {
+                        result[prog.id] = knownArtwork
                     }
                 }
             }

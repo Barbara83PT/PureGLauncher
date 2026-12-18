@@ -87,7 +87,7 @@ internal fun NothingAppInfoSheet(
         onDismissRequest = { close() },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            dismissOnBackPress = false,
+            dismissOnBackPress = true,
         ),
     ) {
         Box(

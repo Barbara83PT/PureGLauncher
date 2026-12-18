@@ -117,16 +117,9 @@ class Fase0CleanupRegressionTest {
     }
 
     @Test
-    fun `refreshWidgets atualiza fontes reais em vez de plugins externos mortos`() {
+    fun `subsistema de widgets foi completamente removido`() {
         val vmSrc = appFile("src/main/java/io/pureg/launcher/ui/LauncherViewModel.kt").readText()
-        val start = vmSrc.indexOf("fun refreshWidgets()")
-        assertTrue("refreshWidgets() tem de existir em LauncherViewModel", start >= 0)
-        val snippet = vmSrc.substring(start, (start + 350).coerceAtMost(vmSrc.length))
-        assertTrue(snippet.contains("wallpaperClockTickMillis"))
-        assertTrue(snippet.contains("systemStatusTick"))
-        assertTrue(snippet.contains("refreshWeather()"))
-        assertTrue(snippet.contains("watchNextRepository.refreshIfStale()"))
-        assertTrue(snippet.contains("nowPlayingRepository.syncPermissionAndSessions()"))
+        assertFalse(vmSrc.contains("fun refreshWidgets()"))
         assertFalse(vmSrc.contains("WidgetPluginHostRepository"))
         assertFalse(vmSrc.contains("openWidgetAction"))
     }

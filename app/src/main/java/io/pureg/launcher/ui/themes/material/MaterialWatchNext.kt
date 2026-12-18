@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -32,6 +34,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,11 +62,10 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
  */
 @Composable
 fun MaterialWatchNextContent(
-    entries: List<Pair<WatchNextServiceShelf, WatchNextProgramItem>>,
+    shelves: List<WatchNextServiceShelf>,
+    cardFormat: WatchNextCardFormat,
     enrichedPosterUrls: Map<String, String>,
     activeQueueIndex: Int,
-    sectionTitle: String,
-    countLabel: String,
     onActiveQueueIndexChange: (Int) -> Unit,
     onProgramFocused: (WatchNextProgramItem) -> Unit,
     onOpenProgram: (WatchNextProgramItem) -> Unit,
@@ -72,79 +74,126 @@ fun MaterialWatchNextContent(
     firstContentFocusRequester: FocusRequester? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    val listState = rememberLazyListState()
-    val firstVisibleIndex by remember(listState) {
-        derivedStateOf { listState.firstVisibleItemIndex }
+    val columnState = rememberLazyListState()
+    val flatIds = remember(shelves) {
+        shelves.flatMap { shelf -> shelf.items.map { it.id } }
     }
 
-    Column(
+    LazyColumn(
+        state = columnState,
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(top = 4.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 48.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Text(
-                text = sectionTitle,
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontFamily = scheme.headlineFont,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 24.sp,
-                ),
-                color = scheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Visible,
-            )
-            Text(
-                text = countLabel,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = scheme.labelFont,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                ),
-                color = scheme.primary,
-                maxLines = 1,
-            )
-        }
-
-        LazyRow(
-            state = listState,
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            itemsIndexed(
-                items = entries,
-                key = { _, pair -> "mtl:${pair.first.packageName}:${pair.second.id}" },
-            ) { idx, (shelf, program) ->
-                val focusModifier = Modifier
-                    .then(
-                        if (idx == firstVisibleIndex && firstContentFocusRequester != null) {
-                            Modifier.focusRequester(firstContentFocusRequester)
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .focusProperties {
-                        if (upFocusRequester != null) up = upFocusRequester
+        itemsIndexed(
+            items = shelves,
+            key = { _, shelf -> "mtl_shelf:${shelf.packageName}" },
+        ) { shelfIndex, shelf ->
+            val rowState = rememberLazyListState()
+            val shelfCountText = if (shelf.items.size == 1) {
+                stringResource(io.pureg.launcher.R.string.watch_next_queue_count_one)
+            } else {
+                stringResource(io.pureg.launcher.R.string.watch_next_queue_count_other, shelf.items.size)
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 48.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        val iconCtx = LocalContext.current
+                        val serviceIconReq = remember(shelf.packageName, shelf.activityName) {
+                            io.pureg.launcher.feature.apps.AppIconRequest(
+                                packageName = shelf.packageName,
+                                activityName = shelf.activityName,
+                                preferBanner = false,
+                                padNonAdaptiveIcon = true,
+                                targetWidthPx = 64,
+                                targetHeightPx = 64,
+                                preferRgb565 = false,
+                            )
+                        }
+                        AsyncImage(
+                            model = serviceIconReq,
+                            contentDescription = shelf.appLabel,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape),
+                        )
+                        Text(
+                            text = shelf.appLabel,
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontFamily = scheme.headlineFont,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 20.sp,
+                            ),
+                            color = scheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Visible,
+                        )
                     }
-                MaterialWatchNextCard(
-                    shelf = shelf,
-                    program = program,
-                    overridePosterUrl = enrichedPosterUrls[program.id],
-                    isActive = idx == activeQueueIndex,
-                    onClick = { onOpenProgram(program) },
-                    onFocused = {
-                        onActiveQueueIndexChange(idx)
-                        onProgramFocused(program)
-                    },
-                    modifier = focusModifier,
-                )
+                    Text(
+                        text = shelfCountText,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = scheme.labelFont,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                        ),
+                        color = scheme.primary,
+                        maxLines = 1,
+                    )
+                }
+
+                LazyRow(
+                    state = rowState,
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    itemsIndexed(
+                        items = shelf.items,
+                        key = { _, program -> "mtl:${shelf.packageName}:${program.id}" },
+                    ) { itemIndex, program ->
+                        val globalIdx = flatIds.indexOf(program.id).coerceAtLeast(0)
+                        val focusModifier = Modifier
+                            .then(
+                                if (shelfIndex == 0 && itemIndex == 0 && firstContentFocusRequester != null) {
+                                    Modifier.focusRequester(firstContentFocusRequester)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .focusProperties {
+                                if (shelfIndex == 0 && upFocusRequester != null) {
+                                    up = upFocusRequester
+                                }
+                            }
+                        MaterialWatchNextCard(
+                            shelf = shelf,
+                            program = program,
+                            cardFormat = cardFormat,
+                            overridePosterUrl = enrichedPosterUrls[program.id],
+                            isActive = globalIdx == activeQueueIndex,
+                            onClick = { onOpenProgram(program) },
+                            onFocused = {
+                                onActiveQueueIndexChange(globalIdx)
+                                onProgramFocused(program)
+                            },
+                            modifier = focusModifier,
+                        )
+                    }
+                }
             }
         }
     }
@@ -154,6 +203,7 @@ fun MaterialWatchNextContent(
 private fun MaterialWatchNextCard(
     shelf: WatchNextServiceShelf,
     program: WatchNextProgramItem,
+    cardFormat: WatchNextCardFormat,
     overridePosterUrl: String?,
     isActive: Boolean,
     onClick: () -> Unit,
@@ -170,12 +220,13 @@ private fun MaterialWatchNextCard(
     var posterLoadFailed by remember(resolvedArtworkUri) { mutableStateOf(false) }
     val metadataSubtitle = buildItemMetadataSubtitle(program)
     val resolvedUri = resolvedArtworkUri?.takeIf { it.isNotBlank() && !posterLoadFailed }
+    val isPoster = cardFormat == WatchNextCardFormat.POSTER
     val imageRequest = if (resolvedUri != null) {
-        remember(resolvedUri, profile.preferRgb565) {
+        remember(resolvedUri, isPoster, profile.preferRgb565) {
             val bitmapConfig = if (profile.preferRgb565) Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888
             ImageRequest.Builder(context)
                 .data(resolvedUri)
-                .size(480, 270)
+                .size(if (isPoster) 300 else 480, if (isPoster) 450 else 270)
                 .bitmapConfig(bitmapConfig)
                 .allowRgb565(profile.preferRgb565)
                 .build()
@@ -192,7 +243,7 @@ private fun MaterialWatchNextCard(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .width(232.dp)
+            .width(if (isPoster) 132.dp else 196.dp)
             .onFocusChanged {
                 isFocused = it.isFocused
                 if (it.isFocused) onFocused()
@@ -221,14 +272,14 @@ private fun MaterialWatchNextCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
+                    .aspectRatio(if (isPoster) 2f / 3f else 16f / 9f)
                     .background(scheme.surfaceContainer),
             ) {
                 if (resolvedUri != null && imageRequest != null) {
-                    AsyncImage(
-                        model = imageRequest,
+                    io.pureg.launcher.ui.screens.WatchNextArtworkImage(
+                        imageRequest = imageRequest,
                         contentDescription = program.title,
-                        contentScale = ContentScale.Crop,
+                        isLandscapeSlot = !isPoster,
                         onError = { posterLoadFailed = true },
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -259,19 +310,22 @@ private fun MaterialWatchNextCard(
                 }
             }
             Column(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     text = program.title,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = scheme.headlineFont,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp,
-                        lineHeight = 20.sp,
+                        fontSize = 14.sp,
+                        lineHeight = 17.sp,
                     ),
                     color = if (isFocused) focusedContent else normalContent,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (!metadataSubtitle.isNullOrBlank()) {
@@ -279,12 +333,12 @@ private fun MaterialWatchNextCard(
                         text = metadataSubtitle,
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = scheme.bodyFont,
-                            fontSize = 14.sp,
-                            lineHeight = 18.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 14.sp,
                         ),
                         color = if (isFocused) focusedContent.copy(alpha = 0.85f) else scheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Visible,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

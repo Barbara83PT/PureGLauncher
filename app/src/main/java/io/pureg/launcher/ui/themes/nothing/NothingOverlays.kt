@@ -96,7 +96,7 @@ fun NothingOverlayCardShell(
         onDismissRequest = { handleBack() },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            dismissOnBackPress = false,
+            dismissOnBackPress = true,
         ),
     ) {
         Box(

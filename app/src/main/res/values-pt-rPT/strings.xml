@@ -358,6 +358,11 @@
     <string name="dns_permission_needed_toast">Sem permissão para mudar o DNS aqui. Abre as instruções no diálogo de DNS e tenta de novo.</string>
     <string name="weather_stale">dados antigos</string>
     <string name="weather_fallback_city">cidade predefinida</string>
+    <string name="weather_forecast_hourly_title">Próximas horas</string>
+    <string name="weather_forecast_daily_title">Próximos 7 dias</string>
+    <string name="weather_forecast_today">Hoje</string>
+    <string name="weather_forecast_refresh">Atualizar</string>
+    <string name="weather_forecast_change_location">Alterar localização</string>
     <string name="settings_tmdb_token_desc_configured">Configurado · enriquece backdrops, logótipos, classificações e sinopses.</string>
     <string name="settings_tmdb_token_desc_unset">Opcional · utiliza apenas a arte do Watch Next sem token.</string>
     <string name="settings_tmdb_token_dialog_hint">Cola o teu Token de Leitura TMDB v4 (opcional). Deixa vazio para usar apenas a arte do Watch Next.</string>
@@ -459,9 +464,6 @@
     <string name="updater_error_installer">Não foi possível abrir o instalador do sistema para este APK.</string>
     <string name="updater_error_unknown_sources">Não foi possível abrir as definições de Origens Desconhecidas nesta TV.</string>
     <string name="updater_error_detail_format">Detalhe: %1$s</string>
-    <string name="dw_settings_sky_only_home_title">Só o céu no Início (transição suave)</string>
-    <string name="dw_settings_sky_only_home_desc_on">Mostra apenas o céu dinâmico no ecrã principal e revela suavemente a paisagem completa na proteção de ecrã</string>
-    <string name="dw_settings_sky_only_home_desc_off">Mostra sempre a paisagem completa no ecrã principal e na proteção de ecrã</string>
     <string name="onboarding_back">Anterior</string>
     <string name="onboarding_skip">Saltar</string>
     <string name="onboarding_next">Seguinte</string>
@@ -758,4 +760,6 @@
     <string name="settings_private_dns_system_guide">Para configurar o DNS Privado nesta TV, abra as Definições do Sistema Android e introduza o anfitrião manualmente.</string>
     <string name="settings_about_privacy_credits_title">Sobre, Privacidade e Créditos</string>
     <string name="onboarding_favorites_desc">Fixa aplicações favoritas no ecrã inicial com um clique (opcional).</string>
+    <string name="settings_show_home_app_labels_title">Mostrar nomes das aplicações no Início</string>
+    <string name="settings_show_home_app_labels_desc">Mostra apenas o nome abaixo de cada aplicação no Início ou oculta os nomes</string>
 </resources>

@@ -34,6 +34,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -83,6 +85,7 @@ fun PureGAppIconCard(
     onMoveDelta: (Int) -> Unit = {},
     onFinishMove: () -> Unit = {},
     showFavoriteBadge: Boolean = false,
+    showLabel: Boolean = true,
     fillAvailableWidth: Boolean = false,
     labelColorOverride: Color? = null,
     focusedLabelColorOverride: Color? = null,
@@ -275,6 +278,16 @@ fun PureGAppIconCard(
                         focusedBorder = moveBorder,
                         pressedBorder = moveBorder,
                     )
+                } else if (dominantAccentEnabled && !isGlassTheme && !isNothingTheme) {
+                    val accentBorder = Border(
+                        border = BorderStroke(scheme.focusBorderWidth, focusRingPrimary),
+                        shape = cardShape,
+                    )
+                    ClickableSurfaceDefaults.border(
+                        border = Border.None,
+                        focusedBorder = accentBorder,
+                        pressedBorder = accentBorder,
+                    )
                 } else {
                     TvFocusDefaults.expressiveCardBorder(shape = cardShape)
                 },
@@ -316,30 +329,18 @@ fun PureGAppIconCard(
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else if (preferBanner) {
-                        // Auditoria B2: banner wide (ex.: TizenTube) num mosaico não-16:9
-                        // (SQUARE/SQUIRCLE/SOFT_RECTANGLE/CIRCLE) passa a Fit com fundo
-                        // limpo e padding, em vez de Crop cortar as extremidades.
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    scheme.cardSurface,
-                                )
-                                .padding(horizontal = 10.dp, vertical = 12.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            AsyncImage(
-                                model = iconRequest,
-                                contentDescription = app.label,
-                                contentScale = ContentScale.Fit,
-                                alignment = Alignment.Center,
-                                colorFilter = iconColorFilter,
-                                onSuccess = {
-                                    appAccents = AdaptiveAccentCache.get(app.packageName)
-                                },
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
+                        AsyncImage(
+                            model = iconRequest,
+                            contentDescription = app.label,
+                            contentScale = ContentScale.Crop,
+                            alignment = Alignment.Center,
+                            colorFilter = iconColorFilter,
+                            filterQuality = FilterQuality.High,
+                            onSuccess = {
+                                appAccents = AdaptiveAccentCache.get(app.packageName)
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     } else if (isBannerMode) {
                         val topIconPadding = metrics.fallbackBannerIconPadding
                         val bottomIconPadding = metrics.fallbackBannerIconPadding
@@ -375,25 +376,19 @@ fun PureGAppIconCard(
                                 .fillMaxSize()
                                 .background(
                                     scheme.cardSurface,
-                                )
-                                .then(
-                                    if (app.hasTvBanner) {
-                                        Modifier.padding(6.dp)
-                                    } else {
-                                        Modifier
-                                    },
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
                             AsyncImage(
                                 model = iconRequest,
                                 contentDescription = app.label,
-                                contentScale = ContentScale.Fit,
+                                contentScale = ContentScale.Crop,
                                 alignment = Alignment.Center,
                                 colorFilter = iconColorFilter,
+                                filterQuality = FilterQuality.High,
                                 onSuccess = {
-                                appAccents = AdaptiveAccentCache.get(app.packageName)
-                            },
+                                    appAccents = AdaptiveAccentCache.get(app.packageName)
+                                },
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
@@ -507,35 +502,37 @@ fun PureGAppIconCard(
             }
         }
 
-        val labelStyle = MaterialTheme.typography.bodyMedium.copy(
-            fontWeight = FontWeight.Medium,
-        )
+        if (showLabel) {
+            val labelStyle = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Medium,
+            )
 
-        val resolvedLabelColor = if (isFocused) {
-            focusedLabelColorOverride ?: scheme.focusedWallpaperText
-        } else {
-            labelColorOverride ?: scheme.wallpaperText
+            val resolvedLabelColor = if (isFocused) {
+                focusedLabelColorOverride ?: scheme.focusedWallpaperText
+            } else {
+                labelColorOverride ?: scheme.wallpaperText
+            }
+            val useLightContainerShadow = labelColorOverride != null &&
+                isGlassTheme &&
+                glassPalette.isLightCapsuleSurface
+            Text(
+                text = app.label,
+                style = labelStyle.copy(
+                    fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
+                    shadow = if (useLightContainerShadow) {
+                        androidx.compose.ui.graphics.Shadow.None
+                    } else {
+                        scheme.wallpaperTextShadow
+                    },
+                ),
+                color = resolvedLabelColor,
+                textAlign = if (isBannerMode) TextAlign.Start else TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Visible,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+            )
         }
-        val useLightContainerShadow = labelColorOverride != null &&
-            isGlassTheme &&
-            glassPalette.isLightCapsuleSurface
-        Text(
-            text = app.label,
-            style = labelStyle.copy(
-                fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
-                shadow = if (useLightContainerShadow) {
-                    androidx.compose.ui.graphics.Shadow.None
-                } else {
-                    scheme.wallpaperTextShadow
-                },
-            ),
-            color = resolvedLabelColor,
-            textAlign = if (isBannerMode) TextAlign.Start else TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Visible,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-        )
     }
 }

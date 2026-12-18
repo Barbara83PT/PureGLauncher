@@ -358,6 +358,11 @@
     <string name="dns_permission_needed_toast">No permission to change DNS here. Open the instructions in the DNS dialog and try again.</string>
     <string name="weather_stale">older data</string>
     <string name="weather_fallback_city">default city</string>
+    <string name="weather_forecast_hourly_title">Next hours</string>
+    <string name="weather_forecast_daily_title">Next 7 days</string>
+    <string name="weather_forecast_today">Today</string>
+    <string name="weather_forecast_refresh">Refresh</string>
+    <string name="weather_forecast_change_location">Change location</string>
     <string name="settings_tmdb_token_desc_configured">Configured · enriches backdrops, logos, ratings, and synopsis.</string>
     <string name="settings_tmdb_token_desc_unset">Optional · uses Watch Next artwork without a token.</string>
     <string name="settings_tmdb_token_dialog_hint">Paste your optional TMDB v4 Read Access Token. Leave empty to use Watch Next artwork only.</string>
@@ -459,9 +464,6 @@
     <string name="updater_error_installer">Impossible de lancer l’installateur Android pour l’APK téléchargé.</string>
     <string name="updater_error_unknown_sources">Impossible d’ouvrir les paramètres d’installation d’applis inconnues sur ce téléviseur.</string>
     <string name="updater_error_detail_format">Détails : %1$s</string>
-    <string name="dw_settings_sky_only_home_title">Ciel uniquement à l’accueil (transition fluide)</string>
-    <string name="dw_settings_sky_only_home_desc_on">Affiche uniquement le ciel dynamique à l’accueil et révèle doucement le paysage complet dans l’économiseur</string>
-    <string name="dw_settings_sky_only_home_desc_off">Affiche toujours le paysage complet à l’accueil et dans l’économiseur</string>
     <string name="onboarding_back">Retour</string>
     <string name="onboarding_skip">Ignorer</string>
     <string name="onboarding_next">Suivant</string>
@@ -758,4 +760,6 @@
     <string name="settings_private_dns_system_guide">To configure Private DNS on this TV, open Android System Settings and enter your hostname manually.</string>
     <string name="settings_about_privacy_credits_title">About, Privacy &amp; Credits</string>
     <string name="onboarding_favorites_desc">Pin favourite apps to your Home dock in one click (optional).</string>
+    <string name="settings_show_home_app_labels_title">Show app names on Home</string>
+    <string name="settings_show_home_app_labels_desc">Display only the app name below each icon on Home, or hide names completely</string>
 </resources>

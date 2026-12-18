@@ -119,10 +119,12 @@ fun HomeScreen(
     onApplyFavorites: (Set<String>) -> Unit = {},
     onOpenWatchNextProgram: (WatchNextProgramItem) -> Unit = {},
     onOpenWatchNextTab: () -> Unit = {},
+    onOpenWeatherForecast: () -> Unit = {},
     modifier: Modifier = Modifier,
     topBarFocusRequester: FocusRequester? = null,
     firstFavoriteFocusRequester: FocusRequester? = null,
     topRightCardFocusRequester: FocusRequester? = null,
+    weatherFocusRequester: FocusRequester? = null,
 ) {
     val moveMode = uiState.moveModeState?.takeIf { it.source == AppTileSource.HOME_FAVORITES }
     val personalMessageState = uiState.personalMessageState
@@ -162,6 +164,7 @@ fun HomeScreen(
     val scheme = LocalPureGVisualScheme.current
     val cardMessage = personalMessageState.activeMessage?.takeIf { personalMessageState.isEnabled }
     val hasTopRightFocusableCard = cardMessage != null
+    val resolvedWeatherFocusRequester = weatherFocusRequester ?: remember { FocusRequester() }
 
     val hasDynamicScene = uiState.dynamicWallpaperUiState.isEnabled && uiState.dynamicWallpaperUiState.scene != null
     val bottomDockScrimAlpha = when {
@@ -209,9 +212,11 @@ fun HomeScreen(
                 onRevealPersonalMessage = onRevealPersonalMessage,
                 onOpenMessageReader = { message -> readerDialogMessage = message },
                 onDateChanged = onPersonalMessageDateChanged,
+                onOpenWeatherForecast = onOpenWeatherForecast,
                 topBarFocusRequester = topBarFocusRequester,
                 favoritesFocusRequester = firstFavoriteFocusRequester,
                 topRightCardFocusRequester = topRightCardFocusRequester,
+                weatherFocusRequester = resolvedWeatherFocusRequester,
                 modifier = Modifier
                     .semantics { testTag = "home_top_header" }
                     .padding(horizontal = 48.dp),
@@ -224,6 +229,7 @@ fun HomeScreen(
                     hasDynamicScene = hasDynamicScene,
                     favoriteApps = uiState.favoriteApps,
                     iconMetrics = uiState.appIconMetrics,
+                    showLabels = uiState.showHomeAppLabels,
                     moveMode = moveMode,
                     favoritesRowState = favoritesRowState,
                     firstVisibleFavoriteIndex = firstVisibleFavoriteIndex,
@@ -235,6 +241,7 @@ fun HomeScreen(
                     topBarFocusRequester = topBarFocusRequester,
                     firstFavoriteFocusRequester = firstFavoriteFocusRequester,
                     topRightCardFocusRequester = topRightCardFocusRequester,
+                    weatherFocusRequester = resolvedWeatherFocusRequester,
                     hasTopRightCard = hasTopRightFocusableCard,
                     modifier = Modifier.semantics { testTag = "home_favorites_shelf" },
                 )
@@ -242,6 +249,7 @@ fun HomeScreen(
                 GlassHomeDock(
                     favoriteApps = uiState.favoriteApps,
                     iconMetrics = uiState.appIconMetrics,
+                    showLabels = uiState.showHomeAppLabels,
                     moveMode = moveMode,
                     favoritesRowState = favoritesRowState,
                     firstVisibleFavoriteIndex = firstVisibleFavoriteIndex,
@@ -253,6 +261,7 @@ fun HomeScreen(
                     topBarFocusRequester = topBarFocusRequester,
                     firstFavoriteFocusRequester = firstFavoriteFocusRequester,
                     topRightCardFocusRequester = topRightCardFocusRequester,
+                    weatherFocusRequester = resolvedWeatherFocusRequester,
                     hasTopRightCard = hasTopRightFocusableCard,
                     modifier = Modifier.semantics { testTag = "home_favorites_shelf" },
                 )
@@ -261,6 +270,7 @@ fun HomeScreen(
                     hasDynamicScene = hasDynamicScene,
                     favoriteApps = uiState.favoriteApps,
                     iconMetrics = uiState.appIconMetrics,
+                    showLabels = uiState.showHomeAppLabels,
                     moveMode = moveMode,
                     favoritesRowState = favoritesRowState,
                     firstVisibleFavoriteIndex = firstVisibleFavoriteIndex,
@@ -272,6 +282,7 @@ fun HomeScreen(
                     topBarFocusRequester = topBarFocusRequester,
                     firstFavoriteFocusRequester = firstFavoriteFocusRequester,
                     topRightCardFocusRequester = topRightCardFocusRequester,
+                    weatherFocusRequester = resolvedWeatherFocusRequester,
                     hasTopRightCard = hasTopRightFocusableCard,
                     modifier = Modifier.semantics { testTag = "home_favorites_shelf" },
                 )
@@ -310,10 +321,12 @@ private fun HomeTopHeader(
     onRevealPersonalMessage: (String) -> Unit,
     onOpenMessageReader: (ResolvedPersonalMessage) -> Unit,
     onDateChanged: (LocalDate) -> Unit,
+    onOpenWeatherForecast: () -> Unit,
     modifier: Modifier = Modifier,
     topBarFocusRequester: FocusRequester? = null,
     favoritesFocusRequester: FocusRequester? = null,
     topRightCardFocusRequester: FocusRequester? = null,
+    weatherFocusRequester: FocusRequester? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val locale = Locale.getDefault()
@@ -352,9 +365,11 @@ private fun HomeTopHeader(
         cardMessage = cardMessage,
         isMessageRevealed = isMessageRevealed,
         onMessageClick = handleMessageClick,
+        onOpenWeatherForecast = onOpenWeatherForecast,
         topBarFocusRequester = topBarFocusRequester,
         favoritesFocusRequester = favoritesFocusRequester,
         topRightCardFocusRequester = topRightCardFocusRequester,
+        weatherFocusRequester = weatherFocusRequester,
         modifier = modifier,
     )
 }
@@ -391,15 +406,31 @@ private fun HomeZenTopStrip(
     cardMessage: ResolvedPersonalMessage?,
     isMessageRevealed: Boolean,
     onMessageClick: (ResolvedPersonalMessage) -> Unit,
+    onOpenWeatherForecast: () -> Unit,
     topBarFocusRequester: FocusRequester?,
     favoritesFocusRequester: FocusRequester?,
     topRightCardFocusRequester: FocusRequester?,
+    weatherFocusRequester: FocusRequester?,
     modifier: Modifier = Modifier,
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val isDot = scheme.profile == PureGDesignProfile.NOTHING_DOT
     val isGlass = scheme.profile == PureGDesignProfile.GLASS_CRISTAL
     val (fg, sub, shadow) = homeFloatingInkColors(scheme, hasDynamicScene)
+    val resolvedWeatherFocusRequester = weatherFocusRequester ?: remember { FocusRequester() }
+    val weatherClockFocusModifier = Modifier
+        .focusRequester(resolvedWeatherFocusRequester)
+        .focusProperties {
+            if (topBarFocusRequester != null) {
+                up = topBarFocusRequester
+            }
+            if (favoritesFocusRequester != null) {
+                down = favoritesFocusRequester
+            }
+            if (cardMessage != null && topRightCardFocusRequester != null) {
+                applyHorizontalFocus(layoutDirection = layoutDirection, end = topRightCardFocusRequester)
+            }
+        }
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -410,10 +441,12 @@ private fun HomeZenTopStrip(
             // Lote 1 — Stitch Glass: relógio hero 48.sp + pílula de meteorologia por baixo (empilhados).
             GlassHomeClockBlock(
                 timeText = timeText,
+                dateLine = dateLine,
                 weatherCompact = weatherCompact,
                 inkColor = fg,
                 textShadow = shadow,
-                modifier = Modifier,
+                onClick = onOpenWeatherForecast,
+                modifier = weatherClockFocusModifier,
             )
         } else if (isDot) {
             // Lote 1 — Stitch Nothing: herói modular (relógio dot-matrix + módulos bento com dados reais).
@@ -421,53 +454,93 @@ private fun HomeZenTopStrip(
                 timeText = timeText,
                 dateLine = dateLine,
                 weatherState = uiState.weatherState,
-                privateDnsState = uiState.privateDnsState,
                 ink = fg,
                 inkSecondary = sub,
                 inkShadow = shadow,
                 moduleContainer = homeCardContainerColor(scheme),
+                onWeatherClick = onOpenWeatherForecast,
+                weatherModifier = weatherClockFocusModifier,
             )
         } else {
             // Stitch Material Tonal: relógio cinematográfico 44.sp + meteorologia logo abaixo à esquerda.
-            Column(
-                modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = timeText,
-                    style = MaterialTheme.typography.displaySmall.copy(
-                        fontFamily = scheme.displayFont,
-                        fontFeatureSettings = "tnum",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 48.sp,
-                        lineHeight = 52.sp,
-                        letterSpacing = (-0.6).sp,
-                        shadow = shadow,
+            val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+            val clockShape = RoundedCornerShape(scheme.cardRadius)
+            Surface(
+                onClick = onOpenWeatherForecast,
+                modifier = weatherClockFocusModifier,
+                shape = ClickableSurfaceDefaults.shape(shape = clockShape),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = Color.Transparent,
+                    contentColor = fg,
+                    focusedContainerColor = scheme.hudSurfaceFocused.copy(alpha = 0.55f),
+                    focusedContentColor = fg,
+                    pressedContainerColor = scheme.hudSurfaceFocused.copy(alpha = 0.65f),
+                    pressedContentColor = fg,
+                ),
+                border = ClickableSurfaceDefaults.border(
+                    border = Border.None,
+                    focusedBorder = Border(
+                        BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                        shape = clockShape,
                     ),
-                    color = fg,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ),
+                scale = ClickableSurfaceDefaults.scale(
+                    focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine,
+                ),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_weather),
-                        contentDescription = null,
-                        tint = if (scheme.profile.isMaterial) scheme.primary else scheme.tertiary,
-                        modifier = Modifier.size(18.dp),
-                    )
                     Text(
-                        text = weatherCompact,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = scheme.bodyFont,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
+                        text = timeText,
+                        style = MaterialTheme.typography.displaySmall.copy(
+                            fontFamily = scheme.displayFont,
+                            fontFeatureSettings = "tnum",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 48.sp,
+                            lineHeight = 52.sp,
+                            letterSpacing = (-0.6).sp,
                             shadow = shadow,
                         ),
-                        color = sub,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        color = fg,
                     )
+                    if (dateLine.isNotBlank()) {
+                        Text(
+                            text = dateLine,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = scheme.bodyFont,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                shadow = shadow,
+                            ),
+                            color = sub,
+                            maxLines = 1,
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_weather),
+                            contentDescription = null,
+                            tint = if (scheme.profile.isMaterial) scheme.primary else scheme.tertiary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = weatherCompact,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = scheme.bodyFont,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                shadow = shadow,
+                            ),
+                            color = sub,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
@@ -479,7 +552,7 @@ private fun HomeZenTopStrip(
                 scheme = scheme,
                 onClick = { onMessageClick(cardMessage) },
                 modifier = Modifier
-                    .widthIn(max = 500.dp)
+                    .widthIn(max = 560.dp)
                     .then(
                         if (topRightCardFocusRequester != null) {
                             Modifier.focusRequester(topRightCardFocusRequester)
@@ -490,8 +563,8 @@ private fun HomeZenTopStrip(
                     .focusProperties {
                         if (topBarFocusRequester != null) {
                             up = topBarFocusRequester
-                            applyHorizontalFocus(layoutDirection = layoutDirection, start = topBarFocusRequester)
                         }
+                        applyHorizontalFocus(layoutDirection = layoutDirection, start = resolvedWeatherFocusRequester)
                         if (favoritesFocusRequester != null) {
                             down = favoritesFocusRequester
                         }
@@ -511,7 +584,7 @@ private fun HomeCompactMessagePill(
 ) {
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     var isFocused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(scheme.chipRadius)
+    val shape = RoundedCornerShape(if (isRevealed) scheme.cardRadius else scheme.chipRadius)
     val bg = homeCardContainerColor(scheme)
     val isDot = scheme.profile == PureGDesignProfile.NOTHING_DOT
 
@@ -546,13 +619,14 @@ private fun HomeCompactMessagePill(
             val fg = if (isFocused) scheme.itemFocusedText else scheme.onSurface
 
             Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = if (revealed) Alignment.Top else Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (isDot) {
                     Box(
                         modifier = Modifier
+                            .padding(top = if (revealed) 6.dp else 0.dp)
                             .size(8.dp)
                             .background(if (isDot && !isFocused) scheme.error else fg, CircleShape),
                     )
@@ -561,7 +635,9 @@ private fun HomeCompactMessagePill(
                         painter = painterResource(id = R.drawable.ic_message_envelope),
                         contentDescription = null,
                         tint = if (isFocused) fg else scheme.tertiary,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier
+                            .padding(top = if (revealed) 3.dp else 0.dp)
+                            .size(16.dp),
                     )
                 }
                 Text(
@@ -569,34 +645,35 @@ private fun HomeCompactMessagePill(
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = scheme.bodyFont,
                         fontWeight = FontWeight.Medium,
+                        lineHeight = 20.sp,
                     ),
                     color = fg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    maxLines = if (revealed) Int.MAX_VALUE else 2,
+                    overflow = if (revealed) TextOverflow.Clip else TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                Text(
-                    text = if (scheme.profile.isNothing) {
-                        "OK"
-                    } else if (!revealed) {
-                        stringResource(R.string.personal_message_tap_to_reveal)
-                    } else {
-                        "OK"
-                    },
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = scheme.labelFont,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    color = if (isFocused) {
-                        scheme.itemFocusedText
-                    } else if (isDot) {
-                        scheme.error
-                    } else {
-                        scheme.primary
-                    },
-                    maxLines = 1,
-                )
+                if (!revealed) {
+                    Text(
+                        text = if (scheme.profile.isNothing) {
+                            "OK"
+                        } else {
+                            stringResource(R.string.personal_message_tap_to_reveal)
+                        },
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = scheme.labelFont,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = if (isFocused) {
+                            scheme.itemFocusedText
+                        } else if (isDot) {
+                            scheme.error
+                        } else {
+                            scheme.primary
+                        },
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
@@ -639,8 +716,10 @@ private fun HomeFavoritesShelf(
     topBarFocusRequester: FocusRequester? = null,
     firstFavoriteFocusRequester: FocusRequester? = null,
     topRightCardFocusRequester: FocusRequester? = null,
+    weatherFocusRequester: FocusRequester? = null,
     hasTopRightCard: Boolean = false,
     firstVisibleFavoriteIndex: Int = 0,
+    showLabels: Boolean = true,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val isNothing = scheme.profile.isNothing
@@ -673,55 +752,10 @@ private fun HomeFavoritesShelf(
                     onClick = onFinishMoveMode,
                 )
             }
-        } else if (favoriteApps.isNotEmpty()) {
-            if (isNothing) {
-                // Lote 1 — Stitch Nothing: cabeçalho técnico com ponto cirúrgico + contador mono.
-                NothingFavoritesHeader(
-                    favoriteCount = favoriteApps.size,
-                    ink = if (scheme.isDay && !hasDynamicScene) scheme.onSurface else scheme.wallpaperText,
-                    inkSecondary = if (scheme.isDay && !hasDynamicScene) subColor else scheme.wallpaperTextMuted,
-                    inkShadow = shadow,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 48.dp),
-                )
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = stringResource(R.string.home_favorites_title),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = scheme.headlineFont,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.sp,
-                            shadow = shadow,
-                        ),
-                        color = if (scheme.isDay && !hasDynamicScene) scheme.onSurface else scheme.wallpaperText,
-                    )
-                    Box {
-                        Text(
-                            text = stringResource(R.string.home_favorites_zen_hint),
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = scheme.bodyFont,
-                                fontSize = 14.sp,
-                                letterSpacing = 0.sp,
-                                shadow = null,
-                            ),
-                            color = scheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
         }
 
         if (favoriteApps.isEmpty()) {
-            val emptyUpTarget = if (hasTopRightCard && topRightCardFocusRequester != null) {
+            val emptyUpTarget = weatherFocusRequester ?: if (hasTopRightCard && topRightCardFocusRequester != null) {
                 topRightCardFocusRequester
             } else {
                 topBarFocusRequester
@@ -755,11 +789,11 @@ private fun HomeFavoritesShelf(
                         val upTarget = if (
                             hasTopRightCard &&
                             topRightCardFocusRequester != null &&
-                            (index >= 1 || favoriteApps.size == 1)
+                            index >= 2
                         ) {
                             topRightCardFocusRequester
                         } else {
-                            topBarFocusRequester
+                            weatherFocusRequester ?: topBarFocusRequester
                         }
                         PureGAppIconCard(
                             app = app,
@@ -772,6 +806,7 @@ private fun HomeFavoritesShelf(
                             onMoveDelta = onMoveFavoriteDelta,
                             onFinishMove = onFinishMoveMode,
                             showFavoriteBadge = false,
+                            showLabel = showLabels,
                             fillAvailableWidth = false,
                             labelColorOverride = tileLabelColor,
                             focusedLabelColorOverride = tileLabelColor,
@@ -887,8 +922,9 @@ private fun HomeManageFavoritesButton(
                     tint = tintColor,
                     modifier = Modifier.size(18.dp),
                 )
+                val displayText = labelText.removePrefix("+ ")
                 Text(
-                    text = if (scheme.profile.isNothing) labelText.uppercase() else labelText,
+                    text = if (scheme.profile.isNothing) displayText.uppercase() else displayText,
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontFamily = if (scheme.profile.isNothing) scheme.displayFont else scheme.labelFont,
                         fontSize = 14.sp,

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -71,6 +72,7 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
  */
 @Composable
 fun GlassWatchNextSheet(
+    shelves: List<WatchNextServiceShelf>,
     entries: List<Pair<WatchNextServiceShelf, WatchNextProgramItem>>,
     cardFormat: WatchNextCardFormat,
     enrichedPosterUrls: Map<String, String>,
@@ -175,42 +177,81 @@ fun GlassWatchNextSheet(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                gridItemsIndexed(
-                    items = entries,
-                    key = { _, pair -> "gc:${pair.first.packageName}:${pair.second.id}" },
-                    contentType = { _, _ -> "watch_next_card" },
-                ) { idx, (shelf, program) ->
-                    GlassWatchNextCard(
-                        item = program,
-                        shelf = shelf,
-                        cardFormat = cardFormat,
-                        overridePosterUrl = if (cardFormat == WatchNextCardFormat.POSTER) {
-                            enrichedPosterUrls[program.id]
-                        } else {
-                            null
-                        },
-                        isQueueActive = idx == activeQueueIndex,
-                        tokens = tokens,
-                        ultraLight = ultraLight,
-                        onClick = { onOpenProgram(program) },
-                        modifier = Modifier
-                            .then(
-                                if (idx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) {
-                                    Modifier.focusRequester(firstContentFocusRequester)
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .onFocusChanged {
-                                if (it.isFocused) {
-                                    onActiveQueueIndexChange(idx)
-                                    onProgramFocused(program)
-                                }
+                shelves.forEachIndexed { shelfIdx, shelf ->
+                    item(
+                        key = "gc_hdr:${shelf.packageName}",
+                        span = { GridItemSpan(maxLineSpan) },
+                        contentType = "watch_next_service_header",
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(top = if (shelfIdx == 0) 0.dp else 8.dp, bottom = 2.dp),
+                        ) {
+                            val serviceIconReq = remember(shelf.packageName, shelf.activityName) {
+                                io.pureg.launcher.feature.apps.AppIconRequest(
+                                    packageName = shelf.packageName,
+                                    activityName = shelf.activityName,
+                                    preferBanner = false,
+                                    padNonAdaptiveIcon = true,
+                                    targetWidthPx = 56,
+                                    targetHeightPx = 56,
+                                    preferRgb565 = false,
+                                )
                             }
-                            .focusProperties {
-                                if (idx < 2) up = previewPlayFocusRequester
-                            },
-                    )
+                            AsyncImage(
+                                model = serviceIconReq,
+                                contentDescription = shelf.appLabel,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape),
+                            )
+                            Text(
+                                text = shelf.appLabel,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = scheme.headlineFont,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 16.sp,
+                                ),
+                                color = tokens.text,
+                            )
+                        }
+                    }
+                    gridItemsIndexed(
+                        items = shelf.items,
+                        key = { _, program -> "gc:${shelf.packageName}:${program.id}" },
+                        contentType = { _, _ -> "watch_next_card" },
+                    ) { itemIdx, program ->
+                        val globalIdx = entries.indexOfFirst { it.second.id == program.id }.coerceAtLeast(0)
+                        GlassWatchNextCard(
+                            item = program,
+                            shelf = shelf,
+                            cardFormat = cardFormat,
+                            overridePosterUrl = enrichedPosterUrls[program.id],
+                            isQueueActive = globalIdx == activeQueueIndex,
+                            tokens = tokens,
+                            ultraLight = ultraLight,
+                            onClick = { onOpenProgram(program) },
+                            modifier = Modifier
+                                .then(
+                                    if (globalIdx == firstVisibleWatchNextIndex && firstContentFocusRequester != null) {
+                                        Modifier.focusRequester(firstContentFocusRequester)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .onFocusChanged {
+                                    if (it.isFocused) {
+                                        onActiveQueueIndexChange(globalIdx)
+                                        onProgramFocused(program)
+                                    }
+                                }
+                                .focusProperties {
+                                    if (shelfIdx == 0 && itemIdx < 2) up = previewPlayFocusRequester
+                                },
+                        )
+                    }
                 }
             }
         }
@@ -385,10 +426,10 @@ private fun GlassWatchNextCard(
                             .allowRgb565(profile.preferRgb565)
                             .build()
                     }
-                    AsyncImage(
-                        model = request,
+                    io.pureg.launcher.ui.screens.WatchNextArtworkImage(
+                        imageRequest = request,
                         contentDescription = item.title,
-                        contentScale = ContentScale.Crop,
+                        isLandscapeSlot = !isPosterMode,
                         onError = { posterLoadFailed = true },
                         modifier = Modifier.fillMaxSize(),
                     )

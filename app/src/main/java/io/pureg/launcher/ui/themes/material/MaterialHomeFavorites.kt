@@ -55,6 +55,7 @@ import io.pureg.launcher.ui.AppMoveModeState
 import io.pureg.launcher.ui.components.AppTileDpadKeyHandler
 import io.pureg.launcher.ui.components.AppTileKeyAction
 import io.pureg.launcher.ui.components.FavoritesEmptyState
+import io.pureg.launcher.ui.components.PureGAppIconCard
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
@@ -70,6 +71,7 @@ fun MaterialHomeFavoritesShelf(
     hasDynamicScene: Boolean,
     favoriteApps: List<InstalledApp>,
     iconMetrics: AppIconMetrics,
+    showLabels: Boolean = true,
     moveMode: AppMoveModeState?,
     favoritesRowState: LazyListState,
     firstVisibleFavoriteIndex: Int,
@@ -82,6 +84,7 @@ fun MaterialHomeFavoritesShelf(
     topBarFocusRequester: FocusRequester? = null,
     firstFavoriteFocusRequester: FocusRequester? = null,
     topRightCardFocusRequester: FocusRequester? = null,
+    weatherFocusRequester: FocusRequester? = null,
     hasTopRightCard: Boolean = false,
 ) {
     val scheme = LocalPureGVisualScheme.current
@@ -117,42 +120,10 @@ fun MaterialHomeFavoritesShelf(
                     onClick = onFinishMoveMode,
                 )
             }
-        } else if (favoriteApps.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 48.dp),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringResource(R.string.home_favorites_title),
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = scheme.headlineFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp,
-                        shadow = textShadow,
-                    ),
-                    color = headingColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Visible,
-                )
-                Text(
-                    text = stringResource(R.string.home_favorites_zen_hint),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = scheme.bodyFont,
-                        fontSize = 14.sp,
-                        shadow = textShadow,
-                    ),
-                    color = subColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Visible,
-                )
-            }
         }
 
         if (favoriteApps.isEmpty()) {
-            val emptyUp = if (hasTopRightCard && topRightCardFocusRequester != null) {
+            val emptyUp = weatherFocusRequester ?: if (hasTopRightCard && topRightCardFocusRequester != null) {
                 topRightCardFocusRequester
             } else {
                 topBarFocusRequester
@@ -177,11 +148,11 @@ fun MaterialHomeFavoritesShelf(
                     val upTarget = if (
                         hasTopRightCard &&
                         topRightCardFocusRequester != null &&
-                        (index >= 1 || favoriteApps.size == 1)
+                        index >= 2
                     ) {
                         topRightCardFocusRequester
                     } else {
-                        topBarFocusRequester
+                        weatherFocusRequester ?: topBarFocusRequester
                     }
                     val focusModifier = Modifier
                         .then(
@@ -198,9 +169,10 @@ fun MaterialHomeFavoritesShelf(
                             }
                             down = FocusRequester.Cancel
                         }
-                    MaterialFavoriteCard(
+                    PureGAppIconCard(
                         app = app,
                         metrics = iconMetrics,
+                        indexInContainer = index,
                         isBeingMoved = moveMode?.packageName == app.packageName,
                         onClick = {
                             if (moveMode?.packageName == app.packageName) onFinishMoveMode() else onLaunchApp(app)
@@ -208,7 +180,8 @@ fun MaterialHomeFavoritesShelf(
                         onLongClick = { onOpenAppMenu(app) },
                         onMoveDelta = onMoveFavoriteDelta,
                         onFinishMove = onFinishMoveMode,
-                        modifier = focusModifier,
+                        showLabel = showLabels,
+                        surfaceModifier = focusModifier,
                     )
                 }
 
@@ -425,7 +398,9 @@ private fun MaterialManageFavoritesCard(
         ),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(84.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -435,7 +410,7 @@ private fun MaterialManageFavoritesCard(
                 modifier = Modifier.size(20.dp),
             )
             Text(
-                text = "+ $label",
+                text = label.removePrefix("+ "),
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontFamily = scheme.labelFont,
                     fontSize = 14.sp,

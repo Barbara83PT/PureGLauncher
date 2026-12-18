@@ -112,7 +112,6 @@ class PreferencesMigrationAndFallbackTest {
         assertEquals(MemoryProfileMode.AUTO, defaults.memoryProfileMode)
         assertEquals(MemoryProfileMode.AUTO, defaults.memoryProfileMode)
         assertTrue(defaults.dominantIconAccentEnabled)
-        assertTrue(defaults.showWidgetsTab)
         assertTrue(defaults.mediaIslandEnabled)
         assertTrue(defaults.topBarVpnBadgeEnabled)
         assertTrue(defaults.expressiveFocusScaleEnabled)

@@ -32,7 +32,7 @@ class AppsScreenAndLongOkContractTest {
             )
         }
         assertTrue(src.contains("apps_hidden_banner_format"))
-        assertTrue(src.contains("apps_sort_label"))
+        assertTrue(src.contains("OrganizerHiddenAppsIconButton"))
         assertTrue(src.contains("scheme.focusBorderWidth"))
         assertTrue(src.contains("scheme.selectedBorderWidth"))
         assertTrue(src.contains("scheme.focusScale"))

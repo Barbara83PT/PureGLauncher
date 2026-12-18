@@ -65,7 +65,6 @@ import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
-import io.pureg.launcher.feature.dns.PrivateDnsMode
 import io.pureg.launcher.feature.personalmessage.PersonalMessageSyncStatus
 import io.pureg.launcher.feature.updater.UpdaterGateway
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
@@ -79,7 +78,6 @@ import io.pureg.launcher.ui.SimklManualSyncState
 import io.pureg.launcher.ui.about.PrivacyPolicyDialog
 import io.pureg.launcher.ui.components.LanguageSelectorDialog
 import io.pureg.launcher.ui.components.PersonalMessageUrlDialog
-import io.pureg.launcher.ui.components.PrivateDnsDialog
 import io.pureg.launcher.ui.components.PureGScreensaverOverlay
 import io.pureg.launcher.ui.components.RemoteRemapDialog
 import io.pureg.launcher.ui.components.SimklPinDialog
@@ -211,7 +209,7 @@ fun SettingsScreen(
     onAppIconShapeChange: (AppIconShape) -> Unit,
     onAppIconSizeChange: (AppIconSize) -> Unit,
     onDominantIconAccentEnabled: (Boolean) -> Unit = {},
-    onShowWidgetsTab: (Boolean) -> Unit = {},
+    onShowHomeAppLabels: (Boolean) -> Unit = {},
     onMediaIslandEnabled: (Boolean) -> Unit = {},
     onTopBarVpnBadgeEnabled: (Boolean) -> Unit = {},
     onOpenProfiles: () -> Unit = {},
@@ -237,7 +235,6 @@ fun SettingsScreen(
     onLanguageChange: (String) -> Unit,
     onWeatherCityChange: (String) -> Unit,
     onDynamicWallpaperEnabledToggle: (Boolean) -> Unit,
-    onDynamicWallpaperSkyOnlyHomeToggle: (Boolean) -> Unit,
     onDynamicWallpaperChristmasModeChange: (ChristmasWallpaperMode) -> Unit = {},
     onDynamicWallpaperRefreshNow: () -> Unit,
     onDynamicWallpaperSearchCities: (String) -> Unit,
@@ -250,8 +247,6 @@ fun SettingsScreen(
     onPersonalMessageEnabledToggle: (Boolean) -> Unit,
     onPersonalMessageUrlSave: (String) -> Unit,
     onPersonalMessageTestSync: () -> Unit,
-    onApplyPrivateDns: (PrivateDnsMode, String) -> Unit,
-    onToggleLocalDnsVpn: (String) -> Unit,
     onDreamClockToggle: (Boolean) -> Unit,
     onDreamWeekdayToggle: (Boolean) -> Unit,
     onDreamWeatherToggle: (Boolean) -> Unit,
@@ -285,7 +280,6 @@ fun SettingsScreen(
     var showRemoteRemapDialog by remember { mutableStateOf(false) }
     var showCompanionOverlay by remember { mutableStateOf(false) }
     var showDebloatSheet by remember { mutableStateOf(false) }
-    var showDevLabSheet by remember { mutableStateOf(false) }
     var showRestoreStockDialog by remember { mutableStateOf(false) }
     var showUpdaterDialog by remember { mutableStateOf(false) }
     var showTmdbTokenDialog by remember { mutableStateOf(false) }
@@ -418,7 +412,6 @@ fun SettingsScreen(
         showHomeButtonDialog ||
         showCompanionOverlay ||
         showDebloatSheet ||
-        showDevLabSheet ||
         showRestoreStockDialog ||
         showUpdaterDialog ||
         showTmdbTokenDialog ||
@@ -429,6 +422,12 @@ fun SettingsScreen(
     // 2 estágios de BACK: sair dos controlos volta à barra lateral de categorias; na barra lateral, BACK fecha as Definições.
     BackHandler(enabled = isRightPanelFocused && !hasModalOpen) {
         runCatching { activeCategoryRequester.requestFocus() }
+    }
+
+    LaunchedEffect(selectedCategory, isRightPanelFocused) {
+        if (!isRightPanelFocused) {
+            detailScrollState.scrollTo(0)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -457,6 +456,14 @@ fun SettingsScreen(
         detailScrollState.scrollTo(0)
     }
 
+    var previousProfile by remember { mutableStateOf(scheme.profile) }
+    LaunchedEffect(scheme.profile) {
+        if (scheme.profile != previousProfile) {
+            previousProfile = scheme.profile
+            pendingMoveRightToPanel = true
+        }
+    }
+
     LaunchedEffect(selectedCategory, pendingMoveRightToPanel, pendingFocusAboutAnchor, firstDetailItemPlaced) {
         if (pendingFocusAboutAnchor && selectedCategory == SettingsSection.ADVANCED_ABOUT) {
             detailScrollState.animateScrollTo(detailScrollState.maxValue)
@@ -475,26 +482,6 @@ fun SettingsScreen(
         !BuildConfig.ENABLE_GITHUB_UPDATER -> stringResource(R.string.edition_standard)
         uiState.debloatCapability.isCompanionTrusted -> stringResource(R.string.edition_debloat)
         else -> stringResource(R.string.edition_github)
-    }
-
-    val dnsState = uiState.privateDnsState
-    val dnsSubtitle = when {
-        dnsState.isLocalVpnSupported && dnsState.isLocalVpnActive -> stringResource(
-            R.string.dns_status_vpn_active,
-            dnsState.activeLocalVpnHostname
-                ?: dnsState.effectiveHostname
-                ?: io.pureg.launcher.feature.dns.DEFAULT_PRIVATE_DNS_HOST,
-        )
-        dnsState.isSystemHostnameActive -> stringResource(
-            R.string.dns_status_system_active,
-            dnsState.systemSpecifier.orEmpty(),
-        )
-        dnsState.configuredMode == PrivateDnsMode.OFF ->
-            stringResource(R.string.dns_status_disabled)
-        else -> stringResource(
-            R.string.dns_status_permission_needed,
-            dnsState.effectiveHostname ?: io.pureg.launcher.feature.dns.DEFAULT_PRIVATE_DNS_HOST,
-        )
     }
 
     val modeLabel = stringResource(
@@ -521,7 +508,7 @@ fun SettingsScreen(
                                 onAppIconShapeChange = onAppIconShapeChange,
                                 onAppIconSizeChange = onAppIconSizeChange,
                                 onDominantIconAccentEnabled = onDominantIconAccentEnabled,
-                                onShowWidgetsTab = onShowWidgetsTab,
+                                onShowHomeAppLabels = onShowHomeAppLabels,
                                 onMediaIslandEnabled = onMediaIslandEnabled,
                                 onTopBarVpnBadgeEnabled = onTopBarVpnBadgeEnabled,
                                 onPersonalMessageEnabledToggle = onPersonalMessageEnabledToggle,
@@ -534,7 +521,6 @@ fun SettingsScreen(
                                 activeCategoryRequester = activeCategoryRequester,
                                 onFirstItemPlaced = { firstDetailItemPlaced = true },
                                 onDynamicWallpaperEnabledToggle = onDynamicWallpaperEnabledToggle,
-                                onDynamicWallpaperSkyOnlyHomeToggle = onDynamicWallpaperSkyOnlyHomeToggle,
                                 onDynamicWallpaperChristmasModeChange = onDynamicWallpaperChristmasModeChange,
                                 onOpenCityPicker = { showWeatherDialog = true },
                                 onDynamicWallpaperRefreshNow = onDynamicWallpaperRefreshNow,
@@ -587,7 +573,6 @@ fun SettingsScreen(
                             SettingsSection.ADVANCED_ABOUT -> AdvancedAboutSettingsPane(
                                 uiState = uiState,
                                 editionLabel = editionLabel,
-                                dnsSubtitle = dnsSubtitle,
                                 updaterNotice = updaterNotice,
                                 updaterSupported = updaterGateway?.isSupported == true,
                                 rightPanelFirstItemRequester = rightPanelFirstItemRequester,
@@ -595,11 +580,9 @@ fun SettingsScreen(
                                 aboutAnchorFocusRequester = aboutAnchorFocusRequester,
                                 onFirstItemPlaced = { firstDetailItemPlaced = true },
                                 onMemoryProfileModeChange = onMemoryProfileModeChange,
-                                onOpenPrivateDnsDialog = { showPrivateDnsDialog = true },
                                 onOpenDebloatSheet = { showDebloatSheet = true },
                                 onOpenUpdaterDialog = { showUpdaterDialog = true },
                                 onAutoCheckUpdatesOnStartupToggle = onAutoCheckUpdatesOnStartupToggle,
-                                onOpenDevLabSheet = { showDevLabSheet = true },
                                 onOpenPrivacyPolicyDialog = { showPrivacyPolicyDialog = true },
                             )
                         }
@@ -635,7 +618,15 @@ fun SettingsScreen(
                 selectedCategory = category
                 pendingMoveRightToPanel = true
             },
+            onFocusCategory = { category ->
+                selectedCategory = category
+            },
             onRightPanelFocusChange = { isRightPanelFocused = it },
+            onOpenAndroidSettings = {
+                if (!SystemIntentHelper.openSystemSettings(context)) {
+                    onActionUnavailable()
+                }
+            },
             modifier = modifier,
         ) {
             CompositionLocalProvider(
@@ -663,7 +654,15 @@ fun SettingsScreen(
                 selectedCategory = category
                 pendingMoveRightToPanel = true
             },
+            onFocusCategory = { category ->
+                selectedCategory = category
+            },
             onRightPanelFocusChange = { isRightPanelFocused = it },
+            onOpenAndroidSettings = {
+                if (!SystemIntentHelper.openSystemSettings(context)) {
+                    onActionUnavailable()
+                }
+            },
             modifier = modifier,
         ) {
             CompositionLocalProvider(
@@ -688,7 +687,15 @@ fun SettingsScreen(
                 selectedCategory = category
                 pendingMoveRightToPanel = true
             },
+            onFocusCategory = { category ->
+                selectedCategory = category
+            },
             onRightPanelFocusChange = { isRightPanelFocused = it },
+            onOpenAndroidSettings = {
+                if (!SystemIntentHelper.openSystemSettings(context)) {
+                    onActionUnavailable()
+                }
+            },
             modifier = modifier,
         ) {
             CompositionLocalProvider(
@@ -967,98 +974,6 @@ fun SettingsScreen(
         }
     }
 
-    if (BuildConfig.ENABLE_DEV_LAB && showDevLabSheet) {
-        val devFirstFocus = remember { FocusRequester() }
-        val devBackFocus = remember { FocusRequester() }
-        if (scheme.profile.isNothing) {
-            // Lote 2B — Nothing (Dot-Matrix Modular): painel técnico à direita para o Laboratório Dev.
-            NothingOverlayCardShell(
-                title = stringResource(R.string.settings_nav_dev_lab),
-                subtitle = stringResource(R.string.settings_dev_lab_banner_desc),
-                onDismiss = { showDevLabSheet = false },
-                fillMaxSafeHeight = true,
-                onClosedFocusRequester = activeCategoryRequester,
-            ) {
-                DevLabSettingsPane(
-                    uiState = uiState,
-                    firstItemFocusRequester = devFirstFocus,
-                    backToLeftFocusRequester = devBackFocus,
-                    onOpenOnboardingNow = onOpenOnboardingNow,
-                    onResetOnboardingFlag = onResetOnboardingFlag,
-                    onTestScreensaverNow = { showScreensaverPreviewOverlay = true },
-                    onMenuThemeModeChange = onMenuThemeModeChange,
-                    onDynamicWallpaperPreviewChange = onDynamicWallpaperPreviewChange,
-                    onDynamicWallpaperResetPreview = onDynamicWallpaperResetPreview,
-                    onDynamicWallpaperEnterFullScreen = onDynamicWallpaperEnterFullScreen,
-                    onShowWatchNextDiagnosticsToggle = onShowWatchNextDiagnosticsToggle,
-                    onLiquidGlassToggle = onLiquidGlassToggle,
-                    onLiquidClockToggle = onLiquidClockToggle,
-                    onPersonalMessageTestSync = onPersonalMessageTestSync,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                )
-            }
-        } else if (scheme.profile.isGlass) {
-            // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita para o Laboratório Dev.
-            GlassOverlayCardShell(
-                title = stringResource(R.string.settings_nav_dev_lab),
-                subtitle = stringResource(R.string.settings_dev_lab_banner_desc),
-                onDismiss = { showDevLabSheet = false },
-                fillMaxSafeHeight = true,
-                onClosedFocusRequester = activeCategoryRequester,
-            ) {
-                DevLabSettingsPane(
-                    uiState = uiState,
-                    firstItemFocusRequester = devFirstFocus,
-                    backToLeftFocusRequester = devBackFocus,
-                    onOpenOnboardingNow = onOpenOnboardingNow,
-                    onResetOnboardingFlag = onResetOnboardingFlag,
-                    onTestScreensaverNow = { showScreensaverPreviewOverlay = true },
-                    onMenuThemeModeChange = onMenuThemeModeChange,
-                    onDynamicWallpaperPreviewChange = onDynamicWallpaperPreviewChange,
-                    onDynamicWallpaperResetPreview = onDynamicWallpaperResetPreview,
-                    onDynamicWallpaperEnterFullScreen = onDynamicWallpaperEnterFullScreen,
-                    onShowWatchNextDiagnosticsToggle = onShowWatchNextDiagnosticsToggle,
-                    onLiquidGlassToggle = onLiquidGlassToggle,
-                    onLiquidClockToggle = onLiquidClockToggle,
-                    onPersonalMessageTestSync = onPersonalMessageTestSync,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                )
-            }
-        } else {
-        PureGSideSheet(
-            title = stringResource(R.string.settings_nav_dev_lab),
-            subtitle = stringResource(R.string.settings_dev_lab_banner_desc),
-            onDismiss = { showDevLabSheet = false },
-            fillMaxSafeHeight = true,
-            onClosedFocusRequester = activeCategoryRequester,
-        ) {
-            DevLabSettingsPane(
-                uiState = uiState,
-                firstItemFocusRequester = devFirstFocus,
-                backToLeftFocusRequester = devBackFocus,
-                onOpenOnboardingNow = onOpenOnboardingNow,
-                onResetOnboardingFlag = onResetOnboardingFlag,
-                onTestScreensaverNow = { showScreensaverPreviewOverlay = true },
-                onMenuThemeModeChange = onMenuThemeModeChange,
-                onDynamicWallpaperPreviewChange = onDynamicWallpaperPreviewChange,
-                onDynamicWallpaperResetPreview = onDynamicWallpaperResetPreview,
-                onDynamicWallpaperEnterFullScreen = onDynamicWallpaperEnterFullScreen,
-                onShowWatchNextDiagnosticsToggle = onShowWatchNextDiagnosticsToggle,
-                onLiquidGlassToggle = onLiquidGlassToggle,
-                onLiquidClockToggle = onLiquidClockToggle,
-                onPersonalMessageTestSync = onPersonalMessageTestSync,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-            )
-        }
-        }
-    }
-
     if (showWeatherDialog) {
         val dynamicWallpaper = uiState.dynamicWallpaperUiState
         WeatherCityDialog(
@@ -1092,16 +1007,6 @@ fun SettingsScreen(
                 }
                 onPersonalMessageUrlSave(normalizedUrl)
             },
-        )
-    }
-
-    if (showPrivateDnsDialog) {
-        PrivateDnsDialog(
-            state = uiState.privateDnsState,
-            onDismiss = { showPrivateDnsDialog = false },
-            onApplyDns = onApplyPrivateDns,
-            onToggleLocalDnsVpn = onToggleLocalDnsVpn,
-            onClosedFocusRequester = activeCategoryRequester,
         )
     }
 

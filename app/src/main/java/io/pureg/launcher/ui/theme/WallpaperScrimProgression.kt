@@ -50,7 +50,6 @@ object WallpaperScrimProgression {
         HOME,
         WATCH_NEXT,
         APPS,
-        WIDGETS,
         SETTINGS,
     }
 

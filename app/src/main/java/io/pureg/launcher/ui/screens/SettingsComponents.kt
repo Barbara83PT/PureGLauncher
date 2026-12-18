@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -97,7 +99,6 @@ import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
-import io.pureg.launcher.feature.dns.PrivateDnsMode
 import io.pureg.launcher.feature.personalmessage.PersonalMessageSyncStatus
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
@@ -108,7 +109,6 @@ import io.pureg.launcher.ui.LauncherUiState
 import io.pureg.launcher.ui.about.AboutSettingsPane
 import io.pureg.launcher.ui.components.FocusSelectionDebouncer
 import io.pureg.launcher.ui.components.PersonalMessageUrlDialog
-import io.pureg.launcher.ui.components.PrivateDnsDialog
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.PureGScreensaverOverlay
 import io.pureg.launcher.ui.components.PureGStatusPill
@@ -855,6 +855,214 @@ internal fun <T> SettingsChipSelectorRow(
                         ),
                 )
             }
+        }
+    }
+}
+
+/**
+ * Seletor visual de forma dos ícones (16:9, Quadrado, Círculo, Squircle, Retângulo suave)
+ * com pré-visualização ao vivo do ícone oficial da PureG Launcher em todos os 3 temas.
+ */
+@Composable
+internal fun SettingsAppIconShapePreviewRow(
+    title: String,
+    selectedShape: AppIconShape,
+    onSelect: (AppIconShape) -> Unit,
+    rightPanelFirstItemRequester: FocusRequester,
+    activeCategoryRequester: FocusRequester,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val options = AppIconShape.entries
+    val requesters = remember(options.size) { List(options.size) { FocusRequester() } }
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(fontFamily = scheme.headlineFont),
+            color = scheme.onSurface,
+        )
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            itemsIndexed(
+                items = options,
+                key = { _, option -> option.name },
+            ) { index, shapeOption ->
+                val isSelected = shapeOption == selectedShape
+                AppIconVisualPreviewCard(
+                    label = stringResource(shapeOption.labelRes),
+                    previewShape = shapeOption,
+                    sizeScale = 1.0f,
+                    selected = isSelected,
+                    onClick = { onSelect(shapeOption) },
+                    modifier = Modifier
+                        .focusRequester(requesters[index])
+                        .settingsRightPanelItemFocus(
+                            isFirstItem = false,
+                            isLastItem = false,
+                            rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                            activeCategoryRequester = activeCategoryRequester,
+                            isFirstHorizontalChip = index == 0,
+                            isLastHorizontalChip = index == options.lastIndex,
+                            climbToTopBar = false,
+                            prevSiblingFocusRequester = requesters.getOrNull(index - 1),
+                            nextSiblingFocusRequester = requesters.getOrNull(index + 1),
+                        ),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Seletor visual de tamanho dos ícones (Pequeno, Médio, Grande) usando a forma selecionada
+ * com o ícone oficial da PureG Launcher em todos os 3 temas.
+ */
+@Composable
+internal fun SettingsAppIconSizePreviewRow(
+    title: String,
+    selectedSize: AppIconSize,
+    previewShape: AppIconShape,
+    onSelect: (AppIconSize) -> Unit,
+    rightPanelFirstItemRequester: FocusRequester,
+    activeCategoryRequester: FocusRequester,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val options = AppIconSize.entries
+    val requesters = remember(options.size) { List(options.size) { FocusRequester() } }
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(fontFamily = scheme.headlineFont),
+            color = scheme.onSurface,
+        )
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            itemsIndexed(
+                items = options,
+                key = { _, option -> option.name },
+            ) { index, sizeOption ->
+                val isSelected = sizeOption == selectedSize
+                val sizeScale = when (sizeOption) {
+                    AppIconSize.SMALL -> 0.80f
+                    AppIconSize.MEDIUM -> 1.00f
+                    AppIconSize.LARGE -> 1.18f
+                }
+                AppIconVisualPreviewCard(
+                    label = stringResource(sizeOption.labelRes),
+                    previewShape = previewShape,
+                    sizeScale = sizeScale,
+                    selected = isSelected,
+                    onClick = { onSelect(sizeOption) },
+                    modifier = Modifier
+                        .focusRequester(requesters[index])
+                        .settingsRightPanelItemFocus(
+                            isFirstItem = false,
+                            isLastItem = false,
+                            rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                            activeCategoryRequester = activeCategoryRequester,
+                            isFirstHorizontalChip = index == 0,
+                            isLastHorizontalChip = index == options.lastIndex,
+                            climbToTopBar = false,
+                            prevSiblingFocusRequester = requesters.getOrNull(index - 1),
+                            nextSiblingFocusRequester = requesters.getOrNull(index + 1),
+                        ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppIconVisualPreviewCard(
+    label: String,
+    previewShape: AppIconShape,
+    sizeScale: Float,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val ultraLight = io.pureg.launcher.core.performance.LocalPerformanceProfile.current.ultraLightActive
+    var isFocused by remember { mutableStateOf(false) }
+    val cardShape = previewShape.composeShape()
+    val baseHeight = when (previewShape) {
+        AppIconShape.BANNER, AppIconShape.SOFT_RECTANGLE -> 54f
+        AppIconShape.SQUARE, AppIconShape.SQUIRCLE, AppIconShape.CIRCLE -> 66f
+    }
+    val tileHeight = (baseHeight * sizeScale).dp
+    val tileWidth = (baseHeight * sizeScale * previewShape.aspectRatio).coerceAtLeast(66f * sizeScale).dp
+
+    Surface(
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier
+            .size(width = tileWidth, height = tileHeight)
+            .onFocusChanged { isFocused = it.isFocused },
+        shape = SelectableSurfaceDefaults.shape(shape = cardShape),
+        colors = SelectableSurfaceDefaults.colors(
+            containerColor = scheme.surfaceContainerLow,
+            contentColor = scheme.onSurface,
+            selectedContainerColor = scheme.itemSelectedBg,
+            selectedContentColor = scheme.itemSelectedText,
+            focusedContainerColor = scheme.itemFocusedBg,
+            focusedContentColor = scheme.itemFocusedText,
+            focusedSelectedContainerColor = scheme.itemFocusedBg,
+            focusedSelectedContentColor = scheme.itemFocusedText,
+            pressedContainerColor = scheme.itemFocusedBg,
+            pressedContentColor = scheme.itemFocusedText,
+        ),
+        border = SelectableSurfaceDefaults.border(
+            border = if (selected) {
+                Border(BorderStroke(1.5.dp, scheme.itemSelectedBorder), shape = cardShape)
+            } else {
+                Border.None
+            },
+            selectedBorder = Border(BorderStroke(1.5.dp, scheme.itemSelectedBorder), shape = cardShape),
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
+            focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = cardShape),
+        ),
+        scale = SelectableSurfaceDefaults.scale(
+            focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
+            selectedScale = 1.0f,
+            focusedSelectedScale = if (ultraLight) 1.0f else scheme.focusScale,
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = scheme.labelFont,
+                    fontSize = if (sizeScale < 0.9f) 12.sp else 13.sp,
+                ),
+                color = when {
+                    isFocused -> scheme.itemFocusedText
+                    selected -> scheme.itemSelectedText
+                    else -> scheme.onSurface
+                },
+                maxLines = 1,
+            )
         }
     }
 }

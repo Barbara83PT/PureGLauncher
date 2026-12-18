@@ -35,7 +35,6 @@ internal fun WallpaperLockSettingsPane(
     activeCategoryRequester: FocusRequester,
     onFirstItemPlaced: () -> Unit,
     onDynamicWallpaperEnabledToggle: (Boolean) -> Unit,
-    onDynamicWallpaperSkyOnlyHomeToggle: (Boolean) -> Unit,
     onDynamicWallpaperChristmasModeChange: (ChristmasWallpaperMode) -> Unit,
     onOpenCityPicker: () -> Unit,
     onDynamicWallpaperRefreshNow: () -> Unit,
@@ -72,7 +71,6 @@ internal fun WallpaperLockSettingsPane(
                 firstItemFocusRequester = rightPanelFirstItemRequester,
                 backToLeftFocusRequester = activeCategoryRequester,
                 onToggleEnabled = onDynamicWallpaperEnabledToggle,
-                onToggleSkyOnlyHome = onDynamicWallpaperSkyOnlyHomeToggle,
                 onChristmasModeChange = onDynamicWallpaperChristmasModeChange,
                 onOpenCityPicker = onOpenCityPicker,
                 onRefreshNow = onDynamicWallpaperRefreshNow,
@@ -82,18 +80,20 @@ internal fun WallpaperLockSettingsPane(
                 modifier = Modifier.fillMaxWidth(),
                 onFirstItemPlaced = onFirstItemPlaced,
                 embedInParentScroll = true,
-            )
-            SettingsChipSelectorRow(
-                title = stringResource(R.string.settings_static_wp_title),
-                options = StaticWallpaperStyle.entries,
-                selectedOption = uiState.staticWallpaperStyle,
-                keySelector = { it.storedValue },
-                labelProvider = { stringResource(it.labelRes) },
-                onSelect = onStaticWallpaperStyle,
-                isFirstRow = false,
-                isLastRow = false,
-                rightPanelFirstItemRequester = dummyFirstRequester,
-                activeCategoryRequester = activeCategoryRequester,
+                staticWallpaperSlot = {
+                    SettingsChipSelectorRow(
+                        title = stringResource(R.string.settings_static_wp_title),
+                        options = StaticWallpaperStyle.entries,
+                        selectedOption = uiState.staticWallpaperStyle,
+                        keySelector = { it.storedValue },
+                        labelProvider = { stringResource(it.labelRes) },
+                        onSelect = onStaticWallpaperStyle,
+                        isFirstRow = false,
+                        isLastRow = false,
+                        rightPanelFirstItemRequester = dummyFirstRequester,
+                        activeCategoryRequester = activeCategoryRequester,
+                    )
+                },
             )
         }
     }
@@ -101,8 +101,7 @@ internal fun WallpaperLockSettingsPane(
     // 2. Protetor de Ecrã PureG & Ecrã de Bloqueio
     SettingsSectionGroup(title = stringResource(R.string.settings_acc_dream_title)) {
         CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-            val showSetDefaultDream = uiState.privateDnsState.hasWriteSecureSettings &&
-                !dreamConfig.isSelectedInSystem
+            val showSetDefaultDream = !dreamConfig.isSelectedInSystem
             if (showSetDefaultDream) {
                 SettingsActionCard(
                     title = stringResource(R.string.screensaver_set_default_now),
@@ -112,22 +111,6 @@ internal fun WallpaperLockSettingsPane(
                     onClick = onSetAsSystemDream,
                 )
             }
-            SettingsActionCard(
-                title = stringResource(R.string.settings_lock_android_action_title),
-                subtitle = stringResource(R.string.settings_lock_android_action_desc),
-                iconRes = R.drawable.ic_screensaver,
-                accentColor = if (dreamConfig.isSelectedInSystem) scheme.secondary else scheme.primary,
-                trailingBadge = if (dreamConfig.isSelectedInSystem) {
-                    stringResource(R.string.common_active)
-                } else {
-                    null
-                },
-                onClick = {
-                    if (!SystemIntentHelper.openDreamSettings(context)) {
-                        onActionUnavailable()
-                    }
-                },
-            )
             SettingsActionCard(
                 title = stringResource(R.string.screensaver_preview),
                 subtitle = stringResource(R.string.settings_screensaver_title),

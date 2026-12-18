@@ -67,21 +67,22 @@ class AppIconStyleTest {
                 ultraLightActive = false,
             )
             assertEquals(squareW, squareH)
-            assertTrue(squareW <= 128)
+            assertTrue(squareW in 192..288)
+            assertTrue(medium.ultraLightIconTargetPx <= 96)
         }
     }
 
     @Test
-    fun `barra de navegacao principal inclui Widgets ao lado de Continuar a Ver e sem Noticias`() {
+    fun `barra de navegacao principal inclui apenas Inicio, Continuar a Ver e Aplicacoes`() {
         assertEquals(
             listOf(
                 LauncherDestination.HOME,
                 LauncherDestination.WATCH_NEXT,
                 LauncherDestination.APPS,
-                LauncherDestination.WIDGETS,
             ),
             LauncherDestination.primaryTabs,
         )
+        assertFalse(LauncherDestination.entries.any { it.name == "WIDGETS" })
         assertFalse(LauncherDestination.entries.any { it.name == "NEWS" })
     }
 }
