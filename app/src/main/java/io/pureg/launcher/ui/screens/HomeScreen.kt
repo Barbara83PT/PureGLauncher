@@ -384,7 +384,15 @@ private fun homeFloatingInkColors(
     scheme: PureGVisualScheme,
     hasDynamicScene: Boolean,
 ): Triple<Color, Color, androidx.compose.ui.graphics.Shadow?> = if (hasDynamicScene) {
-    Triple(scheme.wallpaperText, scheme.wallpaperTextMuted, scheme.wallpaperTextShadow)
+    Triple(
+        Color.White,
+        Color.White.copy(alpha = 0.88f),
+        androidx.compose.ui.graphics.Shadow(
+            color = Color.Black.copy(alpha = 0.65f),
+            offset = androidx.compose.ui.geometry.Offset(0f, 2f),
+            blurRadius = 8f,
+        ),
+    )
 } else if (scheme.isDay) {
     Triple(scheme.onSurface, scheme.onSurfaceVariant, null)
 } else {
@@ -465,17 +473,26 @@ private fun HomeZenTopStrip(
             // Stitch Material Tonal: relógio cinematográfico 44.sp + meteorologia logo abaixo à esquerda.
             val ultraLight = LocalPerformanceProfile.current.ultraLightActive
             val clockShape = RoundedCornerShape(scheme.cardRadius)
+            var isClockFocused by remember { mutableStateOf(false) }
+            val clockFocusedBg = if (hasDynamicScene) {
+                Color.Black.copy(alpha = 0.42f)
+            } else {
+                scheme.itemFocusedBg
+            }
+            val clockFg = if (isClockFocused && !hasDynamicScene) scheme.itemFocusedText else fg
+            val clockSub = if (isClockFocused && !hasDynamicScene) scheme.itemFocusedText.copy(alpha = 0.85f) else sub
+            val clockShadow = if (isClockFocused && !hasDynamicScene) null else shadow
             Surface(
                 onClick = onOpenWeatherForecast,
-                modifier = weatherClockFocusModifier,
+                modifier = weatherClockFocusModifier.onFocusChanged { isClockFocused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(shape = clockShape),
                 colors = ClickableSurfaceDefaults.colors(
                     containerColor = Color.Transparent,
                     contentColor = fg,
-                    focusedContainerColor = scheme.hudSurfaceFocused.copy(alpha = 0.55f),
-                    focusedContentColor = fg,
-                    pressedContainerColor = scheme.hudSurfaceFocused.copy(alpha = 0.65f),
-                    pressedContentColor = fg,
+                    focusedContainerColor = clockFocusedBg,
+                    focusedContentColor = clockFg,
+                    pressedContainerColor = clockFocusedBg,
+                    pressedContentColor = clockFg,
                 ),
                 border = ClickableSurfaceDefaults.border(
                     border = Border.None,
@@ -501,9 +518,9 @@ private fun HomeZenTopStrip(
                             fontSize = 48.sp,
                             lineHeight = 52.sp,
                             letterSpacing = (-0.6).sp,
-                            shadow = shadow,
+                            shadow = clockShadow,
                         ),
-                        color = fg,
+                        color = clockFg,
                     )
                     if (dateLine.isNotBlank()) {
                         Text(
@@ -512,9 +529,9 @@ private fun HomeZenTopStrip(
                                 fontFamily = scheme.bodyFont,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
-                                shadow = shadow,
+                                shadow = clockShadow,
                             ),
-                            color = sub,
+                            color = clockSub,
                             maxLines = 1,
                         )
                     }
@@ -525,7 +542,13 @@ private fun HomeZenTopStrip(
                         Icon(
                             painter = painterResource(id = R.drawable.ic_weather),
                             contentDescription = null,
-                            tint = if (scheme.profile.isMaterial) scheme.primary else scheme.tertiary,
+                            tint = when {
+                                isClockFocused && !hasDynamicScene -> scheme.itemFocusedText
+                                isClockFocused -> Color.White
+                                hasDynamicScene -> Color.White
+                                scheme.profile.isMaterial -> scheme.primary
+                                else -> scheme.tertiary
+                            },
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
@@ -534,9 +557,9 @@ private fun HomeZenTopStrip(
                                 fontFamily = scheme.bodyFont,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
-                                shadow = shadow,
+                                shadow = clockShadow,
                             ),
-                            color = sub,
+                            color = clockSub,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

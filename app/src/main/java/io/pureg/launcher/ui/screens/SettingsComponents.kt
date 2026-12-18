@@ -1214,7 +1214,7 @@ internal fun SettingsThemeDirectSelectorRow(
                             Icon(
                                 imageVector = Icons.Rounded.CheckCircle,
                                 contentDescription = null,
-                                tint = if (isFocused) scheme.itemFocusedText else scheme.primary,
+                                tint = if (isFocused) scheme.itemFocusedText else primaryTextColor,
                                 modifier = Modifier.size(18.dp),
                             )
                         }

@@ -173,6 +173,12 @@ fun AppsScreen(
 
     val normalGridState = rememberLazyGridState()
     val hiddenGridState = rememberLazyGridState()
+    val firstVisibleNormalIndex by remember(normalGridState) {
+        derivedStateOf { normalGridState.firstVisibleItemIndex }
+    }
+    val firstVisibleHiddenIndex by remember(hiddenGridState) {
+        derivedStateOf { hiddenGridState.firstVisibleItemIndex }
+    }
     val selectedFilterFocusRequester = remember { FocusRequester() }
     val hiddenButtonFocusRequester = remember { FocusRequester() }
     val firstGridItemFocusRequester = remember { FocusRequester() }
@@ -359,7 +365,9 @@ fun AppsScreen(
                 },
                 modifier = Modifier
                     .then(
-                        if (gridEntries.isEmpty() && !showHiddenApps && firstFilterFocusRequester != null) {
+                        if (((!showHiddenApps && gridEntries.isEmpty()) || (showHiddenApps && hiddenApps.isEmpty())) &&
+                            firstFilterFocusRequester != null
+                        ) {
                             Modifier.focusRequester(firstFilterFocusRequester)
                         } else {
                             Modifier
@@ -370,7 +378,7 @@ fun AppsScreen(
                         if (topBarFocusRequester != null) {
                             up = topBarFocusRequester
                         }
-                        if (gridEntries.isNotEmpty() || (showHiddenApps && hiddenApps.isNotEmpty())) {
+                        if ((!showHiddenApps && gridEntries.isNotEmpty()) || (showHiddenApps && hiddenApps.isNotEmpty())) {
                             down = firstGridItemFocusRequester
                         }
                     },
@@ -421,7 +429,26 @@ fun AppsScreen(
                 }
 
                 showHiddenApps -> {
-                    val activeFilterTarget = firstFilterFocusRequester ?: selectedFilterFocusRequester
+                    val hiddenTileModifier: (Int) -> Modifier = { index ->
+                        val upMod = if (index < iconMetrics.gridColumns) {
+                            Modifier.focusProperties { up = hiddenButtonFocusRequester }
+                        } else {
+                            Modifier
+                        }
+                        if (index == firstVisibleHiddenIndex) {
+                            upMod
+                                .focusRequester(firstGridItemFocusRequester)
+                                .then(
+                                    if (firstFilterFocusRequester != null) {
+                                        Modifier.focusRequester(firstFilterFocusRequester)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                        } else {
+                            upMod
+                        }
+                    }
                     if (scheme.profile.isGlass) {
                         // Lote 1 — Glass (Apple tvOS): faixa de vidro + grelha em painel flutuante.
                         Column(
@@ -446,11 +473,6 @@ fun AppsScreen(
                                         key = { _, app -> "hidden_${app.packageName}" },
                                         contentType = { _, _ -> "hidden_app_tile" },
                                     ) { index, app ->
-                                        val firstRowUpModifier = if (index < iconMetrics.gridColumns) {
-                                            Modifier.focusProperties { up = activeFilterTarget }
-                                        } else {
-                                            Modifier
-                                        }
                                         PureGAppIconCard(
                                             app = app,
                                             metrics = iconMetrics,
@@ -462,7 +484,7 @@ fun AppsScreen(
                                             fillAvailableWidth = true,
                                             labelColorOverride = scheme.onSurface,
                                             focusedLabelColorOverride = scheme.onSurface,
-                                            surfaceModifier = tileFocusModifier(app, index, firstRowUpModifier),
+                                            surfaceModifier = tileFocusModifier(app, index, hiddenTileModifier(index)),
                                         )
                                     }
                                 }
@@ -514,11 +536,6 @@ fun AppsScreen(
                                 key = { _, app -> "hidden_${app.packageName}" },
                                 contentType = { _, _ -> "hidden_app_tile" },
                             ) { index, app ->
-                                val firstRowUpModifier = if (index < iconMetrics.gridColumns) {
-                                    Modifier.focusProperties { up = activeFilterTarget }
-                                } else {
-                                    Modifier
-                                }
                                 PureGAppIconCard(
                                     app = app,
                                     metrics = iconMetrics,
@@ -530,7 +547,7 @@ fun AppsScreen(
                                     fillAvailableWidth = true,
                                     labelColorOverride = scheme.onSurface,
                                     focusedLabelColorOverride = scheme.onSurface,
-                                    surfaceModifier = tileFocusModifier(app, index, firstRowUpModifier),
+                                    surfaceModifier = tileFocusModifier(app, index, hiddenTileModifier(index)),
                                 )
                             }
                         }
@@ -611,7 +628,7 @@ fun AppsScreen(
                     }
 
                     val renderEntryTile: @Composable (Int, AppsGridEntry, Modifier, Boolean, Boolean) -> Unit = { idx, entry, mod, fillWidth, useSchemeLabels ->
-                        val firstItemModifier = if (idx == 0) {
+                        val firstItemModifier = if (idx == firstVisibleNormalIndex) {
                             mod
                                 .focusRequester(firstGridItemFocusRequester)
                                 .then(
@@ -658,6 +675,8 @@ fun AppsScreen(
                         PureGDesignProfile.MATERIAL_TONAL -> {
                             // Material (LauncherX): grelha tonal full-width,
                             // sem painel lateral nem caixas aninhadas (Lote 1 Stitch).
+                            val hasDynamicScene = uiState.dynamicWallpaperUiState.isEnabled &&
+                                uiState.dynamicWallpaperUiState.scene != null
                             val gridCols = iconMetrics.gridColumns.coerceAtLeast(3)
                             LazyVerticalGrid(
                                 state = normalGridState,
@@ -677,7 +696,7 @@ fun AppsScreen(
                                     } else {
                                         Modifier
                                     }
-                                    renderEntryTile(index, entry, firstRowUpModifier, true, true)
+                                    renderEntryTile(index, entry, firstRowUpModifier, true, !hasDynamicScene)
                                 }
                             }
                         }
@@ -742,7 +761,6 @@ fun AppsScreen(
                 }
 
                 else -> {
-                    val activeFilterTarget = firstFilterFocusRequester ?: selectedFilterFocusRequester
                     val panelShape = RoundedCornerShape(scheme.cardRadius)
                     Box(
                         modifier = Modifier
@@ -764,10 +782,23 @@ fun AppsScreen(
                             key = { _, entry -> entry.stableKey },
                             contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                         ) { index, entry ->
-                            val firstRowUpModifier = if (index < iconMetrics.gridColumns) {
-                                Modifier.focusProperties { up = activeFilterTarget }
+                            val baseRowMod = if (index < iconMetrics.gridColumns) {
+                                Modifier.focusProperties { up = hiddenButtonFocusRequester }
                             } else {
                                 Modifier
+                            }
+                            val firstRowUpModifier = if (index == firstVisibleNormalIndex) {
+                                baseRowMod
+                                    .focusRequester(firstGridItemFocusRequester)
+                                    .then(
+                                        if (firstFilterFocusRequester != null) {
+                                            Modifier.focusRequester(firstFilterFocusRequester)
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                            } else {
+                                baseRowMod
                             }
                             when (entry) {
                                 is AppsGridEntry.FolderEntry -> {

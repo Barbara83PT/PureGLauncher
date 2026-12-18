@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -163,8 +164,9 @@ internal fun NothingSettingsScreen(
                     modifier = Modifier
                         .width(272.dp)
                         .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
                         .focusGroup(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     categories.forEachIndexed { index, category ->
                         val isSelected = category == selectedCategory
@@ -180,7 +182,7 @@ internal fun NothingSettingsScreen(
                             onClick = { onSelectCategory(category) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 54.dp)
+                                .heightIn(min = 46.dp)
                                 .focusRequester(categoryFocusRequesters.getValue(category))
                                 .onFocusChanged { catFocused = it.isFocused }
                                 .autoSelectOnFocus(
@@ -245,7 +247,7 @@ internal fun NothingSettingsScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
@@ -253,7 +255,7 @@ internal fun NothingSettingsScreen(
                                     text = "0${index + 1}",
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontFamily = scheme.displayFont,
-                                        fontSize = 18.sp,
+                                        fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 0.8.sp,
                                     ),
@@ -265,7 +267,7 @@ internal fun NothingSettingsScreen(
                                     ).uppercase(),
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontFamily = scheme.displayFont,
-                                        fontSize = 18.sp,
+                                        fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 0.8.sp,
                                     ),
@@ -295,7 +297,7 @@ internal fun NothingSettingsScreen(
                         onClick = onOpenAndroidSettings,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 54.dp)
+                            .heightIn(min = 46.dp)
                             .focusRequester(androidSettingsRequester)
                             .onFocusChanged { androidFocused = it.isFocused }
                             .focusProperties {
@@ -332,7 +334,7 @@ internal fun NothingSettingsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
@@ -340,7 +342,7 @@ internal fun NothingSettingsScreen(
                                 text = "0${categories.size + 1}",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = scheme.displayFont,
-                                    fontSize = 18.sp,
+                                    fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp,
                                 ),
@@ -350,7 +352,7 @@ internal fun NothingSettingsScreen(
                                 text = stringResource(io.pureg.launcher.R.string.settings_system_settings_title).uppercase(),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = scheme.displayFont,
-                                    fontSize = 18.sp,
+                                    fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp,
                                 ),

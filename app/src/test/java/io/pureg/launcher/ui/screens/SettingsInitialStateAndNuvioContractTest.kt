@@ -64,7 +64,7 @@ class SettingsInitialStateAndStitchContractTest {
         assertTrue(componentsSrc.contains("start = if (isFirstHorizontalChip) activeCategoryRequester else prevSiblingFocusRequester"))
 
         val appsSrc = readSource("ui/screens/AppsScreen.kt")
-        assertTrue(appsSrc.contains("up = activeFilterTarget"))
+        assertTrue(appsSrc.contains("up = hiddenButtonFocusRequester"))
         assertTrue(appsSrc.contains("up = topBarFocusRequester"))
 
         val topBarSrc = readSource("ui/navigation/TopNavigationBar.kt")

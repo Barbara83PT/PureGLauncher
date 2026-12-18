@@ -311,7 +311,8 @@
     <string name="dw_season_autumn">Outono</string>
     <string name="dw_season_winter">Inverno</string>
     <string name="dw_period_day">Dia</string>
-    <string name="dw_period_twilight">Crepúsculo</string>
+    <string name="dw_period_sunrise">Nascer do Sol</string>
+    <string name="dw_period_sunset">Pôr do Sol</string>
     <string name="dw_period_night">Noite</string>
     <string name="dw_weather_partly_cloudy">Poucas nuvens</string>
     <string name="dw_weather_storm_dry">Trovoada Seca</string>
@@ -762,4 +763,7 @@
     <string name="onboarding_favorites_desc">Fixa aplicações favoritas no ecrã inicial com um clique (opcional).</string>
     <string name="settings_show_home_app_labels_title">Mostrar nomes das aplicações no Início</string>
     <string name="settings_show_home_app_labels_desc">Mostra apenas o nome abaixo de cada aplicação no Início ou oculta os nomes</string>
+    <string name="settings_clear_cache_restart_title">Limpar cache e reiniciar</string>
+    <string name="settings_clear_cache_restart_desc">Limpa a cache de imagens e reinicia a interface da launcher</string>
+    <string name="settings_clear_cache_restart_done">Cache limpa. A reiniciar a launcher…</string>
 </resources>

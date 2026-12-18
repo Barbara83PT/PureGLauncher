@@ -37,12 +37,10 @@ object ApkSelfInstaller {
         "9b0e8fd9e0d158232584200b66a6d8498e605968112e2d3472e0269adc323263"
 
     fun canRequestPackageInstalls(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
         return runCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(false)
     }
 
     fun openUnknownSourcesSettings(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         val candidates = listOf(
             Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,

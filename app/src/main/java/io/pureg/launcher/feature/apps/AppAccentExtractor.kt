@@ -1,7 +1,6 @@
 package io.pureg.launcher.feature.apps
 
 import android.graphics.Bitmap
-import android.os.Build
 import android.util.LruCache
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
@@ -206,7 +205,7 @@ object AdaptiveAccentCache {
 
     fun recordBitmapIfNeeded(packageName: String, bitmap: Bitmap) {
         if (packageName.isBlank() || bitmap.isRecycled) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && bitmap.config == Bitmap.Config.HARDWARE) {
+        if (bitmap.config == Bitmap.Config.HARDWARE) {
             return
         }
         val existing = synchronized(cache) { cache.get(packageName) }

@@ -56,8 +56,8 @@ object WallpaperStateResolver {
         val duskEnd = sunsetMinutesOfDay + 30.0
 
         return when {
-            isInCircularRange(now, dawnStart, dawnEnd, inclusiveEnd = true) ||
-                isInCircularRange(now, duskStart, duskEnd, inclusiveEnd = true) -> DayPeriod.TWILIGHT
+            isInCircularRange(now, dawnStart, dawnEnd, inclusiveEnd = true) -> DayPeriod.SUNRISE
+            isInCircularRange(now, duskStart, duskEnd, inclusiveEnd = true) -> DayPeriod.SUNSET
             isInCircularRange(now, dawnEnd, duskStart, inclusiveEnd = false) -> DayPeriod.DAY
             else -> DayPeriod.NIGHT
         }
@@ -175,9 +175,8 @@ object WallpaperStateResolver {
         val isChristmasActive = christmasMode.isActive(localDate)
         val primaryUri = assetLookup.resolvePrimaryUri(season, period, condition)
         val expectedExactFile = WallpaperFallbackPlanner.fileNameForPrimary(season, period, condition)
-            ?: WallpaperFallbackPlanner.buildPrimaryCandidates(season, period, condition).firstOrNull()?.second
         val resolvedFileName = primaryUri.substringAfterLast('/')
-        val isFallbackAsset = expectedExactFile != null && !resolvedFileName.equals(expectedExactFile, ignoreCase = true)
+        val isFallbackAsset = !resolvedFileName.equals(expectedExactFile, ignoreCase = true)
 
         // O clarão de tormenta funciona normalmente mesmo com Natal ativo.
         val flashUri = if (condition.isStorm) {

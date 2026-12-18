@@ -102,7 +102,7 @@ fun PersonalMessageReaderDialog(
                         PureGStatusPill(
                             text = badgeLabel,
                             containerColor = scheme.primaryContainer,
-                            contentColor = scheme.primary,
+                            contentColor = scheme.onPrimaryContainer,
                         )
                         Text(
                             text = message.promptText,

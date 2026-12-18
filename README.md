@@ -38,7 +38,7 @@ Escolhe o estilo que melhor combina com a tua sala — com modo **Automático (D
 ### Definições Simples e Diretas
 - **Pré-visualização ao vivo:** altera o tema, a iluminação ou o fundo de ecrã e vê o resultado imediatamente na Home.
 - **Botão Home e Comando:** fixa a PureG Launcher como ecrã principal e remapeia teclas do comando.
-- **DNS Privado e Rede:** ativa ou gere DNS Privado de forma simples.
+- **DNS Privado e Rede:** consulta e configura o servidor DNS Privado nas definições (sem VPN própria da aplicação).
 - **Protetor de Ecrã:** transforma a TV num ambiente calmo quando está em pausa.
 - **43 Idiomas:** interface disponível em português de Portugal e mais 42 idiomas.
 - **Atualizações Integradas:** verifica e instala novas versões diretamente a partir do GitHub.
@@ -62,5 +62,5 @@ Se preferires instalar a partir do computador por ADB (substitui pelo IP da tua 
 
 ```bash
 adb connect 192.0.2.10:5555
-adb install -r PureGLauncher-v0.1.0-github-release.apk
+adb install -r PureGLauncher-github-release.apk
 ```

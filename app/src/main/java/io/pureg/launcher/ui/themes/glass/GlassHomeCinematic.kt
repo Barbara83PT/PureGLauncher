@@ -551,7 +551,7 @@ private fun GlassHomeDockManageCard(
         ),
     ) {
         Column(
-            modifier = Modifier.fillMaxHeight().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {

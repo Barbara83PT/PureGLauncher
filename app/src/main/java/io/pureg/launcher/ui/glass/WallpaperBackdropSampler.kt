@@ -471,10 +471,8 @@ private fun buildBackdropSnapshot(
     )
     val blur = Bitmap.createBitmap(blurredPixels, BLUR_W, BLUR_H, Bitmap.Config.ARGB_8888)
 
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        sharp.prepareToDraw()
-        blur.prepareToDraw()
-    }
+    sharp.prepareToDraw()
+    blur.prepareToDraw()
 
     val sharpShader = BitmapShader(sharp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

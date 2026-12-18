@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.feature.updater.ApkConfirmIntentBus
 import io.pureg.launcher.feature.updater.GitHubUpdaterController
 import io.pureg.launcher.feature.updater.GitHubUpdaterUiState
 import io.pureg.launcher.feature.updater.LocalTokenBridgeServer
@@ -55,7 +57,9 @@ fun GitHubUpdaterDialog(
     onClosedFocusRequester: FocusRequester? = null,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
+    val context = LocalContext.current
     val state by controller.uiState.collectAsStateWithLifecycle()
+    val pendingConfirmIntent by ApkConfirmIntentBus.pendingIntent.collectAsStateWithLifecycle()
     val scheme = LocalPureGVisualScheme.current
 
     var tokenInput by remember { mutableStateOf("") }
@@ -86,6 +90,19 @@ fun GitHubUpdaterDialog(
     LaunchedEffect(Unit) {
         controller.refreshCapabilities()
         runCatching { checkButtonFocusRequester.requestFocus() }
+    }
+
+    DisposableEffect(Unit) {
+        ApkConfirmIntentBus.hasForegroundHandler = true
+        onDispose {
+            ApkConfirmIntentBus.hasForegroundHandler = false
+        }
+    }
+
+    LaunchedEffect(pendingConfirmIntent) {
+        val intent = pendingConfirmIntent ?: return@LaunchedEffect
+        ApkConfirmIntentBus.consume(intent)
+        runCatching { context.startActivity(intent) }
     }
 
     DisposableEffect(lifecycleOwner) {

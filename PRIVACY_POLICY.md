@@ -1,6 +1,6 @@
 # Política de Privacidade — PureG Launcher
 
-**Última atualização:** 2026-12-07  
+**Última atualização:** 2026-12-18  
 **Aplicação:** PureG Launcher (`io.pureg.launcher`)  
 **Responsável:** PureG Dev  
 **Repositório / Contacto público:** https://github.com/Barbara83PT/PureGLauncher/issues
@@ -32,8 +32,8 @@ Todas as ligações externas utilizam estritamente `HTTPS` (TLS) e só ocorrem p
   - Apenas se o utilizador introduzir manualmente o seu próprio token TMDB para enriquecer capas/fundos na secção *Continuar a Ver*.
 - **Feed de mensagens pessoais — Opcional (*opt-in*):**
   - Apenas se o utilizador ativar e introduzir um URL HTTPS de um ficheiro `.txt` pessoal.
-- **Verificação de atualizações (exclusiva da edição GitHub):**
-  - A edição distribuída fora da Google Play Store (GitHub) pode consultar opcionalmente a API de *Releases* do GitHub (`https://api.github.com`) para verificar novas versões. A edição **Google Play Store** não inclui código de atualização nem realiza estes pedidos.
+- **Verificação de atualizações:**
+  - A aplicação pode consultar opcionalmente a API de *Releases* do GitHub (`https://api.github.com`) para verificar novas versões desta distribuição direta no GitHub.
 
 ### 4. Permissões sensíveis e finalidade estrita
 - **Serviço de Acessibilidade (`AccessibilityService` — `PureGHomeAccessibilityService`):**
@@ -82,8 +82,8 @@ All external requests strictly use `HTTPS` (TLS) and occur only for features ena
   - Used only if the user manually enters their own personal TMDB Read Access Token to enrich artwork in *Continue Watching*.
 - **Personal message feed — Optional (opt-in):**
   - Used only if the user enables and enters an HTTPS URL for a personal `.txt` feed.
-- **Update checks (GitHub edition only):**
-  - The standalone GitHub edition may optionally query the GitHub Releases API (`https://api.github.com`) to check for newer versions. The **Google Play Store** edition excludes all updater code and never performs these requests.
+- **Update checks:**
+  - The application may optionally query the GitHub Releases API (`https://api.github.com`) to check for newer versions of this direct GitHub distribution.
 
 ### 4. Sensitive permissions and strict purpose
 - **Accessibility Service (`AccessibilityService` — `PureGHomeAccessibilityService`):**

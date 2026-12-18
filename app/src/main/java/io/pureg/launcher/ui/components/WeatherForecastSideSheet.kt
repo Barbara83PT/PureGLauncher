@@ -2,6 +2,7 @@ package io.pureg.launcher.ui.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
@@ -26,6 +27,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +43,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -82,6 +87,8 @@ fun WeatherForecastSideSheet(
     onRefresh: () -> Unit,
     onSearchCities: (String) -> Unit,
     onClearCitySearch: () -> Unit,
+    onClearSavedCity: () -> Unit = {},
+    onAutoDetectLocation: () -> Unit = {},
     onSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit,
     onDismiss: () -> Unit,
     onClosedFocusRequester: FocusRequester? = null,
@@ -95,6 +102,7 @@ fun WeatherForecastSideSheet(
 
     var showCityPicker by remember { mutableStateOf(false) }
     val locationButtonFocusRequester = remember { FocusRequester() }
+    val autoDetectButtonFocusRequester = remember { FocusRequester() }
     val refreshButtonFocusRequester = remember { FocusRequester() }
     val hourlyFocusRequesters = remember(state.hourly.size) { List(state.hourly.size) { FocusRequester() } }
     var lastFocusedHourlyIndex by remember(state.hourly.size) { mutableIntStateOf(0) }
@@ -175,9 +183,8 @@ fun WeatherForecastSideSheet(
                         if (isNothing) {
                             DotIndicator(color = nothingTokens.focusDot, sizeDp = 10.dp)
                         } else {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_weather),
-                                contentDescription = null,
+                            WeatherConditionGlyph(
+                                condition = state.currentCondition,
                                 tint = scheme.primary,
                                 modifier = Modifier.size(24.dp),
                             )
@@ -245,6 +252,26 @@ fun WeatherForecastSideSheet(
                             .focusProperties {
                                 up = FocusRequester.Cancel
                                 left = FocusRequester.Cancel
+                                right = autoDetectButtonFocusRequester
+                                if (headerDownTarget != null) down = headerDownTarget
+                            },
+                    )
+                    ForecastHeaderButton(
+                        label = stringResource(R.string.dw_city_dialog_auto_detect),
+                        icon = Icons.Rounded.Place,
+                        onClick = {
+                            onAutoDetectLocation()
+                            onRefresh()
+                        },
+                        isGlass = isGlass,
+                        isNothing = isNothing,
+                        glassTokens = glassTokens,
+                        ultraLight = ultraLight,
+                        modifier = Modifier
+                            .focusRequester(autoDetectButtonFocusRequester)
+                            .focusProperties {
+                                up = FocusRequester.Cancel
+                                left = locationButtonFocusRequester
                                 right = refreshButtonFocusRequester
                                 if (headerDownTarget != null) down = headerDownTarget
                             },
@@ -261,7 +288,7 @@ fun WeatherForecastSideSheet(
                             .focusRequester(refreshButtonFocusRequester)
                             .focusProperties {
                                 up = FocusRequester.Cancel
-                                left = locationButtonFocusRequester
+                                left = autoDetectButtonFocusRequester
                                 right = FocusRequester.Cancel
                                 if (headerDownTarget != null) down = headerDownTarget
                             },
@@ -431,10 +458,13 @@ fun WeatherForecastSideSheet(
                 onSelectCity = { city ->
                     onSelectCity(city)
                     showCityPicker = false
+                    runCatching { locationButtonFocusRequester.requestFocus() }
                 },
                 onClearCity = {
+                    onClearSavedCity()
                     onClearCitySearch()
                     showCityPicker = false
+                    runCatching { locationButtonFocusRequester.requestFocus() }
                 },
                 onDismiss = { showCityPicker = false },
                 onClosedFocusRequester = locationButtonFocusRequester,
@@ -508,10 +538,14 @@ private fun ForecastHeaderButton(
             } else {
                 Border.None
             },
-            focusedBorder = Border(
-                BorderStroke(scheme.focusBorderWidth, if (isNothing) nothingTokens.focusRing else scheme.itemFocusedBorder),
-                shape = shape,
-            ),
+            focusedBorder = if (isGlass) {
+                Border.None
+            } else {
+                Border(
+                    BorderStroke(scheme.focusBorderWidth, if (isNothing) nothingTokens.focusRing else scheme.itemFocusedBorder),
+                    shape = shape,
+                )
+            },
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale),
     ) {
@@ -603,10 +637,14 @@ private fun HourlyForecastCard(
             } else {
                 Border.None
             },
-            focusedBorder = Border(
-                BorderStroke(scheme.focusBorderWidth, if (isNothing) nothingTokens.focusRing else scheme.itemFocusedBorder),
-                shape = shape,
-            ),
+            focusedBorder = if (isGlass) {
+                Border.None
+            } else {
+                Border(
+                    BorderStroke(scheme.focusBorderWidth, if (isNothing) nothingTokens.focusRing else scheme.itemFocusedBorder),
+                    shape = shape,
+                )
+            },
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale),
     ) {
@@ -627,9 +665,8 @@ private fun HourlyForecastCard(
                 color = sub,
                 maxLines = 1,
             )
-            Icon(
-                painter = painterResource(id = R.drawable.ic_weather),
-                contentDescription = null,
+            WeatherConditionGlyph(
+                condition = item.condition,
                 tint = if (isFocused) fg else if (isNothing) nothingTokens.focusDot else scheme.primary,
                 modifier = Modifier.size(22.dp),
             )
@@ -737,10 +774,14 @@ private fun DailyForecastCard(
             } else {
                 Border.None
             },
-            focusedBorder = Border(
-                BorderStroke(scheme.focusBorderWidth, if (isNothing) nothingTokens.focusRing else scheme.itemFocusedBorder),
-                shape = shape,
-            ),
+            focusedBorder = if (isGlass) {
+                Border.None
+            } else {
+                Border(
+                    BorderStroke(scheme.focusBorderWidth, if (isNothing) nothingTokens.focusRing else scheme.itemFocusedBorder),
+                    shape = shape,
+                )
+            },
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine),
     ) {
@@ -768,9 +809,8 @@ private fun DailyForecastCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(120.dp),
                 )
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_weather),
-                    contentDescription = null,
+                WeatherConditionGlyph(
+                    condition = item.condition,
                     tint = if (isFocused) fg else if (isNothing) nothingTokens.focusDot else scheme.primary,
                     modifier = Modifier.size(18.dp),
                 )
@@ -823,4 +863,97 @@ private fun conditionLabelRes(condition: WeatherCondition): Int = when (conditio
     WeatherCondition.SNOW -> R.string.weather_condition_snow
     WeatherCondition.STORM -> R.string.weather_condition_storm
     WeatherCondition.FOG -> R.string.weather_condition_fog
+}
+
+@Composable
+private fun WeatherConditionGlyph(
+    condition: WeatherCondition,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    if (condition == WeatherCondition.CLEAR) {
+        Icon(
+            painter = painterResource(id = R.drawable.ic_weather),
+            contentDescription = null,
+            tint = tint,
+            modifier = modifier,
+        )
+        return
+    }
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val stroke = (w * 0.10f).coerceAtLeast(1.8f)
+
+        fun drawCloud(yOffset: Float) {
+            drawCircle(color = tint, radius = w * 0.19f, center = Offset(w * 0.34f, yOffset + h * 0.08f))
+            drawCircle(color = tint, radius = w * 0.24f, center = Offset(w * 0.54f, yOffset))
+            drawCircle(color = tint, radius = w * 0.17f, center = Offset(w * 0.72f, yOffset + h * 0.10f))
+            drawLine(
+                color = tint,
+                start = Offset(w * 0.30f, yOffset + h * 0.22f),
+                end = Offset(w * 0.74f, yOffset + h * 0.22f),
+                strokeWidth = w * 0.16f,
+                cap = StrokeCap.Round,
+            )
+        }
+
+        when (condition) {
+            WeatherCondition.CLOUDY -> drawCloud(h * 0.44f)
+            WeatherCondition.RAIN -> {
+                drawCloud(h * 0.34f)
+                for (xFrac in listOf(0.32f, 0.52f, 0.70f)) {
+                    drawLine(
+                        color = tint,
+                        start = Offset(w * xFrac, h * 0.68f),
+                        end = Offset(w * (xFrac - 0.06f), h * 0.88f),
+                        strokeWidth = stroke,
+                        cap = StrokeCap.Round,
+                    )
+                }
+            }
+            WeatherCondition.STORM -> {
+                drawCloud(h * 0.32f)
+                drawLine(
+                    color = tint,
+                    start = Offset(w * 0.54f, h * 0.62f),
+                    end = Offset(w * 0.44f, h * 0.78f),
+                    strokeWidth = stroke * 1.15f,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = tint,
+                    start = Offset(w * 0.44f, h * 0.78f),
+                    end = Offset(w * 0.56f, h * 0.78f),
+                    strokeWidth = stroke * 1.15f,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = tint,
+                    start = Offset(w * 0.56f, h * 0.78f),
+                    end = Offset(w * 0.46f, h * 0.94f),
+                    strokeWidth = stroke * 1.15f,
+                    cap = StrokeCap.Round,
+                )
+            }
+            WeatherCondition.SNOW -> {
+                drawCloud(h * 0.34f)
+                for (xFrac in listOf(0.32f, 0.52f, 0.72f)) {
+                    drawCircle(color = tint, radius = stroke * 0.85f, center = Offset(w * xFrac, h * 0.78f))
+                }
+            }
+            WeatherCondition.FOG -> {
+                for (yFrac in listOf(0.30f, 0.52f, 0.74f)) {
+                    drawLine(
+                        color = tint,
+                        start = Offset(w * 0.16f, h * yFrac),
+                        end = Offset(w * 0.84f, h * yFrac),
+                        strokeWidth = stroke,
+                        cap = StrokeCap.Round,
+                    )
+                }
+            }
+            WeatherCondition.CLEAR -> Unit
+        }
+    }
 }

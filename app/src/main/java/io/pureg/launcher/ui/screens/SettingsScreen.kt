@@ -421,6 +421,7 @@ fun SettingsScreen(
 
     // 2 estágios de BACK: sair dos controlos volta à barra lateral de categorias; na barra lateral, BACK fecha as Definições.
     BackHandler(enabled = isRightPanelFocused && !hasModalOpen) {
+        isRightPanelFocused = false
         runCatching { activeCategoryRequester.requestFocus() }
     }
 
@@ -456,14 +457,6 @@ fun SettingsScreen(
         detailScrollState.scrollTo(0)
     }
 
-    var previousProfile by remember { mutableStateOf(scheme.profile) }
-    LaunchedEffect(scheme.profile) {
-        if (scheme.profile != previousProfile) {
-            previousProfile = scheme.profile
-            pendingMoveRightToPanel = true
-        }
-    }
-
     LaunchedEffect(selectedCategory, pendingMoveRightToPanel, pendingFocusAboutAnchor, firstDetailItemPlaced) {
         if (pendingFocusAboutAnchor && selectedCategory == SettingsSection.ADVANCED_ABOUT) {
             detailScrollState.animateScrollTo(detailScrollState.maxValue)
@@ -485,7 +478,12 @@ fun SettingsScreen(
     }
 
     val modeLabel = stringResource(
-        if (uiState.dayPeriod == DayPeriod.DAY) R.string.dw_period_day else R.string.dw_period_night,
+        when (uiState.dayPeriod) {
+            DayPeriod.SUNRISE -> R.string.dw_period_sunrise
+            DayPeriod.DAY -> R.string.dw_period_day
+            DayPeriod.SUNSET -> R.string.dw_period_sunset
+            DayPeriod.NIGHT -> R.string.dw_period_night
+        },
     )
     val activeThemeLabel = when (uiState.menuThemeMode) {
         MenuThemeMode.GOOGLE_TV -> "${stringResource(R.string.settings_menu_theme_google_tv)} · $modeLabel"

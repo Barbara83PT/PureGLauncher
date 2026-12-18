@@ -1,5 +1,7 @@
 package io.pureg.launcher.ui.screens.settings
 
+import android.app.Activity
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,11 +12,16 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -103,7 +110,7 @@ internal fun AdvancedAboutSettingsPane(
                 if (BuildConfig.ENABLE_GITHUB_UPDATER && updaterSupported) {
                     val hasUpdate = updaterNotice?.isUpdateAvailable == true
                     val updateSubtitle = updaterNotice?.availableVersionTag?.let { tag ->
-                        stringResource(R.string.updater_status_available, tag, "")
+                        stringResource(R.string.update_banner_title, tag)
                     } ?: stringResource(R.string.settings_updater_desc)
                     SettingsActionCard(
                         title = stringResource(R.string.settings_updater_title),
@@ -121,6 +128,28 @@ internal fun AdvancedAboutSettingsPane(
                         iconRes = R.drawable.ic_refresh,
                     )
                 }
+                val cacheContext = LocalContext.current
+                val cacheScope = rememberCoroutineScope()
+                val cacheClearedMsg = stringResource(R.string.settings_clear_cache_restart_done)
+                SettingsActionCard(
+                    title = stringResource(R.string.settings_clear_cache_restart_title),
+                    subtitle = stringResource(R.string.settings_clear_cache_restart_desc),
+                    iconRes = R.drawable.ic_shield_clean,
+                    accentColor = scheme.tertiary,
+                    onClick = {
+                        cacheScope.launch {
+                            withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val loader = coil3.SingletonImageLoader.get(cacheContext)
+                                    loader.memoryCache?.clear()
+                                    loader.diskCache?.clear()
+                                }
+                            }
+                            Toast.makeText(cacheContext, cacheClearedMsg, Toast.LENGTH_SHORT).show()
+                            (cacheContext as? Activity)?.recreate()
+                        }
+                    },
+                )
             }
         }
     }

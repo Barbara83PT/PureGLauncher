@@ -238,7 +238,7 @@ private fun LanguageDialogOptionItem(
                     Text(
                         text = subtitleText,
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                        color = scheme.onSurfaceVariant,
+                        color = androidx.tv.material3.LocalContentColor.current.copy(alpha = 0.78f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

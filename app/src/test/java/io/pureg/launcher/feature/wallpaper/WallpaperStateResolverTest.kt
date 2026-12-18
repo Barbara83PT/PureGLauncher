@@ -98,30 +98,30 @@ class WallpaperStateResolverTest {
         val sunset = 19 * 60.0
 
         assertEquals(DayPeriod.NIGHT, WallpaperStateResolver.resolveDayPeriod(sunrise - 31.0, sunrise, sunset))
-        assertEquals(DayPeriod.TWILIGHT, WallpaperStateResolver.resolveDayPeriod(sunrise - 30.0, sunrise, sunset))
-        assertEquals(DayPeriod.TWILIGHT, WallpaperStateResolver.resolveDayPeriod(sunrise + 45.0, sunrise, sunset))
+        assertEquals(DayPeriod.SUNRISE, WallpaperStateResolver.resolveDayPeriod(sunrise - 30.0, sunrise, sunset))
+        assertEquals(DayPeriod.SUNRISE, WallpaperStateResolver.resolveDayPeriod(sunrise + 45.0, sunrise, sunset))
         assertEquals(DayPeriod.DAY, WallpaperStateResolver.resolveDayPeriod(sunrise + 46.0, sunrise, sunset))
         assertEquals(DayPeriod.DAY, WallpaperStateResolver.resolveDayPeriod(sunset - 46.0, sunrise, sunset))
-        assertEquals(DayPeriod.TWILIGHT, WallpaperStateResolver.resolveDayPeriod(sunset - 45.0, sunrise, sunset))
-        assertEquals(DayPeriod.TWILIGHT, WallpaperStateResolver.resolveDayPeriod(sunset + 30.0, sunrise, sunset))
+        assertEquals(DayPeriod.SUNSET, WallpaperStateResolver.resolveDayPeriod(sunset - 45.0, sunrise, sunset))
+        assertEquals(DayPeriod.SUNSET, WallpaperStateResolver.resolveDayPeriod(sunset + 30.0, sunrise, sunset))
         assertEquals(DayPeriod.NIGHT, WallpaperStateResolver.resolveDayPeriod(sunset + 31.0, sunrise, sunset))
     }
 
     @Test
-    fun `resolveDayPeriod calcula crepúsculo com wrap modular à meia-noite`() {
+    fun `resolveDayPeriod calcula nascer e pôr do sol com wrap modular à meia-noite`() {
         val earlySunrise = 15.0 // 00:15 -> dawnStart envolve para 23:45 (1425 min)
         val eveningSunset = 1200.0
         assertEquals(DayPeriod.NIGHT, WallpaperStateResolver.resolveDayPeriod(1424.0, earlySunrise, eveningSunset))
-        assertEquals(DayPeriod.TWILIGHT, WallpaperStateResolver.resolveDayPeriod(1425.0, earlySunrise, eveningSunset))
-        assertEquals(DayPeriod.TWILIGHT, WallpaperStateResolver.resolveDayPeriod(1435.0, earlySunrise, eveningSunset))
-        assertEquals(DayPeriod.TWILIGHT, WallpaperStateResolver.resolveDayPeriod(5.0, earlySunrise, eveningSunset))
+        assertEquals(DayPeriod.SUNRISE, WallpaperStateResolver.resolveDayPeriod(1425.0, earlySunrise, eveningSunset))
+        assertEquals(DayPeriod.SUNRISE, WallpaperStateResolver.resolveDayPeriod(1435.0, earlySunrise, eveningSunset))
+        assertEquals(DayPeriod.SUNRISE, WallpaperStateResolver.resolveDayPeriod(5.0, earlySunrise, eveningSunset))
         assertEquals(DayPeriod.DAY, WallpaperStateResolver.resolveDayPeriod(61.0, earlySunrise, eveningSunset))
 
         val normalSunrise = 360.0
         val lateSunset = 1425.0 // 23:45 -> duskEnd envolve para 00:15 (15 min)
-        assertEquals(DayPeriod.TWILIGHT, WallpaperStateResolver.resolveDayPeriod(1435.0, normalSunrise, lateSunset))
-        assertEquals(DayPeriod.TWILIGHT, WallpaperStateResolver.resolveDayPeriod(10.0, normalSunrise, lateSunset))
-        assertEquals(DayPeriod.TWILIGHT, WallpaperStateResolver.resolveDayPeriod(15.0, normalSunrise, lateSunset))
+        assertEquals(DayPeriod.SUNSET, WallpaperStateResolver.resolveDayPeriod(1435.0, normalSunrise, lateSunset))
+        assertEquals(DayPeriod.SUNSET, WallpaperStateResolver.resolveDayPeriod(10.0, normalSunrise, lateSunset))
+        assertEquals(DayPeriod.SUNSET, WallpaperStateResolver.resolveDayPeriod(15.0, normalSunrise, lateSunset))
         assertEquals(DayPeriod.NIGHT, WallpaperStateResolver.resolveDayPeriod(16.0, normalSunrise, lateSunset))
     }
 

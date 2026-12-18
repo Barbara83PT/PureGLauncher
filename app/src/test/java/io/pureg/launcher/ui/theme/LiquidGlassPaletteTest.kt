@@ -40,13 +40,19 @@ class LiquidGlassPaletteTest {
     }
 
     @Test
-    fun `clear glass twilight usa o acabamento noturno`() {
-        val clearTwilight = resolveLiquidGlassPalette(
+    fun `clear glass nascer e pôr do sol usam o acabamento noturno`() {
+        val clearSunrise = resolveLiquidGlassPalette(
             variant = LiquidGlassVariant.CLEAR_GLASS,
-            period = DayPeriod.TWILIGHT,
+            period = DayPeriod.SUNRISE,
         )
-        assertEquals(clearNight, clearTwilight)
-        assertTrue(clearTwilight.isNight)
+        val clearSunset = resolveLiquidGlassPalette(
+            variant = LiquidGlassVariant.CLEAR_GLASS,
+            period = DayPeriod.SUNSET,
+        )
+        assertEquals(clearNight, clearSunrise)
+        assertEquals(clearNight, clearSunset)
+        assertTrue(clearSunrise.isNight)
+        assertTrue(clearSunset.isNight)
         assertFalse(clearDay.isNight)
     }
 
@@ -59,7 +65,8 @@ class LiquidGlassPaletteTest {
         assertEquals(DayPeriod.NIGHT, liquidGlassDayPeriod(null, hourOfDay = 19))
         assertEquals(DayPeriod.NIGHT, liquidGlassDayPeriod(null, hourOfDay = 23))
         assertEquals(DayPeriod.DAY, liquidGlassDayPeriod(DayPeriod.DAY))
-        assertEquals(DayPeriod.TWILIGHT, liquidGlassDayPeriod(DayPeriod.TWILIGHT))
+        assertEquals(DayPeriod.SUNRISE, liquidGlassDayPeriod(DayPeriod.SUNRISE))
+        assertEquals(DayPeriod.SUNSET, liquidGlassDayPeriod(DayPeriod.SUNSET))
         assertEquals(DayPeriod.NIGHT, liquidGlassDayPeriod(DayPeriod.NIGHT))
     }
 

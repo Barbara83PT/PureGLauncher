@@ -126,6 +126,8 @@ internal fun NothingHomeHero(
             maxLines = 1,
         )
 
+        val moduleInk = scheme.onSurface
+        val moduleInkSecondary = scheme.onSurfaceVariant
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.Top,
@@ -152,7 +154,7 @@ internal fun NothingHomeHero(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp,
                         ),
-                        color = inkSecondary,
+                        color = moduleInkSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -160,7 +162,7 @@ internal fun NothingHomeHero(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_weather),
                         contentDescription = null,
-                        tint = inkSecondary,
+                        tint = moduleInkSecondary,
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -176,7 +178,7 @@ internal fun NothingHomeHero(
                             fontSize = 26.sp,
                             lineHeight = 28.sp,
                         ),
-                        color = ink,
+                        color = moduleInk,
                     )
                     Text(
                         text = when {
@@ -192,7 +194,7 @@ internal fun NothingHomeHero(
                             fontSize = 12.sp,
                             lineHeight = 15.sp,
                         ),
-                        color = inkSecondary,
+                        color = moduleInkSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -203,8 +205,7 @@ internal fun NothingHomeHero(
                 scheme = scheme,
                 container = moduleContainer,
                 ultraLight = ultraLight,
-                onClick = onWeatherClick,
-                modifier = weatherModifier.weight(1f),
+                modifier = Modifier.weight(1f),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -219,7 +220,7 @@ internal fun NothingHomeHero(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp,
                         ),
-                        color = inkSecondary,
+                        color = moduleInkSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -237,7 +238,7 @@ internal fun NothingHomeHero(
                         lineHeight = 18.sp,
                         letterSpacing = 0.6.sp,
                     ),
-                    color = ink,
+                    color = moduleInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

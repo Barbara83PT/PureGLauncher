@@ -336,10 +336,12 @@ class MainActivity : ComponentActivity() {
                         }
                         PureGHomeAccessibilityService.ROUTE_APPS -> {
                             showScreensaverOverlay = false
+                            viewModel.closeWeatherForecast()
                             viewModel.selectDestination(LauncherDestination.APPS)
                         }
                         PureGHomeAccessibilityService.ROUTE_SETTINGS -> {
                             showScreensaverOverlay = false
+                            viewModel.closeWeatherForecast()
                             viewModel.selectDestination(LauncherDestination.SETTINGS)
                         }
                         PureGHomeAccessibilityService.ROUTE_SCREENSAVER -> {
@@ -665,6 +667,7 @@ class MainActivity : ComponentActivity() {
                         showMoveAction = true,
                         onClosedFocusRequester = appModalClosedFocusRequester,
                     )
+                }
 
                 val infoTarget = appInfoTarget
                 if (infoTarget != null) {
@@ -709,7 +712,6 @@ class MainActivity : ComponentActivity() {
                         },
                         onClosedFocusRequester = appModalClosedFocusRequester,
                     )
-                }
                 }
 
                 val moveFolderTarget = uiState.moveFolderTarget
@@ -1270,15 +1272,37 @@ private fun PureGLauncherShell(
             } else {
                 homeWeatherFocusRequester
             }
-            LauncherDestination.WATCH_NEXT -> watchNextActionsFocusRequester
+            LauncherDestination.WATCH_NEXT -> if (watchNextHasShelves) {
+                watchNextContentFocusRequester
+            } else {
+                watchNextActionsFocusRequester
+            }
             else -> activeDownFocusRequester
         }
 
         val shellUiAlpha by animateFloatAsState(
-            targetValue = if (isScreensaverActive) 0f else 1f,
-            animationSpec = tween(durationMillis = 450),
+            targetValue = if (isScreensaverActive || weatherDetailState.isOpen) 0f else 1f,
+            animationSpec = tween(durationMillis = if (weatherDetailState.isOpen) 180 else 450),
             label = "shell_screensaver_ui_alpha",
         )
+        var wasWeatherDetailOpen by remember { mutableStateOf(false) }
+        LaunchedEffect(weatherDetailState.isOpen) {
+            if (wasWeatherDetailOpen && !weatherDetailState.isOpen && activeDestination == LauncherDestination.HOME) {
+                androidx.compose.runtime.withFrameNanos { }
+                runCatching { homeWeatherFocusRequester.requestFocus() }
+            }
+            wasWeatherDetailOpen = weatherDetailState.isOpen
+        }
+        var wasScreensaverActive by remember { mutableStateOf(false) }
+        LaunchedEffect(isScreensaverActive) {
+            if (wasScreensaverActive && !isScreensaverActive) {
+                androidx.compose.runtime.withFrameNanos { }
+                runCatching {
+                    topBarTabFocusRequesters.getValue(activeDestination).requestFocus()
+                }
+            }
+            wasScreensaverActive = isScreensaverActive
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1458,9 +1482,23 @@ private fun PureGLauncherShell(
                 onMediaSkipNext = onMediaSkipNext,
                 onOpenNowPlayingApp = onOpenNowPlayingApp,
                 showNotificationsButton = true,
-                onNotificationsClick = { showNotifications = true },
+                onNotificationsClick = {
+                    val pm = shellContext.packageManager
+                    val playIntent = pm.getLeanbackLaunchIntentForPackage("com.android.vending")
+                        ?: pm.getLaunchIntentForPackage("com.android.vending")
+                    if (playIntent != null) {
+                        playIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        val launched = runCatching {
+                            shellContext.startActivity(playIntent)
+                            true
+                        }.getOrDefault(false)
+                        if (!launched) onActionUnavailable()
+                    } else {
+                        onActionUnavailable()
+                    }
+                },
                 notificationsFocusRequester = notificationsFocusRequester,
-                notificationsBadgeCount = notificationKinds.size,
+                notificationsBadgeCount = 0,
                 showVpnButton = showVpnTopBar,
                 isVpnActive = isVpnActiveTopBar,
                 isWatchNextEdgeToEdge = isEdgeToEdgeWatchNext &&
@@ -1489,21 +1527,10 @@ private fun PureGLauncherShell(
                 },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
+                    .graphicsLayer { alpha = shellUiAlpha }
                     .focusProperties { canFocus = !weatherDetailState.isOpen },
             )
 
-            if (weatherDetailState.isOpen) {
-                io.pureg.launcher.ui.components.WeatherForecastSideSheet(
-                    state = weatherDetailState,
-                    dynamicWallpaperUiState = uiState.dynamicWallpaperUiState,
-                    onRefresh = onRefreshWeatherForecast,
-                    onSearchCities = onDynamicWallpaperSearchCities,
-                    onClearCitySearch = onDynamicWallpaperClearCitySearch,
-                    onSelectCity = onDynamicWallpaperSelectCity,
-                    onDismiss = onCloseWeatherForecast,
-                    onClosedFocusRequester = homeWeatherFocusRequester,
-                )
-            }
             if (showNotifications) {
                 io.pureg.launcher.ui.components.NotificationsCenterDialog(
                     kinds = notificationKinds,
@@ -1547,6 +1574,21 @@ private fun PureGLauncherShell(
                     onDismiss = { showBannerUpdaterDialog = false },
                 )
             }
+        }
+
+        if (weatherDetailState.isOpen) {
+            io.pureg.launcher.ui.components.WeatherForecastSideSheet(
+                state = weatherDetailState,
+                dynamicWallpaperUiState = uiState.dynamicWallpaperUiState,
+                onRefresh = onRefreshWeatherForecast,
+                onSearchCities = onDynamicWallpaperSearchCities,
+                onClearCitySearch = onDynamicWallpaperClearCitySearch,
+                onClearSavedCity = { onWeatherCityChange("") },
+                onAutoDetectLocation = onDynamicWallpaperAutoDetectLocation,
+                onSelectCity = onDynamicWallpaperSelectCity,
+                onDismiss = onCloseWeatherForecast,
+                onClosedFocusRequester = homeWeatherFocusRequester,
+            )
         }
     }
 }

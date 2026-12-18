@@ -9,7 +9,7 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 
 /**
  * Paleta e tokens geométricos/técnicos completos do tema **PureG Nothing** (Dot)
- * para ambos os modos de luminosidade ([DayPeriod.DAY] e [DayPeriod.NIGHT] / [DayPeriod.TWILIGHT]).
+ * para ambos os modos de luminosidade ([DayPeriod.DAY] e [DayPeriod.NIGHT] / [DayPeriod.SUNRISE] / [DayPeriod.SUNSET]).
  */
 @Immutable
 data class NothingPalette(
@@ -90,7 +90,7 @@ val LocalNothingPalette = staticCompositionLocalOf { NothingPalette.DotNightFall
 
 /**
  * Resolve a [NothingPalette] (Dot) para o período solar indicado.
- * [DayPeriod.TWILIGHT] usa o acabamento noturno para conforto visual em sala.
+ * [DayPeriod.SUNRISE] e [DayPeriod.SUNSET] usam o acabamento noturno para conforto visual em sala.
  */
 fun resolveNothingPalette(
     variant: NothingVariant = NothingVariant.DOT,

@@ -53,11 +53,11 @@ class MaterialVariantAndPaletteTest {
     }
 
     @Test
-    fun `twilight resolve para acabamento noturno e dia e noite sao distintos`() {
+    fun `nascer e por do sol resolvem para acabamento noturno e dia e noite sao distintos`() {
         val day = resolveMaterialPalette(MaterialVariant.TONAL, DayPeriod.DAY)
         val night = resolveMaterialPalette(MaterialVariant.TONAL, DayPeriod.NIGHT)
-        val twilight = resolveMaterialPalette(MaterialVariant.TONAL, DayPeriod.TWILIGHT)
-        assertEquals(night, twilight)
+        assertEquals(night, resolveMaterialPalette(MaterialVariant.TONAL, DayPeriod.SUNRISE))
+        assertEquals(night, resolveMaterialPalette(MaterialVariant.TONAL, DayPeriod.SUNSET))
         assertFalse(day.isNight)
         assertTrue(night.isNight)
         assertNotEquals(day.bgCanvas, night.bgCanvas)

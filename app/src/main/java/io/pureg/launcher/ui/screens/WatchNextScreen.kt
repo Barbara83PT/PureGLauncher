@@ -355,15 +355,30 @@ fun WatchNextScreen(
                         ?: activeQueueEntry?.second?.posterUri
                         ?: activeQueueEntry?.second?.let { enrichedPosterUrls[it.id] }
                 }
-                val playCallback: (ContinueWatchingItem) -> Unit = { item ->
-                    val matchingProgram = activeQueueEntry?.second
-                        ?: focusedProgram
-                        ?: shelves.asSequence().flatMap { it.items.asSequence() }
-                            .firstOrNull { it.id == item.id }
-                    if (matchingProgram != null) {
-                        onOpenProgram(matchingProgram)
+                val handleOpenProgram: (WatchNextProgramItem) -> Unit = { program ->
+                    val simklMatch = uiState.continueWatchingItems.firstOrNull {
+                        it.source == io.pureg.launcher.feature.watchnext.ContinueWatchingSourceType.SIMKL &&
+                            it.id == program.id
+                    }
+                    if (simklMatch != null) {
+                        onPlayContinueWatching(simklMatch)
                     } else {
+                        onOpenProgram(program)
+                    }
+                }
+                val playCallback: (ContinueWatchingItem) -> Unit = { item ->
+                    if (item.source == io.pureg.launcher.feature.watchnext.ContinueWatchingSourceType.SIMKL) {
                         onPlayContinueWatching(item)
+                    } else {
+                        val matchingProgram = activeQueueEntry?.second
+                            ?: focusedProgram
+                            ?: shelves.asSequence().flatMap { it.items.asSequence() }
+                                .firstOrNull { it.id == item.id }
+                        if (matchingProgram != null) {
+                            onOpenProgram(matchingProgram)
+                        } else {
+                            onPlayContinueWatching(item)
+                        }
                     }
                 }
 
@@ -380,7 +395,7 @@ fun WatchNextScreen(
                             previewItem = previewItem,
                             onActiveQueueIndexChange = { activeQueueIndex = it },
                             onProgramFocused = { focusedProgram = it },
-                            onOpenProgram = onOpenProgram,
+                            onOpenProgram = handleOpenProgram,
                             onResumePreview = { previewItem?.let(playCallback) },
                             gridState = watchNextGridState,
                             firstVisibleWatchNextIndex = firstVisibleWatchNextIndex,
@@ -400,7 +415,7 @@ fun WatchNextScreen(
                             activeQueueIndex = activeQueueIndex,
                             onActiveQueueIndexChange = { activeQueueIndex = it },
                             onProgramFocused = { focusedProgram = it },
-                            onOpenProgram = onOpenProgram,
+                            onOpenProgram = handleOpenProgram,
                             gridState = watchNextGridState,
                             firstVisibleWatchNextIndex = firstVisibleWatchNextIndex,
                             firstContentFocusRequester = firstContentFocusRequester,
@@ -423,7 +438,7 @@ fun WatchNextScreen(
                             activeQueueIndex = activeQueueIndex,
                             onActiveQueueIndexChange = { activeQueueIndex = it },
                             onProgramFocused = { focusedProgram = it },
-                            onOpenProgram = onOpenProgram,
+                            onOpenProgram = handleOpenProgram,
                             modifier = Modifier.fillMaxWidth().weight(1f),
                             upFocusRequester = topBarFocusRequester,
                             firstContentFocusRequester = firstContentFocusRequester,

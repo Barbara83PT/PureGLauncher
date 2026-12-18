@@ -66,8 +66,9 @@ enum class CelestialStage(val minProgress: Float, val maxProgress: Float) {
  * Período solar diário que determina a iluminação principal da paisagem.
  */
 enum class DayPeriod(val assetKey: String) {
+    SUNRISE("sunrise"),
     DAY("day"),
-    TWILIGHT("twilight"),
+    SUNSET("sunset"),
     NIGHT("night"),
 }
 

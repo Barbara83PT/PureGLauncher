@@ -14,35 +14,22 @@ object WallpaperFallbackPlanner {
         condition: WeatherCondition,
     ): List<Pair<Season, String>> {
         val out = LinkedHashSet<Pair<Season, String>>()
+        val conditionChain = degradationChain(condition)
+        val periodOrder = periodFallbackOrder(period)
 
         fun addForSeasonAndPeriod(s: Season, p: DayPeriod, c: WeatherCondition) {
-            val file = fileNameForPrimary(s, p, c)
-            if (file != null) {
-                out.add(s to file)
-            }
+            out.add(s to fileNameForPrimary(s, p, c))
         }
 
-        // 1. Correspondência exata; para crepúsculo com mau tempo, tenta primeiro nuvens do crepúsculo e depois dia/noite da condição
-        if (period == DayPeriod.TWILIGHT && condition.occludesCelestials) {
-            addForSeasonAndPeriod(season, DayPeriod.TWILIGHT, WeatherCondition.CLOUDY)
-            addForSeasonAndPeriod(season, DayPeriod.DAY, condition)
-            addForSeasonAndPeriod(season, DayPeriod.NIGHT, condition)
-        } else {
-            addForSeasonAndPeriod(season, period, condition)
-        }
+        // 1. Correspondência exata
+        addForSeasonAndPeriod(season, period, condition)
 
         // 2. Cadeia de degradação climática na mesma estação e período
-        val conditionChain = degradationChain(condition)
         for (fallbackCond in conditionChain) {
             addForSeasonAndPeriod(season, period, fallbackCond)
         }
 
         // 3. Períodos alternativos na mesma estação
-        val periodOrder = when (period) {
-            DayPeriod.TWILIGHT -> listOf(DayPeriod.DAY, DayPeriod.NIGHT)
-            DayPeriod.NIGHT -> listOf(DayPeriod.TWILIGHT, DayPeriod.DAY)
-            DayPeriod.DAY -> listOf(DayPeriod.TWILIGHT, DayPeriod.NIGHT)
-        }
         for (altPeriod in periodOrder) {
             addForSeasonAndPeriod(season, altPeriod, condition)
             for (fallbackCond in conditionChain) {
@@ -79,20 +66,16 @@ object WallpaperFallbackPlanner {
             WeatherCondition.STORM_WET -> "storm_wet_flash"
             else -> return emptyList()
         }
-        // Nunca substituir o clarão pelo de outra estação nem de dia durante a noite:
-        // se o *_flash.webp exato da mesma estação e período não existir, a UI desenha um clarão atmosférico recortado pela sky_mask.
-        val effectivePeriod = if (period == DayPeriod.TWILIGHT) DayPeriod.NIGHT else period
-        return listOf(season to "${season.assetKey}_${effectivePeriod.assetKey}_$flashSuffix.webp")
+        // Nunca substituir o clarão pelo de outra estação nem de outro período:
+        // se o *_flash.webp exato não existir, a UI desenha um clarão atmosférico recortado pela sky_mask.
+        return listOf(season to "${season.assetKey}_${period.assetKey}_$flashSuffix.webp")
     }
 
     fun fileNameForPrimary(
         season: Season,
         period: DayPeriod,
         condition: WeatherCondition,
-    ): String? {
-        if (period == DayPeriod.TWILIGHT && condition.occludesCelestials) {
-            return null
-        }
+    ): String {
         val condSuffix = when (condition) {
             WeatherCondition.CLEAR -> "clear"
             WeatherCondition.PARTLY_CLOUDY -> "partly_cloudy"
@@ -104,6 +87,13 @@ object WallpaperFallbackPlanner {
             WeatherCondition.STORM_WET -> "storm_wet_dark"
         }
         return "${season.assetKey}_${period.assetKey}_$condSuffix.webp"
+    }
+
+    private fun periodFallbackOrder(period: DayPeriod): List<DayPeriod> = when (period) {
+        DayPeriod.SUNRISE -> listOf(DayPeriod.DAY, DayPeriod.NIGHT, DayPeriod.SUNSET)
+        DayPeriod.DAY -> listOf(DayPeriod.SUNRISE, DayPeriod.SUNSET, DayPeriod.NIGHT)
+        DayPeriod.SUNSET -> listOf(DayPeriod.DAY, DayPeriod.NIGHT, DayPeriod.SUNRISE)
+        DayPeriod.NIGHT -> listOf(DayPeriod.SUNSET, DayPeriod.SUNRISE, DayPeriod.DAY)
     }
 
     private fun degradationChain(condition: WeatherCondition): List<WeatherCondition> = when (condition) {

@@ -378,81 +378,88 @@ fun RemoteRemapDialog(
             }
     }
 
-    if (scheme.profile.isMaterial) {
-        PureGSideSheet(
-            title = "",
-            onDismiss = { close() },
-            fillMaxSafeHeight = true,
-            onClosedFocusRequester = onClosedFocusRequester,
-        ) {
-            remapColumn()
-        }
-        return
-    }
-
-    if (scheme.profile.isGlass) {
-        // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita; BACK cancela a captação de tecla antes de sair.
-        GlassOverlayCardShell(
-            title = "",
-            onDismiss = { close() },
-            fillMaxSafeHeight = true,
-            onClosedFocusRequester = onClosedFocusRequester,
-            onBack = {
-                if (isLearningKey) {
-                    isLearningKey = false
-                } else {
-                    close()
-                }
-            },
-        ) { remapColumn() }
-        return
-    }
-
-    if (scheme.profile.isNothing) {
-        // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita;
-        // BACK cancela a captação de tecla antes de sair (política idêntica à do Glass).
-        NothingOverlayCardShell(
-            title = "",
-            onDismiss = { close() },
-            fillMaxSafeHeight = true,
-            onClosedFocusRequester = onClosedFocusRequester,
-            onBack = {
-                if (isLearningKey) {
-                    isLearningKey = false
-                } else {
-                    close()
-                }
-            },
-        ) { remapColumn() }
-        return
-    }
-
-    Dialog(
-        onDismissRequest = {
-            if (isLearningKey) {
-                isLearningKey = false
-            } else {
-                onDismiss()
-            }
-        },
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        BackHandler(enabled = isLearningKey) {
-            isLearningKey = false
-        }
-        val scheme = LocalPureGVisualScheme.current
-        val dialogShape = RoundedCornerShape(scheme.cardRadius)
-        Box(
-            modifier = Modifier.padding(horizontal = 48.dp, vertical = 27.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            PureGGlassDialogSurface(
-                shape = dialogShape,
-                cornerRadius = scheme.cardRadius,
-                fallbackContainerColor = scheme.sheetSurface,
-                modifier = Modifier.widthIn(max = 780.dp).fillMaxWidth().fillMaxHeight(),
+    when {
+        scheme.profile.isMaterial -> {
+            PureGSideSheet(
+                title = "",
+                onDismiss = {
+                    if (isLearningKey) {
+                        isLearningKey = false
+                    } else {
+                        close()
+                    }
+                },
+                fillMaxSafeHeight = true,
+                onClosedFocusRequester = onClosedFocusRequester,
             ) {
-            remapColumn()
+                remapColumn()
+            }
+        }
+
+        scheme.profile.isGlass -> {
+            // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita; BACK cancela a captação de tecla antes de sair.
+            GlassOverlayCardShell(
+                title = "",
+                onDismiss = { close() },
+                fillMaxSafeHeight = true,
+                onClosedFocusRequester = onClosedFocusRequester,
+                onBack = {
+                    if (isLearningKey) {
+                        isLearningKey = false
+                    } else {
+                        close()
+                    }
+                },
+            ) { remapColumn() }
+        }
+
+        scheme.profile.isNothing -> {
+            // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita;
+            // BACK cancela a captação de tecla antes de sair (política idêntica à do Glass).
+            NothingOverlayCardShell(
+                title = "",
+                onDismiss = { close() },
+                fillMaxSafeHeight = true,
+                onClosedFocusRequester = onClosedFocusRequester,
+                onBack = {
+                    if (isLearningKey) {
+                        isLearningKey = false
+                    } else {
+                        close()
+                    }
+                },
+            ) { remapColumn() }
+        }
+
+        else -> {
+            Dialog(
+                onDismissRequest = {
+                    if (isLearningKey) {
+                        isLearningKey = false
+                    } else {
+                        onDismiss()
+                    }
+                },
+                properties = DialogProperties(usePlatformDefaultWidth = false),
+            ) {
+                BackHandler(enabled = isLearningKey) {
+                    isLearningKey = false
+                }
+                val dialogScheme = LocalPureGVisualScheme.current
+                val dialogShape = RoundedCornerShape(dialogScheme.cardRadius)
+                Box(
+                    modifier = Modifier.padding(horizontal = 48.dp, vertical = 27.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PureGGlassDialogSurface(
+                        shape = dialogShape,
+                        cornerRadius = dialogScheme.cardRadius,
+                        fallbackContainerColor = dialogScheme.sheetSurface,
+                        modifier = Modifier.widthIn(max = 780.dp).fillMaxWidth().fillMaxHeight(),
+                    ) {
+                        remapColumn()
+                    }
+                }
             }
         }
     }

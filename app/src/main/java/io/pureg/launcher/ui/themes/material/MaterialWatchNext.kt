@@ -130,16 +130,37 @@ fun MaterialWatchNextContent(
                                 .size(26.dp)
                                 .clip(androidx.compose.foundation.shape.CircleShape),
                         )
+                        val headerColor = if (scheme.isDay) scheme.onSurface else androidx.compose.ui.graphics.Color.White
+                        val headerShadow = if (scheme.isDay) {
+                            null
+                        } else {
+                            androidx.compose.ui.graphics.Shadow(
+                                color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.65f),
+                                offset = androidx.compose.ui.geometry.Offset(0f, 2f),
+                                blurRadius = 6f,
+                            )
+                        }
                         Text(
                             text = shelf.appLabel,
                             style = MaterialTheme.typography.headlineSmall.copy(
                                 fontFamily = scheme.headlineFont,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 20.sp,
+                                shadow = headerShadow,
                             ),
-                            color = scheme.onSurface,
+                            color = headerColor,
                             maxLines = 1,
                             overflow = TextOverflow.Visible,
+                        )
+                    }
+                    val headerCountColor = if (scheme.isDay) scheme.onSurfaceVariant else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.90f)
+                    val countShadow = if (scheme.isDay) {
+                        null
+                    } else {
+                        androidx.compose.ui.graphics.Shadow(
+                            color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.65f),
+                            offset = androidx.compose.ui.geometry.Offset(0f, 1f),
+                            blurRadius = 5f,
                         )
                     }
                     Text(
@@ -148,8 +169,9 @@ fun MaterialWatchNextContent(
                             fontFamily = scheme.labelFont,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
+                            shadow = countShadow,
                         ),
-                        color = scheme.primary,
+                        color = headerCountColor,
                         maxLines = 1,
                     )
                 }

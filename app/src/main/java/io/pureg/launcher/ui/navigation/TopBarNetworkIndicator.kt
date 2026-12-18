@@ -1,0 +1,117 @@
+package io.pureg.launcher.ui.navigation
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Icon
+import io.pureg.launcher.R
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+enum class TopBarNetworkState {
+    WIFI,
+    ETHERNET,
+    OFFLINE,
+}
+
+@Composable
+fun rememberTopBarNetworkState(): TopBarNetworkState {
+    val context = LocalContext.current
+    val cm = remember(context) {
+        context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    }
+    var state by remember { mutableStateOf(TopBarNetworkState.WIFI) }
+
+    fun resolveNow(): TopBarNetworkState {
+        if (cm == null) return TopBarNetworkState.OFFLINE
+        val caps = runCatching { cm.getNetworkCapabilities(cm.activeNetwork) }.getOrNull()
+            ?: return TopBarNetworkState.OFFLINE
+        val hasInternet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        if (!hasInternet) return TopBarNetworkState.OFFLINE
+        return when {
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> TopBarNetworkState.ETHERNET
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> TopBarNetworkState.WIFI
+            else -> TopBarNetworkState.WIFI
+        }
+    }
+
+    LaunchedEffect(cm) {
+        state = withContext(Dispatchers.IO) { resolveNow() }
+    }
+
+    DisposableEffect(cm) {
+        if (cm == null) return@DisposableEffect onDispose {}
+        val mainHandler = Handler(Looper.getMainLooper())
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            private fun refresh() {
+                val next = resolveNow()
+                mainHandler.post { state = next }
+            }
+
+            override fun onAvailable(network: Network) = refresh()
+            override fun onLost(network: Network) = refresh()
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) = refresh()
+        }
+        runCatching { cm.registerDefaultNetworkCallback(callback) }
+        onDispose {
+            mainHandler.removeCallbacksAndMessages(null)
+            runCatching { cm.unregisterNetworkCallback(callback) }
+        }
+    }
+    return state
+}
+
+/**
+ * Indicador discreto e não-focável de estado de rede (Wi-Fi / Ethernet / Sem rede)
+ * na barra superior, junto ao indicador VPN.
+ */
+@Composable
+fun TopBarNetworkStatusIcon(
+    darkCinemaTopBar: Boolean = false,
+    tintOverride: Color? = null,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val netState = rememberTopBarNetworkState()
+    val iconRes = when (netState) {
+        TopBarNetworkState.ETHERNET -> R.drawable.ic_network_ethernet
+        TopBarNetworkState.WIFI -> R.drawable.ic_network_wifi
+        TopBarNetworkState.OFFLINE -> R.drawable.ic_network_offline
+    }
+    val tint = when {
+        netState == TopBarNetworkState.OFFLINE -> scheme.error
+        tintOverride != null -> tintOverride
+        darkCinemaTopBar -> Color.White.copy(alpha = 0.80f)
+        else -> scheme.onSurface.copy(alpha = 0.78f)
+    }
+    Box(
+        modifier = modifier.size(28.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}

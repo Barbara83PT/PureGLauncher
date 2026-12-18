@@ -436,7 +436,12 @@ private fun TopBarUtilityCluster(
             Modifier.focusRequester(notificationsFocusRequester)
         } else {
             Modifier
-        }).focusProperties {
+        }).onFocusChanged { state ->
+            navDebouncer.notifyManualItemFocus(
+                key = "topbar_notifications",
+                isFocused = state.isFocused,
+            )
+        }.focusProperties {
             if (settingsDownFocusRequester != null) down = settingsDownFocusRequester
             applyHorizontalFocus(
                 layoutDirection = topBarLayoutDirection,
@@ -516,6 +521,8 @@ private fun TopBarUtilityCluster(
             )
         }
 
+        TopBarNetworkStatusIcon(darkCinemaTopBar = darkCinemaTopBar)
+
         if (showVpnButton) {
             TopBarVpnIconButton(
                 isVpnActive = isVpnActive,
@@ -547,13 +554,19 @@ private fun TopBarUtilityCluster(
             TopBarUtilityIconButton(
                 scheme = scheme,
                 darkCinemaTopBar = darkCinemaTopBar,
-                iconRes = R.drawable.ic_notifications,
-                contentDescription = stringResource(R.string.notifications_title),
-                badgeCount = notificationsBadgeCount,
+                iconRes = R.drawable.ic_play_store,
+                contentDescription = "Google Play Store",
+                badgeCount = 0,
                 onClick = onNotificationsClick,
                 modifier = Modifier
                     .semantics { testTag = "topbar_notifications" }
                     .then(if (notificationsFocusRequester != null) Modifier.focusRequester(notificationsFocusRequester) else Modifier)
+                    .onFocusChanged { state ->
+                        navDebouncer.notifyManualItemFocus(
+                            key = "topbar_notifications",
+                            isFocused = state.isFocused,
+                        )
+                    }
                     .focusProperties {
                         if (settingsDownFocusRequester != null) down = settingsDownFocusRequester
                         applyHorizontalFocus(

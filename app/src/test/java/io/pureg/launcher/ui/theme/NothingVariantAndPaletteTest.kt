@@ -61,10 +61,10 @@ class NothingVariantAndPaletteTest {
     }
 
     @Test
-    fun `twilight resolve para acabamento noturno e contraste wcag e garantido em cartoes foco e badge telemovel`() {
-        val twilight = resolveNothingPalette(NothingVariant.DOT, DayPeriod.TWILIGHT)
+    fun `nascer e por do sol resolvem para acabamento noturno e contraste wcag e garantido em cartoes foco e badge telemovel`() {
         val night = resolveNothingPalette(NothingVariant.DOT, DayPeriod.NIGHT)
-        assertEquals(night, twilight)
+        assertEquals(night, resolveNothingPalette(NothingVariant.DOT, DayPeriod.SUNRISE))
+        assertEquals(night, resolveNothingPalette(NothingVariant.DOT, DayPeriod.SUNSET))
         assertNotEquals(resolveNothingPalette(NothingVariant.DOT, DayPeriod.DAY).bgCanvas, night.bgCanvas)
 
         listOf(DayPeriod.DAY, DayPeriod.NIGHT).forEach { period ->

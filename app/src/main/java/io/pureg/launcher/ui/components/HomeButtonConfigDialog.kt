@@ -162,18 +162,17 @@ fun HomeButtonConfigDialog(
         ) {
             homeButtonContent()
         }
-        return
-    }
-
-    PureGSideSheet(
-        title = stringResource(R.string.home_button_dialog_title),
-        subtitle = stringResource(R.string.home_button_dialog_desc),
-        onDismiss = { close() },
-        fillMaxSafeHeight = true,
-        onClosedFocusRequester = onClosedFocusRequester,
-        footerContent = homeButtonFooter,
-    ) {
-        homeButtonContent()
+    } else {
+        PureGSideSheet(
+            title = stringResource(R.string.home_button_dialog_title),
+            subtitle = stringResource(R.string.home_button_dialog_desc),
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = homeButtonFooter,
+        ) {
+            homeButtonContent()
+        }
     }
 
     if (showAccessibilityDisclosure) {

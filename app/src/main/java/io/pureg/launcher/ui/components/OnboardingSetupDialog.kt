@@ -897,7 +897,7 @@ internal fun OnboardingStepQuickFavorites(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
                             ),
-                            color = scheme.accent,
+                            color = androidx.tv.material3.LocalContentColor.current,
                         )
                     }
                 }
@@ -965,6 +965,7 @@ private fun OnboardingChoiceTile(
     val shape = RoundedCornerShape(scheme.cardRadius)
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
+    var isFocused by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = shape),
@@ -986,6 +987,7 @@ private fun OnboardingChoiceTile(
         modifier = modifier
             .bringIntoViewRequester(bringIntoViewRequester)
             .onFocusChanged { state ->
+                isFocused = state.isFocused
                 if (state.isFocused) {
                     scope.launch { runCatching { bringIntoViewRequester.bringIntoView() } }
                 }
@@ -1004,7 +1006,11 @@ private fun OnboardingChoiceTile(
                     fontSize = 14.sp,
                     lineHeight = 18.sp,
                 ),
-                color = if (selected) scheme.itemSelectedText else scheme.onSurface,
+                color = when {
+                    isFocused -> scheme.itemFocusedText
+                    selected -> scheme.itemSelectedText
+                    else -> scheme.onSurface
+                },
                 maxLines = 2,
                 overflow = TextOverflow.Visible,
                 textAlign = TextAlign.Center,
@@ -1017,7 +1023,11 @@ private fun OnboardingChoiceTile(
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
                     ),
-                    color = scheme.onSurfaceVariant,
+                    color = when {
+                        isFocused -> scheme.itemFocusedText.copy(alpha = 0.80f)
+                        selected -> scheme.itemSelectedText.copy(alpha = 0.80f)
+                        else -> scheme.onSurfaceVariant
+                    },
                     maxLines = 2,
                     overflow = TextOverflow.Visible,
                     textAlign = TextAlign.Center,

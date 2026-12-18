@@ -170,7 +170,7 @@ internal fun NothingWatchNextContent(
                         )
                         NothingMonoLabel(
                             text = shelf.appLabel.uppercase(),
-                            color = scheme.onSurfaceVariant,
+                            color = androidx.compose.ui.graphics.Color.White,
                             fontSizeSp = 12,
                         )
                     }
@@ -206,39 +206,6 @@ internal fun NothingWatchNextContent(
                                 if (shelfIdx == 0) up = upFocusRequester ?: FocusRequester.Default
                             },
                     )
-                }
-            }
-        }
-
-        if (nextEntries.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NothingMonoLabel(
-                    text = queueTitle,
-                    color = scheme.onSurfaceVariant,
-                    fontSizeSp = 12,
-                )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(
-                        items = nextEntries,
-                        key = { pair -> "nwx:${pair.first.packageName}:${pair.second.id}" },
-                        contentType = { "nothing_watch_next_chip" },
-                    ) { (shelf, program) ->
-                        val globalIndex = entries.indexOfFirst { it.second.id == program.id }
-                        NothingWatchNextQueueChip(
-                            item = program,
-                            shelf = shelf,
-                            isSelected = globalIndex == activeQueueIndex,
-                            onClick = { onOpenProgram(program) },
-                            modifier = Modifier.onFocusChanged {
-                                if (it.isFocused) {
-                                    onActiveQueueIndexChange(globalIndex)
-                                    onProgramFocused(program)
-                                }
-                            },
-                        )
-                    }
                 }
             }
         }

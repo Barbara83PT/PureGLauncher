@@ -389,7 +389,7 @@ internal fun NothingMenuRow(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp,
                 ),
-                color = scheme.onSurface,
+                color = if (isFocused) tokens.focusContent else scheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

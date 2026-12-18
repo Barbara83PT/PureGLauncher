@@ -311,7 +311,8 @@
     <string name="dw_season_autumn">秋季</string>
     <string name="dw_season_winter">冬季</string>
     <string name="dw_period_day">白天</string>
-    <string name="dw_period_twilight">晨昏</string>
+    <string name="dw_period_sunrise">Sunrise</string>
+    <string name="dw_period_sunset">Sunset</string>
     <string name="dw_period_night">夜晚</string>
     <string name="dw_weather_partly_cloudy">局部多雲</string>
     <string name="dw_weather_storm_dry">乾雷雨</string>
@@ -762,4 +763,7 @@
     <string name="onboarding_favorites_desc">Pin favourite apps to your Home dock in one click (optional).</string>
     <string name="settings_show_home_app_labels_title">Show app names on Home</string>
     <string name="settings_show_home_app_labels_desc">Display only the app name below each icon on Home, or hide names completely</string>
+    <string name="settings_clear_cache_restart_title">Clear cache &amp; restart</string>
+    <string name="settings_clear_cache_restart_desc">Clears image cache and restarts the launcher interface</string>
+    <string name="settings_clear_cache_restart_done">Cache cleared. Restarting launcher…</string>
 </resources>

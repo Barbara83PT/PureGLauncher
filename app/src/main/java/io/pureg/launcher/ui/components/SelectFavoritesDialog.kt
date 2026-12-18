@@ -94,7 +94,10 @@ fun SelectFavoritesDialog(
             PureGFilterChip(
                 label = stringResource(R.string.onboarding_finish),
                 selected = true,
-                onClick = { onApply(selectedPackages) },
+                onClick = {
+                    onApply(selectedPackages)
+                    runCatching { onClosedFocusRequester?.requestFocus() }
+                },
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(applyFocusRequester),

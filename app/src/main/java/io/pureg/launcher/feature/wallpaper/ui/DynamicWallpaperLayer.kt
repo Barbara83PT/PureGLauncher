@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -587,9 +586,7 @@ private fun bakeStaticWallpaperBitmap(
             }
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            targetBitmap.prepareToDraw()
-        }
+        targetBitmap.prepareToDraw()
         succeeded = true
         BakedWallpaperHolder(androidBitmap = targetBitmap, imageBitmap = outImage)
     } catch (ce: CancellationException) {

@@ -473,7 +473,7 @@ private fun GlassWatchNextCard(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                         ),
-                        color = if (isFocused) scheme.accent else tokens.textMuted,
+                        color = if (isFocused) tokens.focusText else tokens.textMuted,
                         modifier = Modifier
                             .background(
                                 color = if (isFocused) {

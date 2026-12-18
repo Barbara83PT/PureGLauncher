@@ -53,6 +53,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -154,14 +155,14 @@ fun DynamicMediaIsland(
         dampingRatio = 0.82f,
         stiffness = Spring.StiffnessMediumLow,
     )
-    // Contraste da Ilha: sobre HudSurfaceFocused (cápsula de foco/expandida) o tema Liquid Glass
-    // usa o conteúdo de foco do scheme (ex.: antracite sobre cápsula branca); Material e Nothing mantêm alto contraste.
-    val isLiquidGlassTheme = scheme.profile.isGlass
-    val focusSurfaceTitleColor = if (isLiquidGlassTheme) scheme.itemFocusedText else Color.White
-    val focusSurfaceSecondaryColor = if (isLiquidGlassTheme) {
-        scheme.itemFocusedText.copy(alpha = 0.78f)
+    // Contraste da Ilha: adapta texto ao fundo real de hudSurfaceFocused (claro ou escuro)
+    // em todos os temas (Material, Glass e Nothing, Dia e Noite).
+    val isLightFocusPill = scheme.hudSurfaceFocused.luminance() > 0.5f
+    val focusSurfaceTitleColor = if (isLightFocusPill) Color(0xFF0E1116) else Color.White
+    val focusSurfaceSecondaryColor = if (isLightFocusPill) {
+        Color(0xFF0E1116).copy(alpha = 0.78f)
     } else {
-        scheme.wallpaperTextMuted
+        Color.White.copy(alpha = 0.80f)
     }
 
     var lockedCollapsedWidthPx by remember { mutableIntStateOf(0) }

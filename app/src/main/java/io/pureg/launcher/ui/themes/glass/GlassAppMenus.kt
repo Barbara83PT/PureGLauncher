@@ -126,17 +126,18 @@ fun GlassTvOsMenuRow(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
+                val iconTint = if (isFocused) tokens.focusText else accentColor
                 when {
                     iconPainterRes != null -> Icon(
                         painter = painterResource(iconPainterRes),
                         contentDescription = null,
-                        tint = accentColor,
+                        tint = iconTint,
                         modifier = Modifier.size(20.dp),
                     )
                     iconVector != null -> Icon(
                         imageVector = iconVector,
                         contentDescription = null,
-                        tint = accentColor,
+                        tint = iconTint,
                         modifier = Modifier.size(20.dp),
                     )
                 }

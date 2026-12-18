@@ -582,7 +582,7 @@ class LauncherViewModel(
             disabledPackages = prefs.disabledWatchNextPackages,
             selfPackageName = selfPkg,
         )
-        val watchNextShelves = WatchNextMapper.buildServiceShelves(
+        val baseWatchNextShelves = WatchNextMapper.buildServiceShelves(
             watchNextItems = mediaContent.watchNextData.watchNextItems,
             previewChannelItems = mediaContent.watchNextData.previewItems,
             includePreviewFallback = prefs.watchNextIncludeAppChannels,
@@ -591,6 +591,52 @@ class LauncherViewModel(
             providerMetaByPackage = mediaContent.watchNextData.providerServiceMeta,
             selfPackageName = selfPkg,
         )
+        latestSimklToken = prefs.simklAccessToken
+        val watchNextMapped = mediaContent.watchNextData.items.map { it.toContinueWatchingItem() }
+        val activeSimkl = if (prefs.simklAccessToken.isNotBlank()) {
+            mediaContent.simklItems
+        } else {
+            emptyList()
+        }
+        val mergedContinueWatching = ContinueWatchingMerger.merge(watchNextMapped, activeSimkl)
+        val existingWatchNextIds = baseWatchNextShelves
+            .asSequence()
+            .flatMap { it.items.asSequence() }
+            .map { it.id }
+            .toSet()
+        val simklOnlyItems = mergedContinueWatching.filter {
+            it.source == io.pureg.launcher.feature.watchnext.ContinueWatchingSourceType.SIMKL &&
+                it.id !in existingWatchNextIds
+        }
+        val watchNextShelves = if (simklOnlyItems.isNotEmpty()) {
+            val simklPrograms = simklOnlyItems.map { item ->
+                io.pureg.launcher.feature.watchnext.WatchNextProgramItem(
+                    id = item.id,
+                    packageName = item.packageName.ifBlank { "com.simkl.lists" },
+                    appLabel = item.appLabel.ifBlank { "Simkl" },
+                    title = item.title,
+                    episodeTitle = item.subtitle,
+                    seasonNumber = null,
+                    episodeNumber = null,
+                    posterUri = item.preferredHeroBackdropUrl ?: item.preferredPosterUrl,
+                    intentUri = item.playbackIntentUri,
+                    progressFraction = item.progressPercent?.let { (it / 100f).coerceIn(0f, 1f) },
+                    lastEngagementMillis = item.lastEngagementMillis,
+                    origin = io.pureg.launcher.feature.watchnext.WatchNextOrigin.WATCH_NEXT_PROVIDER,
+                    isPriorityWatchNext = true,
+                )
+            }
+            baseWatchNextShelves + io.pureg.launcher.feature.watchnext.WatchNextServiceShelf(
+                packageName = "com.simkl.lists",
+                appLabel = "Simkl",
+                items = simklPrograms,
+                latestEngagementMillis = simklPrograms.maxOfOrNull { it.lastEngagementMillis } ?: 0L,
+                hasWatchNextItems = true,
+                watchNextRawCount = simklPrograms.size,
+            )
+        } else {
+            baseWatchNextShelves
+        }
         val watchNextDiagnosticText = if (prefs.showWatchNextDiagnostics) {
             val perService = WatchNextMapper.formatPerServiceDiagnosticCounts(watchNextServices)
             val baseDiag = mediaContent.watchNextData.diagnosticSummary.orEmpty()
@@ -746,16 +792,7 @@ class LauncherViewModel(
             autoCheckUpdatesOnStartup = prefs.autoCheckUpdatesOnStartup,
             simklManualSyncState = mediaContent.simklManualSyncState,
             startupUpdateNotice = mediaContent.startupUpdateNotice,
-            continueWatchingItems = run {
-                latestSimklToken = prefs.simklAccessToken
-                val watchNextMapped = mediaContent.watchNextData.items.map { it.toContinueWatchingItem() }
-                val activeSimkl = if (prefs.simklAccessToken.isNotBlank()) {
-                    mediaContent.simklItems
-                } else {
-                    emptyList()
-                }
-                ContinueWatchingMerger.merge(watchNextMapped, activeSimkl)
-            },
+            continueWatchingItems = mergedContinueWatching,
             screensaverConfig = ScreensaverConfig(
                 showClock = prefs.dreamShowClock,
                 showWeather = prefs.dreamShowWeather,

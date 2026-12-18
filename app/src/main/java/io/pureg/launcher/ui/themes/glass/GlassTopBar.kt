@@ -274,6 +274,10 @@ fun GlassTopBarUtilityCluster(
             )
         }
 
+        io.pureg.launcher.ui.navigation.TopBarNetworkStatusIcon(
+            tintOverride = tokens.text.copy(alpha = 0.80f),
+        )
+
         if (showVpnButton) {
             GlassUtilityBubble(
                 tokens = tokens,
@@ -290,9 +294,9 @@ fun GlassTopBarUtilityCluster(
             GlassUtilityBubble(
                 tokens = tokens,
                 ultraLight = ultraLight,
-                iconPainterRes = R.drawable.ic_notifications,
-                contentDescription = stringResource(R.string.notifications_title),
-                badgeCount = notificationsBadgeCount,
+                iconPainterRes = R.drawable.ic_play_store,
+                contentDescription = "Google Play Store",
+                badgeCount = 0,
                 onClick = onNotificationsClick,
                 modifier = notificationsModifier.semantics { testTag = "topbar_notifications" },
             )

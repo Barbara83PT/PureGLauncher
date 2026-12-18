@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   release:
-    name: Compilar, assinar e publicar APKs com hashes
+    name: Compilar, assinar e publicar o APK github com hashes
     runs-on: ubuntu-latest
 
     steps:
@@ -38,8 +38,8 @@ jobs:
       - name: Verificar paridade i18n
         run: python3 tools/i18n_sync.py --check
 
-      - name: Executar testes unitários (github e playStore)
-        run: ./gradlew :app:testGithubDebugUnitTest :app:testPlayStoreDebugUnitTest --stacktrace
+      - name: Executar testes unitários (github)
+        run: ./gradlew :app:testGithubDebugUnitTest --stacktrace
 
       - name: Preparar keystore de release
         id: signing
@@ -56,43 +56,32 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/pureg-launcher.keystore"
           echo "enabled=true" >> "$GITHUB_OUTPUT"
 
-      - name: Compilar APKs release assinados
+      - name: Compilar APK release assinado (github)
         env:
           PURE_G_KEYSTORE: ${{ runner.temp }}/pureg-launcher.keystore
           PURE_G_KEYSTORE_PASS: ${{ secrets.PURE_G_KEYSTORE_PASS }}
           PURE_G_KEY_ALIAS: ${{ secrets.PURE_G_KEY_ALIAS }}
           PURE_G_KEY_PASS: ${{ secrets.PURE_G_KEY_PASS }}
           PUREG_WIDGET_CERT_SHA256: ${{ secrets.PUREG_WIDGET_CERT_SHA256 }}
-        run: ./gradlew :app:assembleGithubRelease :app:assemblePlayStoreRelease --stacktrace
+        run: ./gradlew :app:assembleGithubRelease --stacktrace
 
-      - name: Verificar assinatura e isolamento dos flavors
+      - name: Verificar assinatura e isolamento do APK github
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner | sort -V | tail -n 1)
           test -n "$APKSIGNER"
           "$APKSIGNER" verify app/build/outputs/apk/github/release/app-github-release.apk
-          "$APKSIGNER" verify app/build/outputs/apk/playStore/release/app-playStore-release.apk
           python3 - <<'PY'
           import zipfile
-          from pathlib import Path
 
-          for apk in (
-              "app/build/outputs/apk/github/release/app-github-release.apk",
-              "app/build/outputs/apk/playStore/release/app-playStore-release.apk",
-          ):
-              with zipfile.ZipFile(apk) as zf:
-                  names = zf.namelist()
-                  assert not any("libconscrypt_jni.so" in n for n in names), f"libconscrypt_jni.so encontrada em {apk}"
-                  dex_bytes = b"".join(zf.read(n) for n in names if n.endswith(".dex"))
-                  for forbidden in (b"Spake25519", b"AdbConnection", b"LocalAdbEngine", b"CleanYourTvSyncRepository"):
-                      assert forbidden not in dex_bytes, f"Símbolo proibido em {apk}: {forbidden!r}"
+          apk = "app/build/outputs/apk/github/release/app-github-release.apk"
+          with zipfile.ZipFile(apk) as zf:
+              names = zf.namelist()
+              assert not any("libconscrypt_jni.so" in n for n in names), f"libconscrypt_jni.so encontrada em {apk}"
+              dex_bytes = b"".join(zf.read(n) for n in names if n.endswith(".dex"))
+              for forbidden in (b"Spake25519", b"AdbConnection", b"LocalAdbEngine", b"CleanYourTvSyncRepository"):
+                  assert forbidden not in dex_bytes, f"Símbolo proibido em {apk}: {forbidden!r}"
 
-          play_manifest = Path(
-              "app/build/intermediates/merged_manifests/playStoreRelease/processPlayStoreReleaseManifest/AndroidManifest.xml"
-          ).read_text(encoding="utf-8")
-          for forbidden in ("REQUEST_INSTALL_PACKAGES", "io.pureg.cleandebloat", "updater.fileprovider"):
-              assert forbidden not in play_manifest, f"Entrada proibida no manifesto playStore release: {forbidden}"
-
-          print("OK: APKs release verificados.")
+          print("OK: APK github release verificado.")
           PY
 
       - name: Confirmar certificado de assinatura esperado

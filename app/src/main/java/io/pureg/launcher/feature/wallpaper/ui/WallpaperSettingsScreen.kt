@@ -606,9 +606,8 @@ private fun <T> WallpaperChipRow(
             style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
-                shadow = scheme.wallpaperTextShadow,
             ),
-            color = scheme.wallpaperText,
+            color = scheme.onSurface,
             modifier = Modifier.padding(start = 4.dp),
         )
         val chipLayoutDirection = LocalLayoutDirection.current
@@ -811,8 +810,9 @@ fun Season.labelRes(): Int = when (this) {
 
 @StringRes
 fun DayPeriod.labelRes(): Int = when (this) {
+    DayPeriod.SUNRISE -> R.string.dw_period_sunrise
     DayPeriod.DAY -> R.string.dw_period_day
-    DayPeriod.TWILIGHT -> R.string.dw_period_twilight
+    DayPeriod.SUNSET -> R.string.dw_period_sunset
     DayPeriod.NIGHT -> R.string.dw_period_night
 }
 
@@ -855,7 +855,8 @@ private fun currentMinutesEstimate(scene: io.pureg.launcher.feature.wallpaper.do
                 (WallpaperStateResolver.DEFAULT_SUNSET_MINUTES - WallpaperStateResolver.DEFAULT_SUNRISE_MINUTES)
             mins.roundToInt().coerceIn(0, 1439)
         }
-        scene.period == DayPeriod.TWILIGHT -> 19 * 60 + 15
+        scene.period == DayPeriod.SUNRISE -> WallpaperStateResolver.DEFAULT_SUNRISE_MINUTES.roundToInt()
+        scene.period == DayPeriod.SUNSET -> WallpaperStateResolver.DEFAULT_SUNSET_MINUTES.roundToInt()
         else -> 22 * 60
     }
 }

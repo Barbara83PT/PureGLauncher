@@ -16,8 +16,8 @@ import java.time.LocalTime
  * Ecrã Inicial, Ilha Dinâmica, prateleira, widgets, menus, diálogos, Definições e
  * protetor de ecrã — a aplica de forma consistente.
  *
- * Mapeamento Dia/Noite: [DayPeriod.DAY] usa o acabamento diurno; [DayPeriod.TWILIGHT]
- * e [DayPeriod.NIGHT] usam o acabamento noturno (cenas de transição são escuras na TV).
+ * Mapeamento Dia/Noite: [DayPeriod.DAY] usa o acabamento diurno; [DayPeriod.SUNRISE],
+ * [DayPeriod.SUNSET] e [DayPeriod.NIGHT] usam o acabamento noturno (cenas de transição são escuras na TV).
  */
 @Immutable
 data class LiquidGlassPalette(

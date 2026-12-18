@@ -6,7 +6,32 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.util.Log
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
+
+/**
+ * Entrega o `Intent` de confirmação do `PackageInstaller` à Activity em primeiro plano
+ * (evitando bloqueios de Background Activity Launch em Android 14+).
+ */
+object ApkConfirmIntentBus {
+    @Volatile
+    var hasForegroundHandler: Boolean = false
+
+    private val _pendingIntent = MutableStateFlow<Intent?>(null)
+    val pendingIntent: StateFlow<Intent?> = _pendingIntent.asStateFlow()
+
+    fun post(intent: Intent) {
+        _pendingIntent.value = intent
+    }
+
+    fun consume(intent: Intent) {
+        if (_pendingIntent.value === intent) {
+            _pendingIntent.value = null
+        }
+    }
+}
 
 /**
  * Recetor exclusivo do flavor `github` que recebe os resultados da sessão
@@ -35,21 +60,26 @@ class ApkInstallResultReceiver : BroadcastReceiver() {
                 }
                 if (confirmIntent != null) {
                     confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    val launched = runCatching {
-                        context.startActivity(confirmIntent)
-                        true
-                    }.getOrDefault(false)
-                    if (!launched) {
-                        Log.w(TAG, "Falha ao abrir diálogo nativo de confirmação do PackageInstaller.")
-                        ApkInstallResultBus.emit(
-                            InstallStatusOutcome.Failure(
-                                status = PackageInstallerSpec.STATUS_FAILURE,
-                                message = "ConfirmDialogLaunchFailed",
-                                reason = InstallFailureReason.GENERIC,
-                            ),
-                        )
-                    } else {
+                    if (ApkConfirmIntentBus.hasForegroundHandler) {
+                        ApkConfirmIntentBus.post(confirmIntent)
                         ApkInstallResultBus.emit(InstallStatusOutcome.PendingUserAction)
+                    } else {
+                        val launched = runCatching {
+                            context.startActivity(confirmIntent)
+                            true
+                        }.getOrDefault(false)
+                        if (!launched) {
+                            Log.w(TAG, "Falha ao abrir diálogo nativo de confirmação do PackageInstaller.")
+                            ApkInstallResultBus.emit(
+                                InstallStatusOutcome.Failure(
+                                    status = PackageInstallerSpec.STATUS_FAILURE,
+                                    message = "ConfirmDialogLaunchFailed",
+                                    reason = InstallFailureReason.GENERIC,
+                                ),
+                            )
+                        } else {
+                            ApkInstallResultBus.emit(InstallStatusOutcome.PendingUserAction)
+                        }
                     }
                 } else {
                     Log.w(TAG, "STATUS_PENDING_USER_ACTION recebido sem Intent.EXTRA_INTENT.")

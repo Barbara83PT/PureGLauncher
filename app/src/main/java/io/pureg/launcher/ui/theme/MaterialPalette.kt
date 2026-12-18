@@ -9,7 +9,7 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 
 /**
  * Paleta e tokens geométricos/interativos completos do tema **PureG Material** (Tonal)
- * para ambos os modos de luminosidade ([DayPeriod.DAY] e [DayPeriod.NIGHT] / [DayPeriod.TWILIGHT]).
+ * para ambos os modos de luminosidade ([DayPeriod.DAY] e [DayPeriod.NIGHT] / [DayPeriod.SUNRISE] / [DayPeriod.SUNSET]).
  */
 @Immutable
 data class MaterialPalette(
@@ -77,7 +77,7 @@ val LocalMaterialPalette = staticCompositionLocalOf { MaterialPalette.TonalNight
 
 /**
  * Resolve a [MaterialPalette] (Tonal) para o período indicado.
- * [DayPeriod.TWILIGHT] usa o acabamento noturno para conforto visual em sala.
+ * [DayPeriod.SUNRISE] e [DayPeriod.SUNSET] usam o acabamento noturno para conforto visual em sala.
  */
 fun resolveMaterialPalette(
     variant: MaterialVariant = MaterialVariant.TONAL,
