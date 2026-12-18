@@ -1,4 +1,4 @@
-# PureG Launcher
+# PureG Launcher (ALPHA)
 
 Launcher moderna, modular e leve para **Android TV** e **Google TV**, desenvolvida em **Kotlin** com **Jetpack Compose for TV** e otimizada para funcionar com fluidez mesmo em equipamentos com **2 GB de RAM ou menos**.
 
