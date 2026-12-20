@@ -1,0 +1,481 @@
+package io.pureg.launcher.feature.updater
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+
+/**
+ * Cliente HTTP para a API de Releases do GitHub, com suporte seguro para repositórios privados,
+ * diagnóstico detalhado de erros e proteção contra reenvio do `Authorization` na CDN.
+ */
+class GitHubReleaseClient {
+
+    sealed interface ReleaseFetchResult {
+        data class Success(
+            val release: GitHubReleaseInfo,
+            /** ETag da resposta (para o próximo `If-None-Match` no ciclo automático). */
+            val etag: String? = null,
+            /** Corpo JSON cru da resposta (para cache no `UpdateCheckStateStore`). */
+            val rawJson: String = "",
+        ) : ReleaseFetchResult
+
+        /** HTTP 304: a release não mudou desde a última verificação concluída. */
+        data class NotModified(val etag: String? = null) : ReleaseFetchResult
+
+        data class Failure(
+            val errorKind: UpdaterErrorKind,
+            val detail: String? = null,
+        ) : ReleaseFetchResult
+    }
+
+    sealed interface AssetDownloadResult {
+        data class Success(val file: File, val sha256Hex: String) : AssetDownloadResult
+        data class Failure(
+            val errorKind: UpdaterErrorKind,
+            val detail: String? = null,
+        ) : AssetDownloadResult
+    }
+
+    private data class JsonHttpResponse(
+        val statusCode: Int,
+        val rateRemaining: String?,
+        val etag: String?,
+        val body: String,
+    ) {
+        fun safeMessage(): String? {
+            if (body.isBlank()) return null
+            val raw = runCatching { JSONObject(body).optString("message").trim() }.getOrDefault("")
+            if (raw.isEmpty()) return null
+            return raw.take(90)
+        }
+    }
+
+    suspend fun fetchLatestRelease(
+        repoSlug: String,
+        token: String?,
+        previousEtag: String? = null,
+    ): ReleaseFetchResult = withContext(Dispatchers.IO) {
+        val cleanedRepo = GitHubVersionComparator.normalizeRepoSlug(repoSlug)
+        if (!GitHubVersionComparator.isValidRepoSlug(cleanedRepo)) {
+            return@withContext ReleaseFetchResult.Failure(UpdaterErrorKind.INVALID_REPO)
+        }
+
+        val cleanedToken = GitHubTokenVault.sanitizeToken(token).ifEmpty { null }
+        val cleanedEtag = previousEtag?.trim()?.takeIf { it.isNotEmpty() }
+        val latestUrl = "https://api.github.com/repos/$cleanedRepo/releases/latest"
+
+        runCatching {
+            val latestResp = executeGetJson(latestUrl, cleanedToken, cleanedEtag)
+            val status = latestResp.statusCode
+            when {
+                status == 304 -> ReleaseFetchResult.NotModified(etag = latestResp.etag ?: cleanedEtag)
+                status == 401 -> ReleaseFetchResult.Failure(
+                    UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED,
+                    detail = formatHttpDetail(status, latestResp.safeMessage()),
+                )
+                status == 403 && latestResp.rateRemaining == "0" -> ReleaseFetchResult.Failure(
+                    UpdaterErrorKind.RATE_LIMITED,
+                    detail = formatHttpDetail(status, latestResp.safeMessage()),
+                )
+                status == 403 -> ReleaseFetchResult.Failure(
+                    UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED,
+                    detail = formatHttpDetail(status, latestResp.safeMessage()),
+                )
+                status == 404 -> handleReleasesNotFound(cleanedRepo, cleanedToken, latestResp)
+                status !in 200..299 -> ReleaseFetchResult.Failure(
+                    UpdaterErrorKind.NETWORK_OR_IO,
+                    detail = formatHttpDetail(status, latestResp.safeMessage()),
+                )
+                else -> {
+                    val parsed = GitHubReleaseParser.parseLatestRelease(latestResp.body)
+                    if (parsed != null) {
+                        ReleaseFetchResult.Success(
+                            release = parsed,
+                            etag = latestResp.etag,
+                            rawJson = latestResp.body.takeIf { it.sizeInBytes() <= MAX_CACHEABLE_RESPONSE_BYTES } ?: "",
+                        )
+                    } else {
+                        fetchReleasesFallback(cleanedRepo, cleanedToken)
+                            ?: ReleaseFetchResult.Failure(
+                                UpdaterErrorKind.NO_COMPATIBLE_ASSET,
+                                detail = formatHttpDetail(status, null),
+                            )
+                    }
+                }
+            }
+        }.getOrElse { exc ->
+            ReleaseFetchResult.Failure(
+                UpdaterErrorKind.NETWORK_OR_IO,
+                detail = exc.javaClass.simpleName,
+            )
+        }
+    }
+
+    private fun handleReleasesNotFound(
+        cleanedRepo: String,
+        cleanedToken: String?,
+        latestResp: JsonHttpResponse,
+    ): ReleaseFetchResult {
+        if (cleanedToken == null) {
+            return ReleaseFetchResult.Failure(
+                UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED,
+                detail = formatHttpDetail(latestResp.statusCode, latestResp.safeMessage()),
+            )
+        }
+
+        // Tentar lista de releases (caso haja release válida sem apontador /latest)
+        fetchReleasesFallback(cleanedRepo, cleanedToken)?.let { return it }
+
+        // Verificar se o repositório privado é sequer visível para este token
+        val repoProbe = runCatching {
+            executeGetJson("https://api.github.com/repos/$cleanedRepo", cleanedToken)
+        }.getOrNull()
+
+        return when {
+            repoProbe == null -> ReleaseFetchResult.Failure(
+                UpdaterErrorKind.REPO_NOT_FOUND,
+                detail = formatHttpDetail(404, latestResp.safeMessage()),
+            )
+            repoProbe.statusCode in setOf(401, 403, 404) -> ReleaseFetchResult.Failure(
+                UpdaterErrorKind.REPO_ACCESS_DENIED,
+                detail = formatHttpDetail(repoProbe.statusCode, repoProbe.safeMessage()),
+            )
+            else -> ReleaseFetchResult.Failure(
+                UpdaterErrorKind.REPO_NOT_FOUND,
+                detail = formatHttpDetail(latestResp.statusCode, latestResp.safeMessage()),
+            )
+        }
+    }
+
+    private fun fetchReleasesFallback(
+        cleanedRepo: String,
+        cleanedToken: String?,
+    ): ReleaseFetchResult? {
+        val listResp = runCatching {
+            executeGetJson("https://api.github.com/repos/$cleanedRepo/releases?per_page=5", cleanedToken)
+        }.getOrNull() ?: return null
+
+        if (listResp.statusCode !in 200..299) return null
+        val parsed = GitHubReleaseParser.parseReleasesList(listResp.body)
+        return if (parsed != null) {
+            // Não gravar ETag/JSONArray de /releases?per_page=5 na cache de /releases/latest
+            ReleaseFetchResult.Success(
+                release = parsed,
+                etag = null,
+                rawJson = "",
+            )
+        } else {
+            ReleaseFetchResult.Failure(
+                UpdaterErrorKind.NO_COMPATIBLE_ASSET,
+                detail = formatHttpDetail(listResp.statusCode, null),
+            )
+        }
+    }
+
+    private fun executeGetJson(urlString: String, token: String?, previousEtag: String? = null): JsonHttpResponse {
+        val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("X-GitHub-Api-Version", GITHUB_API_VERSION)
+            setRequestProperty("User-Agent", USER_AGENT)
+            if (!token.isNullOrEmpty()) {
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            if (!previousEtag.isNullOrEmpty()) {
+                setRequestProperty("If-None-Match", previousEtag)
+            }
+        }
+
+        try {
+            val status = conn.responseCode
+            val rateRemaining = conn.getHeaderField("X-RateLimit-Remaining")
+            val etag = conn.getHeaderField("ETag")?.trim()?.takeIf { it.isNotEmpty() }
+            val body = if (status in 200..299) {
+                io.pureg.launcher.core.network.BoundedHttpReader.readBoundedUtf8(
+                    conn,
+                    MAX_JSON_RESPONSE_BYTES,
+                ).orEmpty()
+            } else {
+                conn.errorStream?.bufferedReader()?.use { reader ->
+                    val buf = CharArray(4096)
+                    val sb = StringBuilder()
+                    while (sb.length < 16_384) {
+                        val n = reader.read(buf)
+                        if (n <= 0) break
+                        sb.append(buf, 0, n.coerceAtMost(16_384 - sb.length))
+                    }
+                    sb.toString()
+                }.orEmpty()
+            }
+            return JsonHttpResponse(
+                statusCode = status,
+                rateRemaining = rateRemaining,
+                etag = etag,
+                body = body,
+            )
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun String.sizeInBytes(): Int = toByteArray(Charsets.UTF_8).size
+
+    suspend fun downloadAsset(
+        asset: GitHubReleaseAsset,
+        token: String?,
+        destFile: File,
+        onProgress: (Int) -> Unit,
+    ): AssetDownloadResult = withContext(Dispatchers.IO) {
+        if (!asset.apiUrl.startsWith("https://")) {
+            return@withContext AssetDownloadResult.Failure(UpdaterErrorKind.NETWORK_OR_IO)
+        }
+
+        val cleanedToken = GitHubTokenVault.sanitizeToken(token).ifEmpty { null }
+        val partFile = File(destFile.parentFile, "${destFile.name}.part")
+        destFile.parentFile?.mkdirs()
+        partFile.delete()
+
+        runCatching {
+            var currentUrl = asset.apiUrl
+            var sendAuthHeader = cleanedToken != null &&
+                URL(currentUrl).host.equals("api.github.com", ignoreCase = true)
+
+            var activeConnection: HttpURLConnection? = null
+            try {
+                for (hop in 0 until MAX_REDIRECTS) {
+                    val url = URL(currentUrl)
+                    val conn = (url.openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        instanceFollowRedirects = false
+                        connectTimeout = CONNECT_TIMEOUT_MS
+                        readTimeout = DOWNLOAD_READ_TIMEOUT_MS
+                        setRequestProperty("User-Agent", USER_AGENT)
+                        if (url.host.equals("api.github.com", ignoreCase = true)) {
+                            setRequestProperty("Accept", "application/octet-stream")
+                            setRequestProperty("X-GitHub-Api-Version", GITHUB_API_VERSION)
+                        }
+                        if (sendAuthHeader && cleanedToken != null) {
+                            setRequestProperty("Authorization", "Bearer $cleanedToken")
+                        }
+                    }
+
+                    val code = try {
+                        conn.responseCode
+                    } catch (t: Throwable) {
+                        conn.disconnect()
+                        throw t
+                    }
+                    if (code in setOf(301, 302, 303, 307, 308)) {
+                        val location = try {
+                            conn.getHeaderField("Location").orEmpty().trim()
+                        } finally {
+                            conn.disconnect()
+                        }
+                        if (!location.startsWith("https://")) {
+                            return@runCatching AssetDownloadResult.Failure(
+                                UpdaterErrorKind.NETWORK_OR_IO,
+                                detail = "HTTP $code redirect",
+                            )
+                        }
+                        // Nunca reenviar Authorization para o URL assinado da CDN após redirecionamento
+                        sendAuthHeader = false
+                        currentUrl = location
+                        continue
+                    }
+
+                    activeConnection = conn
+                    break
+                }
+
+                val conn = activeConnection
+                    ?: return@runCatching AssetDownloadResult.Failure(
+                        UpdaterErrorKind.NETWORK_OR_IO,
+                        detail = "TooManyRedirects",
+                    )
+
+                val status = conn.responseCode
+                when {
+                    status == 401 || status == 403 ->
+                        return@runCatching AssetDownloadResult.Failure(
+                            UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED,
+                            detail = "HTTP $status",
+                        )
+                    status !in 200..299 ->
+                        return@runCatching AssetDownloadResult.Failure(
+                            UpdaterErrorKind.NETWORK_OR_IO,
+                            detail = "HTTP $status",
+                        )
+                }
+
+                val contentLength = conn.contentLengthLong.takeIf { it > 0 } ?: asset.sizeBytes
+                val digest = MessageDigest.getInstance("SHA-256")
+                var bytesCopied = 0L
+                var lastReportedPercent = -1
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+
+                conn.inputStream.use { input ->
+                    FileOutputStream(partFile).use { output ->
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            digest.update(buffer, 0, read)
+                            bytesCopied += read
+                            if (contentLength > 0L) {
+                                val pct = ((bytesCopied * 100L) / contentLength).toInt().coerceIn(0, 100)
+                                if (pct != lastReportedPercent) {
+                                    lastReportedPercent = pct
+                                    onProgress(pct)
+                                }
+                            }
+                        }
+                        output.flush()
+                    }
+                }
+
+                if (bytesCopied <= 0L) {
+                    partFile.delete()
+                    return@runCatching AssetDownloadResult.Failure(
+                        UpdaterErrorKind.NETWORK_OR_IO,
+                        detail = "EmptyBody",
+                    )
+                }
+
+                val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
+                val expectedSha = resolveExpectedSha256(asset, cleanedToken)
+                // Quando a release não publica hash (digest da API / notas / SHA256SUMS),
+                // NÃO bloqueia o update: a integridade final é garantida pela verificação
+                // criptográfica do certificado no PackageInstaller (ApkSelfInstaller), que
+                // rejeita APKs assinados por outra chave. Faz fail-closed apenas em mismatch.
+                if (expectedSha != null && actualSha256 != expectedSha) {
+                    partFile.delete()
+                    return@runCatching AssetDownloadResult.Failure(UpdaterErrorKind.SHA256_MISMATCH)
+                }
+
+                if (destFile.exists()) {
+                    destFile.delete()
+                }
+                if (!partFile.renameTo(destFile)) {
+                    partFile.copyTo(destFile, overwrite = true)
+                    partFile.delete()
+                }
+                onProgress(100)
+                AssetDownloadResult.Success(file = destFile, sha256Hex = actualSha256)
+            } finally {
+                activeConnection?.disconnect()
+            }
+        }.getOrElse { exc ->
+            partFile.delete()
+            AssetDownloadResult.Failure(
+                UpdaterErrorKind.NETWORK_OR_IO,
+                detail = exc.javaClass.simpleName,
+            )
+        }
+    }
+
+    /**
+     * Resolve o hash esperado do APK: usa o asset `SHA256SUMS` publicado na release e, só
+     * como fallback, o `digest` da API / hash do corpo da release já extraídos pelo parser.
+     * Devolve `null` quando nenhum existe; nesse caso o download prossegue e a integridade
+     * é garantida pela verificação de certificado no instalador (sem bloquear updates).
+     */
+    private fun resolveExpectedSha256(asset: GitHubReleaseAsset, token: String?): String? {
+        asset.expectedSha256?.lowercase()?.let { return it }
+        val checksumUrl = asset.checksumUrl ?: return null
+        if (!checksumUrl.startsWith("https://")) return null
+        val checksumBody = runCatching {
+            val conn = openHttpsAssetConnection(
+                initialUrl = checksumUrl,
+                token = GitHubTokenVault.sanitizeToken(token).ifEmpty { null },
+                readTimeoutMs = READ_TIMEOUT_MS,
+            ) ?: return@runCatching null
+            try {
+                if (conn.responseCode !in 200..299) return@runCatching null
+                val declaredLength = conn.contentLengthLong
+                if (declaredLength > MAX_CHECKSUM_BYTES) return@runCatching null
+                io.pureg.launcher.core.network.BoundedHttpReader.readBoundedUtf8(
+                    conn,
+                    MAX_CHECKSUM_BYTES,
+                )
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull() ?: return null
+        return GitHubReleaseParser.extractSha256FromChecksumFile(checksumBody, asset.name)
+    }
+
+    /**
+     * Abre uma ligação HTTPS de asset GitHub seguindo redirects 3xx manualmente e removendo
+     * `Authorization` após qualquer redirect cross-host (ex.: `api.github.com` → CDN).
+     */
+    private fun openHttpsAssetConnection(
+        initialUrl: String,
+        token: String?,
+        readTimeoutMs: Int,
+    ): HttpURLConnection? {
+        var currentUrl = initialUrl
+        var sendAuthHeader = token != null &&
+            URL(currentUrl).host.equals("api.github.com", ignoreCase = true)
+        for (hop in 0 until MAX_REDIRECTS) {
+            val url = URL(currentUrl)
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                instanceFollowRedirects = false
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = readTimeoutMs
+                setRequestProperty("User-Agent", USER_AGENT)
+                if (url.host.equals("api.github.com", ignoreCase = true)) {
+                    setRequestProperty("Accept", "application/octet-stream")
+                    setRequestProperty("X-GitHub-Api-Version", GITHUB_API_VERSION)
+                }
+                if (sendAuthHeader && token != null) {
+                    setRequestProperty("Authorization", "Bearer $token")
+                }
+            }
+            val code = try {
+                conn.responseCode
+            } catch (t: Throwable) {
+                conn.disconnect()
+                throw t
+            }
+            if (code in setOf(301, 302, 303, 307, 308)) {
+                val location = try {
+                    conn.getHeaderField("Location").orEmpty().trim()
+                } finally {
+                    conn.disconnect()
+                }
+                if (!location.startsWith("https://")) return null
+                sendAuthHeader = false
+                currentUrl = location
+                continue
+            }
+            return conn
+        }
+        return null
+    }
+
+    private fun formatHttpDetail(status: Int, message: String?): String {
+        return if (message.isNullOrBlank()) "HTTP $status" else "HTTP $status: $message"
+    }
+
+    companion object {
+        private const val GITHUB_API_VERSION = "2022-11-28"
+        private const val USER_AGENT = "PureGLauncher-Updater"
+        private const val CONNECT_TIMEOUT_MS = 10_000
+        private const val READ_TIMEOUT_MS = 15_000
+        private const val DOWNLOAD_READ_TIMEOUT_MS = 60_000
+        private const val MAX_REDIRECTS = 4
+        private const val MAX_CHECKSUM_BYTES = 64 * 1024
+        private const val MAX_JSON_RESPONSE_BYTES = 512 * 1024
+
+        /** Corpos maiores não são cacheados para ETag (continuam a funcionar sem cache). */
+        private const val MAX_CACHEABLE_RESPONSE_BYTES = UpdateCheckStateStore.MAX_BODY_BYTES
+    }
+}

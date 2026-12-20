@@ -1,0 +1,188 @@
+package io.pureg.launcher.ui.themes.nothing
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import io.pureg.launcher.R
+import io.pureg.launcher.ui.components.LockScreenRenderModel
+import io.pureg.launcher.ui.theme.LocalNothingDotMatrixClockEnabled
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.theme.PureGVisualScheme
+import kotlinx.coroutines.delay
+
+/**
+ * Protetor de ecrã (ecrã de bloqueio) do tema **PureG Nothing** (Stitch `nothing_os_screensaver`):
+ * relógio dot-matrix gigante centrado sobre a grelha técnica `6%` (aplicada no overlay),
+ * data em letra matricial, indicador de segundos com 4 pontos (ativo em `#D71921`),
+ * topo técnico mono e rodapé discreto com a dica real de desbloqueio por BACK.
+ * Saída continua a ser exclusivamente `KEYCODE_BACK` (mantida no `PureGScreensaverOverlay`).
+ */
+@Composable
+internal fun NothingScreensaver(
+    model: LockScreenRenderModel,
+    scheme: PureGVisualScheme,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = rememberNothingDotTokens()
+    val dotClockEnabled = LocalNothingDotMatrixClockEnabled.current
+
+    var secondSlot by remember { mutableIntStateOf(0) }
+    LaunchedEffect(model.showClock) {
+        if (model.showClock) {
+            while (true) {
+                secondSlot = ((System.currentTimeMillis() / 1000L / 15L) % 4L).toInt()
+                delay(1_000L)
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 48.dp, vertical = 32.dp),
+    ) {
+        if (model.hasHud) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    DotIndicator(color = tokens.focusDot, sizeDp = 8.dp)
+                    NothingMonoLabel(
+                        text = stringResource(R.string.screensaver_locked_badge),
+                        color = scheme.onSurfaceVariant,
+                        fontSizeSp = 12,
+                    )
+                }
+                model.weatherCityText?.let { weather ->
+                    NothingMonoLabel(
+                        text = weather,
+                        color = scheme.onSurfaceVariant,
+                        fontSizeSp = 12,
+                    )
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier.align(Alignment.Center),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (model.showWeekday) {
+                Text(
+                    text = model.fullDateText.uppercase(),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = scheme.displayFont,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.4.sp,
+                    ),
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (model.showClock) {
+                Text(
+                    text = model.timeText,
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontFamily = if (dotClockEnabled) scheme.displayFont else scheme.headlineFont,
+                        fontFeatureSettings = "tnum",
+                        fontWeight = if (dotClockEnabled) FontWeight.Normal else FontWeight.Bold,
+                        fontSize = 112.sp,
+                        lineHeight = 116.sp,
+                        letterSpacing = 1.sp,
+                    ),
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    repeat(4) { slot ->
+                        DotIndicator(
+                            color = if (slot == secondSlot) tokens.focusDot else scheme.surfaceContainerHighest,
+                            sizeDp = 8.dp,
+                        )
+                    }
+                }
+            }
+        }
+
+        model.nowPlaying?.let { media ->
+            val title = media.title.ifBlank { stringResource(R.string.home_now_playing_title) }
+            val source = media.appLabel.ifBlank { media.artist }
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .widthIn(max = 420.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    DotIndicator(color = tokens.focusDot, sizeDp = 8.dp)
+                    NothingMonoLabel(
+                        text = stringResource(R.string.screensaver_now_playing_prefix, source),
+                        color = scheme.onSurfaceVariant,
+                        fontSizeSp = 11,
+                    )
+                }
+                Text(
+                    text = if (media.artist.isNotBlank()) "$title — ${media.artist}" else title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = scheme.displayFont,
+                        fontSize = 15.sp,
+                        lineHeight = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.6.sp,
+                    ),
+                    color = scheme.onSurface,
+                    textAlign = TextAlign.Start,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        NothingMonoLabel(
+            text = stringResource(R.string.screensaver_exit_hint),
+            color = scheme.onSurfaceVariant,
+            fontSizeSp = 12,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 4.dp),
+        )
+    }
+}

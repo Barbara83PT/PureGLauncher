@@ -1,0 +1,122 @@
+package io.pureg.launcher.ui.components
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.tv.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import io.pureg.launcher.R
+import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+
+/**
+ * Banner discreto de atualização disponível (detetada pela verificação automática no
+ * arranque, exclusiva do flavor `github` — a instância é gated por
+ * `BuildConfig.ENABLE_GITHUB_UPDATER`). D-Pad: foco inicial em «Atualizar»,
+ * navegação entre os dois chips e BACK = «Mais tarde». Tema-agnóstico: usa apenas
+ * os tokens do esquema PureG ativo (Material tonal, Glass ou Nothing), sem marcas
+ * de terceiros.
+ */
+@Composable
+fun UpdateAvailableBanner(
+    versionTag: String,
+    onUpdate: () -> Unit,
+    onLater: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val updateFocus = remember { FocusRequester() }
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
+
+    LaunchedEffect(Unit) {
+        runCatching { updateFocus.requestFocus() }
+    }
+
+    BackHandler {
+        onLater()
+    }
+
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Box(
+            modifier = Modifier
+                .background(scheme.cardSurface, cardShape)
+                .border(BorderStroke(1.dp, scheme.sheetBorder), cardShape)
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = scheme.primary,
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.update_banner_title, versionTag),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = scheme.headlineFont,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                        ),
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.update_banner_desc),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = scheme.bodyFont,
+                            fontSize = 12.sp,
+                        ),
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                PureGFilterChip(
+                    label = stringResource(R.string.update_banner_action_update),
+                    selected = true,
+                    onClick = onUpdate,
+                    modifier = Modifier.focusRequester(updateFocus),
+                )
+                PureGFilterChip(
+                    label = stringResource(R.string.update_banner_action_later),
+                    selected = false,
+                    onClick = onLater,
+                )
+            }
+        }
+    }
+}

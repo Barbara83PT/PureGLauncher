@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="io.pureg.cleandebloat.permission.BRIDGE_SERVICE" />
+
+    <queries>
+        <intent>
+            <action android:name="io.pureg.cleandebloat.action.BRIDGE_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="io.pureg.cleandebloat.action.OPEN_PANEL" />
+        </intent>
+        <package android:name="io.pureg.cleandebloat" />
+        <package android:name="io.pureg.cleandebloat.debug" />
+    </queries>
+
+    <application>
+        <receiver
+            android:name=".feature.updater.ApkInstallResultReceiver"
+            android:exported="false" />
+    </application>
+
+</manifest>
