@@ -24,8 +24,8 @@ Nenhum destes dados é enviado para servidores da PureG Dev (a PureG Dev não ma
 
 ### 3. Ligações externas opcionais (HTTPS)
 Todas as ligações externas utilizam estritamente `HTTPS` (TLS) e só ocorrem para funcionalidades ativas ou configuradas pelo utilizador:
-- **Meteorologia e Fundo Dinâmico (Open-Meteo e GeoJS):**
-  - Quando o utilizador ativa a meteorologia/fundo dinâmico ou a deteção automática de cidade, a aplicação consulta `https://get.geojs.io/v1/ip/geo.json` (que recebe o endereço IP implícito na ligação HTTPS para devolver uma cidade/coordenadas aproximadas) e `https://api.open-meteo.com` / `https://geocoding-api.open-meteo.com` (cidade e coordenadas aproximadas) para obter a previsão meteorológica. Estes dados são processados efemeramente apenas para mostrar o estado do tempo e o fundo dinâmico.
+- **Meteorologia e Fundo Dinâmico (Open-Meteo):**
+  - Quando o utilizador escolhe manualmente uma cidade para a meteorologia ou fundo dinâmico, a aplicação consulta `https://geocoding-api.open-meteo.com` (pesquisa de sugestões de cidades) e `https://api.open-meteo.com` (previsão meteorológica para as coordenadas escolhidas). A aplicação **não** pede permissões de localização e **não** faz deteção automática de localização por GPS nem por IP. Estes dados são processados efemeramente apenas para mostrar o estado do tempo e o fundo dinâmico.
 - **Simkl (`https://api.simkl.com`) — Opcional (*opt-in*):**
   - Apenas se o utilizador iniciar sessão voluntariamente através do código PIN OAuth2 para sincronizar a lista *Continuar a Ver*. O token de acesso é guardado cifrado localmente e usado apenas em pedidos diretos à API da Simkl.
 - **TMDB (`https://api.themoviedb.org`) — Opcional (*opt-in*):**
@@ -74,8 +74,8 @@ None of this data is sent to PureG Dev servers (PureG Dev does not operate user-
 
 ### 3. Optional external network requests (HTTPS)
 All external requests strictly use `HTTPS` (TLS) and occur only for features enabled or configured by the user:
-- **Weather & Dynamic Wallpaper (Open-Meteo and GeoJS):**
-  - When weather/dynamic wallpaper or automatic city detection is enabled, the app queries `https://get.geojs.io/v1/ip/geo.json` (which receives the IP address inherent to the HTTPS request to infer an approximate city/coordinates) and `https://api.open-meteo.com` / `https://geocoding-api.open-meteo.com` (approximate city/coordinates) to retrieve weather forecasts. This data is processed ephemerally solely to render weather and dynamic wallpapers.
+- **Weather & Dynamic Wallpaper (Open-Meteo):**
+  - When the user manually selects a city for weather or dynamic wallpaper, the app queries `https://geocoding-api.open-meteo.com` (city autocomplete suggestions) and `https://api.open-meteo.com` (weather forecast for the chosen coordinates). The app requests **no** location permissions and performs **no** automatic GPS or IP geolocation. This data is processed ephemerally solely to render weather and dynamic wallpapers.
 - **Simkl (`https://api.simkl.com`) — Optional (opt-in):**
   - Used only if the user voluntarily links a Simkl account via OAuth2 device PIN to sync the *Continue Watching* list. The access token is stored encrypted on-device and sent only to Simkl's API.
 - **TMDB (`https://api.themoviedb.org`) — Optional (opt-in):**

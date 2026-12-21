@@ -2,10 +2,11 @@ package io.pureg.launcher.feature.wallpaper.data
 
 import io.pureg.launcher.feature.wallpaper.domain.Season
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.time.Instant
 
 class OpenMeteoClientParserTest {
@@ -68,16 +69,53 @@ class OpenMeteoClientParserTest {
     }
 
     @Test
-    fun `parseGeoJsJson valida localização IP e rejeita payload inválido`() {
-        val valid = LocationResolver.parseGeoJsJson(
-            """{"city":"Coimbra","region":"Coimbra","country":"Portugal","latitude":"40.2033","longitude":"-8.4103"}""",
+    fun `deduplicateCities remove duplicados case-insensitive e limita a 8 sugestoes`() {
+        val raw = listOf(
+            OpenMeteoClient.GeocodingCity("Lisbon", "Lisbon", "Portugal", 38.72, -9.13),
+            OpenMeteoClient.GeocodingCity("lisbon", "Lisbon", "portugal", 38.72, -9.13),
+            OpenMeteoClient.GeocodingCity("Lisbon", "Ohio", "United States", 40.77, -80.76),
+            OpenMeteoClient.GeocodingCity("Porto", "Porto", "Portugal", 41.15, -8.61),
+            OpenMeteoClient.GeocodingCity("Braga", "Braga", "Portugal", 41.55, -8.42),
+            OpenMeteoClient.GeocodingCity("Coimbra", "Coimbra", "Portugal", 40.20, -8.41),
+            OpenMeteoClient.GeocodingCity("Faro", "Faro", "Portugal", 37.01, -7.93),
+            OpenMeteoClient.GeocodingCity("Aveiro", "Aveiro", "Portugal", 40.64, -8.65),
+            OpenMeteoClient.GeocodingCity("Setubal", "Setubal", "Portugal", 38.52, -8.89),
+            OpenMeteoClient.GeocodingCity("Evora", "Evora", "Portugal", 38.56, -7.90),
         )
-        assertNotNull(valid)
-        assertEquals("Coimbra", valid!!.cityName)
-        assertEquals(40.2033, valid.latitude, 0.0001)
 
-        assertNull(LocationResolver.parseGeoJsJson("""{"latitude":"999","longitude":"0"}"""))
-        assertNull(LocationResolver.parseGeoJsJson("""{}"""))
+        val deduped = OpenMeteoClient.deduplicateCities(raw)
+        assertEquals(8, deduped.size)
+        assertEquals("Lisbon", deduped[0].name)
+        assertEquals("Portugal", deduped[0].country)
+        assertEquals("Ohio", deduped[1].admin1)
+        assertEquals("Setubal", deduped.last().name)
+    }
+
+    @Test
+    fun `GeocodingCity subtitleLabel formata Regiao e Pais sem duplicar o nome da cidade`() {
+        val sameAdmin = OpenMeteoClient.GeocodingCity("Porto", "Porto", "Portugal", 41.15, -8.61)
+        assertEquals("Portugal", sameAdmin.subtitleLabel())
+
+        val diffAdmin = OpenMeteoClient.GeocodingCity("Vila Nova de Gaia", "Porto", "Portugal", 41.13, -8.61)
+        assertEquals("Porto, Portugal", diffAdmin.subtitleLabel())
+
+        val noCountry = OpenMeteoClient.GeocodingCity("Funchal", "Madeira", "", 32.65, -16.90)
+        assertEquals("Madeira", noCountry.subtitleLabel())
+    }
+
+    @Test
+    fun `zero deteção automática de localização ou permissões de localização nos manifestos`() {
+        val root = listOf(File("app/src/main"), File("src/main")).first { it.isDirectory }
+        val locationResolver = File(root, "java/io/pureg/launcher/feature/wallpaper/data/LocationResolver.kt")
+        assertFalse("LocationResolver.kt deve estar removido", locationResolver.exists())
+
+        val mainManifest = File(root, "AndroidManifest.xml").readText()
+        assertFalse(mainManifest.contains("ACCESS_COARSE_LOCATION"))
+        assertFalse(mainManifest.contains("ACCESS_FINE_LOCATION"))
+
+        val repoSource = File(root, "java/io/pureg/launcher/feature/wallpaper/data/DynamicWallpaperRepository.kt").readText()
+        assertFalse(repoSource.contains("geojs", ignoreCase = true))
+        assertFalse(repoSource.contains("autoDetectLocationAndSync"))
     }
 
     @Test

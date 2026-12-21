@@ -100,7 +100,7 @@ import kotlinx.coroutines.launch
  * Política pura (testável em JVM) de navegação `BACK` e botão «Saltar» no Assistente Inicial.
  */
 internal object OnboardingNavigationPolicy {
-    const val TOTAL_STEPS: Int = 3
+    const val TOTAL_STEPS: Int = 4
 
     sealed interface BackOutcome {
         data object DismissIntro : BackOutcome
@@ -122,11 +122,11 @@ internal object OnboardingNavigationPolicy {
 }
 
 /**
- * Assistente de configuração inicial em **3 passos translúcidos** sobre a Home e wallpaper reais
- * Assistente inicial em 3 passos (sem empilhar modais secundários):
- * 1. Idioma & Estilo Visual ao vivo (PureG Material / PureG Glass / PureG Nothing + Dia/Noite)
- * 2. Botão Home via Acessibilidade com Divulgação Proeminente integrada no próprio passo
- * 3. Apps Favoritas rápidas num clique
+ * Assistente de configuração inicial em **4 passos translúcidos** sobre a Home e wallpaper reais:
+ * 1. Idioma, Tema (PureG Material / PureG Glass / PureG Nothing) e Dia/Noite
+ * 2. Botão Home via Acessibilidade (com Divulgação Proeminente integrada) + Remapeamento opcional de teclas
+ * 3. Cidade & Meteorologia (opcional, com autocomplete em tempo real e botão Saltar)
+ * 4. Apps Favoritas rápidas num clique (até 12 aplicações)
  */
 @Composable
 fun OnboardingSetupDialog(
@@ -140,7 +140,6 @@ fun OnboardingSetupDialog(
     onDynamicWallpaperSearchCities: (String) -> Unit = {},
     onDynamicWallpaperSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit = {},
     onDynamicWallpaperClearCitySearch: () -> Unit = {},
-    onDynamicWallpaperAutoDetectLocation: () -> Unit = {},
     onWeatherCityChange: (String) -> Unit = {},
     onOpenAccessibilitySettings: () -> Unit,
     onOpenHomeLauncherSettings: () -> Unit,
@@ -158,9 +157,11 @@ fun OnboardingSetupDialog(
     var showMicroIntro by remember { mutableStateOf(true) }
     var step by remember { mutableIntStateOf(0) }
     var showAllLanguagesInline by remember { mutableStateOf(false) }
+    var showRemoteRemapDialog by remember { mutableStateOf(false) }
 
     val introFocusRequester = remember { FocusRequester() }
     val bodyFirstFocusRequester = remember { FocusRequester() }
+    val remapButtonFocusRequester = remember { FocusRequester() }
     val footerFocusRequester = remember { FocusRequester() }
     val onboardingScrollState = rememberScrollState()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -279,6 +280,7 @@ fun OnboardingSetupDialog(
         val stepTitles = listOf(
             stringResource(R.string.onboarding_step_language_short) + " & " + stringResource(R.string.onboarding_step_theme_short),
             stringResource(R.string.onboarding_step_home_short),
+            stringResource(R.string.onboarding_step_city_short),
             stringResource(R.string.home_favorites_title),
         )
 
@@ -302,12 +304,30 @@ fun OnboardingSetupDialog(
                                 1 -> OnboardingStepHomeAndDisclosure(
                                     homeButtonConfig = homeButtonConfig,
                                     bodyFirstFocusRequester = bodyFirstFocusRequester,
+                                    remapButtonFocusRequester = remapButtonFocusRequester,
                                     footerFocusRequester = footerFocusRequester,
                                     onAcceptAndOpenAccessibility = onOpenAccessibilitySettings,
+                                    onOpenRemoteRemap = { showRemoteRemapDialog = true },
                                     onDeclineAndContinue = {
                                         onAccessibilityDisclosureDeclined()
                                         step = 2
                                     },
+                                )
+
+                                2 -> OnboardingStepCityWeather(
+                                    currentCity = dynamicWallpaper.cityName.ifBlank { weatherState.cityName },
+                                    searchResults = dynamicWallpaper.citySearchResults,
+                                    isSearching = dynamicWallpaper.isSearchingCities,
+                                    searchError = dynamicWallpaper.citySearchError,
+                                    bodyFirstFocusRequester = bodyFirstFocusRequester,
+                                    footerFocusRequester = footerFocusRequester,
+                                    onSearch = onDynamicWallpaperSearchCities,
+                                    onClearSearch = onDynamicWallpaperClearCitySearch,
+                                    onSelectCity = { city ->
+                                        onDynamicWallpaperSelectCity(city)
+                                        step = 3
+                                    },
+                                    onClearCity = { onWeatherCityChange("") },
                                 )
 
                                 else -> OnboardingStepQuickFavorites(
@@ -545,6 +565,7 @@ fun OnboardingSetupDialog(
                                 text = when (step) {
                                     0 -> stringResource(R.string.onboarding_language_title)
                                     1 -> stringResource(R.string.onboarding_home_title)
+                                    2 -> stringResource(R.string.onboarding_step_city_short)
                                     else -> stringResource(R.string.home_favorites_title)
                                 },
                                 style = MaterialTheme.typography.titleLarge.copy(
@@ -603,6 +624,20 @@ fun OnboardingSetupDialog(
                 }
             }
         }
+        }
+
+        if (showRemoteRemapDialog) {
+            RemoteRemapDialog(
+                installedApps = installedApps,
+                isAccessibilityEnabled = homeButtonConfig.accessibilityState == io.pureg.launcher.feature.homebutton.AccessibilityServiceState.RUNNING,
+                onOpenAccessibilitySettings = onOpenAccessibilitySettings,
+                onDismiss = {
+                    showRemoteRemapDialog = false
+                    runCatching { remapButtonFocusRequester.requestFocus() }
+                },
+                onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
+                onClosedFocusRequester = remapButtonFocusRequester,
+            )
         }
     }
 }
@@ -740,14 +775,16 @@ internal fun OnboardingStepLanguageAndTheme(
 internal fun OnboardingStepHomeAndDisclosure(
     homeButtonConfig: HomeButtonConfig,
     bodyFirstFocusRequester: FocusRequester,
+    remapButtonFocusRequester: FocusRequester,
     footerFocusRequester: FocusRequester,
     onAcceptAndOpenAccessibility: () -> Unit,
+    onOpenRemoteRemap: () -> Unit,
     onDeclineAndContinue: () -> Unit,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val isActive = homeButtonConfig.isEffectivelyActive || homeButtonConfig.isResolvedAsDefaultHome
 
-    // Estado atual + Divulgação Proeminente integrada diretamente (sem 2.º Dialog)
+    // Estado atual + Divulgação Proeminente integrada diretamente
     PureGSectionCard(
         title = stringResource(
             if (isActive) R.string.home_button_status_active_title else R.string.accessibility_disclosure_title,
@@ -788,12 +825,61 @@ internal fun OnboardingStepHomeAndDisclosure(
                 .focusProperties { down = footerFocusRequester },
         )
         PureGFilterChip(
+            label = stringResource(R.string.onboarding_remap_remote_btn),
+            selected = false,
+            onClick = onOpenRemoteRemap,
+            modifier = Modifier
+                .focusRequester(remapButtonFocusRequester)
+                .focusProperties { down = footerFocusRequester },
+        )
+        PureGFilterChip(
             label = stringResource(R.string.accessibility_disclosure_decline),
             selected = false,
             onClick = onDeclineAndContinue,
             modifier = Modifier.focusProperties { down = footerFocusRequester },
         )
     }
+}
+
+@Composable
+internal fun OnboardingStepCityWeather(
+    currentCity: String,
+    searchResults: List<OpenMeteoClient.GeocodingCity>,
+    isSearching: Boolean,
+    searchError: String?,
+    bodyFirstFocusRequester: FocusRequester,
+    footerFocusRequester: FocusRequester,
+    onSearch: (String) -> Unit,
+    onClearSearch: () -> Unit,
+    onSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit,
+    onClearCity: () -> Unit,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    Text(
+        text = stringResource(R.string.onboarding_city_desc),
+        style = MaterialTheme.typography.bodyMedium.copy(
+            fontFamily = scheme.bodyFont,
+            fontSize = 14.sp,
+        ),
+        color = scheme.onSurfaceVariant,
+        maxLines = 3,
+        overflow = TextOverflow.Visible,
+    )
+
+    CitySearchAutocompleteSection(
+        currentCity = currentCity,
+        searchResults = searchResults,
+        isSearching = isSearching,
+        searchError = searchError,
+        onSearch = onSearch,
+        onClearSearch = onClearSearch,
+        onSelectCity = onSelectCity,
+        inputFocusRequester = bodyFirstFocusRequester,
+        downTargetFocusRequester = footerFocusRequester,
+        showClearCityButton = currentCity.isNotBlank(),
+        onClearCity = onClearCity,
+        resultsListMaxHeight = 188.dp,
+    )
 }
 
 @Composable

@@ -706,7 +706,7 @@ private fun HomeCompactMessagePill(
 @Composable
 private fun formatWeatherCompact(state: WeatherState): String {
     if (!state.isConfigured) {
-        return stringResource(R.string.weather_not_configured)
+        return stringResource(R.string.home_weather_set_city)
     }
     if (state.isLoading && state.temperatureCelsius == null) {
         return stringResource(R.string.weather_loading)

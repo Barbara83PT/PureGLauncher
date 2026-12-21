@@ -245,7 +245,6 @@
     <string name="dw_city_dialog_title">Poloha pre dynamickú tapetu</string>
     <string name="dw_city_dialog_subtitle">Vyhľadajte cez Open-Meteo alebo zistite svoju polohu automaticky.</string>
     <string name="dw_city_dialog_search">Hľadať</string>
-    <string name="dw_city_dialog_auto_detect">Zistiť automaticky</string>
     <string name="dw_city_dialog_searching">Hľadajú sa mestá v Open-Meteo…</string>
     <string name="dw_city_dialog_results">Výsledky vyhľadávania</string>
     <string name="dw_season_spring">Jar</string>
@@ -435,6 +434,17 @@
     <string name="remote_remap_action_settings">Otvorte Nastavenia PureG</string>
     <string name="remote_remap_action_disable">Tlačidlo vypnutia (zabránenie náhodnému stlačeniu)</string>
     <string name="remote_remap_action_app_prefix">Aplikácia:</string>
+    <string name="remote_remap_add_button">+ Add button</string>
+    <string name="remote_remap_empty_title">No buttons remapped yet</string>
+    <string name="remote_remap_empty_desc">Press «+ Add button» and tap any button on your remote.</string>
+    <string name="remote_remap_remove_button">Remove</string>
+    <string name="remote_remap_open_accessibility">Enable Accessibility</string>
+    <string name="remote_remap_learning_title">Waiting for remote button…</string>
+    <string name="remote_remap_learning_cancel_hint">Press BACK to cancel. Navigation and Back keys are protected.</string>
+    <string name="remote_remap_tab_system">System Actions</string>
+    <string name="remote_remap_tab_apps">Open App</string>
+    <string name="remote_remap_badge_long">Long</string>
+    <string name="remote_remap_select_prompt">Select a button on the left or add a new one.</string>
     <string name="onboarding_setup_subtitle">Počiatočné nastavenie</string>
     <string name="onboarding_step_language_short">Jazyk</string>
     <string name="onboarding_step_theme_short">Vizuálny štýl</string>
@@ -529,7 +539,7 @@
     <string name="privacy_policy_section_local_title">1. Strictly Local Storage &amp; Zero Tracking</string>
     <string name="privacy_policy_section_local_body">PureG Launcher does not collect, sell or share personal data, and includes no ads, Firebase Analytics or telemetry. Preferences, folders, hidden apps and remote mappings stay on your TV. Optional Simkl and TMDB tokens are stored encrypted using Android Keystore (AES-GCM).</string>
     <string name="privacy_policy_section_network_title">2. Optional External Connections (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">External requests only occur for features you enable: Open-Meteo and get.geojs.io for approximate weather location, Simkl (opt-in OAuth2 PIN) for Continue Watching, TMDB (opt-in personal token) for artwork enrichment, and an optional personal .txt message URL.</string>
+    <string name="privacy_policy_section_network_body">External requests only occur for features you enable: Open-Meteo for weather forecasts of the city you manually select (no automatic GPS or IP location), Simkl (opt-in OAuth2 PIN) for Continue Watching, TMDB (opt-in personal token) for artwork enrichment, and an optional personal .txt message URL.</string>
     <string name="privacy_policy_section_permissions_title">3. Sensitive Permissions</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService is optional, declares canRetrieveWindowContent=false, and is used strictly to detect the Home button and remapped remote keys without reading screen content. NotificationListenerService only reads active media playback metadata (title/artist) and never reads personal notifications. QUERY_ALL_PACKAGES is used exclusively to list and launch installed TV apps.</string>
     <string name="privacy_policy_section_control_title">4. Your Control &amp; Data Deletion</string>
@@ -600,4 +610,9 @@
     <string name="settings_clear_cache_restart_title">Clear cache &amp; restart</string>
     <string name="settings_clear_cache_restart_desc">Clears image cache and restarts the launcher interface</string>
     <string name="settings_clear_cache_restart_done">Cache cleared. Restarting launcher…</string>
+    <string name="weather_city_autocomplete_hint">Type at least 2 characters to see city suggestions</string>
+    <string name="onboarding_remap_remote_btn">Remap remote keys</string>
+    <string name="onboarding_step_city_short">City &amp; Weather</string>
+    <string name="onboarding_city_desc">Choose your city for weather and dynamic sky (optional — no automatic location).</string>
+    <string name="home_weather_set_city">Set city</string>
 </resources>

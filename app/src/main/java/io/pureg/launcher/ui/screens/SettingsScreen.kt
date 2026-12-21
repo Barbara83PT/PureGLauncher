@@ -240,7 +240,6 @@ fun SettingsScreen(
     onDynamicWallpaperSearchCities: (String) -> Unit,
     onDynamicWallpaperSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit,
     onDynamicWallpaperClearCitySearch: () -> Unit,
-    onDynamicWallpaperAutoDetectLocation: () -> Unit,
     onDynamicWallpaperPreviewChange: (WallpaperPreviewOverride) -> Unit,
     onDynamicWallpaperResetPreview: () -> Unit,
     onDynamicWallpaperEnterFullScreen: () -> Unit,
@@ -814,6 +813,7 @@ fun SettingsScreen(
             isSearching = dynamicWallpaper.isSearchingCities,
             searchError = dynamicWallpaper.citySearchError,
             onSearch = onDynamicWallpaperSearchCities,
+            onClearSearch = onDynamicWallpaperClearCitySearch,
             onSelectCity = { city ->
                 onDynamicWallpaperSelectCity(city)
                 onDynamicWallpaperClearCitySearch()

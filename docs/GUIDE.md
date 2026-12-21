@@ -9,7 +9,7 @@ Este guia descreve todas as secções reais da **PureG Launcher `v1.0.0.1`**, a 
 - **Barra Superior:** 3 separadores principais — **Início**, **Continuar a Ver** e **Aplicações** — mais o bloco utilitário à direita (**Ilha Dinâmica Multimédia**, indicador de **Rede**, botão **VPN**, **Google Play Store** e **Definições**).
 - **Botão `OK` longo (ou tecla Menu) numa aplicação:** abre o menu de contexto (*Abrir*, *Favorito*, *Mover*, *Mover para pasta*, *Ocultar/Mostrar*, *Info da app* e *Desinstalar*).
 - **Botão `Voltar` (`BACK`) no Início:** fecha qualquer diálogo/overlay aberto; se estiveres no Início sem overlays, ativa o **Protetor de Ecrã**.
-- **Relógio / Meteorologia no Início:** prime `OK` para abrir a **Previsão do Tempo** em ecrã inteiro (24 horas + 7 dias, pesquisa de cidade e deteção automática).
+- **Relógio / Meteorologia no Início:** prime `OK` para abrir a **Previsão do Tempo** em ecrã inteiro (24 horas + 7 dias) ou, se ainda não tiveres cidade definida («Definir cidade»), o seletor manual de cidade com sugestões automáticas (sem permissões de localização nem geolocalização por IP).
 
 ---
 

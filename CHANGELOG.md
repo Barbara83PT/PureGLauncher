@@ -2,6 +2,13 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.2] - 2026-12-21
+
+### Melhorias & Novidades
+- **Remapeamento de Botões (Motor & UI):** motor reescrito com simetria rigorosa `ACTION_DOWN`/`ACTION_UP`, proteção contra repetições, correção de colisões em teclas `KEYCODE_UNKNOWN`, disparo imediato no `ACTION_UP` sem espera quando não há duplo toque e modo de aprendizagem seguro. Novo menu Android TV de **2 colunas (Mestre-Detalhe)** com seletor em 2 separadores, gravação imediata e adaptação total aos temas Material, Glass e Nothing (Dia e Noite).
+- **Meteorologia 100% Manual com Autocomplete:** removida por completo a deteção automática de localização (zero permissões de localização e zero chamadas de geolocalização por IP). Pesquisa de cidade com sugestões automáticas em tempo real via Open-Meteo e navegação D-Pad direta.
+- **Assistente Inicial (4 Passos) & Ecrã Inicial:** adicionado atalho opcional para remapeamento de teclas no Passo 2, novo Passo 3 de escolha de cidade com sugestões automáticas e indicação clicável **«Definir cidade»** no Ecrã Inicial quando nenhuma cidade está configurada.
+
 ## [v1.0.0.1] - 2026-12-20
 ### Lançamento Inicial Limpo (`versionCode = 1`)
 

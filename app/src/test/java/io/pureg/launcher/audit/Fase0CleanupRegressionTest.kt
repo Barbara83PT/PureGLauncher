@@ -88,9 +88,11 @@ class Fase0CleanupRegressionTest {
     @Test
     fun `WeatherCityDialog consome searchError para feedback offline explicito`() {
         val dialogSrc = appFile("src/main/java/io/pureg/launcher/ui/components/WeatherCityDialog.kt").readText()
+        val autocompleteSrc = appFile("src/main/java/io/pureg/launcher/ui/components/CitySearchAutocompleteSection.kt").readText()
         assertTrue(dialogSrc.contains("searchError: String? = null"))
-        assertTrue(dialogSrc.contains("DynamicWallpaperRepository.ERROR_OFFLINE"))
-        assertTrue(dialogSrc.contains("DynamicWallpaperRepository.ERROR_TIMEOUT"))
+        assertTrue(dialogSrc.contains("searchError = searchError"))
+        assertTrue(autocompleteSrc.contains("DynamicWallpaperRepository.ERROR_OFFLINE"))
+        assertTrue(autocompleteSrc.contains("DynamicWallpaperRepository.ERROR_TIMEOUT"))
     }
 
     @Test

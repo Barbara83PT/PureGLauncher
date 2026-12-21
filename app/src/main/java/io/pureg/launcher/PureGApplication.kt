@@ -25,7 +25,6 @@ import io.pureg.launcher.feature.screensaver.ScreensaverManager
 import io.pureg.launcher.feature.updater.UpdaterGateway
 import io.pureg.launcher.feature.updater.createFlavorUpdaterGateway
 import io.pureg.launcher.feature.wallpaper.data.DynamicWallpaperRepository
-import io.pureg.launcher.feature.wallpaper.data.LocationResolver
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.data.WallpaperPackRepository
 import io.pureg.launcher.feature.watchnext.WatchNextRepository
@@ -65,9 +64,6 @@ class AppContainer(application: Application) {
     val openMeteoClient: OpenMeteoClient by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         OpenMeteoClient()
     }
-    val locationResolver: LocationResolver by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        LocationResolver(preferencesRepository)
-    }
     val wallpaperPackRepository: WallpaperPackRepository by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         WallpaperPackRepository(application)
     }
@@ -75,7 +71,6 @@ class AppContainer(application: Application) {
         DynamicWallpaperRepository(
             preferencesRepository = preferencesRepository,
             openMeteoClient = openMeteoClient,
-            locationResolver = locationResolver,
             packRepository = wallpaperPackRepository,
             appContext = application,
         )

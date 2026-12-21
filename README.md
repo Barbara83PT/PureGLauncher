@@ -35,7 +35,7 @@ Escolhe o estilo que melhor combina com a tua sala, com iluminação **Automáti
 
 ## Wallpaper Dinâmico em Tempo Real
 
-Paisagens Full HD reais que acompanham as **4 estações do ano**, as **condições meteorológicas** da tua cidade (Open-Meteo + deteção automática por IP) e a posição do Sol e da Lua em **5 patamares fixos**, com reflexo na água, **relâmpagos** em tempestades, **camada festiva de Natal** opcional (`Auto 1 dez – 6 jan` / `Ligado` / `Desligado`) e **8 fundos estáticos** alternativos.
+Paisagens Full HD reais que acompanham as **4 estações do ano**, as **condições meteorológicas** da cidade escolhida manualmente (Open-Meteo com sugestões automáticas em tempo real — zero permissões de localização e zero geolocalização por IP) e a posição do Sol e da Lua em **5 patamares fixos**, com reflexo na água, **relâmpagos** em tempestades, **camada festiva de Natal** opcional (`Auto 1 dez – 6 jan` / `Ligado` / `Desligado`) e **8 fundos estáticos** alternativos.
 
 | Dia | Pôr do Sol | Noite com Neve |
 | :---: | :---: | :---: |
@@ -46,7 +46,7 @@ Paisagens Full HD reais que acompanham as **4 estações do ano**, as **condiç�
 ## Funcionalidades Reais
 
 - **Ecrã Inicial (Início):**
-  - **Relógio e Meteorologia clicáveis:** abre a previsão meteorológica completa em ecrã inteiro (**24 horas + 7 dias**), com pesquisa manual ou deteção automática de cidade.
+  - **Relógio e Meteorologia clicáveis:** abre a previsão meteorológica completa em ecrã inteiro (**24 horas + 7 dias**) ou o seletor de cidade com **sugestões automáticas** quando ainda não há cidade definida («Definir cidade»).
   - **Ilha Dinâmica Multimédia:** apresenta a faixa/vídeo em reprodução na barra superior (controlos rápidos de reprodução e abertura da app), acompanhada por indicador discreto de **Rede** (Ethernet / Wi-Fi / Offline), botão rápido de **VPN** e atalho para a **Google Play Store**.
   - **Mensagem Pessoal opcional:** cartão no Início alimentado por um link `.txt` HTTPS pessoal ou **GitHub Gist** (suporta diretivas `AVISO:`, `SURPRESA:` e datas `DATA DD-MM:`, com leitura em diálogo e cache offline).
   - **Favoritas personalizáveis:** fixa as tuas apps preferidas, escolhe entre **5 formas** e **3 tamanhos de ícones**, realce por cor dominante do ícone, opção de ocultar nomes no Início e reordenação direta.

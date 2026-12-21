@@ -31,7 +31,7 @@ data class WeatherState(
 
     companion object {
         const val STALE_THRESHOLD_MILLIS: Long = 3L * 60L * 60L * 1000L
-        /** Nome da cidade de reserva offline (`LocationResolver.OFFLINE_FALLBACK_LOCATION`). */
+        /** Nome de cidade de reserva legado (mantido apenas para compatibilidade de dados antigos). */
         const val FALLBACK_CITY: String = "Lisbon"
     }
 

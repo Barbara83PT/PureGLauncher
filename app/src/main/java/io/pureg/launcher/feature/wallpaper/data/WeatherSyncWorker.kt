@@ -29,8 +29,12 @@ class WeatherSyncWorker(
             cancelPeriodic(applicationContext)
             return Result.success()
         }
+        if (prefs.weatherCity.isBlank()) {
+            // Sem cidade guardada: mantém estado limpo sem tentar deteção automática.
+            return Result.success()
+        }
 
-        val ok = container.dynamicWallpaperRepository.syncNow(allowAutoLocation = true)
+        val ok = container.dynamicWallpaperRepository.syncNow()
         return when {
             ok -> Result.success()
             runAttemptCount < 3 -> Result.retry()

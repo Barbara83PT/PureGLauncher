@@ -29,12 +29,12 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 
 /**
- * Orquestra localização, meteorologia Open-Meteo, packs WebP sazonais e resolução da cena dinâmica.
+ * Orquestra meteorologia Open-Meteo (apenas para cidade escolhida pelo utilizador),
+ * packs WebP sazonais e resolução da cena dinâmica.
  */
 class DynamicWallpaperRepository(
     private val preferencesRepository: LauncherPreferencesRepository,
     private val openMeteoClient: OpenMeteoClient,
-    private val locationResolver: LocationResolver,
     private val packRepository: WallpaperPackRepository,
     private val appContext: Context? = null,
 ) {
@@ -61,31 +61,28 @@ class DynamicWallpaperRepository(
 
     suspend fun syncWeatherIfConfigured(): Boolean {
         val prefs = preferencesRepository.preferences.first()
+        if (prefs.weatherCity.isBlank()) return false
         if (prefs.dynamicWallpaperEnabled) {
             return syncIfNeeded()
         }
-        if (prefs.weatherCity.isBlank()) return false
         return syncIfExpiredWithCooldown(
             updatedAtMillis = prefs.cachedWeatherUpdatedAtMillis,
             forceExtraRefresh = prefs.cachedTemperatureCelsius == null,
-            allowAutoLocation = false,
         )
     }
 
     suspend fun syncIfNeeded(): Boolean {
         val prefs = preferencesRepository.preferences.first()
-        if (!prefs.dynamicWallpaperEnabled) return false
+        if (!prefs.dynamicWallpaperEnabled || prefs.weatherCity.isBlank()) return false
         return syncIfExpiredWithCooldown(
             updatedAtMillis = prefs.cachedWeatherUpdatedAtMillis,
             forceExtraRefresh = prefs.cachedSunriseEpochMillis <= 0L,
-            allowAutoLocation = true,
         )
     }
 
     private suspend fun syncIfExpiredWithCooldown(
         updatedAtMillis: Long,
         forceExtraRefresh: Boolean,
-        allowAutoLocation: Boolean,
     ): Boolean {
         val nowMs = System.currentTimeMillis()
         val expired = updatedAtMillis <= 0L ||
@@ -97,15 +94,15 @@ class DynamicWallpaperRepository(
         if (lastFailMs > 0L && (nowMs - lastFailMs) < FAILED_AUTO_RETRY_COOLDOWN_MILLIS) {
             return false
         }
-        return syncNow(allowAutoLocation = allowAutoLocation)
+        return syncNow()
     }
 
-    suspend fun syncNow(allowAutoLocation: Boolean = true): Boolean = syncMutex.withLock {
+    suspend fun syncNow(): Boolean = syncMutex.withLock {
         _isSyncing.value = true
         _lastSyncError.value = null
         var succeeded = false
         try {
-            succeeded = executeSync(allowAutoLocation)
+            succeeded = executeSync()
             lastFailedAutoSyncAtMillis = if (succeeded) 0L else System.currentTimeMillis()
             succeeded
         } catch (c: kotlinx.coroutines.CancellationException) {
@@ -119,24 +116,31 @@ class DynamicWallpaperRepository(
         }
     }
 
-    private suspend fun executeSync(allowAutoLocation: Boolean): Boolean {
+    private data class SavedCityCoordinates(
+        val cityName: String,
+        val latitude: Double,
+        val longitude: Double,
+    )
+
+    private suspend fun executeSync(): Boolean {
+        val prefs = preferencesRepository.preferences.first()
+        if (prefs.weatherCity.isBlank()) {
+            // Sem cidade escolhida manualmente: mantém estado limpo sem meteorologia (zero deteção automática).
+            return false
+        }
         if (isDeviceOffline()) {
             _lastSyncError.value = ERROR_OFFLINE
             return false
         }
-        val prefs = preferencesRepository.preferences.first()
         val location = when {
-            prefs.weatherCity.isNotBlank() &&
-                prefs.weatherLatitude != null &&
-                prefs.weatherLongitude != null -> {
-                LocationResolver.ResolvedLocation(
+            prefs.weatherLatitude != null && prefs.weatherLongitude != null -> {
+                SavedCityCoordinates(
                     cityName = prefs.weatherCity,
                     latitude = prefs.weatherLatitude,
                     longitude = prefs.weatherLongitude,
-                    isFallback = false,
                 )
             }
-            prefs.weatherCity.isNotBlank() -> {
+            else -> {
                 val searchResult = openMeteoClient.searchCitiesResult(prefs.weatherCity)
                 if (searchResult.isFailure) {
                     _lastSyncError.value = classifySyncError(searchResult.exceptionOrNull())
@@ -149,19 +153,16 @@ class DynamicWallpaperRepository(
                         latitude = match.latitude,
                         longitude = match.longitude,
                     )
-                    LocationResolver.ResolvedLocation(
+                    SavedCityCoordinates(
                         cityName = match.name,
                         latitude = match.latitude,
                         longitude = match.longitude,
-                        isFallback = false,
                     )
                 } else {
                     _lastSyncError.value = ERROR_CITY_NOT_FOUND
                     return false
                 }
             }
-            allowAutoLocation -> locationResolver.resolveOrDetect(forceAutoDetect = false)
-            else -> LocationResolver.OFFLINE_FALLBACK_LOCATION
         }
 
         val forecastResult = openMeteoClient.fetchForecastResult(location.latitude, location.longitude)
@@ -212,19 +213,7 @@ class DynamicWallpaperRepository(
             longitude = city.longitude,
         )
         citySearchCoordinator.clear()
-        return syncNow(allowAutoLocation = false)
-    }
-
-    suspend fun autoDetectLocationAndSync(): LocationResolver.ResolvedLocation {
-        if (isDeviceOffline()) {
-            _lastSyncError.value = ERROR_OFFLINE
-            return LocationResolver.OFFLINE_FALLBACK_LOCATION
-        }
-        val detected = locationResolver.resolveOrDetect(forceAutoDetect = true)
-        if (!detected.isFallback) {
-            syncNow(allowAutoLocation = false)
-        }
-        return detected
+        return syncNow()
     }
 
     fun buildSnapshotFromPreferences(prefs: LauncherPreferences): WeatherSnapshot? {
@@ -360,7 +349,10 @@ internal class CitySearchCoordinator(
         try {
             val result = openMeteoClient.searchCitiesResult(cleaned)
             if (result.isSuccess) {
-                _results.value = result.getOrDefault(emptyList())
+                _results.value = OpenMeteoClient.deduplicateCities(
+                    result.getOrDefault(emptyList()),
+                    limit = OpenMeteoClient.MAX_CITY_SUGGESTIONS,
+                )
                 _error.value = null
             } else {
                 _results.value = emptyList()

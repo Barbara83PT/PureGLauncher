@@ -100,14 +100,16 @@ class Ciclo1NavigationRegressionTest {
     }
 
     @Test
-    fun `WeatherCityDialog sem deteção nem sugestões rápidas`() {
+    fun `WeatherCityDialog sem deteção nem sugestões rápidas fixas`() {
         val city = read("ui/components/WeatherCityDialog.kt")
+        val autocomplete = read("ui/components/CitySearchAutocompleteSection.kt")
         assertFalse(city.contains("dw_city_dialog_auto_detect"))
         assertFalse(city.contains("weather_dialog_quick_cities"))
         assertFalse(city.contains("onAutoDetect"))
         assertFalse(city.contains("onSelectQuickCity"))
-        assertTrue(city.contains("dw_city_dialog_search"))
-        assertTrue(city.contains("weather_dialog_clear"))
+        assertTrue(city.contains("CitySearchAutocompleteSection("))
+        assertTrue(autocomplete.contains("weather_dialog_clear"))
+        assertTrue(autocomplete.contains("CITY_AUTOCOMPLETE_DEBOUNCE_MS"))
     }
 
     @Test

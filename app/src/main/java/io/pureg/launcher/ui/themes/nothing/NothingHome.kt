@@ -146,7 +146,7 @@ internal fun NothingHomeHero(
                 ) {
                     Text(
                         text = weatherState.cityName.ifBlank {
-                            stringResource(R.string.weather_not_configured)
+                            stringResource(R.string.widgets_weather_title_simple)
                         }.uppercase(),
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = scheme.displayFont,
@@ -162,42 +162,56 @@ internal fun NothingHomeHero(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_weather),
                         contentDescription = null,
-                        tint = moduleInkSecondary,
+                        tint = if (!weatherState.isConfigured) scheme.primary else moduleInkSecondary,
                         modifier = Modifier.size(16.dp),
                     )
                 }
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
+                if (!weatherState.isConfigured) {
                     Text(
-                        text = weatherState.temperatureCelsius?.let { "$it°C" } ?: "--",
-                        style = MaterialTheme.typography.headlineMedium.copy(
+                        text = stringResource(R.string.home_weather_set_city).uppercase(),
+                        style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = scheme.displayFont,
-                            fontFeatureSettings = "tnum",
-                            fontSize = 26.sp,
-                            lineHeight = 28.sp,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
                         ),
                         color = moduleInk,
-                    )
-                    Text(
-                        text = when {
-                            !weatherState.isConfigured -> stringResource(R.string.weather_not_configured)
-                            weatherState.isLoading && weatherState.temperatureCelsius == null ->
-                                stringResource(R.string.weather_loading)
-
-                            weatherState.temperatureCelsius == null -> stringResource(R.string.weather_error)
-                            else -> stringResource(weatherState.conditionLabelRes())
-                        },
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = scheme.bodyFont,
-                            fontSize = 12.sp,
-                            lineHeight = 15.sp,
-                        ),
-                        color = moduleInkSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = weatherState.temperatureCelsius?.let { "$it°C" } ?: "--",
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontFamily = scheme.displayFont,
+                                fontFeatureSettings = "tnum",
+                                fontSize = 26.sp,
+                                lineHeight = 28.sp,
+                            ),
+                            color = moduleInk,
+                        )
+                        Text(
+                            text = when {
+                                weatherState.isLoading && weatherState.temperatureCelsius == null ->
+                                    stringResource(R.string.weather_loading)
+
+                                weatherState.temperatureCelsius == null -> stringResource(R.string.weather_error)
+                                else -> stringResource(weatherState.conditionLabelRes())
+                            },
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = scheme.bodyFont,
+                                fontSize = 12.sp,
+                                lineHeight = 15.sp,
+                            ),
+                            color = moduleInkSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
 

@@ -1177,10 +1177,8 @@ class LauncherViewModel(
     fun refreshWeather() {
         viewModelScope.launch {
             val prefs = container.preferencesRepository.preferences.first()
-            if (prefs.dynamicWallpaperEnabled || prefs.weatherCity.isNotBlank()) {
-                container.dynamicWallpaperRepository.syncNow(
-                    allowAutoLocation = prefs.dynamicWallpaperEnabled,
-                )
+            if (prefs.weatherCity.isNotBlank()) {
+                container.dynamicWallpaperRepository.syncNow()
             }
         }
     }
@@ -1218,7 +1216,7 @@ class LauncherViewModel(
 
     fun refreshDynamicWallpaperNow() {
         viewModelScope.launch {
-            container.dynamicWallpaperRepository.syncNow(allowAutoLocation = true)
+            container.dynamicWallpaperRepository.syncNow()
         }
     }
 
@@ -1235,12 +1233,6 @@ class LauncherViewModel(
     fun selectWallpaperCity(city: OpenMeteoClient.GeocodingCity) {
         viewModelScope.launch {
             container.dynamicWallpaperRepository.selectCity(city)
-        }
-    }
-
-    fun autoDetectWallpaperLocation() {
-        viewModelScope.launch {
-            container.dynamicWallpaperRepository.autoDetectLocationAndSync()
         }
     }
 

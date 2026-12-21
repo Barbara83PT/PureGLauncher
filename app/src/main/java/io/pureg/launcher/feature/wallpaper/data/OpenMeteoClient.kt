@@ -32,6 +32,17 @@ class OpenMeteoClient(
         val latitude: Double,
         val longitude: Double,
     ) {
+        fun subtitleLabel(): String = buildList {
+            val cleanAdmin = admin1.trim()
+            if (cleanAdmin.isNotBlank() && !cleanAdmin.equals(name.trim(), ignoreCase = true)) {
+                add(cleanAdmin)
+            }
+            val cleanCountry = country.trim()
+            if (cleanCountry.isNotBlank() && !cleanCountry.equals(cleanAdmin, ignoreCase = true)) {
+                add(cleanCountry)
+            }
+        }.joinToString(", ")
+
         fun displayLabel(): String = buildString {
             append(name)
             if (admin1.isNotBlank() && !admin1.equals(name, ignoreCase = true)) {
@@ -70,8 +81,8 @@ class OpenMeteoClient(
             runCatching {
                 val encoded = URLEncoder.encode(cleaned, Charsets.UTF_8.name())
                 val lang = languageCode.ifBlank { "en" }
-                val url = "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=5&language=$lang&format=json"
-                parseGeocodingJson(fetchText(url))
+                val url = "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=12&language=$lang&format=json"
+                deduplicateCities(parseGeocodingJson(fetchText(url)), limit = MAX_CITY_SUGGESTIONS)
             }
         }
     }
@@ -144,6 +155,31 @@ class OpenMeteoClient(
     companion object {
         private const val HTTP_TIMEOUT_MS = 8_000
         const val MAX_RESPONSE_BYTES = 512 * 1024
+        const val MAX_CITY_SUGGESTIONS = 8
+
+        /**
+         * Remove duplicados (mesmo nome + região + país, case-insensitive) e limita a [limit] sugestões.
+         */
+        fun deduplicateCities(
+            cities: List<GeocodingCity>,
+            limit: Int = MAX_CITY_SUGGESTIONS,
+        ): List<GeocodingCity> {
+            if (cities.isEmpty() || limit <= 0) return emptyList()
+            val seen = LinkedHashSet<String>()
+            val result = ArrayList<GeocodingCity>(minOf(cities.size, limit))
+            for (city in cities) {
+                val key = listOf(
+                    city.name.trim().lowercase(Locale.ROOT),
+                    city.admin1.trim().lowercase(Locale.ROOT),
+                    city.country.trim().lowercase(Locale.ROOT),
+                ).joinToString("|")
+                if (seen.add(key)) {
+                    result.add(city)
+                    if (result.size >= limit) break
+                }
+            }
+            return result
+        }
 
         fun readBoundedUtf8(
             input: InputStream,

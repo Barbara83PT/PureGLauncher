@@ -59,18 +59,25 @@ class PureGHomeAccessibilityService : AccessibilityService() {
     private var lastCacheRefreshElapsedMs: Long = 0L
     private var lastRedirectElapsedMs: Long = 0L
 
-    private var activeDownMapping: RemoteKeyMapping? = null
-    private var activeDownKeyStorage: String? = null
-    private var activeDownKeyCode: Int = KeyEvent.KEYCODE_UNKNOWN
-    private var activeDownScanCode: Int = 0
-    private var longPressTriggeredForActiveKey: Boolean = false
-    private var pendingLongPressRunnable: Runnable? = null
-    private var pendingSinglePressKeyStorage: String? = null
-    private var pendingSinglePressRunnable: Runnable? = null
-
-    private var swallowLearningUpKeyCode: Int? = null
-    private var swallowLearningUpScanCode: Int? = null
-    private var swallowLearningExpiresAtMs: Long = 0L
+    private val keyEventEngine: RemoteKeyEventEngine by lazy {
+        RemoteKeyEventEngine(
+            nowMs = { SystemClock.elapsedRealtime() },
+            postDelayed = { runnable, delayMs -> mainHandler.postDelayed(runnable, delayMs) },
+            removeCallbacks = { runnable -> mainHandler.removeCallbacks(runnable) },
+            postImmediate = { runnable -> mainHandler.post(runnable) },
+            findMapping = { keyCode, scanCode -> RemoteRemapStore.findMappingFromCache(keyCode, scanCode) },
+            isHomeInterceptActive = {
+                cachedHomeInterceptEnabled && SystemClock.elapsedRealtime() >= suppressUntilElapsedMs
+            },
+            onExecuteAction = { action, sourceKeyCode -> executeAction(action, sourceKeyCode) },
+            onExecuteDefaultFallback = { keyCode -> executeDefaultFallback(keyCode) },
+            onRedirectHome = { launchPureG(extraRoute = ROUTE_HOME) },
+            longPressThresholdMs = LONG_PRESS_THRESHOLD_MS,
+            doubleTapWindowMs = DOUBLE_TAP_WINDOW_MS,
+            redirectDebounceMs = REDIRECT_DEBOUNCE_MS,
+            learningUpSwallowTimeoutMs = LEARNING_UP_SWALLOW_TIMEOUT_MS,
+        )
+    }
 
     /**
      * Nunca deixar escapar exceções: uma exceção aqui coloca o serviço em `crashedServices`
@@ -137,209 +144,22 @@ class PureGHomeAccessibilityService : AccessibilityService() {
     }
 
     override fun onKeyEvent(event: KeyEvent?): Boolean =
-        runCatching { handleKeyEvent(event) }
-            .onFailure { Log.w(TAG, "onKeyEvent falhou", it) }
-            .getOrDefault(false)
-
-    private fun handleKeyEvent(event: KeyEvent?): Boolean {
-        if (event == null) return false
-        val keyCode = event.keyCode
-        val scanCode = event.scanCode
-
-        // Nunca intercetar teclas vitais de navegação/energia
-        if (RemoteRemapStore.isProtectedKeyCode(keyCode)) {
-            return false
-        }
-
-        // Modo de deteção/aprendizagem de tecla no ecrã de Remapeamento
-        val learner = keyLearningCallback
-        if (learner != null) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                swallowLearningUpKeyCode = keyCode
-                swallowLearningUpScanCode = scanCode
-                swallowLearningExpiresAtMs = SystemClock.elapsedRealtime() + LEARNING_UP_SWALLOW_TIMEOUT_MS
-                keyLearningCallback = null
-                mainHandler.post { learner.invoke(keyCode, scanCode) }
-            }
-            return true
-        }
-
-        // Absorve o ACTION_UP (e repetições) da tecla recém-aprendida para não abrir apps de streaming/sistema
-        val pendingSwallowKc = swallowLearningUpKeyCode
-        if (pendingSwallowKc != null) {
-            if (SystemClock.elapsedRealtime() > swallowLearningExpiresAtMs) {
-                clearLearningSwallow()
-            } else {
-                val pendingSwallowSc = swallowLearningUpScanCode ?: 0
-                val matchesKey = if (pendingSwallowKc != KeyEvent.KEYCODE_UNKNOWN) {
-                    keyCode == pendingSwallowKc
-                } else {
-                    pendingSwallowSc > 0 && scanCode == pendingSwallowSc
-                }
-                if (matchesKey) {
-                    if (event.action == KeyEvent.ACTION_UP) {
-                        clearLearningSwallow()
-                    }
-                    return true
-                }
-            }
-        }
-
-        val mapping = if (event.action == KeyEvent.ACTION_UP && activeDownMapping != null &&
-            isMatchingActiveDownKey(keyCode, scanCode)
-        ) {
-            activeDownMapping
-        } else {
-            RemoteRemapStore.findMappingFromCache(keyCode, scanCode)
-        }
-
-        val hasAnyCustomAction = mapping != null && (
-            mapping.singleAction != RemoteKeyAction.Default ||
-                mapping.doubleAction != RemoteKeyAction.Default ||
-                mapping.longAction != RemoteKeyAction.Default
+        runCatching {
+            if (event == null) return@runCatching false
+            keyEventEngine.setKeyLearningCallback(keyLearningCallback)
+            val consumed = keyEventEngine.onKeyEvent(
+                action = event.action,
+                keyCode = event.keyCode,
+                scanCode = event.scanCode,
+                repeatCount = event.repeatCount,
             )
-
-        if (!hasAnyCustomAction) {
-            if (keyCode == KeyEvent.KEYCODE_HOME &&
-                cachedHomeInterceptEnabled &&
-                SystemClock.elapsedRealtime() >= suppressUntilElapsedMs
-            ) {
-                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                    val now = SystemClock.elapsedRealtime()
-                    if (now - lastRedirectElapsedMs >= REDIRECT_DEBOUNCE_MS) {
-                        lastRedirectElapsedMs = now
-                        launchPureG(extraRoute = ROUTE_HOME)
-                    }
-                }
-                return true
+            // Se o learner foi consumido durante este evento, limpa também o campo estático
+            if (consumed && keyLearningCallback != null && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                keyLearningCallback = null
             }
-            return false
-        }
-        val activeMapping = mapping ?: return false
-        val keyId = activeMapping.storageKey
-
-        return when (event.action) {
-            KeyEvent.ACTION_DOWN -> {
-                if (event.repeatCount == 0) {
-                    cancelPendingLongPress()
-
-                    // Se outro botão diferente foi premido durante a janela de duplo toque, executa logo o pendente
-                    if (pendingSinglePressKeyStorage != null && pendingSinglePressKeyStorage != keyId) {
-                        flushPendingSinglePressNow()
-                    }
-
-                    // Se já havia um toque simples pendente para esta mesma tecla -> Duplo Toque!
-                    if (pendingSinglePressKeyStorage == keyId && activeMapping.doubleAction != RemoteKeyAction.Default) {
-                        cancelPendingSinglePress()
-                        clearActiveDown()
-                        longPressTriggeredForActiveKey = true
-                        executeAction(activeMapping.doubleAction, activeMapping.keyCode)
-                        return true
-                    }
-
-                    activeDownMapping = activeMapping
-                    activeDownKeyStorage = keyId
-                    activeDownKeyCode = keyCode
-                    activeDownScanCode = scanCode
-                    longPressTriggeredForActiveKey = false
-
-                    val hasDouble = activeMapping.doubleAction != RemoteKeyAction.Default
-                    val hasLong = activeMapping.longAction != RemoteKeyAction.Default
-
-                    if (hasLong) {
-                        val runnable = Runnable {
-                            if (activeDownKeyStorage == keyId) {
-                                longPressTriggeredForActiveKey = true
-                                cancelPendingSinglePress()
-                                executeAction(activeMapping.longAction, activeMapping.keyCode)
-                            }
-                        }
-                        pendingLongPressRunnable = runnable
-                        mainHandler.postDelayed(runnable, LONG_PRESS_THRESHOLD_MS)
-                    } else if (!hasDouble && activeMapping.singleAction != RemoteKeyAction.Default) {
-                        executeAction(activeMapping.singleAction, activeMapping.keyCode)
-                        longPressTriggeredForActiveKey = true
-                    }
-                }
-                true
-            }
-            KeyEvent.ACTION_UP -> {
-                cancelPendingLongPress()
-                if (activeDownKeyStorage == keyId && !longPressTriggeredForActiveKey) {
-                    val hasDouble = activeMapping.doubleAction != RemoteKeyAction.Default
-                    if (hasDouble) {
-                        cancelPendingSinglePress()
-                        pendingSinglePressKeyStorage = keyId
-                        val singleRunnable = Runnable {
-                            if (pendingSinglePressKeyStorage == keyId) {
-                                pendingSinglePressKeyStorage = null
-                                pendingSinglePressRunnable = null
-                                executeSingleActionOrFallback(activeMapping)
-                            }
-                        }
-                        pendingSinglePressRunnable = singleRunnable
-                        mainHandler.postDelayed(singleRunnable, DOUBLE_TAP_WINDOW_MS)
-                    } else {
-                        executeSingleActionOrFallback(activeMapping)
-                    }
-                }
-                clearActiveDown()
-                longPressTriggeredForActiveKey = false
-                true
-            }
-            else -> false
-        }
-    }
-
-    private fun isMatchingActiveDownKey(keyCode: Int, scanCode: Int): Boolean {
-        if (activeDownKeyCode != KeyEvent.KEYCODE_UNKNOWN && keyCode == activeDownKeyCode) {
-            return true
-        }
-        if (activeDownScanCode > 0 && scanCode == activeDownScanCode) {
-            return true
-        }
-        return keyCode == KeyEvent.KEYCODE_UNKNOWN && activeDownMapping != null
-    }
-
-    private fun clearActiveDown() {
-        activeDownMapping = null
-        activeDownKeyStorage = null
-        activeDownKeyCode = KeyEvent.KEYCODE_UNKNOWN
-        activeDownScanCode = 0
-    }
-
-    private fun clearLearningSwallow() {
-        swallowLearningUpKeyCode = null
-        swallowLearningUpScanCode = null
-        swallowLearningExpiresAtMs = 0L
-    }
-
-    private fun cancelPendingLongPress() {
-        pendingLongPressRunnable?.let { mainHandler.removeCallbacks(it) }
-        pendingLongPressRunnable = null
-    }
-
-    private fun cancelPendingSinglePress() {
-        pendingSinglePressRunnable?.let { mainHandler.removeCallbacks(it) }
-        pendingSinglePressRunnable = null
-        pendingSinglePressKeyStorage = null
-    }
-
-    private fun flushPendingSinglePressNow() {
-        val runnable = pendingSinglePressRunnable ?: return
-        mainHandler.removeCallbacks(runnable)
-        pendingSinglePressRunnable = null
-        runnable.run()
-        pendingSinglePressKeyStorage = null
-    }
-
-    private fun executeSingleActionOrFallback(mapping: RemoteKeyMapping) {
-        if (mapping.singleAction != RemoteKeyAction.Default) {
-            executeAction(mapping.singleAction, mapping.keyCode)
-        } else {
-            executeDefaultFallback(mapping.keyCode)
-        }
-    }
+            consumed
+        }.onFailure { Log.w(TAG, "onKeyEvent falhou", it) }
+            .getOrDefault(false)
 
     private fun executeAction(action: RemoteKeyAction, sourceKeyCode: Int) {
         when (action) {
@@ -427,19 +247,13 @@ class PureGHomeAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() {
         runCatching {
-            cancelPendingLongPress()
-            cancelPendingSinglePress()
-            clearActiveDown()
-            clearLearningSwallow()
+            keyEventEngine.reset()
         }.onFailure { Log.w(TAG, "onInterrupt falhou", it) }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         runCatching {
-            cancelPendingLongPress()
-            cancelPendingSinglePress()
-            clearActiveDown()
-            clearLearningSwallow()
+            keyEventEngine.reset()
             unregisterHomeInterceptListener()
             serviceScope?.cancel()
             serviceScope = null
@@ -450,10 +264,7 @@ class PureGHomeAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         runCatching {
-            cancelPendingLongPress()
-            cancelPendingSinglePress()
-            clearActiveDown()
-            clearLearningSwallow()
+            keyEventEngine.reset()
             unregisterHomeInterceptListener()
             serviceScope?.cancel()
             serviceScope = null

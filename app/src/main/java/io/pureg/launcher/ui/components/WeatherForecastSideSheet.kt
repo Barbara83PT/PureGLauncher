@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LocationOn
-import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -88,7 +87,6 @@ fun WeatherForecastSideSheet(
     onSearchCities: (String) -> Unit,
     onClearCitySearch: () -> Unit,
     onClearSavedCity: () -> Unit = {},
-    onAutoDetectLocation: () -> Unit = {},
     onSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit,
     onDismiss: () -> Unit,
     onClosedFocusRequester: FocusRequester? = null,
@@ -102,7 +100,6 @@ fun WeatherForecastSideSheet(
 
     var showCityPicker by remember { mutableStateOf(false) }
     val locationButtonFocusRequester = remember { FocusRequester() }
-    val autoDetectButtonFocusRequester = remember { FocusRequester() }
     val refreshButtonFocusRequester = remember { FocusRequester() }
     val hourlyFocusRequesters = remember(state.hourly.size) { List(state.hourly.size) { FocusRequester() } }
     var lastFocusedHourlyIndex by remember(state.hourly.size) { mutableIntStateOf(0) }
@@ -266,26 +263,6 @@ fun WeatherForecastSideSheet(
                                 applyHorizontalFocus(
                                     layoutDirection = layoutDirection,
                                     start = FocusRequester.Cancel,
-                                    end = autoDetectButtonFocusRequester,
-                                )
-                                if (headerDownTarget != null) down = headerDownTarget
-                            },
-                    )
-                    ForecastHeaderButton(
-                        label = stringResource(R.string.dw_city_dialog_auto_detect),
-                        icon = Icons.Rounded.Place,
-                        onClick = { onAutoDetectLocation() },
-                        isGlass = isGlass,
-                        isNothing = isNothing,
-                        glassTokens = glassTokens,
-                        ultraLight = ultraLight,
-                        modifier = Modifier
-                            .focusRequester(autoDetectButtonFocusRequester)
-                            .focusProperties {
-                                up = FocusRequester.Cancel
-                                applyHorizontalFocus(
-                                    layoutDirection = layoutDirection,
-                                    start = locationButtonFocusRequester,
                                     end = refreshButtonFocusRequester,
                                 )
                                 if (headerDownTarget != null) down = headerDownTarget
@@ -305,7 +282,7 @@ fun WeatherForecastSideSheet(
                                 up = FocusRequester.Cancel
                                 applyHorizontalFocus(
                                     layoutDirection = layoutDirection,
-                                    start = autoDetectButtonFocusRequester,
+                                    start = locationButtonFocusRequester,
                                     end = FocusRequester.Cancel,
                                 )
                                 if (headerDownTarget != null) down = headerDownTarget
@@ -485,6 +462,7 @@ fun WeatherForecastSideSheet(
                 isSearching = dynamicWallpaperUiState.isSearchingCities,
                 searchError = dynamicWallpaperUiState.citySearchError,
                 onSearch = onSearchCities,
+                onClearSearch = onClearCitySearch,
                 onSelectCity = { city ->
                     onSelectCity(city)
                     showCityPicker = false

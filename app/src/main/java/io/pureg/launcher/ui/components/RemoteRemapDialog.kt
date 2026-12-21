@@ -10,14 +10,25 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -29,39 +40,40 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import coil3.compose.AsyncImage
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
 import io.pureg.launcher.feature.homebutton.RemoteKeyAction
 import io.pureg.launcher.feature.homebutton.RemoteKeyMapping
 import io.pureg.launcher.feature.homebutton.RemoteRemapStore
-import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
+import io.pureg.launcher.ui.glass.PureGTvDialog
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
-import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
-
-private data class DetectedRemoteKey(
-    val keyCode: Int,
-    val scanCode: Int,
-    val label: String,
-)
+import io.pureg.launcher.ui.theme.TvFocusDefaults
+import io.pureg.launcher.ui.themes.nothing.DotIndicator
+import io.pureg.launcher.ui.themes.nothing.nothingPanelDotGrid
+import io.pureg.launcher.ui.themes.nothing.rememberNothingDotTokens
 
 private enum class RemapGestureSlot {
     SINGLE,
@@ -69,10 +81,17 @@ private enum class RemapGestureSlot {
     LONG,
 }
 
+private enum class ActionPickerTab {
+    SYSTEM,
+    APPS,
+}
+
 /**
- * Diálogo simples e direto para remapear teclas do comando:
- * 1) Carregar em "Detetar tecla" -> premir a tecla física no comando -> avança automaticamente;
- * 2) Escolher o que fazer com essa tecla (Toque simples, Duplo toque ou Pressão longa).
+ * Diálogo Mestre-Detalhe de 2 colunas para remapeamento de teclas do comando em Android TV:
+ * - Faixa condicional no topo caso o serviço de Acessibilidade não esteja ativo;
+ * - Coluna Esquerda (~38%): botão `+ Adicionar botão` + lista de botões mapeados (`1×` / `2×` / `Longo`);
+ * - Coluna Direita (~62%): cabeçalho com nome, código discreto e `Remover` + 3 gestos focáveis;
+ * - Seletor de ação em 2 separadores (**Ações do Sistema** e **Abrir Aplicação** com ícones) com gravação imediata.
  */
 @Composable
 fun RemoteRemapDialog(
@@ -85,9 +104,33 @@ fun RemoteRemapDialog(
 ) {
     val context = LocalContext.current
     val scheme = LocalPureGVisualScheme.current
-    val detectFocusRequester = remember { FocusRequester() }
-    val actionsFocusRequester = remember { FocusRequester() }
+    val layoutDirection = LocalLayoutDirection.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+    val isNothing = scheme.profile.isNothing
+    val nothingTokens = rememberNothingDotTokens()
+
+    val addButtonFocusRequester = remember { FocusRequester() }
+    val accessibilityBtnFocusRequester = remember { FocusRequester() }
+    val selectedLeftItemFocusRequester = remember { FocusRequester() }
+    val singleGestureFocusRequester = remember { FocusRequester() }
+    val doubleGestureFocusRequester = remember { FocusRequester() }
+    val longGestureFocusRequester = remember { FocusRequester() }
+    val removeButtonFocusRequester = remember { FocusRequester() }
+    val pickerTabSystemFocusRequester = remember { FocusRequester() }
+    val pickerTabAppsFocusRequester = remember { FocusRequester() }
+    val pickerFirstActionFocusRequester = remember { FocusRequester() }
+    val learningCancelFocusRequester = remember { FocusRequester() }
+
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
+    var savedMappings by remember { mutableStateOf(RemoteRemapStore.loadAll(context)) }
+    // Botão recém-aprendido ainda sem ações configuradas (para permanecer visível na lista)
+    var draftMapping by remember { mutableStateOf<RemoteKeyMapping?>(null) }
+    var selectedStorageKey by remember {
+        mutableStateOf(savedMappings.firstOrNull()?.storageKey)
+    }
+    var isLearningKey by remember { mutableStateOf(false) }
+    var editingSlot by remember { mutableStateOf<RemapGestureSlot?>(null) }
+    var pickerTab by remember { mutableStateOf(ActionPickerTab.SYSTEM) }
 
     val keyStarLabel = stringResource(R.string.remote_remap_key_star)
     val keyTvInputLabel = stringResource(R.string.remote_remap_key_tv_input)
@@ -99,27 +142,6 @@ fun RemoteRemapDialog(
     val keyYellowLabel = stringResource(R.string.remote_remap_key_yellow)
     val keyBlueLabel = stringResource(R.string.remote_remap_key_blue)
 
-    var savedMappings by remember { mutableStateOf(RemoteRemapStore.loadAll(context)) }
-    var detectedKey by remember { mutableStateOf<DetectedRemoteKey?>(null) }
-    var isLearningKey by remember { mutableStateOf(false) }
-    var gestureSlot by remember { mutableStateOf(RemapGestureSlot.SINGLE) }
-    fun close() {
-        onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
-    }
-
-    val currentMapping = remember(detectedKey, savedMappings) {
-        val key = detectedKey ?: return@remember null
-        savedMappings.firstOrNull {
-            (key.keyCode != KeyEvent.KEYCODE_UNKNOWN && it.keyCode == key.keyCode) ||
-                (key.scanCode > 0 && it.scanCode == key.scanCode)
-        } ?: RemoteKeyMapping(
-            keyCode = key.keyCode,
-            scanCode = key.scanCode,
-            label = key.label,
-        )
-    }
-
     val actDefaultLabel = stringResource(R.string.remote_remap_action_default)
     val actHomeLabel = stringResource(R.string.remote_remap_action_home)
     val actAppsLabel = stringResource(R.string.remote_remap_action_apps)
@@ -128,26 +150,65 @@ fun RemoteRemapDialog(
     val actDisableLabel = stringResource(R.string.remote_remap_action_disable)
     val actAppPrefix = stringResource(R.string.remote_remap_action_app_prefix)
 
-    val builtInActions = remember(
+    val systemActions = remember(
         actDefaultLabel, actHomeLabel, actAppsLabel, actScreensaverLabel, actSettingsLabel, actDisableLabel,
     ) {
         listOf(
             RemoteKeyAction.Default to actDefaultLabel,
+            RemoteKeyAction.DisableButton to actDisableLabel,
             RemoteKeyAction.OpenPureGHome to actHomeLabel,
             RemoteKeyAction.OpenPureGApps to actAppsLabel,
             RemoteKeyAction.OpenScreensaver to actScreensaverLabel,
             RemoteKeyAction.OpenPureGSettings to actSettingsLabel,
-            RemoteKeyAction.DisableButton to actDisableLabel,
         )
     }
 
-    val appActions = remember(installedApps, actAppPrefix) {
-        installedApps
-            .sortedBy { it.label.lowercase() }
-            .map { RemoteKeyAction.LaunchApp(it.packageName) to "$actAppPrefix ${it.label}" }
+    val sortedApps = remember(installedApps) {
+        installedApps.sortedBy { it.label.lowercase() }
+    }
+    val appsByPackage = remember(sortedApps) {
+        sortedApps.associateBy { it.packageName }
     }
 
-    val allActions = remember(builtInActions, appActions) { builtInActions + appActions }
+    // Lista unificada (mapeamentos gravados + rascunho recém-aprendido se ainda não gravado)
+    val visibleMappings = remember(savedMappings, draftMapping) {
+        val draft = draftMapping
+        if (draft != null && savedMappings.none { it.storageKey == draft.storageKey }) {
+            listOf(draft) + savedMappings
+        } else {
+            savedMappings
+        }
+    }
+
+    val selectedMapping = remember(visibleMappings, selectedStorageKey) {
+        visibleMappings.firstOrNull { it.storageKey == selectedStorageKey }
+            ?: visibleMappings.firstOrNull()
+    }
+
+    fun closeDialog() {
+        PureGHomeAccessibilityService.setKeyLearningCallback(null)
+        onDismiss()
+        runCatching { onClosedFocusRequester?.requestFocus() }
+    }
+
+    fun describeAction(action: RemoteKeyAction): String = when (action) {
+        RemoteKeyAction.Default -> actDefaultLabel
+        RemoteKeyAction.DisableButton -> actDisableLabel
+        RemoteKeyAction.OpenPureGHome -> actHomeLabel
+        RemoteKeyAction.OpenPureGApps -> actAppsLabel
+        RemoteKeyAction.OpenScreensaver -> actScreensaverLabel
+        RemoteKeyAction.OpenPureGSettings -> actSettingsLabel
+        is RemoteKeyAction.LaunchApp -> {
+            val appName = appsByPackage[action.packageName]?.label ?: action.packageName
+            "$actAppPrefix $appName"
+        }
+    }
+
+    fun gestureRequesterFor(slot: RemapGestureSlot): FocusRequester = when (slot) {
+        RemapGestureSlot.SINGLE -> singleGestureFocusRequester
+        RemapGestureSlot.DOUBLE -> doubleGestureFocusRequester
+        RemapGestureSlot.LONG -> longGestureFocusRequester
+    }
 
     LaunchedEffect(isAccessibilityEnabled) {
         if (!isAccessibilityEnabled) {
@@ -155,17 +216,26 @@ fun RemoteRemapDialog(
         }
     }
 
-    LaunchedEffect(detectedKey) {
-        if (detectedKey == null) {
-            runCatching { detectFocusRequester.requestFocus() }
-        } else {
-            runCatching { actionsFocusRequester.requestFocus() }
+    LaunchedEffect(Unit) {
+        runCatching { addButtonFocusRequester.requestFocus() }
+    }
+
+    LaunchedEffect(isLearningKey) {
+        if (isLearningKey) {
+            runCatching { learningCancelFocusRequester.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(editingSlot) {
+        if (editingSlot != null) {
+            runCatching { pickerFirstActionFocusRequester.requestFocus() }
         }
     }
 
     DisposableEffect(isLearningKey) {
         if (isLearningKey) {
             PureGHomeAccessibilityService.setKeyLearningCallback { keyCode, scanCode ->
+                val storageKey = RemoteRemapStore.storageKeyFor(keyCode, scanCode) ?: return@setKeyLearningCallback
                 val pretty = when (keyCode) {
                     KeyEvent.KEYCODE_BOOKMARK, KeyEvent.KEYCODE_MACRO_1 -> keyStarLabel
                     KeyEvent.KEYCODE_TV_INPUT -> keyTvInputLabel
@@ -179,10 +249,21 @@ fun RemoteRemapDialog(
                     KeyEvent.KEYCODE_UNKNOWN -> "Scan #$scanCode"
                     else -> KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_")
                 }
+                val existing = RemoteRemapStore.findMappingByStorageKey(context, storageKey)
                 isLearningKey = false
-                gestureSlot = RemapGestureSlot.SINGLE
-                // Passa automaticamente para a opção de escolher o que fazer com a tecla
-                detectedKey = DetectedRemoteKey(keyCode = keyCode, scanCode = scanCode, label = pretty)
+                if (existing != null) {
+                    draftMapping = null
+                    selectedStorageKey = existing.storageKey
+                } else {
+                    val fresh = RemoteKeyMapping(
+                        keyCode = keyCode,
+                        scanCode = scanCode,
+                        label = pretty,
+                    )
+                    draftMapping = fresh
+                    selectedStorageKey = fresh.storageKey
+                }
+                editingSlot = null
             }
         } else {
             PureGHomeAccessibilityService.setKeyLearningCallback(null)
@@ -190,274 +271,709 @@ fun RemoteRemapDialog(
         onDispose { PureGHomeAccessibilityService.setKeyLearningCallback(null) }
     }
 
-    val remapColumn: @Composable () -> Unit = {
-            Column(
-                modifier = Modifier.padding(28.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                val activeKey = detectedKey
-                val activeMap = currentMapping
+    val panelShape = RoundedCornerShape(scheme.cardRadius)
+    val chipShape = RoundedCornerShape(scheme.chipRadius)
 
-                if (activeKey == null || activeMap == null) {
-                    // PASSO 1: Detetar tecla (ou escolher uma já configurada)
+    PureGTvDialog(
+        onDismissRequest = {
+            when {
+                isLearningKey -> {
+                    isLearningKey = false
+                    runCatching { addButtonFocusRequester.requestFocus() }
+                }
+                editingSlot != null -> {
+                    val slotToRestore = editingSlot
+                    editingSlot = null
+                    if (slotToRestore != null) {
+                        runCatching { gestureRequesterFor(slotToRestore).requestFocus() }
+                    }
+                }
+                else -> closeDialog()
+            }
+        },
+    ) {
+        BackHandler(enabled = isLearningKey || editingSlot != null) {
+            when {
+                isLearningKey -> {
+                    isLearningKey = false
+                    runCatching { addButtonFocusRequester.requestFocus() }
+                }
+                editingSlot != null -> {
+                    val slotToRestore = editingSlot
+                    editingSlot = null
+                    if (slotToRestore != null) {
+                        runCatching { gestureRequesterFor(slotToRestore).requestFocus() }
+                    }
+                }
+            }
+        }
+
+        PureGGlassDialogSurface(
+            modifier = Modifier
+                .widthIn(min = 760.dp, max = 880.dp)
+                .heightIn(min = 430.dp, max = 500.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (isNothing) {
+                            Modifier.nothingPanelDotGrid(
+                                ultraLightActive = ultraLight,
+                                dotColor = scheme.onSurface.copy(alpha = 0.05f),
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp, vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    // Cabeçalho do diálogo
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.settings_remote_remap_title),
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontFamily = scheme.headlineFont,
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                                color = scheme.onSurface,
-                            )
-                            Text(
-                                text = if (!isAccessibilityEnabled) {
-                                    stringResource(R.string.remote_remap_need_accessibility)
-                                } else {
-                                    stringResource(R.string.settings_remote_remap_desc)
-                                },
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont),
-                                color = if (!isAccessibilityEnabled) scheme.error else scheme.onSurfaceVariant,
-                            )
-                        }
-                        RemapActionButton(
-                            label = stringResource(R.string.onboarding_finish),
-                            highlighted = false,
-                            onClick = { close() },
-                        )
-                    }
-
-                    RemapActionButton(
-                        label = if (isLearningKey) {
-                            stringResource(R.string.remote_remap_learning_wait)
-                        } else {
-                            stringResource(R.string.remote_remap_detect_key)
-                        },
-                        highlighted = isLearningKey,
-                        onClick = {
-                            if (isAccessibilityEnabled) {
-                                isLearningKey = !isLearningKey
-                            } else {
-                                showAccessibilityDisclosure = true
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(detectFocusRequester),
-                    )
-
-                    if (savedMappings.isNotEmpty()) {
-                        Text(
-                            text = stringResource(R.string.remote_remap_keys_header),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = scheme.onSurfaceVariant,
-                        )
-                        LazyColumn(
+                        Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            contentPadding = PaddingValues(vertical = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            items(savedMappings, key = { it.storageKey }) { item ->
-                                RemapSelectableRow(
-                                    title = item.label,
-                                    badge = "●",
-                                    selected = false,
-                                    onClick = {
-                                        detectedKey = DetectedRemoteKey(
-                                            keyCode = item.keyCode,
-                                            scanCode = item.scanCode,
-                                            label = item.label,
-                                        )
-                                    },
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                if (isNothing) {
+                                    DotIndicator(color = nothingTokens.focusDot, sizeDp = 8.dp)
+                                }
+                                val dialogTitle = stringResource(R.string.settings_remote_remap_title)
+                                Text(
+                                    text = if (isNothing) dialogTitle.uppercase() else dialogTitle,
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontFamily = if (isNothing) scheme.displayFont else scheme.headlineFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 20.sp,
+                                        letterSpacing = if (isNothing) 1.sp else 0.sp,
+                                    ),
+                                    color = scheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                        }
-                    } else {
-                        Box(modifier = Modifier.weight(1f))
-                    }
-                } else {
-                    // PASSO 2: Tecla detetada -> Escolher o que fazer com ela
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = activeKey.label,
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontFamily = scheme.headlineFont,
-                                    fontWeight = FontWeight.ExtraBold,
+                                text = stringResource(R.string.settings_remote_remap_desc),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = scheme.bodyFont,
+                                    fontSize = 13.sp,
                                 ),
-                                color = scheme.onSurface,
+                                color = scheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        PureGFilterChip(
+                            label = if (isNothing) {
+                                stringResource(R.string.app_menu_close).uppercase()
+                            } else {
+                                stringResource(R.string.app_menu_close)
+                            },
+                            selected = false,
+                            onClick = { closeDialog() },
+                        )
+                    }
+
+                    // 1. Faixa de aviso condicional no topo (apenas se Acessibilidade inativa)
+                    if (!isAccessibilityEnabled) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(panelShape)
+                                .background(scheme.warningContainer)
+                                .border(1.dp, scheme.warning.copy(alpha = 0.5f), panelShape)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Warning,
+                                contentDescription = null,
+                                tint = scheme.warning,
+                                modifier = Modifier.size(20.dp),
+                            )
                             Text(
-                                text = stringResource(R.string.remote_remap_detected_hint),
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont),
-                                color = scheme.onSurfaceVariant,
+                                text = stringResource(R.string.remote_remap_need_accessibility),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = scheme.bodyFont,
+                                    fontWeight = FontWeight.Medium,
+                                ),
+                                color = scheme.onSurface,
+                                modifier = Modifier.weight(1f),
                                 maxLines = 2,
-                                overflow = TextOverflow.Visible,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                        }
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            RemapActionButton(
-                                label = stringResource(R.string.onboarding_back),
-                                highlighted = false,
-                                onClick = { detectedKey = null },
-                            )
-                            RemapActionButton(
-                                label = stringResource(R.string.onboarding_finish),
-                                highlighted = false,
-                                onClick = { close() },
+                            RemapCompactButton(
+                                label = stringResource(R.string.remote_remap_open_accessibility),
+                                highlighted = true,
+                                onClick = { showAccessibilityDisclosure = true },
+                                modifier = Modifier
+                                    .focusRequester(accessibilityBtnFocusRequester)
+                                    .focusProperties { down = addButtonFocusRequester },
                             )
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val singleMark = if (activeMap.singleAction != RemoteKeyAction.Default) " •" else ""
-                        val doubleMark = if (activeMap.doubleAction != RemoteKeyAction.Default) " •" else ""
-                        val longMark = if (activeMap.longAction != RemoteKeyAction.Default) " •" else ""
-                        RemapActionButton(
-                            label = stringResource(R.string.remote_remap_gesture_single) + singleMark,
-                            highlighted = gestureSlot == RemapGestureSlot.SINGLE,
-                            onClick = { gestureSlot = RemapGestureSlot.SINGLE },
-                        )
-                        RemapActionButton(
-                            label = stringResource(R.string.remote_remap_gesture_double) + doubleMark,
-                            highlighted = gestureSlot == RemapGestureSlot.DOUBLE,
-                            onClick = { gestureSlot = RemapGestureSlot.DOUBLE },
-                        )
-                        RemapActionButton(
-                            label = stringResource(R.string.remote_remap_gesture_long) + longMark,
-                            highlighted = gestureSlot == RemapGestureSlot.LONG,
-                            onClick = { gestureSlot = RemapGestureSlot.LONG },
-                        )
-                    }
-
-                    val activeAction = when (gestureSlot) {
-                        RemapGestureSlot.SINGLE -> activeMap.singleAction
-                        RemapGestureSlot.DOUBLE -> activeMap.doubleAction
-                        RemapGestureSlot.LONG -> activeMap.longAction
-                    }
-
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(vertical = 4.dp),
+                    // Corpo Mestre-Detalhe em 2 colunas (~38% esquerda / ~62% direita)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        items(allActions, key = { it.first.rawValue }) { (action, label) ->
-                            RemapSelectableRow(
-                                title = label,
-                                badge = if (activeAction == action) "✓" else null,
-                                selected = activeAction == action,
+                        // 2. COLUNA ESQUERDA (~38%) — Lista de Botões
+                        Column(
+                            modifier = Modifier
+                                .weight(0.38f)
+                                .fillMaxHeight()
+                                .clip(panelShape)
+                                .background(scheme.cardSurface.copy(alpha = 0.72f))
+                                .border(1.dp, scheme.outlineVariant, panelShape)
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            RemapPrimaryAddButton(
+                                label = stringResource(R.string.remote_remap_add_button),
                                 onClick = {
-                                    val updated = when (gestureSlot) {
-                                        RemapGestureSlot.SINGLE -> activeMap.copy(singleAction = action)
-                                        RemapGestureSlot.DOUBLE -> activeMap.copy(doubleAction = action)
-                                        RemapGestureSlot.LONG -> activeMap.copy(longAction = action)
+                                    if (isAccessibilityEnabled) {
+                                        editingSlot = null
+                                        isLearningKey = true
+                                    } else {
+                                        showAccessibilityDisclosure = true
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(addButtonFocusRequester)
+                                    .focusProperties {
+                                        if (!isAccessibilityEnabled) {
+                                            up = accessibilityBtnFocusRequester
+                                        }
+                                        applyHorizontalFocus(
+                                            layoutDirection = layoutDirection,
+                                            start = FocusRequester.Cancel,
+                                            end = if (selectedMapping != null && editingSlot == null) {
+                                                singleGestureFocusRequester
+                                            } else {
+                                                FocusRequester.Cancel
+                                            },
+                                        )
+                                    },
+                            )
+
+                            if (visibleMappings.isEmpty()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
+                                        .padding(horizontal = 8.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.remote_remap_empty_title),
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = scheme.headlineFont,
+                                                fontWeight = FontWeight.SemiBold,
+                                            ),
+                                            color = scheme.onSurface,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.remote_remap_empty_desc),
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontFamily = scheme.bodyFont,
+                                            ),
+                                            color = scheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 3,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    contentPadding = PaddingValues(vertical = 2.dp),
+                                ) {
+                                    items(visibleMappings, key = { it.storageKey }) { item ->
+                                        val isSelected = selectedMapping?.storageKey == item.storageKey
+                                        RemapLeftKeyRow(
+                                            mapping = item,
+                                            selected = isSelected,
+                                            onFocused = {
+                                                if (selectedStorageKey != item.storageKey) {
+                                                    selectedStorageKey = item.storageKey
+                                                    editingSlot = null
+                                                }
+                                            },
+                                            onClick = {
+                                                selectedStorageKey = item.storageKey
+                                                editingSlot = null
+                                                runCatching { singleGestureFocusRequester.requestFocus() }
+                                            },
+                                            modifier = Modifier
+                                                .then(
+                                                    if (isSelected) {
+                                                        Modifier.focusRequester(selectedLeftItemFocusRequester)
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                )
+                                                .focusProperties {
+                                                    applyHorizontalFocus(
+                                                        layoutDirection = layoutDirection,
+                                                        start = FocusRequester.Cancel,
+                                                        end = if (editingSlot == null) {
+                                                            singleGestureFocusRequester
+                                                        } else {
+                                                            pickerFirstActionFocusRequester
+                                                        },
+                                                    )
+                                                },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // 3. COLUNA DIREITA (~62%) — Detalhe do Botão Selecionado ou Seletor de Ação
+                        Column(
+                            modifier = Modifier
+                                .weight(0.62f)
+                                .fillMaxHeight()
+                                .clip(panelShape)
+                                .background(scheme.cardSurface.copy(alpha = 0.72f))
+                                .border(1.dp, scheme.outlineVariant, panelShape)
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            val activeMap = selectedMapping
+                            if (activeMap == null) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.remote_remap_select_prompt),
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFamily = scheme.bodyFont,
+                                        ),
+                                        color = scheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
+                            } else if (editingSlot == null) {
+                                // Vista principal de detalhe do botão selecionado
+                                val technicalCode = if (activeMap.keyCode != KeyEvent.KEYCODE_UNKNOWN) {
+                                    "KC ${activeMap.keyCode} · SC ${activeMap.scanCode}"
+                                } else {
+                                    "SC ${activeMap.scanCode}"
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        Text(
+                                            text = if (isNothing) activeMap.label.uppercase() else activeMap.label,
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontFamily = if (isNothing) scheme.displayFont else scheme.headlineFont,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 18.sp,
+                                                letterSpacing = if (isNothing) 0.8.sp else 0.sp,
+                                            ),
+                                            color = scheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = technicalCode,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = scheme.labelFont,
+                                                fontSize = 12.sp,
+                                                fontFeatureSettings = "tnum",
+                                                letterSpacing = if (isNothing) 0.6.sp else 0.sp,
+                                            ),
+                                            color = scheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                        )
+                                    }
+
+                                    RemapCompactButton(
+                                        label = stringResource(R.string.remote_remap_remove_button),
+                                        highlighted = false,
+                                        leadingIcon = Icons.Rounded.Delete,
+                                        onClick = {
+                                            RemoteRemapStore.removeMapping(context, activeMap.storageKey)
+                                            if (draftMapping?.storageKey == activeMap.storageKey) {
+                                                draftMapping = null
+                                            }
+                                            savedMappings = RemoteRemapStore.loadAll(context)
+                                            selectedStorageKey = savedMappings.firstOrNull()?.storageKey
+                                            runCatching { addButtonFocusRequester.requestFocus() }
+                                        },
+                                        modifier = Modifier
+                                            .focusRequester(removeButtonFocusRequester)
+                                            .focusProperties {
+                                                down = singleGestureFocusRequester
+                                                applyHorizontalFocus(
+                                                    layoutDirection = layoutDirection,
+                                                    start = selectedLeftItemFocusRequester,
+                                                    end = FocusRequester.Cancel,
+                                                )
+                                            },
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(scheme.dividerSubtle),
+                                )
+
+                                // Exatamente 3 cartões focáveis: Toque simples, Duplo toque, Toque longo
+                                val gestureRows = listOf(
+                                    Triple(
+                                        RemapGestureSlot.SINGLE,
+                                        stringResource(R.string.remote_remap_gesture_single),
+                                        activeMap.singleAction,
+                                    ),
+                                    Triple(
+                                        RemapGestureSlot.DOUBLE,
+                                        stringResource(R.string.remote_remap_gesture_double),
+                                        activeMap.doubleAction,
+                                    ),
+                                    Triple(
+                                        RemapGestureSlot.LONG,
+                                        stringResource(R.string.remote_remap_gesture_long),
+                                        activeMap.longAction,
+                                    ),
+                                )
+
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    gestureRows.forEachIndexed { idx, (slot, slotTitle, action) ->
+                                        val req = gestureRequesterFor(slot)
+                                        val prevReq = when (idx) {
+                                            0 -> removeButtonFocusRequester
+                                            1 -> singleGestureFocusRequester
+                                            else -> doubleGestureFocusRequester
+                                        }
+                                        val nextReq = when (idx) {
+                                            0 -> doubleGestureFocusRequester
+                                            1 -> longGestureFocusRequester
+                                            else -> FocusRequester.Cancel
+                                        }
+                                        RemapGestureRowCard(
+                                            gestureTitle = slotTitle,
+                                            actionLabel = describeAction(action),
+                                            isCustom = action != RemoteKeyAction.Default,
+                                            onClick = {
+                                                pickerTab = if (action is RemoteKeyAction.LaunchApp) {
+                                                    ActionPickerTab.APPS
+                                                } else {
+                                                    ActionPickerTab.SYSTEM
+                                                }
+                                                editingSlot = slot
+                                            },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .focusRequester(req)
+                                                .focusProperties {
+                                                    up = prevReq
+                                                    down = nextReq
+                                                    applyHorizontalFocus(
+                                                        layoutDirection = layoutDirection,
+                                                        start = selectedLeftItemFocusRequester,
+                                                        end = FocusRequester.Cancel,
+                                                    )
+                                                },
+                                        )
+                                    }
+                                }
+                            } else {
+                                // 4. Seletor de Ação em 2 separadores (Ações do Sistema / Abrir Aplicação)
+                                val activeSlot = editingSlot ?: RemapGestureSlot.SINGLE
+                                val activeAction = when (activeSlot) {
+                                    RemapGestureSlot.SINGLE -> activeMap.singleAction
+                                    RemapGestureSlot.DOUBLE -> activeMap.doubleAction
+                                    RemapGestureSlot.LONG -> activeMap.longAction
+                                }
+                                val slotTitle = when (activeSlot) {
+                                    RemapGestureSlot.SINGLE -> stringResource(R.string.remote_remap_gesture_single)
+                                    RemapGestureSlot.DOUBLE -> stringResource(R.string.remote_remap_gesture_double)
+                                    RemapGestureSlot.LONG -> stringResource(R.string.remote_remap_gesture_long)
+                                }
+
+                                fun applyPickedAction(chosen: RemoteKeyAction) {
+                                    val updated = when (activeSlot) {
+                                        RemapGestureSlot.SINGLE -> activeMap.copy(singleAction = chosen)
+                                        RemapGestureSlot.DOUBLE -> activeMap.copy(doubleAction = chosen)
+                                        RemapGestureSlot.LONG -> activeMap.copy(longAction = chosen)
                                     }
                                     RemoteRemapStore.saveMapping(context, updated)
                                     savedMappings = RemoteRemapStore.loadAll(context)
-                                },
-                                modifier = if (action == RemoteKeyAction.Default) {
-                                    Modifier.focusRequester(actionsFocusRequester)
+                                    if (updated.hasCustomAction) {
+                                        draftMapping = null
+                                        selectedStorageKey = updated.storageKey
+                                    } else {
+                                        draftMapping = updated
+                                        selectedStorageKey = updated.storageKey
+                                    }
+                                    editingSlot = null
+                                    runCatching { gestureRequesterFor(activeSlot).requestFocus() }
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "${activeMap.label} · $slotTitle",
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontFamily = scheme.headlineFont,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                        color = scheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    RemapCompactButton(
+                                        label = stringResource(R.string.onboarding_back),
+                                        highlighted = false,
+                                        onClick = {
+                                            editingSlot = null
+                                            runCatching { gestureRequesterFor(activeSlot).requestFocus() }
+                                        },
+                                    )
+                                }
+
+                                // 2 separadores: Ações do Sistema | Abrir Aplicação
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    RemapCompactButton(
+                                        label = stringResource(R.string.remote_remap_tab_system),
+                                        highlighted = pickerTab == ActionPickerTab.SYSTEM,
+                                        onClick = { pickerTab = ActionPickerTab.SYSTEM },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .focusRequester(pickerTabSystemFocusRequester)
+                                            .focusProperties {
+                                                down = pickerFirstActionFocusRequester
+                                                applyHorizontalFocus(
+                                                    layoutDirection = layoutDirection,
+                                                    start = FocusRequester.Cancel,
+                                                    end = pickerTabAppsFocusRequester,
+                                                )
+                                            },
+                                    )
+                                    RemapCompactButton(
+                                        label = stringResource(R.string.remote_remap_tab_apps),
+                                        highlighted = pickerTab == ActionPickerTab.APPS,
+                                        onClick = { pickerTab = ActionPickerTab.APPS },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .focusRequester(pickerTabAppsFocusRequester)
+                                            .focusProperties {
+                                                down = pickerFirstActionFocusRequester
+                                                applyHorizontalFocus(
+                                                    layoutDirection = layoutDirection,
+                                                    start = pickerTabSystemFocusRequester,
+                                                    end = FocusRequester.Cancel,
+                                                )
+                                            },
+                                    )
+                                }
+
+                                if (pickerTab == ActionPickerTab.SYSTEM) {
+                                    LazyColumn(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        contentPadding = PaddingValues(vertical = 2.dp),
+                                    ) {
+                                        items(systemActions.indices.toList(), key = { systemActions[it].first.rawValue }) { idx ->
+                                            val (action, label) = systemActions[idx]
+                                            RemapActionOptionRow(
+                                                title = label,
+                                                selected = activeAction == action,
+                                                iconRequest = null,
+                                                onClick = { applyPickedAction(action) },
+                                                modifier = Modifier
+                                                    .then(
+                                                        if (idx == 0) {
+                                                            Modifier
+                                                                .focusRequester(pickerFirstActionFocusRequester)
+                                                                .focusProperties { up = pickerTabSystemFocusRequester }
+                                                        } else {
+                                                            Modifier
+                                                        },
+                                                    )
+                                                    .focusProperties {
+                                                        applyHorizontalFocus(
+                                                            layoutDirection = layoutDirection,
+                                                            start = FocusRequester.Cancel,
+                                                            end = FocusRequester.Cancel,
+                                                        )
+                                                    },
+                                            )
+                                        }
+                                    }
                                 } else {
-                                    Modifier
-                                },
-                            )
+                                    LazyColumn(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        contentPadding = PaddingValues(vertical = 2.dp),
+                                    ) {
+                                        items(sortedApps.indices.toList(), key = { sortedApps[it].packageName }) { idx ->
+                                            val app = sortedApps[idx]
+                                            val appAction = RemoteKeyAction.LaunchApp(app.packageName)
+                                            val iconReq = remember(app.packageName, app.activityName) {
+                                                AppIconRequest(
+                                                    packageName = app.packageName,
+                                                    activityName = app.activityName,
+                                                    preferBanner = false,
+                                                    padNonAdaptiveIcon = true,
+                                                    targetWidthPx = 64,
+                                                    targetHeightPx = 64,
+                                                    preferRgb565 = false,
+                                                )
+                                            }
+                                            RemapActionOptionRow(
+                                                title = app.label,
+                                                selected = activeAction == appAction,
+                                                iconRequest = iconReq,
+                                                onClick = { applyPickedAction(appAction) },
+                                                modifier = Modifier
+                                                    .then(
+                                                        if (idx == 0) {
+                                                            Modifier
+                                                                .focusRequester(pickerFirstActionFocusRequester)
+                                                                .focusProperties { up = pickerTabAppsFocusRequester }
+                                                        } else {
+                                                            Modifier
+                                                        },
+                                                    )
+                                                    .focusProperties {
+                                                        applyHorizontalFocus(
+                                                            layoutDirection = layoutDirection,
+                                                            start = FocusRequester.Cancel,
+                                                            end = FocusRequester.Cancel,
+                                                        )
+                                                    },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
-            }
-    }
 
-    when {
-        scheme.profile.isMaterial -> {
-            PureGSideSheet(
-                title = "",
-                onDismiss = {
-                    if (isLearningKey) {
-                        isLearningKey = false
-                    } else {
-                        close()
-                    }
-                },
-                fillMaxSafeHeight = true,
-                onClosedFocusRequester = onClosedFocusRequester,
-            ) {
-                remapColumn()
-            }
-        }
-
-        scheme.profile.isGlass -> {
-            // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita; BACK cancela a captação de tecla antes de sair.
-            GlassOverlayCardShell(
-                title = "",
-                onDismiss = { close() },
-                fillMaxSafeHeight = true,
-                onClosedFocusRequester = onClosedFocusRequester,
-                onBack = {
-                    if (isLearningKey) {
-                        isLearningKey = false
-                    } else {
-                        close()
-                    }
-                },
-            ) { remapColumn() }
-        }
-
-        scheme.profile.isNothing -> {
-            // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita;
-            // BACK cancela a captação de tecla antes de sair (política idêntica à do Glass).
-            NothingOverlayCardShell(
-                title = "",
-                onDismiss = { close() },
-                fillMaxSafeHeight = true,
-                onClosedFocusRequester = onClosedFocusRequester,
-                onBack = {
-                    if (isLearningKey) {
-                        isLearningKey = false
-                    } else {
-                        close()
-                    }
-                },
-            ) { remapColumn() }
-        }
-
-        else -> {
-            Dialog(
-                onDismissRequest = {
-                    if (isLearningKey) {
-                        isLearningKey = false
-                    } else {
-                        onDismiss()
-                    }
-                },
-                properties = DialogProperties(usePlatformDefaultWidth = false),
-            ) {
-                BackHandler(enabled = isLearningKey) {
-                    isLearningKey = false
-                }
-                val dialogScheme = LocalPureGVisualScheme.current
-                val dialogShape = RoundedCornerShape(dialogScheme.cardRadius)
-                Box(
-                    modifier = Modifier.padding(horizontal = 48.dp, vertical = 27.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    PureGGlassDialogSurface(
-                        shape = dialogShape,
-                        cornerRadius = dialogScheme.cardRadius,
-                        fallbackContainerColor = dialogScheme.sheetSurface,
-                        modifier = Modifier.widthIn(max = 780.dp).fillMaxWidth().fillMaxHeight(),
+                // Overlay limpo de aprendizagem de tecla
+                if (isLearningKey) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(scheme.surface.copy(alpha = 0.88f)),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        remapColumn()
+                        Column(
+                            modifier = Modifier
+                                .widthIn(min = 380.dp, max = 480.dp)
+                                .clip(panelShape)
+                                .background(scheme.cardSurface)
+                                .border(2.dp, if (isNothing) nothingTokens.focusDot else scheme.primary, panelShape)
+                                .padding(horizontal = 28.dp, vertical = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                if (isNothing) {
+                                    DotIndicator(color = nothingTokens.focusDot, sizeDp = 10.dp)
+                                }
+                                val learningTitle = stringResource(R.string.remote_remap_learning_title)
+                                Text(
+                                    text = if (isNothing) learningTitle.uppercase() else learningTitle,
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontFamily = if (isNothing) scheme.displayFont else scheme.headlineFont,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = if (isNothing) 1.sp else 0.sp,
+                                    ),
+                                    color = scheme.onSurface,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.remote_remap_learning_wait),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = scheme.bodyFont,
+                                ),
+                                color = if (isNothing) nothingTokens.focusDot else scheme.primary,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                text = stringResource(R.string.remote_remap_learning_cancel_hint),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = scheme.bodyFont,
+                                ),
+                                color = scheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            PureGFilterChip(
+                                label = if (isNothing) {
+                                    stringResource(R.string.onboarding_back).uppercase()
+                                } else {
+                                    stringResource(R.string.onboarding_back)
+                                },
+                                selected = false,
+                                onClick = {
+                                    isLearningKey = false
+                                    runCatching { addButtonFocusRequester.requestFocus() }
+                                },
+                                modifier = Modifier.focusRequester(learningCancelFocusRequester),
+                            )
+                        }
                     }
                 }
             }
@@ -466,7 +982,6 @@ fun RemoteRemapDialog(
 
     if (showAccessibilityDisclosure) {
         AccessibilityDisclosureDialog(
-            onClosedFocusRequester = detectFocusRequester,
             onAccept = {
                 showAccessibilityDisclosure = false
                 onOpenAccessibilitySettings()
@@ -480,62 +995,302 @@ fun RemoteRemapDialog(
 }
 
 @Composable
-private fun RemapSelectableRow(
-    title: String,
-    badge: String?,
-    selected: Boolean,
+private fun RemapPrimaryAddButton(
+    label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    val shape = RoundedCornerShape(scheme.cardRadius)
+    val isNothing = scheme.profile.isNothing
+    val shape = RoundedCornerShape(scheme.chipRadius)
     Surface(
         onClick = onClick,
+        modifier = modifier,
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = when {
-                selected && scheme.profile.isMaterial -> scheme.surfaceContainerHigh
-                selected -> scheme.itemSelectedBg
-                scheme.profile.isMaterial -> androidx.compose.ui.graphics.Color.Transparent
-                else -> scheme.itemNormalBg
-            },
+            containerColor = scheme.primaryContainer,
+            contentColor = scheme.onPrimaryContainer,
             focusedContainerColor = scheme.itemFocusedBg,
-            contentColor = if (selected) scheme.itemSelectedText else scheme.onSurface,
             focusedContentColor = scheme.itemFocusedText,
+            pressedContainerColor = scheme.itemFocusedBg,
+            pressedContentColor = scheme.itemFocusedText,
         ),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(
-                BorderStroke(
-                    if (selected) scheme.selectedBorderWidth else 1.dp,
-                    if (selected) scheme.itemSelectedBorder else scheme.itemNormalBorder,
-                ),
-                shape = shape,
-            ),
-            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
-        ),
-        modifier = modifier.fillMaxWidth(),
+        border = TvFocusDefaults.cardBorder(shape),
+        scale = TvFocusDefaults.cardScale(isListRow = true),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
             Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    fontSize = 13.sp,
+                text = if (isNothing) label.uppercase() else label,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = if (isNothing) scheme.displayFont else scheme.labelFont,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = if (isNothing) 0.8.sp else 0.sp,
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
             )
-            if (badge != null) {
+        }
+    }
+}
+
+@Composable
+private fun RemapLeftKeyRow(
+    mapping: RemoteKeyMapping,
+    selected: Boolean,
+    onFocused: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val isNothing = scheme.profile.isNothing
+    val nothingTokens = rememberNothingDotTokens()
+    val shape = RoundedCornerShape(scheme.chipRadius)
+    var isFocused by remember { mutableStateOf(false) }
+
+    val longBadge = stringResource(R.string.remote_remap_badge_long)
+    val badges = buildList {
+        if (mapping.singleAction != RemoteKeyAction.Default) add("1×")
+        if (mapping.doubleAction != RemoteKeyAction.Default) add("2×")
+        if (mapping.longAction != RemoteKeyAction.Default) {
+            add(if (isNothing) longBadge.uppercase() else longBadge)
+        }
+    }
+
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .onFocusChanged {
+                isFocused = it.isFocused
+                if (it.isFocused) onFocused()
+            },
+        shape = ClickableSurfaceDefaults.shape(shape = shape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (selected) scheme.itemSelectedBg else scheme.surfaceContainerHigh,
+            contentColor = if (selected) scheme.itemSelectedText else scheme.onSurface,
+            focusedContainerColor = scheme.itemFocusedBg,
+            focusedContentColor = scheme.itemFocusedText,
+            pressedContainerColor = scheme.itemFocusedBg,
+            pressedContentColor = scheme.itemFocusedText,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = if (selected) {
+                Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = shape)
+            } else {
+                Border(BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.5f)), shape = shape)
+            },
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
+        ),
+        scale = TvFocusDefaults.cardScale(isListRow = true),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (isNothing && selected) {
+                    DotIndicator(color = nothingTokens.focusDot, sizeDp = 6.dp)
+                }
                 Text(
-                    text = badge,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    text = if (isNothing) mapping.label.uppercase() else mapping.label,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = if (isNothing) scheme.displayFont else scheme.headlineFont,
+                        fontWeight = if (selected || isFocused) FontWeight.Bold else FontWeight.SemiBold,
+                        letterSpacing = if (isNothing) 0.6.sp else 0.sp,
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (badges.isNotEmpty()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    badges.forEach { badge ->
+                        Text(
+                            text = badge,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = scheme.labelFont,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum",
+                                letterSpacing = if (isNothing) 0.5.sp else 0.sp,
+                            ),
+                            color = if (isFocused) scheme.itemFocusedText else scheme.onPrimaryContainer,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(scheme.chipRadius))
+                                .background(
+                                    if (isFocused) {
+                                        scheme.itemFocusedText.copy(alpha = 0.14f)
+                                    } else {
+                                        scheme.primaryContainer
+                                    },
+                                )
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RemapGestureRowCard(
+    gestureTitle: String,
+    actionLabel: String,
+    isCustom: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val isNothing = scheme.profile.isNothing
+    val nothingTokens = rememberNothingDotTokens()
+    val shape = RoundedCornerShape(scheme.cardRadius)
+    var isFocused by remember { mutableStateOf(false) }
+
+    Surface(
+        onClick = onClick,
+        modifier = modifier.onFocusChanged { isFocused = it.isFocused },
+        shape = ClickableSurfaceDefaults.shape(shape = shape),
+        colors = TvFocusDefaults.cardColors(),
+        border = TvFocusDefaults.cardBorder(shape),
+        scale = TvFocusDefaults.cardScale(isListRow = true),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (isNothing && isCustom) {
+                        DotIndicator(color = nothingTokens.focusDot, sizeDp = 6.dp)
+                    }
+                    Text(
+                        text = if (isNothing) gestureTitle.uppercase() else gestureTitle,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = scheme.labelFont,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = if (isNothing) 0.7.sp else 0.sp,
+                        ),
+                        color = if (isFocused) {
+                            scheme.itemFocusedText.copy(alpha = 0.78f)
+                        } else {
+                            scheme.onSurfaceVariant
+                        },
+                        maxLines = 1,
+                    )
+                }
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = scheme.headlineFont,
+                        fontWeight = if (isCustom) FontWeight.Bold else FontWeight.Medium,
+                        fontSize = 15.sp,
+                    ),
+                    color = when {
+                        isFocused -> scheme.itemFocusedText
+                        isCustom && !isNothing -> scheme.primary
+                        else -> scheme.onSurface
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = if (isFocused) scheme.itemFocusedText else scheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RemapActionOptionRow(
+    title: String,
+    selected: Boolean,
+    iconRequest: AppIconRequest?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val shape = RoundedCornerShape(scheme.chipRadius)
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = ClickableSurfaceDefaults.shape(shape = shape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (selected) scheme.itemSelectedBg else scheme.surfaceContainerHigh,
+            contentColor = if (selected) scheme.itemSelectedText else scheme.onSurface,
+            focusedContainerColor = scheme.itemFocusedBg,
+            focusedContentColor = scheme.itemFocusedText,
+            pressedContainerColor = scheme.itemFocusedBg,
+            pressedContentColor = scheme.itemFocusedText,
+        ),
+        border = TvFocusDefaults.cardBorder(shape),
+        scale = TvFocusDefaults.cardScale(isListRow = true),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (iconRequest != null) {
+                AsyncImage(
+                    model = iconRequest,
+                    contentDescription = title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(RoundedCornerShape(scheme.chipRadius)),
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = scheme.bodyFont,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                ),
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }
@@ -543,46 +1298,53 @@ private fun RemapSelectableRow(
 }
 
 @Composable
-private fun RemapActionButton(
+private fun RemapCompactButton(
     label: String,
     highlighted: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    val shape = RoundedCornerShape(scheme.pillRadius)
+    val isNothing = scheme.profile.isNothing
+    val shape = RoundedCornerShape(scheme.chipRadius)
     Surface(
         onClick = onClick,
+        modifier = modifier,
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = when {
-                highlighted && scheme.profile.isMaterial -> scheme.surfaceContainerHigh
-                highlighted -> scheme.itemSelectedBg
-                scheme.profile.isMaterial -> androidx.compose.ui.graphics.Color.Transparent
-                else -> scheme.itemNormalBg
-            },
+            containerColor = if (highlighted) scheme.primaryContainer else scheme.surfaceContainerHigh,
+            contentColor = if (highlighted) scheme.onPrimaryContainer else scheme.onSurface,
             focusedContainerColor = scheme.itemFocusedBg,
-            contentColor = if (highlighted) scheme.itemSelectedText else scheme.onSurface,
             focusedContentColor = scheme.itemFocusedText,
+            pressedContainerColor = scheme.itemFocusedBg,
+            pressedContentColor = scheme.itemFocusedText,
         ),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(
-                BorderStroke(
-                    width = if (highlighted) scheme.selectedBorderWidth else 1.dp,
-                    color = if (highlighted) scheme.itemSelectedBorder else scheme.itemNormalBorder,
-                ),
-                shape = shape,
-            ),
-            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
-        ),
-        modifier = modifier,
+        border = TvFocusDefaults.cardBorder(shape),
+        scale = TvFocusDefaults.cardScale(isListRow = true),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Text(
+                text = if (isNothing) label.uppercase() else label,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = if (isNothing) scheme.displayFont else scheme.labelFont,
+                    fontWeight = if (highlighted) FontWeight.Bold else FontWeight.SemiBold,
+                    letterSpacing = if (isNothing) 0.7.sp else 0.sp,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

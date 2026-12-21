@@ -43,7 +43,10 @@ data class RemoteKeyMapping(
     val longAction: RemoteKeyAction = RemoteKeyAction.Default,
 ) {
     val storageKey: String
-        get() = if (keyCode != KeyEvent.KEYCODE_UNKNOWN) "kc_$keyCode" else "sc_$scanCode"
+        get() = RemoteRemapStore.storageKeyFor(keyCode, scanCode) ?: "invalid"
+
+    val isValidKey: Boolean
+        get() = RemoteRemapStore.storageKeyFor(keyCode, scanCode) != null
 
     val hasCustomAction: Boolean
         get() = singleAction != RemoteKeyAction.Default ||
@@ -80,6 +83,18 @@ object RemoteRemapStore {
 
     fun isProtectedKeyCode(keyCode: Int): Boolean = keyCode in PROTECTED_KEYCODES
 
+    /**
+     * Chave canónica de armazenamento e lookup:
+     * - `"kc_<keyCode>"` quando `keyCode != KEYCODE_UNKNOWN`
+     * - `"sc_<scanCode>"` quando `keyCode == KEYCODE_UNKNOWN` e `scanCode > 0`
+     * - `null` quando ambos são inválidos (`keyCode == 0 && scanCode <= 0`).
+     */
+    fun storageKeyFor(keyCode: Int, scanCode: Int): String? = when {
+        keyCode != KeyEvent.KEYCODE_UNKNOWN -> "kc_$keyCode"
+        scanCode > 0 -> "sc_$scanCode"
+        else -> null
+    }
+
     fun preload(context: Context) {
         getMap(context)
     }
@@ -101,15 +116,18 @@ object RemoteRemapStore {
         return findInMap(map, keyCode, scanCode)
     }
 
+    fun findMappingByStorageKey(context: Context, storageKey: String): RemoteKeyMapping? {
+        return getMap(context)[storageKey]
+    }
+
     private fun findInMap(
         map: Map<String, RemoteKeyMapping>,
         keyCode: Int,
         scanCode: Int,
     ): RemoteKeyMapping? {
-        if (keyCode != KeyEvent.KEYCODE_UNKNOWN) {
-            map["kc_$keyCode"]?.let { return it }
-        }
-        if (scanCode > 0) {
+        val exactKey = storageKeyFor(keyCode, scanCode) ?: return null
+        map[exactKey]?.let { return it }
+        if (keyCode != KeyEvent.KEYCODE_UNKNOWN && scanCode > 0) {
             map["sc_$scanCode"]?.let { return it }
         }
         return null
@@ -117,19 +135,28 @@ object RemoteRemapStore {
 
     fun saveMapping(context: Context, mapping: RemoteKeyMapping) {
         if (isProtectedKeyCode(mapping.keyCode)) return
+        val key = storageKeyFor(mapping.keyCode, mapping.scanCode) ?: return
         val updated = getMap(context).toMutableMap()
         if (mapping.hasCustomAction) {
-            updated[mapping.storageKey] = mapping
+            updated[key] = mapping
         } else {
-            updated.remove(mapping.storageKey)
+            updated.remove(key)
         }
         persist(context, updated)
+    }
+
+    fun removeMapping(context: Context, storageKey: String) {
+        val updated = getMap(context).toMutableMap()
+        if (updated.remove(storageKey) != null) {
+            persist(context, updated)
+        }
     }
 
     fun clearAll(context: Context) {
         persist(context, emptyMap())
     }
 
+    @Synchronized
     private fun getMap(context: Context): Map<String, RemoteKeyMapping> {
         cachedMappings?.let { return it }
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -139,6 +166,7 @@ object RemoteRemapStore {
         return parsed
     }
 
+    @Synchronized
     private fun persist(context: Context, map: Map<String, RemoteKeyMapping>) {
         cachedMappings = map
         val arr = JSONArray()
@@ -171,13 +199,14 @@ object RemoteRemapStore {
                     val keyCode = obj.optInt("keyCode", KeyEvent.KEYCODE_UNKNOWN)
                     val scanCode = obj.optInt("scanCode", 0)
                     if (isProtectedKeyCode(keyCode)) continue
+                    val key = storageKeyFor(keyCode, scanCode) ?: continue
                     val label = obj.optString("label", KeyEvent.keyCodeToString(keyCode))
                     val single = RemoteKeyAction.fromRaw(obj.optString("single"))
                     val doubleAct = RemoteKeyAction.fromRaw(obj.optString("double"))
                     val longAct = RemoteKeyAction.fromRaw(obj.optString("long"))
                     val mapping = RemoteKeyMapping(keyCode, scanCode, label, single, doubleAct, longAct)
                     if (mapping.hasCustomAction) {
-                        put(mapping.storageKey, mapping)
+                        put(key, mapping)
                     }
                 }
             }

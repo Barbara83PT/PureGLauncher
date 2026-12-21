@@ -79,7 +79,6 @@ class OnboardingFlowTest {
                 onDynamicWallpaperSearchCities = {},
                 onDynamicWallpaperSelectCity = {},
                 onDynamicWallpaperClearCitySearch = {},
-                onDynamicWallpaperAutoDetectLocation = {},
                 onWeatherCityChange = {},
                 onOpenAccessibilitySettings = {},
                 onOpenHomeLauncherSettings = {},

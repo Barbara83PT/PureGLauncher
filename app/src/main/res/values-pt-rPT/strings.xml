@@ -245,7 +245,6 @@
     <string name="dw_city_dialog_title">Localização do Wallpaper Dinâmico</string>
     <string name="dw_city_dialog_subtitle">Pesquisa na Open-Meteo ou deteta a tua localização automaticamente.</string>
     <string name="dw_city_dialog_search">Pesquisar</string>
-    <string name="dw_city_dialog_auto_detect">Detetar automaticamente</string>
     <string name="dw_city_dialog_searching">A pesquisar cidades na Open-Meteo…</string>
     <string name="dw_city_dialog_results">Resultados da pesquisa</string>
     <string name="dw_season_spring">Primavera</string>
@@ -435,6 +434,17 @@
     <string name="remote_remap_action_settings">Abrir Definições PureG</string>
     <string name="remote_remap_action_disable">Desativar botão (evitar toque acidental)</string>
     <string name="remote_remap_action_app_prefix">App:</string>
+    <string name="remote_remap_add_button">+ Adicionar botão</string>
+    <string name="remote_remap_empty_title">Ainda sem botões remapeados</string>
+    <string name="remote_remap_empty_desc">Prime «+ Adicionar botão» e carrega numa tecla do comando.</string>
+    <string name="remote_remap_remove_button">Remover</string>
+    <string name="remote_remap_open_accessibility">Ativar Acessibilidade</string>
+    <string name="remote_remap_learning_title">À espera de um botão do comando…</string>
+    <string name="remote_remap_learning_cancel_hint">Prime VOLTAR para cancelar. As setas, OK e Voltar estão protegidos.</string>
+    <string name="remote_remap_tab_system">Ações do Sistema</string>
+    <string name="remote_remap_tab_apps">Abrir Aplicação</string>
+    <string name="remote_remap_badge_long">Longo</string>
+    <string name="remote_remap_select_prompt">Seleciona um botão à esquerda ou adiciona um novo.</string>
     <string name="onboarding_setup_subtitle">Configuração Inicial</string>
     <string name="onboarding_step_language_short">Idioma</string>
     <string name="onboarding_step_theme_short">Estilo Visual</string>
@@ -529,7 +539,7 @@
     <string name="privacy_policy_section_local_title">1. Armazenamento Local e Zero Rastreio</string>
     <string name="privacy_policy_section_local_body">A PureG Launcher não recolhe, não vende nem partilha dados pessoais e não inclui publicidade, Firebase Analytics nem telemetria. Preferências, pastas, aplicações ocultas e remapeamento de teclas ficam apenas na TV. Os tokens opcionais Simkl e TMDB são guardados cifrados com Android Keystore (AES-GCM).</string>
     <string name="privacy_policy_section_network_title">2. Ligações Externas Opcionais (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">Os pedidos externos ocorrem apenas para funcionalidades que ativares: Open-Meteo e get.geojs.io para localização aproximada da meteorologia, Simkl (opt-in por PIN OAuth2) para Continuar a Ver, TMDB (token pessoal opcional) para capas e um URL pessoal .txt opcional para mensagens.</string>
+    <string name="privacy_policy_section_network_body">Os pedidos externos ocorrem apenas para funcionalidades que ativares: Open-Meteo para a previsão meteorológica da cidade escolhida manualmente (sem GPS nem localização por IP), Simkl (opt-in por PIN OAuth2) para Continuar a Ver, TMDB (token pessoal opcional) para capas e um URL pessoal .txt opcional para mensagens.</string>
     <string name="privacy_policy_section_permissions_title">3. Permissões Sensíveis</string>
     <string name="privacy_policy_section_permissions_body">O Serviço de Acessibilidade é opcional, declara canRetrieveWindowContent=false e serve exclusivamente para detetar o botão Home e teclas remapeadas sem ler conteúdo do ecrã. O Acesso a Notificações lê apenas metadados da música/vídeo em reprodução e nunca lê notificações pessoais. QUERY_ALL_PACKAGES serve exclusivamente para listar e abrir aplicações instaladas na TV. REQUEST_DELETE_PACKAGES só serve quando escolhes desinstalar uma app no menu de contexto.</string>
     <string name="privacy_policy_section_control_title">4. Controlo e Eliminação de Dados</string>
@@ -600,4 +610,9 @@
     <string name="settings_clear_cache_restart_title">Limpar cache e reiniciar</string>
     <string name="settings_clear_cache_restart_desc">Limpa a cache de imagens e reinicia a interface da launcher</string>
     <string name="settings_clear_cache_restart_done">Cache limpa. A reiniciar a launcher…</string>
+    <string name="weather_city_autocomplete_hint">Escreve pelo menos 2 caracteres para ver sugestões de cidades</string>
+    <string name="onboarding_remap_remote_btn">Remapear teclas do comando</string>
+    <string name="onboarding_step_city_short">Cidade &amp; Meteorologia</string>
+    <string name="onboarding_city_desc">Escolhe a tua cidade para a meteorologia e céu dinâmico (opcional — sem localização automática).</string>
+    <string name="home_weather_set_city">Definir cidade</string>
 </resources>

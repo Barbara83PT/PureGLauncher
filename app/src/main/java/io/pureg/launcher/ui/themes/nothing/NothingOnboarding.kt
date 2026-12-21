@@ -67,6 +67,7 @@ internal fun NothingOnboardingCard(
     val stepDescription = when (step) {
         0 -> stringResource(R.string.nothing_onboarding_step_theme_desc)
         1 -> stringResource(R.string.nothing_onboarding_step_home_desc)
+        2 -> stringResource(R.string.onboarding_city_desc)
         else -> stringResource(R.string.onboarding_favorites_desc)
     }
 

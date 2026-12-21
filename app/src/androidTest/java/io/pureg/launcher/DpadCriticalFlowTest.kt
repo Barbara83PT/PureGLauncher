@@ -359,11 +359,10 @@ class DpadCriticalFlowTest {
 
     @Test
     fun t9_weatherCity_semSugestoesNemDetecao() {
-        // O diálogo de cidade já não mostra deteção automática nem sugestões rápidas:
-        // validar por ausência de texto quando o campo está vazio (sem abrir picker).
+        // O diálogo de cidade já não usa deteção automática por IP nem permissões de localização.
         assertTrue(
             "sem texto de deteção automática visível no shell",
-            !anyTextCompat(text(R.string.dw_city_dialog_auto_detect))
+            !anyTextCompat("Auto-detect") && !anyTextCompat("Detetar automaticamente"),
         )
     }
 

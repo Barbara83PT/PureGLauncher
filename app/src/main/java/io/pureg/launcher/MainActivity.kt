@@ -560,7 +560,6 @@ class MainActivity : ComponentActivity() {
                     onDynamicWallpaperSearchCities = viewModel::searchWallpaperCities,
                     onDynamicWallpaperSelectCity = viewModel::selectWallpaperCity,
                     onDynamicWallpaperClearCitySearch = viewModel::clearWallpaperCitySearch,
-                    onDynamicWallpaperAutoDetectLocation = viewModel::autoDetectWallpaperLocation,
                     onDynamicWallpaperPreviewChange = viewModel::updateWallpaperPreviewOverride,
                     onDynamicWallpaperResetPreview = viewModel::resetWallpaperPreview,
                     onDynamicWallpaperEnterFullScreen = { viewModel.setWallpaperFullScreenPreview(true) },
@@ -896,7 +895,6 @@ class MainActivity : ComponentActivity() {
                         onDynamicWallpaperSearchCities = viewModel::searchWallpaperCities,
                         onDynamicWallpaperSelectCity = viewModel::selectWallpaperCity,
                         onDynamicWallpaperClearCitySearch = viewModel::clearWallpaperCitySearch,
-                        onDynamicWallpaperAutoDetectLocation = viewModel::autoDetectWallpaperLocation,
                         onWeatherCityChange = viewModel::setWeatherCity,
                         onOpenAccessibilitySettings = {
                             viewModel.setAccessibilityDisclosureDeclined(false)
@@ -1088,7 +1086,6 @@ private fun PureGLauncherShell(
     onDynamicWallpaperSearchCities: (String) -> Unit,
     onDynamicWallpaperSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit,
     onDynamicWallpaperClearCitySearch: () -> Unit,
-    onDynamicWallpaperAutoDetectLocation: () -> Unit,
     onDynamicWallpaperPreviewChange: (WallpaperPreviewOverride) -> Unit,
     onDynamicWallpaperResetPreview: () -> Unit,
     onDynamicWallpaperEnterFullScreen: () -> Unit,
@@ -1310,6 +1307,7 @@ private fun PureGLauncherShell(
             label = "shell_screensaver_ui_alpha",
         )
         var wasWeatherDetailOpen by remember { mutableStateOf(false) }
+        var showHomeCityPicker by remember { mutableStateOf(false) }
         LaunchedEffect(weatherDetailState.isOpen) {
             if (wasWeatherDetailOpen && !weatherDetailState.isOpen && activeDestination == LauncherDestination.HOME) {
                 androidx.compose.runtime.withFrameNanos { }
@@ -1369,7 +1367,13 @@ private fun PureGLauncherShell(
                         },
                         onOpenWatchNextProgram = onOpenWatchNextProgram,
                         onOpenWatchNextTab = { onSelectDestination(LauncherDestination.WATCH_NEXT) },
-                        onOpenWeatherForecast = onOpenWeatherForecast,
+                        onOpenWeatherForecast = {
+                            if (uiState.weatherState.isConfigured) {
+                                onOpenWeatherForecast()
+                            } else {
+                                showHomeCityPicker = true
+                            }
+                        },
                         topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.HOME),
                         firstFavoriteFocusRequester = homeContentFocusRequester,
                         topRightCardFocusRequester = homeRightCardFocusRequester,
@@ -1450,7 +1454,6 @@ private fun PureGLauncherShell(
                         onDynamicWallpaperSearchCities = onDynamicWallpaperSearchCities,
                         onDynamicWallpaperSelectCity = onDynamicWallpaperSelectCity,
                         onDynamicWallpaperClearCitySearch = onDynamicWallpaperClearCitySearch,
-                        onDynamicWallpaperAutoDetectLocation = onDynamicWallpaperAutoDetectLocation,
                         onDynamicWallpaperPreviewChange = onDynamicWallpaperPreviewChange,
                         onDynamicWallpaperResetPreview = onDynamicWallpaperResetPreview,
                         onDynamicWallpaperEnterFullScreen = onDynamicWallpaperEnterFullScreen,
@@ -1575,9 +1578,30 @@ private fun PureGLauncherShell(
                 onSearchCities = onDynamicWallpaperSearchCities,
                 onClearCitySearch = onDynamicWallpaperClearCitySearch,
                 onClearSavedCity = { onWeatherCityChange("") },
-                onAutoDetectLocation = onDynamicWallpaperAutoDetectLocation,
                 onSelectCity = onDynamicWallpaperSelectCity,
                 onDismiss = onCloseWeatherForecast,
+                onClosedFocusRequester = homeWeatherFocusRequester,
+            )
+        }
+
+        if (showHomeCityPicker) {
+            io.pureg.launcher.ui.components.WeatherCityDialog(
+                currentCity = uiState.dynamicWallpaperUiState.cityName,
+                searchResults = uiState.dynamicWallpaperUiState.citySearchResults,
+                isSearching = uiState.dynamicWallpaperUiState.isSearchingCities,
+                searchError = uiState.dynamicWallpaperUiState.citySearchError,
+                onSearch = onDynamicWallpaperSearchCities,
+                onClearSearch = onDynamicWallpaperClearCitySearch,
+                onSelectCity = { city ->
+                    onDynamicWallpaperSelectCity(city)
+                    showHomeCityPicker = false
+                },
+                onClearCity = {
+                    onWeatherCityChange("")
+                    onDynamicWallpaperClearCitySearch()
+                    showHomeCityPicker = false
+                },
+                onDismiss = { showHomeCityPicker = false },
                 onClosedFocusRequester = homeWeatherFocusRequester,
             )
         }

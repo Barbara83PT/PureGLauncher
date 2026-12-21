@@ -17,16 +17,17 @@ class OnboardingPhase3ContractTest {
     }
 
     @Test
-    fun `assistente de 3 passos usa esqueleto unico sem loop de 12 frames nem cores literais`() {
+    fun `assistente de 4 passos usa esqueleto unico sem loop de 12 frames nem cores literais`() {
         val s = readSource("ui/components/OnboardingSetupDialog.kt")
-        assertEquals(3, OnboardingNavigationPolicy.TOTAL_STEPS)
+        assertEquals(4, OnboardingNavigationPolicy.TOTAL_STEPS)
         assertFalse("hack repeat(12) eliminado", s.contains("repeat(12)"))
         assertFalse("withFrameNanos eliminado", s.contains("withFrameNanos"))
         assertFalse("mutableMapOf<String, FocusRequester> eliminado", s.contains("mutableMapOf<String, FocusRequester>"))
         assertFalse("scrim escuro literal removido", Regex("Color\\(0x[0-9A-Fa-f]+\\)").containsMatchIn(s))
         assertFalse("zero 2o modal LanguageSelectorDialog empilhado", s.contains("LanguageSelectorDialog("))
         assertFalse("zero 2o modal WeatherCityDialog empilhado", s.contains("WeatherCityDialog("))
-        assertFalse("zero 2o modal RemoteRemapDialog empilhado", s.contains("RemoteRemapDialog("))
+        assertTrue("Passo 2 permite abrir RemoteRemapDialog opcional", s.contains("RemoteRemapDialog("))
+        assertTrue("Passo 3 integra CitySearchAutocompleteSection", s.contains("CitySearchAutocompleteSection("))
 
         assertTrue("selecao direta dos 3 temas", s.contains("MenuThemeMode.GOOGLE_TV") && s.contains("MenuThemeMode.LIQUID_GLASS") && s.contains("MenuThemeMode.NOTHING_OS"))
         assertFalse("zero sub-variantes no Onboarding Passo 1", s.contains("MaterialVariant") || s.contains("LiquidGlassVariant") || s.contains("NothingVariant"))
