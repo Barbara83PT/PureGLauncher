@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">Додаток перезапуститься на кілька секунд для завершення оновлення.</string>
     <string name="updater_action_update_now">Оновити зараз</string>
     <string name="updater_action_retry">Спробувати ще раз</string>
+    <string name="weather_moon_obscured">Прихований хмарами</string>
+    <string name="weather_moon_illumination_fmt">Освітлений на %1$d%%</string>
+    <string name="settings_seasonal_badges_title">Сезонні деталі в меню</string>
+    <string name="settings_seasonal_badges_desc">Показує стримані сезонні значки на вкладці «Головна» у свята та за порами року</string>
 </resources>

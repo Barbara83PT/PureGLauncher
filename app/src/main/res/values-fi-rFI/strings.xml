@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">Sovellus käynnistyy uudelleen muutamaksi sekunniksi päivityksen viimeistelemiseksi.</string>
     <string name="updater_action_update_now">Päivitä nyt</string>
     <string name="updater_action_retry">Yritä uudelleen</string>
+    <string name="weather_moon_obscured">Pilvien peitossa</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% valaistu</string>
+    <string name="settings_seasonal_badges_title">Vuodenaikojen yksityiskohdat</string>
+    <string name="settings_seasonal_badges_desc">Näyttää hillittyjä kausikuvakkeita Koti-välilehdellä juhlapyhinä ja vuodenaikoina</string>
 </resources>

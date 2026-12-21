@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">De app wordt enkele seconden opnieuw gestart om de update te voltooien.</string>
     <string name="updater_action_update_now">Nu bijwerken</string>
     <string name="updater_action_retry">Opnieuw proberen</string>
+    <string name="weather_moon_obscured">Verborgen achter wolken</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% verlicht</string>
+    <string name="settings_seasonal_badges_title">Seizoensdetails in menu</string>
+    <string name="settings_seasonal_badges_desc">Toont subtiele seizoensiconen op het tabblad Start tijdens feestdagen en seizoenen</string>
 </resources>

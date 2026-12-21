@@ -178,6 +178,7 @@ data class LauncherUiState(
     val tokenEncryptErrorNonce: Int = 0,
     val mediaIslandEnabled: Boolean = true,
     val topBarVpnBadgeEnabled: Boolean = true,
+    val seasonalMenuBadgesEnabled: Boolean = true,
     val expressiveFocusScaleEnabled: Boolean = true,
     val staticWallpaperStyle: StaticWallpaperStyle = StaticWallpaperStyle.SYSTEM_THEME,
     val debloatCapability: DebloatCapability,
@@ -752,6 +753,7 @@ class LauncherViewModel(
             tokenEncryptErrorNonce = core.tokenEncryptErrorNonce,
             mediaIslandEnabled = prefs.mediaIslandEnabled,
             topBarVpnBadgeEnabled = prefs.topBarVpnBadgeEnabled,
+            seasonalMenuBadgesEnabled = prefs.seasonalMenuBadgesEnabled,
             expressiveFocusScaleEnabled = prefs.expressiveFocusScaleEnabled,
             staticWallpaperStyle = prefs.staticWallpaperStyle,
             debloatCapability = container.debloatFeatureProvider.capability,
@@ -1037,6 +1039,7 @@ class LauncherViewModel(
             dominantIconAccentEnabled = defaultPrefs.dominantIconAccentEnabled,
             mediaIslandEnabled = defaultPrefs.mediaIslandEnabled,
             topBarVpnBadgeEnabled = defaultPrefs.topBarVpnBadgeEnabled,
+            seasonalMenuBadgesEnabled = defaultPrefs.seasonalMenuBadgesEnabled,
             expressiveFocusScaleEnabled = defaultPrefs.expressiveFocusScaleEnabled,
             staticWallpaperStyle = defaultPrefs.staticWallpaperStyle,
             debloatCapability = container.debloatFeatureProvider.capability,
@@ -1215,6 +1218,12 @@ class LauncherViewModel(
     fun setTopBarVpnBadgeEnabled(enabled: Boolean) {
         viewModelScope.launch {
             container.preferencesRepository.setTopBarVpnBadgeEnabled(enabled)
+        }
+    }
+
+    fun setSeasonalMenuBadgesEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setSeasonalMenuBadgesEnabled(enabled)
         }
     }
 

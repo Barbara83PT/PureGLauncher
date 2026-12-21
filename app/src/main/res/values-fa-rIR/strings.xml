@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">برنامه برای تکمیل به‌روزرسانی چند ثانیه راه‌اندازی مجدد می‌شود.</string>
     <string name="updater_action_update_now">به‌روزرسانی اکنون</string>
     <string name="updater_action_retry">تلاش مجدد</string>
+    <string name="weather_moon_obscured">پوشیده با ابر</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% روشن</string>
+    <string name="settings_seasonal_badges_title">جزئیات فصلی منو</string>
+    <string name="settings_seasonal_badges_desc">نمایش نمادهای ظریف فصلی روی زبانه خانه در مناسبت‌ها و فصل‌ها</string>
 </resources>

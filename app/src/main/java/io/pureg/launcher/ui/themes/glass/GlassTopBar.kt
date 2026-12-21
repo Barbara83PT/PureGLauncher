@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.BorderStroke
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -52,8 +54,10 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.media.NowPlayingState
+import io.pureg.launcher.feature.seasonal.SeasonalBadge
 import io.pureg.launcher.ui.components.DynamicMediaIsland
 import io.pureg.launcher.ui.components.FocusSelectionDebouncer
+import io.pureg.launcher.ui.components.SeasonalMenuBadge
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.navigation.LauncherDestination
@@ -82,6 +86,7 @@ internal fun GlassTopBarTabRow(
     hasNowPlaying: Boolean,
     layoutDirection: LayoutDirection,
     navDebouncer: FocusSelectionDebouncer,
+    seasonalBadge: SeasonalBadge? = null,
 ) {
     val tokens = rememberGlassTvOsTokens()
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
@@ -137,6 +142,7 @@ internal fun GlassTopBarTabRow(
                 debouncer = navDebouncer,
                 tokens = tokens,
                 ultraLight = ultraLight,
+                seasonalBadge = if (destination == LauncherDestination.HOME) seasonalBadge else null,
                 onClick = { onSelectDestination(destination) },
                 modifier = tabModifier,
             )
@@ -151,6 +157,7 @@ private fun GlassTopBarTab(
     debouncer: FocusSelectionDebouncer,
     tokens: GlassTvOsTokens,
     ultraLight: Boolean,
+    seasonalBadge: SeasonalBadge? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -161,59 +168,70 @@ private fun GlassTopBarTab(
     )
     val tabShape = CircleShape
 
-    Surface(
-        selected = visuallySelected,
-        onClick = { debouncer.confirmNow(onClick) },
-        modifier = modifier.autoSelectOnFocus(
-            debouncer = debouncer,
-            key = destination,
-            isSelected = selected,
-            onFocusStateChange = { isFocused = it },
-            onSelect = onClick,
-        ),
-        shape = SelectableSurfaceDefaults.shape(shape = tabShape),
-        colors = SelectableSurfaceDefaults.colors(
-            containerColor = Color.Transparent,
-            contentColor = tokens.text.copy(alpha = 0.80f),
-            selectedContainerColor = tokens.focusBg,
-            selectedContentColor = tokens.focusText,
-            focusedContainerColor = tokens.focusBg,
-            focusedContentColor = tokens.focusText,
-            focusedSelectedContainerColor = tokens.focusBg,
-            focusedSelectedContentColor = tokens.focusText,
-            pressedContainerColor = tokens.focusBg,
-            pressedContentColor = tokens.focusText,
-            pressedSelectedContainerColor = tokens.focusBg,
-            pressedSelectedContentColor = tokens.focusText,
-        ),
-        border = SelectableSurfaceDefaults.border(
-            border = Border.None,
-            selectedBorder = Border.None,
-            focusedBorder = Border.None,
-            focusedSelectedBorder = Border.None,
-        ),
-        scale = SelectableSurfaceDefaults.scale(
-            focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB,
-            selectedScale = 1.0f,
-            focusedSelectedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB,
-        ),
-    ) {
-        Text(
-            text = stringResource(destination.labelRes),
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = LocalPureGVisualScheme.current.displayFont,
-                fontSize = 15.sp,
-                fontWeight = if (visuallySelected || isFocused) FontWeight.SemiBold else FontWeight.Medium,
+    Box(contentAlignment = Alignment.Center) {
+        Surface(
+            selected = visuallySelected,
+            onClick = { debouncer.confirmNow(onClick) },
+            modifier = modifier.autoSelectOnFocus(
+                debouncer = debouncer,
+                key = destination,
+                isSelected = selected,
+                onFocusStateChange = { isFocused = it },
+                onSelect = onClick,
             ),
-            color = when {
-                isFocused -> tokens.focusText
-                visuallySelected -> tokens.focusText
-                else -> tokens.text.copy(alpha = 0.80f)
-            },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-        )
+            shape = SelectableSurfaceDefaults.shape(shape = tabShape),
+            colors = SelectableSurfaceDefaults.colors(
+                containerColor = Color.Transparent,
+                contentColor = tokens.text.copy(alpha = 0.80f),
+                selectedContainerColor = tokens.focusBg,
+                selectedContentColor = tokens.focusText,
+                focusedContainerColor = tokens.focusBg,
+                focusedContentColor = tokens.focusText,
+                focusedSelectedContainerColor = tokens.focusBg,
+                focusedSelectedContentColor = tokens.focusText,
+                pressedContainerColor = tokens.focusBg,
+                pressedContentColor = tokens.focusText,
+                pressedSelectedContainerColor = tokens.focusBg,
+                pressedSelectedContentColor = tokens.focusText,
+            ),
+            border = SelectableSurfaceDefaults.border(
+                border = Border.None,
+                selectedBorder = Border.None,
+                focusedBorder = Border.None,
+                focusedSelectedBorder = Border.None,
+            ),
+            scale = SelectableSurfaceDefaults.scale(
+                focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB,
+                selectedScale = 1.0f,
+                focusedSelectedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB,
+            ),
+        ) {
+            Text(
+                text = stringResource(destination.labelRes),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = LocalPureGVisualScheme.current.displayFont,
+                    fontSize = 15.sp,
+                    fontWeight = if (visuallySelected || isFocused) FontWeight.SemiBold else FontWeight.Medium,
+                ),
+                color = when {
+                    isFocused -> tokens.focusText
+                    visuallySelected -> tokens.focusText
+                    else -> tokens.text.copy(alpha = 0.80f)
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            )
+        }
+        if (seasonalBadge != null) {
+            SeasonalMenuBadge(
+                badge = seasonalBadge,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .offset(x = 6.dp, y = (-6).dp)
+                    .zIndex(2f),
+            )
+        }
     }
 }
 

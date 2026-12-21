@@ -145,6 +145,7 @@ class LauncherPreferencesRepository(
                 showHomeAppLabels = prefs[KEY_SHOW_HOME_APP_LABELS] ?: true,
                 mediaIslandEnabled = prefs[KEY_MEDIA_ISLAND_ENABLED] ?: true,
                 topBarVpnBadgeEnabled = BuildConfig.ENABLE_GITHUB_UPDATER && (prefs[KEY_TOPBAR_VPN_BADGE_ENABLED] ?: true),
+                seasonalMenuBadgesEnabled = prefs[KEY_SEASONAL_MENU_BADGES_ENABLED] ?: true,
                 expressiveFocusScaleEnabled = prefs[KEY_EXPRESSIVE_FOCUS_SCALE_ENABLED] ?: true,
                 staticWallpaperStyle = StaticWallpaperStyle.fromStored(prefs[KEY_STATIC_WALLPAPER_STYLE]),
                 favoritePackages = decodePackageList(prefs[KEY_FAVORITE_PACKAGES]),
@@ -261,6 +262,12 @@ class LauncherPreferencesRepository(
     suspend fun setTopBarVpnBadgeEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[KEY_TOPBAR_VPN_BADGE_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setSeasonalMenuBadgesEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_SEASONAL_MENU_BADGES_ENABLED] = enabled
         }
     }
 
@@ -719,6 +726,7 @@ class LauncherPreferencesRepository(
         private val KEY_WIDGET_SIZES = stringPreferencesKey("widget_sizes")
         private val KEY_MEDIA_ISLAND_ENABLED = booleanPreferencesKey("media_island_enabled")
         private val KEY_TOPBAR_VPN_BADGE_ENABLED = booleanPreferencesKey("topbar_vpn_badge_enabled")
+        private val KEY_SEASONAL_MENU_BADGES_ENABLED = booleanPreferencesKey("seasonal_menu_badges_enabled")
         private val KEY_EXPRESSIVE_FOCUS_SCALE_ENABLED = booleanPreferencesKey("expressive_focus_scale_enabled")
         private val KEY_STATIC_WALLPAPER_STYLE = stringPreferencesKey("static_wallpaper_style")
         private val KEY_FAVORITE_PACKAGES = stringPreferencesKey("favorite_packages")

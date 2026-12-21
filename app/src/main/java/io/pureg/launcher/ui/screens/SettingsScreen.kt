@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -212,6 +213,7 @@ fun SettingsScreen(
     onShowHomeAppLabels: (Boolean) -> Unit = {},
     onMediaIslandEnabled: (Boolean) -> Unit = {},
     onTopBarVpnBadgeEnabled: (Boolean) -> Unit = {},
+    onSeasonalMenuBadgesEnabled: (Boolean) -> Unit = {},
     onOpenProfiles: () -> Unit = {},
     onExpressiveFocusScaleEnabled: (Boolean) -> Unit = {},
     onStaticWallpaperStyle: (StaticWallpaperStyle) -> Unit = {},
@@ -397,6 +399,10 @@ fun SettingsScreen(
     }
     val activeCategoryRequester = categoryFocusRequesters.getValue(selectedCategory)
     val rightPanelFirstItemRequester = remember(selectedCategory) { FocusRequester() }
+    val themeModeFocusRequesters = remember {
+        MenuThemeMode.entries.associateWith { FocusRequester() }
+    }
+    var pendingThemeFocusMode by remember { mutableStateOf<MenuThemeMode?>(null) }
     val aboutAnchorFocusRequester = remember { FocusRequester() }
     val donationAnchorFocusRequester = remember { FocusRequester() }
     val detailScrollState = rememberScrollState()
@@ -428,8 +434,22 @@ fun SettingsScreen(
     }
 
     LaunchedEffect(selectedCategory, isRightPanelFocused) {
-        if (!isRightPanelFocused) {
+        if (!isRightPanelFocused && pendingThemeFocusMode == null) {
             detailScrollState.scrollTo(0)
+        }
+    }
+
+    LaunchedEffect(uiState.menuThemeMode, pendingThemeFocusMode) {
+        val targetMode = pendingThemeFocusMode ?: return@LaunchedEffect
+        if (uiState.menuThemeMode == targetMode) {
+            withFrameNanos { }
+            val focused = runCatching {
+                themeModeFocusRequesters.getValue(targetMode).requestFocus()
+            }.isSuccess
+            if (focused) {
+                isRightPanelFocused = true
+            }
+            pendingThemeFocusMode = null
         }
     }
 
@@ -501,7 +521,11 @@ fun SettingsScreen(
                                 rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                 activeCategoryRequester = activeCategoryRequester,
                                 onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                onMenuThemeModeChange = onMenuThemeModeChange,
+                                themeModeFocusRequesters = themeModeFocusRequesters,
+                                onMenuThemeModeChange = { mode ->
+                                    pendingThemeFocusMode = mode
+                                    onMenuThemeModeChange(mode)
+                                },
                                 onNothingDotDensityChange = onNothingDotDensityChange,
                                 onNothingDotMatrixClockEnabled = onNothingDotMatrixClockEnabled,
                                 onGlassDayNightModeChange = onGlassDayNightModeChange,
@@ -511,6 +535,7 @@ fun SettingsScreen(
                                 onShowHomeAppLabels = onShowHomeAppLabels,
                                 onMediaIslandEnabled = onMediaIslandEnabled,
                                 onTopBarVpnBadgeEnabled = onTopBarVpnBadgeEnabled,
+                                onSeasonalMenuBadgesEnabled = onSeasonalMenuBadgesEnabled,
                                 onPersonalMessageEnabledToggle = onPersonalMessageEnabledToggle,
                                 onOpenPersonalMessageUrlDialog = { showPersonalMessageUrlDialog = true },
                             )

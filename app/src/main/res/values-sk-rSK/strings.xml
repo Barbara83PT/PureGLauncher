@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">Aplikácia sa na niekoľko sekúnd reštartuje, aby dokončila aktualizáciu.</string>
     <string name="updater_action_update_now">Aktualizovať teraz</string>
     <string name="updater_action_retry">Skúsiť znova</string>
+    <string name="weather_moon_obscured">Zakrytý oblakmi</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% osvetlený</string>
+    <string name="settings_seasonal_badges_title">Sezónne detaily v ponuke</string>
+    <string name="settings_seasonal_badges_desc">Zobrazuje jemné sezónne ikony na karte Domov počas sviatkov a ročných období</string>
 </resources>

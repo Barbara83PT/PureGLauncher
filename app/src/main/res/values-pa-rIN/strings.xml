@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">ਅੱਪਡੇਟ ਪੂਰਾ ਕਰਨ ਲਈ ਐਪ ਕੁਝ ਸਕਿੰਟਾਂ ਲਈ ਮੁੜ-ਸ਼ੁਰੂ ਹੋਵੇਗੀ।</string>
     <string name="updater_action_update_now">ਹੁਣੇ ਅੱਪਡੇਟ ਕਰੋ</string>
     <string name="updater_action_retry">ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ</string>
+    <string name="weather_moon_obscured">ਬੱਦਲਾਂ ਨਾਲ ਢਕਿਆ</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% ਰੌਸ਼ਨ</string>
+    <string name="settings_seasonal_badges_title">ਮੀਨੂ ਵਿੱਚ ਮੌਸਮੀ ਵੇਰਵੇ</string>
+    <string name="settings_seasonal_badges_desc">ਤਿਉਹਾਰਾਂ ਅਤੇ ਮੌਸਮਾਂ ਤੇ ਹੋਮ ਟੈਬ ਉੱਤੇ ਹਲਕੇ ਮੌਸਮੀ ਆਈਕਨ ਦਿਖਾਓ</string>
 </resources>

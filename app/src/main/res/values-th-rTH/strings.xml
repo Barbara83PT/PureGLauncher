@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">แอปจะรีสตาร์ตสักครู่เพื่อดำเนินการอัปเดตให้เสร็จสมบูรณ์</string>
     <string name="updater_action_update_now">อัปเดตตอนนี้</string>
     <string name="updater_action_retry">ลองอีกครั้ง</string>
+    <string name="weather_moon_obscured">ถูกเมฆบัง</string>
+    <string name="weather_moon_illumination_fmt">สว่าง %1$d%%</string>
+    <string name="settings_seasonal_badges_title">รายละเอียดตามฤดูกาลในเมนู</string>
+    <string name="settings_seasonal_badges_desc">แสดงไอคอนตามฤดูกาลแบบเรียบง่ายบนแท็บหน้าแรกในวันสำคัญและฤดูกาล</string>
 </resources>

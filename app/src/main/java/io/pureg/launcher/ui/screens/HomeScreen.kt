@@ -73,9 +73,12 @@ import io.pureg.launcher.feature.apps.AppIconMetrics
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.feature.personalmessage.ResolvedPersonalMessage
 import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
+import io.pureg.launcher.feature.weather.MoonPhaseCalculator
+import io.pureg.launcher.feature.weather.MoonWeatherInfo
 import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.AppTileSource
 import io.pureg.launcher.ui.LauncherUiState
+import io.pureg.launcher.ui.components.MoonPhaseIcon
 import io.pureg.launcher.ui.components.PersonalMessageReaderDialog
 import io.pureg.launcher.ui.components.PureGAppIconCard
 import io.pureg.launcher.ui.components.PureGFilterChip
@@ -346,6 +349,22 @@ private fun HomeTopHeader(
             .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
     }
     val weatherCompact = formatWeatherCompact(uiState.weatherState)
+    val moonInfo = remember(
+        clockTickMillis / 600_000L,
+        uiState.weatherState.isConfigured,
+        uiState.weatherState.condition,
+        uiState.dynamicWallpaperUiState.scene?.cloudCoverPercent,
+    ) {
+        if (!uiState.weatherState.isConfigured) {
+            null
+        } else {
+            MoonPhaseCalculator.calculate(
+                epochMillisUtc = clockTickMillis,
+                condition = uiState.weatherState.condition,
+                cloudCoverPercent = uiState.dynamicWallpaperUiState.scene?.cloudCoverPercent,
+            )
+        }
+    }
 
     val handleMessageClick: (ResolvedPersonalMessage) -> Unit = { msg ->
         if (!isMessageRevealed) {
@@ -362,6 +381,7 @@ private fun HomeTopHeader(
         dateLine = dateLine,
         uiState = uiState,
         weatherCompact = weatherCompact,
+        moonInfo = moonInfo,
         cardMessage = cardMessage,
         isMessageRevealed = isMessageRevealed,
         onMessageClick = handleMessageClick,
@@ -407,6 +427,7 @@ private fun HomeZenTopStrip(
     dateLine: String,
     uiState: LauncherUiState,
     weatherCompact: String,
+    moonInfo: MoonWeatherInfo?,
     cardMessage: ResolvedPersonalMessage?,
     isMessageRevealed: Boolean,
     onMessageClick: (ResolvedPersonalMessage) -> Unit,
@@ -447,6 +468,7 @@ private fun HomeZenTopStrip(
                 timeText = timeText,
                 dateLine = dateLine,
                 weatherCompact = weatherCompact,
+                moonInfo = moonInfo,
                 inkColor = fg,
                 textShadow = shadow,
                 onClick = onOpenWeatherForecast,
@@ -458,6 +480,7 @@ private fun HomeZenTopStrip(
                 timeText = timeText,
                 dateLine = dateLine,
                 weatherState = uiState.weatherState,
+                moonInfo = moonInfo,
                 ink = fg,
                 inkSecondary = sub,
                 inkShadow = shadow,
@@ -559,6 +582,37 @@ private fun HomeZenTopStrip(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (moonInfo != null) {
+                            Text(
+                                text = "·",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = scheme.bodyFont,
+                                    fontSize = 15.sp,
+                                    shadow = clockShadow,
+                                ),
+                                color = clockSub.copy(alpha = 0.72f),
+                                maxLines = 1,
+                            )
+                            MoonPhaseIcon(
+                                phase = moonInfo.phase,
+                                tint = clockSub,
+                                isObscuredByClouds = moonInfo.isObscuredByClouds,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Text(
+                                text = "${stringResource(moonInfo.phase.labelRes)} ${moonInfo.illuminationPercent}%",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = scheme.bodyFont,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    fontFeatureSettings = "tnum",
+                                    shadow = clockShadow,
+                                ),
+                                color = clockSub.copy(alpha = 0.88f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }

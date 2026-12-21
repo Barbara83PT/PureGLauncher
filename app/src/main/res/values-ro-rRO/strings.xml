@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">Aplicația va reporni câteva secunde pentru a finaliza actualizarea.</string>
     <string name="updater_action_update_now">Actualizează acum</string>
     <string name="updater_action_retry">Încearcă din nou</string>
+    <string name="weather_moon_obscured">Acoperită de nori</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% iluminată</string>
+    <string name="settings_seasonal_badges_title">Detalii sezoniere în meniu</string>
+    <string name="settings_seasonal_badges_desc">Afișează pictograme sezoniere discrete pe fila Acasă pentru sărbători și anotimpuri</string>
 </resources>

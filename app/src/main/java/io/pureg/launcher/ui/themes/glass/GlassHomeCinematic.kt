@@ -57,8 +57,10 @@ import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.AppIconMetrics
 import io.pureg.launcher.feature.apps.InstalledApp
+import io.pureg.launcher.feature.weather.MoonWeatherInfo
 import io.pureg.launcher.ui.AppMoveModeState
 import io.pureg.launcher.ui.components.FavoritesEmptyState
+import io.pureg.launcher.ui.components.MoonPhaseIcon
 import io.pureg.launcher.ui.components.PureGAppIconCard
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.applyHorizontalFocus
@@ -77,6 +79,7 @@ fun GlassHomeClockBlock(
     weatherCompact: String,
     inkColor: Color,
     textShadow: Shadow?,
+    moonInfo: MoonWeatherInfo? = null,
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -172,6 +175,35 @@ fun GlassHomeClockBlock(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (moonInfo != null) {
+                    Text(
+                        text = "·",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = scheme.bodyFont,
+                            fontSize = 14.sp,
+                        ),
+                        color = tokens.textMuted,
+                        maxLines = 1,
+                    )
+                    MoonPhaseIcon(
+                        phase = moonInfo.phase,
+                        tint = if (scheme.isDay) scheme.primary else scheme.tertiary,
+                        isObscuredByClouds = moonInfo.isObscuredByClouds,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Text(
+                        text = "${stringResource(moonInfo.phase.labelRes)} ${moonInfo.illuminationPercent}%",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = scheme.bodyFont,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = tokens.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

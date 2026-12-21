@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">আপডেট সম্পূর্ণ করতে অ্যাপটি কয়েক সেকেন্ডের জন্য পুনরায় চালু হবে।</string>
     <string name="updater_action_update_now">এখনই আপডেট করুন</string>
     <string name="updater_action_retry">আবার চেষ্টা করুন</string>
+    <string name="weather_moon_obscured">মেঘে ঢাকা</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% আলোকিত</string>
+    <string name="settings_seasonal_badges_title">মেনুতে মৌসুমি বিবরণ</string>
+    <string name="settings_seasonal_badges_desc">উৎসব ও ঋতু অনুযায়ী হোম ট্যাবে সূক্ষ্ম মৌসুমি আইকন দেখান</string>
 </resources>

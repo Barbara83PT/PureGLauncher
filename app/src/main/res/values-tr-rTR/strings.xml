@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">Güncellemeyi tamamlamak için uygulama birkaç saniyeliğine yeniden başlatılacak.</string>
     <string name="updater_action_update_now">Şimdi güncelle</string>
     <string name="updater_action_retry">Tekrar dene</string>
+    <string name="weather_moon_obscured">Bulutlarla kaplı</string>
+    <string name="weather_moon_illumination_fmt">%%%1$d aydınlık</string>
+    <string name="settings_seasonal_badges_title">Mevsimsel menü detayları</string>
+    <string name="settings_seasonal_badges_desc">Bayramlarda ve mevsimlerde Ana Sayfa sekmesinde zarif simgeler gösterir</string>
 </resources>

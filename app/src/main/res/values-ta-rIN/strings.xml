@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">புதுப்பிப்பை முடிக்க செயலி சில வினாடிகள் மறுதொடக்கம் ஆகும்.</string>
     <string name="updater_action_update_now">இப்போது புதுப்பி</string>
     <string name="updater_action_retry">மீண்டும் முயற்சி</string>
+    <string name="weather_moon_obscured">மேகங்களால் மறைக்கப்பட்டது</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% ஒளிரும்</string>
+    <string name="settings_seasonal_badges_title">மெனுவில் பருவகால விவரங்கள்</string>
+    <string name="settings_seasonal_badges_desc">விழாக்கள் மற்றும் பருவங்களுக்கு முகப்பு தாவலில் நுட்பமான சின்னங்களைக் காட்டு</string>
 </resources>

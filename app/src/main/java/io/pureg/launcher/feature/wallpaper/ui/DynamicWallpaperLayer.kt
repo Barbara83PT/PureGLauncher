@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -70,6 +72,7 @@ import coil3.request.bitmapConfig
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.wallpaper.domain.CelestialStage
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
+import io.pureg.launcher.feature.wallpaper.domain.NightDarkeningPolicy
 import io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene
 import io.pureg.launcher.feature.wallpaper.domain.WeatherCondition
 import io.pureg.launcher.ui.glass.rememberAntiBandingNoiseBrush
@@ -166,7 +169,9 @@ fun DynamicWallpaperLayer(
         moon.phaseIndex,
         moon.illuminationFraction,
         scene.isFallbackAsset,
+        scene.period,
         scene.condition,
+        scene.cloudCoverPercent,
         scene.showWaterReflection,
         scene.reflectionX,
         scene.reflectionColorArgb,
@@ -290,12 +295,6 @@ fun DynamicWallpaperLayer(
             )
         }
 
-        // Camada de efeitos festivos do Modo Natal, por cima da paisagem real da estação
-        // (grinalda/bokeh quente nas margens superiores + neve/brilho festivo a cair devagar)
-        if (scene.isChristmasActive) {
-            ChristmasFestiveLayer(ultraLightActive = profile.ultraLightActive)
-        }
-
         // Relâmpago (apenas em STORM_DRY ou STORM_WET, pausável em background)
         if (scene.isStormActive) {
             StormLightningLayer(
@@ -376,6 +375,26 @@ private fun bakeStaticWallpaperBitmap(
         val moon = scene.celestial.moon
         val hasSun = sun.isVisible && sun.alpha > 0.01f
         val hasMoon = moon.isVisible && moon.alpha > 0.005f && moon.phaseIndex > 0
+        val nightDarkening = NightDarkeningPolicy.calculate(
+            isNight = scene.period == DayPeriod.NIGHT,
+            condition = scene.condition,
+            cloudCoverPercent = scene.cloudCoverPercent,
+            moonIlluminationPercent = (moon.illuminationFraction * 100f).roundToInt(),
+        )
+        val nightColorFilter = if (nightDarkening.isActive) {
+            ColorFilter.colorMatrix(
+                ColorMatrix(
+                    floatArrayOf(
+                        nightDarkening.redGain, 0f, 0f, 0f, 0f,
+                        0f, nightDarkening.greenGain, 0f, 0f, nightDarkening.greenOffset,
+                        0f, 0f, nightDarkening.blueGain, 0f, nightDarkening.blueOffset,
+                        0f, 0f, 0f, 1f, 0f,
+                    ),
+                ),
+            )
+        } else {
+            null
+        }
 
         drawScope.draw(
             density = Density(1f),
@@ -386,11 +405,32 @@ private fun bakeStaticWallpaperBitmap(
             drawRect(color = Color(0xFF090C11))
             val baseBmp = baseAndroid
             if (baseBmp != null) {
-                drawCenterCroppedImage(baseBmp.asImageBitmap(), w, h)
+                drawCenterCroppedImage(
+                    src = baseBmp.asImageBitmap(),
+                    dstW = w,
+                    dstH = h,
+                    colorFilter = nightColorFilter,
+                )
                 // Recicla a imagem base imediatamente após a cópia para outAndroid,
                 // evitando empilhar 3 bitmaps full-screen simultâneos em RAM ([CRIT-06]).
                 baseBmp.recycle()
                 baseAndroid = null
+            }
+
+            // Escurecimento ambiente noturno realista: escurece profundamente o céu e o topo da
+            // paisagem (especialmente sob nuvens/chuva/nevoeiro ou Lua Nova) e suaviza na zona
+            // inferior para preservar o destaque quente da cabana, escadas e fogueira.
+            if (nightDarkening.isActive) {
+                val nightInk = Color(0xFF03060C)
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0.00f to nightInk.copy(alpha = nightDarkening.skyScrimAlpha),
+                        0.42f to nightInk.copy(alpha = nightDarkening.skyScrimAlpha * 0.90f),
+                        0.62f to nightInk.copy(alpha = nightDarkening.midScrimAlpha),
+                        0.82f to nightInk.copy(alpha = nightDarkening.warmZoneScrimAlpha),
+                        1.00f to nightInk.copy(alpha = nightDarkening.warmZoneScrimAlpha * 0.85f),
+                    ),
+                )
             }
 
             // Banho de luz direcional alinhado ao patamar ativo: feixe quente à esquerda no
@@ -626,6 +666,7 @@ private fun DrawScope.drawCenterCroppedImage(
     src: ImageBitmap,
     dstW: Int,
     dstH: Int,
+    colorFilter: ColorFilter? = null,
 ) {
     val sw = src.width.toFloat().coerceAtLeast(1f)
     val sh = src.height.toFloat().coerceAtLeast(1f)
@@ -640,6 +681,7 @@ private fun DrawScope.drawCenterCroppedImage(
         srcSize = IntSize(cropW, cropH),
         dstOffset = IntOffset.Zero,
         dstSize = IntSize(dstW, dstH),
+        colorFilter = colorFilter,
     )
 }
 
@@ -972,357 +1014,6 @@ private fun DrawScope.drawStageMoonLightBath(
                 0.0f to color.copy(alpha = a),
                 0.60f to Color.Transparent,
             ),
-        )
-    }
-}
-
-private val CHRISTMAS_PALETTE = listOf(
-    Color(0xFFFF3B30), // Vermelho
-    Color(0xFF34C759), // Verde
-    Color(0xFFFFD60A), // Dourado
-    Color(0xFF0A84FF), // Azul
-    Color(0xFFFF375F), // Magenta
-)
-
-/**
- * Camada natalícia desenhada por cima da paisagem real da estação/meteorologia ativa:
- * - Fio de luzes coloridas de Natal ao longo do beiral/telhado da cabana;
- * - Árvore de Natal enfeitada (camadas de pinheiro, estrela, bolas e luzes cintilantes)
- *   posicionada junto à parede direita e escadas da cabana;
- * - Reflexo colorido subtil na água.
- * Em `ultraLightActive` renderiza estaticamente em `drawWithCache`, sem animação contínua.
- */
-@Composable
-private fun ChristmasFestiveLayer(
-    ultraLightActive: Boolean,
-) {
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val phaseAnim = remember { Animatable(0.25f) }
-    LaunchedEffect(ultraLightActive, lifecycleOwner) {
-        if (ultraLightActive) {
-            phaseAnim.snapTo(0.25f)
-            return@LaunchedEffect
-        }
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                phaseAnim.snapTo(0f)
-                phaseAnim.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(durationMillis = 12_000, easing = LinearEasing),
-                )
-            }
-        }
-    }
-    Spacer(
-        modifier = Modifier
-            .fillMaxSize()
-            .drawWithCache {
-                val cache = buildChristmasFestiveCache(width = size.width, height = size.height)
-                onDrawBehind {
-                    drawChristmasFestivity(
-                        cache = cache,
-                        phase = if (ultraLightActive) 0.25f else phaseAnim.value,
-                        animated = !ultraLightActive,
-                    )
-                }
-            },
-    )
-}
-
-private class ChristmasFestiveCache(
-    val roofCablePath: Path,
-    val roofCableStroke: Stroke,
-    val roofLightsX: FloatArray,
-    val roofLightsY: FloatArray,
-    val roofLightsColor: IntArray,
-    val roofLightsPhase: FloatArray,
-    val treeShadowCenter: Offset,
-    val treeShadowRadiusX: Float,
-    val treeShadowRadiusY: Float,
-    val trunkRectLeft: Float,
-    val trunkRectTop: Float,
-    val trunkRectWidth: Float,
-    val trunkRectHeight: Float,
-    val treeTierPaths: List<Path>,
-    val treeTierStroke: Stroke,
-    val treeTierBrush: Brush,
-    val garlandPath: Path,
-    val garlandStroke: Stroke,
-    val starCenter: Offset,
-    val starPath: Path,
-    val treeLightsX: FloatArray,
-    val treeLightsY: FloatArray,
-    val treeLightsColor: IntArray,
-    val treeLightsPhase: FloatArray,
-    val waterReflectionBrush: Brush,
-    val waterReflectionTopLeft: Offset,
-    val waterReflectionSize: Size,
-)
-
-private fun buildChristmasFestiveCache(width: Float, height: Float): ChristmasFestiveCache {
-    fun hash01(i: Int, salt: Float): Float {
-        val v = sin((i + 1) * 12.9898f + salt) * 43758.5453f
-        return v - floor(v)
-    }
-
-    // 1. Luzes ao longo do telhado da cabana (beiral inclinado + beiral lateral direito)
-    val leftX = width * 0.704f
-    val leftY = height * 0.252f
-    val peakX = width * 0.752f
-    val peakY = height * 0.165f
-    val midX = width * 0.783f
-    val midY = height * 0.258f
-    val rightX = width * 0.994f
-    val rightY = height * 0.285f
-
-    val slopeCount = 9
-    val eaveCount = 16
-    val totalRoofLights = slopeCount + eaveCount
-    val roofX = FloatArray(totalRoofLights)
-    val roofY = FloatArray(totalRoofLights)
-    val roofColor = IntArray(totalRoofLights) { it % CHRISTMAS_PALETTE.size }
-    val roofPhase = FloatArray(totalRoofLights) { i -> hash01(i, 1.9f) }
-
-    val cablePath = Path().apply {
-        moveTo(leftX, leftY)
-        for (i in 0 until slopeCount) {
-            val t = (i + 0.5f) / slopeCount
-            val lx = leftX + (peakX - leftX) * t
-            val ly = leftY + (peakY - leftY) * t + height * 0.004f * sin(t * PI.toFloat())
-            roofX[i] = lx
-            roofY[i] = ly
-            lineTo(lx, ly)
-        }
-        lineTo(peakX, peakY)
-        moveTo(midX, midY)
-        for (i in 0 until eaveCount) {
-            val t = (i + 0.5f) / eaveCount
-            val lx = midX + (rightX - midX) * t
-            val ly = midY + (rightY - midY) * t + height * 0.003f * sin(t * PI.toFloat() * 3f).let { kotlin.math.abs(it) }
-            val idx = slopeCount + i
-            roofX[idx] = lx
-            roofY[idx] = ly
-            lineTo(lx, ly)
-        }
-        lineTo(rightX, rightY)
-    }
-
-    // 2. Árvore de Natal junto à parede direita e escadas da cabana
-    val treeCx = width * 0.916f
-    val treeTopY = height * 0.222f
-    val treeBaseY = height * 0.478f
-    val treeHalfW = width * 0.056f
-    val treeH = treeBaseY - treeTopY
-
-    val tierSpecs = listOf(
-        Triple(0.00f, 0.34f, 0.38f),
-        Triple(0.20f, 0.56f, 0.62f),
-        Triple(0.42f, 0.78f, 0.84f),
-        Triple(0.64f, 1.00f, 1.00f),
-    )
-    val tierPaths = tierSpecs.map { (topFrac, botFrac, wFrac) ->
-        val y0 = treeTopY + treeH * topFrac
-        val y1 = treeTopY + treeH * botFrac
-        val hw = treeHalfW * wFrac
-        Path().apply {
-            moveTo(treeCx, y0)
-            lineTo(treeCx + hw, y1)
-            quadraticTo(treeCx + hw * 0.45f, y1 + height * 0.012f, treeCx, y1 + height * 0.008f)
-            quadraticTo(treeCx - hw * 0.45f, y1 + height * 0.012f, treeCx - hw, y1)
-            close()
-        }
-    }
-
-    val garlandPath = Path().apply {
-        moveTo(treeCx - treeHalfW * 0.24f, treeTopY + treeH * 0.28f)
-        quadraticTo(treeCx + treeHalfW * 0.10f, treeTopY + treeH * 0.36f, treeCx + treeHalfW * 0.38f, treeTopY + treeH * 0.34f)
-        moveTo(treeCx - treeHalfW * 0.48f, treeTopY + treeH * 0.52f)
-        quadraticTo(treeCx, treeTopY + treeH * 0.62f, treeCx + treeHalfW * 0.58f, treeTopY + treeH * 0.56f)
-        moveTo(treeCx - treeHalfW * 0.74f, treeTopY + treeH * 0.76f)
-        quadraticTo(treeCx, treeTopY + treeH * 0.88f, treeCx + treeHalfW * 0.82f, treeTopY + treeH * 0.80f)
-    }
-
-    val starCenter = Offset(treeCx, treeTopY - height * 0.008f)
-    val starOuterR = height * 0.016f
-    val starInnerR = starOuterR * 0.42f
-    val starPath = Path().apply {
-        for (p in 0 until 10) {
-            val angle = (-PI / 2.0 + p * PI / 5.0).toFloat()
-            val r = if (p % 2 == 0) starOuterR else starInnerR
-            val px = starCenter.x + r * kotlin.math.cos(angle)
-            val py = starCenter.y + r * sin(angle)
-            if (p == 0) moveTo(px, py) else lineTo(px, py)
-        }
-        close()
-    }
-
-    val treeLightCount = 26
-    val treeLX = FloatArray(treeLightCount)
-    val treeLY = FloatArray(treeLightCount)
-    val treeLColor = IntArray(treeLightCount) { (it * 3) % CHRISTMAS_PALETTE.size }
-    val treeLPhase = FloatArray(treeLightCount) { i -> hash01(i, 4.7f) }
-    for (i in 0 until treeLightCount) {
-        val yFrac = 0.14f + 0.80f * ((i + 0.5f) / treeLightCount)
-        val halfSpan = treeHalfW * (0.14f + 0.82f * yFrac)
-        val xSpread = (hash01(i, 7.1f) * 2f - 1f) * 0.82f
-        treeLX[i] = treeCx + halfSpan * xSpread
-        treeLY[i] = treeTopY + treeH * yFrac
-    }
-
-    return ChristmasFestiveCache(
-        roofCablePath = cablePath,
-        roofCableStroke = Stroke(width = (height * 0.0020f).coerceAtLeast(1.1f)),
-        roofLightsX = roofX,
-        roofLightsY = roofY,
-        roofLightsColor = roofColor,
-        roofLightsPhase = roofPhase,
-        treeShadowCenter = Offset(treeCx, treeBaseY + height * 0.010f),
-        treeShadowRadiusX = treeHalfW * 1.05f,
-        treeShadowRadiusY = height * 0.018f,
-        trunkRectLeft = treeCx - width * 0.007f,
-        trunkRectTop = treeBaseY - height * 0.006f,
-        trunkRectWidth = width * 0.014f,
-        trunkRectHeight = height * 0.024f,
-        treeTierPaths = tierPaths,
-        treeTierStroke = Stroke(width = (height * 0.0018f).coerceAtLeast(1f)),
-        treeTierBrush = Brush.verticalGradient(
-            colors = listOf(Color(0xFF1E4D2B), Color(0xFF103019)),
-            startY = treeTopY,
-            endY = treeBaseY,
-        ),
-        garlandPath = garlandPath,
-        garlandStroke = Stroke(width = (height * 0.0022f).coerceAtLeast(1.2f)),
-        starCenter = starCenter,
-        starPath = starPath,
-        treeLightsX = treeLX,
-        treeLightsY = treeLY,
-        treeLightsColor = treeLColor,
-        treeLightsPhase = treeLPhase,
-        waterReflectionBrush = Brush.verticalGradient(
-            colors = listOf(
-                Color.Transparent,
-                Color(0x3334C759),
-                Color(0x2EFF3B30),
-                Color(0x260A84FF),
-                Color.Transparent,
-            ),
-            startY = height * 0.52f,
-            endY = height * 0.65f,
-        ),
-        waterReflectionTopLeft = Offset(width * 0.55f, height * 0.52f),
-        waterReflectionSize = Size(width * 0.08f, height * 0.13f),
-    )
-}
-
-private fun DrawScope.drawChristmasFestivity(
-    cache: ChristmasFestiveCache,
-    phase: Float,
-    animated: Boolean,
-) {
-    val h = size.height
-    val twoPi = (2.0 * PI).toFloat()
-
-    // 1. Fio e luzes coloridas no beiral/telhado da cabana
-    drawPath(
-        path = cache.roofCablePath,
-        color = Color(0xFF1A1F26).copy(alpha = 0.72f),
-        style = cache.roofCableStroke,
-    )
-    val bulbR = (h * 0.0030f).coerceAtLeast(1.8f)
-    for (i in cache.roofLightsX.indices) {
-        val twinkle = if (animated) {
-            0.28f * sin(twoPi * (phase * 2.0f + cache.roofLightsPhase[i]))
-        } else {
-            0f
-        }
-        val alpha = (0.76f + twinkle).coerceIn(0.45f, 1.0f)
-        val color = CHRISTMAS_PALETTE[cache.roofLightsColor[i]]
-        val center = Offset(cache.roofLightsX[i], cache.roofLightsY[i])
-        drawCircle(
-            color = color,
-            radius = bulbR * 3.0f,
-            center = center,
-            alpha = (alpha * 0.30f).coerceIn(0f, 1f),
-        )
-        drawCircle(
-            color = color,
-            radius = bulbR,
-            center = center,
-            alpha = alpha,
-        )
-        drawCircle(
-            color = Color.White,
-            radius = bulbR * 0.38f,
-            center = center,
-            alpha = (alpha * 0.75f).coerceIn(0f, 1f),
-        )
-    }
-
-    // 3. Árvore de Natal enfeitada junto à cabana
-    drawOval(
-        color = Color.Black.copy(alpha = 0.42f),
-        topLeft = Offset(
-            cache.treeShadowCenter.x - cache.treeShadowRadiusX,
-            cache.treeShadowCenter.y - cache.treeShadowRadiusY,
-        ),
-        size = Size(cache.treeShadowRadiusX * 2f, cache.treeShadowRadiusY * 2f),
-    )
-    drawRect(
-        color = Color(0xFF3A2416),
-        topLeft = Offset(cache.trunkRectLeft, cache.trunkRectTop),
-        size = Size(cache.trunkRectWidth, cache.trunkRectHeight),
-    )
-    for (tierPath in cache.treeTierPaths) {
-        drawPath(path = tierPath, brush = cache.treeTierBrush)
-        drawPath(
-            path = tierPath,
-            color = Color(0xFF2D6A3E).copy(alpha = 0.45f),
-            style = cache.treeTierStroke,
-        )
-    }
-    drawPath(
-        path = cache.garlandPath,
-        color = Color(0xFFFFD60A).copy(alpha = 0.55f),
-        style = cache.garlandStroke,
-    )
-
-    // Estrela no topo
-    drawCircle(
-        color = Color(0xFFFFD60A),
-        radius = h * 0.028f,
-        center = cache.starCenter,
-        alpha = 0.26f,
-    )
-    drawPath(path = cache.starPath, color = Color(0xFFFFE57F))
-
-    // Bolas e luzes na árvore
-    val treeBulbR = (h * 0.0034f).coerceAtLeast(2.0f)
-    for (i in cache.treeLightsX.indices) {
-        val twinkle = if (animated) {
-            0.32f * sin(twoPi * (phase * 2.5f + cache.treeLightsPhase[i]))
-        } else {
-            0f
-        }
-        val alpha = (0.76f + twinkle).coerceIn(0.45f, 1.0f)
-        val color = CHRISTMAS_PALETTE[cache.treeLightsColor[i]]
-        val center = Offset(cache.treeLightsX[i], cache.treeLightsY[i])
-        drawCircle(
-            color = color,
-            radius = treeBulbR * 2.8f,
-            center = center,
-            alpha = (alpha * 0.30f).coerceIn(0f, 1f),
-        )
-        drawCircle(
-            color = color,
-            radius = treeBulbR,
-            center = center,
-            alpha = alpha,
-        )
-        drawCircle(
-            color = Color.White,
-            radius = treeBulbR * 0.35f,
-            center = center,
-            alpha = (alpha * 0.70f).coerceIn(0f, 1f),
         )
     }
 }

@@ -38,6 +38,7 @@ data class LauncherPreferences(
     val showHomeAppLabels: Boolean = true,
     val mediaIslandEnabled: Boolean = true,
     val topBarVpnBadgeEnabled: Boolean = true,
+    val seasonalMenuBadgesEnabled: Boolean = true,
     val expressiveFocusScaleEnabled: Boolean = true,
     val staticWallpaperStyle: StaticWallpaperStyle = StaticWallpaperStyle.SYSTEM_THEME,
     val favoritePackages: List<String> = emptyList(),

@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">ಅಪ್‌ಡೇಟ್ ಪೂರ್ಣಗೊಳಿಸಲು ಆ್ಯಪ್ ಕೆಲವು ಸೆಕೆಂಡುಗಳ ಕಾಲ ಮರುಪ್ರಾರಂಭವಾಗುತ್ತದೆ.</string>
     <string name="updater_action_update_now">ಈಗ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ</string>
     <string name="updater_action_retry">ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ</string>
+    <string name="weather_moon_obscured">ಮೋಡಗಳಿಂದ ಮುಚ್ಚಲಾಗಿದೆ</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% ಪ್ರಕಾಶಮಾನ</string>
+    <string name="settings_seasonal_badges_title">ಮೆನುವಿನಲ್ಲಿ ಋತುಮಾನದ ವಿವರಗಳು</string>
+    <string name="settings_seasonal_badges_desc">ಹಬ್ಬಗಳು ಮತ್ತು ಋತುಗಳಲ್ಲಿ ಹೋಮ್ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಸೂಕ್ಷ್ಮ ಚಿಹ್ನೆಗಳನ್ನು ತೋರಿಸಿ</string>
 </resources>

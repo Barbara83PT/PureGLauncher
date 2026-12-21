@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">అప్‌డేట్ పూర్తి చేయడానికి యాప్ కొన్ని సెకన్ల పాటు రీస్టార్ట్ అవుతుంది.</string>
     <string name="updater_action_update_now">ఇప్పుడే అప్‌డేట్ చేయి</string>
     <string name="updater_action_retry">మళ్ళీ ప్రయత్నించు</string>
+    <string name="weather_moon_obscured">మేఘాలతో కప్పబడింది</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% ప్రకాశం</string>
+    <string name="settings_seasonal_badges_title">మెనూలో సీజనల్ వివరాలు</string>
+    <string name="settings_seasonal_badges_desc">పండుగలు మరియు సీజన్లలో హోమ్ ట్యాబ్‌పై సున్నితమైన చిహ్నాలను చూపించు</string>
 </resources>

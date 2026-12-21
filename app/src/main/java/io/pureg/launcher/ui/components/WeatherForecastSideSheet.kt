@@ -66,6 +66,7 @@ import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperUiState
 import io.pureg.launcher.feature.weather.DailyForecastItem
 import io.pureg.launcher.feature.weather.HourlyForecastItem
+import io.pureg.launcher.feature.weather.MoonPhaseCalculator
 import io.pureg.launcher.feature.weather.WeatherDetailUiState
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.themes.glass.GlassTvOsTokens
@@ -119,6 +120,16 @@ fun WeatherForecastSideSheet(
     val todayLabel = stringResource(R.string.weather_forecast_today)
     val conditionLabel = stringResource(conditionLabelRes(state.currentCondition))
     val cityTitle = state.cityName.ifBlank { stringResource(R.string.widgets_weather_title_simple) }
+    val moonInfo = remember(
+        state.currentCondition,
+        dynamicWallpaperUiState.scene?.cloudCoverPercent,
+    ) {
+        MoonPhaseCalculator.calculate(
+            epochMillisUtc = System.currentTimeMillis(),
+            condition = state.currentCondition,
+            cloudCoverPercent = dynamicWallpaperUiState.scene?.cloudCoverPercent,
+        )
+    }
 
     fun dismissAndRestoreFocus() {
         onDismiss()
@@ -235,6 +246,44 @@ fun WeatherForecastSideSheet(
                             ),
                             color = if (isGlass) glassTokens.textMuted else scheme.onSurfaceVariant,
                             maxLines = 1,
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val moonPhaseLabel = stringResource(moonInfo.phase.labelRes)
+                        val moonIllumLabel = stringResource(
+                            R.string.weather_moon_illumination_fmt,
+                            moonInfo.illuminationPercent,
+                        )
+                        val moonObscuredLabel = stringResource(R.string.weather_moon_obscured)
+                        val moonSummary = buildString {
+                            append(moonPhaseLabel)
+                            append(" · ")
+                            append(moonIllumLabel)
+                            if (moonInfo.isObscuredByClouds) {
+                                append(" · ")
+                                append(moonObscuredLabel)
+                            }
+                        }
+                        MoonPhaseIcon(
+                            phase = moonInfo.phase,
+                            tint = if (isNothing) nothingTokens.focusDot else scheme.primary,
+                            isObscuredByClouds = moonInfo.isObscuredByClouds,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = if (isNothing) moonSummary.uppercase() else moonSummary,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = if (isNothing) scheme.labelFont else scheme.bodyFont,
+                                fontSize = 13.sp,
+                                fontFeatureSettings = "tnum",
+                                letterSpacing = if (isNothing) 0.6.sp else 0.sp,
+                            ),
+                            color = if (isGlass) glassTokens.textMuted else scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

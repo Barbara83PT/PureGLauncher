@@ -38,6 +38,7 @@ internal fun AppearanceSettingsPane(
     rightPanelFirstItemRequester: FocusRequester,
     activeCategoryRequester: FocusRequester,
     onFirstItemPlaced: () -> Unit,
+    themeModeFocusRequesters: Map<MenuThemeMode, FocusRequester> = emptyMap(),
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
     onNothingDotDensityChange: (NothingDotDensity) -> Unit,
     onNothingDotMatrixClockEnabled: (Boolean) -> Unit,
@@ -48,6 +49,7 @@ internal fun AppearanceSettingsPane(
     onShowHomeAppLabels: (Boolean) -> Unit,
     onMediaIslandEnabled: (Boolean) -> Unit,
     onTopBarVpnBadgeEnabled: (Boolean) -> Unit,
+    onSeasonalMenuBadgesEnabled: (Boolean) -> Unit = {},
     onPersonalMessageEnabledToggle: (Boolean) -> Unit,
     onOpenPersonalMessageUrlDialog: () -> Unit,
 ) {
@@ -68,6 +70,7 @@ internal fun AppearanceSettingsPane(
             rightPanelFirstItemRequester = rightPanelFirstItemRequester,
             activeCategoryRequester = activeCategoryRequester,
             onFirstItemPlaced = onFirstItemPlaced,
+            modeFocusRequesters = themeModeFocusRequesters,
         )
     }
 
@@ -174,6 +177,13 @@ internal fun AppearanceSettingsPane(
                 checked = uiState.mediaIslandEnabled,
                 onCheckedChange = onMediaIslandEnabled,
                 iconRes = R.drawable.ic_music_note,
+            )
+            SettingsToggleCard(
+                title = stringResource(R.string.settings_seasonal_badges_title),
+                subtitle = stringResource(R.string.settings_seasonal_badges_desc),
+                checked = uiState.seasonalMenuBadgesEnabled,
+                onCheckedChange = onSeasonalMenuBadgesEnabled,
+                iconRes = R.drawable.ic_palette,
             )
             SettingsToggleCard(
                 title = stringResource(R.string.settings_personal_message_title),

@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">Die App wird für einige Sekunden neu gestartet, um das Update abzuschließen.</string>
     <string name="updater_action_update_now">Jetzt aktualisieren</string>
     <string name="updater_action_retry">Erneut versuchen</string>
+    <string name="weather_moon_obscured">Von Wolken verdeckt</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% beleuchtet</string>
+    <string name="settings_seasonal_badges_title">Saisonale Menüdetails</string>
+    <string name="settings_seasonal_badges_desc">Zeigt dezente saisonale Symbole am Start-Tab zu Feiertagen und Jahreszeiten</string>
 </resources>

@@ -34,7 +34,7 @@ class SettingsAppearanceFocusRestoreContractTest {
         assertFalse("SettingsScreen não deve ter when(designProfile)", settings.contains("when (designProfile)"))
         assertFalse("AppearanceSettingsPane não deve ter when(designProfile)", appearance.contains("when (designProfile)"))
         assertFalse("hack repeat(12) removido", settings.contains("repeat(12)"))
-        assertFalse("hack withFrameNanos removido", settings.contains("withFrameNanos"))
+        assertTrue("aguarda 1 frame antes de restaurar foco no tema selecionado", settings.contains("withFrameNanos { }"))
         assertFalse("parkFocusOnStableSettings removido", settings.contains("parkFocusOnStableSettings"))
 
         val components = readSource("ui/screens/SettingsComponents.kt")

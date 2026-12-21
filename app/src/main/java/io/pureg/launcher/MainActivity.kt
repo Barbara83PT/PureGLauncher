@@ -72,6 +72,8 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
 import io.pureg.launcher.core.system.LocaleHelper
 import io.pureg.launcher.core.system.SystemIntentHelper
+import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
+import io.pureg.launcher.core.wallpaper.WallpaperSpec
 import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.AppLaunchHelper
@@ -81,6 +83,7 @@ import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
 import io.pureg.launcher.feature.homebutton.HomeRedirectPromptPolicy
 import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
 import io.pureg.launcher.feature.homebutton.RemoteRemapStore
+import io.pureg.launcher.feature.seasonal.SeasonalBadgeResolver
 import io.pureg.launcher.feature.updater.UpdaterGateway
 import io.pureg.launcher.ui.components.UpdateAvailableBanner
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
@@ -98,6 +101,7 @@ import io.pureg.launcher.ui.LauncherViewModel
 import io.pureg.launcher.ui.components.AppContextMenuDialog
 import io.pureg.launcher.ui.components.LauncherWallpaperLayer
 import io.pureg.launcher.ui.components.MoveAppToFolderDialog
+import io.pureg.launcher.ui.components.OnboardingBrandBackdrop
 import io.pureg.launcher.ui.components.PureGStatusPill
 import io.pureg.launcher.ui.components.OnboardingSetupDialog
 import io.pureg.launcher.ui.components.PureGScreensaverOverlay
@@ -334,6 +338,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 var showScreensaverOverlay by remember { mutableStateOf(false) }
                 var forceShowOnboarding by remember { mutableStateOf(false) }
+                val showOnboarding = (!uiState.onboardingCompleted || forceShowOnboarding) && !showScreensaverOverlay
                 // Regista o consumidor de confirmação de instalação na Activity em primeiro plano
                 // (evita bloqueio BAL no Android 14/15 quando o diálogo do atualizador é fechado).
                 (application as? PureGApplication)?.container?.updaterGateway?.BindInstallConfirmHandler()
@@ -400,10 +405,19 @@ class MainActivity : ComponentActivity() {
                 )
                 val glassBackdrop = rememberGlassBackdropSnapshot(
                     enabled = needsBackdropSample,
-                    dynamicScene = activeScene,
-                    wallpaperSpec = uiState.wallpaperSpec,
-                    extraScrimAlpha = backdropExtraScrim,
-                    staticStyle = uiState.staticWallpaperStyle,
+                    dynamicScene = if (showOnboarding) null else activeScene,
+                    wallpaperSpec = if (showOnboarding) {
+                        WallpaperSpec.StaticDrawable(
+                            drawableResId = StaticWallpaperStyle.PUREG_BRAND.backgroundRes(
+                                isDay = uiState.dayPeriod == DayPeriod.DAY,
+                            ),
+                            fallbackColorArgb = 0L,
+                        )
+                    } else {
+                        uiState.wallpaperSpec
+                    },
+                    extraScrimAlpha = if (showOnboarding) 0f else backdropExtraScrim,
+                    staticStyle = if (showOnboarding) StaticWallpaperStyle.PUREG_BRAND else uiState.staticWallpaperStyle,
                     dayPeriod = uiState.dayPeriod,
                 )
                 val rootView = LocalView.current
@@ -466,6 +480,11 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                     ) {
+                        if (showOnboarding) {
+                            OnboardingBrandBackdrop(
+                                isDay = uiState.dayPeriod == DayPeriod.DAY,
+                            )
+                        } else {
                         PureGLauncherShell(
                     homeContentFocusRequester = homeItemRestoreFocusRequester,
                     appsItemRestoreFocusRequester = appsItemRestoreFocusRequester,
@@ -537,6 +556,7 @@ class MainActivity : ComponentActivity() {
                     onShowHomeAppLabels = viewModel::setShowHomeAppLabels,
                     onMediaIslandEnabled = viewModel::setMediaIslandEnabled,
                     onTopBarVpnBadgeEnabled = viewModel::setTopBarVpnBadgeEnabled,
+                    onSeasonalMenuBadgesEnabled = viewModel::setSeasonalMenuBadgesEnabled,
                     onExpressiveFocusScaleEnabled = viewModel::setExpressiveFocusScaleEnabled,
                     onStaticWallpaperStyle = viewModel::setStaticWallpaperStyle,
                     onWatchNextIncludeAppChannelsToggle = viewModel::setWatchNextIncludeAppChannels,
@@ -635,6 +655,7 @@ class MainActivity : ComponentActivity() {
                         showShortToast(getString(R.string.settings_dev_lab_reset_onboarding_done))
                     },
                 )
+                        }
                     } // fecha ExpressiveModalBackdropHost
 
                 val menuTarget = uiState.contextMenuTarget
@@ -899,7 +920,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                if ((!uiState.onboardingCompleted || forceShowOnboarding) && !showScreensaverOverlay) {
+                if (showOnboarding) {
                     OnboardingSetupDialog(
                         selectedLanguageTag = uiState.selectedLanguageTag,
                         selectedMenuThemeMode = uiState.menuThemeMode,
@@ -1077,6 +1098,7 @@ private fun PureGLauncherShell(
     onShowHomeAppLabels: (Boolean) -> Unit,
     onMediaIslandEnabled: (Boolean) -> Unit,
     onTopBarVpnBadgeEnabled: (Boolean) -> Unit,
+    onSeasonalMenuBadgesEnabled: (Boolean) -> Unit,
     onExpressiveFocusScaleEnabled: (Boolean) -> Unit,
     onStaticWallpaperStyle: (io.pureg.launcher.core.wallpaper.StaticWallpaperStyle) -> Unit,
     onWatchNextIncludeAppChannelsToggle: (Boolean) -> Unit,
@@ -1447,6 +1469,7 @@ private fun PureGLauncherShell(
                         onShowHomeAppLabels = onShowHomeAppLabels,
                         onMediaIslandEnabled = onMediaIslandEnabled,
                         onTopBarVpnBadgeEnabled = onTopBarVpnBadgeEnabled,
+                        onSeasonalMenuBadgesEnabled = onSeasonalMenuBadgesEnabled,
                         onExpressiveFocusScaleEnabled = onExpressiveFocusScaleEnabled,
                         onStaticWallpaperStyle = onStaticWallpaperStyle,
                         onWatchNextRequestPermission = onRequestWatchNextPermission,
@@ -1505,6 +1528,32 @@ private fun PureGLauncherShell(
             } else {
                 false
             }
+            val clockTickMillis by LocalClockTickMillisFlow.current.collectAsStateWithLifecycle()
+            val todayEpochDay = remember(clockTickMillis) {
+                java.time.Instant.ofEpochMilli(clockTickMillis)
+                    .atZone(java.time.ZoneId.systemDefault())
+                    .toLocalDate()
+                    .toEpochDay()
+            }
+            val effectiveLocaleTag = uiState.selectedLanguageTag.ifBlank {
+                java.util.Locale.getDefault().toLanguageTag()
+            }
+            val activeSeasonalBadge = remember(
+                todayEpochDay,
+                uiState.dynamicWallpaperUiState.latitude,
+                effectiveLocaleTag,
+                uiState.seasonalMenuBadgesEnabled,
+            ) {
+                if (!uiState.seasonalMenuBadgesEnabled) {
+                    null
+                } else {
+                    SeasonalBadgeResolver.resolve(
+                        date = LocalDate.ofEpochDay(todayEpochDay),
+                        latitude = uiState.dynamicWallpaperUiState.latitude,
+                        localeTag = effectiveLocaleTag,
+                    )
+                }
+            }
             TopNavigationBar(
                 currentDestination = activeDestination,
                 onSelectDestination = onSelectDestination,
@@ -1542,6 +1591,7 @@ private fun PureGLauncherShell(
                     uiState.watchNextShelves.isNotEmpty() &&
                     !uiState.visualConfig.ultraLightActive,
                 hasAvailableUpdateBadge = uiState.startupUpdateNotice.isUpdateAvailable,
+                seasonalBadge = activeSeasonalBadge,
                 onVpnClick = {
                     val vpnApp = uiState.allVisibleApps.firstOrNull { app ->
                         val pkg = app.packageName.lowercase()

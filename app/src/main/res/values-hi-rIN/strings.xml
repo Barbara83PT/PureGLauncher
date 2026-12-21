@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">अपडेट पूरा करने के लिए ऐप कुछ सेकंड के लिए पुनः प्रारंभ होगा।</string>
     <string name="updater_action_update_now">अभी अपडेट करें</string>
     <string name="updater_action_retry">पुनः प्रयास करें</string>
+    <string name="weather_moon_obscured">बादलों से ढका हुआ</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% प्रकाशित</string>
+    <string name="settings_seasonal_badges_title">मेनू में मौसमी विवरण</string>
+    <string name="settings_seasonal_badges_desc">त्योहारों और मौसमों पर होम टैब पर सूक्ष्म मौसमी आइकन दिखाएं</string>
 </resources>

@@ -2,6 +2,17 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.4] - 2026-12-21
+
+### Novidades & Polimento Visual
+- **15 Detalhes Sazonais no Menu (100% Offline):** novos ícones vetoriais discretos sobre o separador «Início» nos 3 temas (Material, Glass e Nothing — Dia/Noite), com hemisfério automático para as 4 estações, Páscoa/Carnaval calculados offline, Ano Novo Lunar por idioma e interruptor dedicado em **Definições → Aparência**.
+- **Noite Realmente Escura + Informação da Lua:** escurecimento noturno realista no bake do wallpaper (modulado por nuvens e fase lunar, preservando as luzes quentes da cabana, escadas e fogueira sem custo em 2 GB RAM) e exibição da fase/iluminação lunar junto à temperatura e no painel de previsão.
+- **Fundo de Marca no Assistente Inicial:** o Onboarding passa a usar um fundo dedicado da PureG Launcher reativo a Dia/Noite em vez de expor o ecrã inicial vazio por trás.
+
+### Correções de Navegação D-Pad
+- **Remapeamento de Botões:** corrigido o regresso à coluna esquerda por D-Pad Esquerda (com suporte RTL e fallback garantido) e navegação `BACK` por 4 camadas sem precisar de fechar e reabrir o menu para mapear outro botão.
+- **Troca de Tema nas Definições:** corrigida a perda de foco que fazia saltar para o separador «Início» ao premir qualquer tecla depois de mudar entre Material, Glass e Nothing.
+
 ## [1.0.0.3] - 2026-12-21
 
 ### Atualizador & Estabilidade

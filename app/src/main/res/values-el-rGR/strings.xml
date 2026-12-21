@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">Η εφαρμογή θα επανεκκινηθεί για λίγα δευτερόλεπτα για ολοκλήρωση της ενημέρωσης.</string>
     <string name="updater_action_update_now">Ενημέρωση τώρα</string>
     <string name="updater_action_retry">Δοκιμή ξανά</string>
+    <string name="weather_moon_obscured">Κρυμμένη πίσω από σύννεφα</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% φωτισμένη</string>
+    <string name="settings_seasonal_badges_title">Εποχιακές λεπτομέρειες μενού</string>
+    <string name="settings_seasonal_badges_desc">Εμφανίζει διακριτικά εποχιακά εικονίδια στην καρτέλα Αρχική σε γιορτές και εποχές</string>
 </resources>

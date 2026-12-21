@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">Aplikasi akan dimulakan semula selama beberapa saat untuk melengkapkan kemas kini.</string>
     <string name="updater_action_update_now">Kemas kini sekarang</string>
     <string name="updater_action_retry">Cuba lagi</string>
+    <string name="weather_moon_obscured">Dilitupi awan</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% bercahaya</string>
+    <string name="settings_seasonal_badges_title">Butiran bermusim dalam menu</string>
+    <string name="settings_seasonal_badges_desc">Paparkan ikon bermusim halus pada tab Utama semasa perayaan dan musim</string>
 </resources>

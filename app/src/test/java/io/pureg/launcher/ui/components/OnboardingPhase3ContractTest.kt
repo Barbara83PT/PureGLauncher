@@ -56,4 +56,18 @@ class OnboardingPhase3ContractTest {
         assertTrue("Saltar visivel desde o passo 1", s.contains("shouldShowSkipButton(step)") && s.contains("R.string.onboarding_skip"))
         assertTrue("BACK via policy", s.contains("OnboardingNavigationPolicy.resolveBackAction"))
     }
+
+    @Test
+    fun `fundo de marca dedicado substitui a Home durante o onboarding`() {
+        val onboardingSrc = readSource("ui/components/OnboardingSetupDialog.kt")
+        assertTrue("usa fundo de marca Dia", onboardingSrc.contains("R.drawable.img_static_bg_brand_day"))
+        assertTrue("usa fundo de marca Noite", onboardingSrc.contains("R.drawable.img_static_bg_brand_night"))
+        assertTrue("usa ContentScale.Crop no fundo de marca", onboardingSrc.contains("ContentScale.Crop"))
+        assertTrue("respeita preferRgb565 no fundo de marca", onboardingSrc.contains(".allowRgb565(perf.preferRgb565)"))
+        assertTrue("impede foco D-Pad no fundo de marca", onboardingSrc.contains(".focusProperties { canFocus = false }"))
+
+        val mainSrc = readSource("MainActivity.kt")
+        assertTrue("define showOnboarding", mainSrc.contains("val showOnboarding = (!uiState.onboardingCompleted || forceShowOnboarding) && !showScreensaverOverlay"))
+        assertTrue("oculta PureGLauncherShell durante onboarding", mainSrc.contains("if (showOnboarding) {\n                            OnboardingBrandBackdrop("))
+    }
 }

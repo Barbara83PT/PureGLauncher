@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -63,9 +64,11 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.media.NowPlayingState
+import io.pureg.launcher.feature.seasonal.SeasonalBadge
 import io.pureg.launcher.ui.components.DebugBadge
 import io.pureg.launcher.ui.components.DynamicMediaIsland
 import io.pureg.launcher.ui.components.FocusSelectionDebouncer
+import io.pureg.launcher.ui.components.SeasonalMenuBadge
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
@@ -107,6 +110,7 @@ fun TopNavigationBar(
     onVpnClick: () -> Unit = {},
     isWatchNextEdgeToEdge: Boolean = false,
     hasAvailableUpdateBadge: Boolean = false,
+    seasonalBadge: SeasonalBadge? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val darkCinemaTopBar = isWatchNextEdgeToEdge && !scheme.isDay
@@ -190,6 +194,7 @@ fun TopNavigationBar(
                     scheme = scheme,
                     darkCinemaTopBar = darkCinemaTopBar,
                     suppressSelectedPill = false,
+                    seasonalBadge = seasonalBadge,
                     onSelectDestination = onSelectDestination,
                 )
 
@@ -249,6 +254,7 @@ fun TopNavigationBar(
                     scheme = scheme,
                     darkCinemaTopBar = darkCinemaTopBar,
                     suppressSelectedPill = false,
+                    seasonalBadge = seasonalBadge,
                     onSelectDestination = onSelectDestination,
                 )
 
@@ -313,6 +319,7 @@ fun TopNavigationBar(
                         scheme = scheme,
                         darkCinemaTopBar = darkCinemaTopBar,
                         suppressSelectedPill = false,
+                        seasonalBadge = seasonalBadge,
                         onSelectDestination = onSelectDestination,
                     )
 
@@ -632,6 +639,7 @@ private fun TopBarNavigationCluster(
     scheme: PureGVisualScheme,
     darkCinemaTopBar: Boolean,
     suppressSelectedPill: Boolean,
+    seasonalBadge: SeasonalBadge?,
     onSelectDestination: (LauncherDestination) -> Unit,
 ) {
     val isNothing = scheme.profile.isNothing
@@ -652,6 +660,7 @@ private fun TopBarNavigationCluster(
             hasNowPlaying = hasNowPlaying,
             layoutDirection = topBarLayoutDirection,
             navDebouncer = navDebouncer,
+            seasonalBadge = seasonalBadge,
         )
         return
     }
@@ -706,6 +715,7 @@ private fun TopBarNavigationCluster(
                 inCapsule = hasOuterCapsule,
                 darkCinemaTopBar = darkCinemaTopBar,
                 suppressSelectedPill = suppressSelectedPill,
+                seasonalBadge = if (destination == LauncherDestination.HOME) seasonalBadge else null,
                 onClick = { onSelectDestination(destination) },
                 autoSelectEnabled = true,
                 modifier = tabModifier,
@@ -725,6 +735,7 @@ private fun TopBarNavigationTab(
     modifier: Modifier = Modifier,
     darkCinemaTopBar: Boolean = false,
     suppressSelectedPill: Boolean = false,
+    seasonalBadge: SeasonalBadge? = null,
     autoSelectEnabled: Boolean = true,
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -772,87 +783,98 @@ private fun TopBarNavigationTab(
         else -> normalTextColor
     }
 
-    Surface(
-        selected = visuallySelected,
-        onClick = { debouncer.confirmNow(onClick) },
-        modifier = if (autoSelectEnabled) {
-            modifier.autoSelectOnFocus(
-                debouncer = debouncer,
-                key = destination,
-                isSelected = selected,
-                onFocusStateChange = { isFocused = it },
-                onSelect = onClick,
-            )
-        } else {
-            modifier.onFocusChanged { isFocused = it.isFocused }
-        },
-        shape = SelectableSurfaceDefaults.shape(shape = tabShape),
-        colors = SelectableSurfaceDefaults.colors(
-            containerColor = normalBgColor,
-            contentColor = normalTextColor,
-            selectedContainerColor = if (suppressSelectedPill) normalBgColor else selectedBg,
-            selectedContentColor = if (suppressSelectedPill) normalTextColor else selectedText,
-            focusedContainerColor = scheme.itemFocusedBg,
-            focusedContentColor = scheme.itemFocusedText,
-            focusedSelectedContainerColor = scheme.itemFocusedBg,
-            focusedSelectedContentColor = scheme.itemFocusedText,
-            pressedContainerColor = scheme.itemFocusedBg,
-            pressedContentColor = scheme.itemFocusedText,
-            pressedSelectedContainerColor = scheme.itemFocusedBg,
-            pressedSelectedContentColor = scheme.itemFocusedText,
-        ),
-        border = SelectableSurfaceDefaults.border(
-            border = normalBorder,
-            selectedBorder = if (suppressSelectedPill) normalBorder else selectedBorder,
-            focusedBorder = focusedBorder,
-            focusedSelectedBorder = focusedBorder,
-        ),
-        scale = SelectableSurfaceDefaults.scale(
-            focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
-            selectedScale = 1.0f,
-            focusedSelectedScale = if (ultraLight) 1.0f else scheme.focusScale,
-        ),
-    ) {
-        val tabLabel = stringResource(destination.labelRes)
-        val textShadow = when {
-            inCapsule || showGradientColor || isNeutralSelected -> Shadow.None
-            scheme.profile.isMaterial && scheme.isDay && !darkCinemaTopBar -> Shadow(
-                color = scheme.surface.copy(alpha = 0.72f),
-                offset = Offset(0f, 1f),
-                blurRadius = 6f,
-            )
-            !scheme.isDay -> scheme.wallpaperTextShadow
-            else -> Shadow.None
-        }
-        Column(
-            modifier = Modifier.padding(
-                horizontal = if (isNothing) 14.dp else 18.dp,
-                vertical = if (isNothing) 7.dp else 8.dp,
-            ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = if (isNothing) tabLabel.uppercase() else tabLabel,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = if (isNothing) scheme.headlineFont else scheme.displayFont,
-                    fontSize = if (isNothing) 14.sp else 15.sp,
-                    fontWeight = if (isNeutralSelected || showGradientColor) FontWeight.SemiBold else FontWeight.Medium,
-                    letterSpacing = if (isNothing) 0.8.sp else 0.sp,
-                    shadow = textShadow,
-                ),
-                color = textColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (isNothing && visuallySelected) {
-                // Ponto cirúrgico 6.dp sob a aba ativa (guia Nothing: sem cápsula, só indicador).
-                Box(
-                    modifier = Modifier
-                        .padding(top = 3.dp)
-                        .size(6.dp)
-                        .background(scheme.activeAccent, CircleShape),
+    Box(contentAlignment = Alignment.Center) {
+        Surface(
+            selected = visuallySelected,
+            onClick = { debouncer.confirmNow(onClick) },
+            modifier = if (autoSelectEnabled) {
+                modifier.autoSelectOnFocus(
+                    debouncer = debouncer,
+                    key = destination,
+                    isSelected = selected,
+                    onFocusStateChange = { isFocused = it },
+                    onSelect = onClick,
                 )
+            } else {
+                modifier.onFocusChanged { isFocused = it.isFocused }
+            },
+            shape = SelectableSurfaceDefaults.shape(shape = tabShape),
+            colors = SelectableSurfaceDefaults.colors(
+                containerColor = normalBgColor,
+                contentColor = normalTextColor,
+                selectedContainerColor = if (suppressSelectedPill) normalBgColor else selectedBg,
+                selectedContentColor = if (suppressSelectedPill) normalTextColor else selectedText,
+                focusedContainerColor = scheme.itemFocusedBg,
+                focusedContentColor = scheme.itemFocusedText,
+                focusedSelectedContainerColor = scheme.itemFocusedBg,
+                focusedSelectedContentColor = scheme.itemFocusedText,
+                pressedContainerColor = scheme.itemFocusedBg,
+                pressedContentColor = scheme.itemFocusedText,
+                pressedSelectedContainerColor = scheme.itemFocusedBg,
+                pressedSelectedContentColor = scheme.itemFocusedText,
+            ),
+            border = SelectableSurfaceDefaults.border(
+                border = normalBorder,
+                selectedBorder = if (suppressSelectedPill) normalBorder else selectedBorder,
+                focusedBorder = focusedBorder,
+                focusedSelectedBorder = focusedBorder,
+            ),
+            scale = SelectableSurfaceDefaults.scale(
+                focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
+                selectedScale = 1.0f,
+                focusedSelectedScale = if (ultraLight) 1.0f else scheme.focusScale,
+            ),
+        ) {
+            val tabLabel = stringResource(destination.labelRes)
+            val textShadow = when {
+                inCapsule || showGradientColor || isNeutralSelected -> Shadow.None
+                scheme.profile.isMaterial && scheme.isDay && !darkCinemaTopBar -> Shadow(
+                    color = scheme.surface.copy(alpha = 0.72f),
+                    offset = Offset(0f, 1f),
+                    blurRadius = 6f,
+                )
+                !scheme.isDay -> scheme.wallpaperTextShadow
+                else -> Shadow.None
             }
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = if (isNothing) 14.dp else 18.dp,
+                    vertical = if (isNothing) 7.dp else 8.dp,
+                ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = if (isNothing) tabLabel.uppercase() else tabLabel,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = if (isNothing) scheme.headlineFont else scheme.displayFont,
+                        fontSize = if (isNothing) 14.sp else 15.sp,
+                        fontWeight = if (isNeutralSelected || showGradientColor) FontWeight.SemiBold else FontWeight.Medium,
+                        letterSpacing = if (isNothing) 0.8.sp else 0.sp,
+                        shadow = textShadow,
+                    ),
+                    color = textColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (isNothing && visuallySelected) {
+                    // Ponto cirúrgico 6.dp sob a aba ativa (guia Nothing: sem cápsula, só indicador).
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 3.dp)
+                            .size(6.dp)
+                            .background(scheme.activeAccent, CircleShape),
+                    )
+                }
+            }
+        }
+        if (seasonalBadge != null) {
+            SeasonalMenuBadge(
+                badge = seasonalBadge,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .offset(x = if (isNothing) 4.dp else 6.dp, y = (-6).dp)
+                    .zIndex(2f),
+            )
         }
     }
 }

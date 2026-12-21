@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">Ứng dụng sẽ khởi động lại trong vài giây để hoàn tất cập nhật.</string>
     <string name="updater_action_update_now">Cập nhật ngay</string>
     <string name="updater_action_retry">Thử lại</string>
+    <string name="weather_moon_obscured">Bị mây che khuất</string>
+    <string name="weather_moon_illumination_fmt">Chiếu sáng %1$d%%</string>
+    <string name="settings_seasonal_badges_title">Chi tiết theo mùa trên menu</string>
+    <string name="settings_seasonal_badges_desc">Hiển thị biểu tượng theo mùa tinh tế trên thẻ Trang chủ vào dịp lễ và các mùa</string>
 </resources>

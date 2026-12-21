@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">האפליקציה תופעל מחדש למספר שניות להשלמת העדכון.</string>
     <string name="updater_action_update_now">עדכן עכשיו</string>
     <string name="updater_action_retry">נסה שוב</string>
+    <string name="weather_moon_obscured">מוסתר בעננים</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% מואר</string>
+    <string name="settings_seasonal_badges_title">פרטים עונתיים בתפריט</string>
+    <string name="settings_seasonal_badges_desc">הצגת סמלים עונתיים עדינים בכרטיסיית הבית בחגים ובעונות השנה</string>
 </resources>

@@ -44,6 +44,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -51,6 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
@@ -88,6 +94,30 @@ private enum class ActionPickerTab {
 }
 
 /**
+ * Política pura (testável em JVM) de navegação `BACK` em 4 níveis no diálogo Mestre-Detalhe
+ * de remapeamento de teclas do comando.
+ */
+internal object RemoteRemapBackPolicy {
+    sealed interface BackOutcome {
+        data object CancelLearning : BackOutcome
+        data object CloseActionPicker : BackOutcome
+        data object ReturnToLeftPane : BackOutcome
+        data object CloseDialog : BackOutcome
+    }
+
+    fun resolveBackAction(
+        isLearningKey: Boolean,
+        isActionPickerOpen: Boolean,
+        isFocusInRightPane: Boolean,
+    ): BackOutcome = when {
+        isLearningKey -> BackOutcome.CancelLearning
+        isActionPickerOpen -> BackOutcome.CloseActionPicker
+        isFocusInRightPane -> BackOutcome.ReturnToLeftPane
+        else -> BackOutcome.CloseDialog
+    }
+}
+
+/**
  * Diálogo Mestre-Detalhe de 2 colunas para remapeamento de teclas do comando em Android TV:
  * - Faixa condicional no topo caso o serviço de Acessibilidade não esteja ativo;
  * - Coluna Esquerda (~38%): botão `+ Adicionar botão` + lista de botões mapeados (`1×` / `2×` / `Longo`);
@@ -113,6 +143,7 @@ fun RemoteRemapDialog(
     val nothingTokens = rememberNothingDotTokens()
 
     val addButtonFocusRequester = remember { FocusRequester() }
+    val selectedLeftItemFocusRequester = remember { FocusRequester() }
     val accessibilityBtnFocusRequester = remember { FocusRequester() }
     val singleGestureFocusRequester = remember { FocusRequester() }
     val doubleGestureFocusRequester = remember { FocusRequester() }
@@ -135,6 +166,8 @@ fun RemoteRemapDialog(
     var pendingGestureFocusSlot by remember { mutableStateOf<RemapGestureSlot?>(null) }
     var pendingAddButtonFocus by remember { mutableStateOf(false) }
     var pickerTab by remember { mutableStateOf(ActionPickerTab.SYSTEM) }
+    var attachedSelectedStorageKey by remember { mutableStateOf<String?>(null) }
+    var isFocusInRightPane by remember { mutableStateOf(false) }
 
     val keyStarLabel = stringResource(R.string.remote_remap_key_star)
     val keyTvInputLabel = stringResource(R.string.remote_remap_key_tv_input)
@@ -212,6 +245,38 @@ fun RemoteRemapDialog(
         RemapGestureSlot.SINGLE -> singleGestureFocusRequester
         RemapGestureSlot.DOUBLE -> doubleGestureFocusRequester
         RemapGestureSlot.LONG -> longGestureFocusRequester
+    }
+
+    fun returnFocusToLeftPane(): Boolean {
+        val canFocusSelected = selectedMapping != null &&
+            attachedSelectedStorageKey == selectedMapping.storageKey
+        val movedToSelected = if (canFocusSelected) {
+            runCatching { selectedLeftItemFocusRequester.requestFocus() }.isSuccess
+        } else {
+            false
+        }
+        if (movedToSelected) {
+            isFocusInRightPane = false
+            return true
+        }
+        val movedToAdd = runCatching { addButtonFocusRequester.requestFocus() }.isSuccess
+        if (movedToAdd) {
+            isFocusInRightPane = false
+        }
+        return movedToAdd
+    }
+
+    val returnToLeftKey = if (layoutDirection == LayoutDirection.Rtl) {
+        Key.DirectionRight
+    } else {
+        Key.DirectionLeft
+    }
+    val returnToLeftKeyModifier = Modifier.onPreviewKeyEvent { keyEvent ->
+        if (keyEvent.type == KeyEventType.KeyDown && keyEvent.key == returnToLeftKey) {
+            returnFocusToLeftPane()
+        } else {
+            false
+        }
     }
 
     LaunchedEffect(isAccessibilityEnabled) {
@@ -313,16 +378,25 @@ fun RemoteRemapDialog(
 
     PureGTvDialog(
         onDismissRequest = {
-            when {
-                isLearningKey -> {
+            when (
+                RemoteRemapBackPolicy.resolveBackAction(
+                    isLearningKey = isLearningKey,
+                    isActionPickerOpen = editingSlot != null,
+                    isFocusInRightPane = isFocusInRightPane,
+                )
+            ) {
+                RemoteRemapBackPolicy.BackOutcome.CancelLearning -> {
                     isLearningKey = false
                     pendingAddButtonFocus = true
                 }
-                editingSlot != null -> {
+                RemoteRemapBackPolicy.BackOutcome.CloseActionPicker -> {
                     pendingGestureFocusSlot = editingSlot
                     editingSlot = null
                 }
-                else -> closeDialog()
+                RemoteRemapBackPolicy.BackOutcome.ReturnToLeftPane -> {
+                    returnFocusToLeftPane()
+                }
+                RemoteRemapBackPolicy.BackOutcome.CloseDialog -> closeDialog()
             }
         },
     ) {
@@ -403,6 +477,7 @@ fun RemoteRemapDialog(
                             },
                             selected = false,
                             onClick = { closeDialog() },
+                            modifier = Modifier.onFocusChanged { if (it.hasFocus) isFocusInRightPane = false },
                         )
                     }
 
@@ -441,6 +516,7 @@ fun RemoteRemapDialog(
                                 onClick = { showAccessibilityDisclosure = true },
                                 modifier = Modifier
                                     .focusRequester(accessibilityBtnFocusRequester)
+                                    .onFocusChanged { if (it.hasFocus) isFocusInRightPane = false }
                                     .focusProperties { down = addButtonFocusRequester },
                             )
                         }
@@ -459,6 +535,7 @@ fun RemoteRemapDialog(
                                 .weight(0.38f)
                                 .fillMaxHeight()
                                 .focusGroup()
+                                .onFocusChanged { if (it.hasFocus) isFocusInRightPane = false }
                                 .clip(panelShape)
                                 .background(scheme.cardSurface.copy(alpha = 0.72f))
                                 .border(1.dp, scheme.outlineVariant, panelShape)
@@ -537,6 +614,16 @@ fun RemoteRemapDialog(
                                 ) {
                                     items(visibleMappings, key = { it.storageKey }) { item ->
                                         val isSelected = selectedMapping?.storageKey == item.storageKey
+                                        DisposableEffect(item.storageKey, isSelected) {
+                                            if (isSelected) {
+                                                attachedSelectedStorageKey = item.storageKey
+                                            }
+                                            onDispose {
+                                                if (attachedSelectedStorageKey == item.storageKey) {
+                                                    attachedSelectedStorageKey = null
+                                                }
+                                            }
+                                        }
                                         RemapLeftKeyRow(
                                             mapping = item,
                                             selected = isSelected,
@@ -552,6 +639,13 @@ fun RemoteRemapDialog(
                                                 pendingGestureFocusSlot = RemapGestureSlot.SINGLE
                                             },
                                             modifier = Modifier
+                                                .then(
+                                                    if (isSelected) {
+                                                        Modifier.focusRequester(selectedLeftItemFocusRequester)
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                )
                                                 .focusProperties {
                                                     val hasPickerItems = if (pickerTab == ActionPickerTab.SYSTEM) {
                                                         systemActions.isNotEmpty()
@@ -581,6 +675,7 @@ fun RemoteRemapDialog(
                             modifier = Modifier
                                 .weight(0.62f)
                                 .fillMaxHeight()
+                                .onFocusChanged { if (it.hasFocus) isFocusInRightPane = true }
                                 .clip(panelShape)
                                 .background(scheme.cardSurface.copy(alpha = 0.72f))
                                 .border(1.dp, scheme.outlineVariant, panelShape)
@@ -658,11 +753,16 @@ fun RemoteRemapDialog(
                                         },
                                         modifier = Modifier
                                             .focusRequester(removeButtonFocusRequester)
+                                            .then(returnToLeftKeyModifier)
                                             .focusProperties {
                                                 down = singleGestureFocusRequester
                                                 applyHorizontalFocus(
                                                     layoutDirection = layoutDirection,
-                                                    start = FocusRequester.Default,
+                                                    start = if (attachedSelectedStorageKey == activeMap.storageKey) {
+                                                        selectedLeftItemFocusRequester
+                                                    } else {
+                                                        addButtonFocusRequester
+                                                    },
                                                     end = FocusRequester.Cancel,
                                                 )
                                             },
@@ -728,12 +828,17 @@ fun RemoteRemapDialog(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .focusRequester(req)
+                                                .then(returnToLeftKeyModifier)
                                                 .focusProperties {
                                                     up = prevReq
                                                     down = nextReq
                                                     applyHorizontalFocus(
                                                         layoutDirection = layoutDirection,
-                                                        start = FocusRequester.Default,
+                                                        start = if (attachedSelectedStorageKey == activeMap.storageKey) {
+                                                            selectedLeftItemFocusRequester
+                                                        } else {
+                                                            addButtonFocusRequester
+                                                        },
                                                         end = FocusRequester.Cancel,
                                                     )
                                                 },

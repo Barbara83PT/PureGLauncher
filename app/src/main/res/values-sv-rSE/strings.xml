@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">Appen startas om i några sekunder för att slutföra uppdateringen.</string>
     <string name="updater_action_update_now">Uppdatera nu</string>
     <string name="updater_action_retry">Försök igen</string>
+    <string name="weather_moon_obscured">Skymd av moln</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% belyst</string>
+    <string name="settings_seasonal_badges_title">Säsongsdetaljer i menyn</string>
+    <string name="settings_seasonal_badges_desc">Visar diskreta säsongsikoner på fliken Hem vid högtider och årstider</string>
 </resources>

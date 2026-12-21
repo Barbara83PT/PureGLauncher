@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">Aplikacja uruchomi się ponownie na kilka sekund, aby dokończyć aktualizację.</string>
     <string name="updater_action_update_now">Aktualizuj teraz</string>
     <string name="updater_action_retry">Spróbuj ponownie</string>
+    <string name="weather_moon_obscured">Zasłonięty przez chmury</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% oświetlenia</string>
+    <string name="settings_seasonal_badges_title">Sezonowe detale w menu</string>
+    <string name="settings_seasonal_badges_desc">Pokazuje subtelne sezonowe ikony na karcie Start podczas świąt i pór roku</string>
 </resources>

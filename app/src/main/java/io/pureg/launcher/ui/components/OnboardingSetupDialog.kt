@@ -1,5 +1,6 @@
 package io.pureg.launcher.ui.components
 
+import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -51,6 +52,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -77,6 +79,10 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.request.allowRgb565
+import coil3.request.bitmapConfig
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.core.system.LocaleHelper
@@ -123,7 +129,107 @@ internal object OnboardingNavigationPolicy {
 }
 
 /**
- * Assistente de configuração inicial em **4 passos translúcidos** sobre a Home e wallpaper reais:
+ * Fundo de marca dedicado da PureG Launcher em ecrã inteiro apresentado por trás
+ * do Assistente Inicial (e de diálogos abertos a partir dele, como o Remapeamento),
+ * ocultando a Home/TopBar/Apps até o assistente ser concluído.
+ *
+ * Reage em tempo real ao modo Dia/Noite e aos 3 temas (Material, Glass, Nothing)
+ * usando exclusivamente tokens de [LocalPureGVisualScheme] e respeitando
+ * `preferRgb565` e `ultraLightActive`. Nunca aceita foco D-Pad.
+ */
+@Composable
+fun OnboardingBrandBackdrop(
+    isDay: Boolean = LocalPureGVisualScheme.current.isDay,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val scheme = LocalPureGVisualScheme.current
+    val perf = LocalPerformanceProfile.current
+    val ultraLight = perf.ultraLightActive
+
+    val brandDrawableRes = if (isDay) {
+        R.drawable.img_static_bg_brand_day
+    } else {
+        R.drawable.img_static_bg_brand_night
+    }
+
+    val imageRequest = remember(
+        context,
+        brandDrawableRes,
+        perf.preferRgb565,
+        perf.maxWallpaperWidthPx,
+        perf.maxWallpaperHeightPx,
+        ultraLight,
+    ) {
+        ImageRequest.Builder(context)
+            .data(brandDrawableRes)
+            .size(
+                perf.maxWallpaperWidthPx,
+                perf.maxWallpaperHeightPx,
+            )
+            .allowRgb565(perf.preferRgb565)
+            .bitmapConfig(
+                if (perf.preferRgb565) {
+                    Bitmap.Config.RGB_565
+                } else {
+                    Bitmap.Config.ARGB_8888
+                },
+            )
+            .allowHardware(!ultraLight)
+            .build()
+    }
+
+    val scrimBaseColor = when {
+        scheme.profile.isNothing && isDay -> scheme.surface
+        scheme.profile.isNothing -> scheme.surfaceDim
+        isDay -> scheme.readabilityScrim
+        else -> scheme.surfaceDim
+    }
+    val scrimAlpha = when {
+        scheme.profile.isNothing && isDay -> if (ultraLight) 0.42f else 0.34f
+        scheme.profile.isNothing -> if (ultraLight) 0.46f else 0.38f
+        scheme.profile.isGlass && isDay -> if (ultraLight) 0.36f else 0.24f
+        scheme.profile.isGlass -> if (ultraLight) 0.34f else 0.22f
+        isDay -> if (ultraLight) 0.28f else 0.18f
+        else -> if (ultraLight) 0.36f else 0.26f
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(scheme.surface)
+            .focusProperties { canFocus = false },
+    ) {
+        AsyncImage(
+            model = imageRequest,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (ultraLight) {
+                        Modifier.background(scrimBaseColor.copy(alpha = scrimAlpha))
+                    } else {
+                        Modifier.background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    scrimBaseColor.copy(alpha = (scrimAlpha + 0.12f).coerceAtMost(0.60f)),
+                                    scrimBaseColor.copy(alpha = scrimAlpha),
+                                    scrimBaseColor.copy(alpha = (scrimAlpha + 0.14f).coerceAtMost(0.65f)),
+                                ),
+                            ),
+                        )
+                    },
+                ),
+        )
+    }
+}
+
+/**
+ * Assistente de configuração inicial em **4 passos** sobre o fundo de marca dedicado PureG Launcher:
  * 1. Idioma, Tema (PureG Material / PureG Glass / PureG Nothing) e Dia/Noite
  * 2. Botão Home via Acessibilidade (com Divulgação Proeminente integrada) + Remapeamento opcional de teclas
  * 3. Cidade & Meteorologia (opcional, com autocomplete em tempo real e botão Saltar)
@@ -168,6 +274,8 @@ fun OnboardingSetupDialog(
     val bodyFirstFocusRequester = remember { FocusRequester() }
     val remapButtonFocusRequester = remember { FocusRequester() }
     val footerFocusRequester = remember { FocusRequester() }
+    val themeFocusRequesters = remember { MenuThemeMode.entries.associateWith { FocusRequester() } }
+    var pendingThemeFocusMode by remember { mutableStateOf<MenuThemeMode?>(null) }
     val onboardingScrollState = rememberScrollState()
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -203,6 +311,15 @@ fun OnboardingSetupDialog(
             wasRemoteRemapOpen = false
             withFrameNanos { }
             runCatching { remapButtonFocusRequester.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(selectedMenuThemeMode, pendingThemeFocusMode) {
+        val targetMode = pendingThemeFocusMode ?: return@LaunchedEffect
+        if (selectedMenuThemeMode == targetMode) {
+            withFrameNanos { }
+            runCatching { themeFocusRequesters.getValue(targetMode).requestFocus() }
+            pendingThemeFocusMode = null
         }
     }
 
@@ -310,8 +427,12 @@ fun OnboardingSetupDialog(
                                     selectedGlassDayNightMode = selectedGlassDayNightMode,
                                     bodyFirstFocusRequester = bodyFirstFocusRequester,
                                     footerFocusRequester = footerFocusRequester,
+                                    themeFocusRequesters = themeFocusRequesters,
                                     onLanguageChange = onLanguageChange,
-                                    onMenuThemeModeChange = onMenuThemeModeChange,
+                                    onMenuThemeModeChange = { mode ->
+                                        pendingThemeFocusMode = mode
+                                        onMenuThemeModeChange(mode)
+                                    },
                                     onGlassDayNightModeChange = onGlassDayNightModeChange,
                                 )
 
@@ -667,6 +788,7 @@ internal fun OnboardingStepLanguageAndTheme(
     selectedGlassDayNightMode: GlassDayNightMode,
     bodyFirstFocusRequester: FocusRequester,
     footerFocusRequester: FocusRequester,
+    themeFocusRequesters: Map<MenuThemeMode, FocusRequester> = emptyMap(),
     onLanguageChange: (String) -> Unit,
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
     onGlassDayNightModeChange: (GlassDayNightMode) -> Unit,
@@ -742,21 +864,36 @@ internal fun OnboardingStepLanguageAndTheme(
             subtitle = "",
             selected = selectedMenuThemeMode == MenuThemeMode.GOOGLE_TV,
             onClick = { onMenuThemeModeChange(MenuThemeMode.GOOGLE_TV) },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .then(
+                    themeFocusRequesters[MenuThemeMode.GOOGLE_TV]
+                        ?.let { Modifier.focusRequester(it) } ?: Modifier,
+                ),
         )
         OnboardingChoiceTile(
             title = stringResource(R.string.settings_menu_theme_liquid_glass),
             subtitle = "",
             selected = selectedMenuThemeMode == MenuThemeMode.LIQUID_GLASS,
             onClick = { onMenuThemeModeChange(MenuThemeMode.LIQUID_GLASS) },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .then(
+                    themeFocusRequesters[MenuThemeMode.LIQUID_GLASS]
+                        ?.let { Modifier.focusRequester(it) } ?: Modifier,
+                ),
         )
         OnboardingChoiceTile(
             title = stringResource(R.string.settings_menu_theme_nothing_os),
             subtitle = "",
             selected = selectedMenuThemeMode == MenuThemeMode.NOTHING_OS,
             onClick = { onMenuThemeModeChange(MenuThemeMode.NOTHING_OS) },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .then(
+                    themeFocusRequesters[MenuThemeMode.NOTHING_OS]
+                        ?.let { Modifier.focusRequester(it) } ?: Modifier,
+                ),
         )
     }
 

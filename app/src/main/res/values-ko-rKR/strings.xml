@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">업데이트를 완료하기 위해 앱이 몇 초간 다시 시작됩니다.</string>
     <string name="updater_action_update_now">지금 업데이트</string>
     <string name="updater_action_retry">다시 시도</string>
+    <string name="weather_moon_obscured">구름에 가려짐</string>
+    <string name="weather_moon_illumination_fmt">조도 %1$d%%</string>
+    <string name="settings_seasonal_badges_title">메뉴 시즌 디테일</string>
+    <string name="settings_seasonal_badges_desc">명절과 계절에 맞춰 홈 탭에 은은한 시즌 아이콘을 표시합니다</string>
 </resources>

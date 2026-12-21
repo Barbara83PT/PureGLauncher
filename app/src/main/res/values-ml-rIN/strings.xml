@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">അപ്ഡേറ്റ് പൂർത്തിയാക്കാൻ ആപ്പ് കുറച്ച് സെക്കൻഡ് റീസ്റ്റാർട്ട് ചെയ്യും.</string>
     <string name="updater_action_update_now">ഇപ്പോൾ അപ്ഡേറ്റ് ചെയ്യുക</string>
     <string name="updater_action_retry">വീണ്ടും ശ്രമിക്കുക</string>
+    <string name="weather_moon_obscured">മേഘങ്ങളാൽ മറഞ്ഞിരിക്കുന്നു</string>
+    <string name="weather_moon_illumination_fmt">%1$d%% പ്രകാശം</string>
+    <string name="settings_seasonal_badges_title">മെനുവിലെ സീസണൽ വിശദാംശങ്ങൾ</string>
+    <string name="settings_seasonal_badges_desc">ആഘോഷങ്ങളിലും ഋതുക്കളിലും ഹോം ടാബിൽ ലളിതമായ സീസണൽ ഐക്കണുകൾ കാണിക്കുക</string>
 </resources>

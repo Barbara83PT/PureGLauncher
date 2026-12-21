@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">更新を完了するため、アプリが数秒間再起動します。</string>
     <string name="updater_action_update_now">今すぐ更新</string>
     <string name="updater_action_retry">再試行</string>
+    <string name="weather_moon_obscured">雲に隠れています</string>
+    <string name="weather_moon_illumination_fmt">輝面比 %1$d%%</string>
+    <string name="settings_seasonal_badges_title">メニューの季節アクセント</string>
+    <string name="settings_seasonal_badges_desc">祝日や季節に合わせてホームタブにさりげないアイコンを表示します</string>
 </resources>

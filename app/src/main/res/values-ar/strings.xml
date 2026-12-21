@@ -613,4 +613,8 @@
     <string name="updater_restart_notice">سيتم إعادة تشغيل التطبيق لبضع ثوانٍ لإكمال التحديث.</string>
     <string name="updater_action_update_now">تحديث الآن</string>
     <string name="updater_action_retry">إعادة المحاولة</string>
+    <string name="weather_moon_obscured">مخفي خلف الغيوم</string>
+    <string name="weather_moon_illumination_fmt">مضاء بنسبة %1$d%%</string>
+    <string name="settings_seasonal_badges_title">تفاصيل موسمية في القائمة</string>
+    <string name="settings_seasonal_badges_desc">عرض رموز موسمية لطيفة على تبويب الرئيسية في المناسبات والفصول</string>
 </resources>

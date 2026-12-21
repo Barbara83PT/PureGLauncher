@@ -31,7 +31,9 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.feature.weather.MoonWeatherInfo
 import io.pureg.launcher.feature.weather.WeatherState
+import io.pureg.launcher.ui.components.MoonPhaseIcon
 import io.pureg.launcher.ui.components.SettingsSystemStatus
 import io.pureg.launcher.ui.components.readSettingsSystemStatus
 import io.pureg.launcher.ui.theme.LocalNothingDotMatrixClockEnabled
@@ -59,6 +61,7 @@ internal fun NothingHomeHero(
     inkShadow: Shadow?,
     moduleContainer: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
+    moonInfo: MoonWeatherInfo? = null,
     onWeatherClick: (() -> Unit)? = null,
     weatherModifier: Modifier = Modifier,
 ) {
@@ -181,8 +184,9 @@ internal fun NothingHomeHero(
                     )
                 } else {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
                             text = weatherState.temperatureCelsius?.let { "$it°C" } ?: "--",
@@ -210,7 +214,33 @@ internal fun NothingHomeHero(
                             color = moduleInkSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
+                        if (moonInfo != null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                MoonPhaseIcon(
+                                    phase = moonInfo.phase,
+                                    tint = moduleInkSecondary,
+                                    isObscuredByClouds = moonInfo.isObscuredByClouds,
+                                    modifier = Modifier.size(13.dp),
+                                )
+                                Text(
+                                    text = "${moonInfo.illuminationPercent}%",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = scheme.displayFont,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum",
+                                        letterSpacing = 0.6.sp,
+                                    ),
+                                    color = moduleInkSecondary,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
                     }
                 }
             }
