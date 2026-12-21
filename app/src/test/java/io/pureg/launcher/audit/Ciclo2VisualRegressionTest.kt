@@ -93,8 +93,8 @@ class Ciclo2VisualRegressionTest {
         for (rel in listOf("ui/screens/SettingsScreen.kt", "ui/screens/settings/AdvancedAboutSettingsPane.kt")) {
             assertFalse("$rel não pode concatenar versão hardcoded", read(rel).contains("\"v\${BuildConfig.VERSION_NAME}\""))
         }
-        assertTrue(readStrings("values").contains("app_version_format"))
-        assertTrue(readStrings("values-pt-rPT").contains("app_version_format"))
+        assertTrue(readStrings("values").contains("updater_current_version_format"))
+        assertTrue(readStrings("values-pt-rPT").contains("updater_current_version_format"))
     }
 
     @Test

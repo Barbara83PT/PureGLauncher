@@ -12,8 +12,6 @@
     <string name="home_now_playing_title">Spilles nå</string>
     <string name="home_favorites_title">Favorittapper</string>
     <string name="home_favorites_zen_hint">Press OK to open · Hold OK for options</string>
-    <string name="home_trio_messages_empty">No active daily messages right now.</string>
-    <string name="weather_not_configured">Velg by i Innstillinger</string>
     <string name="weather_loading">Oppdaterer været…</string>
     <string name="weather_error">Været er utilgjengelig</string>
     <string name="weather_condition_clear">Klart</string>
@@ -122,9 +120,7 @@
     <string name="app_menu_unhide">Vis ikon igjen</string>
     <string name="app_menu_uninstall">Avinstaller</string>
     <string name="app_menu_close">Lukk</string>
-    <string name="app_version_format">v%1$s</string>
     <string name="app_version_badge_format">%1$s · v%2$s</string>
-    <string name="remote_remap_detected_hint">Choose what this key should do.</string>
     <string name="apps_move_mode_banner">Flyttemodus er aktiv for %1$s: bruk piltastene for å endre rekkefølge, og trykk OK eller Tilbake når du er ferdig.</string>
     <string name="apps_move_mode_indicator">Flytter</string>
     <string name="apps_move_mode_done">Ferdig</string>
@@ -147,7 +143,6 @@
     <string name="settings_language_system">Systemstandard</string>
     <string name="restore_stock_standard_confirm_desc">Vil du åpne Android TVs startsidevelger for å bytte tilbake til produsentens standardstartside?</string>
     <string name="restore_stock_standard_confirm_btn">Åpne startsidevelger</string>
-    <string name="settings_private_dns_title">Privat DNS</string>
     <string name="settings_screensaver_title">Skjermsparer / Låseskjerm</string>
     <string name="settings_restore_stock_title">Tilbake til standardstartsiden</string>
     <string name="settings_restore_stock_open_picker">Åpne velger for standard startside</string>
@@ -165,7 +160,6 @@
     <string name="screensaver_preview">Forhåndsvisning</string>
     <string name="screensaver_exit_hint">Press any key to exit</string>
     <string name="screensaver_locked_badge">Locked</string>
-    <string name="screensaver_back_badge">[BACK] UNLOCK</string>
     <string name="screensaver_now_playing_prefix">Playing · %1$s</string>
     <string name="screensaver_status_selected">Aktiv systemskjermsparer · %1$d/4 elementer aktivert</string>
     <string name="screensaver_status_not_selected">Ikke valgt i systemet ennå · %1$d/4 elementer aktivert</string>
@@ -244,7 +238,6 @@
     <string name="dw_qa_reset_desc">Deaktiver QA-forhåndsvisning og gjenopprett vær og klokke for din virkelige plassering</string>
     <string name="dw_city_dialog_title">Plassering for dynamisk bakgrunn</string>
     <string name="dw_city_dialog_subtitle">Søk via Open-Meteo-geokoding eller finn plasseringen din automatisk.</string>
-    <string name="dw_city_dialog_search">Søk</string>
     <string name="dw_city_dialog_searching">Søker etter byer i Open-Meteo…</string>
     <string name="dw_city_dialog_results">Søkeresultater</string>
     <string name="dw_season_spring">Vår</string>
@@ -303,7 +296,6 @@
     <string name="settings_tmdb_token_rejected_desc">TMDB rejected this token. Open to replace it.</string>
     <string name="settings_tmdb_token_rejected_badge">Rejected</string>
     <string name="weather_stale">older data</string>
-    <string name="weather_fallback_city">default city</string>
     <string name="weather_forecast_hourly_title">Next hours</string>
     <string name="weather_forecast_daily_title">Next 7 days</string>
     <string name="weather_forecast_today">Today</string>
@@ -352,7 +344,6 @@
     <string name="settings_update_check">Check for updates</string>
     <string name="settings_update_checking">Checking…</string>
     <string name="settings_nav_background_lock">Background &amp; Lock Screen</string>
-    <string name="settings_lock_android_action_title">Enable Lock Screen on Android</string>
     <string name="updater_dialog_title">Oppdateringer for PureG Launcher</string>
     <string name="updater_check_button">Se etter oppdateringer</string>
     <string name="updater_current_version_format">Gjeldende versjon: %1$s</string>
@@ -412,8 +403,6 @@
     <string name="settings_remote_remap_title">Tilordne fjernkontrollknapper på nytt</string>
     <string name="settings_remote_remap_desc">Tilordne apper eller handlinger til fjernkontrollknapper for TV/streaming med samme tilgjengelighetstjeneste.</string>
     <string name="remote_remap_learning_wait">Trykk på en knapp på fjernkontrollen...</string>
-    <string name="remote_remap_detect_key">Oppdag fjernkontrollknapp</string>
-    <string name="remote_remap_keys_header">Tilpassbare knapper</string>
     <string name="remote_remap_need_accessibility">Aktiver tilgjengelighet først for å avskjære fjernnøkler</string>
     <string name="remote_remap_gesture_single">Enkelt trykk</string>
     <string name="remote_remap_gesture_double">Dobbelttrykk</string>
@@ -434,17 +423,17 @@
     <string name="remote_remap_action_settings">Åpne PureG-innstillinger</string>
     <string name="remote_remap_action_disable">Deaktiver-knapp (hindre utilsiktet trykk)</string>
     <string name="remote_remap_action_app_prefix">App:</string>
-    <string name="remote_remap_add_button">+ Add button</string>
-    <string name="remote_remap_empty_title">No buttons remapped yet</string>
-    <string name="remote_remap_empty_desc">Press «+ Add button» and tap any button on your remote.</string>
-    <string name="remote_remap_remove_button">Remove</string>
-    <string name="remote_remap_open_accessibility">Enable Accessibility</string>
-    <string name="remote_remap_learning_title">Waiting for remote button…</string>
-    <string name="remote_remap_learning_cancel_hint">Press BACK to cancel. Navigation and Back keys are protected.</string>
-    <string name="remote_remap_tab_system">System Actions</string>
-    <string name="remote_remap_tab_apps">Open App</string>
-    <string name="remote_remap_badge_long">Long</string>
-    <string name="remote_remap_select_prompt">Select a button on the left or add a new one.</string>
+    <string name="remote_remap_add_button">+ Legg til knapp</string>
+    <string name="remote_remap_empty_title">Ingen knapper tilordnet ennå</string>
+    <string name="remote_remap_empty_desc">Trykk på «+ Legg til knapp» og trykk på en knapp på fjernkontrollen.</string>
+    <string name="remote_remap_remove_button">Fjern</string>
+    <string name="remote_remap_open_accessibility">Aktiver Tilgjengelighet</string>
+    <string name="remote_remap_learning_title">Venter på fjernkontrollknapp…</string>
+    <string name="remote_remap_learning_cancel_hint">Trykk TILBAKE for å avbryte. Navigasjons- og Tilbake-taster er beskyttet.</string>
+    <string name="remote_remap_tab_system">Systemhandlinger</string>
+    <string name="remote_remap_tab_apps">Åpne app</string>
+    <string name="remote_remap_badge_long">Langt</string>
+    <string name="remote_remap_select_prompt">Velg en knapp til venstre eller legg til en ny.</string>
     <string name="onboarding_setup_subtitle">Innledende oppsett</string>
     <string name="onboarding_step_language_short">Språk</string>
     <string name="onboarding_step_theme_short">Visuell stil</string>
@@ -476,8 +465,8 @@
     <string name="settings_simkl_qr_loading">Generating QR…</string>
     <string name="settings_dominant_icon_accent_title">Dominant Icon Accent Highlight</string>
     <string name="settings_dominant_icon_accent_desc">Adapts the card focus ring to the app icon palette</string>
-    <string name="settings_media_island_title">Dynamic Media Island</string>
-    <string name="settings_media_island_desc">Shows compact playback controls in the centre while media is playing</string>
+    <string name="settings_media_island_title">Dynamic Medier Island</string>
+    <string name="settings_media_island_desc">Shows compact playback controls in the centre while medier is playing</string>
     <string name="settings_topbar_vpn_badge_title">VPN Quick Shield in Top Bar</string>
     <string name="settings_topbar_vpn_badge_desc">Displays the VPN status shield next to Settings</string>
     <string name="settings_expressive_focus_scale_title">Marked Scale on D-Pad Focus</string>
@@ -517,7 +506,6 @@
     <string name="settings_memory_profile_auto">Automatic</string>
     <string name="settings_memory_profile_balanced">Balanced</string>
     <string name="settings_memory_profile_ultra_light">Ultra-Light</string>
-    <string name="settings_memory_profile_ram_desc">Device RAM: %1$d MB · Ultra-Light disables heavy blur and animations</string>
     <string name="settings_acc_icons_title">App Icons &amp; Tiles</string>
     <string name="settings_acc_motion_title">Motion &amp; D-Pad Focus</string>
     <string name="settings_acc_dream_title">Screensaver (PureG Dream)</string>
@@ -541,7 +529,7 @@
     <string name="privacy_policy_section_network_title">2. Optional External Connections (HTTPS)</string>
     <string name="privacy_policy_section_network_body">External requests only occur for features you enable: Open-Meteo for weather forecasts of the city you manually select (no automatic GPS or IP location), Simkl (opt-in OAuth2 PIN) for Continue Watching, TMDB (opt-in personal token) for artwork enrichment, and an optional personal .txt message URL.</string>
     <string name="privacy_policy_section_permissions_title">3. Sensitive Permissions</string>
-    <string name="privacy_policy_section_permissions_body">AccessibilityService is optional, declares canRetrieveWindowContent=false, and is used strictly to detect the Home button and remapped remote keys without reading screen content. NotificationListenerService only reads active media playback metadata (title/artist) and never reads personal notifications. QUERY_ALL_PACKAGES is used exclusively to list and launch installed TV apps.</string>
+    <string name="privacy_policy_section_permissions_body">AccessibilityService is optional, declares canRetrieveWindowContent=false, and is used strictly to detect the Home button and remapped remote keys without reading screen content. NotificationListenerService only reads active medier playback metadata (title/artist) and never reads personal notifications. QUERY_ALL_PACKAGES is used exclusively to list and launch installed TV apps.</string>
     <string name="privacy_policy_section_control_title">4. Your Control &amp; Data Deletion</string>
     <string name="privacy_policy_section_control_body">You can disconnect Simkl, remove your TMDB token, clear your weather city, revoke Android TV permissions or clear app data at any time.</string>
     <string name="privacy_policy_qr_hint">Scan to read online</string>
@@ -610,9 +598,19 @@
     <string name="settings_clear_cache_restart_title">Clear cache &amp; restart</string>
     <string name="settings_clear_cache_restart_desc">Clears image cache and restarts the launcher interface</string>
     <string name="settings_clear_cache_restart_done">Cache cleared. Restarting launcher…</string>
-    <string name="weather_city_autocomplete_hint">Type at least 2 characters to see city suggestions</string>
-    <string name="onboarding_remap_remote_btn">Remap remote keys</string>
-    <string name="onboarding_step_city_short">City &amp; Weather</string>
-    <string name="onboarding_city_desc">Choose your city for weather and dynamic sky (optional — no automatic location).</string>
-    <string name="home_weather_set_city">Set city</string>
+    <string name="weather_city_autocomplete_hint">Skriv minst 2 tegn for å se byforslag</string>
+    <string name="onboarding_remap_remote_btn">Tilordne fjernkontrollknapper</string>
+    <string name="onboarding_step_city_short">By og vær</string>
+    <string name="onboarding_city_desc">Velg byen din for vær og dynamisk himmel (valgfritt — ingen automatisk posisjon).</string>
+    <string name="home_weather_set_city">Velg by</string>
+    <string name="updater_notes_title">Nyheter</string>
+    <string name="updater_notes_empty">Ingen versjonsnotater tilgjengelig for denne versjonen.</string>
+    <string name="updater_sha256_verified_badge">SHA-256 verifisert</string>
+    <string name="updater_step_check">Sjekk</string>
+    <string name="updater_step_download">Last ned</string>
+    <string name="updater_step_verify">Verifiser SHA-256</string>
+    <string name="updater_step_install">Installer</string>
+    <string name="updater_restart_notice">Appen starter på nytt i noen sekunder for å fullføre oppdateringen.</string>
+    <string name="updater_action_update_now">Oppdater nå</string>
+    <string name="updater_action_retry">Prøv igjen</string>
 </resources>

@@ -31,6 +31,44 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+internal data class ArtworkCacheKey(
+    val packageName: String,
+    val title: String,
+    val artist: String,
+    val generationId: Int,
+    val maxSizePx: Int,
+)
+
+/**
+ * Cache leve de 1 entrada para o último `Bitmap` escalado da capa multimédia,
+ * evitando alocações e recomposições repetidas quando o `MediaMetadata` não mudou.
+ */
+internal class ScaledArtworkCache<T : Any> {
+    private var lastKey: ArtworkCacheKey? = null
+    private var lastValue: T? = null
+
+    fun getOrCompute(key: ArtworkCacheKey, compute: () -> T?): T? {
+        val cached = lastValue
+        if (lastKey == key && cached != null) {
+            return cached
+        }
+        val computed = compute()
+        if (computed != null) {
+            lastKey = key
+            lastValue = computed
+        } else {
+            lastKey = null
+            lastValue = null
+        }
+        return computed
+    }
+
+    fun clear() {
+        lastKey = null
+        lastValue = null
+    }
+}
+
 /**
  * Núcleo puro de coordenação/serialização (testável em JVM) que garante execução estritamente
  * sequencial de sincronizações de sessões multimédia e cache de labels de pacotes sem corridas.
@@ -114,6 +152,7 @@ class NowPlayingRepository(
     private var activeControllers: List<MediaController> = emptyList()
     private var listenerRegistered = false
     private val controllerCallbacks = mutableMapOf<MediaController, MediaController.Callback>()
+    private val artworkCache = ScaledArtworkCache<Bitmap>()
 
     @Volatile
     private var selectedController: MediaController? = null
@@ -122,9 +161,12 @@ class NowPlayingRepository(
     private var cachedMaxArtworkSizePx: Int? = null
 
     private val activeSessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
+        if (closed.get()) return@OnActiveSessionsChangedListener
         val snapshot = controllers.orEmpty()
         workerScope.launch {
+            if (closed.get()) return@launch
             coordinator.runSerialized {
+                if (closed.get()) return@runSerialized
                 updateControllersLocked(snapshot)
             }
         }
@@ -149,8 +191,10 @@ class NowPlayingRepository(
     fun close() {
         if (!closed.compareAndSet(false, true)) return
         PureGMediaNotificationListener.setConnectionListener(null)
+        mainHandler.removeCallbacksAndMessages(null)
         unregisterSessionListenerLocked()
         clearControllersLocked()
+        artworkCache.clear()
         _nowPlaying.value = null
         workerScope.cancel()
     }
@@ -175,6 +219,7 @@ class NowPlayingRepository(
     }
 
     private fun syncPermissionAndSessionsLocked() {
+        if (closed.get()) return
         val granted = runCatching {
             PureGMediaNotificationListener.isEnabled(appContext)
         }.getOrDefault(false)
@@ -265,20 +310,21 @@ class NowPlayingRepository(
     }
 
     private fun updateControllersLocked(controllers: List<MediaController>) {
+        if (closed.get()) return
         clearControllersLocked()
         activeControllers = controllers
         controllers.forEach { controller ->
             val callback = object : MediaController.Callback() {
                 override fun onMetadataChanged(metadata: MediaMetadata?) {
-                    scheduleRecompute()
+                    if (!closed.get()) scheduleRecompute()
                 }
 
                 override fun onPlaybackStateChanged(state: PlaybackState?) {
-                    scheduleRecompute()
+                    if (!closed.get()) scheduleRecompute()
                 }
 
                 override fun onSessionDestroyed() {
-                    syncPermissionAndSessions()
+                    if (!closed.get()) syncPermissionAndSessions()
                 }
             }
             controllerCallbacks[controller] = callback
@@ -288,9 +334,12 @@ class NowPlayingRepository(
     }
 
     private fun scheduleRecompute() {
+        if (closed.get()) return
         workerScope.launch {
+            if (closed.get()) return@launch
             try {
                 coordinator.runSerialized {
+                    if (closed.get()) return@runSerialized
                     recomputeNowPlayingLocked()
                 }
             } catch (ce: CancellationException) {
@@ -302,8 +351,10 @@ class NowPlayingRepository(
     }
 
     private fun recomputeNowPlayingLocked() {
+        if (closed.get()) return
         if (activeControllers.isEmpty()) {
             selectedController = null
+            artworkCache.clear()
             _nowPlaying.value = null
             return
         }
@@ -339,6 +390,7 @@ class NowPlayingRepository(
         )
         if (bestCandidate == null) {
             selectedController = null
+            artworkCache.clear()
             _nowPlaying.value = null
             return
         }
@@ -350,17 +402,26 @@ class NowPlayingRepository(
 
         val metadata = matchedController?.metadata
         val maxArtworkSize = resolveMaxArtworkSizePx()
+        val resolvedTitle = bestCandidate.title?.takeIf { it.isNotBlank() } ?: bestCandidate.appLabel
+        val resolvedArtist = bestCandidate.artist.orEmpty()
         val fallbackBitmap = if (bestCandidate.artworkUri.isNullOrBlank()) {
-            extractDownsampledArtwork(metadata, maxArtworkSize)
+            extractDownsampledArtwork(
+                packageName = bestCandidate.packageName,
+                title = resolvedTitle,
+                artist = resolvedArtist,
+                metadata = metadata,
+                maxSizePx = maxArtworkSize,
+            )
         } else {
+            artworkCache.clear()
             null
         }
 
         _nowPlaying.value = NowPlayingState(
             packageName = bestCandidate.packageName,
             appLabel = bestCandidate.appLabel,
-            title = bestCandidate.title?.takeIf { it.isNotBlank() } ?: bestCandidate.appLabel,
-            artist = bestCandidate.artist.orEmpty(),
+            title = resolvedTitle,
+            artist = resolvedArtist,
             artworkUri = bestCandidate.artworkUri,
             artworkBitmap = fallbackBitmap,
             isPlaying = NowPlayingSelector.isActivelyPlaying(bestCandidate.playbackState),
@@ -380,22 +441,41 @@ class NowPlayingRepository(
         return computed
     }
 
-    private fun extractDownsampledArtwork(metadata: MediaMetadata?, maxSizePx: Int): Bitmap? {
+    private fun extractDownsampledArtwork(
+        packageName: String,
+        title: String,
+        artist: String,
+        metadata: MediaMetadata?,
+        maxSizePx: Int,
+    ): Bitmap? {
         val raw = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
             ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
-            ?: return null
-
-        val dims = NowPlayingSyncCoordinator.computeDownscaledDimensions(
-            srcWidth = raw.width,
-            srcHeight = raw.height,
-            maxSizePx = maxSizePx,
-        ) ?: return null
-        val (targetW, targetH) = dims
-        if (targetW == raw.width && targetH == raw.height) {
-            return raw
+        if (raw == null) {
+            artworkCache.clear()
+            return null
         }
-        return runCatching { Bitmap.createScaledBitmap(raw, targetW, targetH, true) }.getOrNull()
+
+        val cacheKey = ArtworkCacheKey(
+            packageName = packageName,
+            title = title,
+            artist = artist,
+            generationId = raw.generationId,
+            maxSizePx = maxSizePx,
+        )
+        return artworkCache.getOrCompute(cacheKey) {
+            val dims = NowPlayingSyncCoordinator.computeDownscaledDimensions(
+                srcWidth = raw.width,
+                srcHeight = raw.height,
+                maxSizePx = maxSizePx,
+            ) ?: return@getOrCompute null
+            val (targetW, targetH) = dims
+            if (targetW == raw.width && targetH == raw.height) {
+                raw
+            } else {
+                runCatching { Bitmap.createScaledBitmap(raw, targetW, targetH, true) }.getOrNull()
+            }
+        }
     }
 
     companion object {

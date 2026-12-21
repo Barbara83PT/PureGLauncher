@@ -1199,13 +1199,13 @@ internal fun SettingsThemeDirectSelectorRow(
                             modifier = Modifier
                                 .size(32.dp)
                                 .background(swatchBrush, RoundedCornerShape(10.dp))
-                                .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(10.dp)),
+                                .border(1.dp, scheme.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(10.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 painter = painterResource(iconRes),
                                 contentDescription = null,
-                                tint = if (mode == MenuThemeMode.LIQUID_GLASS) Color(0xFF003547) else Color.White,
+                                tint = scheme.notificationBadgeFg,
                                 modifier = Modifier.size(16.dp),
                             )
                         }

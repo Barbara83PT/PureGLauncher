@@ -311,11 +311,16 @@ class GitHubUpdaterTest {
     }
 
     @Test
-    fun `comparador de versoes trata prefixo debloat e pre-lancamentos corretamente`() {
-        assertTrue(GitHubVersionComparator.isRemoteNewer("1.0.3-debloat", "debloat-v1.0.4"))
+    fun `comparador de versoes ancora regex no inicio e trata pre-lancamentos corretamente`() {
+        assertTrue(GitHubVersionComparator.isRemoteNewer("1.0.3-debloat", "v1.0.4"))
         assertTrue(GitHubVersionComparator.isRemoteNewer("1.0.4-rc1", "1.0.4"))
         assertEquals(false, GitHubVersionComparator.isRemoteNewer("1.0.4", "v1.0.4-rc2"))
         assertTrue(GitHubVersionComparator.isRemoteNewer("1.0.4-alpha1", "1.0.4-beta1"))
+        // Regex ancorada ao início após v/V opcional: prefixos arbitrários não extraem versão falsa
+        assertEquals("", GitHubVersionComparator.normalizeVersion("release-2026"))
+        assertEquals("", GitHubVersionComparator.normalizeVersion("dev-latest-2"))
+        assertEquals("1.0.0.3", GitHubVersionComparator.normalizeVersion("V1.0.0.3"))
+        assertFalse(GitHubVersionComparator.isRemoteNewer("1.0.0.2", "release-9999"))
     }
 
     @Test
@@ -485,5 +490,77 @@ class GitHubUpdaterTest {
             "9b0e8fd9e0d158232584200b66a6d8498e605968112e2d3472e0269adc323263",
             fp,
         )
+    }
+
+    @Test
+    fun `parser filtra APK debug quando allowDebugFallback e falso`() {
+        val debugOnlyJson = """
+            {
+              "tag_name": "v1.0.0.3",
+              "body": "Debug build",
+              "assets": [
+                {
+                  "name": "PureGLauncher-github-debug.apk",
+                  "url": "https://api.github.com/repos/Barbara83PT/PureGLauncher/releases/assets/701",
+                  "size": 15000000
+                }
+              ]
+            }
+        """.trimIndent()
+        assertNull(GitHubReleaseParser.parseLatestRelease(debugOnlyJson, allowDebugFallback = false))
+        assertNotNull(GitHubReleaseParser.parseLatestRelease(debugOnlyJson, allowDebugFallback = true))
+    }
+
+    @Test
+    fun `extractReadableReleaseNotes remove seccao tecnica SHA-256 e preserva novidades`() {
+        val rawBody = """
+            ## PureG Launcher 1.0.0.3
+
+            - Melhorias no foco D-Pad
+            - **Correções** de contraste Dia/Noite
+
+            ### Hashes SHA-256
+
+            ```
+            aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  PureGLauncher-github-release.apk
+            ```
+
+            O atualizador integrado verifica o hash deste ficheiro antes de instalar.
+        """.trimIndent()
+
+        val cleaned = GitHubReleaseParser.extractReadableReleaseNotes(rawBody)
+        assertTrue(cleaned.contains("• Melhorias no foco D-Pad"))
+        assertTrue(cleaned.contains("• Correções de contraste Dia/Noite"))
+        assertFalse(cleaned.contains("Hashes SHA-256"))
+        assertFalse(cleaned.contains("aaaaaaaaaaaaaaaa"))
+        assertFalse(cleaned.contains("verifica o hash deste ficheiro"))
+    }
+
+    @Test
+    fun `resolveExpectedSha256 falha fechado em erro de rede quando checksumUrl existe`() {
+        val client = GitHubReleaseClient()
+        val assetWithChecksum = GitHubReleaseAsset(
+            name = "PureGLauncher-github-release.apk",
+            apiUrl = "https://api.github.com/repos/Barbara83PT/PureGLauncher/releases/assets/801",
+            sizeBytes = 10_000_000L,
+            contentType = "application/vnd.android.package-archive",
+            expectedSha256 = null,
+            checksumUrl = "https://api.github.com/repos/Barbara83PT/PureGLauncher/releases/assets/802",
+        )
+
+        val failedLookup = client.resolveExpectedSha256(
+            asset = assetWithChecksum,
+            token = null,
+            checksumFetcher = { _, _ -> Result.failure(java.io.IOException("SocketTimeout")) },
+        )
+        assertTrue(failedLookup is GitHubReleaseClient.ChecksumLookupResult.NetworkOrIoError)
+
+        val validHash = "f".repeat(64)
+        val okLookup = client.resolveExpectedSha256(
+            asset = assetWithChecksum,
+            token = null,
+            checksumFetcher = { _, _ -> Result.success("$validHash  PureGLauncher-github-release.apk\n") },
+        )
+        assertEquals(GitHubReleaseClient.ChecksumLookupResult.Found(validHash), okLookup)
     }
 }

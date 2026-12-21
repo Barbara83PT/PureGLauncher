@@ -1,6 +1,7 @@
 package io.pureg.launcher
 
 import android.app.Application
+import android.os.Looper
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -29,6 +30,10 @@ import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.data.WallpaperPackRepository
 import io.pureg.launcher.feature.watchnext.WatchNextRepository
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import okio.Path.Companion.toOkioPath
 
 /**
@@ -109,13 +114,25 @@ class PureGApplication : Application(), SingletonImageLoader.Factory {
     lateinit var container: AppContainer
         private set
 
+    @Volatile
+    private var cachedForceUltraLight: Boolean? = null
+
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        CoroutineScope(SupervisorJob() + Dispatchers.IO + container.coroutineExceptionHandler).launch {
+            cachedForceUltraLight = LauncherPreferencesRepository.readCachedForceUltraLightMode(this@PureGApplication)
+        }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
-        val forceUltraLight = LauncherPreferencesRepository.readCachedForceUltraLightMode(this)
+        val forceUltraLight = cachedForceUltraLight ?: if (Looper.myLooper() != Looper.getMainLooper()) {
+            LauncherPreferencesRepository.readCachedForceUltraLightMode(this).also {
+                cachedForceUltraLight = it
+            }
+        } else {
+            false
+        }
 
         val profile = container.memoryMonitor.buildProfile(forceUltraLight = forceUltraLight)
         val diskCacheLimitBytes = if (profile.ultraLightActive || profile.isLowRamHardware) {

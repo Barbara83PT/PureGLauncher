@@ -35,7 +35,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,15 +53,11 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.AppIconMetrics
-import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.AppMoveModeState
-import io.pureg.launcher.ui.components.AppTileDpadKeyHandler
-import io.pureg.launcher.ui.components.AppTileKeyAction
 import io.pureg.launcher.ui.components.FavoritesEmptyState
 import io.pureg.launcher.ui.components.PureGAppIconCard
 import io.pureg.launcher.ui.components.PureGFilterChip
@@ -88,13 +84,14 @@ fun GlassHomeClockBlock(
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val scheme = LocalPureGVisualScheme.current
     val shape = RoundedCornerShape(scheme.cardRadius)
-    val focusedClockBg = if (inkColor == Color.White) {
-        Color.Black.copy(alpha = 0.42f)
+    val isLightInk = inkColor.luminance() > 0.5f
+    val focusedClockBg = if (isLightInk) {
+        scheme.scrim.copy(alpha = 0.42f)
     } else {
         scheme.hudSurfaceFocused.copy(alpha = 0.55f)
     }
-    val pressedClockBg = if (inkColor == Color.White) {
-        Color.Black.copy(alpha = 0.52f)
+    val pressedClockBg = if (isLightInk) {
+        scheme.scrim.copy(alpha = 0.52f)
     } else {
         scheme.hudSurfaceFocused.copy(alpha = 0.65f)
     }
@@ -356,163 +353,6 @@ fun GlassHomeDock(
 
 private fun isBeingMovedCard(moveMode: AppMoveModeState?, app: InstalledApp): Boolean =
     moveMode?.packageName == app.packageName
-
-/**
- * Cartão panorâmico do dock Glass (`112.dp`, ícone `56.dp` + nome + categoria),
- * com *White Focus Pill* tvOS no foco e suporte completo ao Modo Mover
- * (`AppTileDpadKeyHandler` partilhado com os restantes temas).
- */
-@Composable
-private fun GlassHomeDockCard(
-    app: InstalledApp,
-    metrics: AppIconMetrics,
-    isBeingMoved: Boolean,
-    tokens: GlassTvOsTokens,
-    ultraLight: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    onMoveDelta: (Int) -> Unit,
-    onFinishMove: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = LocalPureGVisualScheme.current
-    val profile = LocalPerformanceProfile.current
-    val keyHandler = remember(app.packageName) { AppTileDpadKeyHandler() }
-    var isFocused by remember { mutableStateOf(false) }
-    val cardShape = RoundedCornerShape(GlassTvOsDimensions.cardRadius)
-    val focused = isFocused
-
-    val iconRequest = remember(
-        app.packageName,
-        app.activityName,
-        metrics.targetWidthPx,
-        metrics.targetHeightPx,
-        profile.ultraLightActive,
-        profile.preferRgb565,
-    ) {
-        val (targetW, targetH) = metrics.resolvePixelTargets(
-            preferBanner = false,
-            ultraLightActive = profile.ultraLightActive,
-        )
-        AppIconRequest(
-            packageName = app.packageName,
-            activityName = app.activityName,
-            preferBanner = false,
-            targetWidthPx = targetW,
-            targetHeightPx = targetH,
-            preferRgb565 = profile.preferRgb565,
-            padNonAdaptiveIcon = true,
-        )
-    }
-
-    Surface(
-        onClick = { if (isBeingMoved) onFinishMove() else onClick() },
-        onLongClick = { if (!isBeingMoved) onLongClick() },
-        modifier = modifier
-            .width(224.dp)
-            .height(GlassTvOsDimensions.dockCardHeight)
-            .onFocusChanged { state ->
-                isFocused = state.isFocused
-                if (!state.isFocused) keyHandler.resetOnFocusLost()
-            }
-            .onPreviewKeyEvent { keyEvent ->
-                val outcome = keyHandler.onPreviewKeyEvent(
-                    event = keyEvent,
-                    isBeingMoved = isBeingMoved,
-                    gridColumns = 1,
-                )
-                when (val action = outcome.action) {
-                    AppTileKeyAction.Click -> if (isBeingMoved) onFinishMove() else onClick()
-                    AppTileKeyAction.FinishMove -> onFinishMove()
-                    AppTileKeyAction.LongClick -> onLongClick()
-                    is AppTileKeyAction.MoveDelta -> onMoveDelta(action.delta)
-                    null -> Unit
-                }
-                outcome.consumed
-            },
-        shape = ClickableSurfaceDefaults.shape(shape = cardShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (isBeingMoved) scheme.itemSelectedBg else tokens.cardRest,
-            contentColor = tokens.text,
-            focusedContainerColor = tokens.focusBg,
-            focusedContentColor = tokens.focusText,
-            pressedContainerColor = tokens.focusBg,
-            pressedContentColor = tokens.focusText,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = if (isBeingMoved) {
-                Border(BorderStroke(scheme.focusBorderWidth, scheme.success), shape = cardShape)
-            } else {
-                Border(BorderStroke(1.dp, tokens.border), shape = cardShape)
-            },
-            focusedBorder = Border.None,
-        ),
-        glow = ClickableSurfaceDefaults.glow(
-            glow = Glow.None,
-            focusedGlow = if (ultraLight || !profile.enableHeavyShadowsAndGlow) {
-                Glow.None
-            } else {
-                Glow(elevationColor = Color.Black.copy(alpha = 0.50f), elevation = 20.dp)
-            },
-        ),
-        scale = ClickableSurfaceDefaults.scale(
-            focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_CARD,
-        ),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .background(
-                        color = if (focused) tokens.focusText.copy(alpha = 0.10f) else scheme.accent.copy(alpha = 0.20f),
-                        shape = RoundedCornerShape(14.dp),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                AsyncImage(
-                    model = iconRequest,
-                    contentDescription = app.label,
-                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                    modifier = Modifier.size(38.dp),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = app.label,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = scheme.headlineFont,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp,
-                        lineHeight = 20.sp,
-                    ),
-                    color = if (focused) tokens.focusText else tokens.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Visible,
-                )
-                Text(
-                    text = stringResource(app.functionalCategory.labelRes),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = scheme.bodyFont,
-                        fontSize = 14.sp,
-                        lineHeight = 18.sp,
-                    ),
-                    color = if (focused) tokens.focusSubtext else tokens.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Visible,
-                )
-            }
-        }
-    }
-}
 
 /**
  * Cartão `+ Gerir` do fim do dock Glass (preserva `testTag home_manage_favorites`).

@@ -366,6 +366,24 @@ class GitHubUpdaterController(context: Context) {
         }
     }
 
+    fun cancelDownload() {
+        downloadJob?.cancel()
+        downloadJob = null
+        _uiState.update { state ->
+            val fallbackPhase = when {
+                state.latestRelease?.isNewerThanCurrent == true -> UpdatePhase.UPDATE_AVAILABLE
+                state.latestRelease != null -> UpdatePhase.UP_TO_DATE
+                else -> UpdatePhase.IDLE
+            }
+            state.copy(
+                phase = fallbackPhase,
+                downloadProgressPercent = 0,
+                errorKind = null,
+                errorDetail = null,
+            )
+        }
+    }
+
     fun installDownloadedApk() {
         val path = _uiState.value.downloadedApkPath ?: return
         val file = File(path)

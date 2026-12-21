@@ -25,14 +25,8 @@ data class WeatherState(
     val isStale: Boolean
         get() = updatedAtMillis > 0L && (System.currentTimeMillis() - updatedAtMillis) > STALE_THRESHOLD_MILLIS
 
-    /** Verdadeiro quando a cidade mostrada é apenas a predefinição de reserva. */
-    val isFallbackCity: Boolean
-        get() = cityName.equals(FALLBACK_CITY, ignoreCase = true)
-
     companion object {
         const val STALE_THRESHOLD_MILLIS: Long = 3L * 60L * 60L * 1000L
-        /** Nome de cidade de reserva legado (mantido apenas para compatibilidade de dados antigos). */
-        const val FALLBACK_CITY: String = "Lisbon"
     }
 
     @StringRes

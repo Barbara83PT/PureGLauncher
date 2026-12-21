@@ -12,8 +12,6 @@
     <string name="home_now_playing_title">Reproduzindo agora</string>
     <string name="home_favorites_title">Apps favoritos</string>
     <string name="home_favorites_zen_hint">Press OK to open · Hold OK for options</string>
-    <string name="home_trio_messages_empty">No active daily messages right now.</string>
-    <string name="weather_not_configured">Defina a cidade em Configurações</string>
     <string name="weather_loading">Atualizando clima…</string>
     <string name="weather_error">Clima indisponível</string>
     <string name="weather_condition_clear">Céu limpo</string>
@@ -68,7 +66,7 @@
     <string name="watch_next_diag_permission_ok">READ_TV_LISTINGS concedida</string>
     <string name="watch_next_diag_permission_missing">READ_TV_LISTINGS ausente</string>
     <string name="watch_next_permission_title">Permissão necessária para Continuar assistindo</string>
-    <string name="watch_next_permission_desc">Permita que o PureG Launcher leia a programação do Android TV para que Stremio, Nuvio, Prime Video e outros apps de streaming apareçam aqui.</string>
+    <string name="watch_next_permission_desc">Permita que o PureG Launcher leia a programação do Android TV para que Stremio, Nuvio, Prime Vídeo e outros apps de streaming apareçam aqui.</string>
     <string name="watch_next_permission_grant">Conceder acesso</string>
     <string name="watch_next_permission_denied">A permissão de programação de TV não foi concedida. Você pode concedê-la em Configurações do app ou via ADB local.</string>
     <string name="watch_next_permission_oem_restricted_toast">A fabricante da sua TV restringe READ_TV_LISTINGS a apps do sistema. Não há opção em tempo de execução na edição padrão.</string>
@@ -122,9 +120,7 @@
     <string name="app_menu_unhide">Mostrar ícone novamente</string>
     <string name="app_menu_uninstall">Desinstalar</string>
     <string name="app_menu_close">Fechar</string>
-    <string name="app_version_format">v%1$s</string>
     <string name="app_version_badge_format">%1$s · v%2$s</string>
-    <string name="remote_remap_detected_hint">Choose what this key should do.</string>
     <string name="apps_move_mode_banner">Modo de movimentação ativo para %1$s: use as setas do direcional para reordenar, OK ou Voltar ao concluir.</string>
     <string name="apps_move_mode_indicator">Movendo</string>
     <string name="apps_move_mode_done">Concluir</string>
@@ -147,7 +143,6 @@
     <string name="settings_language_system">Padrão do sistema</string>
     <string name="restore_stock_standard_confirm_desc">Deseja abrir o seletor de tela inicial do Android TV para voltar ao launcher original da fabricante?</string>
     <string name="restore_stock_standard_confirm_btn">Abrir seletor inicial</string>
-    <string name="settings_private_dns_title">DNS privado</string>
     <string name="settings_screensaver_title">Protetor de tela / Tela de bloqueio</string>
     <string name="settings_restore_stock_title">Voltar ao launcher original</string>
     <string name="settings_restore_stock_open_picker">Abrir seletor de launcher inicial padrão</string>
@@ -165,7 +160,6 @@
     <string name="screensaver_preview">Pré-visualizar</string>
     <string name="screensaver_exit_hint">Press any key to exit</string>
     <string name="screensaver_locked_badge">Locked</string>
-    <string name="screensaver_back_badge">[BACK] UNLOCK</string>
     <string name="screensaver_now_playing_prefix">Playing · %1$s</string>
     <string name="screensaver_status_selected">Protetor de tela ativo do sistema · %1$d/4 elementos ativados</string>
     <string name="screensaver_status_not_selected">Ainda não selecionado no sistema · %1$d/4 elementos ativados</string>
@@ -244,7 +238,6 @@
     <string name="dw_qa_reset_desc">Desativar a pré-visualização QA e restaurar o clima e o relógio da localização real</string>
     <string name="dw_city_dialog_title">Localização do papel de parede dinâmico</string>
     <string name="dw_city_dialog_subtitle">Pesquise via geocodificação do Open-Meteo ou detecte sua localização automaticamente.</string>
-    <string name="dw_city_dialog_search">Pesquisar</string>
     <string name="dw_city_dialog_searching">Pesquisando cidades no Open-Meteo…</string>
     <string name="dw_city_dialog_results">Resultados da pesquisa</string>
     <string name="dw_season_spring">Primavera</string>
@@ -271,7 +264,7 @@
     <string name="donation_settings_desc">Show Euro (€) and US Dollar ($) QR codes to support PureG Launcher.</string>
     <string name="donation_dialog_title">Support PureG Launcher</string>
     <string name="donation_dialog_subtitle">Choose your preferred currency and scan the QR code with your phone.</string>
-    <string name="donation_dialog_hint">Point your phone camera at the Euro (€) or Dollar ($) code to donate. Thank you!</string>
+    <string name="donation_dialog_hint">Point your phone câmera at the Euro (€) or Dollar ($) code to donate. Thank you!</string>
     <string name="donation_currency_eur">Euro</string>
     <string name="donation_currency_usd">Dollar</string>
     <string name="donation_qr_eur_desc">QR code for donations in Euro</string>
@@ -303,7 +296,6 @@
     <string name="settings_tmdb_token_rejected_desc">TMDB rejected this token. Open to replace it.</string>
     <string name="settings_tmdb_token_rejected_badge">Rejected</string>
     <string name="weather_stale">older data</string>
-    <string name="weather_fallback_city">default city</string>
     <string name="weather_forecast_hourly_title">Next hours</string>
     <string name="weather_forecast_daily_title">Next 7 days</string>
     <string name="weather_forecast_today">Today</string>
@@ -352,7 +344,6 @@
     <string name="settings_update_check">Check for updates</string>
     <string name="settings_update_checking">Checking…</string>
     <string name="settings_nav_background_lock">Background &amp; Lock Screen</string>
-    <string name="settings_lock_android_action_title">Enable Lock Screen on Android</string>
     <string name="updater_dialog_title">Atualizações do PureG Launcher</string>
     <string name="updater_check_button">Verificar atualizações</string>
     <string name="updater_current_version_format">Versão atual: %1$s</string>
@@ -412,8 +403,6 @@
     <string name="settings_remote_remap_title">Remapear botões remotos</string>
     <string name="settings_remote_remap_desc">Atribua aplicativos ou ações aos botões do controle remoto de TV/streaming usando o mesmo serviço de acessibilidade.</string>
     <string name="remote_remap_learning_wait">Pressione um botão no seu controle remoto…</string>
-    <string name="remote_remap_detect_key">Detectar botão remoto</string>
-    <string name="remote_remap_keys_header">Botões personalizáveis</string>
     <string name="remote_remap_need_accessibility">Ative a acessibilidade primeiro para interceptar chaves remotas</string>
     <string name="remote_remap_gesture_single">Pressão única</string>
     <string name="remote_remap_gesture_double">Pressione duas vezes</string>
@@ -434,17 +423,17 @@
     <string name="remote_remap_action_settings">Abra as configurações do PureG</string>
     <string name="remote_remap_action_disable">Botão desativar (evitar pressionamento acidental)</string>
     <string name="remote_remap_action_app_prefix">Aplicativo:</string>
-    <string name="remote_remap_add_button">+ Add button</string>
-    <string name="remote_remap_empty_title">No buttons remapped yet</string>
-    <string name="remote_remap_empty_desc">Press «+ Add button» and tap any button on your remote.</string>
-    <string name="remote_remap_remove_button">Remove</string>
-    <string name="remote_remap_open_accessibility">Enable Accessibility</string>
-    <string name="remote_remap_learning_title">Waiting for remote button…</string>
-    <string name="remote_remap_learning_cancel_hint">Press BACK to cancel. Navigation and Back keys are protected.</string>
-    <string name="remote_remap_tab_system">System Actions</string>
-    <string name="remote_remap_tab_apps">Open App</string>
-    <string name="remote_remap_badge_long">Long</string>
-    <string name="remote_remap_select_prompt">Select a button on the left or add a new one.</string>
+    <string name="remote_remap_add_button">+ Adicionar botão</string>
+    <string name="remote_remap_empty_title">Nenhum botão remapeado ainda</string>
+    <string name="remote_remap_empty_desc">Pressione «+ Adicionar botão» e aperte qualquer botão do controle.</string>
+    <string name="remote_remap_remove_button">Remover</string>
+    <string name="remote_remap_open_accessibility">Ativar Acessibilidade</string>
+    <string name="remote_remap_learning_title">Aguardando botão do controle…</string>
+    <string name="remote_remap_learning_cancel_hint">Pressione VOLTAR para cancelar. Teclas de navegação e Voltar são protegidas.</string>
+    <string name="remote_remap_tab_system">Ações do Sistema</string>
+    <string name="remote_remap_tab_apps">Abrir Aplicativo</string>
+    <string name="remote_remap_badge_long">Longo</string>
+    <string name="remote_remap_select_prompt">Selecione um botão à esquerda ou adicione um novo.</string>
     <string name="onboarding_setup_subtitle">Configuração inicial</string>
     <string name="onboarding_step_language_short">Idioma</string>
     <string name="onboarding_step_theme_short">Estilo Visual</string>
@@ -472,7 +461,7 @@
     <string name="settings_simkl_pin_error_http">Could not reach Simkl (HTTP %1$d). Check your network and try again.</string>
     <string name="settings_simkl_pin_retry">New PIN</string>
     <string name="settings_simkl_qr_desc">QR Code to open the Simkl PIN page</string>
-    <string name="settings_simkl_qr_hint">Point your phone camera at the code</string>
+    <string name="settings_simkl_qr_hint">Point your phone câmera at the code</string>
     <string name="settings_simkl_qr_loading">Generating QR…</string>
     <string name="settings_dominant_icon_accent_title">Dominant Icon Accent Highlight</string>
     <string name="settings_dominant_icon_accent_desc">Adapts the card focus ring to the app icon palette</string>
@@ -517,7 +506,6 @@
     <string name="settings_memory_profile_auto">Automatic</string>
     <string name="settings_memory_profile_balanced">Balanced</string>
     <string name="settings_memory_profile_ultra_light">Ultra-Light</string>
-    <string name="settings_memory_profile_ram_desc">Device RAM: %1$d MB · Ultra-Light disables heavy blur and animations</string>
     <string name="settings_acc_icons_title">App Icons &amp; Tiles</string>
     <string name="settings_acc_motion_title">Motion &amp; D-Pad Focus</string>
     <string name="settings_acc_dream_title">Screensaver (PureG Dream)</string>
@@ -610,9 +598,19 @@
     <string name="settings_clear_cache_restart_title">Clear cache &amp; restart</string>
     <string name="settings_clear_cache_restart_desc">Clears image cache and restarts the launcher interface</string>
     <string name="settings_clear_cache_restart_done">Cache cleared. Restarting launcher…</string>
-    <string name="weather_city_autocomplete_hint">Type at least 2 characters to see city suggestions</string>
-    <string name="onboarding_remap_remote_btn">Remap remote keys</string>
-    <string name="onboarding_step_city_short">City &amp; Weather</string>
-    <string name="onboarding_city_desc">Choose your city for weather and dynamic sky (optional — no automatic location).</string>
-    <string name="home_weather_set_city">Set city</string>
+    <string name="weather_city_autocomplete_hint">Digite pelo menos 2 caracteres para ver sugestões de cidades</string>
+    <string name="onboarding_remap_remote_btn">Remapear teclas do controle</string>
+    <string name="onboarding_step_city_short">Cidade e Clima</string>
+    <string name="onboarding_city_desc">Escolha sua cidade para previsão do tempo e céu dinâmico (opcional — sem localização automática).</string>
+    <string name="home_weather_set_city">Definir cidade</string>
+    <string name="updater_notes_title">Novidades</string>
+    <string name="updater_notes_empty">Nenhuma nota de lançamento disponível para esta versão.</string>
+    <string name="updater_sha256_verified_badge">SHA-256 verificado</string>
+    <string name="updater_step_check">Verificar</string>
+    <string name="updater_step_download">Baixar</string>
+    <string name="updater_step_verify">Validar SHA-256</string>
+    <string name="updater_step_install">Instalar</string>
+    <string name="updater_restart_notice">O aplicativo será reiniciado por alguns segundos para concluir a atualização.</string>
+    <string name="updater_action_update_now">Atualizar agora</string>
+    <string name="updater_action_retry">Tentar novamente</string>
 </resources>

@@ -78,18 +78,20 @@ internal fun CleanYourTvSettingsSectionContent(
     }
 
     fun launchCleanYourTv(tab: String = CleanYourTvBridgeContract.TAB_OVERVIEW) {
-        val intent = client.buildOpenPanelIntent(
-            initialTab = tab,
-            themeMode = themeModeName,
-            languageTag = languageTag,
-            ultraLight = ultraLight,
-        )
-        if (intent == null || runCatching { context.startActivity(intent) }.isFailure) {
-            Toast.makeText(
-                context,
-                resources.getString(R.string.settings_action_unavailable),
-                Toast.LENGTH_SHORT,
-            ).show()
+        scope.launch {
+            val intent = client.buildOpenPanelIntent(
+                initialTab = tab,
+                themeMode = themeModeName,
+                languageTag = languageTag,
+                ultraLight = ultraLight,
+            )
+            if (intent == null || runCatching { context.startActivity(intent) }.isFailure) {
+                Toast.makeText(
+                    context,
+                    resources.getString(R.string.settings_action_unavailable),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
         }
     }
 
@@ -420,16 +422,18 @@ private fun CompanionDialogBody(
             iconRes = R.drawable.ic_shield_clean,
             accentColor = scheme.primary,
             onClick = {
-                val intent = client.buildOpenPanelIntent(
-                    initialTab = CleanYourTvBridgeContract.TAB_OVERVIEW,
-                    themeMode = themeModeName,
-                    languageTag = languageTag,
-                    ultraLight = ultraLight,
-                )
-                if (intent != null) {
-                    runCatching { context.startActivity(intent) }
+                scope.launch {
+                    val intent = client.buildOpenPanelIntent(
+                        initialTab = CleanYourTvBridgeContract.TAB_OVERVIEW,
+                        themeMode = themeModeName,
+                        languageTag = languageTag,
+                        ultraLight = ultraLight,
+                    )
+                    if (intent != null) {
+                        runCatching { context.startActivity(intent) }
+                    }
+                    onDismiss()
                 }
-                onDismiss()
             },
             modifier = Modifier.focusRequester(firstFocusRequester),
         )

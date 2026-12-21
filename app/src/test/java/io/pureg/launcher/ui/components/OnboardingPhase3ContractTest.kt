@@ -21,7 +21,7 @@ class OnboardingPhase3ContractTest {
         val s = readSource("ui/components/OnboardingSetupDialog.kt")
         assertEquals(4, OnboardingNavigationPolicy.TOTAL_STEPS)
         assertFalse("hack repeat(12) eliminado", s.contains("repeat(12)"))
-        assertFalse("withFrameNanos eliminado", s.contains("withFrameNanos"))
+        assertTrue("aguarda 1 frame antes de requestFocus", s.contains("withFrameNanos { }"))
         assertFalse("mutableMapOf<String, FocusRequester> eliminado", s.contains("mutableMapOf<String, FocusRequester>"))
         assertFalse("scrim escuro literal removido", Regex("Color\\(0x[0-9A-Fa-f]+\\)").containsMatchIn(s))
         assertFalse("zero 2o modal LanguageSelectorDialog empilhado", s.contains("LanguageSelectorDialog("))

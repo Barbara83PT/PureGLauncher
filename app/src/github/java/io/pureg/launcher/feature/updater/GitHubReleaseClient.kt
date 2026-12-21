@@ -1,6 +1,9 @@
 package io.pureg.launcher.feature.updater
 
+import io.pureg.launcher.core.coroutines.runSuspendCatching
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -69,7 +72,7 @@ class GitHubReleaseClient {
         val cleanedEtag = previousEtag?.trim()?.takeIf { it.isNotEmpty() }
         val latestUrl = "https://api.github.com/repos/$cleanedRepo/releases/latest"
 
-        runCatching {
+        runSuspendCatching {
             val latestResp = executeGetJson(latestUrl, cleanedToken, cleanedEtag)
             val status = latestResp.statusCode
             when {
@@ -242,7 +245,18 @@ class GitHubReleaseClient {
         destFile.parentFile?.mkdirs()
         partFile.delete()
 
-        runCatching {
+        if (asset.sizeBytes > 0L) {
+            val storageDir = destFile.parentFile ?: destFile
+            val usable = storageDir.usableSpace
+            if (usable > 0L && usable < asset.sizeBytes * 2L) {
+                return@withContext AssetDownloadResult.Failure(
+                    UpdaterErrorKind.NETWORK_OR_IO,
+                    detail = "InsufficientStorage",
+                )
+            }
+        }
+
+        runSuspendCatching {
             var currentUrl = asset.apiUrl
             var sendAuthHeader = cleanedToken != null &&
                 URL(currentUrl).host.equals("api.github.com", ignoreCase = true)
@@ -250,6 +264,7 @@ class GitHubReleaseClient {
             var activeConnection: HttpURLConnection? = null
             try {
                 for (hop in 0 until MAX_REDIRECTS) {
+                    currentCoroutineContext().ensureActive()
                     val url = URL(currentUrl)
                     val conn = (url.openConnection() as HttpURLConnection).apply {
                         requestMethod = "GET"
@@ -279,7 +294,7 @@ class GitHubReleaseClient {
                             conn.disconnect()
                         }
                         if (!location.startsWith("https://")) {
-                            return@runCatching AssetDownloadResult.Failure(
+                            return@runSuspendCatching AssetDownloadResult.Failure(
                                 UpdaterErrorKind.NETWORK_OR_IO,
                                 detail = "HTTP $code redirect",
                             )
@@ -295,7 +310,7 @@ class GitHubReleaseClient {
                 }
 
                 val conn = activeConnection
-                    ?: return@runCatching AssetDownloadResult.Failure(
+                    ?: return@runSuspendCatching AssetDownloadResult.Failure(
                         UpdaterErrorKind.NETWORK_OR_IO,
                         detail = "TooManyRedirects",
                     )
@@ -303,12 +318,12 @@ class GitHubReleaseClient {
                 val status = conn.responseCode
                 when {
                     status == 401 || status == 403 ->
-                        return@runCatching AssetDownloadResult.Failure(
+                        return@runSuspendCatching AssetDownloadResult.Failure(
                             UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED,
                             detail = "HTTP $status",
                         )
                     status !in 200..299 ->
-                        return@runCatching AssetDownloadResult.Failure(
+                        return@runSuspendCatching AssetDownloadResult.Failure(
                             UpdaterErrorKind.NETWORK_OR_IO,
                             detail = "HTTP $status",
                         )
@@ -323,6 +338,7 @@ class GitHubReleaseClient {
                 conn.inputStream.use { input ->
                     FileOutputStream(partFile).use { output ->
                         while (true) {
+                            currentCoroutineContext().ensureActive()
                             val read = input.read(buffer)
                             if (read < 0) break
                             output.write(buffer, 0, read)
@@ -342,21 +358,32 @@ class GitHubReleaseClient {
 
                 if (bytesCopied <= 0L) {
                     partFile.delete()
-                    return@runCatching AssetDownloadResult.Failure(
+                    return@runSuspendCatching AssetDownloadResult.Failure(
                         UpdaterErrorKind.NETWORK_OR_IO,
                         detail = "EmptyBody",
                     )
                 }
 
                 val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
-                val expectedSha = resolveExpectedSha256(asset, cleanedToken)
-                // Quando a release não publica hash (digest da API / notas / SHA256SUMS),
-                // NÃO bloqueia o update: a integridade final é garantida pela verificação
-                // criptográfica do certificado no PackageInstaller (ApkSelfInstaller), que
-                // rejeita APKs assinados por outra chave. Faz fail-closed apenas em mismatch.
-                if (expectedSha != null && actualSha256 != expectedSha) {
-                    partFile.delete()
-                    return@runCatching AssetDownloadResult.Failure(UpdaterErrorKind.SHA256_MISMATCH)
+                when (val shaLookup = resolveExpectedSha256(asset, cleanedToken)) {
+                    is ChecksumLookupResult.NetworkOrIoError -> {
+                        // Fail-closed: se a release declarou checksumUrl mas falhou rede/IO, aborta.
+                        partFile.delete()
+                        return@runSuspendCatching AssetDownloadResult.Failure(
+                            UpdaterErrorKind.NETWORK_OR_IO,
+                            detail = shaLookup.detail,
+                        )
+                    }
+                    is ChecksumLookupResult.Found -> {
+                        if (actualSha256 != shaLookup.sha256Hex) {
+                            partFile.delete()
+                            return@runSuspendCatching AssetDownloadResult.Failure(UpdaterErrorKind.SHA256_MISMATCH)
+                        }
+                    }
+                    ChecksumLookupResult.NotPublished -> {
+                        // Release sem hash publicado: a verificação criptográfica do certificado
+                        // em ApkSelfInstaller garante a integridade final do APK.
+                    }
                 }
 
                 if (destFile.exists()) {
@@ -380,35 +407,63 @@ class GitHubReleaseClient {
         }
     }
 
+    internal sealed interface ChecksumLookupResult {
+        data class Found(val sha256Hex: String) : ChecksumLookupResult
+        data object NotPublished : ChecksumLookupResult
+        data class NetworkOrIoError(val detail: String) : ChecksumLookupResult
+    }
+
     /**
-     * Resolve o hash esperado do APK: usa o asset `SHA256SUMS` publicado na release e, só
-     * como fallback, o `digest` da API / hash do corpo da release já extraídos pelo parser.
-     * Devolve `null` quando nenhum existe; nesse caso o download prossegue e a integridade
-     * é garantida pela verificação de certificado no instalador (sem bloquear updates).
+     * Resolve o hash esperado do APK com política fail-closed quando existe `checksumUrl`:
+     * se a transferência de `SHA256SUMS` falhar por rede/IO/HTTP, devolve [ChecksumLookupResult.NetworkOrIoError]
+     * em vez de prosseguir sem validação de hash.
      */
-    private fun resolveExpectedSha256(asset: GitHubReleaseAsset, token: String?): String? {
-        asset.expectedSha256?.lowercase()?.let { return it }
-        val checksumUrl = asset.checksumUrl ?: return null
-        if (!checksumUrl.startsWith("https://")) return null
-        val checksumBody = runCatching {
-            val conn = openHttpsAssetConnection(
-                initialUrl = checksumUrl,
-                token = GitHubTokenVault.sanitizeToken(token).ifEmpty { null },
-                readTimeoutMs = READ_TIMEOUT_MS,
-            ) ?: return@runCatching null
-            try {
-                if (conn.responseCode !in 200..299) return@runCatching null
-                val declaredLength = conn.contentLengthLong
-                if (declaredLength > MAX_CHECKSUM_BYTES) return@runCatching null
-                io.pureg.launcher.core.network.BoundedHttpReader.readBoundedUtf8(
-                    conn,
-                    MAX_CHECKSUM_BYTES,
-                )
-            } finally {
-                conn.disconnect()
+    internal fun resolveExpectedSha256(
+        asset: GitHubReleaseAsset,
+        token: String?,
+        checksumFetcher: ((String, String?) -> Result<String>)? = null,
+    ): ChecksumLookupResult {
+        asset.expectedSha256?.lowercase()?.let { return ChecksumLookupResult.Found(it) }
+        val checksumUrl = asset.checksumUrl ?: return ChecksumLookupResult.NotPublished
+        if (!checksumUrl.startsWith("https://")) {
+            return ChecksumLookupResult.NetworkOrIoError("InvalidChecksumUrl")
+        }
+        val fetched = if (checksumFetcher != null) {
+            checksumFetcher(checksumUrl, token)
+        } else {
+            runCatching {
+                val conn = openHttpsAssetConnection(
+                    initialUrl = checksumUrl,
+                    token = GitHubTokenVault.sanitizeToken(token).ifEmpty { null },
+                    readTimeoutMs = READ_TIMEOUT_MS,
+                ) ?: throw java.io.IOException("ChecksumRedirectFailed")
+                try {
+                    val code = conn.responseCode
+                    if (code !in 200..299) {
+                        throw java.io.IOException("ChecksumHTTP $code")
+                    }
+                    val declaredLength = conn.contentLengthLong
+                    if (declaredLength > MAX_CHECKSUM_BYTES) {
+                        throw java.io.IOException("ChecksumTooLarge")
+                    }
+                    io.pureg.launcher.core.network.BoundedHttpReader.readBoundedUtf8(
+                        conn,
+                        MAX_CHECKSUM_BYTES,
+                    ) ?: throw java.io.IOException("ChecksumReadFailed")
+                } finally {
+                    conn.disconnect()
+                }
             }
-        }.getOrNull() ?: return null
-        return GitHubReleaseParser.extractSha256FromChecksumFile(checksumBody, asset.name)
+        }
+        val checksumBody = fetched.getOrElse { exc ->
+            return ChecksumLookupResult.NetworkOrIoError(exc.message ?: exc.javaClass.simpleName)
+        }
+        val parsed = GitHubReleaseParser.extractSha256FromChecksumFile(checksumBody, asset.name)
+        return if (parsed != null) {
+            ChecksumLookupResult.Found(parsed)
+        } else {
+            ChecksumLookupResult.NotPublished
+        }
     }
 
     /**

@@ -74,10 +74,6 @@ object ApkSelfInstaller {
     fun verifyApkPackageMatches(context: Context, apkFile: File): Boolean {
         if (!apkFile.isFile) return false
         val pm = context.packageManager
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-            val info = packageArchiveInfoLegacy(pm, apkFile) ?: return false
-            return info.packageName == context.packageName
-        }
 
         val archive = packageArchiveInfoSigning(pm, apkFile) ?: return false
         if (archive.packageName != context.packageName) return false
@@ -108,9 +104,12 @@ object ApkSelfInstaller {
                     PackageManager.GET_SIGNING_CERTIFICATES.toLong(),
                 ),
             )
-        } else {
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             @Suppress("DEPRECATION", "InlinedApi")
             pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNATURES)
         }
     }.getOrNull()
 
@@ -123,25 +122,27 @@ object ApkSelfInstaller {
                         PackageManager.GET_SIGNING_CERTIFICATES.toLong(),
                     ),
                 )
-            } else {
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 @Suppress("DEPRECATION", "InlinedApi")
                 pm.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(packageName, PackageManager.GET_SIGNATURES)
             }
         }.getOrNull()
 
-    private fun packageArchiveInfoLegacy(pm: PackageManager, apkFile: File): PackageInfo? =
-        runCatching {
-            @Suppress("DEPRECATION")
-            pm.getPackageArchiveInfo(apkFile.absolutePath, 0)
-        }.getOrNull()
-
     private fun signingCertificates(pkgInfo: PackageInfo?): Set<String> {
-        if (pkgInfo == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return emptySet()
-        val signingInfo = pkgInfo.signingInfo ?: return emptySet()
-        val signatures = if (signingInfo.hasMultipleSigners()) {
-            signingInfo.apkContentsSigners.orEmpty()
+        if (pkgInfo == null) return emptySet()
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val signingInfo = pkgInfo.signingInfo ?: return emptySet()
+            if (signingInfo.hasMultipleSigners()) {
+                signingInfo.apkContentsSigners.orEmpty()
+            } else {
+                signingInfo.signingCertificateHistory.orEmpty()
+            }
         } else {
-            signingInfo.signingCertificateHistory.orEmpty()
+            @Suppress("DEPRECATION")
+            pkgInfo.signatures.orEmpty()
         }
         return signatures
             .map { sig ->
@@ -199,6 +200,12 @@ object ApkSelfInstaller {
             var committed = false
 
             try {
+                // Abandona sessões órfãs anteriores para evitar atingir o limite do PackageInstaller
+                runCatching {
+                    packageInstaller.mySessions.forEach { existing ->
+                        runCatching { packageInstaller.abandonSession(existing.sessionId) }
+                    }
+                }
                 val apkLength = apkFile.length()
                 val params = createSessionParams(apkSizeBytes = apkLength, config = config)
                 val sessionId = packageInstaller.createSession(params)
@@ -234,17 +241,20 @@ object ApkSelfInstaller {
                     pendingIntentFlags,
                 )
 
+                PostUpdateRelaunchStore.markPending(context)
                 session.commit(pendingIntent.intentSender)
                 committed = true
                 true
             } catch (ce: CancellationException) {
                 if (!committed) {
+                    PostUpdateRelaunchStore.clearPending(context)
                     runCatching { session?.abandon() }
                 }
                 throw ce
             } catch (t: Throwable) {
                 Log.w(TAG, "Erro ao criar ou submeter sessão PackageInstaller: ${t.message}", t)
                 if (!committed) {
+                    PostUpdateRelaunchStore.clearPending(context)
                     runCatching { session?.abandon() }
                 }
                 false

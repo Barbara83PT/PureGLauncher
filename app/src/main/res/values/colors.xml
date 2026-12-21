@@ -1,24 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="launcher_bg_dark">#090C11</color>
-
-    <!-- Fundos e Superfícies (pureg-brand) -->
-    <color name="pureg_bg_dark">#090C11</color>
-    <color name="pureg_surface_navy">#141C2B</color>
-    <color name="pureg_surface_elevated">#192235</color>
-    <color name="pureg_border_soft">#1FFFFFFF</color>
-    <color name="pureg_border_strong">#33FFFFFF</color>
-
-    <!-- Tipografia (pureg-brand) -->
-    <color name="pureg_text_primary">#FFFFFF</color>
-    <color name="pureg_text_ice">#EDF2FF</color>
-    <color name="pureg_text_secondary">#A8AAAF</color>
-    <color name="pureg_text_shadow">#080B14</color>
-
-    <!-- Paleta Oficial PG (pureg-brand) -->
-    <color name="pureg_blue">#3359D4</color>
-    <color name="pureg_purple">#4F118C</color>
-    <color name="pureg_pink">#F420A6</color>
-    <color name="pureg_coral">#FA6E5F</color>
-    <color name="pureg_cyan">#3BB8CC</color>
 </resources>

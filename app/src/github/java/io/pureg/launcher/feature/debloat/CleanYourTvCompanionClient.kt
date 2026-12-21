@@ -13,7 +13,10 @@ import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.MainActivity
 import io.pureg.launcher.core.system.PackageTrustHelper
 import io.pureg.launcher.feature.watchnext.WatchNextAdbResult
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +36,7 @@ class CleanYourTvCompanionClient(context: Context) {
 
     private val appContext = context.applicationContext
     private val callMutex = Mutex()
+    private val bridgeCallScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _statusFlow = MutableStateFlow(CleanYourTvBridgeStatus())
     val statusFlow: StateFlow<CleanYourTvBridgeStatus> = _statusFlow.asStateFlow()
 
@@ -120,22 +124,22 @@ class CleanYourTvCompanionClient(context: Context) {
             restored
         }
 
-    fun inspectQuickSync(): CleanYourTvBridgeStatus {
+    suspend fun inspectQuickSync(): CleanYourTvBridgeStatus = withContext(Dispatchers.IO) {
         val status = inspectCompanionPackage().status
         _statusFlow.value = status
-        return status
+        status
     }
 
-    fun buildOpenPanelIntent(
+    suspend fun buildOpenPanelIntent(
         initialTab: String = CleanYourTvBridgeContract.TAB_OVERVIEW,
         themeMode: String? = null,
         languageTag: String? = null,
         ultraLight: Boolean? = null,
-    ): Intent? {
+    ): Intent? = withContext(Dispatchers.IO) {
         val status = inspectQuickSync()
-        val pkg = status.companionPackage ?: return null
-        if (!status.isTrusted) return null
-        return Intent(CleanYourTvBridgeContract.ACTION_OPEN_PANEL).apply {
+        val pkg = status.companionPackage ?: return@withContext null
+        if (!status.isTrusted) return@withContext null
+        Intent(CleanYourTvBridgeContract.ACTION_OPEN_PANEL).apply {
             setPackage(pkg)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             putExtra(CleanYourTvBridgeContract.EXTRA_HOST_PACKAGE, appContext.packageName)
@@ -198,10 +202,11 @@ class CleanYourTvCompanionClient(context: Context) {
         val trustResult = PackageTrustHelper.verifySignatureTrust(
             hostFingerprints = hostFingerprints,
             partnerFingerprints = companionFingerprints,
-            pinnedOfficialFingerprint = BuildConfig.OFFICIAL_WIDGET_CERT_SHA256,
+            pinnedOfficialFingerprint = if (BuildConfig.DEBUG) null else BuildConfig.OFFICIAL_WIDGET_CERT_SHA256,
             requiresSignaturePermission =
                 serviceInfo.permission == CleanYourTvBridgeContract.PERMISSION_BRIDGE_SERVICE,
             permissionMatchesContract = permissionProtected,
+            isDebugBuild = BuildConfig.DEBUG,
         )
 
         val pkgInfo = runCatching { pm.getPackageInfo(pkg, 0) }.getOrNull()
@@ -286,7 +291,14 @@ class CleanYourTvCompanionClient(context: Context) {
                     } ?: return@withTimeoutOrNull null
 
                     val bridge = ICleanYourTvBridge.Stub.asInterface(binder) ?: return@withTimeoutOrNull null
-                    runCatching { block(bridge) }.getOrNull()
+                    val callDeferred = bridgeCallScope.async {
+                        runCatching { block(bridge) }.getOrNull()
+                    }
+                    try {
+                        callDeferred.await()
+                    } finally {
+                        callDeferred.cancel()
+                    }
                 } finally {
                     activeConnection?.let { conn ->
                         runCatching { appContext.unbindService(conn) }

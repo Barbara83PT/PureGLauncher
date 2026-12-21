@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -62,6 +63,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
@@ -125,6 +127,7 @@ import io.pureg.launcher.ui.theme.WallpaperScrimProgression
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.lang.ref.WeakReference
 import java.time.LocalDate
@@ -144,21 +147,27 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted) {
-            LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(this, false)
-            LauncherPreferencesRepository.setWatchNextGrantedViaAdb(this, false)
+            lifecycleScope.launch(Dispatchers.IO) {
+                LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(this@MainActivity, false)
+                LauncherPreferencesRepository.setWatchNextGrantedViaAdb(this@MainActivity, false)
+            }
             viewModel.refreshWatchNext()
         } else if (!WatchNextRepository.isReadTvListingsRuntimeRequestable(this)) {
-            LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(this, false)
+            lifecycleScope.launch(Dispatchers.IO) {
+                LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(this@MainActivity, false)
+            }
             showShortToast(getString(R.string.watch_next_permission_oem_restricted_toast))
         } else {
             val permanentlyDenied = !ActivityCompat.shouldShowRequestPermissionRationale(
                 this,
                 WatchNextRepository.READ_TV_LISTINGS_PERMISSION,
             )
-            LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(
-                this,
-                permanentlyDenied,
-            )
+            lifecycleScope.launch(Dispatchers.IO) {
+                LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(
+                    this@MainActivity,
+                    permanentlyDenied,
+                )
+            }
             showShortToast(getString(R.string.watch_next_permission_denied))
         }
     }
@@ -169,13 +178,17 @@ class MainActivity : ComponentActivity() {
             WatchNextRepository.READ_TV_LISTINGS_PERMISSION,
         ) == PackageManager.PERMISSION_GRANTED
         if (alreadyGranted) {
-            LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(this, false)
+            lifecycleScope.launch(Dispatchers.IO) {
+                LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(this@MainActivity, false)
+            }
             viewModel.refreshWatchNext()
             return
         }
 
         if (!WatchNextRepository.isReadTvListingsRuntimeRequestable(this)) {
-            LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(this, false)
+            lifecycleScope.launch(Dispatchers.IO) {
+                LauncherPreferencesRepository.setWatchNextPermissionPermanentlyDenied(this@MainActivity, false)
+            }
             if (appContainer.debloatFeatureProvider.capability.isCompanionReady) {
                 viewModel.refreshWatchNext()
             } else {
@@ -184,14 +197,18 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        val permanentlyDenied =
-            LauncherPreferencesRepository.isWatchNextPermissionPermanentlyDenied(this)
-        if (permanentlyDenied) {
-            if (!SystemIntentHelper.openAppDetailsSettings(this)) {
-                showShortToast(getString(R.string.settings_action_unavailable))
+        lifecycleScope.launch(Dispatchers.IO) {
+            val permanentlyDenied =
+                LauncherPreferencesRepository.isWatchNextPermissionPermanentlyDenied(this@MainActivity)
+            withContext(Dispatchers.Main) {
+                if (permanentlyDenied) {
+                    if (!SystemIntentHelper.openAppDetailsSettings(this@MainActivity)) {
+                        showShortToast(getString(R.string.settings_action_unavailable))
+                    }
+                } else {
+                    watchNextPermissionLauncher.launch(WatchNextRepository.READ_TV_LISTINGS_PERMISSION)
+                }
             }
-        } else {
-            watchNextPermissionLauncher.launch(WatchNextRepository.READ_TV_LISTINGS_PERMISSION)
         }
     }
 
@@ -582,11 +599,15 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onHomeButtonInterceptToggle = { enabled ->
-                        if (!enabled && !RemoteRemapStore.hasAnyMapping(this@MainActivity)) {
-                            LauncherPreferencesRepository.setAccessibilityWasConnectedSync(
-                                this@MainActivity,
-                                false,
-                            )
+                        if (!enabled) {
+                            lifecycleScope.launch(Dispatchers.IO) {
+                                if (!RemoteRemapStore.hasAnyMapping(this@MainActivity)) {
+                                    LauncherPreferencesRepository.setAccessibilityWasConnectedSync(
+                                        this@MainActivity,
+                                        false,
+                                    )
+                                }
+                            }
                         }
                         viewModel.setHomeButtonInterceptEnabled(enabled)
                     },
@@ -673,10 +694,12 @@ class MainActivity : ComponentActivity() {
 
                 val infoTarget = appInfoTarget
                 if (infoTarget != null) {
-                    val infoVersion = remember(infoTarget.packageName) {
-                        runCatching {
-                            this@MainActivity.packageManager.getPackageInfo(infoTarget.packageName, 0).versionName
-                        }.getOrNull()
+                    val infoVersion by produceState<String?>(initialValue = null, key1 = infoTarget.packageName) {
+                        value = withContext(Dispatchers.IO) {
+                            runCatching {
+                                this@MainActivity.packageManager.getPackageInfo(infoTarget.packageName, 0).versionName
+                            }.getOrNull()
+                        }
                     }
                     io.pureg.launcher.ui.components.AppInfoDialog(
                         app = infoTarget,
@@ -821,11 +844,15 @@ class MainActivity : ComponentActivity() {
                     appContainer.debloatFeatureProvider.HomeButtonSettingsDialog(
                         config = uiState.homeButtonConfig,
                         onToggleIntercept = { enabled ->
-                            if (!enabled && !RemoteRemapStore.hasAnyMapping(this@MainActivity)) {
-                                LauncherPreferencesRepository.setAccessibilityWasConnectedSync(
-                                    this@MainActivity,
-                                    false,
-                                )
+                            if (!enabled) {
+                                lifecycleScope.launch(Dispatchers.IO) {
+                                    if (!RemoteRemapStore.hasAnyMapping(this@MainActivity)) {
+                                        LauncherPreferencesRepository.setAccessibilityWasConnectedSync(
+                                            this@MainActivity,
+                                            false,
+                                        )
+                                    }
+                                }
                             }
                             viewModel.setHomeButtonInterceptEnabled(enabled)
                         },
@@ -847,10 +874,12 @@ class MainActivity : ComponentActivity() {
                         },
                         onDismiss = { showAccessibilityRecoveryDialog = false },
                         onDontShowAgain = {
-                            LauncherPreferencesRepository.setHomeRedirectPromptDismissedSync(
-                                this@MainActivity,
-                                true,
-                            )
+                            lifecycleScope.launch(Dispatchers.IO) {
+                                LauncherPreferencesRepository.setHomeRedirectPromptDismissedSync(
+                                    this@MainActivity,
+                                    true,
+                                )
+                            }
                             showAccessibilityRecoveryDialog = false
                         },
                         onAccessibilityDisclosureDeclined = {
@@ -923,6 +952,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        screenActiveHandler.removeCallbacksAndMessages(null)
         if (activeInstanceRef?.get() === this) {
             activeInstanceRef = null
         }
@@ -951,16 +981,6 @@ private fun rememberIsAnyVpnActive(localDnsVpnActive: Boolean): Boolean {
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
     }
     var active by remember { mutableStateOf(false) }
-    LaunchedEffect(cm) {
-        if (cm == null) return@LaunchedEffect
-        active = withContext(Dispatchers.IO) {
-            runCatching {
-                val current = cm.activeNetwork
-                current != null && cm.getNetworkCapabilities(current)
-                    ?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true
-            }.getOrDefault(false)
-        }
-    }
     DisposableEffect(cm) {
         if (cm == null) return@DisposableEffect onDispose {}
         val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())

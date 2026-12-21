@@ -8,9 +8,13 @@ import androidx.compose.ui.focus.FocusRequester
 import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.feature.homebutton.HomeButtonConfig
 import io.pureg.launcher.feature.watchnext.WatchNextAdbResult
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Implementação única compatível com a Google Play Store para a **PureG Launcher**.
@@ -20,17 +24,13 @@ import kotlinx.coroutines.flow.asStateFlow
 class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
 
     private var appContext: Context? = null
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    /**
-     * Auditoria A2: a criação do client + [CleanYourTvCompanionClient.inspectQuickSync]
-     * (PackageManager.getPackageInfo) deixou de correr no onCreate da Application —
-     * passa a ser lazy no primeiro uso real, fora do caminho do 1.º frame.
-     */
     private val client: CleanYourTvCompanionClient by lazy {
         val context = requireNotNull(appContext) {
             "initialize(context) tem de ser chamado antes de usar a ponte CleanYourTV"
         }
-        CleanYourTvCompanionClient(context).also { it.inspectQuickSync() }
+        CleanYourTvCompanionClient(context)
     }
 
     override val capability: DebloatCapability
@@ -39,19 +39,16 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
             if (cached != null && cachedEdition == BuildConfig.EDITION_NAME) return cached
 
             val status = if (appContext != null) {
-                runCatching { client.inspectQuickSync() }.getOrNull() ?: CleanYourTvBridgeStatus()
+                runCatching { client.statusFlow.value }.getOrNull() ?: CleanYourTvBridgeStatus()
             } else {
                 CleanYourTvBridgeStatus()
             }
-            val computed = DebloatCapability(
+            return DebloatCapability(
                 isIncludedInBuild = false,
                 editionName = BuildConfig.EDITION_NAME,
                 isCompanionInstalled = status.isInstalled,
                 isCompanionTrusted = status.isTrusted,
             )
-            cachedCapability = computed
-            cachedEdition = BuildConfig.EDITION_NAME
-            return computed
         }
 
     /**
@@ -82,11 +79,25 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
 
     override fun initialize(context: Context) {
         appContext = context.applicationContext
+        ioScope.launch {
+            val status = runCatching { client.inspectQuickSync() }.getOrNull() ?: return@launch
+            updateCapabilityCache(status)
+        }
     }
 
     override suspend fun refreshBridgeStatus() {
-        client.refreshStatus()
-        invalidateCapabilityCache()
+        val status = client.refreshStatus()
+        updateCapabilityCache(status)
+    }
+
+    private fun updateCapabilityCache(status: CleanYourTvBridgeStatus) {
+        cachedCapability = DebloatCapability(
+            isIncludedInBuild = false,
+            editionName = BuildConfig.EDITION_NAME,
+            isCompanionInstalled = status.isInstalled,
+            isCompanionTrusted = status.isTrusted,
+        )
+        cachedEdition = BuildConfig.EDITION_NAME
     }
 
     override suspend fun tryGrantReadTvListingsViaAdb(): Boolean {

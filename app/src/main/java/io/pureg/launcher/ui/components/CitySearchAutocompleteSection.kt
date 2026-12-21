@@ -134,8 +134,8 @@ fun CitySearchAutocompleteSection(
                 .focusRequester(inputFocusRequester)
                 .focusProperties {
                     when {
-                        suggestions.isNotEmpty() -> down = firstResultFocusRequester
                         canShowClear -> down = clearButtonFocusRequester
+                        suggestions.isNotEmpty() -> down = firstResultFocusRequester
                         downTargetFocusRequester != null -> down = downTargetFocusRequester
                     }
                 },

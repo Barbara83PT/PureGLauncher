@@ -76,7 +76,7 @@ interface DebloatFeatureProvider {
         onOpenAppDetailsSettings: () -> Unit,
         onOpenCompanion: () -> Unit,
         onDismiss: () -> Unit,
-        onDontShowAgain: (() -> Unit)? = null,
-        onAccessibilityDisclosureDeclined: () -> Unit = {},
+        onDontShowAgain: (() -> Unit)?,
+        onAccessibilityDisclosureDeclined: () -> Unit,
     )
 }

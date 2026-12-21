@@ -36,7 +36,7 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
  * Lote 2C — Onboarding Material (LauncherX) em cartão dividido Material 3:
- * cabeçalho de marca + barra de progresso linear + indicadores de 3 passos à esquerda,
+ * cabeçalho de marca + barra de progresso linear + indicadores de 4 passos à esquerda,
  * corpo rolável e rodapé fixo à direita. Usado apenas no tema PureG Material.
  */
 @Composable

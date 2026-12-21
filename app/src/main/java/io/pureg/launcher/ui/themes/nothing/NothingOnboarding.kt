@@ -41,13 +41,13 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
  * Lote 2C — Assistente inicial exclusivo do tema `PureG Nothing` (Dot-Matrix Modular,
- * Stitch `nothing_os_onboarding_passo_1/2/3`): layout assimétrico técnico (`12.dp`,
- * altura segura `<= 470.dp`) com **numeração Dot-Matrix gigante `01 / 02 / 03` em
+ * Stitch `nothing_os_onboarding_passo_1/2/3/4`): layout assimétrico técnico (`12.dp`,
+ * altura segura `<= 470.dp`) com **numeração Dot-Matrix gigante `01 / 02 / 03 / 04` em
  * `#D71921`** na coluna esquerda, pontos de progresso (ativo `12.dp` vermelho,
  * concluído sólido, pendente com hairline) no cabeçalho e **painel de seleção
  * modular na coluna direita** — reutilizando os composables de passos internos
  * extraídos em `OnboardingSetupDialog.kt` (3 temas diretos no Passo 1, Divulgação
- * Proeminente integrada no Passo 2, Favoritas rápidas no Passo 3). O `BACK`
+ * Proeminente integrada no Passo 2, Cidade no Passo 3, Favoritas rápidas no Passo 4). O `BACK`
  * passo-a-passo e a política «Saltar» permanecem em `OnboardingNavigationPolicy`.
  * Nada toca nos layouts do Material (`MaterialOnboardingCard`) nem do Glass.
  */
@@ -306,6 +306,7 @@ internal fun NothingOnboardingFooterRow(
     onNextOrFinish: () -> Unit,
     bodyFirstFocusRequester: FocusRequester,
     footerFocusRequester: FocusRequester,
+    hasFocusableBody: Boolean = true,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -313,7 +314,7 @@ internal fun NothingOnboardingFooterRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val bridgeModifier = Modifier.focusProperties {
-            up = bodyFirstFocusRequester
+            up = if (hasFocusableBody) bodyFirstFocusRequester else FocusRequester.Cancel
             down = FocusRequester.Cancel
         }
         if (OnboardingNavigationPolicy.shouldShowSkipButton(step)) {

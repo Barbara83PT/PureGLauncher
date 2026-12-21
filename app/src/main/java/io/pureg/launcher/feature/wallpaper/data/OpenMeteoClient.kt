@@ -1,5 +1,6 @@
 package io.pureg.launcher.feature.wallpaper.data
 
+import io.pureg.launcher.core.coroutines.runSuspendCatching
 import io.pureg.launcher.feature.weather.DailyForecastItem
 import io.pureg.launcher.feature.weather.HourlyForecastItem
 import io.pureg.launcher.feature.weather.OpenMeteoParser
@@ -78,7 +79,7 @@ class OpenMeteoClient(
         val cleaned = query.trim()
         if (cleaned.length < 2) return Result.success(emptyList())
         return withContext(Dispatchers.IO) {
-            runCatching {
+            runSuspendCatching {
                 val encoded = URLEncoder.encode(cleaned, Charsets.UTF_8.name())
                 val lang = languageCode.ifBlank { "en" }
                 val url = "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=12&language=$lang&format=json"
@@ -94,7 +95,7 @@ class OpenMeteoClient(
 
     suspend fun fetchForecastResult(latitude: Double, longitude: Double): Result<OpenMeteoForecast?> {
         return withContext(Dispatchers.IO) {
-            runCatching {
+            runSuspendCatching {
                 val url = String.format(
                     Locale.US,
                     "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f" +
@@ -113,7 +114,7 @@ class OpenMeteoClient(
 
     suspend fun fetchExtendedForecastResult(latitude: Double, longitude: Double): Result<ExtendedWeatherForecast?> {
         return withContext(Dispatchers.IO) {
-            runCatching {
+            runSuspendCatching {
                 val url = String.format(
                     Locale.US,
                     "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f" +

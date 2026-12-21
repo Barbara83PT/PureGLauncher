@@ -2,6 +2,18 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.3] - 2026-12-21
+
+### Atualizador & Estabilidade
+- **Novo Ecrã de Atualização (Material, Glass e Nothing):** cabeçalho comparativo de versões (`vAtual → vNova`) com tamanho do APK, data da release, notas legíveis com scroll D-Pad, selo SHA-256 e progresso em 4 etapas (Verificar → Transferir → Validar → Instalar) com cancelamento real.
+- **Reabertura Automática Pós-Atualização:** após concluir uma auto-atualização, a PureG Launcher volta automaticamente para primeiro plano (`MY_PACKAGE_REPLACED` + reforço via Acessibilidade em Android 14–16), evitando ficar preso no launcher de stock.
+- **Segurança do Atualizador & Clean Debloat:** validação SHA-256 *fail-closed*, verificação de assinatura também em Android 8.0/8.1 (API 26–27), limpeza de sessões `PackageInstaller` pendentes e APKs falhados, correção de corrida BAL (`AtomicInteger`) e chamadas CleanYourTV movidas para `Dispatchers.IO` com timeout seguro.
+
+### D-Pad, Performance (2 GB RAM), Contraste & i18n
+- **Foco D-Pad & Fluxos:** corrigido restauro de foco após recomposição no Remapeamento, Onboarding (4 passos) e Autocomplete de Cidade, bloqueio de foco de fundo durante aprendizagem de teclas e eliminação do fallback silencioso para Lisboa.
+- **Eficiência em Boxes ≤ 2 GB RAM:** corrigida retenção de `uiState` em segundo plano (`WhileSubscribed`), cache de capa de média em `NowPlayingRepository`, eliminação de I/O na Main Thread e respeito total por `ultraLightActive` / `RGB_565`.
+- **Contraste Dia/Noite & 43 Locales:** contraste reforçado em Glass Dia e Nothing Dia, tradução completa das novas chaves nos 43 idiomas, alinhamento `id-rID`/`he-rIL` e remoção de recursos não utilizados.
+
 ## [1.0.0.2] - 2026-12-21
 
 ### Melhorias & Novidades

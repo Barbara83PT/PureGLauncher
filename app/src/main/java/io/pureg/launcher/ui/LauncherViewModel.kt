@@ -365,6 +365,8 @@ class LauncherViewModel(
     @Volatile
     private var cachedExtendedSnapshot: ExtendedForecastCache? = null
     private var weatherDetailJob: Job? = null
+    private var citySearchJob: Job? = null
+    private var resumeSyncJob: Job? = null
     private val simklSyncMutex = Mutex()
     private val moveMutex = Mutex()
     private val hardwareStateFlow = MutableStateFlow(
@@ -387,14 +389,19 @@ class LauncherViewModel(
     )
 
     init {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             memorySnapshotFlow.value = container.memoryMonitor.readSnapshot()
             val prefs = runSuspendCatching { container.preferencesRepository.preferences.first() }.getOrNull()
             if (prefs != null && prefs.simklAccessToken.isNotBlank()) {
-                latestSimklToken = prefs.simklAccessToken
+                val initialToken = prefs.simklAccessToken
+                latestSimklToken = initialToken
                 val cached = runSuspendCatching { simklSource.loadCachedItems() }.getOrDefault(emptyList())
-                if (cached.isNotEmpty() && simklItemsFlow.value.isEmpty()) {
-                    simklItemsFlow.value = cached
+                if (cached.isNotEmpty()) {
+                    simklSyncMutex.withLock {
+                        if (latestSimklToken == initialToken && simklItemsFlow.value.isEmpty()) {
+                            simklItemsFlow.value = cached
+                        }
+                    }
                 }
             }
         }
@@ -826,31 +833,121 @@ class LauncherViewModel(
         initialValue = buildInitialState(),
     )
 
+    private data class TmdbPreferencesSlice(
+        val cardFormat: WatchNextCardFormat,
+        val token: String,
+        val enabled: Boolean,
+        val languageTag: String,
+        val includeAppChannels: Boolean,
+        val disabledPackages: Set<String>,
+        val simklAccessToken: String,
+    )
+
+    private data class TmdbEnrichmentInput(
+        val prefs: TmdbPreferencesSlice,
+        val shelves: List<WatchNextServiceShelf>,
+        val continueWatchingItems: List<ContinueWatchingItem>,
+        val signature: TmdbPosterBatchPlanner.PosterBatchSignature,
+    )
+
     init {
-        // Registado após inicialização de `uiState` para evitar NPE em corrida na inicialização.
-        viewModelScope.launch(Dispatchers.IO) {
+        // Coleta diretamente os fluxos mínimos do TMDB sem subscrever `uiState`
+        // (preservando `SharingStarted.WhileSubscribed(5_000L)`).
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             var lastCardFormat: WatchNextCardFormat? = null
-            uiState
-                .map { state ->
-                    TmdbPosterBatchPlanner.buildBatchSignature(
-                        cardFormat = state.watchNextCardFormat,
-                        shelves = state.watchNextShelves,
-                        token = state.tmdbReadAccessToken,
-                        enabled = state.tmdbEnrichmentEnabled,
+            val tmdbPrefsFlow = container.preferencesRepository.preferences
+                .map { prefs ->
+                    TmdbPreferencesSlice(
+                        cardFormat = prefs.watchNextCardFormat,
+                        token = prefs.tmdbReadAccessToken,
+                        enabled = prefs.tmdbEnrichmentEnabled,
+                        languageTag = prefs.preferredLanguageTag,
+                        includeAppChannels = prefs.watchNextIncludeAppChannels,
+                        disabledPackages = prefs.disabledWatchNextPackages,
+                        simklAccessToken = prefs.simklAccessToken,
                     )
                 }
                 .distinctUntilChanged()
-                .collectLatest { signature ->
+
+            combine(
+                tmdbPrefsFlow,
+                container.watchNextRepository.data,
+                simklItemsFlow,
+            ) { prefs, watchNextData, simklItems ->
+                val watchNextMapped = watchNextData.items.map { it.toContinueWatchingItem() }
+                val activeSimkl = if (prefs.simklAccessToken.isNotBlank()) simklItems else emptyList()
+                val mergedContinueWatching = ContinueWatchingMerger.merge(watchNextMapped, activeSimkl)
+                val rawPrograms = buildList {
+                    addAll(watchNextData.watchNextItems)
+                    if (prefs.includeAppChannels) {
+                        addAll(watchNextData.previewItems)
+                    }
+                }.filter { it.packageName !in prefs.disabledPackages }
+                val existingIds = rawPrograms.asSequence().map { it.id }.toHashSet()
+                val simklPrograms = if ("com.simkl.lists" !in prefs.disabledPackages) {
+                    mergedContinueWatching
+                        .filter { it.source == ContinueWatchingSourceType.SIMKL && it.id !in existingIds }
+                        .map { item ->
+                            WatchNextProgramItem(
+                                id = item.id,
+                                packageName = item.packageName.ifBlank { "com.simkl.lists" },
+                                appLabel = item.appLabel.ifBlank { "Simkl" },
+                                title = item.title,
+                                episodeTitle = item.subtitle,
+                                seasonNumber = null,
+                                episodeNumber = null,
+                                posterUri = item.preferredHeroBackdropUrl ?: item.preferredPosterUrl,
+                                intentUri = item.playbackIntentUri,
+                                progressFraction = item.progressPercent?.let { (it / 100f).coerceIn(0f, 1f) },
+                                lastEngagementMillis = item.lastEngagementMillis,
+                                origin = io.pureg.launcher.feature.watchnext.WatchNextOrigin.WATCH_NEXT_PROVIDER,
+                                isPriorityWatchNext = true,
+                            )
+                        }
+                } else {
+                    emptyList()
+                }
+                val combinedPrograms = (rawPrograms + simklPrograms)
+                    .sortedByDescending { it.lastEngagementMillis }
+                val minimalShelves = if (combinedPrograms.isEmpty()) {
+                    emptyList()
+                } else {
+                    listOf(
+                        WatchNextServiceShelf(
+                            packageName = "tmdb_batch",
+                            appLabel = "",
+                            items = combinedPrograms,
+                            latestEngagementMillis = combinedPrograms.first().lastEngagementMillis,
+                            hasWatchNextItems = true,
+                            watchNextRawCount = combinedPrograms.size,
+                        ),
+                    )
+                }
+                val signature = TmdbPosterBatchPlanner.buildBatchSignature(
+                    cardFormat = prefs.cardFormat,
+                    shelves = minimalShelves,
+                    token = prefs.token,
+                    enabled = prefs.enabled,
+                )
+                TmdbEnrichmentInput(
+                    prefs = prefs,
+                    shelves = minimalShelves,
+                    continueWatchingItems = mergedContinueWatching,
+                    signature = signature,
+                )
+            }
+                .distinctUntilChanged { old, new -> old.signature == new.signature }
+                .collectLatest { input ->
+                    val signature = input.signature
                     if (signature.programIds.isEmpty()) {
                         return@collectLatest
                     }
                     val formatChanged = lastCardFormat != null && lastCardFormat != signature.cardFormat
                     lastCardFormat = signature.cardFormat
                     val baseExisting = if (formatChanged) emptyMap() else enrichedPosterUrlsFlow.value
-                    val currentState = uiState.value
                     val knownMap = TmdbPosterBatchPlanner.collectKnownPosterUrls(
-                        shelves = currentState.watchNextShelves,
-                        continueWatchingItems = currentState.continueWatchingItems,
+                        shelves = input.shelves,
+                        continueWatchingItems = input.continueWatchingItems,
                         existing = baseExisting,
                         cardFormat = signature.cardFormat,
                     ).toMutableMap()
@@ -864,8 +961,8 @@ class LauncherViewModel(
                         return@collectLatest
                     }
                     val pending = TmdbPosterBatchPlanner.selectMissingPrograms(
-                        shelves = currentState.watchNextShelves,
-                        continueWatchingItems = currentState.continueWatchingItems,
+                        shelves = input.shelves,
+                        continueWatchingItems = input.continueWatchingItems,
                         knownUrls = knownMap,
                         limit = TmdbPosterBatchPlanner.MAX_BATCH_ITEMS,
                     )
@@ -876,7 +973,7 @@ class LauncherViewModel(
                             tmdbEnrichmentClient.enrichItem(
                                 item = baseItem,
                                 readAccessToken = signature.token,
-                                languageTag = currentState.selectedLanguageTag,
+                                languageTag = input.prefs.languageTag,
                             )
                         }.getOrNull()
                         val resolvedArtwork = when (signature.cardFormat) {
@@ -994,7 +1091,7 @@ class LauncherViewModel(
      */
     fun onFirstFrameRendered() {
         if (!firstFrameTasksDispatched.compareAndSet(false, true)) return
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             container.wallpaperPackRepository.warmUpIndex()
             val knownPackages = container.installedAppsRepository.rawApps.value.map { it.packageName }
             hardwareStateFlow.value = container.formFactorDetector.detectFormFactor(knownPackages)
@@ -1015,7 +1112,8 @@ class LauncherViewModel(
         val isColdStart = !firstResumeCompleted
         firstResumeCompleted = true
 
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        resumeSyncJob?.cancel()
+        resumeSyncJob = viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             if (ContextCompat.checkSelfPermission(
                     container.applicationContext,
                     WatchNextRepository.READ_TV_LISTINGS_PERMISSION,
@@ -1035,11 +1133,21 @@ class LauncherViewModel(
 
             if (isColdStart) {
                 kotlinx.coroutines.delay(450L)
+            } else {
+                container.watchNextRepository.refresh()
             }
-            container.watchNextRepository.refresh()
-            if (latestSimklToken.isNotBlank() && BuildConfig.SIMKL_CLIENT_ID.isNotBlank()) {
-                val synced = simklSource.syncItems(forceRefresh = false)
-                simklItemsFlow.value = synced
+            val activeToken = latestSimklToken
+            if (activeToken.isNotBlank() && BuildConfig.SIMKL_CLIENT_ID.isNotBlank()) {
+                simklSyncMutex.withLock {
+                    if (latestSimklToken == activeToken) {
+                        val synced = runSuspendCatching {
+                            simklSource.syncItems(forceRefresh = false)
+                        }.getOrNull()
+                        if (synced != null && latestSimklToken == activeToken) {
+                            simklItemsFlow.value = synced
+                        }
+                    }
+                }
             }
             container.dynamicWallpaperRepository.syncWeatherIfConfigured()
             if (currentDestination.value == LauncherDestination.HOME) {
@@ -1059,7 +1167,7 @@ class LauncherViewModel(
 
     fun refreshSystemModules() {
         systemStatusTick.update { it + 1L }
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             container.debloatFeatureProvider.refreshBridgeStatus()
             systemStatusTick.update { it + 1L }
         }
@@ -1175,7 +1283,7 @@ class LauncherViewModel(
     }
 
     fun refreshWeather() {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             val prefs = container.preferencesRepository.preferences.first()
             if (prefs.weatherCity.isNotBlank()) {
                 container.dynamicWallpaperRepository.syncNow()
@@ -1185,13 +1293,13 @@ class LauncherViewModel(
 
     fun tickWallpaperClock() {
         wallpaperClockTickMillis.value = System.currentTimeMillis()
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             container.dynamicWallpaperRepository.syncWeatherIfConfigured()
         }
     }
 
     fun setDynamicWallpaperEnabled(enabled: Boolean) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             container.preferencesRepository.setDynamicWallpaperEnabled(enabled)
             WeatherSyncWorker.syncScheduling(container.applicationContext, enabled)
             if (enabled) {
@@ -1215,23 +1323,26 @@ class LauncherViewModel(
     }
 
     fun refreshDynamicWallpaperNow() {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             container.dynamicWallpaperRepository.syncNow()
         }
     }
 
     fun searchWallpaperCities(query: String) {
-        viewModelScope.launch {
+        citySearchJob?.cancel()
+        citySearchJob = viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             container.dynamicWallpaperRepository.searchCities(query)
         }
     }
 
     fun clearWallpaperCitySearch() {
+        citySearchJob?.cancel()
+        citySearchJob = null
         container.dynamicWallpaperRepository.clearCitySearchResults()
     }
 
     fun selectWallpaperCity(city: OpenMeteoClient.GeocodingCity) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             container.dynamicWallpaperRepository.selectCity(city)
         }
     }
@@ -1253,9 +1364,13 @@ class LauncherViewModel(
         val currentUi = uiState.value
         val dyn = currentUi.dynamicWallpaperUiState
         val weather = currentUi.weatherState
-        val lat = dyn.latitude ?: 38.7223
-        val lon = dyn.longitude ?: -9.1393
-        val city = dyn.cityName.ifBlank { weather.cityName.ifBlank { WeatherState.FALLBACK_CITY } }
+        val lat = dyn.latitude
+        val lon = dyn.longitude
+        val city = dyn.cityName.ifBlank { weather.cityName }.trim()
+        if (lat == null || lon == null || city.isBlank()) {
+            closeWeatherForecast()
+            return
+        }
         val now = System.currentTimeMillis()
         val snapshot = cachedExtendedSnapshot
         val cacheValid = !forceRefresh &&
@@ -1290,7 +1405,7 @@ class LauncherViewModel(
             daily = snapshot?.forecast?.daily.orEmpty(),
         )
         weatherDetailJob?.cancel()
-        weatherDetailJob = viewModelScope.launch(Dispatchers.IO) {
+        weatherDetailJob = viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             val result = container.openMeteoClient.fetchExtendedForecastResult(lat, lon)
             val jobActive = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]?.isActive != false
             if (!jobActive || !_weatherDetailState.value.isOpen) {
@@ -1326,6 +1441,7 @@ class LauncherViewModel(
 
     fun closeWeatherForecast() {
         weatherDetailJob?.cancel()
+        weatherDetailJob = null
         _weatherDetailState.value = _weatherDetailState.value.copy(isOpen = false)
     }
 
@@ -1339,7 +1455,7 @@ class LauncherViewModel(
     }
 
     fun savePersonalMessageFeedUrl(rawUrl: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             val trimmed = rawUrl.trim()
             if (trimmed.isEmpty()) {
                 container.preferencesRepository.setPersonalMessageFeedUrl("")
@@ -1355,7 +1471,7 @@ class LauncherViewModel(
     }
 
     fun testAndSyncPersonalMessage() {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             container.personalMessageRepository.testAndSyncNow()
         }
     }
@@ -1504,17 +1620,31 @@ class LauncherViewModel(
 
     fun setSimklAccessToken(token: String) {
         val clean = token.trim()
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             container.preferencesRepository.setSimklAccessToken(clean)
             if (container.preferencesRepository.lastTokenEncryptFailure != null) {
                 // Fail-closed: não manter o token em memória nem sincronizar.
                 tokenEncryptErrorNonceFlow.update { it + 1 }
                 latestSimklToken = ""
+                simklSyncMutex.withLock {
+                    if (latestSimklToken.isBlank()) {
+                        simklItemsFlow.value = emptyList()
+                    }
+                }
                 return@launch
             }
             latestSimklToken = clean
             if (clean.isNotBlank() && BuildConfig.SIMKL_CLIENT_ID.isNotBlank()) {
-                simklItemsFlow.value = simklSource.syncItems(forceRefresh = true)
+                simklSyncMutex.withLock {
+                    if (latestSimklToken == clean) {
+                        val synced = runSuspendCatching {
+                            simklSource.syncItems(forceRefresh = true)
+                        }.getOrNull()
+                        if (synced != null && latestSimklToken == clean) {
+                            simklItemsFlow.value = synced
+                        }
+                    }
+                }
             }
         }
     }
@@ -1522,9 +1652,14 @@ class LauncherViewModel(
     fun disconnectSimkl() {
         latestSimklToken = ""
         simklItemsFlow.value = emptyList()
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            container.preferencesRepository.setSimklAccessToken("")
-            simklSource.clearCache()
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
+            simklSyncMutex.withLock {
+                if (latestSimklToken.isBlank()) {
+                    simklItemsFlow.value = emptyList()
+                }
+                container.preferencesRepository.setSimklAccessToken("")
+                simklSource.clearCache()
+            }
         }
     }
 
@@ -1536,7 +1671,7 @@ class LauncherViewModel(
 
     fun syncSimklNow() {
         if (simklManualSyncStateFlow.value is SimklManualSyncState.Syncing) return
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             if (!simklSyncMutex.tryLock()) return@launch
             try {
                 simklManualSyncStateFlow.value = SimklManualSyncState.Syncing
@@ -1565,11 +1700,15 @@ class LauncherViewModel(
                         )
                     }
                     is SimklSyncOutcome.Success -> {
-                        simklItemsFlow.value = outcome.items
-                        simklManualSyncStateFlow.value = SimklManualSyncState.Success(
-                            itemCount = outcome.items.size,
-                            syncedAtMillis = System.currentTimeMillis(),
-                        )
+                        if (latestSimklToken == token) {
+                            simklItemsFlow.value = outcome.items
+                            simklManualSyncStateFlow.value = SimklManualSyncState.Success(
+                                itemCount = outcome.items.size,
+                                syncedAtMillis = System.currentTimeMillis(),
+                            )
+                        } else {
+                            simklManualSyncStateFlow.value = SimklManualSyncState.Idle
+                        }
                     }
                     SimklSyncOutcome.NotConnected -> {
                         simklManualSyncStateFlow.value = SimklManualSyncState.NotConnected

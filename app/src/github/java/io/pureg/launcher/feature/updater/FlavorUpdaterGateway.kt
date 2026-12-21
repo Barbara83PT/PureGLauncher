@@ -127,9 +127,9 @@ class FlavorUpdaterGateway(application: Application) : UpdaterGateway {
         val context = androidx.compose.ui.platform.LocalContext.current
         val pendingConfirmIntent by ApkConfirmIntentBus.pendingIntent.collectAsState()
         androidx.compose.runtime.DisposableEffect(Unit) {
-            ApkConfirmIntentBus.hasForegroundHandler = true
+            ApkConfirmIntentBus.registerForegroundHandler()
             onDispose {
-                ApkConfirmIntentBus.hasForegroundHandler = false
+                ApkConfirmIntentBus.unregisterForegroundHandler()
             }
         }
         androidx.compose.runtime.LaunchedEffect(pendingConfirmIntent) {

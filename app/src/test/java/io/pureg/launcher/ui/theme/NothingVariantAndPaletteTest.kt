@@ -58,6 +58,14 @@ class NothingVariantAndPaletteTest {
         assertEquals(Color(0xFFF2F2F4), dotDay.focusContent)
         assertEquals(Color(0xFF111114), dotDay.badgeMobileBg)
         assertEquals(Color(0xFFFFFFFF), dotDay.badgeMobileFg)
+        assertEquals(Color(0xFFF2F2F4), dotDay.badgeMobileFocusedBg)
+        assertEquals(Color(0xFF111114), dotDay.badgeMobileFocusedFg)
+        assertEquals(Color(0xFFF2F2F4), dotDay.badgeMobileFocusedBorder)
+        assertEquals(Color(0xFF5A5A62), dotDay.textMuted)
+        assertTrue(
+            "Contraste textMuted Nothing Dia sobre surfaceCard esperado >= 4.5",
+            contrastRatio(dotDay.textMuted, dotDay.surfaceCard) >= 4.5f,
+        )
     }
 
     @Test

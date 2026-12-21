@@ -385,13 +385,9 @@ private fun homeFloatingInkColors(
     hasDynamicScene: Boolean,
 ): Triple<Color, Color, androidx.compose.ui.graphics.Shadow?> = if (hasDynamicScene) {
     Triple(
-        Color.White,
-        Color.White.copy(alpha = 0.88f),
-        androidx.compose.ui.graphics.Shadow(
-            color = Color.Black.copy(alpha = 0.65f),
-            offset = androidx.compose.ui.geometry.Offset(0f, 2f),
-            blurRadius = 8f,
-        ),
+        scheme.wallpaperText,
+        scheme.wallpaperTextMuted,
+        scheme.wallpaperTextShadow,
     )
 } else if (scheme.isDay) {
     Triple(scheme.onSurface, scheme.onSurfaceVariant, null)
@@ -475,7 +471,7 @@ private fun HomeZenTopStrip(
             val clockShape = RoundedCornerShape(scheme.cardRadius)
             var isClockFocused by remember { mutableStateOf(false) }
             val clockFocusedBg = if (hasDynamicScene) {
-                Color.Black.copy(alpha = 0.42f)
+                scheme.scrim.copy(alpha = 0.42f)
             } else {
                 scheme.itemFocusedBg
             }
@@ -545,8 +541,7 @@ private fun HomeZenTopStrip(
                             contentDescription = null,
                             tint = when {
                                 isClockFocused && !hasDynamicScene -> scheme.itemFocusedText
-                                isClockFocused -> Color.White
-                                hasDynamicScene -> Color.White
+                                isClockFocused || hasDynamicScene -> fg
                                 scheme.profile.isMaterial -> scheme.primary
                                 else -> scheme.tertiary
                             },
@@ -626,7 +621,7 @@ private fun HomeCompactMessagePill(
             border = Border.None,
             focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScaleLine),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine),
     ) {
         AnimatedContent(
             targetState = isRevealed,
@@ -713,11 +708,7 @@ private fun formatWeatherCompact(state: WeatherState): String {
     }
     val temp = state.temperatureCelsius ?: return stringResource(R.string.weather_error)
     val condition = stringResource(state.conditionLabelRes())
-    val suffix = when {
-        state.isFallbackCity -> " · " + stringResource(R.string.weather_fallback_city)
-        state.isStale -> " · " + stringResource(R.string.weather_stale)
-        else -> ""
-    }
+    val suffix = if (state.isStale) " · " + stringResource(R.string.weather_stale) else ""
     return "$temp°C $condition$suffix"
 }
 
@@ -791,9 +782,9 @@ private fun HomeFavoritesShelf(
             )
         } else {
             val tileLabelColor = when {
-                hasDynamicScene -> Color.White
+                hasDynamicScene -> scheme.wallpaperText
                 scheme.isDay -> scheme.onSurface
-                else -> Color.White
+                else -> scheme.wallpaperText
             }
             // Dock justa aos ícones (`12.dp` vertical interno) alinhada aos 48.dp laterais.
             val rowContentPadding = PaddingValues(horizontal = 48.dp, vertical = 12.dp)

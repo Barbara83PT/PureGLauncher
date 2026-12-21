@@ -10,26 +10,35 @@ import java.util.Locale
 object GitHubReleaseParser {
     private val sha256Regex = Regex("\\b([a-fA-F0-9]{64})\\b")
 
-    fun parseLatestRelease(jsonText: String): GitHubReleaseInfo? {
+    fun parseLatestRelease(
+        jsonText: String,
+        allowDebugFallback: Boolean = io.pureg.launcher.BuildConfig.DEBUG,
+    ): GitHubReleaseInfo? {
         return runCatching {
-            parseReleaseObject(JSONObject(jsonText))
+            parseReleaseObject(JSONObject(jsonText), allowDebugFallback = allowDebugFallback)
         }.getOrNull()
     }
 
-    fun parseReleasesList(jsonArrayText: String): GitHubReleaseInfo? {
+    fun parseReleasesList(
+        jsonArrayText: String,
+        allowDebugFallback: Boolean = io.pureg.launcher.BuildConfig.DEBUG,
+    ): GitHubReleaseInfo? {
         return runCatching {
             val array = JSONArray(jsonArrayText)
             for (i in 0 until array.length()) {
                 val obj = array.optJSONObject(i) ?: continue
                 if (obj.optBoolean("draft", false) || obj.optBoolean("prerelease", false)) continue
-                val parsed = parseReleaseObject(obj)
+                val parsed = parseReleaseObject(obj, allowDebugFallback = allowDebugFallback)
                 if (parsed != null) return@runCatching parsed
             }
             null
         }.getOrNull()
     }
 
-    fun parseReleaseObject(root: JSONObject): GitHubReleaseInfo? {
+    fun parseReleaseObject(
+        root: JSONObject,
+        allowDebugFallback: Boolean = io.pureg.launcher.BuildConfig.DEBUG,
+    ): GitHubReleaseInfo? {
         val tagName = root.optString("tag_name").trim()
         if (tagName.isEmpty()) return null
 
@@ -74,7 +83,12 @@ object GitHubReleaseParser {
             val lower = asset.name.lowercase(Locale.ROOT)
             "playstore" in lower || "play-store" in lower
         }
-        val candidates = nonPlayStoreAssets.ifEmpty { compatibleAssets }
+        val baseCandidates = nonPlayStoreAssets.ifEmpty { compatibleAssets }
+        val candidates = if (allowDebugFallback) {
+            baseCandidates
+        } else {
+            baseCandidates.filterNot { "-debug" in it.name.lowercase(Locale.ROOT) }
+        }
         val apkAsset = candidates.firstOrNull {
             val lower = it.name.lowercase(Locale.ROOT)
             "github" in lower && "-debug" !in lower
@@ -157,5 +171,68 @@ object GitHubReleaseParser {
             }
         }
         return null
+    }
+
+    /**
+     * Extrai um resumo legível das notas de release Markdown, removendo a secção técnica
+     * `### Hashes SHA-256` (e blocos de código/linhas de hashes SHA-256) para apresentação
+     * limpa na TV.
+     */
+    fun extractReadableReleaseNotes(rawNotes: String): String {
+        if (rawNotes.isBlank()) return ""
+        val result = ArrayList<String>()
+        var skippingShaSection = false
+        var insideCodeBlock = false
+        for (rawLine in rawNotes.lineSequence()) {
+            val trimmed = rawLine.trim()
+            if (trimmed.startsWith("```")) {
+                insideCodeBlock = !insideCodeBlock
+                continue
+            }
+            if (trimmed.startsWith("#")) {
+                val headingText = trimmed.trimStart('#').trim()
+                val lowerHeading = headingText.lowercase(Locale.ROOT)
+                if ("sha-256" in lowerHeading || "sha256" in lowerHeading || "checksum" in lowerHeading) {
+                    skippingShaSection = true
+                    continue
+                }
+                skippingShaSection = false
+                // Omite cabeçalho redundante com o nome/versão da app no topo se for o 1.º
+                if (result.isEmpty() && lowerHeading.startsWith("pureg launcher")) {
+                    continue
+                }
+                if (headingText.isNotBlank()) {
+                    result.add(headingText)
+                }
+                continue
+            }
+            if (skippingShaSection || insideCodeBlock) continue
+            if (sha256Regex.containsMatchIn(trimmed)) continue
+            val lowerLine = trimmed.lowercase(Locale.ROOT)
+            if (lowerLine.contains("verifica o hash deste ficheiro") ||
+                lowerLine.contains("verifies this file's hash")
+            ) {
+                continue
+            }
+            if (trimmed.isEmpty()) {
+                if (result.isNotEmpty() && result.last().isNotEmpty()) {
+                    result.add("")
+                }
+                continue
+            }
+            val cleaned = trimmed
+                .replace(Regex("^[-*+]\\s+"), "• ")
+                .replace("**", "")
+                .replace("__", "")
+                .replace("`", "")
+                .trim()
+            if (cleaned.isNotEmpty()) {
+                result.add(cleaned)
+            }
+        }
+        while (result.isNotEmpty() && result.last().isEmpty()) {
+            result.removeAt(result.lastIndex)
+        }
+        return result.joinToString("\n")
     }
 }

@@ -1,6 +1,9 @@
 package io.pureg.launcher.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,34 +11,65 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Border
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.updater.ApkConfirmIntentBus
+import io.pureg.launcher.feature.updater.GitHubReleaseInfo
+import io.pureg.launcher.feature.updater.GitHubReleaseParser
 import io.pureg.launcher.feature.updater.GitHubUpdaterController
 import io.pureg.launcher.feature.updater.GitHubUpdaterUiState
 import io.pureg.launcher.feature.updater.LocalTokenBridgeServer
@@ -43,12 +77,25 @@ import io.pureg.launcher.feature.updater.UpdatePhase
 import io.pureg.launcher.feature.updater.UpdaterErrorKind
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
+import io.pureg.launcher.ui.themes.glass.rememberGlassTvOsTokens
+import io.pureg.launcher.ui.themes.nothing.DotIndicator
+import io.pureg.launcher.ui.themes.nothing.NothingMonoLabel
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayActionButton
 import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
+import io.pureg.launcher.ui.themes.nothing.nothingChipShape
+import io.pureg.launcher.ui.themes.nothing.nothingPanelShape
+import io.pureg.launcher.ui.themes.nothing.rememberNothingDotTokens
+import kotlinx.coroutines.launch
+import java.util.Locale
 
 /**
- * Painel lateral estilo TV exclusivo do flavor `github` para procurar e instalar novas versões.
- * Mostra primeiro o cartão simples de versão e ação principal, ocultando Token/Bridge/Repo
- * atrás do botão «Configuração Avançada».
+ * Painel lateral de atualização exclusivo do flavor `github`, adaptado aos 3 temas
+ * (**PureG Material**, **PureG Glass** e **PureG Nothing** — modos **Dia** e **Noite**):
+ * - Cabeçalho comparativo `vAtual → vNova` com tamanho em MB, data e selo SHA-256;
+ * - Notas da release limpas (sem secção técnica de hashes) com scroll acessível por D-Pad;
+ * - Indicador visual de 4 etapas (`Verificar → Transferir → Validar SHA-256 → Instalar`);
+ * - Ações claras (botão primário + ação secundária) e configuração avançada oculta por omissão.
  */
 @Composable
 fun GitHubUpdaterDialog(
@@ -61,12 +108,13 @@ fun GitHubUpdaterDialog(
     val state by controller.uiState.collectAsStateWithLifecycle()
     val pendingConfirmIntent by ApkConfirmIntentBus.pendingIntent.collectAsStateWithLifecycle()
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
 
     var tokenInput by remember { mutableStateOf("") }
     var showTokenPlaintext by remember { mutableStateOf(false) }
     var showAdvancedConfig by remember { mutableStateOf(false) }
     var repoInput by remember(state.repositorySlug) { mutableStateOf(state.repositorySlug) }
-    val checkButtonFocusRequester = remember { FocusRequester() }
+    val primaryActionFocusRequester = remember { FocusRequester() }
     val saveTokenFocusRequester = remember { FocusRequester() }
 
     val bridgeCopy = LocalTokenBridgeServer.BridgeUiCopy(
@@ -89,13 +137,14 @@ fun GitHubUpdaterDialog(
 
     LaunchedEffect(Unit) {
         controller.refreshCapabilities()
-        runCatching { checkButtonFocusRequester.requestFocus() }
+        withFrameNanos { }
+        runCatching { primaryActionFocusRequester.requestFocus() }
     }
 
     DisposableEffect(Unit) {
-        ApkConfirmIntentBus.hasForegroundHandler = true
+        ApkConfirmIntentBus.registerForegroundHandler()
         onDispose {
-            ApkConfirmIntentBus.hasForegroundHandler = false
+            ApkConfirmIntentBus.unregisterForegroundHandler()
         }
     }
 
@@ -124,10 +173,32 @@ fun GitHubUpdaterDialog(
                 .weight(1f)
                 .fillMaxWidth(),
             contentPadding = PaddingValues(vertical = 2.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = "updater_status_banner") {
-                UpdaterSummaryStatus(state = state)
+            state.latestRelease?.let { release ->
+                item(key = "updater_version_comparison") {
+                    UpdaterVersionComparisonHeader(
+                        currentVersion = state.currentVersionName,
+                        release = release,
+                    )
+                }
+            }
+
+            item(key = "updater_steps_pipeline") {
+                UpdaterFourStepPipeline(
+                    state = state,
+                    ultraLight = ultraLight,
+                )
+            }
+
+            item(key = "updater_status_card") {
+                UpdaterStatusCard(state = state)
+            }
+
+            if (state.phase == UpdatePhase.READY_TO_INSTALL) {
+                item(key = "updater_restart_notice") {
+                    UpdaterRestartNoticeCard()
+                }
             }
 
             if (!state.canRequestPackageInstalls) {
@@ -144,47 +215,11 @@ fun GitHubUpdaterDialog(
             }
 
             state.latestRelease?.let { release ->
-                val showActionCard = release.isNewerThanCurrent ||
-                    state.downloadedApkPath != null ||
-                    state.phase == UpdatePhase.UP_TO_DATE
-                if (showActionCard) {
-                    item(key = "updater_release_action") {
-                        val isReadyToInstall = state.downloadedApkPath != null &&
-                            state.phase == UpdatePhase.READY_TO_INSTALL
-                        val isDownloading = state.phase == UpdatePhase.DOWNLOADING
-                        val releaseTitle = "${state.currentVersionName} → ${release.tagName}"
-                        val releaseDesc = release.notes.lines()
-                            .take(2)
-                            .joinToString(" · ")
-                            .ifBlank { release.apkAsset.name }
-                        val actionLabel = when {
-                            isDownloading -> "${state.downloadProgressPercent}%"
-                            isReadyToInstall -> stringResource(R.string.updater_install_ready_button)
-                            release.isNewerThanCurrent ->
-                                stringResource(R.string.settings_updater_install_update_btn)
-                            else -> stringResource(R.string.updater_reinstall_button)
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PureGSectionCard(
-                                title = releaseTitle,
-                                description = releaseDesc,
-                                iconRes = R.drawable.ic_refresh,
-                                accentColor = if (release.isNewerThanCurrent) scheme.secondary else scheme.primary,
-                                descriptionMaxLines = 3,
-                            )
-                            PureGFilterChip(
-                                label = actionLabel,
-                                selected = isReadyToInstall || release.isNewerThanCurrent || isDownloading,
-                                onClick = {
-                                    when {
-                                        isDownloading -> Unit
-                                        isReadyToInstall -> controller.installDownloadedApk()
-                                        else -> controller.downloadAndInstall()
-                                    }
-                                },
-                            )
-                        }
-                    }
+                item(key = "updater_release_notes") {
+                    UpdaterReleaseNotesCard(
+                        rawNotes = release.notes,
+                        ultraLight = ultraLight,
+                    )
                 }
             }
 
@@ -195,15 +230,23 @@ fun GitHubUpdaterDialog(
                             .fillMaxWidth()
                             .padding(vertical = 2.dp)
                             .height(1.dp)
-                            .background(scheme.outlineVariant.copy(alpha = 0.25f)),
+                            .background(scheme.dividerSubtle),
                     )
                 }
 
                 item(key = "updater_token_section") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = stringResource(R.string.updater_token_title),
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                            text = if (scheme.profile.isNothing) {
+                                stringResource(R.string.updater_token_title).uppercase()
+                            } else {
+                                stringResource(R.string.updater_token_title)
+                            },
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = if (scheme.profile.isNothing) scheme.displayFont else scheme.headlineFont,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
                             color = scheme.onSurface,
                         )
                         Text(
@@ -212,8 +255,11 @@ fun GitHubUpdaterDialog(
                             } else {
                                 stringResource(R.string.updater_token_status_missing)
                             },
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                            color = if (state.hasSavedToken) scheme.secondary else scheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = scheme.bodyFont,
+                                fontSize = 13.sp,
+                            ),
+                            color = if (state.hasSavedToken) scheme.primary else scheme.onSurfaceVariant,
                         )
                         PureGTvTextField(
                             value = tokenInput,
@@ -302,8 +348,16 @@ fun GitHubUpdaterDialog(
                 item(key = "updater_repo_section") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = stringResource(R.string.updater_repo_label),
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                            text = if (scheme.profile.isNothing) {
+                                stringResource(R.string.updater_repo_label).uppercase()
+                            } else {
+                                stringResource(R.string.updater_repo_label)
+                            },
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = if (scheme.profile.isNothing) scheme.displayFont else scheme.headlineFont,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
                             color = scheme.onSurface,
                         )
                         Row(
@@ -332,63 +386,434 @@ fun GitHubUpdaterDialog(
     }
 
     val updaterFooter: @Composable ColumnScope.() -> Unit = {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            PureGFilterChip(
-                label = stringResource(R.string.updater_check_button),
-                selected = state.phase != UpdatePhase.UPDATE_AVAILABLE &&
-                    state.phase != UpdatePhase.READY_TO_INSTALL,
-                onClick = controller::checkForUpdates,
-                modifier = Modifier.focusRequester(checkButtonFocusRequester),
-            )
-            PureGFilterChip(
-                label = stringResource(R.string.settings_updater_advanced_title),
-                selected = showAdvancedConfig,
-                onClick = { showAdvancedConfig = !showAdvancedConfig },
-            )
-            if (!scheme.profile.isNothing) {
-                PureGFilterChip(
-                    label = stringResource(R.string.app_menu_close),
-                    selected = false,
-                    onClick = { close() },
-                )
+        UpdaterActionFooter(
+            state = state,
+            showAdvancedConfig = showAdvancedConfig,
+            ultraLight = ultraLight,
+            primaryFocusRequester = primaryActionFocusRequester,
+            onPrimaryAction = {
+                when (state.phase) {
+                    UpdatePhase.UPDATE_AVAILABLE -> controller.downloadAndInstall()
+                    UpdatePhase.READY_TO_INSTALL -> controller.installDownloadedApk()
+                    UpdatePhase.DOWNLOADING -> Unit
+                    UpdatePhase.ERROR -> {
+                        if (state.latestRelease?.isNewerThanCurrent == true && state.downloadedApkPath != null) {
+                            controller.installDownloadedApk()
+                        } else if (state.latestRelease?.isNewerThanCurrent == true &&
+                            state.errorKind == UpdaterErrorKind.SHA256_MISMATCH
+                        ) {
+                            controller.downloadAndInstall()
+                        } else {
+                            controller.checkForUpdates()
+                        }
+                    }
+                    UpdatePhase.IDLE,
+                    UpdatePhase.CHECKING,
+                    UpdatePhase.UP_TO_DATE,
+                    -> controller.checkForUpdates()
+                }
+            },
+            onSecondaryAction = {
+                if (state.phase == UpdatePhase.DOWNLOADING) {
+                    controller.cancelDownload()
+                } else {
+                    close()
+                }
+            },
+            onToggleAdvanced = { showAdvancedConfig = !showAdvancedConfig },
+        )
+    }
+
+    val titleText = stringResource(R.string.updater_dialog_title)
+    val subtitleText = stringResource(R.string.updater_current_version_format, state.currentVersionName)
+
+    when {
+        scheme.profile.isNothing -> {
+            NothingOverlayCardShell(
+                title = titleText,
+                subtitle = subtitleText,
+                onDismiss = { close() },
+                fillMaxSafeHeight = true,
+                onClosedFocusRequester = onClosedFocusRequester,
+                footerContent = updaterFooter,
+            ) {
+                updaterBody()
             }
         }
-    }
-
-    if (scheme.profile.isNothing) {
-        // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita;
-        // BACK fecha (sem chip «Fechar» proeminente no rodapé).
-        NothingOverlayCardShell(
-            title = stringResource(R.string.updater_dialog_title),
-            subtitle = stringResource(R.string.updater_current_version_format, state.currentVersionName),
-            onDismiss = { close() },
-            fillMaxSafeHeight = true,
-            onClosedFocusRequester = onClosedFocusRequester,
-            footerContent = updaterFooter,
-        ) {
-            updaterBody()
+        scheme.profile.isGlass -> {
+            GlassOverlayCardShell(
+                title = titleText,
+                subtitle = subtitleText,
+                onDismiss = { close() },
+                panelWidth = 480.dp,
+                fillMaxSafeHeight = true,
+                onClosedFocusRequester = onClosedFocusRequester,
+                footerContent = updaterFooter,
+            ) {
+                updaterBody()
+            }
         }
-        return
-    }
-
-    PureGSideSheet(
-        title = stringResource(R.string.updater_dialog_title),
-        subtitle = stringResource(R.string.updater_current_version_format, state.currentVersionName),
-        onDismiss = { close() },
-        fillMaxSafeHeight = true,
-        onClosedFocusRequester = onClosedFocusRequester,
-        footerContent = updaterFooter,
-    ) {
-        updaterBody()
+        else -> {
+            PureGSideSheet(
+                title = titleText,
+                subtitle = subtitleText,
+                onDismiss = { close() },
+                width = 480.dp,
+                fillMaxSafeHeight = true,
+                onClosedFocusRequester = onClosedFocusRequester,
+                footerContent = updaterFooter,
+            ) {
+                updaterBody()
+            }
+        }
     }
 }
 
 @Composable
-private fun UpdaterSummaryStatus(state: GitHubUpdaterUiState) {
+private fun UpdaterVersionComparisonHeader(
+    currentVersion: String,
+    release: GitHubReleaseInfo,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val isNothing = scheme.profile.isNothing
+    val isGlass = scheme.profile.isGlass
+    val glassTokens = rememberGlassTvOsTokens()
+    val nothingTokens = rememberNothingDotTokens()
+
+    val currentFormatted = formatVersionTag(currentVersion)
+    val targetFormatted = formatVersionTag(release.tagName)
+    val sizeLabel = formatApkSizeMb(release.apkAsset.sizeBytes)
+    val dateLabel = formatReleaseDate(release.publishedAt)
+    val hasShaProtection = !release.apkAsset.expectedSha256.isNullOrBlank() ||
+        !release.apkAsset.checksumUrl.isNullOrBlank()
+
+    val containerShape = if (isNothing) nothingPanelShape(scheme) else RoundedCornerShape(scheme.cardRadius)
+    val pillShape = if (isNothing) nothingChipShape(scheme) else RoundedCornerShape(scheme.chipRadius)
+    val cardBg = when {
+        isGlass -> if (scheme.isDay) scheme.itemNormalBg else glassTokens.cardRest
+        isNothing -> scheme.surfaceContainer
+        else -> scheme.surfaceContainerHigh
+    }
+    val cardBorder = when {
+        isGlass -> glassTokens.border
+        isNothing -> scheme.sheetBorder
+        else -> scheme.outlineVariant.copy(alpha = 0.45f)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(containerShape)
+            .background(cardBg, containerShape)
+            .border(BorderStroke(1.dp, cardBorder), containerShape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(pillShape)
+                    .background(
+                        if (release.isNewerThanCurrent) {
+                            if (isNothing) scheme.surfaceContainerHigh else scheme.primaryContainer
+                        } else {
+                            scheme.surfaceContainerLow
+                        },
+                        pillShape,
+                    )
+                    .then(
+                        if (isNothing && release.isNewerThanCurrent) {
+                            Modifier.border(1.dp, nothingTokens.focusDot, pillShape)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (isNothing && release.isNewerThanCurrent) {
+                    DotIndicator(color = nothingTokens.focusDot, sizeDp = 7.dp)
+                }
+                Text(
+                    text = "$currentFormatted → $targetFormatted",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = if (isNothing) scheme.labelFont else scheme.headlineFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        fontFeatureSettings = "tnum",
+                        letterSpacing = if (isNothing) 0.6.sp else 0.sp,
+                    ),
+                    color = if (release.isNewerThanCurrent && !isNothing) {
+                        scheme.onPrimaryContainer
+                    } else {
+                        scheme.onSurface
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            if (hasShaProtection) {
+                Row(
+                    modifier = Modifier
+                        .clip(pillShape)
+                        .background(scheme.successContainer, pillShape)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = scheme.onSuccessContainer,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        text = if (isNothing) {
+                            stringResource(R.string.updater_sha256_verified_badge).uppercase()
+                        } else {
+                            stringResource(R.string.updater_sha256_verified_badge)
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = scheme.labelFont,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp,
+                        ),
+                        color = scheme.onSuccessContainer,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+
+        val metadataParts = buildList {
+            if (sizeLabel.isNotBlank()) add(sizeLabel)
+            if (dateLabel.isNotBlank()) add(dateLabel)
+        }
+        if (metadataParts.isNotEmpty()) {
+            Text(
+                text = metadataParts.joinToString(" · "),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = scheme.labelFont,
+                    fontSize = 12.sp,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = if (isGlass) glassTokens.textMuted else scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun UpdaterFourStepPipeline(
+    state: GitHubUpdaterUiState,
+    ultraLight: Boolean,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val isNothing = scheme.profile.isNothing
+    val isGlass = scheme.profile.isGlass
+    val glassTokens = rememberGlassTvOsTokens()
+    val nothingTokens = rememberNothingDotTokens()
+
+    val activeStepIndex = when (state.phase) {
+        UpdatePhase.IDLE -> -1
+        UpdatePhase.CHECKING -> 0
+        UpdatePhase.UP_TO_DATE, UpdatePhase.UPDATE_AVAILABLE -> 1
+        UpdatePhase.DOWNLOADING -> if (state.downloadProgressPercent >= 100) 2 else 1
+        UpdatePhase.READY_TO_INSTALL -> 3
+        UpdatePhase.ERROR -> when (state.errorKind) {
+            UpdaterErrorKind.SHA256_MISMATCH, UpdaterErrorKind.SHA256_MISSING -> 2
+            UpdaterErrorKind.INSTALLER_ERROR, UpdaterErrorKind.UNKNOWN_SOURCES_SETTINGS_UNAVAILABLE -> 3
+            else -> if (state.latestRelease != null) 1 else 0
+        }
+    }
+    val completedUpTo = when (state.phase) {
+        UpdatePhase.UP_TO_DATE -> 3
+        UpdatePhase.UPDATE_AVAILABLE -> 0
+        UpdatePhase.DOWNLOADING -> if (state.downloadProgressPercent >= 100) 1 else 0
+        UpdatePhase.READY_TO_INSTALL -> 2
+        else -> -1
+    }
+    val hasError = state.phase == UpdatePhase.ERROR
+
+    val stepLabels = listOf(
+        stringResource(R.string.updater_step_check),
+        stringResource(R.string.updater_step_download),
+        stringResource(R.string.updater_step_verify),
+        stringResource(R.string.updater_step_install),
+    )
+
+    val containerShape = if (isNothing) nothingPanelShape(scheme) else RoundedCornerShape(scheme.cardRadius)
+    val cardBg = when {
+        isGlass -> if (scheme.isDay) scheme.itemNormalBg else glassTokens.cardRest
+        isNothing -> scheme.surfaceContainer
+        else -> scheme.surfaceContainerLow
+    }
+    val cardBorder = when {
+        isGlass -> glassTokens.border
+        isNothing -> scheme.sheetBorder
+        else -> scheme.outlineVariant.copy(alpha = 0.4f)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(containerShape)
+            .background(cardBg, containerShape)
+            .border(BorderStroke(1.dp, cardBorder), containerShape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            stepLabels.forEachIndexed { index, label ->
+                val isDone = !hasError && index <= completedUpTo
+                val isCurrent = index == activeStepIndex && !isDone
+                val isFailed = hasError && index == activeStepIndex
+
+                val dotBg = when {
+                    isFailed -> scheme.error
+                    isDone -> scheme.success
+                    isCurrent -> if (isNothing) nothingTokens.focusDot else scheme.primary
+                    else -> scheme.surfaceContainerHighest
+                }
+                val dotFg = when {
+                    isFailed -> scheme.onError
+                    isDone -> scheme.onPrimary
+                    isCurrent -> scheme.onPrimary
+                    else -> scheme.onSurfaceVariant
+                }
+                val labelColor = when {
+                    isFailed -> scheme.error
+                    isCurrent || isDone -> scheme.onSurface
+                    else -> if (isGlass) glassTokens.textMuted else scheme.onSurfaceVariant
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(dotBg),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (isDone) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = dotFg,
+                                modifier = Modifier.size(13.dp),
+                            )
+                        } else if (isFailed) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = null,
+                                tint = dotFg,
+                                modifier = Modifier.size(13.dp),
+                            )
+                        } else {
+                            Text(
+                                text = "${index + 1}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = scheme.labelFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = dotFg,
+                            )
+                        }
+                    }
+                    Text(
+                        text = if (isNothing) label.uppercase() else label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = if (isNothing) scheme.labelFont else scheme.bodyFont,
+                            fontWeight = if (isCurrent || isDone || isFailed) FontWeight.SemiBold else FontWeight.Normal,
+                            fontSize = 11.sp,
+                        ),
+                        color = labelColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        if (state.phase == UpdatePhase.DOWNLOADING) {
+            val totalBytes = state.latestRelease?.apkAsset?.sizeBytes ?: 0L
+            val pct = state.downloadProgressPercent.coerceIn(0, 100)
+            val downloadedBytes = if (totalBytes > 0L) (totalBytes * pct) / 100L else 0L
+            val progressText = if (totalBytes > 0L) {
+                "${formatApkSizeMb(downloadedBytes)} / ${formatApkSizeMb(totalBytes)} · $pct%"
+            } else {
+                "$pct%"
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (isNothing) {
+                            stringResource(R.string.updater_step_download).uppercase()
+                        } else {
+                            stringResource(R.string.updater_step_download)
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = scheme.labelFont,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = scheme.onSurface,
+                    )
+                    Text(
+                        text = progressText,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = scheme.labelFont,
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = if (isNothing) nothingTokens.focusDot else scheme.primary,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (ultraLight) 4.dp else 6.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(scheme.surfaceContainerHighest),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction = (pct / 100f).coerceIn(0.02f, 1f))
+                            .fillMaxHeight()
+                            .background(
+                                color = if (isNothing) nothingTokens.focusDot else scheme.primary,
+                                shape = RoundedCornerShape(999.dp),
+                            ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdaterStatusCard(state: GitHubUpdaterUiState) {
     val scheme = LocalPureGVisualScheme.current
     val errorText = when (state.errorKind) {
         UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED -> stringResource(R.string.updater_error_auth)
@@ -434,7 +859,7 @@ private fun UpdaterSummaryStatus(state: GitHubUpdaterUiState) {
         errorText != null -> scheme.error
         state.phase == UpdatePhase.UPDATE_AVAILABLE ||
             state.phase == UpdatePhase.READY_TO_INSTALL ||
-            state.phase == UpdatePhase.UP_TO_DATE -> scheme.secondary
+            state.phase == UpdatePhase.UP_TO_DATE -> scheme.success
         else -> scheme.primary
     }
 
@@ -449,4 +874,305 @@ private fun UpdaterSummaryStatus(state: GitHubUpdaterUiState) {
         accentColor = accent,
         descriptionMaxLines = 3,
     )
+}
+
+@Composable
+private fun UpdaterRestartNoticeCard() {
+    val scheme = LocalPureGVisualScheme.current
+    val isNothing = scheme.profile.isNothing
+    val shape = if (isNothing) nothingPanelShape(scheme) else RoundedCornerShape(scheme.cardRadius)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(scheme.warningContainer, shape)
+            .border(1.dp, scheme.warning.copy(alpha = 0.5f), shape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Info,
+            contentDescription = null,
+            tint = scheme.warning,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = stringResource(R.string.updater_restart_notice),
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontFamily = scheme.bodyFont,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+            ),
+            color = scheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun UpdaterReleaseNotesCard(
+    rawNotes: String,
+    ultraLight: Boolean,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val isNothing = scheme.profile.isNothing
+    val isGlass = scheme.profile.isGlass
+    val glassTokens = rememberGlassTvOsTokens()
+    val readableNotes = remember(rawNotes) {
+        GitHubReleaseParser.extractReadableReleaseNotes(rawNotes)
+    }
+    val scrollState = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    var isFocused by remember { mutableStateOf(false) }
+
+    val shape = if (isNothing) nothingPanelShape(scheme) else RoundedCornerShape(scheme.cardRadius)
+    val cardBg = when {
+        isGlass -> if (scheme.isDay) scheme.itemNormalBg else glassTokens.cardRest
+        isNothing -> scheme.surfaceContainer
+        else -> scheme.surfaceContainerHigh
+    }
+    val borderColor = if (isFocused) {
+        scheme.itemFocusedBorder
+    } else if (isGlass) {
+        glassTokens.border
+    } else if (isNothing) {
+        scheme.sheetBorder
+    } else {
+        scheme.outlineVariant.copy(alpha = 0.45f)
+    }
+    val borderWidth = if (isFocused) scheme.focusBorderWidth else 1.dp
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(cardBg, shape)
+            .border(BorderStroke(borderWidth, borderColor), shape)
+            .onFocusChanged { isFocused = it.isFocused }
+            .onPreviewKeyEvent { keyEvent ->
+                if (keyEvent.type != KeyEventType.KeyDown || scrollState.maxValue <= 0) {
+                    return@onPreviewKeyEvent false
+                }
+                when (keyEvent.key) {
+                    Key.DirectionDown -> {
+                        if (scrollState.value < scrollState.maxValue) {
+                            scope.launch {
+                                val next = (scrollState.value + 72).coerceAtMost(scrollState.maxValue)
+                                if (ultraLight) scrollState.scrollTo(next) else scrollState.animateScrollTo(next)
+                            }
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    Key.DirectionUp -> {
+                        if (scrollState.value > 0) {
+                            scope.launch {
+                                val prev = (scrollState.value - 72).coerceAtLeast(0)
+                                if (ultraLight) scrollState.scrollTo(prev) else scrollState.animateScrollTo(prev)
+                            }
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    else -> false
+                }
+            }
+            .focusable()
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (isNothing) {
+            NothingMonoLabel(
+                text = stringResource(R.string.updater_notes_title),
+                color = scheme.onSurfaceVariant,
+                fontSizeSp = 11,
+            )
+        } else {
+            Text(
+                text = stringResource(R.string.updater_notes_title),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = scheme.labelFont,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                ),
+                color = if (isGlass) glassTokens.textMuted else scheme.onSurfaceVariant,
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 120.dp)
+                .verticalScroll(scrollState),
+        ) {
+            Text(
+                text = readableNotes.ifBlank { stringResource(R.string.updater_notes_empty) },
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = scheme.bodyFont,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                ),
+                color = if (readableNotes.isBlank()) {
+                    if (isGlass) glassTokens.textMuted else scheme.onSurfaceVariant
+                } else {
+                    if (isGlass) glassTokens.text else scheme.onSurface
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun UpdaterActionFooter(
+    state: GitHubUpdaterUiState,
+    showAdvancedConfig: Boolean,
+    ultraLight: Boolean,
+    primaryFocusRequester: FocusRequester,
+    onPrimaryAction: () -> Unit,
+    onSecondaryAction: () -> Unit,
+    onToggleAdvanced: () -> Unit,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val isNothing = scheme.profile.isNothing
+
+    val primaryLabel = when (state.phase) {
+        UpdatePhase.UPDATE_AVAILABLE -> stringResource(R.string.updater_action_update_now)
+        UpdatePhase.READY_TO_INSTALL -> stringResource(R.string.updater_install_ready_button)
+        UpdatePhase.DOWNLOADING -> "${state.downloadProgressPercent}%"
+        UpdatePhase.ERROR -> stringResource(R.string.updater_action_retry)
+        UpdatePhase.CHECKING -> stringResource(R.string.updater_step_check)
+        UpdatePhase.IDLE, UpdatePhase.UP_TO_DATE -> stringResource(R.string.updater_check_button)
+    }
+
+    val secondaryLabel = when (state.phase) {
+        UpdatePhase.DOWNLOADING -> stringResource(R.string.onboarding_back)
+        UpdatePhase.UPDATE_AVAILABLE, UpdatePhase.READY_TO_INSTALL ->
+            stringResource(R.string.update_banner_action_later)
+        else -> stringResource(R.string.app_menu_close)
+    }
+
+    if (isNothing) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            NothingOverlayActionButton(
+                label = primaryLabel,
+                primary = true,
+                onClick = onPrimaryAction,
+                modifier = Modifier.focusRequester(primaryFocusRequester),
+            )
+            NothingOverlayActionButton(
+                label = secondaryLabel,
+                primary = false,
+                onClick = onSecondaryAction,
+            )
+            NothingOverlayActionButton(
+                label = stringResource(R.string.settings_updater_advanced_title),
+                primary = showAdvancedConfig,
+                onClick = onToggleAdvanced,
+            )
+        }
+        return
+    }
+
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        UpdaterPrimaryButton(
+            label = primaryLabel,
+            ultraLight = ultraLight,
+            onClick = onPrimaryAction,
+            modifier = Modifier.focusRequester(primaryFocusRequester),
+        )
+        PureGFilterChip(
+            label = secondaryLabel,
+            selected = false,
+            onClick = onSecondaryAction,
+        )
+        PureGFilterChip(
+            label = stringResource(R.string.settings_updater_advanced_title),
+            selected = showAdvancedConfig,
+            onClick = onToggleAdvanced,
+        )
+    }
+}
+
+@Composable
+private fun UpdaterPrimaryButton(
+    label: String,
+    ultraLight: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val shape = RoundedCornerShape(scheme.chipRadius)
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = ClickableSurfaceDefaults.shape(shape = shape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = scheme.primaryContainer,
+            contentColor = scheme.onPrimaryContainer,
+            focusedContainerColor = scheme.itemFocusedBg,
+            focusedContentColor = scheme.itemFocusedText,
+            pressedContainerColor = scheme.itemFocusedBg,
+            pressedContentColor = scheme.itemFocusedText,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border.None,
+            focusedBorder = Border(
+                border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                shape = shape,
+            ),
+        ),
+        scale = ClickableSurfaceDefaults.scale(
+            focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine,
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Refresh,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = scheme.labelFont,
+                    fontWeight = FontWeight.Bold,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+private fun formatVersionTag(raw: String): String {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return ""
+    return if (trimmed.startsWith("v", ignoreCase = true)) trimmed else "v$trimmed"
+}
+
+private fun formatApkSizeMb(sizeBytes: Long): String {
+    if (sizeBytes <= 0L) return ""
+    val mb = sizeBytes.toDouble() / (1024.0 * 1024.0)
+    return String.format(Locale.US, "%.1f MB", mb)
+}
+
+private fun formatReleaseDate(publishedAt: String): String {
+    val trimmed = publishedAt.trim()
+    return if (trimmed.length >= 10) trimmed.substring(0, 10) else trimmed
 }

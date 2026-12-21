@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -158,6 +159,10 @@ fun OnboardingSetupDialog(
     var step by remember { mutableIntStateOf(0) }
     var showAllLanguagesInline by remember { mutableStateOf(false) }
     var showRemoteRemapDialog by remember { mutableStateOf(false) }
+    var wasRemoteRemapOpen by remember { mutableStateOf(false) }
+
+    val quickApps = remember(installedApps) { installedApps.take(12) }
+    val hasFocusableBody = step != 3 || quickApps.isNotEmpty()
 
     val introFocusRequester = remember { FocusRequester() }
     val bodyFirstFocusRequester = remember { FocusRequester() }
@@ -172,22 +177,32 @@ fun OnboardingSetupDialog(
 
     LaunchedEffect(showMicroIntro) {
         if (showMicroIntro) {
+            withFrameNanos { }
             runCatching { introFocusRequester.requestFocus() }
             val holdMs = if (perf.isSystemLowRamDevice) 450L else 1050L
             logoAlpha.animateTo(1f, animationSpec = tween(280, easing = FastOutSlowInEasing))
             logoScale.animateTo(1f, animationSpec = tween(360, easing = FastOutSlowInEasing))
             delay(holdMs)
             showMicroIntro = false
-        } else {
-            delay(50)
-            runCatching { bodyFirstFocusRequester.requestFocus() }
         }
     }
 
-    LaunchedEffect(step, showMicroIntro) {
+    LaunchedEffect(step, showMicroIntro, hasFocusableBody) {
         if (!showMicroIntro) {
             onboardingScrollState.scrollTo(0)
-            runCatching { bodyFirstFocusRequester.requestFocus() }
+            withFrameNanos { }
+            val target = if (hasFocusableBody) bodyFirstFocusRequester else footerFocusRequester
+            runCatching { target.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(showRemoteRemapDialog) {
+        if (showRemoteRemapDialog) {
+            wasRemoteRemapOpen = true
+        } else if (wasRemoteRemapOpen) {
+            wasRemoteRemapOpen = false
+            withFrameNanos { }
+            runCatching { remapButtonFocusRequester.requestFocus() }
         }
     }
 
@@ -222,7 +237,7 @@ fun OnboardingSetupDialog(
             window?.setDimAmount(0.16f)
         }
 
-        BackHandler(enabled = true) {
+        BackHandler(enabled = !showRemoteRemapDialog) {
             when (val outcome = OnboardingNavigationPolicy.resolveBackAction(step, showMicroIntro)) {
                 OnboardingNavigationPolicy.BackOutcome.DismissIntro -> showMicroIntro = false
                 is OnboardingNavigationPolicy.BackOutcome.GoToStep -> step = outcome.previousStep
@@ -275,7 +290,6 @@ fun OnboardingSetupDialog(
         val normalizedLang = LocaleHelper.normalizeSupportedLanguageTag(selectedLanguageTag)
         val systemLangLabel = stringResource(R.string.settings_language_system)
         val automaticLabel = stringResource(R.string.device_mode_auto)
-        val quickApps = remember(installedApps) { installedApps.take(12) }
 
         val stepTitles = listOf(
             stringResource(R.string.onboarding_step_language_short) + " & " + stringResource(R.string.onboarding_step_theme_short),
@@ -355,6 +369,7 @@ fun OnboardingSetupDialog(
                 },
                 bodyFirstFocusRequester = bodyFirstFocusRequester,
                 footerFocusRequester = footerFocusRequester,
+                hasFocusableBody = hasFocusableBody,
             )
         }
 
@@ -400,6 +415,7 @@ fun OnboardingSetupDialog(
                         },
                         bodyFirstFocusRequester = bodyFirstFocusRequester,
                         footerFocusRequester = footerFocusRequester,
+                        hasFocusableBody = hasFocusableBody,
                     )
                 },
             )
@@ -619,6 +635,7 @@ fun OnboardingSetupDialog(
                             },
                             bodyFirstFocusRequester = bodyFirstFocusRequester,
                             footerFocusRequester = footerFocusRequester,
+                            hasFocusableBody = hasFocusableBody,
                         )
                     }
                 }
@@ -631,12 +648,9 @@ fun OnboardingSetupDialog(
                 installedApps = installedApps,
                 isAccessibilityEnabled = homeButtonConfig.accessibilityState == io.pureg.launcher.feature.homebutton.AccessibilityServiceState.RUNNING,
                 onOpenAccessibilitySettings = onOpenAccessibilitySettings,
-                onDismiss = {
-                    showRemoteRemapDialog = false
-                    runCatching { remapButtonFocusRequester.requestFocus() }
-                },
+                onDismiss = { showRemoteRemapDialog = false },
                 onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
-                onClosedFocusRequester = remapButtonFocusRequester,
+                onClosedFocusRequester = null,
             )
         }
     }
@@ -1000,6 +1014,7 @@ internal fun OnboardingFooterRow(
     onNextOrFinish: () -> Unit,
     bodyFirstFocusRequester: FocusRequester,
     footerFocusRequester: FocusRequester,
+    hasFocusableBody: Boolean = true,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -1007,7 +1022,7 @@ internal fun OnboardingFooterRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val bridgeModifier = Modifier.focusProperties {
-            up = bodyFirstFocusRequester
+            up = if (hasFocusableBody) bodyFirstFocusRequester else FocusRequester.Cancel
             down = FocusRequester.Cancel
         }
         if (OnboardingNavigationPolicy.shouldShowSkipButton(step)) {

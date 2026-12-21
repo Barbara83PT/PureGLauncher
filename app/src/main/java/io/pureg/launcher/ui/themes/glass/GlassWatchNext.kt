@@ -342,7 +342,7 @@ private fun GlassWatchNextResumeButton(
         shape = ClickableSurfaceDefaults.shape(shape = buttonShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = scheme.primary,
-            contentColor = if (scheme.isDay) scheme.onPrimary else Color(0xFF0F172A),
+            contentColor = scheme.onPrimary,
             focusedContainerColor = tokens.focusBg,
             focusedContentColor = tokens.focusText,
             pressedContainerColor = tokens.focusBg,
@@ -357,7 +357,7 @@ private fun GlassWatchNextResumeButton(
             focusedGlow = if (ultraLight || !LocalPerformanceProfile.current.enableHeavyShadowsAndGlow) {
                 Glow.None
             } else {
-                Glow(elevationColor = Color.Black.copy(alpha = 0.45f), elevation = 18.dp)
+                Glow(elevationColor = scheme.scrim.copy(alpha = 0.45f), elevation = 18.dp)
             },
         ),
         scale = ClickableSurfaceDefaults.scale(
@@ -452,7 +452,7 @@ private fun GlassWatchNextCard(
             focusedGlow = if (ultraLight || !profile.enableHeavyShadowsAndGlow) {
                 Glow.None
             } else {
-                Glow(elevationColor = Color.Black.copy(alpha = 0.50f), elevation = 20.dp)
+                Glow(elevationColor = scheme.scrim.copy(alpha = 0.50f), elevation = 20.dp)
             },
         ),
         scale = ClickableSurfaceDefaults.scale(
@@ -510,7 +510,7 @@ private fun GlassWatchNextCard(
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .height(4.dp)
-                            .background(Color.Black.copy(alpha = 0.45f)),
+                            .background(scheme.scrim.copy(alpha = 0.45f)),
                     ) {
                         Box(
                             modifier = Modifier

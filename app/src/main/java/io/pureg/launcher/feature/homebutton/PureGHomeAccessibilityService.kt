@@ -17,6 +17,7 @@ import io.pureg.launcher.MainActivity
 import io.pureg.launcher.core.coroutines.PureGCoroutineHandlers
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
 import io.pureg.launcher.feature.apps.AppLaunchHelper
+import io.pureg.launcher.feature.updater.PostUpdateRelaunchStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,6 +39,11 @@ class PureGHomeAccessibilityService : AccessibilityService() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var serviceScope: CoroutineScope? = null
     private val isRefreshingHomeCache = AtomicBoolean(false)
+
+    @Volatile
+    private var isServiceActive: Boolean = false
+
+    @Volatile
     private var homeInterceptPrefs: SharedPreferences? = null
     private val homeInterceptPrefsListener =
         SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
@@ -57,6 +63,8 @@ class PureGHomeAccessibilityService : AccessibilityService() {
 
     @Volatile
     private var lastCacheRefreshElapsedMs: Long = 0L
+
+    @Volatile
     private var lastRedirectElapsedMs: Long = 0L
 
     private val keyEventEngine: RemoteKeyEventEngine by lazy {
@@ -93,10 +101,15 @@ class PureGHomeAccessibilityService : AccessibilityService() {
                 serviceInfo = info
             }
         }.onFailure { Log.w(TAG, "FLAG_REQUEST_FILTER_KEY_EVENTS falhou", it) }
+        isServiceActive = true
         _isConnected.value = true
         ensureServiceScope()
         registerHomeInterceptListenerAsync()
         preloadCachesAsync()
+        ensureServiceScope().launch {
+            runCatching { PostUpdateRelaunchStore.tryRelaunchIfPending(this@PureGHomeAccessibilityService) }
+                .onFailure { Log.w(TAG, "tryRelaunchIfPending falhou", it) }
+        }
         runCatching { refreshHomeComponentsCacheAsync(force = true) }
             .onFailure { Log.w(TAG, "refreshHomeComponentsCache falhou", it) }
     }
@@ -134,11 +147,6 @@ class PureGHomeAccessibilityService : AccessibilityService() {
         ) {
             return
         }
-
-        if (now - lastRedirectElapsedMs < REDIRECT_DEBOUNCE_MS) {
-            return
-        }
-        lastRedirectElapsedMs = now
 
         launchPureG(extraRoute = null)
     }
@@ -228,6 +236,11 @@ class PureGHomeAccessibilityService : AccessibilityService() {
     }
 
     private fun launchPureG(extraRoute: String?) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastRedirectElapsedMs < REDIRECT_DEBOUNCE_MS) {
+            return
+        }
+        lastRedirectElapsedMs = now
         val launchIntent = Intent(this, MainActivity::class.java).apply {
             action = Intent.ACTION_MAIN
             addCategory(Intent.CATEGORY_HOME)
@@ -252,8 +265,12 @@ class PureGHomeAccessibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        isServiceActive = false
         runCatching {
+            keyLearningCallback = null
+            keyEventEngine.setKeyLearningCallback(null)
             keyEventEngine.reset()
+            mainHandler.removeCallbacksAndMessages(null)
             unregisterHomeInterceptListener()
             serviceScope?.cancel()
             serviceScope = null
@@ -263,8 +280,12 @@ class PureGHomeAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        isServiceActive = false
         runCatching {
+            keyLearningCallback = null
+            keyEventEngine.setKeyLearningCallback(null)
             keyEventEngine.reset()
+            mainHandler.removeCallbacksAndMessages(null)
             unregisterHomeInterceptListener()
             serviceScope?.cancel()
             serviceScope = null
@@ -292,9 +313,13 @@ class PureGHomeAccessibilityService : AccessibilityService() {
                     LauncherPreferencesRepository.HOME_INTERCEPT_CACHE_KEY,
                     true,
                 )
+                if (!isServiceActive) return@launch
                 homeInterceptPrefs?.unregisterOnSharedPreferenceChangeListener(homeInterceptPrefsListener)
                 prefs.registerOnSharedPreferenceChangeListener(homeInterceptPrefsListener)
                 homeInterceptPrefs = prefs
+                if (!isServiceActive) {
+                    unregisterHomeInterceptListener()
+                }
             }.onFailure { Log.w(TAG, "registerHomeInterceptListenerAsync falhou", it) }
         }
     }

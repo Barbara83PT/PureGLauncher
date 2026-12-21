@@ -69,6 +69,14 @@ class GlassPaletteTest {
         assertEquals(Color(0xFF191C20), cristalDay.focusText)
         assertEquals(Color(0xFF0284C7), cristalDay.focusRingColor)
         assertEquals(Color(0xFF0E6BA8), cristalDay.accentContainer)
+        assertTrue("cardGlass Dia deve ter alpha >= 0.70f", cristalDay.cardGlass.alpha >= 0.70f)
+        assertTrue("chipBg Dia deve ter alpha >= 0.70f", cristalDay.chipBg.alpha >= 0.70f)
+
+        val glassDayScheme = resolveVisualScheme(PureGDesignProfile.GLASS_CRISTAL, DayPeriod.DAY)
+        assertTrue("itemNormalBg Dia deve ter alpha >= 0.70f", glassDayScheme.itemNormalBg.alpha >= 0.70f)
+        assertEquals(Color(0xFFFFFFFF), glassDayScheme.onPrimaryContainer)
+        val primaryContainerRatio = contrastRatio(glassDayScheme.onPrimaryContainer, glassDayScheme.primaryContainer)
+        assertTrue("Contraste onPrimaryContainer Glass Dia esperado >= 4.5, obtido $primaryContainerRatio", primaryContainerRatio >= 4.5)
 
         val composedPanel = compositeOver(cristalDay.panelGlass, Color(0xFFDDE8F5))
         val ratio = contrastRatio(cristalDay.textPrimary, composedPanel)

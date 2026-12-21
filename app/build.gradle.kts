@@ -16,15 +16,17 @@ android {
         applicationId = "io.pureg.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.0.2"
+        versionCode = 3
+        versionName = "1.0.0.3"
         // Rótulo por omissão (release): recurso localizado; Debug sobrepõe com texto fixo.
         manifestPlaceholders["appLabel"] = "@string/app_name"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        val officialWidgetCertSha256 = (System.getenv("PUREG_WIDGET_CERT_SHA256") ?: "")
-            .replace("\"", "")
+        val officialWidgetCertSha256 = (
+            System.getenv("PUREG_WIDGET_CERT_SHA256")?.takeIf { it.isNotBlank() }
+                ?: "9b0e8fd9e0d158232584200b66a6d8498e605968112e2d3472e0269adc323263"
+            ).replace("\"", "")
         buildConfigField(
             "String",
             "OFFICIAL_WIDGET_CERT_SHA256",
@@ -179,8 +181,8 @@ android {
         // Todos os 43 idiomas reais do projeto (values + 42 values-*) incluídos sem filtragem restritiva
         localeFilters += listOf(
             "en", "ar", "b+es+419", "bn-rBD", "cs-rCZ", "da-rDK", "de-rDE", "el-rGR",
-            "es-rES", "fa-rIR", "fi-rFI", "fr-rCA", "fr-rFR", "hi-rIN", "hu-rHU", "in-rID",
-            "it-rIT", "iw-rIL", "ja-rJP", "kn-rIN", "ko-rKR", "ml-rIN", "mr-rIN", "ms-rMY",
+            "es-rES", "fa-rIR", "fi-rFI", "fr-rCA", "fr-rFR", "hi-rIN", "hu-rHU", "id-rID",
+            "it-rIT", "he-rIL", "ja-rJP", "kn-rIN", "ko-rKR", "ml-rIN", "mr-rIN", "ms-rMY",
             "nb-rNO", "nl-rNL", "pa-rIN", "pl-rPL", "pt-rBR", "pt-rPT", "ro-rRO", "ru-rRU",
             "sk-rSK", "sv-rSE", "ta-rIN", "te-rIN", "th-rTH", "tr-rTR", "uk-rUA", "vi-rVN",
             "zh-rCN", "zh-rHK", "zh-rTW",

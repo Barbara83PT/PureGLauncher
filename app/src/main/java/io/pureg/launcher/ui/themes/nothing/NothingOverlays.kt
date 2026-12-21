@@ -217,6 +217,7 @@ internal fun NothingOverlayActionButton(
 ) {
     val scheme = LocalPureGVisualScheme.current
     val tokens = rememberNothingDotTokens()
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     var isFocused by remember { mutableStateOf(false) }
     val shape = nothingChipShape(scheme)
     Surface(
@@ -242,7 +243,7 @@ internal fun NothingOverlayActionButton(
                 shape = shape,
             ),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),

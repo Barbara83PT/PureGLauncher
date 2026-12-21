@@ -32,7 +32,7 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
  * Lote 2C — Assistente inicial exclusivo do tema `PureG Glass`: cartão de vidro
  * translúcido CENTRADO a flutuar sobre o wallpaper em ecrã inteiro (raio `22.dp`,
  * brilho especular superior `1.dp` omitido no Modo Ultra-Leve, altura segura
- * `<= 470.dp`) com cabeçalho de passo, indicador discreto de 3 passos, corpo
+ * `<= 470.dp`) com cabeçalho de passo, indicador discreto de 4 passos, corpo
  * rolável (reutiliza os composables de passo extraídos em `OnboardingSetupDialog`)
  * e rodapé fixo (Saltar/Voltar/Seguinte com ponte D-Pad corpo↔rodapé). O `BACK`
  * passo-a-passo e a política «Saltar» permanecem em `OnboardingNavigationPolicy`.

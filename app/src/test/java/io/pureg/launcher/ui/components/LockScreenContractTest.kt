@@ -38,6 +38,5 @@ class LockScreenContractTest {
         val enStrings = appFile("src/main/res/values/strings.xml").readText()
         assertTrue(ptStrings.contains("<string name=\"screensaver_exit_hint\">Premir Voltar para desbloquear</string>"))
         assertTrue(enStrings.contains("<string name=\"screensaver_exit_hint\">Press Back to unlock</string>"))
-        assertTrue(ptStrings.contains("<string name=\"screensaver_back_badge\">[VOLTAR] DESBLOQUEAR</string>"))
     }
 }

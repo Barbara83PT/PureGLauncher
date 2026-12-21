@@ -39,9 +39,16 @@ class OnboardingLayoutContractTest {
         assertTrue("requester do rodapé", s.contains("val footerFocusRequester = remember { FocusRequester() }"))
         assertTrue("requester do primeiro item do corpo", s.contains("val bodyFirstFocusRequester = remember { FocusRequester() }"))
         assertTrue("último item do corpo desce ao rodapé", s.contains("down = footerFocusRequester"))
-        assertTrue("rodapé sobe ao corpo", s.contains("up = bodyFirstFocusRequester"))
+        assertTrue(
+            "rodapé sobe ao corpo quando há controlos focáveis no corpo",
+            s.contains("up = if (hasFocusableBody) bodyFirstFocusRequester else FocusRequester.Cancel"),
+        )
         assertTrue("rodapé terminal sem bounce", s.contains("down = FocusRequester.Cancel"))
-        assertTrue("foco inicial no primeiro controlo do corpo", s.contains("bodyFirstFocusRequester.requestFocus()"))
+        assertTrue(
+            "foco inicial no primeiro controlo do corpo com fallback seguro para o rodapé",
+            s.contains("if (hasFocusableBody) bodyFirstFocusRequester else footerFocusRequester") &&
+                s.contains("target.requestFocus()"),
+        )
     }
 
     @Test

@@ -5,7 +5,7 @@ package io.pureg.launcher.feature.updater
  */
 object GitHubVersionComparator {
     private val repoSlugRegex = Regex("^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$")
-    private val numericVersionRegex = Regex("(\\d+(?:\\.\\d+)*)")
+    private val numericVersionRegex = Regex("^(\\d+(?:\\.\\d+)*)")
     private val preReleaseRegex = Regex(
         "-(alpha|a|beta|b|rc|pre|preview|dev)(?:[.\\-_]?(\\d+))?$",
         RegexOption.IGNORE_CASE,

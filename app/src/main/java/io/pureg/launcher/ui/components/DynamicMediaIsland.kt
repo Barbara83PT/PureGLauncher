@@ -155,15 +155,10 @@ fun DynamicMediaIsland(
         dampingRatio = 0.82f,
         stiffness = Spring.StiffnessMediumLow,
     )
-    // Contraste da Ilha: adapta texto ao fundo real de hudSurfaceFocused (claro ou escuro)
-    // em todos os temas (Material, Glass e Nothing, Dia e Noite).
-    val isLightFocusPill = scheme.hudSurfaceFocused.luminance() > 0.5f
-    val focusSurfaceTitleColor = if (isLightFocusPill) Color(0xFF0E1116) else Color.White
-    val focusSurfaceSecondaryColor = if (isLightFocusPill) {
-        Color(0xFF0E1116).copy(alpha = 0.78f)
-    } else {
-        Color.White.copy(alpha = 0.80f)
-    }
+    // Contraste da Ilha: usa os tokens de foco do tema ativo para garantir
+    // contraste consistente sobre hudSurfaceFocused em Material, Glass e Nothing (Dia/Noite).
+    val focusSurfaceTitleColor = scheme.itemFocusedText
+    val focusSurfaceSecondaryColor = scheme.focusSubtext
 
     var lockedCollapsedWidthPx by remember { mutableIntStateOf(0) }
 
@@ -642,17 +637,14 @@ private fun IslandControlButton(
     val idleContentColor = when {
         onLightFocusSurface -> scheme.itemFocusedText
         isMonoGlass -> monoPalette.onGlass
-        else -> Color.White
+        onFocusSurface -> scheme.itemFocusedText
+        else -> scheme.onSurface
     }
-    val idleBackgroundColor = if (isMonoGlass) {
-        idleContentColor.copy(alpha = 0.14f)
-    } else {
-        Color.White.copy(alpha = 0.14f)
-    }
+    val idleBackgroundColor = idleContentColor.copy(alpha = 0.14f)
     val focusBorderColor = if (onLightFocusSurface) {
         scheme.itemFocusedText.copy(alpha = 0.45f)
     } else {
-        Color.White
+        scheme.itemFocusedBorder
     }
     val highlightedBackground = if (onLightFocusSurface) {
         scheme.itemFocusedText.copy(alpha = 0.12f)
@@ -732,24 +724,25 @@ private fun IslandOpenAppButton(
     val idleContentColor = when {
         onLightFocusSurface -> scheme.itemFocusedText
         isMonoGlass -> monoPalette.onGlass
-        else -> Color.White
+        onFocusSurface -> scheme.itemFocusedText
+        else -> scheme.onSurface
     }
     val focusedBorderColor = if (onLightFocusSurface) {
         scheme.itemFocusedText.copy(alpha = 0.45f)
     } else {
-        Color.White
+        scheme.itemFocusedBorder
     }
     Surface(
         onClick = onClick,
         modifier = modifier.height(32.dp),
         shape = ClickableSurfaceDefaults.shape(shape = CircleShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (isMonoGlass) idleContentColor.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.14f),
+            containerColor = idleContentColor.copy(alpha = 0.14f),
             contentColor = idleContentColor,
-            focusedContainerColor = if (isMonoGlass) monoPalette.focusPill else PureGTokens.BrandBlue,
-            focusedContentColor = if (isMonoGlass) monoPalette.onFocusPill else Color.White,
-            pressedContainerColor = if (isMonoGlass) monoPalette.focusPill else PureGTokens.BrandBlue,
-            pressedContentColor = if (isMonoGlass) monoPalette.onFocusPill else Color.White,
+            focusedContainerColor = if (isMonoGlass) monoPalette.focusPill else scheme.primary,
+            focusedContentColor = if (isMonoGlass) monoPalette.onFocusPill else scheme.onPrimary,
+            pressedContainerColor = if (isMonoGlass) monoPalette.focusPill else scheme.primary,
+            pressedContentColor = if (isMonoGlass) monoPalette.onFocusPill else scheme.onPrimary,
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border.None,
@@ -774,7 +767,6 @@ private fun IslandOpenAppButton(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
-                color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

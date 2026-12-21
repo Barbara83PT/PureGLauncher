@@ -133,6 +133,7 @@ object RemoteRemapStore {
         return null
     }
 
+    @Synchronized
     fun saveMapping(context: Context, mapping: RemoteKeyMapping) {
         if (isProtectedKeyCode(mapping.keyCode)) return
         val key = storageKeyFor(mapping.keyCode, mapping.scanCode) ?: return
@@ -145,6 +146,7 @@ object RemoteRemapStore {
         persist(context, updated)
     }
 
+    @Synchronized
     fun removeMapping(context: Context, storageKey: String) {
         val updated = getMap(context).toMutableMap()
         if (updated.remove(storageKey) != null) {
@@ -152,6 +154,7 @@ object RemoteRemapStore {
         }
     }
 
+    @Synchronized
     fun clearAll(context: Context) {
         persist(context, emptyMap())
     }

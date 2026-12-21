@@ -5,6 +5,8 @@ import io.pureg.launcher.feature.wallpaper.data.CitySearchCoordinator
 import io.pureg.launcher.feature.wallpaper.data.DynamicWallpaperRepository
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.ui.WallpaperSettingsFocusPolicy
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -83,6 +85,54 @@ class Fase0CleanupRegressionTest {
         assertEquals(1, hitCoordinator.results.value.size)
         assertEquals("Lisbon", hitCoordinator.results.value.first().name)
         assertNull(hitCoordinator.error.value)
+    }
+
+    @Test
+    fun `CitySearchCoordinator descarta resposta obsoleta em pesquisas concorrentes e apos clear`() = runTest {
+        val gateFirst = CompletableDeferred<Unit>()
+        val coordinator = CitySearchCoordinator(
+            openMeteoClient = OpenMeteoClient { url ->
+                if (url.contains("Porto")) {
+                    // Simula resposta lenta da 1.ª pesquisa
+                    kotlinx.coroutines.runBlocking { gateFirst.await() }
+                    """{"results":[{"name":"Porto","admin1":"Porto","country":"Portugal","latitude":41.15,"longitude":-8.61}]}"""
+                } else {
+                    """{"results":[{"name":"Braga","admin1":"Braga","country":"Portugal","latitude":41.55,"longitude":-8.42}]}"""
+                }
+            },
+            isOffline = { false },
+        )
+
+        val slowJob = async { coordinator.search("Porto") }
+        // Aguarda um instante para garantir que a 1.ª pesquisa iniciou antes da 2.ª
+        kotlinx.coroutines.yield()
+        coordinator.search("Braga")
+        assertEquals(listOf("Braga"), coordinator.results.value.map { it.name })
+
+        // Liberta a 1.ª pesquisa atrasada — o seu resultado obsoleto deve ser descartado
+        gateFirst.complete(Unit)
+        slowJob.await()
+        assertEquals(listOf("Braga"), coordinator.results.value.map { it.name })
+        assertFalse(coordinator.isSearching.value)
+
+        // clear() invalida e limpa resultados e erro
+        coordinator.clear()
+        assertTrue(coordinator.results.value.isEmpty())
+        assertNull(coordinator.error.value)
+        assertFalse(coordinator.isSearching.value)
+    }
+
+    @Test
+    fun `meteorologia nao tem fallback hardcoded para Lisboa`() {
+        val modelsSrc = appFile("src/main/java/io/pureg/launcher/feature/weather/WeatherModels.kt").readText()
+        val vmSrc = appFile("src/main/java/io/pureg/launcher/ui/LauncherViewModel.kt").readText()
+        val homeSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/HomeScreen.kt").readText()
+        assertFalse(modelsSrc.contains("FALLBACK_CITY"))
+        assertFalse(modelsSrc.contains("isFallbackCity"))
+        assertFalse(vmSrc.contains("38.7223"))
+        assertFalse(vmSrc.contains("-9.1393"))
+        assertFalse(vmSrc.contains("FALLBACK_CITY"))
+        assertFalse(homeSrc.contains("isFallbackCity"))
     }
 
     @Test

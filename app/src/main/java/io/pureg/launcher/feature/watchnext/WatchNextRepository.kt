@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -122,7 +123,7 @@ class WatchNextRepository(
         }
         refreshJob?.cancel()
         refreshJob = scope.launch {
-            _data.value = _data.value.copy(isLoading = true)
+            _data.update { it.copy(isLoading = true) }
             val result = withContext(Dispatchers.IO) { queryPrograms(forceAdbRetry = forceAdbRetry) }
             _data.value = result
         }
@@ -141,7 +142,7 @@ class WatchNextRepository(
         refreshJob?.cancel()
         refreshJob = scope.launch {
             delay(OBSERVER_DEBOUNCE_MS)
-            _data.value = _data.value.copy(isLoading = true)
+            _data.update { it.copy(isLoading = true) }
             val result = withContext(Dispatchers.IO) { queryPrograms(forceAdbRetry = false) }
             _data.value = result
         }
@@ -211,16 +212,22 @@ class WatchNextRepository(
     private fun registerContentObservers() {
         // Guarda de registo único: init tardio/re-criações nunca duplicam observers.
         if (observersRegistered || isClosed) return
-        observersRegistered = true
         val resolver = appContext.contentResolver
+        var anyRegistered = false
         listOf(
             TvContractCompat.WatchNextPrograms.CONTENT_URI,
             TvContractCompat.Channels.CONTENT_URI,
             TvContractCompat.PreviewPrograms.CONTENT_URI,
         ).forEach { uri ->
-            runCatching {
+            val ok = runCatching {
                 resolver.registerContentObserver(uri, true, contentObserver)
+            }.isSuccess
+            if (ok) {
+                anyRegistered = true
             }
+        }
+        if (anyRegistered) {
+            observersRegistered = true
         }
     }
 
@@ -323,11 +330,6 @@ class WatchNextRepository(
         } else {
             appContext.getString(R.string.watch_next_diag_permission_missing)
         }
-
-        val directMerged = WatchNextMapper.mergeAndDeduplicate(
-            watchNextItems = directWatchNextItems,
-            previewChannelItems = finalPreviewItems,
-        )
 
         val directDiagnostic = when {
             wnException is SecurityException && directWatchNextItems.isEmpty() && finalPreviewItems.isEmpty() ->

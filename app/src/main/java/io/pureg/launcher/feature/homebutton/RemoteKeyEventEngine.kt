@@ -143,10 +143,6 @@ internal class RemoteKeyEventEngine(
                     }
                     return true
                 }
-                if (action == KeyEvent.ACTION_UP && matchesConsumedDown(keyCode, scanCode)) {
-                    clearConsumedDown()
-                    return true
-                }
             }
             return false
         }

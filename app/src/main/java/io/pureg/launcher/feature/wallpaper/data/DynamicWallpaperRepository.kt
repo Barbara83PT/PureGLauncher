@@ -26,6 +26,7 @@ import java.net.UnknownHostException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToInt
 
 /**
@@ -323,6 +324,8 @@ internal class CitySearchCoordinator(
         DynamicWallpaperRepository.classifyError(error, isDeviceOffline = isOffline())
     },
 ) {
+    private val searchSeq = AtomicLong(0L)
+
     private val _results = MutableStateFlow<List<OpenMeteoClient.GeocodingCity>>(emptyList())
     val results: StateFlow<List<OpenMeteoClient.GeocodingCity>> = _results.asStateFlow()
 
@@ -333,21 +336,25 @@ internal class CitySearchCoordinator(
     val error: StateFlow<String?> = _error.asStateFlow()
 
     suspend fun search(query: String) {
+        val seq = searchSeq.incrementAndGet()
         val cleaned = query.trim()
         if (cleaned.length < 2) {
             _results.value = emptyList()
             _error.value = null
+            _isSearching.value = false
             return
         }
         if (isOffline()) {
             _results.value = emptyList()
             _error.value = DynamicWallpaperRepository.ERROR_OFFLINE
+            _isSearching.value = false
             return
         }
         _isSearching.value = true
         _error.value = null
         try {
             val result = openMeteoClient.searchCitiesResult(cleaned)
+            if (seq != searchSeq.get()) return
             if (result.isSuccess) {
                 _results.value = OpenMeteoClient.deduplicateCities(
                     result.getOrDefault(emptyList()),
@@ -359,12 +366,16 @@ internal class CitySearchCoordinator(
                 _error.value = classifyError(result.exceptionOrNull())
             }
         } finally {
-            _isSearching.value = false
+            if (seq == searchSeq.get()) {
+                _isSearching.value = false
+            }
         }
     }
 
     fun clear() {
+        searchSeq.incrementAndGet()
         _results.value = emptyList()
         _error.value = null
+        _isSearching.value = false
     }
 }

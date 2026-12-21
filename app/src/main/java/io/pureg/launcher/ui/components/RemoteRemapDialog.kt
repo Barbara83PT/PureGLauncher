@@ -1,10 +1,10 @@
 package io.pureg.launcher.ui.components
 
 import android.view.KeyEvent
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -105,13 +106,14 @@ fun RemoteRemapDialog(
     val context = LocalContext.current
     val scheme = LocalPureGVisualScheme.current
     val layoutDirection = LocalLayoutDirection.current
-    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+    val perfProfile = LocalPerformanceProfile.current
+    val ultraLight = perfProfile.ultraLightActive
+    val preferRgb565 = perfProfile.preferRgb565
     val isNothing = scheme.profile.isNothing
     val nothingTokens = rememberNothingDotTokens()
 
     val addButtonFocusRequester = remember { FocusRequester() }
     val accessibilityBtnFocusRequester = remember { FocusRequester() }
-    val selectedLeftItemFocusRequester = remember { FocusRequester() }
     val singleGestureFocusRequester = remember { FocusRequester() }
     val doubleGestureFocusRequester = remember { FocusRequester() }
     val longGestureFocusRequester = remember { FocusRequester() }
@@ -130,6 +132,8 @@ fun RemoteRemapDialog(
     }
     var isLearningKey by remember { mutableStateOf(false) }
     var editingSlot by remember { mutableStateOf<RemapGestureSlot?>(null) }
+    var pendingGestureFocusSlot by remember { mutableStateOf<RemapGestureSlot?>(null) }
+    var pendingAddButtonFocus by remember { mutableStateOf(false) }
     var pickerTab by remember { mutableStateOf(ActionPickerTab.SYSTEM) }
 
     val keyStarLabel = stringResource(R.string.remote_remap_key_star)
@@ -217,24 +221,56 @@ fun RemoteRemapDialog(
     }
 
     LaunchedEffect(Unit) {
+        withFrameNanos { }
         runCatching { addButtonFocusRequester.requestFocus() }
     }
 
-    LaunchedEffect(isLearningKey) {
-        if (isLearningKey) {
-            runCatching { learningCancelFocusRequester.requestFocus() }
+    LaunchedEffect(editingSlot, isLearningKey, pendingGestureFocusSlot, pendingAddButtonFocus) {
+        when {
+            isLearningKey -> {
+                withFrameNanos { }
+                runCatching { learningCancelFocusRequester.requestFocus() }
+            }
+            editingSlot == null && pendingGestureFocusSlot != null -> {
+                val targetSlot = pendingGestureFocusSlot
+                pendingGestureFocusSlot = null
+                if (targetSlot != null) {
+                    withFrameNanos { }
+                    runCatching { gestureRequesterFor(targetSlot).requestFocus() }
+                }
+            }
+            editingSlot == null && pendingAddButtonFocus -> {
+                pendingAddButtonFocus = false
+                withFrameNanos { }
+                runCatching { addButtonFocusRequester.requestFocus() }
+            }
         }
     }
 
-    LaunchedEffect(editingSlot) {
+    LaunchedEffect(editingSlot, pickerTab) {
         if (editingSlot != null) {
-            runCatching { pickerFirstActionFocusRequester.requestFocus() }
+            withFrameNanos { }
+            val hasItems = if (pickerTab == ActionPickerTab.SYSTEM) {
+                systemActions.isNotEmpty()
+            } else {
+                sortedApps.isNotEmpty()
+            }
+            runCatching {
+                if (hasItems) {
+                    pickerFirstActionFocusRequester.requestFocus()
+                } else if (pickerTab == ActionPickerTab.SYSTEM) {
+                    pickerTabSystemFocusRequester.requestFocus()
+                } else {
+                    pickerTabAppsFocusRequester.requestFocus()
+                }
+            }
         }
     }
 
     DisposableEffect(isLearningKey) {
         if (isLearningKey) {
             PureGHomeAccessibilityService.setKeyLearningCallback { keyCode, scanCode ->
+                if (!isLearningKey) return@setKeyLearningCallback
                 val storageKey = RemoteRemapStore.storageKeyFor(keyCode, scanCode) ?: return@setKeyLearningCallback
                 val pretty = when (keyCode) {
                     KeyEvent.KEYCODE_BOOKMARK, KeyEvent.KEYCODE_MACRO_1 -> keyStarLabel
@@ -264,6 +300,7 @@ fun RemoteRemapDialog(
                     selectedStorageKey = fresh.storageKey
                 }
                 editingSlot = null
+                pendingGestureFocusSlot = RemapGestureSlot.SINGLE
             }
         } else {
             PureGHomeAccessibilityService.setKeyLearningCallback(null)
@@ -279,35 +316,16 @@ fun RemoteRemapDialog(
             when {
                 isLearningKey -> {
                     isLearningKey = false
-                    runCatching { addButtonFocusRequester.requestFocus() }
+                    pendingAddButtonFocus = true
                 }
                 editingSlot != null -> {
-                    val slotToRestore = editingSlot
+                    pendingGestureFocusSlot = editingSlot
                     editingSlot = null
-                    if (slotToRestore != null) {
-                        runCatching { gestureRequesterFor(slotToRestore).requestFocus() }
-                    }
                 }
                 else -> closeDialog()
             }
         },
     ) {
-        BackHandler(enabled = isLearningKey || editingSlot != null) {
-            when {
-                isLearningKey -> {
-                    isLearningKey = false
-                    runCatching { addButtonFocusRequester.requestFocus() }
-                }
-                editingSlot != null -> {
-                    val slotToRestore = editingSlot
-                    editingSlot = null
-                    if (slotToRestore != null) {
-                        runCatching { gestureRequesterFor(slotToRestore).requestFocus() }
-                    }
-                }
-            }
-        }
-
         PureGGlassDialogSurface(
             modifier = Modifier
                 .widthIn(min = 760.dp, max = 880.dp)
@@ -330,6 +348,7 @@ fun RemoteRemapDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .focusProperties { canFocus = !isLearningKey }
                         .padding(horizontal = 24.dp, vertical = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -439,6 +458,7 @@ fun RemoteRemapDialog(
                             modifier = Modifier
                                 .weight(0.38f)
                                 .fillMaxHeight()
+                                .focusGroup()
                                 .clip(panelShape)
                                 .background(scheme.cardSurface.copy(alpha = 0.72f))
                                 .border(1.dp, scheme.outlineVariant, panelShape)
@@ -529,24 +549,24 @@ fun RemoteRemapDialog(
                                             onClick = {
                                                 selectedStorageKey = item.storageKey
                                                 editingSlot = null
-                                                runCatching { singleGestureFocusRequester.requestFocus() }
+                                                pendingGestureFocusSlot = RemapGestureSlot.SINGLE
                                             },
                                             modifier = Modifier
-                                                .then(
-                                                    if (isSelected) {
-                                                        Modifier.focusRequester(selectedLeftItemFocusRequester)
-                                                    } else {
-                                                        Modifier
-                                                    },
-                                                )
                                                 .focusProperties {
+                                                    val hasPickerItems = if (pickerTab == ActionPickerTab.SYSTEM) {
+                                                        systemActions.isNotEmpty()
+                                                    } else {
+                                                        sortedApps.isNotEmpty()
+                                                    }
                                                     applyHorizontalFocus(
                                                         layoutDirection = layoutDirection,
                                                         start = FocusRequester.Cancel,
                                                         end = if (editingSlot == null) {
                                                             singleGestureFocusRequester
-                                                        } else {
+                                                        } else if (hasPickerItems) {
                                                             pickerFirstActionFocusRequester
+                                                        } else {
+                                                            pickerTabSystemFocusRequester
                                                         },
                                                     )
                                                 },
@@ -634,7 +654,7 @@ fun RemoteRemapDialog(
                                             }
                                             savedMappings = RemoteRemapStore.loadAll(context)
                                             selectedStorageKey = savedMappings.firstOrNull()?.storageKey
-                                            runCatching { addButtonFocusRequester.requestFocus() }
+                                            pendingAddButtonFocus = true
                                         },
                                         modifier = Modifier
                                             .focusRequester(removeButtonFocusRequester)
@@ -642,7 +662,7 @@ fun RemoteRemapDialog(
                                                 down = singleGestureFocusRequester
                                                 applyHorizontalFocus(
                                                     layoutDirection = layoutDirection,
-                                                    start = selectedLeftItemFocusRequester,
+                                                    start = FocusRequester.Default,
                                                     end = FocusRequester.Cancel,
                                                 )
                                             },
@@ -713,7 +733,7 @@ fun RemoteRemapDialog(
                                                     down = nextReq
                                                     applyHorizontalFocus(
                                                         layoutDirection = layoutDirection,
-                                                        start = selectedLeftItemFocusRequester,
+                                                        start = FocusRequester.Default,
                                                         end = FocusRequester.Cancel,
                                                     )
                                                 },
@@ -750,7 +770,7 @@ fun RemoteRemapDialog(
                                         selectedStorageKey = updated.storageKey
                                     }
                                     editingSlot = null
-                                    runCatching { gestureRequesterFor(activeSlot).requestFocus() }
+                                    pendingGestureFocusSlot = activeSlot
                                 }
 
                                 Row(
@@ -774,12 +794,17 @@ fun RemoteRemapDialog(
                                         highlighted = false,
                                         onClick = {
                                             editingSlot = null
-                                            runCatching { gestureRequesterFor(activeSlot).requestFocus() }
+                                            pendingGestureFocusSlot = activeSlot
                                         },
                                     )
                                 }
 
                                 // 2 separadores: Ações do Sistema | Abrir Aplicação
+                                val activePickerListNotEmpty = if (pickerTab == ActionPickerTab.SYSTEM) {
+                                    systemActions.isNotEmpty()
+                                } else {
+                                    sortedApps.isNotEmpty()
+                                }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -792,7 +817,11 @@ fun RemoteRemapDialog(
                                             .weight(1f)
                                             .focusRequester(pickerTabSystemFocusRequester)
                                             .focusProperties {
-                                                down = pickerFirstActionFocusRequester
+                                                down = if (activePickerListNotEmpty) {
+                                                    pickerFirstActionFocusRequester
+                                                } else {
+                                                    FocusRequester.Cancel
+                                                }
                                                 applyHorizontalFocus(
                                                     layoutDirection = layoutDirection,
                                                     start = FocusRequester.Cancel,
@@ -808,7 +837,11 @@ fun RemoteRemapDialog(
                                             .weight(1f)
                                             .focusRequester(pickerTabAppsFocusRequester)
                                             .focusProperties {
-                                                down = pickerFirstActionFocusRequester
+                                                down = if (activePickerListNotEmpty) {
+                                                    pickerFirstActionFocusRequester
+                                                } else {
+                                                    FocusRequester.Cancel
+                                                }
                                                 applyHorizontalFocus(
                                                     layoutDirection = layoutDirection,
                                                     start = pickerTabSystemFocusRequester,
@@ -864,7 +897,7 @@ fun RemoteRemapDialog(
                                         items(sortedApps.indices.toList(), key = { sortedApps[it].packageName }) { idx ->
                                             val app = sortedApps[idx]
                                             val appAction = RemoteKeyAction.LaunchApp(app.packageName)
-                                            val iconReq = remember(app.packageName, app.activityName) {
+                                            val iconReq = remember(app.packageName, app.activityName, preferRgb565) {
                                                 AppIconRequest(
                                                     packageName = app.packageName,
                                                     activityName = app.activityName,
@@ -872,7 +905,7 @@ fun RemoteRemapDialog(
                                                     padNonAdaptiveIcon = true,
                                                     targetWidthPx = 64,
                                                     targetHeightPx = 64,
-                                                    preferRgb565 = false,
+                                                    preferRgb565 = preferRgb565,
                                                 )
                                             }
                                             RemapActionOptionRow(
@@ -969,9 +1002,16 @@ fun RemoteRemapDialog(
                                 selected = false,
                                 onClick = {
                                     isLearningKey = false
-                                    runCatching { addButtonFocusRequester.requestFocus() }
+                                    pendingAddButtonFocus = true
                                 },
-                                modifier = Modifier.focusRequester(learningCancelFocusRequester),
+                                modifier = Modifier
+                                    .focusRequester(learningCancelFocusRequester)
+                                    .focusProperties {
+                                        up = FocusRequester.Cancel
+                                        down = FocusRequester.Cancel
+                                        left = FocusRequester.Cancel
+                                        right = FocusRequester.Cancel
+                                    },
                             )
                         }
                     }

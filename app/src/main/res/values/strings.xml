@@ -12,8 +12,6 @@
     <string name="home_now_playing_title">Now Playing</string>
     <string name="home_favorites_title">Favourite Apps</string>
     <string name="home_favorites_zen_hint">Press OK to open · Hold OK for options</string>
-    <string name="home_trio_messages_empty">No active daily messages right now.</string>
-    <string name="weather_not_configured">Set city in Settings</string>
     <string name="weather_loading">Updating weather…</string>
     <string name="weather_error">Weather unavailable</string>
     <string name="weather_condition_clear">Clear</string>
@@ -122,9 +120,7 @@
     <string name="app_menu_unhide">Show icon again</string>
     <string name="app_menu_uninstall">Uninstall</string>
     <string name="app_menu_close">Close</string>
-    <string name="app_version_format">v%1$s</string>
     <string name="app_version_badge_format">%1$s · v%2$s</string>
-    <string name="remote_remap_detected_hint">Choose what this key should do.</string>
     <string name="apps_move_mode_banner">Move mode active for %1$s: use D-Pad arrows to reorder, OK or Back when done.</string>
     <string name="apps_move_mode_indicator">Moving</string>
     <string name="apps_move_mode_done">Done</string>
@@ -147,7 +143,6 @@
     <string name="settings_language_system">System default</string>
     <string name="restore_stock_standard_confirm_desc">Do you want to open the Android TV home selector to switch back to the manufacturer stock launcher?</string>
     <string name="restore_stock_standard_confirm_btn">Open Home Selector</string>
-    <string name="settings_private_dns_title">Private DNS</string>
     <string name="settings_screensaver_title">Screensaver / Lock Screen</string>
     <string name="settings_restore_stock_title">Return to Stock Launcher</string>
     <string name="settings_restore_stock_open_picker">Open default Home launcher selector</string>
@@ -165,7 +160,6 @@
     <string name="screensaver_preview">Preview</string>
     <string name="screensaver_exit_hint">Press Back to unlock</string>
     <string name="screensaver_locked_badge">Locked</string>
-    <string name="screensaver_back_badge">[BACK] UNLOCK</string>
     <string name="screensaver_now_playing_prefix">Playing · %1$s</string>
     <string name="screensaver_status_selected">Active system screensaver · %1$d/4 elements enabled</string>
     <string name="screensaver_status_not_selected">Not selected in system yet · %1$d/4 elements enabled</string>
@@ -244,7 +238,6 @@
     <string name="dw_qa_reset_desc">Disable QA preview and restore real location weather and clock</string>
     <string name="dw_city_dialog_title">Dynamic Wallpaper Location</string>
     <string name="dw_city_dialog_subtitle">Search via Open-Meteo geocoding or detect your location automatically.</string>
-    <string name="dw_city_dialog_search">Search</string>
     <string name="dw_city_dialog_searching">Searching Open-Meteo cities…</string>
     <string name="dw_city_dialog_results">Search results</string>
     <string name="dw_season_spring">Spring</string>
@@ -303,7 +296,6 @@
     <string name="settings_tmdb_token_rejected_desc">TMDB rejected this token. Open to replace it.</string>
     <string name="settings_tmdb_token_rejected_badge">Rejected</string>
     <string name="weather_stale">older data</string>
-    <string name="weather_fallback_city">default city</string>
     <string name="weather_forecast_hourly_title">Next hours</string>
     <string name="weather_forecast_daily_title">Next 7 days</string>
     <string name="weather_forecast_today">Today</string>
@@ -352,7 +344,6 @@
     <string name="settings_update_check">Check for updates</string>
     <string name="settings_update_checking">Checking…</string>
     <string name="settings_nav_background_lock">Background &amp; Screen</string>
-    <string name="settings_lock_android_action_title">Choose in Android Settings</string>
     <string name="updater_dialog_title">PureG Launcher Updates</string>
     <string name="updater_check_button">Check Updates</string>
     <string name="updater_current_version_format">Current version: %1$s</string>
@@ -412,8 +403,6 @@
     <string name="settings_remote_remap_title">Remap remote buttons</string>
     <string name="settings_remote_remap_desc">Assign apps or actions to TV / streaming remote buttons using the same Accessibility service.</string>
     <string name="remote_remap_learning_wait">Press a button on your remote…</string>
-    <string name="remote_remap_detect_key">Detect remote button</string>
-    <string name="remote_remap_keys_header">Customizable buttons</string>
     <string name="remote_remap_need_accessibility">Enable Accessibility first to intercept remote keys</string>
     <string name="remote_remap_gesture_single">Single press</string>
     <string name="remote_remap_gesture_double">Double press</string>
@@ -517,7 +506,6 @@
     <string name="settings_memory_profile_auto">Automatic</string>
     <string name="settings_memory_profile_balanced">Balanced</string>
     <string name="settings_memory_profile_ultra_light">Ultra-Light</string>
-    <string name="settings_memory_profile_ram_desc">Device RAM: %1$d MB · Ultra-Light disables heavy blur and animations</string>
     <string name="settings_acc_icons_title">App Icons &amp; Tiles</string>
     <string name="settings_acc_motion_title">Motion &amp; D-Pad Focus</string>
     <string name="settings_acc_dream_title">Screensaver (PureG Dream)</string>
@@ -615,4 +603,14 @@
     <string name="onboarding_step_city_short">City &amp; Weather</string>
     <string name="onboarding_city_desc">Choose your city for weather and dynamic sky (optional — no automatic location).</string>
     <string name="home_weather_set_city">Set city</string>
+    <string name="updater_notes_title">What’s new</string>
+    <string name="updater_notes_empty">No release notes provided for this version.</string>
+    <string name="updater_sha256_verified_badge">SHA-256 verified</string>
+    <string name="updater_step_check">Check</string>
+    <string name="updater_step_download">Download</string>
+    <string name="updater_step_verify">Verify SHA-256</string>
+    <string name="updater_step_install">Install</string>
+    <string name="updater_restart_notice">The app will restart for a few seconds to complete the update.</string>
+    <string name="updater_action_update_now">Update now</string>
+    <string name="updater_action_retry">Try again</string>
 </resources>

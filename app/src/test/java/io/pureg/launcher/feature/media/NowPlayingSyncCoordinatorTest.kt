@@ -65,4 +65,40 @@ class NowPlayingSyncCoordinatorTest {
         assertNull(NowPlayingSyncCoordinator.computeDownscaledDimensions(0, 100, 96))
         assertNull(NowPlayingSyncCoordinator.computeDownscaledDimensions(100, -1, 96))
     }
+
+    @Test
+    fun `ScaledArtworkCache reutiliza instancia para mesma chave e invalida ao mudar metadados ou generationId`() {
+        val cache = ScaledArtworkCache<String>()
+        val computations = AtomicInteger(0)
+        val key1 = ArtworkCacheKey(
+            packageName = "com.spotify.tv.android",
+            title = "Track A",
+            artist = "Artist A",
+            generationId = 10,
+            maxSizePx = 128,
+        )
+
+        val first = cache.getOrCompute(key1) { "bmp_${computations.incrementAndGet()}" }
+        val second = cache.getOrCompute(key1) { "bmp_${computations.incrementAndGet()}" }
+        assertEquals("bmp_1", first)
+        assertEquals("bmp_1", second)
+        assertEquals(1, computations.get())
+
+        val changedGen = cache.getOrCompute(key1.copy(generationId = 11)) { "bmp_${computations.incrementAndGet()}" }
+        assertEquals("bmp_2", changedGen)
+        assertEquals(2, computations.get())
+
+        val changedTrack = cache.getOrCompute(key1.copy(title = "Track B", generationId = 11)) {
+            "bmp_${computations.incrementAndGet()}"
+        }
+        assertEquals("bmp_3", changedTrack)
+        assertEquals(3, computations.get())
+
+        cache.clear()
+        val afterClear = cache.getOrCompute(key1.copy(title = "Track B", generationId = 11)) {
+            "bmp_${computations.incrementAndGet()}"
+        }
+        assertEquals("bmp_4", afterClear)
+        assertEquals(4, computations.get())
+    }
 }

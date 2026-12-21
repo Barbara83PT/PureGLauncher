@@ -10,17 +10,28 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Entrega o `Intent` de confirmação do `PackageInstaller` à Activity em primeiro plano
  * (evitando bloqueios de Background Activity Launch em Android 14+).
  */
 object ApkConfirmIntentBus {
-    @Volatile
-    var hasForegroundHandler: Boolean = false
+    private val foregroundHandlerCount = AtomicInteger(0)
+
+    val hasForegroundHandler: Boolean
+        get() = foregroundHandlerCount.get() > 0
 
     private val _pendingIntent = MutableStateFlow<Intent?>(null)
     val pendingIntent: StateFlow<Intent?> = _pendingIntent.asStateFlow()
+
+    fun registerForegroundHandler() {
+        foregroundHandlerCount.incrementAndGet()
+    }
+
+    fun unregisterForegroundHandler() {
+        foregroundHandlerCount.updateAndGet { current -> (current - 1).coerceAtLeast(0) }
+    }
 
     fun post(intent: Intent) {
         _pendingIntent.value = intent
@@ -30,6 +41,11 @@ object ApkConfirmIntentBus {
         if (_pendingIntent.value === intent) {
             _pendingIntent.value = null
         }
+    }
+
+    internal fun resetForTest() {
+        foregroundHandlerCount.set(0)
+        _pendingIntent.value = null
     }
 }
 
@@ -101,6 +117,10 @@ class ApkInstallResultReceiver : BroadcastReceiver() {
             }
 
             is InstallStatusOutcome.Failure -> {
+                PostUpdateRelaunchStore.clearPending(context)
+                if (!apkPath.isNullOrBlank() && outcome.reason in PERMANENT_FAILURE_REASONS) {
+                    runCatching { File(apkPath).delete() }
+                }
                 Log.w(
                     TAG,
                     "Instalação via PackageInstaller falhou (status=${outcome.status}, reason=${outcome.reason}): ${outcome.message}",
@@ -114,5 +134,10 @@ class ApkInstallResultReceiver : BroadcastReceiver() {
         private const val TAG = "PureGInstallReceiver"
         const val ACTION_INSTALL_RESULT = "io.pureg.launcher.action.GITHUB_APK_INSTALL_RESULT"
         const val EXTRA_APK_PATH = "io.pureg.launcher.extra.APK_PATH"
+        private val PERMANENT_FAILURE_REASONS = setOf(
+            InstallFailureReason.INCOMPATIBLE,
+            InstallFailureReason.INVALID,
+            InstallFailureReason.CONFLICT,
+        )
     }
 }

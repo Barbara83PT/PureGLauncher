@@ -12,8 +12,6 @@
     <string name="home_now_playing_title">A Tocar Agora</string>
     <string name="home_favorites_title">Aplicações Favoritas</string>
     <string name="home_favorites_zen_hint">Prime OK para abrir · Manter OK para opções</string>
-    <string name="home_trio_messages_empty">Sem mensagens ativas neste momento.</string>
-    <string name="weather_not_configured">Definir cidade nas Definições</string>
     <string name="weather_loading">A atualizar meteorologia…</string>
     <string name="weather_error">Meteorologia indisponível</string>
     <string name="weather_condition_clear">Céu limpo</string>
@@ -68,7 +66,7 @@
     <string name="watch_next_diag_permission_ok">Permissão do Continuar a Ver concedida</string>
     <string name="watch_next_diag_permission_missing">Permissão do Continuar a Ver em falta</string>
     <string name="watch_next_permission_title">Permissão necessária para «Continuar a Ver»</string>
-    <string name="watch_next_permission_desc">Autoriza o acesso às listagens do sistema Android TV para mostrar os filmes e séries em curso do Stremio, Nuvio, Prime Video e restantes plataformas.</string>
+    <string name="watch_next_permission_desc">Autoriza o acesso às listagens do sistema Android TV para mostrar os filmes e séries em curso do Stremio, Nuvio, Prime Vídeo e restantes plataformas.</string>
     <string name="watch_next_permission_grant">Autorizar Acesso</string>
     <string name="watch_next_permission_denied">A permissão não foi concedida. Ativa-a nas Definições da app e tenta de novo.</string>
     <string name="watch_next_permission_oem_restricted_toast">Nesta TV, só as apps do sistema podem ler o Continuar a Ver. Não há controlo manual nesta edição.</string>
@@ -122,9 +120,7 @@
     <string name="app_menu_unhide">Mostrar novamente</string>
     <string name="app_menu_uninstall">Desinstalar</string>
     <string name="app_menu_close">Fechar</string>
-    <string name="app_version_format">v%1$s</string>
     <string name="app_version_badge_format">%1$s · v%2$s</string>
-    <string name="remote_remap_detected_hint">Escolhe o que esta tecla deve fazer.</string>
     <string name="apps_move_mode_banner">Modo de movimentação ativo para %1$s: use as setas do D-Pad para reordenar e prima OK ou Voltar para concluir.</string>
     <string name="apps_move_mode_indicator">A mover</string>
     <string name="apps_move_mode_done">Concluir</string>
@@ -147,7 +143,6 @@
     <string name="settings_language_system">Predefinição do sistema</string>
     <string name="restore_stock_standard_confirm_desc">Tem a certeza de que pretende abrir o seletor do sistema para regressar à launcher original do fabricante?</string>
     <string name="restore_stock_standard_confirm_btn">Abrir Seletor</string>
-    <string name="settings_private_dns_title">DNS Privado</string>
     <string name="settings_screensaver_title">Protetor de Ecrã / Ecrã de Bloqueio</string>
     <string name="settings_restore_stock_title">Voltar à Launcher Stock</string>
     <string name="settings_restore_stock_open_picker">Abrir seletor de aplicação inicial do sistema</string>
@@ -165,7 +160,6 @@
     <string name="screensaver_preview">Pré-visualizar</string>
     <string name="screensaver_exit_hint">Premir Voltar para desbloquear</string>
     <string name="screensaver_locked_badge">Bloqueado</string>
-    <string name="screensaver_back_badge">[VOLTAR] DESBLOQUEAR</string>
     <string name="screensaver_now_playing_prefix">A Tocar · %1$s</string>
     <string name="screensaver_status_selected">Ativo no sistema · %1$d/4 elementos ativos</string>
     <string name="screensaver_status_not_selected">Por selecionar no sistema · %1$d/4 elementos ativos</string>
@@ -244,7 +238,6 @@
     <string name="dw_qa_reset_desc">Desativa o simulador QA e repõe a hora e meteorologia reais</string>
     <string name="dw_city_dialog_title">Localização do Wallpaper Dinâmico</string>
     <string name="dw_city_dialog_subtitle">Pesquisa na Open-Meteo ou deteta a tua localização automaticamente.</string>
-    <string name="dw_city_dialog_search">Pesquisar</string>
     <string name="dw_city_dialog_searching">A pesquisar cidades na Open-Meteo…</string>
     <string name="dw_city_dialog_results">Resultados da pesquisa</string>
     <string name="dw_season_spring">Primavera</string>
@@ -303,7 +296,6 @@
     <string name="settings_tmdb_token_rejected_desc">O TMDB rejeitou este token. Abre para o substituíres.</string>
     <string name="settings_tmdb_token_rejected_badge">Rejeitado</string>
     <string name="weather_stale">dados antigos</string>
-    <string name="weather_fallback_city">cidade predefinida</string>
     <string name="weather_forecast_hourly_title">Próximas horas</string>
     <string name="weather_forecast_daily_title">Próximos 7 dias</string>
     <string name="weather_forecast_today">Hoje</string>
@@ -352,7 +344,6 @@
     <string name="settings_update_check">Verificar atualizações</string>
     <string name="settings_update_checking">A verificar…</string>
     <string name="settings_nav_background_lock">Fundo &amp; Ecrã</string>
-    <string name="settings_lock_android_action_title">Escolher nas Definições Android</string>
     <string name="updater_dialog_title">Atualizações da PureG Launcher</string>
     <string name="updater_check_button">Procurar Atualizações</string>
     <string name="updater_current_version_format">Versão instalada: %1$s</string>
@@ -412,8 +403,6 @@
     <string name="settings_remote_remap_title">Remapear teclas do comando</string>
     <string name="settings_remote_remap_desc">Atribui apps ou ações às teclas do comando da TV / box usando o mesmo serviço de Acessibilidade.</string>
     <string name="remote_remap_learning_wait">Carrega numa tecla do comando…</string>
-    <string name="remote_remap_detect_key">Detetar tecla do comando</string>
-    <string name="remote_remap_keys_header">Teclas alteráveis</string>
     <string name="remote_remap_need_accessibility">Ativa primeiro a Acessibilidade para intercetar teclas</string>
     <string name="remote_remap_gesture_single">Toque simples</string>
     <string name="remote_remap_gesture_double">Duplo toque</string>
@@ -517,7 +506,6 @@
     <string name="settings_memory_profile_auto">Automático</string>
     <string name="settings_memory_profile_balanced">Equilibrado</string>
     <string name="settings_memory_profile_ultra_light">Ultra-Leve</string>
-    <string name="settings_memory_profile_ram_desc">RAM detetada: %1$d MB · Ultra-Leve desativa desfoque e animações pesadas</string>
     <string name="settings_acc_icons_title">Ícones &amp; Mosaicos de Aplicações</string>
     <string name="settings_acc_motion_title">Movimento &amp; Foco D-Pad</string>
     <string name="settings_acc_dream_title">Proteção de Ecrã (PureG Dream)</string>
@@ -615,4 +603,14 @@
     <string name="onboarding_step_city_short">Cidade &amp; Meteorologia</string>
     <string name="onboarding_city_desc">Escolhe a tua cidade para a meteorologia e céu dinâmico (opcional — sem localização automática).</string>
     <string name="home_weather_set_city">Definir cidade</string>
+    <string name="updater_notes_title">Novidades</string>
+    <string name="updater_notes_empty">Sem notas adicionais para esta versão.</string>
+    <string name="updater_sha256_verified_badge">SHA-256 verificado</string>
+    <string name="updater_step_check">Verificar</string>
+    <string name="updater_step_download">Transferir</string>
+    <string name="updater_step_verify">Validar SHA-256</string>
+    <string name="updater_step_install">Instalar</string>
+    <string name="updater_restart_notice">A aplicação vai reiniciar durante alguns segundos para concluir a atualização.</string>
+    <string name="updater_action_update_now">Atualizar agora</string>
+    <string name="updater_action_retry">Tentar novamente</string>
 </resources>

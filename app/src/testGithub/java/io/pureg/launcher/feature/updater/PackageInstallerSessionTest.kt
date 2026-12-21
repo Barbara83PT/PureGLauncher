@@ -114,4 +114,58 @@ class PackageInstallerSessionTest {
         assertFalse(managerSrc.contains("ProcessBuilder"))
         assertFalse(managerSrc.contains("appops"))
     }
+
+    @Test
+    fun `PostUpdateRelaunchStore valida janela de 2 minutos, rejeita expirados e consome atomicamente`() {
+        var stored = 0L
+        val fakeStorage = object : PostUpdateRelaunchStorage {
+            override fun readTimestampMs(): Long = stored
+            override fun writeTimestampMsSync(timestampMs: Long) {
+                stored = timestampMs
+            }
+            override fun clearSync() {
+                stored = 0L
+            }
+        }
+
+        // Flag válida (< 2 min) consumida uma única vez
+        PostUpdateRelaunchStore.markPending(fakeStorage, nowMs = 1_000_000L)
+        assertTrue(PostUpdateRelaunchStore.consumePendingIfValid(fakeStorage, nowMs = 1_060_000L))
+        assertEquals(0L, stored)
+        assertFalse(PostUpdateRelaunchStore.consumePendingIfValid(fakeStorage, nowMs = 1_060_001L))
+
+        // Flag expirada (>= 2 min) é rejeitada e limpa
+        PostUpdateRelaunchStore.markPending(fakeStorage, nowMs = 2_000_000L)
+        assertFalse(
+            PostUpdateRelaunchStore.consumePendingIfValid(
+                fakeStorage,
+                nowMs = 2_000_000L + PostUpdateRelaunchStore.MAX_RELAUNCH_WINDOW_MS,
+            ),
+        )
+        assertEquals(0L, stored)
+    }
+
+    @Test
+    fun `ApkConfirmIntentBus usa contagem atomica e nao desativa handler da MainActivity ao fechar dialogo`() {
+        ApkConfirmIntentBus.resetForTest()
+        assertFalse(ApkConfirmIntentBus.hasForegroundHandler)
+
+        // MainActivity regista, depois GitHubUpdaterDialog regista
+        ApkConfirmIntentBus.registerForegroundHandler()
+        ApkConfirmIntentBus.registerForegroundHandler()
+        assertTrue(ApkConfirmIntentBus.hasForegroundHandler)
+
+        // Fechar o diálogo desregista 1 -> MainActivity continua ativa
+        ApkConfirmIntentBus.unregisterForegroundHandler()
+        assertTrue(ApkConfirmIntentBus.hasForegroundHandler)
+
+        // Fechar MainActivity -> volta a false, e desregistos extra não ficam negativos
+        ApkConfirmIntentBus.unregisterForegroundHandler()
+        assertFalse(ApkConfirmIntentBus.hasForegroundHandler)
+        ApkConfirmIntentBus.unregisterForegroundHandler()
+        assertFalse(ApkConfirmIntentBus.hasForegroundHandler)
+        ApkConfirmIntentBus.registerForegroundHandler()
+        assertTrue(ApkConfirmIntentBus.hasForegroundHandler)
+        ApkConfirmIntentBus.resetForTest()
+    }
 }

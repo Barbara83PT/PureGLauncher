@@ -101,9 +101,7 @@ fun WeatherForecastSideSheet(
     var showCityPicker by remember { mutableStateOf(false) }
     val locationButtonFocusRequester = remember { FocusRequester() }
     val refreshButtonFocusRequester = remember { FocusRequester() }
-    val hourlyFocusRequesters = remember(state.hourly.size) { List(state.hourly.size) { FocusRequester() } }
     var lastFocusedHourlyIndex by remember(state.hourly.size) { mutableIntStateOf(0) }
-    val firstDailyFocusRequester = remember { FocusRequester() }
     val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
     val hourlyListState = androidx.compose.foundation.lazy.rememberLazyListState()
     val visibleHourlyFocusRequester = remember { FocusRequester() }
@@ -144,7 +142,9 @@ fun WeatherForecastSideSheet(
         val currentCoords = dynamicWallpaperUiState.latitude to dynamicWallpaperUiState.longitude
         if (currentCoords != lastObservedCoords) {
             lastObservedCoords = currentCoords
-            onRefresh()
+            if (currentCoords.first != null && currentCoords.second != null) {
+                onRefresh()
+            }
         }
     }
 
@@ -239,11 +239,7 @@ fun WeatherForecastSideSheet(
                     }
                 }
 
-                val headerDownTarget = when {
-                    activeHourlyTarget != null -> activeHourlyTarget
-                    state.daily.isNotEmpty() -> firstDailyFocusRequester
-                    else -> null
-                }
+                val headerDownTarget = activeHourlyTarget
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -379,7 +375,6 @@ fun WeatherForecastSideSheet(
                                                 }
                                                 .focusProperties {
                                                     up = locationButtonFocusRequester
-                                                    if (state.daily.isNotEmpty()) down = firstDailyFocusRequester
                                                     applyHorizontalFocus(
                                                         layoutDirection = layoutDirection,
                                                         start = if (idx == 0) FocusRequester.Cancel else null,
@@ -430,13 +425,6 @@ fun WeatherForecastSideSheet(
                                             ultraLight = ultraLight,
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .then(
-                                                    if (globalDayIndex == 0) {
-                                                        Modifier.focusRequester(firstDailyFocusRequester)
-                                                    } else {
-                                                        Modifier
-                                                    },
-                                                )
                                                 .focusProperties {
                                                     if (pairIdx == 0) {
                                                         up = activeHourlyTarget ?: locationButtonFocusRequester
@@ -472,7 +460,7 @@ fun WeatherForecastSideSheet(
                     onClearSavedCity()
                     onClearCitySearch()
                     showCityPicker = false
-                    runCatching { locationButtonFocusRequester.requestFocus() }
+                    dismissAndRestoreFocus()
                 },
                 onDismiss = { showCityPicker = false },
                 onClosedFocusRequester = locationButtonFocusRequester,

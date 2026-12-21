@@ -901,6 +901,7 @@ fun SettingsScreen(
             },
             onOpenCompanion = { showCompanionOverlay = true },
             onDismiss = { showHomeButtonDialog = false },
+            onDontShowAgain = null,
             onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
         )
     }
