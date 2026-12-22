@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Buka Pengaturan PureG</string>
     <string name="remote_remap_action_disable">Tombol Nonaktifkan (mencegah penekanan yang tidak disengaja)</string>
     <string name="remote_remap_action_app_prefix">Aplikasi:</string>
-    <string name="remote_remap_add_button">+ Tambah tombol</string>
+    <string name="remote_remap_add_button">Tambah tombol</string>
     <string name="remote_remap_empty_title">Belum ada tombol yang dipetakan</string>
-    <string name="remote_remap_empty_desc">Tekan «+ Tambah tombol» lalu tekan tombol apa saja di remote Anda.</string>
+    <string name="remote_remap_empty_desc">Tekan «Tambah tombol» lalu tekan tombol apa saja di remote Anda.</string>
     <string name="remote_remap_remove_button">Hapus</string>
     <string name="remote_remap_open_accessibility">Aktifkan Aksesibilitas</string>
     <string name="remote_remap_learning_title">Menunggu tombol remote…</string>

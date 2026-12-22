@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">PureG సెట్టింగ్‌లను తెరవండి</string>
     <string name="remote_remap_action_disable">డిసేబుల్ బటన్ (ప్రమాదవశాత్తూ నొక్కకుండా నిరోధించండి)</string>
     <string name="remote_remap_action_app_prefix">యాప్:</string>
-    <string name="remote_remap_add_button">+ బటన్ జోడించు</string>
+    <string name="remote_remap_add_button">బటన్ జోడించు</string>
     <string name="remote_remap_empty_title">ఇంకా ఏ బటన్లు మార్చబడలేదు</string>
-    <string name="remote_remap_empty_desc">«+ బటన్ జోడించు» నొక్కి, రిమోట్‌లో ఏదైనా బటన్ నొక్కండి.</string>
+    <string name="remote_remap_empty_desc">«బటన్ జోడించు» నొక్కి, రిమోట్‌లో ఏదైనా బటన్ నొక్కండి.</string>
     <string name="remote_remap_remove_button">తొలగించు</string>
     <string name="remote_remap_open_accessibility">యాక్సెసిబిలిటీని ప్రారంభించు</string>
     <string name="remote_remap_learning_title">రిమోట్ బటన్ కోసం వేచి ఉంది…</string>

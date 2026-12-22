@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Open PureG-instellingen</string>
     <string name="remote_remap_action_disable">Uitschakelknop (voorkom onbedoeld indrukken)</string>
     <string name="remote_remap_action_app_prefix">Applicatie:</string>
-    <string name="remote_remap_add_button">+ Knop toevoegen</string>
+    <string name="remote_remap_add_button">Knop toevoegen</string>
     <string name="remote_remap_empty_title">Nog geen knoppen toegewezen</string>
-    <string name="remote_remap_empty_desc">Druk op «+ Knop toevoegen» en druk op een knop op je afstandsbediening.</string>
+    <string name="remote_remap_empty_desc">Druk op «Knop toevoegen» en druk op een knop op je afstandsbediening.</string>
     <string name="remote_remap_remove_button">Verwijderen</string>
     <string name="remote_remap_open_accessibility">Toegankelijkheid inschakelen</string>
     <string name="remote_remap_learning_title">Wachten op knop…</string>

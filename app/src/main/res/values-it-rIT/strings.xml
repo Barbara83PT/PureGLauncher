@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Apri le Impostazioni PureG</string>
     <string name="remote_remap_action_disable">Pulsante Disabilita (impedisce la pressione accidentale)</string>
     <string name="remote_remap_action_app_prefix">Applicazione:</string>
-    <string name="remote_remap_add_button">+ Aggiungi tasto</string>
+    <string name="remote_remap_add_button">Aggiungi tasto</string>
     <string name="remote_remap_empty_title">Nessun tasto rimappato</string>
-    <string name="remote_remap_empty_desc">Premi «+ Aggiungi tasto» e tocca un tasto sul telecomando.</string>
+    <string name="remote_remap_empty_desc">Premi «Aggiungi tasto» e tocca un tasto sul telecomando.</string>
     <string name="remote_remap_remove_button">Rimuovi</string>
     <string name="remote_remap_open_accessibility">Attiva Accessibilità</string>
     <string name="remote_remap_learning_title">In attesa di un tasto…</string>

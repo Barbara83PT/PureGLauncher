@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">PureG Ayarlarını Aç</string>
     <string name="remote_remap_action_disable">Düğmeyi devre dışı bırak (yanlışlıkla basılmasını önleyin)</string>
     <string name="remote_remap_action_app_prefix">Uygulama:</string>
-    <string name="remote_remap_add_button">+ Tuş ekle</string>
+    <string name="remote_remap_add_button">Tuş ekle</string>
     <string name="remote_remap_empty_title">Henüz atanmış tuş yok</string>
-    <string name="remote_remap_empty_desc">«+ Tuş ekle» seçeneğine basın ve kumandadan bir tuşa tıklayın.</string>
+    <string name="remote_remap_empty_desc">«Tuş ekle» seçeneğine basın ve kumandadan bir tuşa tıklayın.</string>
     <string name="remote_remap_remove_button">Kaldır</string>
     <string name="remote_remap_open_accessibility">Erişilebilirliği Etkinleştir</string>
     <string name="remote_remap_learning_title">Kumanda tuşu bekleniyor…</string>

@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Avaa PureG-asetukset</string>
     <string name="remote_remap_action_disable">Poista painike käytöstä (estä vahingossa painaminen)</string>
     <string name="remote_remap_action_app_prefix">Sovellus:</string>
-    <string name="remote_remap_add_button">+ Lisää painike</string>
+    <string name="remote_remap_add_button">Lisää painike</string>
     <string name="remote_remap_empty_title">Ei vielä määritettyjä painikkeita</string>
-    <string name="remote_remap_empty_desc">Paina «+ Lisää painike» ja paina haluamaasi kaukosäätimen painiketta.</string>
+    <string name="remote_remap_empty_desc">Paina «Lisää painike» ja paina haluamaasi kaukosäätimen painiketta.</string>
     <string name="remote_remap_remove_button">Poista</string>
     <string name="remote_remap_open_accessibility">Ota esteettömyys käyttöön</string>
     <string name="remote_remap_learning_title">Odotetaan kaukosäätimen painiketta…</string>

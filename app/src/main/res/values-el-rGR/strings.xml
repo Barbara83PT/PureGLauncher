@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Ανοίξτε τις Ρυθμίσεις PureG</string>
     <string name="remote_remap_action_disable">Κουμπί απενεργοποίησης (αποτροπή τυχαίας πίεσης)</string>
     <string name="remote_remap_action_app_prefix">Εφαρμογή:</string>
-    <string name="remote_remap_add_button">+ Προσθήκη πλήκτρου</string>
+    <string name="remote_remap_add_button">Προσθήκη πλήκτρου</string>
     <string name="remote_remap_empty_title">Δεν έχουν αντιστοιχιστεί πλήκτρα</string>
-    <string name="remote_remap_empty_desc">Πατήστε «+ Προσθήκη πλήκτρου» και πατήστε ένα πλήκτρο στο τηλεχειριστήριο.</string>
+    <string name="remote_remap_empty_desc">Πατήστε «Προσθήκη πλήκτρου» και πατήστε ένα πλήκτρο στο τηλεχειριστήριο.</string>
     <string name="remote_remap_remove_button">Αφαίρεση</string>
     <string name="remote_remap_open_accessibility">Ενεργοποίηση Προσβασιμότητας</string>
     <string name="remote_remap_learning_title">Αναμονή πλήκτρου τηλεχειριστηρίου…</string>

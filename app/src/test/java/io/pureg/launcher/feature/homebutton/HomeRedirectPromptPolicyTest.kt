@@ -114,4 +114,56 @@ class HomeRedirectPromptPolicyTest {
             ),
         )
     }
+
+    @Test
+    fun `queda transitoria inferior a 4 segundos nao dispara dialogo de recuperacao`() {
+        assertFalse(
+            HomeRedirectPromptPolicy.shouldReevaluateAfterDrop(
+                serviceEnabledNow = false,
+                isActivityResumed = true,
+                dropStartedElapsedMs = 10_000L,
+                nowElapsedMs = 13_999L,
+            ),
+        )
+    }
+
+    @Test
+    fun `queda sustentada igual ou superior a 4 segundos em RESUMED permite reavaliar`() {
+        assertTrue(
+            HomeRedirectPromptPolicy.shouldReevaluateAfterDrop(
+                serviceEnabledNow = false,
+                isActivityResumed = true,
+                dropStartedElapsedMs = 10_000L,
+                nowElapsedMs = 10_000L + HomeRedirectPromptPolicy.RECOVERY_GRACE_PERIOD_MS,
+            ),
+        )
+    }
+
+    @Test
+    fun `servico religado ou activity fora de RESUMED nunca dispara recuperacao`() {
+        assertFalse(
+            HomeRedirectPromptPolicy.shouldReevaluateAfterDrop(
+                serviceEnabledNow = true,
+                isActivityResumed = true,
+                dropStartedElapsedMs = 10_000L,
+                nowElapsedMs = 20_000L,
+            ),
+        )
+        assertFalse(
+            HomeRedirectPromptPolicy.shouldReevaluateAfterDrop(
+                serviceEnabledNow = false,
+                isActivityResumed = false,
+                dropStartedElapsedMs = 10_000L,
+                nowElapsedMs = 20_000L,
+            ),
+        )
+        assertFalse(
+            HomeRedirectPromptPolicy.shouldReevaluateAfterDrop(
+                serviceEnabledNow = false,
+                isActivityResumed = true,
+                dropStartedElapsedMs = null,
+                nowElapsedMs = 20_000L,
+            ),
+        )
+    }
 }

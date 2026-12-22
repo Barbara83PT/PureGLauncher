@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">PureG सेटिंग्ज उघडा</string>
     <string name="remote_remap_action_disable">बटण अक्षम करा (अपघाती दाबा प्रतिबंधित करा)</string>
     <string name="remote_remap_action_app_prefix">ॲप:</string>
-    <string name="remote_remap_add_button">+ बटण जोडा</string>
+    <string name="remote_remap_add_button">बटण जोडा</string>
     <string name="remote_remap_empty_title">अद्याप कोणतेही बटण रीमॅप केलेले नाही</string>
-    <string name="remote_remap_empty_desc">«+ बटण जोडा» दाबा आणि रिमोटवरील कोणतेही बटण दाबा.</string>
+    <string name="remote_remap_empty_desc">«बटण जोडा» दाबा आणि रिमोटवरील कोणतेही बटण दाबा.</string>
     <string name="remote_remap_remove_button">काढा</string>
     <string name="remote_remap_open_accessibility">ॲक्सेसिबिलिटी सुरू करा</string>
     <string name="remote_remap_learning_title">रिमोट बटणाची प्रतीक्षा…</string>

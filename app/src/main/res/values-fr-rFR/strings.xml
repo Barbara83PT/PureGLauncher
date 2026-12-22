@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Ouvrez les paramètres PureG</string>
     <string name="remote_remap_action_disable">Désactiver le bouton (éviter toute pression accidentelle)</string>
     <string name="remote_remap_action_app_prefix">Application :</string>
-    <string name="remote_remap_add_button">+ Ajouter un bouton</string>
+    <string name="remote_remap_add_button">Ajouter un bouton</string>
     <string name="remote_remap_empty_title">Aucun bouton réassigné</string>
-    <string name="remote_remap_empty_desc">Appuyez sur « + Ajouter un bouton » puis sur une touche de la télécommande.</string>
+    <string name="remote_remap_empty_desc">Appuyez sur « Ajouter un bouton » puis sur une touche de la télécommande.</string>
     <string name="remote_remap_remove_button">Supprimer</string>
     <string name="remote_remap_open_accessibility">Activer l’accessibilité</string>
     <string name="remote_remap_learning_title">En attente d’un bouton…</string>

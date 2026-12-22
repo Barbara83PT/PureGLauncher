@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">打开 PureG 设置</string>
     <string name="remote_remap_action_disable">禁用按钮（防止意外按下）</string>
     <string name="remote_remap_action_app_prefix">应用程序：</string>
-    <string name="remote_remap_add_button">+ 添加按键</string>
+    <string name="remote_remap_add_button">添加按键</string>
     <string name="remote_remap_empty_title">尚未自定义任何按键</string>
-    <string name="remote_remap_empty_desc">按「+ 添加按键」，然后按下遥控器上的任意按键。</string>
+    <string name="remote_remap_empty_desc">按「添加按键」，然后按下遥控器上的任意按键。</string>
     <string name="remote_remap_remove_button">移除</string>
     <string name="remote_remap_open_accessibility">启用无障碍服务</string>
     <string name="remote_remap_learning_title">正在等待遥控器按键…</string>

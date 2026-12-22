@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Otwórz Ustawienia PureG</string>
     <string name="remote_remap_action_disable">Wyłącz przycisk (zapobiegaj przypadkowemu naciśnięciu)</string>
     <string name="remote_remap_action_app_prefix">Aplikacja:</string>
-    <string name="remote_remap_add_button">+ Dodaj przycisk</string>
+    <string name="remote_remap_add_button">Dodaj przycisk</string>
     <string name="remote_remap_empty_title">Brak przypisanych przycisków</string>
-    <string name="remote_remap_empty_desc">Naciśnij «+ Dodaj przycisk» i wciśnij dowolny przycisk na pilocie.</string>
+    <string name="remote_remap_empty_desc">Naciśnij «Dodaj przycisk» i wciśnij dowolny przycisk na pilocie.</string>
     <string name="remote_remap_remove_button">Usuń</string>
     <string name="remote_remap_open_accessibility">Włącz ułatwienia dostępu</string>
     <string name="remote_remap_learning_title">Oczekiwanie na przycisk pilota…</string>

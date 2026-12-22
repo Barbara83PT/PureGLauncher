@@ -2,6 +2,17 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.6] - 2026-12-22
+
+### Correções de Navegação & Estabilidade (Auditoria Real em Release)
+- **Recuperação de Acessibilidade (Grace Period 4 s):** eliminados falsos pop-ups de «Serviço em pausa após atualização» perante desconexões transitórias do serviço no Android TV 14.
+- **Navegação `BACK` e Foco nos Diálogos:** sincronizado o foco ao fechar `RemoteRemapDialog` e restantes modais das Definições, eliminando a perda de foco visual e o duplo `BACK` na coluna esquerda e na barra lateral.
+- **Botão de Remapeamento (43 idiomas):** removido o sinal `+` duplicado em «Adicionar botão».
+
+### Polimento Visual & Wallpaper Dinâmico
+- **Renderização Fiel dos Wallpapers Noturnos:** removido o escurecimento artificial por `ColorMatrix`/scrim para preservar o contraste e a exposição originais dos ficheiros WebP.
+- **Listas com Scroll e Tipografia:** adicionado *fading edge* subtil no topo de «Continuar a Ver» (3 temas) e da previsão meteorológica (desativado em modo ultra-leve), descrições dos temas em 3 linhas sem cortes, folga vertical para diacríticos na fonte `NothingDot` e 7.º dia a largura total na previsão.
+
 ## [1.0.0.5] - 2026-12-22
 
 ### Wallpaper Dinâmico, Meteorologia & Polimento Visual

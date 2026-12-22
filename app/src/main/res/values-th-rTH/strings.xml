@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">เปิดการตั้งค่า PureG</string>
     <string name="remote_remap_action_disable">ปุ่มปิดการใช้งาน (ป้องกันการกดโดยไม่ตั้งใจ)</string>
     <string name="remote_remap_action_app_prefix">แอพ:</string>
-    <string name="remote_remap_add_button">+ เพิ่มปุ่ม</string>
+    <string name="remote_remap_add_button">เพิ่มปุ่ม</string>
     <string name="remote_remap_empty_title">ยังไม่มีปุ่มที่กำหนดค่า</string>
-    <string name="remote_remap_empty_desc">กด «+ เพิ่มปุ่ม» แล้วกดปุ่มใดก็ได้บนรีโมต</string>
+    <string name="remote_remap_empty_desc">กด «เพิ่มปุ่ม» แล้วกดปุ่มใดก็ได้บนรีโมต</string>
     <string name="remote_remap_remove_button">ลบ</string>
     <string name="remote_remap_open_accessibility">เปิดการช่วยเหลือพิเศษ</string>
     <string name="remote_remap_learning_title">กำลังรอปุ่มจากรีโมต…</string>

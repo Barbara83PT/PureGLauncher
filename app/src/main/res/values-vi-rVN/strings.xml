@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Mở cài đặt PureG</string>
     <string name="remote_remap_action_disable">Nút tắt (ngăn chặn việc vô tình nhấn)</string>
     <string name="remote_remap_action_app_prefix">Ứng dụng:</string>
-    <string name="remote_remap_add_button">+ Thêm nút</string>
+    <string name="remote_remap_add_button">Thêm nút</string>
     <string name="remote_remap_empty_title">Chưa có nút nào được gán lại</string>
-    <string name="remote_remap_empty_desc">Nhấn «+ Thêm nút» rồi bấm một nút bất kỳ trên điều khiển.</string>
+    <string name="remote_remap_empty_desc">Nhấn «Thêm nút» rồi bấm một nút bất kỳ trên điều khiển.</string>
     <string name="remote_remap_remove_button">Xóa</string>
     <string name="remote_remap_open_accessibility">Bật Trợ năng</string>
     <string name="remote_remap_learning_title">Đang chờ nút điều khiển…</string>

@@ -1237,7 +1237,7 @@ internal fun SettingsThemeDirectSelectorRow(
                             lineHeight = 16.sp,
                         ),
                         color = subTextColor,
-                        maxLines = 2,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

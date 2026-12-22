@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">PureG அமைப்புகளைத் திறக்கவும்</string>
     <string name="remote_remap_action_disable">முடக்கு பொத்தானை (தற்செயலாக அழுத்துவதைத் தடுக்கவும்)</string>
     <string name="remote_remap_action_app_prefix">பயன்பாடு:</string>
-    <string name="remote_remap_add_button">+ பொத்தானைச் சேர்</string>
+    <string name="remote_remap_add_button">பொத்தானைச் சேர்</string>
     <string name="remote_remap_empty_title">பொத்தான்கள் எதுவும் மாற்றப்படவில்லை</string>
-    <string name="remote_remap_empty_desc">«+ பொத்தானைச் சேர்» அழுத்தி ரிமோட் பொத்தானை அழுத்தவும்.</string>
+    <string name="remote_remap_empty_desc">«பொத்தானைச் சேர்» அழுத்தி ரிமோட் பொத்தானை அழுத்தவும்.</string>
     <string name="remote_remap_remove_button">அகற்று</string>
     <string name="remote_remap_open_accessibility">அணுகல்தன்மையை இயக்கு</string>
     <string name="remote_remap_learning_title">ரிமோட் பொத்தானுக்காக காத்திருக்கிறது…</string>

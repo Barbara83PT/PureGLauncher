@@ -118,13 +118,16 @@ internal fun NothingSectionHeader(
             style = MaterialTheme.typography.titleMedium.copy(
                 fontFamily = scheme.displayFont,
                 fontSize = titleSp.sp,
+                lineHeight = (titleSp + 4).sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.2.sp,
             ),
             color = titleColor ?: scheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier
+                .padding(top = 1.dp)
+                .weight(1f, fill = false),
         )
         endContent()
     }

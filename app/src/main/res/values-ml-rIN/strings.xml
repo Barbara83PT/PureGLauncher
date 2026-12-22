@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">PureG ക്രമീകരണങ്ങൾ തുറക്കുക</string>
     <string name="remote_remap_action_disable">പ്രവർത്തനരഹിതമാക്കുക (ആകസ്മികമായി അമർത്തുന്നത് തടയുക)</string>
     <string name="remote_remap_action_app_prefix">ആപ്പ്:</string>
-    <string name="remote_remap_add_button">+ ബട്ടൺ ചേർക്കുക</string>
+    <string name="remote_remap_add_button">ബട്ടൺ ചേർക്കുക</string>
     <string name="remote_remap_empty_title">ഇതുവരെ ബട്ടണുകളൊന്നും റീമാപ്പ് ചെയ്തിട്ടില്ല</string>
-    <string name="remote_remap_empty_desc">«+ ബട്ടൺ ചേർക്കുക» അമർത്തി റിമോട്ടിലെ ഏതെങ്കിലും ബട്ടൺ അമർത്തുക.</string>
+    <string name="remote_remap_empty_desc">«ബട്ടൺ ചേർക്കുക» അമർത്തി റിമോട്ടിലെ ഏതെങ്കിലും ബട്ടൺ അമർത്തുക.</string>
     <string name="remote_remap_remove_button">നീക്കം ചെയ്യുക</string>
     <string name="remote_remap_open_accessibility">ആക്സസിബിലിറ്റി പ്രവർത്തനക്ഷമമാക്കുക</string>
     <string name="remote_remap_learning_title">റിമോട്ട് ബട്ടണിനായി കാത്തിരിക്കുന്നു…</string>

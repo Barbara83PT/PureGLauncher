@@ -33,6 +33,8 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.ui.components.topFadingEdge
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +76,7 @@ fun MaterialWatchNextContent(
     firstContentFocusRequester: FocusRequester? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val columnState = rememberLazyListState()
     val firstVisibleShelfIndex by remember(columnState) {
         derivedStateOf { columnState.firstVisibleItemIndex }
@@ -86,8 +89,10 @@ fun MaterialWatchNextContent(
 
     LazyColumn(
         state = columnState,
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(top = 4.dp, bottom = 20.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .topFadingEdge(height = 20.dp, enabled = !ultraLight),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         itemsIndexed(

@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">PureG ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ</string>
     <string name="remote_remap_action_disable">ਅਯੋਗ ਬਟਨ (ਦੁਰਘਟਨਾ ਨਾਲ ਦਬਾਓ ਰੋਕੋ)</string>
     <string name="remote_remap_action_app_prefix">ਐਪ:</string>
-    <string name="remote_remap_add_button">+ ਬਟਨ ਜੋੜੋ</string>
+    <string name="remote_remap_add_button">ਬਟਨ ਜੋੜੋ</string>
     <string name="remote_remap_empty_title">ਅਜੇ ਕੋਈ ਬਟਨ ਰੀਮੈਪ ਨਹੀਂ ਕੀਤਾ ਗਿਆ</string>
-    <string name="remote_remap_empty_desc">«+ ਬਟਨ ਜੋੜੋ» ਦਬਾਓ ਅਤੇ ਰਿਮੋਟ ਦਾ ਕੋਈ ਵੀ ਬਟਨ ਦਬਾਓ।</string>
+    <string name="remote_remap_empty_desc">«ਬਟਨ ਜੋੜੋ» ਦਬਾਓ ਅਤੇ ਰਿਮੋਟ ਦਾ ਕੋਈ ਵੀ ਬਟਨ ਦਬਾਓ।</string>
     <string name="remote_remap_remove_button">ਹਟਾਓ</string>
     <string name="remote_remap_open_accessibility">ਅਸੈਸਿਬਿਲਟੀ ਚਾਲੂ ਕਰੋ</string>
     <string name="remote_remap_learning_title">ਰਿਮੋਟ ਬਟਨ ਦੀ ਉਡੀਕ…</string>

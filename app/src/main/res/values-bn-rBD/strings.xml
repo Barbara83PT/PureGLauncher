@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">PureG সেটিংস খুলুন</string>
     <string name="remote_remap_action_disable">অক্ষম বোতাম (দুর্ঘটনাজনিত প্রেস প্রতিরোধ)</string>
     <string name="remote_remap_action_app_prefix">অ্যাপ:</string>
-    <string name="remote_remap_add_button">+ বোতাম যোগ করুন</string>
+    <string name="remote_remap_add_button">বোতাম যোগ করুন</string>
     <string name="remote_remap_empty_title">এখনও কোনো বোতাম রিম্যাপ করা হয়নি</string>
-    <string name="remote_remap_empty_desc">«+ বোতাম যোগ করুন» চাপুন এবং রিমোটের যেকোনো বোতাম টিপুন।</string>
+    <string name="remote_remap_empty_desc">«বোতাম যোগ করুন» চাপুন এবং রিমোটের যেকোনো বোতাম টিপুন।</string>
     <string name="remote_remap_remove_button">সরান</string>
     <string name="remote_remap_open_accessibility">অ্যাক্সেসিবিলিটি চালু করুন</string>
     <string name="remote_remap_learning_title">রিমোট বোতামের জন্য অপেক্ষা…</string>

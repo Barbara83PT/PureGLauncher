@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Abrir Definições PureG</string>
     <string name="remote_remap_action_disable">Desativar botão (evitar toque acidental)</string>
     <string name="remote_remap_action_app_prefix">App:</string>
-    <string name="remote_remap_add_button">+ Adicionar botão</string>
+    <string name="remote_remap_add_button">Adicionar botão</string>
     <string name="remote_remap_empty_title">Ainda sem botões remapeados</string>
-    <string name="remote_remap_empty_desc">Prime «+ Adicionar botão» e carrega numa tecla do comando.</string>
+    <string name="remote_remap_empty_desc">Prime «Adicionar botão» e carrega numa tecla do comando.</string>
     <string name="remote_remap_remove_button">Remover</string>
     <string name="remote_remap_open_accessibility">Ativar Acessibilidade</string>
     <string name="remote_remap_learning_title">À espera de um botão do comando…</string>

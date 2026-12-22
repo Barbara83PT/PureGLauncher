@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Nyissa meg az PureG beállításokat</string>
     <string name="remote_remap_action_disable">Letiltó gomb (a véletlen megnyomás megelőzése)</string>
     <string name="remote_remap_action_app_prefix">Alkalmazás:</string>
-    <string name="remote_remap_add_button">+ Gomb hozzáadása</string>
+    <string name="remote_remap_add_button">Gomb hozzáadása</string>
     <string name="remote_remap_empty_title">Még nincsenek hozzárendelt gombok</string>
-    <string name="remote_remap_empty_desc">Nyomja meg a «+ Gomb hozzáadása» gombot, majd egy távirányító gombot.</string>
+    <string name="remote_remap_empty_desc">Nyomja meg a «Gomb hozzáadása» gombot, majd egy távirányító gombot.</string>
     <string name="remote_remap_remove_button">Eltávolítás</string>
     <string name="remote_remap_open_accessibility">Kisegítő lehetőségek bekapcsolása</string>
     <string name="remote_remap_learning_title">Várakozás távirányító gombra…</string>

@@ -248,6 +248,7 @@ fun RemoteRemapDialog(
     }
 
     fun returnFocusToLeftPane(): Boolean {
+        isFocusInRightPane = false
         val canFocusSelected = selectedMapping != null &&
             attachedSelectedStorageKey == selectedMapping.storageKey
         val movedToSelected = if (canFocusSelected) {
@@ -256,14 +257,9 @@ fun RemoteRemapDialog(
             false
         }
         if (movedToSelected) {
-            isFocusInRightPane = false
             return true
         }
-        val movedToAdd = runCatching { addButtonFocusRequester.requestFocus() }.isSuccess
-        if (movedToAdd) {
-            isFocusInRightPane = false
-        }
-        return movedToAdd
+        return runCatching { addButtonFocusRequester.requestFocus() }.isSuccess
     }
 
     val returnToLeftKey = if (layoutDirection == LayoutDirection.Rtl) {
@@ -628,6 +624,7 @@ fun RemoteRemapDialog(
                                             mapping = item,
                                             selected = isSelected,
                                             onFocused = {
+                                                isFocusInRightPane = false
                                                 if (selectedStorageKey != item.storageKey) {
                                                     selectedStorageKey = item.storageKey
                                                     editingSlot = null
@@ -675,7 +672,7 @@ fun RemoteRemapDialog(
                             modifier = Modifier
                                 .weight(0.62f)
                                 .fillMaxHeight()
-                                .onFocusChanged { if (it.hasFocus) isFocusInRightPane = true }
+                                .onFocusChanged { isFocusInRightPane = it.hasFocus }
                                 .clip(panelShape)
                                 .background(scheme.cardSurface.copy(alpha = 0.72f))
                                 .border(1.dp, scheme.outlineVariant, panelShape)

@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Buka Tetapan PureG</string>
     <string name="remote_remap_action_disable">Lumpuhkan butang (halang tekan tidak sengaja)</string>
     <string name="remote_remap_action_app_prefix">Apl:</string>
-    <string name="remote_remap_add_button">+ Tambah butang</string>
+    <string name="remote_remap_add_button">Tambah butang</string>
     <string name="remote_remap_empty_title">Tiada butang dipetakan lagi</string>
-    <string name="remote_remap_empty_desc">Tekan «+ Tambah butang» dan tekan mana-mana butang pada alat kawalan jauh.</string>
+    <string name="remote_remap_empty_desc">Tekan «Tambah butang» dan tekan mana-mana butang pada alat kawalan jauh.</string>
     <string name="remote_remap_remove_button">Buang</string>
     <string name="remote_remap_open_accessibility">Dayakan Kebolehcapaian</string>
     <string name="remote_remap_learning_title">Menunggu butang alat kawalan jauh…</string>

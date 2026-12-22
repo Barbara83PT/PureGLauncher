@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Відкрийте налаштування PureG</string>
     <string name="remote_remap_action_disable">Кнопка відключення (запобігання випадковому натисканню)</string>
     <string name="remote_remap_action_app_prefix">додаток:</string>
-    <string name="remote_remap_add_button">+ Додати кнопку</string>
+    <string name="remote_remap_add_button">Додати кнопку</string>
     <string name="remote_remap_empty_title">Ще немає перепризначених кнопок</string>
-    <string name="remote_remap_empty_desc">Натисніть «+ Додати кнопку» і виберіть кнопку на пульті.</string>
+    <string name="remote_remap_empty_desc">Натисніть «Додати кнопку» і виберіть кнопку на пульті.</string>
     <string name="remote_remap_remove_button">Видалити</string>
     <string name="remote_remap_open_accessibility">Увімкнути Спецможливості</string>
     <string name="remote_remap_learning_title">Очікування кнопки пульта…</string>

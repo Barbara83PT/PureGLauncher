@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Otvorte Nastavenia PureG</string>
     <string name="remote_remap_action_disable">Tlačidlo vypnutia (zabránenie náhodnému stlačeniu)</string>
     <string name="remote_remap_action_app_prefix">Aplikácia:</string>
-    <string name="remote_remap_add_button">+ Pridať tlačidlo</string>
+    <string name="remote_remap_add_button">Pridať tlačidlo</string>
     <string name="remote_remap_empty_title">Zatiaľ nie sú premapované žiadne tlačidlá</string>
-    <string name="remote_remap_empty_desc">Stlačte «+ Pridať tlačidlo» a stlačte ľubovoľné tlačidlo na ovládači.</string>
+    <string name="remote_remap_empty_desc">Stlačte «Pridať tlačidlo» a stlačte ľubovoľné tlačidlo na ovládači.</string>
     <string name="remote_remap_remove_button">Odstrániť</string>
     <string name="remote_remap_open_accessibility">Zapnúť Zjednodušenie</string>
     <string name="remote_remap_learning_title">Čakanie na tlačidlo ovládača…</string>

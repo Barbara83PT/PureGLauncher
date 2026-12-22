@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">PureG設定を開く</string>
     <string name="remote_remap_action_disable">ボタンを無効にする (誤って押さないようにする)</string>
     <string name="remote_remap_action_app_prefix">アプリ:</string>
-    <string name="remote_remap_add_button">+ ボタンを追加</string>
+    <string name="remote_remap_add_button">ボタンを追加</string>
     <string name="remote_remap_empty_title">割り当てられたボタンはまだありません</string>
-    <string name="remote_remap_empty_desc">「+ ボタンを追加」を押してからリモコンのボタンを押してください。</string>
+    <string name="remote_remap_empty_desc">「ボタンを追加」を押してからリモコンのボタンを押してください。</string>
     <string name="remote_remap_remove_button">削除</string>
     <string name="remote_remap_open_accessibility">ユーザー補助を有効にする</string>
     <string name="remote_remap_learning_title">リモコンのボタン入力を待機中…</string>

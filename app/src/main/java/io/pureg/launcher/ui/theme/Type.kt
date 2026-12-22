@@ -275,6 +275,7 @@ val NothingOsTypography = Typography(
 val NothingDotTypography = NothingOsTypography.copy(
     displaySmall = NothingOsTypography.displaySmall.copy(
         fontFamily = PureGFonts.NothingDot,
+        lineHeight = 48.sp,
         letterSpacing = 1.sp,
     ),
 )

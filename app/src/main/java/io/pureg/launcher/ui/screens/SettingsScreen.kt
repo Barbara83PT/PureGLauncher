@@ -427,6 +427,19 @@ fun SettingsScreen(
         showDonationDialog ||
         uiState.dynamicWallpaperUiState.isFullScreenPreview
 
+    // Sincroniza foco e estado do painel direito ao fechar qualquer diálogo modal
+    // (cobre também modais de flavor sem parâmetro onClosedFocusRequester, como
+    // HomeButtonSettingsDialog, CompanionOverlay, RestoreStockLauncherDialog e UpdaterDialog).
+    var hadModalOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(hasModalOpen) {
+        if (hadModalOpen && !hasModalOpen) {
+            withFrameNanos { }
+            isRightPanelFocused = false
+            runCatching { activeCategoryRequester.requestFocus() }
+        }
+        hadModalOpen = hasModalOpen
+    }
+
     // 2 estágios de BACK: sair dos controlos volta à barra lateral de categorias; na barra lateral, BACK fecha as Definições.
     BackHandler(enabled = isRightPanelFocused && !hasModalOpen) {
         isRightPanelFocused = false
@@ -903,7 +916,10 @@ fun SettingsScreen(
                     onActionUnavailable()
                 }
             },
-            onDismiss = { showRemoteRemapDialog = false },
+            onDismiss = {
+                showRemoteRemapDialog = false
+                isRightPanelFocused = false
+            },
             onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
         )
     }
@@ -925,7 +941,10 @@ fun SettingsScreen(
                 }
             },
             onOpenCompanion = { showCompanionOverlay = true },
-            onDismiss = { showHomeButtonDialog = false },
+            onDismiss = {
+                showHomeButtonDialog = false
+                isRightPanelFocused = false
+            },
             onDontShowAgain = null,
             onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
         )
@@ -933,7 +952,10 @@ fun SettingsScreen(
 
     if (showCompanionOverlay) {
         debloatFeatureProvider.CompanionOverlay(
-            onDismiss = { showCompanionOverlay = false },
+            onDismiss = {
+                showCompanionOverlay = false
+                isRightPanelFocused = false
+            },
             onSystemPermissionUpdated = onRefreshSystemModules,
             themeModeName = uiState.menuThemeMode.name,
             languageTag = uiState.selectedLanguageTag,
@@ -943,14 +965,20 @@ fun SettingsScreen(
 
     if (showRestoreStockDialog) {
         debloatFeatureProvider.RestoreStockLauncherDialog(
-            onDismiss = { showRestoreStockDialog = false },
+            onDismiss = {
+                showRestoreStockDialog = false
+                isRightPanelFocused = false
+            },
             onFallbackToSystemPicker = onRestoreStockLauncher,
         )
     }
 
     if (BuildConfig.ENABLE_GITHUB_UPDATER && showUpdaterDialog && updaterGateway?.isSupported == true) {
         updaterGateway.UpdaterDialog(
-            onDismiss = { showUpdaterDialog = false },
+            onDismiss = {
+                showUpdaterDialog = false
+                isRightPanelFocused = false
+            },
         )
     }
 

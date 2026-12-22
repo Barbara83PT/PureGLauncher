@@ -6,6 +6,7 @@ import android.content.Intent
 import android.view.KeyEvent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -804,17 +805,46 @@ class MainActivity : ComponentActivity() {
                 var showAccessibilityRecoveryDialog by remember { mutableStateOf(false) }
                 var showCompanionRecoveryOverlay by remember { mutableStateOf(false) }
                 var checkedAccessibilityRecovery by remember { mutableStateOf(false) }
-                // Último estado conhecido do serviço: permite reavaliar em resume quando
-                // o serviço cai depois do arranque (revogação nas Definições Android),
-                // sem remostrar o diálogo a cada recomposição nem em cada resume normal.
+                // Último estado conhecido do serviço e instante da última queda sustentada:
+                // evita falsos pop-ups em rebinds rápidos do Android 14 ou sessões temporárias
+                // de UiAutomation (exige 4s contínuos desligado com a Activity em RESUMED).
                 var lastKnownAccessibilityEnabled by remember { mutableStateOf<Boolean?>(null) }
-                LaunchedEffect(uiState.homeButtonConfig.isServiceEnabledInSystem) {
+                var accessibilityDropStartedMs by remember { mutableStateOf<Long?>(null) }
+                val lifecycleState by lifecycleOwner.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+                val isActivityResumed = lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
+
+                LaunchedEffect(uiState.homeButtonConfig.isServiceEnabledInSystem, isActivityResumed) {
                     val enabledNow = uiState.homeButtonConfig.isServiceEnabledInSystem
                     val wasEnabled = lastKnownAccessibilityEnabled
                     lastKnownAccessibilityEnabled = enabledNow
-                    if (wasEnabled == true && !enabledNow) {
-                        // Caiu durante a sessão: volta a avaliar na próxima composição.
-                        checkedAccessibilityRecovery = false
+                    if (enabledNow) {
+                        accessibilityDropStartedMs = null
+                        showAccessibilityRecoveryDialog = false
+                        checkedAccessibilityRecovery = true
+                        return@LaunchedEffect
+                    }
+                    if (!isActivityResumed) {
+                        return@LaunchedEffect
+                    }
+                    if (wasEnabled == true) {
+                        val startedAt = accessibilityDropStartedMs ?: SystemClock.elapsedRealtime().also {
+                            accessibilityDropStartedMs = it
+                        }
+                        delay(HomeRedirectPromptPolicy.RECOVERY_GRACE_PERIOD_MS)
+                        val stillDisabled = !uiState.homeButtonConfig.isServiceEnabledInSystem
+                        val confirmed = HomeRedirectPromptPolicy.shouldReevaluateAfterDrop(
+                            serviceEnabledNow = !stillDisabled,
+                            isActivityResumed = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED),
+                            dropStartedElapsedMs = startedAt,
+                            nowElapsedMs = SystemClock.elapsedRealtime(),
+                        )
+                        if (confirmed) {
+                            checkedAccessibilityRecovery = false
+                        }
+                    } else if (wasEnabled == null) {
+                        // Arranque frio com serviço desligado: deixa o LaunchedEffect abaixo avaliar
+                        // respeitando o mesmo período de graça (4s).
+                        accessibilityDropStartedMs = SystemClock.elapsedRealtime()
                     }
                 }
 
@@ -822,19 +852,40 @@ class MainActivity : ComponentActivity() {
                     uiState.onboardingCompleted,
                     uiState.accessibilityDisclosureDeclined,
                     forceShowOnboarding,
+                    isActivityResumed,
                     uiState.homeButtonConfig.isServiceEnabledInSystem,
                     uiState.homeButtonConfig.isInterceptEnabled,
                     uiState.homeButtonConfig.isResolvedAsDefaultHome,
+                    checkedAccessibilityRecovery,
                 ) {
                     if (uiState.homeButtonConfig.isServiceEnabledInSystem) {
                         showAccessibilityRecoveryDialog = false
                         checkedAccessibilityRecovery = true
                         return@LaunchedEffect
                     }
-                    if (checkedAccessibilityRecovery || !uiState.onboardingCompleted || forceShowOnboarding) {
+                    if (checkedAccessibilityRecovery || !isActivityResumed || !uiState.onboardingCompleted || forceShowOnboarding) {
                         return@LaunchedEffect
                     }
-                    delay(650L)
+                    val startedAt = accessibilityDropStartedMs ?: SystemClock.elapsedRealtime().also {
+                        accessibilityDropStartedMs = it
+                    }
+                    val remainingMs = (
+                        HomeRedirectPromptPolicy.RECOVERY_GRACE_PERIOD_MS -
+                            (SystemClock.elapsedRealtime() - startedAt)
+                        ).coerceAtLeast(0L)
+                    if (remainingMs > 0L) {
+                        delay(remainingMs)
+                    }
+                    if (
+                        !HomeRedirectPromptPolicy.shouldReevaluateAfterDrop(
+                            serviceEnabledNow = uiState.homeButtonConfig.isServiceEnabledInSystem,
+                            isActivityResumed = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED),
+                            dropStartedElapsedMs = startedAt,
+                            nowElapsedMs = SystemClock.elapsedRealtime(),
+                        )
+                    ) {
+                        return@LaunchedEffect
+                    }
                     checkedAccessibilityRecovery = true
                     // Auditoria A2 + M4: lê SharedPreferences fora da Main Thread.
                     val (wasConnected, hasAnyMapping, promptDismissed) = withContext(Dispatchers.IO) {

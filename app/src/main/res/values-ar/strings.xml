@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">افتح إعدادات PureG</string>
     <string name="remote_remap_action_disable">زر التعطيل (منع الضغط غير المقصود)</string>
     <string name="remote_remap_action_app_prefix">التطبيق:</string>
-    <string name="remote_remap_add_button">+ إضافة زر</string>
+    <string name="remote_remap_add_button">إضافة زر</string>
     <string name="remote_remap_empty_title">لم يتم تعيين أي أزرار بعد</string>
-    <string name="remote_remap_empty_desc">اضغط على «+ إضافة زر» ثم اضغط أي زر على جهاز التحكم.</string>
+    <string name="remote_remap_empty_desc">اضغط على «إضافة زر» ثم اضغط أي زر على جهاز التحكم.</string>
     <string name="remote_remap_remove_button">إزالة</string>
     <string name="remote_remap_open_accessibility">تفعيل إمكانية الوصول</string>
     <string name="remote_remap_learning_title">بانتظار زر جهاز التحكم…</string>

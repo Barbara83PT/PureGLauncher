@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Otevřete Nastavení PureG</string>
     <string name="remote_remap_action_disable">Tlačítko deaktivace (zabránění náhodnému stisknutí)</string>
     <string name="remote_remap_action_app_prefix">Aplikace:</string>
-    <string name="remote_remap_add_button">+ Přidat tlačítko</string>
+    <string name="remote_remap_add_button">Přidat tlačítko</string>
     <string name="remote_remap_empty_title">Zatím nejsou přemapována žádná tlačítka</string>
-    <string name="remote_remap_empty_desc">Stiskněte «+ Přidat tlačítko» a stiskněte libovolné tlačítko na ovladači.</string>
+    <string name="remote_remap_empty_desc">Stiskněte «Přidat tlačítko» a stiskněte libovolné tlačítko na ovladači.</string>
     <string name="remote_remap_remove_button">Odebrat</string>
     <string name="remote_remap_open_accessibility">Zapnout Usnadnění</string>
     <string name="remote_remap_learning_title">Čekání na tlačítko ovladače…</string>

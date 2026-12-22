@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Åbn PureG-indstillinger</string>
     <string name="remote_remap_action_disable">Deaktiver knap (forhindrer utilsigtet tryk)</string>
     <string name="remote_remap_action_app_prefix">App:</string>
-    <string name="remote_remap_add_button">+ Tilføj knap</string>
+    <string name="remote_remap_add_button">Tilføj knap</string>
     <string name="remote_remap_empty_title">Ingen knapper tildelt endnu</string>
-    <string name="remote_remap_empty_desc">Tryk på «+ Tilføj knap» og tryk på en knap på fjernbetjeningen.</string>
+    <string name="remote_remap_empty_desc">Tryk på «Tilføj knap» og tryk på en knap på fjernbetjeningen.</string>
     <string name="remote_remap_remove_button">Fjern</string>
     <string name="remote_remap_open_accessibility">Aktivér Tilgængelighed</string>
     <string name="remote_remap_learning_title">Venter på fjernbetjeningsknap…</string>

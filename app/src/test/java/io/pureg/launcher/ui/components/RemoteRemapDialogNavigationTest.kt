@@ -86,9 +86,10 @@ class RemoteRemapDialogNavigationTest {
                 src.contains("keyEvent.type == KeyEventType.KeyDown && keyEvent.key == returnToLeftKey"),
         )
         assertTrue(
-            "rastreia isFocusInRightPane em ambas as colunas",
+            "rastreia isFocusInRightPane em ambas as colunas e limpa ao perder foco na direita",
             src.contains(".onFocusChanged { if (it.hasFocus) isFocusInRightPane = false }") &&
-                src.contains(".onFocusChanged { if (it.hasFocus) isFocusInRightPane = true }"),
+                src.contains(".onFocusChanged { isFocusInRightPane = it.hasFocus }") &&
+                src.contains("fun returnFocusToLeftPane(): Boolean {\n        isFocusInRightPane = false"),
         )
         assertTrue(
             "aplica returnToLeftKeyModifier na coluna direita (Remover e gestos)",
@@ -98,5 +99,48 @@ class RemoteRemapDialogNavigationTest {
             "canFocus desbloqueia ao sair de isLearningKey",
             src.contains(".focusProperties { canFocus = !isLearningKey }"),
         )
+    }
+
+    @Test
+    fun `SettingsScreen sincroniza foco e isRightPanelFocused ao fechar qualquer dialogo modal`() {
+        val candidates = listOf(
+            File("app/src/main/java/io/pureg/launcher/ui/screens/SettingsScreen.kt"),
+            File("src/main/java/io/pureg/launcher/ui/screens/SettingsScreen.kt"),
+        )
+        val settingsSrc = candidates.first { it.isFile }.readText()
+        assertTrue(
+            "restaura foco e limpa isRightPanelFocused no fecho de modais",
+            settingsSrc.contains("LaunchedEffect(hasModalOpen)") &&
+                settingsSrc.contains("if (hadModalOpen && !hasModalOpen)") &&
+                settingsSrc.contains("isRightPanelFocused = false") &&
+                settingsSrc.contains("activeCategoryRequester.requestFocus()"),
+        )
+        assertTrue(
+            "passa onClosedFocusRequester ao RemoteRemapDialog",
+            settingsSrc.contains("onClosedFocusRequester = activeCategoryRequester"),
+        )
+    }
+
+    @Test
+    fun `remote_remap_add_button nao contem prefixo mais duplicado em nenhum locale`() {
+        val resDir = listOf(
+            File("app/src/main/res"),
+            File("src/main/res"),
+        ).first { it.isDirectory }
+        val xmlFiles = resDir.listFiles { f -> f.isDirectory && f.name.startsWith("values") }
+            .orEmpty()
+            .mapNotNull { File(it, "strings.xml").takeIf(File::isFile) }
+        assertTrue("encontrou pelo menos 40 locales", xmlFiles.size >= 40)
+        val regex = Regex("""<string name="remote_remap_add_button">([^<]+)</string>""")
+        xmlFiles.forEach { file ->
+            val match = regex.find(file.readText())
+            if (match != null) {
+                val value = match.groupValues[1].trim()
+                assertTrue(
+                    "prefixo '+' duplicado em ${file.path}: $value",
+                    !value.startsWith("+"),
+                )
+            }
+        }
     }
 }

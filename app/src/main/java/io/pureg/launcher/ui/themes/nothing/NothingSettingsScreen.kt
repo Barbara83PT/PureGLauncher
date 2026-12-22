@@ -256,6 +256,7 @@ internal fun NothingSettingsScreen(
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontFamily = scheme.displayFont,
                                         fontSize = 15.sp,
+                                        lineHeight = 19.sp,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 0.8.sp,
                                     ),
@@ -268,6 +269,7 @@ internal fun NothingSettingsScreen(
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontFamily = scheme.displayFont,
                                         fontSize = 15.sp,
+                                        lineHeight = 19.sp,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 0.8.sp,
                                     ),
@@ -343,6 +345,7 @@ internal fun NothingSettingsScreen(
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = scheme.displayFont,
                                     fontSize = 15.sp,
+                                    lineHeight = 19.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp,
                                 ),
@@ -353,6 +356,7 @@ internal fun NothingSettingsScreen(
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = scheme.displayFont,
                                     fontSize = 15.sp,
+                                    lineHeight = 19.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp,
                                 ),

@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">PureG सेटिंग्स खोलें</string>
     <string name="remote_remap_action_disable">बटन अक्षम करें (आकस्मिक प्रेस रोकें)</string>
     <string name="remote_remap_action_app_prefix">ऐप:</string>
-    <string name="remote_remap_add_button">+ बटन जोड़ें</string>
+    <string name="remote_remap_add_button">बटन जोड़ें</string>
     <string name="remote_remap_empty_title">अभी कोई बटन रीमैप नहीं किया गया</string>
-    <string name="remote_remap_empty_desc">«+ बटन जोड़ें» दबाएं और रिमोट का कोई भी बटन दबाएं।</string>
+    <string name="remote_remap_empty_desc">«बटन जोड़ें» दबाएं और रिमोट का कोई भी बटन दबाएं।</string>
     <string name="remote_remap_remove_button">हटाएं</string>
     <string name="remote_remap_open_accessibility">एक्सेसिबिलिटी चालू करें</string>
     <string name="remote_remap_learning_title">रिमोट बटन की प्रतीक्षा…</string>

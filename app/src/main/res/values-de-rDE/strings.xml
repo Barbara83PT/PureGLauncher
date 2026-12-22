@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Öffnen Sie die PureG-Einstellungen</string>
     <string name="remote_remap_action_disable">Taste deaktivieren (versehentliches Drücken verhindern)</string>
     <string name="remote_remap_action_app_prefix">App:</string>
-    <string name="remote_remap_add_button">+ Taste hinzufügen</string>
+    <string name="remote_remap_add_button">Taste hinzufügen</string>
     <string name="remote_remap_empty_title">Noch keine Tasten neu belegt</string>
-    <string name="remote_remap_empty_desc">Drücke «+ Taste hinzufügen» und betätige eine Taste auf der Fernbedienung.</string>
+    <string name="remote_remap_empty_desc">Drücke «Taste hinzufügen» und betätige eine Taste auf der Fernbedienung.</string>
     <string name="remote_remap_remove_button">Entfernen</string>
     <string name="remote_remap_open_accessibility">Bedienungshilfen aktivieren</string>
     <string name="remote_remap_learning_title">Warte auf Fernbedienungstaste…</string>

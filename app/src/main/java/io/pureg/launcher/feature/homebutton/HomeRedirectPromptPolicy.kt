@@ -14,6 +14,13 @@ package io.pureg.launcher.feature.homebutton
  */
 object HomeRedirectPromptPolicy {
 
+    /**
+     * Janela mínima de indisponibilidade contínua (com a Activity em `RESUMED`)
+     * antes de considerar que o serviço de Acessibilidade caiu realmente —
+     * evita falsos pop-ups perante rebinds rápidos do Android 14 ou `UiAutomation`.
+     */
+    const val RECOVERY_GRACE_PERIOD_MS = 4_000L
+
     fun shouldShowOnLaunch(
         serviceEnabledInSystem: Boolean,
         onboardingCompleted: Boolean,
@@ -26,5 +33,22 @@ object HomeRedirectPromptPolicy {
         if (!onboardingCompleted) return false
         if (promptDismissed || disclosureDeclined) return false
         return previouslyConnected && needsRecovery
+    }
+
+    /**
+     * Avalia se uma perda de ligação em sessão deve disparar a reavaliação do diálogo
+     * de recuperação: exige que a Activity esteja em `RESUMED`, que o serviço continue
+     * desligado (`!serviceEnabledNow`) e que tenham decorrido pelo menos [gracePeriodMs]
+     * contínuos desde a deteção da queda.
+     */
+    fun shouldReevaluateAfterDrop(
+        serviceEnabledNow: Boolean,
+        isActivityResumed: Boolean,
+        dropStartedElapsedMs: Long?,
+        nowElapsedMs: Long,
+        gracePeriodMs: Long = RECOVERY_GRACE_PERIOD_MS,
+    ): Boolean {
+        if (serviceEnabledNow || !isActivityResumed || dropStartedElapsedMs == null) return false
+        return (nowElapsedMs - dropStartedElapsedMs) >= gracePeriodMs
     }
 }

@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Abra la configuración de PureG</string>
     <string name="remote_remap_action_disable">Botón Desactivar (evita una pulsación accidental)</string>
     <string name="remote_remap_action_app_prefix">Aplicación:</string>
-    <string name="remote_remap_add_button">+ Agregar botón</string>
+    <string name="remote_remap_add_button">Agregar botón</string>
     <string name="remote_remap_empty_title">Aún no hay botones reasignados</string>
-    <string name="remote_remap_empty_desc">Presiona «+ Agregar botón» y toca cualquier botón de tu control.</string>
+    <string name="remote_remap_empty_desc">Presiona «Agregar botón» y toca cualquier botón de tu control.</string>
     <string name="remote_remap_remove_button">Quitar</string>
     <string name="remote_remap_open_accessibility">Activar Accesibilidad</string>
     <string name="remote_remap_learning_title">Esperando botón del control…</string>

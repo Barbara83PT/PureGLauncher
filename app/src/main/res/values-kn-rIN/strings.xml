@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">PureG ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ</string>
     <string name="remote_remap_action_disable">ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿ ಬಟನ್ (ಆಕಸ್ಮಿಕವಾಗಿ ಒತ್ತುವುದನ್ನು ತಡೆಯಿರಿ)</string>
     <string name="remote_remap_action_app_prefix">ಅಪ್ಲಿಕೇಶನ್:</string>
-    <string name="remote_remap_add_button">+ ಬಟನ್ ಸೇರಿಸಿ</string>
+    <string name="remote_remap_add_button">ಬಟನ್ ಸೇರಿಸಿ</string>
     <string name="remote_remap_empty_title">ಯಾವುದೇ ಬಟನ್ ಇನ್ನೂ ಮರುನಿಯೋಜಿಸಲಾಗಿಲ್ಲ</string>
-    <string name="remote_remap_empty_desc">«+ ಬಟನ್ ಸೇರಿಸಿ» ಒತ್ತಿ ಮತ್ತು ರಿಮೋಟ್‌ನ ಯಾವುದೇ ಬಟನ್ ಒತ್ತಿರಿ.</string>
+    <string name="remote_remap_empty_desc">«ಬಟನ್ ಸೇರಿಸಿ» ಒತ್ತಿ ಮತ್ತು ರಿಮೋಟ್‌ನ ಯಾವುದೇ ಬಟನ್ ಒತ್ತಿರಿ.</string>
     <string name="remote_remap_remove_button">ತೆಗೆದುಹಾಕಿ</string>
     <string name="remote_remap_open_accessibility">ಪ್ರವೇಶಸಾಧ್ಯತೆ ಸಕ್ರಿಯಗೊಳಿಸಿ</string>
     <string name="remote_remap_learning_title">ರಿಮೋಟ್ ಬಟನ್‌ಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ…</string>

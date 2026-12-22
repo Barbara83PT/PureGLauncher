@@ -271,11 +271,11 @@ class WallpaperStateResolverTest {
     }
 
     @Test
-    fun `noite preserva reflexo natural da fotografia sem reflexo sintetico e mantem fase lunar para escurecimento`() {
+    fun `noite preserva reflexo natural da fotografia sem reflexo sintetico e mantem fase lunar`() {
         val lookup = FakeLookup(
             availableFiles = setOf("winter_night_clear.webp", "summer_day_clear.webp"),
         )
-        // Data de Quarto Minguante (~22 dias após Lua Nova): o cálculo astronómico mantém-se para NightDarkeningPolicy
+        // Data de Quarto Minguante (~22 dias após Lua Nova): o cálculo astronómico mantém-se para MoonPhaseIcon/previsão
         val snapshot = WeatherSnapshot(
             cityName = "Lisbon",
             latitude = 38.7223,

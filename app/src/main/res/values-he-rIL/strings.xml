@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">פתח את הגדרות PureG</string>
     <string name="remote_remap_action_disable">כפתור השבתה (מנע לחיצה בשוגג)</string>
     <string name="remote_remap_action_app_prefix">אפליקציה:</string>
-    <string name="remote_remap_add_button">+ הוסף כפתור</string>
+    <string name="remote_remap_add_button">הוסף כפתור</string>
     <string name="remote_remap_empty_title">עדיין אין כפתורים ממופים</string>
-    <string name="remote_remap_empty_desc">לחץ על «+ הוסף כפתור» ולאחר מכן לחץ על כפתור בשלט.</string>
+    <string name="remote_remap_empty_desc">לחץ על «הוסף כפתור» ולאחר מכן לחץ על כפתור בשלט.</string>
     <string name="remote_remap_remove_button">הסר</string>
     <string name="remote_remap_open_accessibility">הפעל נגישות</string>
     <string name="remote_remap_learning_title">ממתין לכפתור מהשלט…</string>

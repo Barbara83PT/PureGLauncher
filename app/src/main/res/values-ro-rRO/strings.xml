@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Deschide Setări PureG</string>
     <string name="remote_remap_action_disable">Buton de dezactivare (preveniți apăsarea accidentală)</string>
     <string name="remote_remap_action_app_prefix">Aplicație:</string>
-    <string name="remote_remap_add_button">+ Adaugă buton</string>
+    <string name="remote_remap_add_button">Adaugă buton</string>
     <string name="remote_remap_empty_title">Niciun buton reatribuit încă</string>
-    <string name="remote_remap_empty_desc">Apasă «+ Adaugă buton» și apasă orice tastă de pe telecomandă.</string>
+    <string name="remote_remap_empty_desc">Apasă «Adaugă buton» și apasă orice tastă de pe telecomandă.</string>
     <string name="remote_remap_remove_button">Elimină</string>
     <string name="remote_remap_open_accessibility">Activează Accesibilitatea</string>
     <string name="remote_remap_learning_title">Se așteaptă un buton…</string>

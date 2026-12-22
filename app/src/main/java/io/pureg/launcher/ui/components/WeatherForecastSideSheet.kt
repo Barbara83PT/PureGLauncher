@@ -373,9 +373,10 @@ fun WeatherForecastSideSheet(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f),
+                            .weight(1f)
+                            .topFadingEdge(height = 18.dp, enabled = !ultraLight),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
-                        contentPadding = PaddingValues(bottom = 12.dp),
+                        contentPadding = PaddingValues(top = 6.dp, bottom = 12.dp),
                     ) {
                         if (state.hourly.isNotEmpty()) {
                             item(key = "hourly_header") {
@@ -482,9 +483,7 @@ fun WeatherForecastSideSheet(
                                                 },
                                         )
                                     }
-                                    if (pair.size == 1) {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                    }
+                                    // 7.º dia ocupa largura total (equivalente a span = 2) para não ficar isolado à esquerda.
                                 }
                             }
                         }

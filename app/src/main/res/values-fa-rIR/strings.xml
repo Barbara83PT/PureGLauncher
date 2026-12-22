@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">تنظیمات PureG را باز کنید</string>
     <string name="remote_remap_action_disable">دکمه غیرفعال کردن (جلوگیری از فشار تصادفی)</string>
     <string name="remote_remap_action_app_prefix">برنامه:</string>
-    <string name="remote_remap_add_button">+ افزودن دکمه</string>
+    <string name="remote_remap_add_button">افزودن دکمه</string>
     <string name="remote_remap_empty_title">هنوز دکمه‌ای بازتخصیص نشده است</string>
-    <string name="remote_remap_empty_desc">روی «+ افزودن دکمه» بزنید و یکی از دکمه‌های کنترل را فشار دهید.</string>
+    <string name="remote_remap_empty_desc">روی «افزودن دکمه» بزنید و یکی از دکمه‌های کنترل را فشار دهید.</string>
     <string name="remote_remap_remove_button">حذف</string>
     <string name="remote_remap_open_accessibility">فعال‌سازی دسترسی‌پذیری</string>
     <string name="remote_remap_learning_title">در انتظار دکمه کنترل…</string>

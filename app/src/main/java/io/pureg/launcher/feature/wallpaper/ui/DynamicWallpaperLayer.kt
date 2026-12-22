@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -71,7 +70,6 @@ import coil3.request.bitmapConfig
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.wallpaper.domain.CelestialStage
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
-import io.pureg.launcher.feature.wallpaper.domain.NightDarkeningPolicy
 import io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene
 import io.pureg.launcher.feature.wallpaper.domain.WeatherCondition
 import io.pureg.launcher.ui.glass.rememberAntiBandingNoiseBrush
@@ -145,7 +143,6 @@ fun DynamicWallpaperLayer(
     }
 
     val sun = scene.celestial.sun
-    val moon = scene.celestial.moon
     LaunchedEffect(
         scene.primaryImageUri,
         scene.foregroundMaskUri,
@@ -155,7 +152,6 @@ fun DynamicWallpaperLayer(
         sun.y,
         sun.alpha,
         sun.colorArgb,
-        moon.illuminationFraction,
         scene.isFallbackAsset,
         scene.period,
         scene.condition,
@@ -359,28 +355,7 @@ private fun bakeStaticWallpaperBitmap(
         )
 
         val sun = scene.celestial.sun
-        val moon = scene.celestial.moon
         val hasSun = sun.isVisible && sun.alpha > 0.01f
-        val nightDarkening = NightDarkeningPolicy.calculate(
-            isNight = scene.period == DayPeriod.NIGHT,
-            condition = scene.condition,
-            cloudCoverPercent = scene.cloudCoverPercent,
-            moonIlluminationPercent = (moon.illuminationFraction * 100f).roundToInt(),
-        )
-        val nightColorFilter = if (nightDarkening.isActive) {
-            ColorFilter.colorMatrix(
-                ColorMatrix(
-                    floatArrayOf(
-                        nightDarkening.redGain, 0f, 0f, 0f, 0f,
-                        0f, nightDarkening.greenGain, 0f, 0f, nightDarkening.greenOffset,
-                        0f, 0f, nightDarkening.blueGain, 0f, nightDarkening.blueOffset,
-                        0f, 0f, 0f, 1f, 0f,
-                    ),
-                ),
-            )
-        } else {
-            null
-        }
 
         drawScope.draw(
             density = Density(1f),
@@ -395,7 +370,6 @@ private fun bakeStaticWallpaperBitmap(
                     src = baseBmp.asImageBitmap(),
                     dstW = w,
                     dstH = h,
-                    colorFilter = nightColorFilter,
                 )
                 // Recicla a imagem base imediatamente após a cópia para outAndroid,
                 // evitando empilhar 3 bitmaps full-screen simultâneos em RAM ([CRIT-06]).
@@ -403,21 +377,8 @@ private fun bakeStaticWallpaperBitmap(
                 baseAndroid = null
             }
 
-            // Escurecimento ambiente noturno realista: escurece profundamente o céu e o topo da
-            // paisagem (especialmente sob nuvens/chuva/nevoeiro ou Lua Nova) e suaviza na zona
-            // inferior para preservar o destaque quente da cabana, escadas e fogueira.
-            if (nightDarkening.isActive) {
-                val nightInk = Color(0xFF03060C)
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        0.00f to nightInk.copy(alpha = nightDarkening.skyScrimAlpha),
-                        0.42f to nightInk.copy(alpha = nightDarkening.skyScrimAlpha * 0.90f),
-                        0.62f to nightInk.copy(alpha = nightDarkening.midScrimAlpha),
-                        0.82f to nightInk.copy(alpha = nightDarkening.warmZoneScrimAlpha),
-                        1.00f to nightInk.copy(alpha = nightDarkening.warmZoneScrimAlpha * 0.85f),
-                    ),
-                )
-            }
+            // Sem escurecimento artificial noturno: preserva 100% a fotografia WebP original
+            // (lua, reflexo natural na baía e luzes quentes da cabana/escadas/fogueira).
 
             // Banho de luz direcional alinhado ao patamar ativo: feixe quente à esquerda no
             // nascer, iluminação superior suave ao meio-dia, banho dourado à direita ao pôr do

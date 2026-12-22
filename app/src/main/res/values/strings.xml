@@ -423,9 +423,9 @@
     <string name="remote_remap_action_settings">Open PureG Settings</string>
     <string name="remote_remap_action_disable">Disable button (prevent accidental press)</string>
     <string name="remote_remap_action_app_prefix">App:</string>
-    <string name="remote_remap_add_button">+ Add button</string>
+    <string name="remote_remap_add_button">Add button</string>
     <string name="remote_remap_empty_title">No buttons remapped yet</string>
-    <string name="remote_remap_empty_desc">Press «+ Add button» and tap any button on your remote.</string>
+    <string name="remote_remap_empty_desc">Press «Add button» and tap any button on your remote.</string>
     <string name="remote_remap_remove_button">Remove</string>
     <string name="remote_remap_open_accessibility">Enable Accessibility</string>
     <string name="remote_remap_learning_title">Waiting for remote button…</string>
