@@ -148,26 +148,24 @@ object WallpaperStateResolver {
         )
 
         val sunDominant = celestial.sun.isVisible && celestial.sun.alpha >= celestial.moon.alpha
-        val hasVisibleCelestial = celestial.sun.isVisible || celestial.moon.isVisible
-        val showWaterReflection = cloudCover <= 60 && !condition.occludesCelestials && hasVisibleCelestial
+        // Sem lua sintética: o reflexo sintético na água aplica-se apenas com Sol visível durante o dia.
+        val showWaterReflection = period != DayPeriod.NIGHT &&
+            cloudCover <= 60 &&
+            !condition.occludesCelestials &&
+            celestial.sun.isVisible
 
         val cloudAttenuation = if (cloudCover <= 20) {
             1f
         } else {
             1f - ((cloudCover - 20).coerceIn(0, 40) / 40f) * 0.65f
         }
-        val reflectionX = if (sunDominant) celestial.sun.x else celestial.moon.x
+        val reflectionX = celestial.sun.x
         val reflectionAlpha = if (showWaterReflection) {
-            val baseAlpha = if (sunDominant) {
-                celestial.sun.alpha * 0.48f
-            } else {
-                celestial.moon.alpha * (0.28f + 0.34f * celestial.moon.illuminationFraction)
-            }
-            (baseAlpha * cloudAttenuation).coerceIn(0f, 0.62f)
+            (celestial.sun.alpha * 0.48f * cloudAttenuation).coerceIn(0f, 0.62f)
         } else {
             0f
         }
-        val reflectionColorArgb = if (sunDominant) celestial.sun.colorArgb else 0xFFDCEBFFL
+        val reflectionColorArgb = celestial.sun.colorArgb
 
         val localDate = LocalDate.from(localNow)
         // O Modo Natal é apenas uma camada de efeitos festivos por cima da paisagem real:
@@ -187,11 +185,6 @@ object WallpaperStateResolver {
         val maskUri = assetLookup.resolveForegroundMaskUri(season)
         val skyMaskUri = assetLookup.resolveSkyMaskUri()
         val waterMaskUri = assetLookup.resolveWaterMaskUri()
-        val moonUri = if (celestial.moon.isVisible) {
-            assetLookup.resolveMoonSpriteUri(celestial.moon.phaseIndex)
-        } else {
-            null
-        }
 
         return ResolvedWallpaperScene(
             season = season,
@@ -201,7 +194,6 @@ object WallpaperStateResolver {
             primaryImageUri = primaryUri,
             flashImageUri = flashUri,
             foregroundMaskUri = maskUri,
-            moonSpriteUri = moonUri,
             celestial = celestial,
             showWaterReflection = showWaterReflection,
             reflectionX = reflectionX,

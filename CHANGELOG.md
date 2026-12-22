@@ -2,6 +2,13 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.5] - 2026-12-22
+
+### Wallpaper Dinâmico, Meteorologia & Polimento Visual
+- **Lua Original e Reflexo Natural na Água:** removido o overlay lunar sintético (`moon_0..7.webp` e reflexo noturno artificial), eliminando duplicações sobre nuvens e calibrando o escurecimento noturno para manter a noite escura sem abafar a lua original nem o seu reflexo na baía (redução de ~141 KB no APK).
+- **Ícone Meteorológico Real (Dia/Noite):** substituído o ícone fixo de sol por `WeatherConditionIcon` dinâmico com suporte a todas as condições e distinção Dia/Noite nos 3 temas do Ecrã Inicial, nos ecrãs de bloqueio (Material e Glass) e no painel de previsão.
+- **Encaixe dos 15 Detalhes Sazonais:** corrigido o recorte (*clipping*) e o posicionamento do Chapéu de Natal e dos restantes 14 ícones sazonais sobre o separador «Início» na barra superior (Material, Glass e Nothing, LTR/RTL).
+
 ## [1.0.0.4] - 2026-12-21
 
 ### Novidades & Polimento Visual

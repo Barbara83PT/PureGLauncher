@@ -196,7 +196,6 @@ data class ResolvedWallpaperScene(
     val primaryImageUri: String,
     val flashImageUri: String?,
     val foregroundMaskUri: String?,
-    val moonSpriteUri: String?,
     val celestial: CelestialState,
     val showWaterReflection: Boolean,
     val reflectionX: Float,
@@ -228,8 +227,6 @@ interface WallpaperAssetLookup {
     ): String?
 
     fun resolveForegroundMaskUri(season: Season): String?
-
-    fun resolveMoonSpriteUri(phaseIndex: Int): String?
 
     fun resolveSkyMaskUri(): String? = null
 

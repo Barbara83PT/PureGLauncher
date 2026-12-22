@@ -55,7 +55,6 @@ class ChristmasWallpaperModeTest {
             }
 
             override fun resolveForegroundMaskUri(season: Season): String? = null
-            override fun resolveMoonSpriteUri(phaseIndex: Int): String? = null
         }
 
         val decNightInstant = Instant.parse("2026-12-25T22:00:00Z")

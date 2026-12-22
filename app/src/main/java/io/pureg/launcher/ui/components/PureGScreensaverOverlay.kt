@@ -57,6 +57,7 @@ import coil3.request.allowHardware
 import coil3.request.allowRgb565
 import coil3.request.bitmapConfig
 import io.pureg.launcher.R
+import io.pureg.launcher.core.wallpaper.WeatherCondition
 import io.pureg.launcher.feature.media.NowPlayingState
 import io.pureg.launcher.feature.screensaver.ScreensaverConfig
 import io.pureg.launcher.feature.weather.WeatherState
@@ -83,6 +84,8 @@ internal data class LockScreenRenderModel(
     val temperatureText: String?,
     val weatherFullLine: String?,
     val weatherCityText: String?,
+    val weatherCondition: WeatherCondition = WeatherCondition.CLEAR,
+    val weatherIsNight: Boolean = false,
     val showClock: Boolean,
     val showWeekday: Boolean,
     val nowPlaying: NowPlayingState?,
@@ -171,6 +174,8 @@ fun PureGScreensaverOverlay(
         temperatureText = tempText,
         weatherFullLine = weatherFullLine,
         weatherCityText = weatherCompactCity,
+        weatherCondition = weatherState.condition,
+        weatherIsNight = weatherState.isNight,
         showClock = config.showClock,
         showWeekday = config.showWeekday,
         nowPlaying = nowPlaying?.takeIf { config.showNowPlaying },
@@ -317,9 +322,9 @@ private fun BloqueioMaterialTonal(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_weather),
-                                    contentDescription = null,
+                                WeatherConditionIcon(
+                                    condition = model.weatherCondition,
+                                    isNight = model.weatherIsNight,
                                     tint = mutedInk,
                                     modifier = Modifier.size(20.dp),
                                 )

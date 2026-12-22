@@ -60,8 +60,16 @@ class NightDarkeningPolicyTest {
             cloudyNight.darkness > clearFullMoon.darkness + 0.45f,
         )
         assertTrue(
-            "Noite de chuva deve atingir escurecimento profundo",
-            rainNight.darkness >= 0.85f && rainNight.skyScrimAlpha >= 0.60f,
+            "Noite nublada deve manter skyScrimAlpha entre 0.40 e 0.48 para preservar a lua original",
+            cloudyNight.skyScrimAlpha in 0.40f..0.48f,
+        )
+        assertTrue(
+            "Noite de chuva deve atingir escurecimento profundo sem esmagar o reflexo prateado",
+            rainNight.darkness >= 0.85f && rainNight.skyScrimAlpha in 0.44f..0.52f,
+        )
+        assertTrue(
+            "Offsets negativos de G/B devem permanecer suaves em noites nubladas",
+            cloudyNight.greenOffset >= -6f && cloudyNight.blueOffset >= -8f,
         )
     }
 

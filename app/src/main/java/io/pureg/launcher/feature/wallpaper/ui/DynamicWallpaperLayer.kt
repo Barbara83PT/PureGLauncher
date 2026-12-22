@@ -52,7 +52,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -84,12 +83,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
@@ -154,19 +149,12 @@ fun DynamicWallpaperLayer(
     LaunchedEffect(
         scene.primaryImageUri,
         scene.foregroundMaskUri,
-        scene.moonSpriteUri,
         sun.stage,
         sun.isVisible,
         sun.x,
         sun.y,
         sun.alpha,
         sun.colorArgb,
-        moon.stage,
-        moon.isVisible,
-        moon.x,
-        moon.y,
-        moon.alpha,
-        moon.phaseIndex,
         moon.illuminationFraction,
         scene.isFallbackAsset,
         scene.period,
@@ -348,7 +336,6 @@ private fun bakeStaticWallpaperBitmap(
     var outAndroid: Bitmap? = null
     var baseAndroid: Bitmap? = null
     var celestialAndroid: Bitmap? = null
-    var moonSpriteAndroid: Bitmap? = null
     var foregroundMaskAndroid: Bitmap? = null
     var atmoAndroid: Bitmap? = null
     var waterAndroid: Bitmap? = null
@@ -374,7 +361,6 @@ private fun bakeStaticWallpaperBitmap(
         val sun = scene.celestial.sun
         val moon = scene.celestial.moon
         val hasSun = sun.isVisible && sun.alpha > 0.01f
-        val hasMoon = moon.isVisible && moon.alpha > 0.005f && moon.phaseIndex > 0
         val nightDarkening = NightDarkeningPolicy.calculate(
             isNight = scene.period == DayPeriod.NIGHT,
             condition = scene.condition,
@@ -443,16 +429,11 @@ private fun bakeStaticWallpaperBitmap(
                     xNorm = sun.x,
                     intensity = sun.alpha,
                 )
-            } else if (hasMoon) {
-                drawStageMoonLightBath(
-                    stage = moon.stage,
-                    intensity = moon.alpha,
-                    illumination = moon.illuminationFraction,
-                )
             }
 
-            // Grupo Sol + Lua (composto 1 única vez fora do loop de frames)
-            if (hasSun || hasMoon) {
+            // Disco solar e halo atmosférico (composto 1 única vez fora do loop de frames).
+            // À noite preservamos a lua original e o reflexo natural da fotografia WebP.
+            if (hasSun) {
                 // O bitmap temporário celBmp TEM de ser ARGB_8888 (precisa de canal alfa
                 // para transparência e BlendMode.DstIn com skyMaskBitmap; em RGB_565 ficaria
                 // preto opaco e taparia toda a paisagem em boxes <= 2 GB RAM).
@@ -468,57 +449,12 @@ private fun bakeStaticWallpaperBitmap(
                     canvas = ComposeCanvas(celImg),
                     size = sizeF,
                 ) {
-                    if (hasSun) {
-                        drawSunAtmosphereAndDisk(
-                            sunX = sun.x,
-                            sunY = sun.y,
-                            sunAlpha = sun.alpha,
-                            sunColorArgb = sun.colorArgb,
-                        )
-                    }
-                    if (hasMoon) {
-                        val moonSpriteUri = scene.moonSpriteUri
-                        if (moonSpriteUri != null) {
-                            val spriteBmp = decodeScaledBitmapFromUri(context, moonSpriteUri, 384, 384)?.also {
-                                moonSpriteAndroid = it
-                            }
-                            if (spriteBmp != null) {
-                                val moonDiameter = (w * 0.088f).coerceIn(68f, 144f)
-                                val cx = moon.x * w
-                                val cy = moon.y * h
-                                val spriteImg = spriteBmp.asImageBitmap()
-                                val scaleFit = min(
-                                    moonDiameter / spriteImg.width.toFloat().coerceAtLeast(1f),
-                                    moonDiameter / spriteImg.height.toFloat().coerceAtLeast(1f),
-                                )
-                                val drawW = (spriteImg.width * scaleFit).roundToInt().coerceAtLeast(1)
-                                val drawH = (spriteImg.height * scaleFit).roundToInt().coerceAtLeast(1)
-                                withTransform({
-                                    rotate(degrees = moon.rotationDeg, pivot = Offset(cx, cy))
-                                }) {
-                                    drawImage(
-                                        image = spriteImg,
-                                        dstOffset = IntOffset(
-                                            (cx - drawW * 0.5f).roundToInt(),
-                                            (cy - drawH * 0.5f).roundToInt(),
-                                        ),
-                                        dstSize = IntSize(drawW, drawH),
-                                        alpha = moon.alpha.coerceIn(0f, 1f),
-                                    )
-                                }
-                            }
-                        } else {
-                            drawRealisticProceduralMoon(
-                                xNorm = moon.x,
-                                yNorm = moon.y,
-                                rotationDeg = moon.rotationDeg,
-                                alpha = moon.alpha,
-                                phaseIndex = moon.phaseIndex,
-                                illumination = moon.illuminationFraction,
-                                pathCache = MoonLitPathCache(),
-                            )
-                        }
-                    }
+                    drawSunAtmosphereAndDisk(
+                        sunX = sun.x,
+                        sunY = sun.y,
+                        sunAlpha = sun.alpha,
+                        sunColorArgb = sun.colorArgb,
+                    )
                     if (skyMaskBitmap != null) {
                         drawImage(
                             image = skyMaskBitmap,
@@ -534,8 +470,6 @@ private fun bakeStaticWallpaperBitmap(
                 )
                 celBmp.recycle()
                 celestialAndroid = null
-                moonSpriteAndroid?.recycle()
-                moonSpriteAndroid = null
             }
 
             // Máscara explícita de primeiro plano quando não existe skyMaskBitmap
@@ -582,9 +516,9 @@ private fun bakeStaticWallpaperBitmap(
                 }
             }
 
-            // Reflexo especular na água alinhado ao `x` do patamar ativo: mais largo e dourado
-            // no Nascer/Pôr do sol, mais focado ao Meio-dia; prateado/azulado com a Lua.
-            if (!ultraLightActive && scene.showWaterReflection && scene.reflectionAlpha > 0.01f) {
+            // Reflexo especular solar na água alinhado ao `x` do patamar diurno ativo.
+            // Durante a noite preservamos exclusivamente o reflexo natural das fotografias WebP.
+            if (!ultraLightActive && scene.period != DayPeriod.NIGHT && scene.showWaterReflection && scene.reflectionAlpha > 0.01f) {
                 val stageWidthScale = when (scene.activeCelestialStage) {
                     CelestialStage.RISE, CelestialStage.SET -> 1.5f
                     CelestialStage.EARLY, CelestialStage.LATE -> 1.15f
@@ -655,7 +589,6 @@ private fun bakeStaticWallpaperBitmap(
         }
         baseAndroid?.takeIf { !it.isRecycled }?.recycle()
         celestialAndroid?.takeIf { !it.isRecycled }?.recycle()
-        moonSpriteAndroid?.takeIf { !it.isRecycled }?.recycle()
         foregroundMaskAndroid?.takeIf { !it.isRecycled }?.recycle()
         atmoAndroid?.takeIf { !it.isRecycled }?.recycle()
         waterAndroid?.takeIf { !it.isRecycled }?.recycle()
@@ -983,41 +916,6 @@ private fun DrawScope.drawSoftHorizonGlow(
     )
 }
 
-/**
- * Brilho lunar subtil e frio (prateado/azulado) sobre a paisagem, alinhado ao slot
- * do patamar noturno ativo e escalado pela fração iluminada da fase real da Lua.
- */
-private fun DrawScope.drawStageMoonLightBath(
-    stage: CelestialStage,
-    intensity: Float,
-    illumination: Float,
-) {
-    val clamped = intensity.coerceIn(0f, 1f)
-    if (clamped <= 0.01f) return
-    val a = (0.12f * clamped * (0.35f + 0.65f * illumination)).coerceIn(0f, 0.12f)
-    val color = Color(0xFFDCEBFF)
-    when (stage) {
-        CelestialStage.RISE, CelestialStage.EARLY -> drawRect(
-            brush = Brush.horizontalGradient(
-                0.0f to color.copy(alpha = a),
-                0.55f to Color.Transparent,
-            ),
-        )
-        CelestialStage.LATE, CelestialStage.SET -> drawRect(
-            brush = Brush.horizontalGradient(
-                0.45f to Color.Transparent,
-                1.0f to color.copy(alpha = a),
-            ),
-        )
-        CelestialStage.ZENITH -> drawRect(
-            brush = Brush.verticalGradient(
-                0.0f to color.copy(alpha = a),
-                0.60f to Color.Transparent,
-            ),
-        )
-    }
-}
-
 @Composable
 private fun StormLightningLayer(
     flashImageUri: String?,
@@ -1228,122 +1126,6 @@ private fun loadMaskBitmap(
             BitmapFactory.decodeStream(input, null, opts)?.asImageBitmap()
         }
     }.getOrNull()
-}
-
-private class MoonLitPathCache {
-    var cx: Float = Float.NaN
-    var cy: Float = Float.NaN
-    var r: Float = Float.NaN
-    var phaseAngleRad: Double = Double.NaN
-    val path: Path = Path()
-}
-
-private fun DrawScope.drawRealisticProceduralMoon(
-    xNorm: Float,
-    yNorm: Float,
-    rotationDeg: Float,
-    alpha: Float,
-    phaseIndex: Int,
-    illumination: Float,
-    pathCache: MoonLitPathCache,
-) {
-    val clampedPhase = phaseIndex.coerceIn(0, 7)
-    if (clampedPhase == 0 || alpha <= 0.005f) return
-
-    val center = Offset(xNorm * size.width, yNorm * size.height)
-    val radius = (size.minDimension * 0.038f).coerceIn(20f, 56f)
-
-    val glowRadius = radius * 3.4f
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                Color(0xFFDCEBFF).copy(alpha = (0.28f * alpha * (0.25f + 0.75f * illumination)).coerceIn(0f, 1f)),
-                Color.Transparent,
-            ),
-            center = center,
-            radius = glowRadius,
-        ),
-        radius = glowRadius,
-        center = center,
-    )
-
-    withTransform({
-        rotate(degrees = rotationDeg, pivot = center)
-    }) {
-        val phaseAngle = (clampedPhase / 8.0) * 2.0 * PI
-        val litPath = buildMoonLitPath(
-            cx = center.x,
-            cy = center.y,
-            r = radius,
-            phaseAngleRad = phaseAngle,
-            cache = pathCache,
-        )
-
-        clipPath(litPath) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFF6F8FC).copy(alpha = alpha),
-                        Color(0xFFD9E1EE).copy(alpha = alpha),
-                        Color(0xFFBFCADB).copy(alpha = alpha * 0.92f),
-                    ),
-                    center = Offset(center.x - radius * 0.18f, center.y - radius * 0.22f),
-                    radius = radius * 1.25f,
-                ),
-                radius = radius,
-                center = center,
-            )
-            drawCircle(
-                color = Color(0xFF8C9BAE).copy(alpha = 0.18f * alpha),
-                radius = radius * 0.34f,
-                center = Offset(center.x + radius * 0.20f, center.y - radius * 0.18f),
-            )
-            drawCircle(
-                color = Color(0xFF8C9BAE).copy(alpha = 0.14f * alpha),
-                radius = radius * 0.26f,
-                center = Offset(center.x - radius * 0.22f, center.y + radius * 0.20f),
-            )
-        }
-    }
-}
-
-private fun buildMoonLitPath(
-    cx: Float,
-    cy: Float,
-    r: Float,
-    phaseAngleRad: Double,
-    cache: MoonLitPathCache,
-): Path {
-    if (cache.cx == cx && cache.cy == cy && cache.r == r && cache.phaseAngleRad == phaseAngleRad) {
-        return cache.path
-    }
-    val path = cache.path
-    path.reset()
-    val steps = 32
-    val cosTheta = cos(phaseAngleRad)
-    val sinTheta = sin(phaseAngleRad)
-    val limbSign = if (sinTheta >= 0.0) 1.0 else -1.0
-    val rxTerminator = abs(cosTheta) * r
-    val terminatorSign = if (cosTheta >= 0.0) limbSign else -limbSign
-
-    for (i in 0..steps) {
-        val phi = -PI / 2.0 + (PI * i / steps)
-        val x = cx + (limbSign * r * cos(phi)).toFloat()
-        val y = cy + (r * sin(phi)).toFloat()
-        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-    }
-    for (i in steps downTo 0) {
-        val phi = -PI / 2.0 + (PI * i / steps)
-        val x = cx + (terminatorSign * rxTerminator * cos(phi)).toFloat()
-        val y = cy + (r * sin(phi)).toFloat()
-        path.lineTo(x, y)
-    }
-    path.close()
-    cache.cx = cx
-    cache.cy = cy
-    cache.r = r
-    cache.phaseAngleRad = phaseAngleRad
-    return path
 }
 
 private fun DrawScope.drawWaterShimmerReflection(

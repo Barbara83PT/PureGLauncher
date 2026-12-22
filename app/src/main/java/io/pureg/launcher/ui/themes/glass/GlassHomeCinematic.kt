@@ -55,6 +55,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.core.wallpaper.WeatherCondition
 import io.pureg.launcher.feature.apps.AppIconMetrics
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.feature.weather.MoonWeatherInfo
@@ -63,6 +64,7 @@ import io.pureg.launcher.ui.components.FavoritesEmptyState
 import io.pureg.launcher.ui.components.MoonPhaseIcon
 import io.pureg.launcher.ui.components.PureGAppIconCard
 import io.pureg.launcher.ui.components.PureGFilterChip
+import io.pureg.launcher.ui.components.WeatherConditionIcon
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
@@ -79,6 +81,8 @@ fun GlassHomeClockBlock(
     weatherCompact: String,
     inkColor: Color,
     textShadow: Shadow?,
+    weatherCondition: WeatherCondition = WeatherCondition.CLEAR,
+    weatherIsNight: Boolean = false,
     moonInfo: MoonWeatherInfo? = null,
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -158,9 +162,9 @@ fun GlassHomeClockBlock(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_weather),
-                    contentDescription = null,
+                WeatherConditionIcon(
+                    condition = weatherCondition,
+                    isNight = weatherIsNight,
                     tint = if (scheme.isDay) scheme.primary else scheme.tertiary,
                     modifier = Modifier.size(18.dp),
                 )

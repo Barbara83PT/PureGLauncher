@@ -1397,6 +1397,7 @@ class LauncherViewModel(
                 cityName = city,
                 currentTempCelsius = cached.current.temperatureCelsius.roundToInt(),
                 currentCondition = OpenMeteoParser.mapWmoCodeToCondition(cached.current.wmoCode),
+                isNight = !cached.current.isDay,
                 hourly = cached.hourly,
                 daily = cached.daily,
             )
@@ -1410,6 +1411,7 @@ class LauncherViewModel(
             cityName = city,
             currentTempCelsius = weather.temperatureCelsius,
             currentCondition = weather.condition,
+            isNight = weather.isNight,
             hourly = snapshot?.forecast?.hourly.orEmpty(),
             daily = snapshot?.forecast?.daily.orEmpty(),
         )
@@ -1436,6 +1438,7 @@ class LauncherViewModel(
                     cityName = city,
                     currentTempCelsius = forecast.current.temperatureCelsius.roundToInt(),
                     currentCondition = OpenMeteoParser.mapWmoCodeToCondition(forecast.current.wmoCode),
+                    isNight = !forecast.current.isDay,
                     hourly = forecast.hourly,
                     daily = forecast.daily,
                 )

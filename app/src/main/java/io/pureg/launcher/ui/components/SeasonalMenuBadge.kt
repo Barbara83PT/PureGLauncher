@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
@@ -25,6 +26,36 @@ import io.pureg.launcher.ui.themes.nothing.rememberNothingDotTokens
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
+/**
+ * Indica se o detalhe sazonal é um chapéu (Natal ou Bruxa), que exige escala e
+ * inclinação próprias para pousar naturalmente sobre a quina do separador «Início».
+ */
+fun SeasonalBadge.isHatBadge(): Boolean =
+    this == SeasonalBadge.CHRISTMAS || this == SeasonalBadge.HALLOWEEN
+
+/**
+ * Calcula o deslocamento de ancoragem relativo a `Alignment.TopStart` (espelhado
+ * automaticamente em RTL) para pousar o badge na quina superior do separador «Início»
+ * sem cortes nem flutuação excessiva nos 3 temas oficiais.
+ */
+fun seasonalBadgeAnchorOffset(
+    badge: SeasonalBadge,
+    isNothing: Boolean,
+    isGlass: Boolean,
+): DpOffset = if (badge.isHatBadge()) {
+    when {
+        isNothing -> DpOffset(x = (-4).dp, y = (-7).dp)
+        isGlass -> DpOffset(x = (-2).dp, y = (-8).dp)
+        else -> DpOffset(x = (-3).dp, y = (-8).dp)
+    }
+} else {
+    when {
+        isNothing -> DpOffset(x = (-2).dp, y = (-6).dp)
+        isGlass -> DpOffset(x = 1.dp, y = (-7).dp)
+        else -> DpOffset(x = 0.dp, y = (-7).dp)
+    }
+}
 
 /**
  * Detalhe sazonal vetorial subtil e meramente decorativo pousado sobre o canto superior
@@ -39,6 +70,7 @@ import kotlin.math.sin
 fun SeasonalMenuBadge(
     badge: SeasonalBadge,
     modifier: Modifier = Modifier,
+    isOnLightPill: Boolean = false,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val nothingTokens = rememberNothingDotTokens()
@@ -46,6 +78,7 @@ fun SeasonalMenuBadge(
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val isNothing = scheme.profile.isNothing
     val isGlass = scheme.profile.isGlass
+    val isHat = badge.isHatBadge()
 
     val accentRed = if (isNothing) nothingTokens.focusDot else scheme.notificationBadgeBg
     val accentPrimary = if (isNothing) nothingTokens.focusDot else scheme.primary
@@ -58,18 +91,24 @@ fun SeasonalMenuBadge(
         else -> scheme.notificationBadgeFg
     }
     val outlineColor = when {
-        isNothing -> scheme.onSurface.copy(alpha = if (scheme.isDay) 0.88f else 0.36f)
-        isGlass && scheme.isDay -> scheme.onSurface.copy(alpha = 0.30f)
-        isGlass -> scheme.outline.copy(alpha = 0.44f)
-        scheme.isDay -> scheme.onSurface.copy(alpha = 0.24f)
-        else -> scheme.onSurface.copy(alpha = 0.30f)
+        isOnLightPill -> scheme.scrim.copy(alpha = 0.42f)
+        isNothing -> scheme.onSurface.copy(alpha = if (scheme.isDay) 0.88f else 0.42f)
+        isGlass && scheme.isDay -> scheme.onSurface.copy(alpha = 0.34f)
+        isGlass -> scheme.outline.copy(alpha = 0.50f)
+        scheme.isDay -> scheme.onSurface.copy(alpha = 0.28f)
+        else -> scheme.onSurface.copy(alpha = 0.38f)
     }
-    val drawOutline = !ultraLight || isNothing || scheme.isDay
+    val drawOutline = !ultraLight || isNothing || scheme.isDay || isOnLightPill
+    val badgeSizeModifier = if (isHat) {
+        Modifier.size(width = 22.dp, height = 18.dp)
+    } else {
+        Modifier.size(width = 19.dp, height = 17.dp)
+    }
 
-    Canvas(modifier = modifier.size(width = 18.dp, height = 16.dp)) {
+    Canvas(modifier = modifier.then(badgeSizeModifier)) {
         val w = size.width
         val h = size.height
-        val strokeW = (if (isNothing) 1.15f else 0.9f) * density
+        val strokeW = (if (isNothing) 1.15f else 0.95f) * density
 
         withTransform({
             if (isRtl) {
@@ -114,14 +153,15 @@ fun SeasonalMenuBadge(
                     outlineColor = outlineColor,
                     drawOutline = drawOutline,
                 )
-                SeasonalBadge.HALLOWEEN -> drawHalloweenPumpkin(
+                SeasonalBadge.HALLOWEEN -> drawWitchHat(
                     w = w,
                     h = h,
                     strokeW = strokeW,
-                    bodyColor = accentWarm,
-                    stemColor = accentSuccess,
-                    cutoutColor = if (isNothing) trimColor else scheme.surface,
+                    hatColor = accentSecondary,
+                    bandColor = accentWarm,
+                    buckleColor = trimColor,
                     outlineColor = outlineColor,
+                    isNothing = isNothing,
                     drawOutline = drawOutline,
                 )
                 SeasonalBadge.VALENTINES -> drawHeart(
@@ -226,26 +266,26 @@ private fun DrawScope.drawChristmasHat(
     drawOutline: Boolean,
 ) {
     withTransform({
-        rotate(degrees = -14f, pivot = Offset(w * 0.48f, h * 0.72f))
+        rotate(degrees = -20f, pivot = Offset(w * 0.46f, h * 0.78f))
     }) {
         val bodyPath = Path().apply {
-            moveTo(w * 0.14f, h * 0.72f)
+            moveTo(w * 0.14f, h * 0.78f)
             if (isNothing) {
-                lineTo(w * 0.50f, h * 0.12f)
-                lineTo(w * 0.84f, h * 0.42f)
-                lineTo(w * 0.74f, h * 0.72f)
+                lineTo(w * 0.48f, h * 0.14f)
+                lineTo(w * 0.84f, h * 0.44f)
+                lineTo(w * 0.74f, h * 0.78f)
             } else {
-                cubicTo(w * 0.24f, h * 0.24f, w * 0.56f, h * 0.04f, w * 0.84f, h * 0.36f)
-                quadraticTo(w * 0.76f, h * 0.54f, w * 0.76f, h * 0.72f)
+                cubicTo(w * 0.24f, h * 0.24f, w * 0.56f, h * 0.06f, w * 0.84f, h * 0.40f)
+                quadraticTo(w * 0.76f, h * 0.58f, w * 0.76f, h * 0.78f)
             }
             close()
         }
         drawPath(path = bodyPath, color = hatRed)
         if (drawOutline) {
-            drawPath(path = bodyPath, color = outlineColor, style = Stroke(width = strokeW * 0.75f, join = StrokeJoin.Round))
+            drawPath(path = bodyPath, color = outlineColor, style = Stroke(width = strokeW * 0.85f, join = StrokeJoin.Round))
         }
-        val brimTop = h * 0.64f
-        val brimHeight = h * 0.24f
+        val brimTop = h * 0.70f
+        val brimHeight = h * 0.22f
         val brimCorner = if (isNothing) brimHeight * 0.22f else brimHeight * 0.5f
         drawRoundRect(
             color = trimColor,
@@ -259,14 +299,65 @@ private fun DrawScope.drawChristmasHat(
                 topLeft = Offset(w * 0.08f, brimTop),
                 size = Size(w * 0.74f, brimHeight),
                 cornerRadius = CornerRadius(brimCorner, brimCorner),
-                style = Stroke(width = strokeW * 0.75f),
+                style = Stroke(width = strokeW * 0.85f),
             )
         }
-        val pomCenter = Offset(w * 0.86f, h * 0.42f)
-        val pomRadius = w * 0.13f
+        val pomCenter = Offset(w * 0.86f, h * 0.46f)
+        val pomRadius = w * 0.125f
         drawCircle(color = trimColor, radius = pomRadius, center = pomCenter)
         if (drawOutline) {
-            drawCircle(color = outlineColor, radius = pomRadius, center = pomCenter, style = Stroke(width = strokeW * 0.75f))
+            drawCircle(color = outlineColor, radius = pomRadius, center = pomCenter, style = Stroke(width = strokeW * 0.85f))
+        }
+    }
+}
+
+private fun DrawScope.drawWitchHat(
+    w: Float,
+    h: Float,
+    strokeW: Float,
+    hatColor: Color,
+    bandColor: Color,
+    buckleColor: Color,
+    outlineColor: Color,
+    isNothing: Boolean,
+    drawOutline: Boolean,
+) {
+    withTransform({
+        rotate(degrees = -20f, pivot = Offset(w * 0.48f, h * 0.79f))
+    }) {
+        val cone = Path().apply {
+            moveTo(w * 0.26f, h * 0.76f)
+            if (isNothing) {
+                lineTo(w * 0.52f, h * 0.08f)
+                lineTo(w * 0.72f, h * 0.76f)
+            } else {
+                cubicTo(w * 0.34f, h * 0.34f, w * 0.44f, h * 0.08f, w * 0.68f, h * 0.18f)
+                quadraticTo(w * 0.60f, h * 0.32f, w * 0.72f, h * 0.76f)
+            }
+            close()
+        }
+        drawPath(path = cone, color = hatColor)
+        if (drawOutline) {
+            drawPath(path = cone, color = outlineColor, style = Stroke(width = strokeW * 0.85f, join = StrokeJoin.Round))
+        }
+        // Faixa e fivela sobre a base do cone
+        drawRoundRect(
+            color = bandColor,
+            topLeft = Offset(w * 0.25f, h * 0.62f),
+            size = Size(w * 0.48f, h * 0.12f),
+            cornerRadius = CornerRadius(2f, 2f),
+        )
+        drawRoundRect(
+            color = buckleColor,
+            topLeft = Offset(w * 0.43f, h * 0.61f),
+            size = Size(w * 0.12f, h * 0.14f),
+            cornerRadius = CornerRadius(2f, 2f),
+        )
+        // Aba larga e pousada na quina do separador
+        val brimRect = Rect(w * 0.04f, h * 0.70f, w * 0.94f, h * 0.94f)
+        drawOval(color = hatColor, topLeft = brimRect.topLeft, size = brimRect.size)
+        if (drawOutline) {
+            drawOval(color = outlineColor, topLeft = brimRect.topLeft, size = brimRect.size, style = Stroke(width = strokeW * 0.85f))
         }
     }
 }
@@ -382,42 +473,6 @@ private fun DrawScope.drawEasterEgg(
     if (drawOutline) {
         drawPath(path = eggPath, color = outlineColor, style = Stroke(width = strokeW * 0.75f))
     }
-}
-
-private fun DrawScope.drawHalloweenPumpkin(
-    w: Float,
-    h: Float,
-    strokeW: Float,
-    bodyColor: Color,
-    stemColor: Color,
-    cutoutColor: Color,
-    outlineColor: Color,
-    drawOutline: Boolean,
-) {
-    // Pé da abóbora
-    drawLine(
-        color = stemColor,
-        start = Offset(w * 0.50f, h * 0.12f),
-        end = Offset(w * 0.54f, h * 0.30f),
-        strokeWidth = strokeW * 1.4f,
-        cap = StrokeCap.Round,
-    )
-    // Corpo oval largo
-    val bodyRect = Rect(w * 0.14f, h * 0.28f, w * 0.86f, h * 0.88f)
-    drawOval(color = bodyColor, topLeft = bodyRect.topLeft, size = bodyRect.size)
-    if (drawOutline) {
-        drawOval(color = outlineColor, topLeft = bodyRect.topLeft, size = bodyRect.size, style = Stroke(width = strokeW * 0.75f))
-    }
-    // Olhos triangulares minimalistas
-    drawCircle(color = cutoutColor, radius = w * 0.07f, center = Offset(w * 0.38f, h * 0.54f))
-    drawCircle(color = cutoutColor, radius = w * 0.07f, center = Offset(w * 0.62f, h * 0.54f))
-    drawLine(
-        color = cutoutColor,
-        start = Offset(w * 0.36f, h * 0.72f),
-        end = Offset(w * 0.64f, h * 0.72f),
-        strokeWidth = strokeW * 0.95f,
-        cap = StrokeCap.Round,
-    )
 }
 
 private fun DrawScope.drawHeart(

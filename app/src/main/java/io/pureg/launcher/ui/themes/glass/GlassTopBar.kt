@@ -60,6 +60,7 @@ import io.pureg.launcher.ui.components.FocusSelectionDebouncer
 import io.pureg.launcher.ui.components.SeasonalMenuBadge
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
+import io.pureg.launcher.ui.components.seasonalBadgeAnchorOffset
 import io.pureg.launcher.ui.navigation.LauncherDestination
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
@@ -168,7 +169,10 @@ private fun GlassTopBarTab(
     )
     val tabShape = CircleShape
 
-    Box(contentAlignment = Alignment.Center) {
+    Box(
+        modifier = if (seasonalBadge != null) Modifier.zIndex(2f) else Modifier,
+        contentAlignment = Alignment.Center,
+    ) {
         Surface(
             selected = visuallySelected,
             onClick = { debouncer.confirmNow(onClick) },
@@ -224,12 +228,18 @@ private fun GlassTopBarTab(
             )
         }
         if (seasonalBadge != null) {
+            val badgeOffset = seasonalBadgeAnchorOffset(
+                badge = seasonalBadge,
+                isNothing = false,
+                isGlass = true,
+            )
             SeasonalMenuBadge(
                 badge = seasonalBadge,
+                isOnLightPill = isFocused || visuallySelected,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .offset(x = 6.dp, y = (-6).dp)
-                    .zIndex(2f),
+                    .offset(x = badgeOffset.x, y = badgeOffset.y)
+                    .zIndex(3f),
             )
         }
     }

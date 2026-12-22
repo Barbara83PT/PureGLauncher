@@ -72,6 +72,7 @@ import io.pureg.launcher.ui.components.SeasonalMenuBadge
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
+import io.pureg.launcher.ui.components.seasonalBadgeAnchorOffset
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.themes.glass.GlassTopBarTabRow
@@ -783,7 +784,10 @@ private fun TopBarNavigationTab(
         else -> normalTextColor
     }
 
-    Box(contentAlignment = Alignment.Center) {
+    Box(
+        modifier = if (seasonalBadge != null) Modifier.zIndex(2f) else Modifier,
+        contentAlignment = Alignment.Center,
+    ) {
         Surface(
             selected = visuallySelected,
             onClick = { debouncer.confirmNow(onClick) },
@@ -868,12 +872,18 @@ private fun TopBarNavigationTab(
             }
         }
         if (seasonalBadge != null) {
+            val badgeOffset = seasonalBadgeAnchorOffset(
+                badge = seasonalBadge,
+                isNothing = isNothing,
+                isGlass = false,
+            )
             SeasonalMenuBadge(
                 badge = seasonalBadge,
+                isOnLightPill = isFocused || (isNeutralSelected && scheme.isDay),
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .offset(x = if (isNothing) 4.dp else 6.dp, y = (-6).dp)
-                    .zIndex(2f),
+                    .offset(x = badgeOffset.x, y = badgeOffset.y)
+                    .zIndex(3f),
             )
         }
     }

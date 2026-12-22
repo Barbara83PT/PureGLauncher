@@ -83,6 +83,7 @@ import io.pureg.launcher.ui.components.PersonalMessageReaderDialog
 import io.pureg.launcher.ui.components.PureGAppIconCard
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.SelectFavoritesDialog
+import io.pureg.launcher.ui.components.WeatherConditionIcon
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.theme.LocalClockTickMillisFlow
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
@@ -468,6 +469,8 @@ private fun HomeZenTopStrip(
                 timeText = timeText,
                 dateLine = dateLine,
                 weatherCompact = weatherCompact,
+                weatherCondition = uiState.weatherState.condition,
+                weatherIsNight = uiState.weatherState.isNight,
                 moonInfo = moonInfo,
                 inkColor = fg,
                 textShadow = shadow,
@@ -559,9 +562,9 @@ private fun HomeZenTopStrip(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_weather),
-                            contentDescription = null,
+                        WeatherConditionIcon(
+                            condition = uiState.weatherState.condition,
+                            isNight = uiState.weatherState.isNight,
                             tint = when {
                                 isClockFocused && !hasDynamicScene -> scheme.itemFocusedText
                                 isClockFocused || hasDynamicScene -> fg

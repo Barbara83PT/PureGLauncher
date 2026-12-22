@@ -66,6 +66,7 @@ data class WeatherDetailUiState(
     val cityName: String = "",
     val currentTempCelsius: Int? = null,
     val currentCondition: WeatherCondition = WeatherCondition.CLEAR,
+    val isNight: Boolean = false,
     val hourly: List<HourlyForecastItem> = emptyList(),
     val daily: List<DailyForecastItem> = emptyList(),
 )

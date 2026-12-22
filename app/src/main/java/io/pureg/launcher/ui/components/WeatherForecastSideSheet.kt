@@ -203,8 +203,9 @@ fun WeatherForecastSideSheet(
                         if (isNothing) {
                             DotIndicator(color = nothingTokens.focusDot, sizeDp = 10.dp)
                         } else {
-                            WeatherConditionGlyph(
+                            WeatherConditionIcon(
                                 condition = state.currentCondition,
+                                isNight = state.isNight,
                                 tint = scheme.primary,
                                 modifier = Modifier.size(24.dp),
                             )
@@ -710,8 +711,9 @@ private fun HourlyForecastCard(
                 color = sub,
                 maxLines = 1,
             )
-            WeatherConditionGlyph(
+            WeatherConditionIcon(
                 condition = item.condition,
+                isNight = item.isNight,
                 tint = if (isFocused) fg else if (isNothing) nothingTokens.focusDot else scheme.primary,
                 modifier = Modifier.size(22.dp),
             )
@@ -854,8 +856,9 @@ private fun DailyForecastCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(120.dp),
                 )
-                WeatherConditionGlyph(
+                WeatherConditionIcon(
                     condition = item.condition,
+                    isNight = false,
                     tint = if (isFocused) fg else if (isNothing) nothingTokens.focusDot else scheme.primary,
                     modifier = Modifier.size(18.dp),
                 )
@@ -908,97 +911,4 @@ private fun conditionLabelRes(condition: WeatherCondition): Int = when (conditio
     WeatherCondition.SNOW -> R.string.weather_condition_snow
     WeatherCondition.STORM -> R.string.weather_condition_storm
     WeatherCondition.FOG -> R.string.weather_condition_fog
-}
-
-@Composable
-private fun WeatherConditionGlyph(
-    condition: WeatherCondition,
-    tint: Color,
-    modifier: Modifier = Modifier,
-) {
-    if (condition == WeatherCondition.CLEAR) {
-        Icon(
-            painter = painterResource(id = R.drawable.ic_weather),
-            contentDescription = null,
-            tint = tint,
-            modifier = modifier,
-        )
-        return
-    }
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val stroke = (w * 0.10f).coerceAtLeast(1.8f)
-
-        fun drawCloud(yOffset: Float) {
-            drawCircle(color = tint, radius = w * 0.19f, center = Offset(w * 0.34f, yOffset + h * 0.08f))
-            drawCircle(color = tint, radius = w * 0.24f, center = Offset(w * 0.54f, yOffset))
-            drawCircle(color = tint, radius = w * 0.17f, center = Offset(w * 0.72f, yOffset + h * 0.10f))
-            drawLine(
-                color = tint,
-                start = Offset(w * 0.30f, yOffset + h * 0.22f),
-                end = Offset(w * 0.74f, yOffset + h * 0.22f),
-                strokeWidth = w * 0.16f,
-                cap = StrokeCap.Round,
-            )
-        }
-
-        when (condition) {
-            WeatherCondition.CLOUDY -> drawCloud(h * 0.44f)
-            WeatherCondition.RAIN -> {
-                drawCloud(h * 0.34f)
-                for (xFrac in listOf(0.32f, 0.52f, 0.70f)) {
-                    drawLine(
-                        color = tint,
-                        start = Offset(w * xFrac, h * 0.68f),
-                        end = Offset(w * (xFrac - 0.06f), h * 0.88f),
-                        strokeWidth = stroke,
-                        cap = StrokeCap.Round,
-                    )
-                }
-            }
-            WeatherCondition.STORM -> {
-                drawCloud(h * 0.32f)
-                drawLine(
-                    color = tint,
-                    start = Offset(w * 0.54f, h * 0.62f),
-                    end = Offset(w * 0.44f, h * 0.78f),
-                    strokeWidth = stroke * 1.15f,
-                    cap = StrokeCap.Round,
-                )
-                drawLine(
-                    color = tint,
-                    start = Offset(w * 0.44f, h * 0.78f),
-                    end = Offset(w * 0.56f, h * 0.78f),
-                    strokeWidth = stroke * 1.15f,
-                    cap = StrokeCap.Round,
-                )
-                drawLine(
-                    color = tint,
-                    start = Offset(w * 0.56f, h * 0.78f),
-                    end = Offset(w * 0.46f, h * 0.94f),
-                    strokeWidth = stroke * 1.15f,
-                    cap = StrokeCap.Round,
-                )
-            }
-            WeatherCondition.SNOW -> {
-                drawCloud(h * 0.34f)
-                for (xFrac in listOf(0.32f, 0.52f, 0.72f)) {
-                    drawCircle(color = tint, radius = stroke * 0.85f, center = Offset(w * xFrac, h * 0.78f))
-                }
-            }
-            WeatherCondition.FOG -> {
-                for (yFrac in listOf(0.30f, 0.52f, 0.74f)) {
-                    drawLine(
-                        color = tint,
-                        start = Offset(w * 0.16f, h * yFrac),
-                        end = Offset(w * 0.84f, h * yFrac),
-                        strokeWidth = stroke,
-                        cap = StrokeCap.Round,
-                    )
-                }
-            }
-            WeatherCondition.CLEAR -> Unit
-        }
-    }
 }

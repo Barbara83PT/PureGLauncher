@@ -28,7 +28,6 @@ class WallpaperStateResolverTest {
     private class FakeLookup(
         private val availableFiles: Set<String>,
         private val hasMaskSeasons: Set<Season> = emptySet(),
-        private val hasMoonSprites: Boolean = false,
     ) : WallpaperAssetLookup {
         override fun resolvePrimaryUri(
             season: Season,
@@ -60,10 +59,6 @@ class WallpaperStateResolverTest {
 
         override fun resolveForegroundMaskUri(season: Season): String? {
             return if (season in hasMaskSeasons) "asset://${season.assetKey}_foreground_mask.webp" else null
-        }
-
-        override fun resolveMoonSpriteUri(phaseIndex: Int): String? {
-            return if (hasMoonSprites) "asset://moon_${phaseIndex.coerceIn(0, 7)}.webp" else null
         }
 
         override fun resolveSkyMaskUri(): String? = "asset://sky_mask.webp"
@@ -157,7 +152,6 @@ class WallpaperStateResolverTest {
                 "autumn_day_storm_dry_flash.webp",
             ),
             hasMaskSeasons = setOf(Season.SUMMER),
-            hasMoonSprites = false,
         )
         val snapshot = WeatherSnapshot(
             cityName = "Lisbon",
@@ -188,7 +182,6 @@ class WallpaperStateResolverTest {
         assertTrue(clearScene.reflectionAlpha > 0.05f)
         assertTrue(clearScene.reflectionAlpha < 0.45f)
         assertFalse(clearScene.isStormActive)
-        assertNull(clearScene.moonSpriteUri)
 
         val overcastSnapshot = snapshot.copy(wmoCode = 2, cloudCoverPercent = 75)
         val overcastScene = WallpaperStateResolver.resolveScene(
@@ -278,12 +271,11 @@ class WallpaperStateResolverTest {
     }
 
     @Test
-    fun `modo real mantem Lua visivel todas as noites sobre o arco das colinas com a fase real do dia`() {
+    fun `noite preserva reflexo natural da fotografia sem reflexo sintetico e mantem fase lunar para escurecimento`() {
         val lookup = FakeLookup(
             availableFiles = setOf("winter_night_clear.webp", "summer_day_clear.webp"),
-            hasMoonSprites = true,
         )
-        // Data de Quarto Minguante (~22 dias após Lua Nova): no modo astronómico clássico não teria nascido às 21:30
+        // Data de Quarto Minguante (~22 dias após Lua Nova): o cálculo astronómico mantém-se para NightDarkeningPolicy
         val snapshot = WeatherSnapshot(
             cityName = "Lisbon",
             latitude = 38.7223,
@@ -305,12 +297,11 @@ class WallpaperStateResolverTest {
             previewOverride = WallpaperPreviewOverride(enabled = false),
             assetLookup = lookup,
         )
-        assertTrue(nightScene.celestial.moon.isVisible)
+        assertEquals(DayPeriod.NIGHT, nightScene.period)
         assertTrue(nightScene.celestial.moon.phaseIndex in 1..7)
         assertEquals(CelestialStage.EARLY, nightScene.celestial.moon.stage)
-        assertTrue(nightScene.celestial.moon.x in CelestialPositionCalculator.ARC_MIN_X..CelestialPositionCalculator.ARC_MAX_X)
-        assertTrue(nightScene.celestial.moon.y <= CelestialPositionCalculator.DEFAULT_HORIZON_Y)
-        assertEquals("asset://moon_${nightScene.celestial.moon.phaseIndex}.webp", nightScene.moonSpriteUri)
+        assertFalse("À noite não deve desenhar reflexo sintético sobre a água", nightScene.showWaterReflection)
+        assertEquals(0f, nightScene.reflectionAlpha, 0.0001f)
     }
 
     @Test

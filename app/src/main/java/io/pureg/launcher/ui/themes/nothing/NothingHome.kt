@@ -35,6 +35,7 @@ import io.pureg.launcher.feature.weather.MoonWeatherInfo
 import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.components.MoonPhaseIcon
 import io.pureg.launcher.ui.components.SettingsSystemStatus
+import io.pureg.launcher.ui.components.WeatherConditionIcon
 import io.pureg.launcher.ui.components.readSettingsSystemStatus
 import io.pureg.launcher.ui.theme.LocalNothingDotMatrixClockEnabled
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
@@ -162,9 +163,9 @@ internal fun NothingHomeHero(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_weather),
-                        contentDescription = null,
+                    WeatherConditionIcon(
+                        condition = weatherState.condition,
+                        isNight = weatherState.isNight,
                         tint = if (!weatherState.isConfigured) scheme.primary else moduleInkSecondary,
                         modifier = Modifier.size(16.dp),
                     )

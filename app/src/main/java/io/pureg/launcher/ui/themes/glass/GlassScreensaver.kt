@@ -32,6 +32,7 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.ui.components.LockScreenRenderModel
+import io.pureg.launcher.ui.components.WeatherConditionIcon
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
@@ -103,9 +104,9 @@ internal fun PureGGlassScreensaver(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_weather),
-                                contentDescription = null,
+                            WeatherConditionIcon(
+                                condition = model.weatherCondition,
+                                isNight = model.weatherIsNight,
                                 tint = if (scheme.isDay) scheme.primary else Color(0xFFFFD60A),
                                 modifier = Modifier.size(18.dp),
                             )

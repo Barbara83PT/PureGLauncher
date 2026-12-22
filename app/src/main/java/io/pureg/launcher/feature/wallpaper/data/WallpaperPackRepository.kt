@@ -45,9 +45,6 @@ class WallpaperPackRepository(context: Context) : WallpaperAssetLookup {
     private var defaultPackFilesCache: Set<String>? = null
 
     @Volatile
-    private var defaultMoonFilesCache: Set<String>? = null
-
-    @Volatile
     private var defaultMaskFilesCache: Set<String>? = null
 
     @Volatile
@@ -72,9 +69,6 @@ class WallpaperPackRepository(context: Context) : WallpaperAssetLookup {
         defaultPackFilesCache = runCatching {
             appContext.assets.list(DEFAULT_PACK_ASSET_DIR)?.toSet().orEmpty()
         }.getOrDefault(emptySet())
-        defaultMoonFilesCache = runCatching {
-            appContext.assets.list(MOON_ASSET_DIR)?.toSet().orEmpty()
-        }.getOrDefault(emptySet())
         defaultMaskFilesCache = runCatching {
             appContext.assets.list(MASKS_ASSET_DIR)?.toSet().orEmpty()
         }.getOrDefault(emptySet())
@@ -89,7 +83,7 @@ class WallpaperPackRepository(context: Context) : WallpaperAssetLookup {
             cachedFilesBySubdir = emptyMap()
             return
         }
-        val subdirs = Season.entries.map { it.assetKey } + listOf(MOON_SUBDIR, MASKS_SUBDIR)
+        val subdirs = Season.entries.map { it.assetKey } + listOf(MASKS_SUBDIR)
         val next = HashMap<String, Set<String>>(subdirs.size)
         for (subdir in subdirs) {
             val dir = File(packsCacheRoot, subdir)
@@ -140,18 +134,6 @@ class WallpaperPackRepository(context: Context) : WallpaperAssetLookup {
         if (season != Season.SUMMER) {
             val summerMask = "${Season.SUMMER.assetKey}$FOREGROUND_MASK_SUFFIX"
             resolveCandidateUri(Season.SUMMER, summerMask)?.let { return it }
-        }
-        return null
-    }
-
-    override fun resolveMoonSpriteUri(phaseIndex: Int): String? {
-        val fileName = "moon_${phaseIndex.coerceIn(0, 7)}.webp"
-        val cachedMoonFiles = cachedFilesBySubdir[MOON_SUBDIR].orEmpty()
-        if (fileName in cachedMoonFiles) {
-            return Uri.fromFile(File(File(packsCacheRoot, MOON_SUBDIR), fileName)).toString()
-        }
-        if (fileName in defaultMoonFilesCache.orEmpty()) {
-            return "$ANDROID_ASSET_PREFIX$MOON_ASSET_DIR/$fileName"
         }
         return null
     }
@@ -317,8 +299,6 @@ class WallpaperPackRepository(context: Context) : WallpaperAssetLookup {
 
     companion object {
         private const val DEFAULT_PACK_ASSET_DIR = "wallpapers/packs/default"
-        private const val MOON_ASSET_DIR = "wallpapers/moon"
-        private const val MOON_SUBDIR = "moon"
         private const val MASKS_ASSET_DIR = "wallpapers/masks"
         private const val MASKS_SUBDIR = "masks"
         private const val SKY_MASK_FILE = "sky_mask.webp"

@@ -64,8 +64,8 @@ object NightDarkeningPolicy {
             -> 0.90f
             WeatherCondition.CLOUDY -> 0.85f
             WeatherCondition.SNOW -> 0.78f
-            WeatherCondition.PARTLY_CLOUDY -> 0.45f
-            WeatherCondition.CLEAR -> 0.15f
+            WeatherCondition.PARTLY_CLOUDY -> 0.48f
+            WeatherCondition.CLEAR -> 0.24f
         }
         val cloudNorm = cloudCoverPercent.coerceIn(0, 100) / 100f
         val effectiveCover = max(weatherDarkFactor, cloudNorm * 0.90f).coerceIn(0f, 1f)
@@ -74,17 +74,19 @@ object NightDarkeningPolicy {
         // Quando o céu está nublado/tapado, a luz lunar praticamente não ilumina o ambiente.
         val moonContribution = moonNorm * (1f - effectiveCover) * 0.35f
 
-        val darkness = (0.38f + 0.56f * effectiveCover - moonContribution).coerceIn(0.22f, 0.96f)
+        val darkness = (0.38f + 0.56f * effectiveCover - moonContribution).coerceIn(0.26f, 0.96f)
 
-        val redGain = (1f - 0.34f * darkness).coerceIn(0.62f, 1f)
-        val greenGain = (1f - 0.50f * darkness).coerceIn(0.46f, 1f)
-        val blueGain = (1f - 0.62f * darkness).coerceIn(0.35f, 1f)
-        val greenOffset = -10f * darkness
-        val blueOffset = -16f * darkness
+        // Atenuação calibrada para manter a noite genuinamente escura preservando o brilho
+        // prateado da lua original entre nuvens e o seu reflexo natural na baía.
+        val redGain = (1f - 0.28f * darkness).coerceIn(0.68f, 1f)
+        val greenGain = (1f - 0.38f * darkness).coerceIn(0.58f, 1f)
+        val blueGain = (1f - 0.44f * darkness).coerceIn(0.52f, 1f)
+        val greenOffset = -5f * darkness
+        val blueOffset = -8f * darkness
 
-        val skyScrimAlpha = (0.72f * darkness).coerceIn(0f, 0.72f)
-        val midScrimAlpha = (skyScrimAlpha * 0.52f).coerceIn(0f, 0.40f)
-        val warmZoneScrimAlpha = (skyScrimAlpha * 0.16f).coerceIn(0f, 0.14f)
+        val skyScrimAlpha = (0.54f * darkness).coerceIn(0f, 0.54f)
+        val midScrimAlpha = (skyScrimAlpha * 0.52f).coerceIn(0f, 0.30f)
+        val warmZoneScrimAlpha = (skyScrimAlpha * 0.16f).coerceIn(0f, 0.10f)
 
         return NightDarkeningProfile(
             darkness = darkness,
