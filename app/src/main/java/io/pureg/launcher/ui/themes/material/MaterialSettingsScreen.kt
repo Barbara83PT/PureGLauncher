@@ -55,6 +55,7 @@ import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
@@ -367,6 +368,7 @@ fun MaterialSettingsSplitView(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
+                        .verticalFadingEdges(topHeight = 16.dp, bottomHeight = 22.dp, enabled = !ultraLight)
                         .verticalScroll(detailScrollState)
                         .padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),

@@ -30,7 +30,7 @@
     <string name="now_playing_next">Seguinte</string>
     <string name="now_playing_open_app">Abrir aplicação</string>
     <string name="now_playing_source_format">%1$s · %2$s</string>
-    <string name="settings_media_access_title">Acesso a A Tocar Agora (Notificações)</string>
+    <string name="settings_media_access_title">Acesso a Notificações Multimédia</string>
     <string name="settings_media_access_desc_enabled">Ativo: controlos universais ativos para Spotify, YouTube, rádio e podcasts</string>
     <string name="settings_media_access_desc_disabled">Permitir leitura de sessões de multimédia para controlos em tempo real</string>
     <string name="settings_watch_next_access_title">Acesso a Continuar a Ver</string>

@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -495,6 +497,11 @@ internal fun SettingsToggleCard(
             ) {
                 val iconTint = when {
                     isFocused -> scheme.itemFocusedText
+                    scheme.profile.isNothing -> if (checked) {
+                        io.pureg.launcher.ui.themes.nothing.rememberNothingDotTokens().focusDot
+                    } else {
+                        scheme.onSurfaceVariant
+                    }
                     checked -> scheme.success
                     else -> scheme.primary
                 }
@@ -753,6 +760,7 @@ internal fun SettingsInfoCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun <T> SettingsChipSelectorRow(
     title: String? = null,
@@ -823,17 +831,14 @@ internal fun <T> SettingsChipSelectorRow(
             }
             return@Column
         }
-        LazyRow(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            itemsIndexed(
-                items = options,
-                key = { _, option -> keySelector(option) },
-            ) { index, option ->
+            options.forEachIndexed { index, option ->
                 PureGFilterChip(
                     label = labelProvider(option),
                     selected = option == selectedOption,

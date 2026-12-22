@@ -374,7 +374,11 @@ fun WeatherForecastSideSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .topFadingEdge(height = 18.dp, enabled = !ultraLight),
+                            .verticalFadingEdges(
+                                topHeight = 18.dp,
+                                bottomHeight = 22.dp,
+                                enabled = !ultraLight,
+                            ),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                         contentPadding = PaddingValues(top = 6.dp, bottom = 12.dp),
                     ) {
@@ -384,7 +388,7 @@ fun WeatherForecastSideSheet(
                                 Text(
                                     text = if (isNothing) titleText.uppercase() else titleText,
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = if (isNothing) scheme.displayFont else scheme.labelFont,
+                                        fontFamily = scheme.labelFont,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         letterSpacing = if (isNothing) 0.9.sp else 0.sp,
@@ -444,7 +448,7 @@ fun WeatherForecastSideSheet(
                                 Text(
                                     text = if (isNothing) titleText.uppercase() else titleText,
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = if (isNothing) scheme.displayFont else scheme.labelFont,
+                                        fontFamily = scheme.labelFont,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         letterSpacing = if (isNothing) 0.9.sp else 0.sp,
@@ -608,7 +612,7 @@ private fun ForecastHeaderButton(
             Text(
                 text = if (isNothing) label.uppercase() else label,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = if (isNothing) scheme.displayFont else scheme.labelFont,
+                    fontFamily = scheme.labelFont,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
@@ -728,7 +732,7 @@ private fun HourlyForecastCard(
                 maxLines = 1,
             )
             Text(
-                text = if (item.precipitationProbability > 0) "${item.precipitationProbability}%" else "—",
+                text = if (item.precipitationProbability > 0) "${item.precipitationProbability}%" else "",
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = scheme.labelFont,
                     fontSize = 12.sp,
@@ -846,7 +850,7 @@ private fun DailyForecastCard(
                 Text(
                     text = if (isNothing) dayLabel.uppercase() else dayLabel,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = if (isNothing) scheme.displayFont else scheme.bodyFont,
+                        fontFamily = scheme.bodyFont,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                     ),

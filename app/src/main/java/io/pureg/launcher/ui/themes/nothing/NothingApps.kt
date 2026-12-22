@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,10 +36,26 @@ internal fun NothingAppsHeaderRow(
 ) {
     val scheme = LocalPureGVisualScheme.current
     val tokens = rememberNothingDotTokens()
+    val headerBg = if (scheme.isDay) {
+        Color.White.copy(alpha = 0.68f)
+    } else {
+        Color.Black.copy(alpha = 0.48f)
+    }
+    val headerShadow = if (scheme.isDay) {
+        null
+    } else {
+        Shadow(
+            color = Color.Black.copy(alpha = 0.80f),
+            offset = Offset(0f, 1.5f),
+            blurRadius = 6f,
+        )
+    }
     Row(
         modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 2.dp),
+            .padding(top = 2.dp)
+            .background(headerBg, nothingChipShape(scheme))
+            .border(1.dp, scheme.sheetBorder.copy(alpha = 0.7f), nothingChipShape(scheme))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -44,13 +63,14 @@ internal fun NothingAppsHeaderRow(
         Text(
             text = stringResource(R.string.nothing_apps_header_format, appCount).uppercase(),
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = scheme.displayFont,
+                fontFamily = scheme.headlineFont,
                 fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
-                lineHeight = 24.sp,
-                letterSpacing = 1.sp,
+                fontSize = 17.sp,
+                lineHeight = 22.sp,
+                letterSpacing = 0.8.sp,
+                shadow = headerShadow,
             ),
-            color = scheme.onSurface,
+            color = if (scheme.isDay) scheme.onSurface else Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

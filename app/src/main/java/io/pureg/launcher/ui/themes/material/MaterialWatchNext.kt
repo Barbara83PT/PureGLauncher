@@ -147,14 +147,19 @@ fun MaterialWatchNextContent(
                             overflow = TextOverflow.Visible,
                         )
                     }
-                    val headerCountColor = if (scheme.isDay) scheme.onSurfaceVariant else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.90f)
+                    val headerCountColor = if (scheme.isDay) scheme.onSurfaceVariant else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.96f)
+                    val countBgColor = if (scheme.isDay) {
+                        androidx.compose.ui.graphics.Color.Transparent
+                    } else {
+                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.42f)
+                    }
                     val countShadow = if (scheme.isDay) {
                         null
                     } else {
                         androidx.compose.ui.graphics.Shadow(
-                            color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.65f),
-                            offset = androidx.compose.ui.geometry.Offset(0f, 1f),
-                            blurRadius = 5f,
+                            color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.78f),
+                            offset = androidx.compose.ui.geometry.Offset(0f, 1.5f),
+                            blurRadius = 6f,
                         )
                     }
                     Text(
@@ -167,6 +172,9 @@ fun MaterialWatchNextContent(
                         ),
                         color = headerCountColor,
                         maxLines = 1,
+                        modifier = Modifier
+                            .background(countBgColor, androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
+                            .padding(horizontal = if (scheme.isDay) 0.dp else 10.dp, vertical = if (scheme.isDay) 0.dp else 4.dp),
                     )
                 }
 

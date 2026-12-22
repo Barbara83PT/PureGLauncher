@@ -371,11 +371,11 @@ private fun NothingWatchNextCard(
                     Text(
                         text = item.title.uppercase(),
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = scheme.displayFont,
+                            fontFamily = scheme.headlineFont,
                             fontSize = 13.sp,
                             lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.4.sp,
+                            letterSpacing = 0.3.sp,
                         ),
                         color = content,
                         maxLines = 2,

@@ -2,6 +2,22 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.7] - 2026-12-22
+
+### Pack Dinâmico Revisto (78 WebP) & Wallpaper
+- **Pack dinâmico revisto (78 WebP):** 40 noites reiluminadas + 57 correções de escadas, cascata, nevoeiro, lua, chuva, nuvens e horizonte de inverno (`1600×900`, `q=86`).
+- **Wallpaper Dinâmico (P2):** *Fundo & Ecrã* deixa de exibir «Pré-visualização ativa · 19:15» com a pré-visualização desligada e suaviza a transmissão solar em `CLOUDY` antes do pôr do sol.
+
+### Navegação, Notificações & Temas (P0–P2)
+- **Acesso a Notificações Multimédia (P0):** atalho/aviso contextual em *Fundo & Ecrã* e no *Onboarding* quando desativado, e correção da string pt-PT.
+- **Navegação & Diálogos (P1):** `RemoteRemapDialog` fecha no 1.º `BACK` com restauro de foco reforçado nas Definições.
+- **Temas Material, Glass e Nothing (P1–P2):** diacríticos pt-PT limpos no *Nothing*, scrim/contraste no `NothingScreensaver`, dock *Glass* com os 5 cartões sem corte, ícone meteorológico noturno corrigido, *fading edges* verticais (Apps, Definições) e `FlowRow` em *Fundo Estático Base*.
+
+### Polimentos P3
+- **Weather Sheet:** sem travessão `—` nos cartões sem chuva e com fade vertical topo+base.
+- **Badges sazonais:** gorro de Natal reposicionado e mais compacto em `Início`.
+- **Glass & Nothing:** sidebar *Glass* (`232.dp`) sem quebra de linha nas categorias, contraste do pill `1× / 2× / Longo` no `RemoteRemapDialog` e ícones do `SettingsToggleCard` alinhados ao `focusDot` no tema *Nothing*.
+
 ## [1.0.0.6] - 2026-12-22
 
 ### Correções de Navegação & Estabilidade (Auditoria Real em Release)

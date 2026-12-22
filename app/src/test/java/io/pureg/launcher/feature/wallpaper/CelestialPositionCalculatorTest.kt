@@ -139,7 +139,7 @@ class CelestialPositionCalculatorTest {
 
         assertEquals(1.0f, clear.sun.alpha, 0.01f)
         assertEquals(0.55f, partlyCloudy.sun.alpha, 0.05f)
-        assertEquals(0.12f, cloudy.sun.alpha, 0.03f)
+        assertEquals(0.22f, cloudy.sun.alpha, 0.03f)
 
         val occludedConditions = listOf(
             WeatherCondition.FOG,

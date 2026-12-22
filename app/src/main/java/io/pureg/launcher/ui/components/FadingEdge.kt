@@ -36,3 +36,36 @@ fun Modifier.topFadingEdge(
             )
         }
 }
+
+/**
+ * Aplica desvanecimento suave no topo e/ou na base de contentores roláveis
+ * (`Column + verticalScroll`, `LazyVerticalGrid`, `LazyColumn`), evitando cortes secos
+ * de cartões e títulos. Em modo `ultraLightActive` (`enabled = false`) não aloca camada offscreen.
+ */
+fun Modifier.verticalFadingEdges(
+    topHeight: Dp = 16.dp,
+    bottomHeight: Dp = 20.dp,
+    enabled: Boolean = true,
+): Modifier {
+    if (!enabled) return this
+    return this
+        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+        .drawWithContent {
+            drawContent()
+            val h = size.height
+            if (h <= 1f) return@drawWithContent
+            val topPx = topHeight.toPx().coerceIn(0f, h * 0.45f)
+            val bottomPx = bottomHeight.toPx().coerceIn(0f, h * 0.45f)
+            val topStop = (topPx / h).coerceIn(0f, 0.45f)
+            val bottomStop = (1f - bottomPx / h).coerceIn(0.55f, 1f)
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0f to if (topPx > 0f) Color.Transparent else Color.Black,
+                    topStop to Color.Black,
+                    bottomStop to Color.Black,
+                    1f to if (bottomPx > 0f) Color.Transparent else Color.Black,
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+}

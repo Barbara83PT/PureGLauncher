@@ -138,19 +138,43 @@ internal fun WallpaperLockSettingsPane(
                 onCheckedChange = onDreamWeatherToggle,
                 iconRes = R.drawable.ic_weather,
             )
+            val showMediaPermissionAction = !uiState.isMediaListenerEnabled
             SettingsToggleCard(
                 title = stringResource(R.string.screensaver_toggle_now_playing),
                 subtitle = stringResource(R.string.screensaver_toggle_now_playing_desc),
                 checked = dreamConfig.showNowPlaying,
                 onCheckedChange = onDreamNowPlayingToggle,
                 iconRes = R.drawable.ic_music_note,
-                modifier = Modifier.settingsRightPanelItemFocus(
-                    isFirstItem = false,
-                    isLastItem = true,
-                    rightPanelFirstItemRequester = dummyFirstRequester,
-                    activeCategoryRequester = activeCategoryRequester,
-                ),
+                modifier = if (showMediaPermissionAction) {
+                    Modifier
+                } else {
+                    Modifier.settingsRightPanelItemFocus(
+                        isFirstItem = false,
+                        isLastItem = true,
+                        rightPanelFirstItemRequester = dummyFirstRequester,
+                        activeCategoryRequester = activeCategoryRequester,
+                    )
+                },
             )
+            if (showMediaPermissionAction) {
+                SettingsActionCard(
+                    title = stringResource(R.string.settings_media_access_title),
+                    subtitle = stringResource(R.string.settings_media_access_desc_disabled),
+                    iconRes = R.drawable.ic_music_note,
+                    accentColor = scheme.warning,
+                    onClick = {
+                        if (!SystemIntentHelper.openNotificationListenerSettings(context)) {
+                            onActionUnavailable()
+                        }
+                    },
+                    modifier = Modifier.settingsRightPanelItemFocus(
+                        isFirstItem = false,
+                        isLastItem = true,
+                        rightPanelFirstItemRequester = dummyFirstRequester,
+                        activeCategoryRequester = activeCategoryRequester,
+                    ),
+                )
+            }
         }
     }
 }

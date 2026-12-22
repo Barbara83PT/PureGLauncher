@@ -434,8 +434,13 @@ fun SettingsScreen(
     LaunchedEffect(hasModalOpen) {
         if (hadModalOpen && !hasModalOpen) {
             withFrameNanos { }
+            withFrameNanos { }
             isRightPanelFocused = false
-            runCatching { activeCategoryRequester.requestFocus() }
+            val restored = runCatching { activeCategoryRequester.requestFocus() }.isSuccess
+            if (!restored) {
+                kotlinx.coroutines.delay(60L)
+                runCatching { activeCategoryRequester.requestFocus() }
+            }
         }
         hadModalOpen = hasModalOpen
     }

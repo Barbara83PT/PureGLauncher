@@ -282,7 +282,7 @@ fun GlassHomeDock(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 48.dp),
+                    .padding(horizontal = 32.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 GlassTvOsPanel(
@@ -293,7 +293,7 @@ fun GlassHomeDock(
                         .semantics { testTag = "home_favorites_shelf" },
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
 
@@ -301,7 +301,7 @@ fun GlassHomeDock(
                             state = favoritesRowState,
                             modifier = Modifier.fillMaxWidth(),
                             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             itemsIndexed(

@@ -148,14 +148,20 @@ fun WallpaperSettingsScreen(
     val preview = uiState.previewOverride
     val activeScene = uiState.scene
     val activeModeSummary = if (activeScene != null) {
-        stringResource(
-            R.string.dw_qa_active_summary,
-            stringResource(activeScene.season.labelRes()),
-            stringResource(activeScene.condition.labelRes()),
-            formatMinutesOfDay(
-                if (preview.enabled) preview.timeOfDayMinutes else currentMinutesEstimate(activeScene),
-            ),
-        )
+        if (preview.enabled) {
+            stringResource(
+                R.string.dw_qa_active_summary,
+                stringResource(activeScene.season.labelRes()),
+                stringResource(activeScene.condition.labelRes()),
+                formatMinutesOfDay(preview.timeOfDayMinutes),
+            )
+        } else {
+            listOf(
+                stringResource(activeScene.season.labelRes()),
+                stringResource(activeScene.period.labelRes()),
+                stringResource(activeScene.condition.labelRes()),
+            ).joinToString(" · ")
+        }
     } else {
         stringResource(R.string.dw_qa_toggle_desc_off)
     }
@@ -315,14 +321,20 @@ fun WallpaperQaLabControls(
     val preview = uiState.previewOverride
     val activeScene = uiState.scene
     val activeModeSummary = if (activeScene != null) {
-        stringResource(
-            R.string.dw_qa_active_summary,
-            stringResource(activeScene.season.labelRes()),
-            stringResource(activeScene.condition.labelRes()),
-            formatMinutesOfDay(
-                if (preview.enabled) preview.timeOfDayMinutes else currentMinutesEstimate(activeScene),
-            ),
-        )
+        if (preview.enabled) {
+            stringResource(
+                R.string.dw_qa_active_summary,
+                stringResource(activeScene.season.labelRes()),
+                stringResource(activeScene.condition.labelRes()),
+                formatMinutesOfDay(preview.timeOfDayMinutes),
+            )
+        } else {
+            listOf(
+                stringResource(activeScene.season.labelRes()),
+                stringResource(activeScene.period.labelRes()),
+                stringResource(activeScene.condition.labelRes()),
+            ).joinToString(" · ")
+        }
     } else {
         stringResource(R.string.dw_qa_toggle_desc_off)
     }

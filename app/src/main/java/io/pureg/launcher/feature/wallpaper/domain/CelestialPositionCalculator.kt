@@ -176,7 +176,7 @@ object CelestialPositionCalculator {
         return when (condition) {
             WeatherCondition.CLEAR -> lerp(1.0f, 0.85f, cloudCoverPercent.coerceIn(0, 25) / 25f)
             WeatherCondition.PARTLY_CLOUDY -> lerp(0.70f, 0.40f, (cloudCoverPercent - 25).coerceIn(0, 45) / 45f)
-            WeatherCondition.CLOUDY -> lerp(0.18f, 0.08f, (cloudCoverPercent - 70).coerceIn(0, 30) / 30f)
+            WeatherCondition.CLOUDY -> lerp(0.28f, 0.18f, (cloudCoverPercent - 70).coerceIn(0, 30) / 30f)
             else -> 0f
         }
     }

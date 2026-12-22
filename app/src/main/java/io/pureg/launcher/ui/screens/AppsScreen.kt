@@ -80,6 +80,7 @@ import io.pureg.launcher.ui.components.PureGLoadingRow
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGVisualScheme
@@ -712,7 +713,13 @@ fun AppsScreen(
                                 LazyVerticalGrid(
                                     state = normalGridState,
                                     columns = GridCells.Fixed(iconMetrics.gridColumns),
-                                    modifier = Modifier.fillMaxSize(),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .verticalFadingEdges(
+                                            topHeight = 14.dp,
+                                            bottomHeight = 26.dp,
+                                            enabled = !ultraLight,
+                                        ),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
                                     horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
                                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -741,7 +748,13 @@ fun AppsScreen(
                                 LazyVerticalGrid(
                                     state = normalGridState,
                                     columns = GridCells.Fixed(dotCols),
-                                    modifier = Modifier.fillMaxSize(),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .verticalFadingEdges(
+                                            topHeight = 14.dp,
+                                            bottomHeight = 26.dp,
+                                            enabled = !ultraLight,
+                                        ),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
                                     horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
                                     verticalArrangement = Arrangement.spacedBy(16.dp),

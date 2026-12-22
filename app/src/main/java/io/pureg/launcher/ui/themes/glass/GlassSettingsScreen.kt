@@ -56,6 +56,7 @@ import io.pureg.launcher.ui.LauncherUiState
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGPillShape
@@ -144,7 +145,7 @@ internal fun GlassSettingsScreen(
             // 1. Painel flutuante de categorias (pílulas tvOS 999.dp)
             Column(
                 modifier = Modifier
-                    .width(196.dp)
+                    .width(232.dp)
                     .heightIn(max = 470.dp)
                     .fillMaxHeight()
                     .glassTvOsSurface(
@@ -226,9 +227,9 @@ internal fun GlassSettingsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             val ink = when {
                                 catFocused -> tokens.focusText
@@ -249,7 +250,7 @@ internal fun GlassSettingsScreen(
                                     fontSize = 14.sp,
                                 ),
                                 color = ink,
-                                maxLines = 2,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
@@ -294,9 +295,9 @@ internal fun GlassSettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         val androidInk = if (androidFocused) tokens.focusText else tokens.text.copy(alpha = 0.88f)
                         Icon(
@@ -313,7 +314,7 @@ internal fun GlassSettingsScreen(
                                 fontSize = 14.sp,
                             ),
                             color = androidInk,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
@@ -366,6 +367,7 @@ internal fun GlassSettingsScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
+                                .verticalFadingEdges(topHeight = 16.dp, bottomHeight = 22.dp, enabled = !ultraLight)
                                 .verticalScroll(detailScrollState)
                                 .padding(horizontal = 20.dp, vertical = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),

@@ -103,10 +103,10 @@ internal fun NothingHomeHero(
             Text(
                 text = dateLine.uppercase(),
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = scheme.displayFont,
+                    fontFamily = scheme.headlineFont,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.4.sp,
+                    letterSpacing = 1.2.sp,
                     shadow = inkShadow,
                 ),
                 color = inkSecondary,
@@ -153,10 +153,10 @@ internal fun NothingHomeHero(
                             stringResource(R.string.widgets_weather_title_simple)
                         }.uppercase(),
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = scheme.displayFont,
+                            fontFamily = scheme.headlineFont,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp,
+                            letterSpacing = 0.8.sp,
                         ),
                         color = moduleInkSecondary,
                         maxLines = 1,
@@ -174,10 +174,10 @@ internal fun NothingHomeHero(
                     Text(
                         text = stringResource(R.string.home_weather_set_city).uppercase(),
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = scheme.displayFont,
-                            fontSize = 16.sp,
+                            fontFamily = scheme.headlineFont,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp,
+                            letterSpacing = 0.6.sp,
                         ),
                         color = moduleInk,
                         maxLines = 1,
@@ -260,10 +260,10 @@ internal fun NothingHomeHero(
                     Text(
                         text = stringResource(R.string.nothing_system_module_title).uppercase(),
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = scheme.displayFont,
+                            fontFamily = scheme.headlineFont,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp,
+                            letterSpacing = 0.8.sp,
                         ),
                         color = moduleInkSecondary,
                         maxLines = 1,
@@ -278,10 +278,12 @@ internal fun NothingHomeHero(
                 Text(
                     text = storageRamLine,
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = scheme.displayFont,
+                        fontFamily = scheme.labelFont,
                         fontSize = 13.sp,
                         lineHeight = 16.sp,
-                        letterSpacing = 0.2.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFeatureSettings = "tnum",
+                        letterSpacing = 0.1.sp,
                     ),
                     color = moduleInk,
                     maxLines = 2,

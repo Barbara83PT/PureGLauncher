@@ -45,15 +45,15 @@ fun seasonalBadgeAnchorOffset(
     isGlass: Boolean,
 ): DpOffset = if (badge.isHatBadge()) {
     when {
-        isNothing -> DpOffset(x = (-4).dp, y = (-7).dp)
-        isGlass -> DpOffset(x = (-2).dp, y = (-8).dp)
-        else -> DpOffset(x = (-3).dp, y = (-8).dp)
+        isNothing -> DpOffset(x = (-7).dp, y = (-11).dp)
+        isGlass -> DpOffset(x = (-6).dp, y = (-12).dp)
+        else -> DpOffset(x = (-7).dp, y = (-12).dp)
     }
 } else {
     when {
-        isNothing -> DpOffset(x = (-2).dp, y = (-6).dp)
-        isGlass -> DpOffset(x = 1.dp, y = (-7).dp)
-        else -> DpOffset(x = 0.dp, y = (-7).dp)
+        isNothing -> DpOffset(x = (-4).dp, y = (-8).dp)
+        isGlass -> DpOffset(x = (-2).dp, y = (-9).dp)
+        else -> DpOffset(x = (-3).dp, y = (-9).dp)
     }
 }
 
@@ -100,9 +100,9 @@ fun SeasonalMenuBadge(
     }
     val drawOutline = !ultraLight || isNothing || scheme.isDay || isOnLightPill
     val badgeSizeModifier = if (isHat) {
-        Modifier.size(width = 22.dp, height = 18.dp)
+        Modifier.size(width = 20.dp, height = 16.dp)
     } else {
-        Modifier.size(width = 19.dp, height = 17.dp)
+        Modifier.size(width = 18.dp, height = 16.dp)
     }
 
     Canvas(modifier = modifier.then(badgeSizeModifier)) {

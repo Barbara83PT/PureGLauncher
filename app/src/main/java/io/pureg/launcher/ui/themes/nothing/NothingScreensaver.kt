@@ -1,5 +1,7 @@
 package io.pureg.launcher.ui.themes.nothing
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -92,21 +97,46 @@ internal fun NothingScreensaver(
             }
         }
 
+        val chipShape = nothingChipShape(scheme)
+        val centerPlateBg = if (scheme.isDay) {
+            Color.White.copy(alpha = 0.72f)
+        } else {
+            Color.Black.copy(alpha = 0.56f)
+        }
+        val centerPlateBorder = if (scheme.isDay) {
+            scheme.sheetBorder
+        } else {
+            Color.White.copy(alpha = 0.14f)
+        }
+        val heroTextShadow = if (scheme.isDay) {
+            null
+        } else {
+            Shadow(
+                color = Color.Black.copy(alpha = 0.85f),
+                offset = Offset(0f, 2f),
+                blurRadius = 10f,
+            )
+        }
         Column(
-            modifier = Modifier.align(Alignment.Center),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .background(centerPlateBg, nothingPanelShape(scheme))
+                .border(1.dp, centerPlateBorder, nothingPanelShape(scheme))
+                .padding(horizontal = 36.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (model.showWeekday) {
                 Text(
                     text = model.fullDateText.uppercase(),
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = scheme.displayFont,
+                        fontFamily = scheme.headlineFont,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.4.sp,
+                        letterSpacing = 1.6.sp,
+                        shadow = heroTextShadow,
                     ),
-                    color = scheme.onSurfaceVariant,
+                    color = if (scheme.isDay) scheme.onSurface else Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -121,8 +151,9 @@ internal fun NothingScreensaver(
                         fontSize = 112.sp,
                         lineHeight = 116.sp,
                         letterSpacing = 1.sp,
+                        shadow = heroTextShadow,
                     ),
-                    color = scheme.onSurface,
+                    color = if (scheme.isDay) scheme.onSurface else Color.White,
                     maxLines = 1,
                 )
                 Row(
@@ -162,13 +193,14 @@ internal fun NothingScreensaver(
                 Text(
                     text = if (media.artist.isNotBlank()) "$title — ${media.artist}" else title,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = scheme.displayFont,
+                        fontFamily = scheme.headlineFont,
                         fontSize = 15.sp,
                         lineHeight = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp,
+                        letterSpacing = 0.4.sp,
+                        shadow = heroTextShadow,
                     ),
-                    color = scheme.onSurface,
+                    color = if (scheme.isDay) scheme.onSurface else Color.White,
                     textAlign = TextAlign.Start,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -176,13 +208,26 @@ internal fun NothingScreensaver(
             }
         }
 
-        NothingMonoLabel(
-            text = stringResource(R.string.screensaver_exit_hint),
-            color = scheme.onSurfaceVariant,
-            fontSizeSp = 12,
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 4.dp),
-        )
+                .padding(bottom = 2.dp)
+                .background(
+                    color = if (scheme.isDay) Color.White.copy(alpha = 0.80f) else Color.Black.copy(alpha = 0.68f),
+                    shape = chipShape,
+                )
+                .border(
+                    width = 1.dp,
+                    color = if (scheme.isDay) scheme.sheetBorder else Color.White.copy(alpha = 0.16f),
+                    shape = chipShape,
+                )
+                .padding(horizontal = 16.dp, vertical = 7.dp),
+        ) {
+            NothingMonoLabel(
+                text = stringResource(R.string.screensaver_exit_hint),
+                color = if (scheme.isDay) scheme.onSurface else Color.White,
+                fontSizeSp = 12,
+            )
+        }
     }
 }

@@ -1008,6 +1008,12 @@ class MainActivity : ComponentActivity() {
                                 showShortToast(getString(R.string.settings_action_unavailable))
                             }
                         },
+                        isMediaListenerEnabled = uiState.isMediaListenerEnabled,
+                        onOpenNotificationListenerSettings = {
+                            if (!SystemIntentHelper.openNotificationListenerSettings(this@MainActivity)) {
+                                showShortToast(getString(R.string.settings_action_unavailable))
+                            }
+                        },
                         onRefreshSystemModules = viewModel::refreshSystemModules,
                         onComplete = {
                             forceShowOnboarding = false

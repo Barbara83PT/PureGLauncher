@@ -50,6 +50,7 @@ import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
@@ -267,11 +268,11 @@ internal fun NothingSettingsScreen(
                                         nothingSettingsCategoryLabelRes(category),
                                     ).uppercase(),
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = scheme.displayFont,
-                                        fontSize = 15.sp,
-                                        lineHeight = 19.sp,
+                                        fontFamily = scheme.headlineFont,
+                                        fontSize = 14.sp,
+                                        lineHeight = 18.sp,
                                         fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.8.sp,
+                                        letterSpacing = 0.6.sp,
                                     ),
                                     color = if (isActive) tokens.focusContent else scheme.onSurface,
                                     maxLines = 2,
@@ -354,11 +355,11 @@ internal fun NothingSettingsScreen(
                             Text(
                                 text = stringResource(io.pureg.launcher.R.string.settings_system_settings_title).uppercase(),
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = scheme.displayFont,
-                                    fontSize = 15.sp,
-                                    lineHeight = 19.sp,
+                                    fontFamily = scheme.headlineFont,
+                                    fontSize = 14.sp,
+                                    lineHeight = 18.sp,
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.8.sp,
+                                    letterSpacing = 0.6.sp,
                                 ),
                                 color = if (androidFocused) tokens.focusContent else scheme.onSurface,
                                 maxLines = 2,
@@ -387,8 +388,9 @@ internal fun NothingSettingsScreen(
                         .fillMaxHeight()
                         .onFocusChanged { onRightPanelFocusChange(it.hasFocus) }
                         .focusGroup()
+                        .verticalFadingEdges(topHeight = 16.dp, bottomHeight = 22.dp, enabled = !ultraLight)
                         .verticalScroll(detailScrollState)
-                        .padding(start = 4.dp, end = 8.dp),
+                        .padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     content = content,
                 )

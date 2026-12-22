@@ -258,6 +258,8 @@ fun OnboardingSetupDialog(
     onAccessibilityDisclosureDeclined: () -> Unit = {},
     selectedGlassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
     onGlassDayNightModeChange: (GlassDayNightMode) -> Unit = {},
+    isMediaListenerEnabled: Boolean = true,
+    onOpenNotificationListenerSettings: () -> Unit = {},
 ) {
     val perf = LocalPerformanceProfile.current
     val scheme = LocalPureGVisualScheme.current
@@ -438,11 +440,13 @@ fun OnboardingSetupDialog(
 
                                 1 -> OnboardingStepHomeAndDisclosure(
                                     homeButtonConfig = homeButtonConfig,
+                                    isMediaListenerEnabled = isMediaListenerEnabled,
                                     bodyFirstFocusRequester = bodyFirstFocusRequester,
                                     remapButtonFocusRequester = remapButtonFocusRequester,
                                     footerFocusRequester = footerFocusRequester,
                                     onAcceptAndOpenAccessibility = onOpenAccessibilitySettings,
                                     onOpenRemoteRemap = { showRemoteRemapDialog = true },
+                                    onOpenNotificationListenerSettings = onOpenNotificationListenerSettings,
                                     onDeclineAndContinue = {
                                         onAccessibilityDisclosureDeclined()
                                         step = 2
@@ -925,11 +929,13 @@ internal fun OnboardingStepLanguageAndTheme(
 @Composable
 internal fun OnboardingStepHomeAndDisclosure(
     homeButtonConfig: HomeButtonConfig,
+    isMediaListenerEnabled: Boolean = true,
     bodyFirstFocusRequester: FocusRequester,
     remapButtonFocusRequester: FocusRequester,
     footerFocusRequester: FocusRequester,
     onAcceptAndOpenAccessibility: () -> Unit,
     onOpenRemoteRemap: () -> Unit,
+    onOpenNotificationListenerSettings: () -> Unit = {},
     onDeclineAndContinue: () -> Unit,
 ) {
     val scheme = LocalPureGVisualScheme.current
@@ -987,6 +993,22 @@ internal fun OnboardingStepHomeAndDisclosure(
             label = stringResource(R.string.accessibility_disclosure_decline),
             selected = false,
             onClick = onDeclineAndContinue,
+            modifier = Modifier.focusProperties { down = footerFocusRequester },
+        )
+    }
+
+    if (!isMediaListenerEnabled) {
+        PureGSectionCard(
+            title = stringResource(R.string.settings_media_access_title),
+            description = stringResource(R.string.settings_media_access_desc_disabled),
+            iconRes = R.drawable.ic_music_note,
+            accentColor = scheme.primary,
+            descriptionMaxLines = 3,
+        )
+        PureGFilterChip(
+            label = stringResource(R.string.settings_media_access_title),
+            selected = false,
+            onClick = onOpenNotificationListenerSettings,
             modifier = Modifier.focusProperties { down = footerFocusRequester },
         )
     }

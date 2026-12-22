@@ -1,6 +1,7 @@
 package io.pureg.launcher.ui.components
 
 import android.view.KeyEvent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -225,7 +226,6 @@ fun RemoteRemapDialog(
     fun closeDialog() {
         PureGHomeAccessibilityService.setKeyLearningCallback(null)
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
     }
 
     fun describeAction(action: RemoteKeyAction): String = when (action) {
@@ -260,6 +260,29 @@ fun RemoteRemapDialog(
             return true
         }
         return runCatching { addButtonFocusRequester.requestFocus() }.isSuccess
+    }
+
+    val handleBack: () -> Unit = {
+        when (
+            RemoteRemapBackPolicy.resolveBackAction(
+                isLearningKey = isLearningKey,
+                isActionPickerOpen = editingSlot != null,
+                isFocusInRightPane = isFocusInRightPane,
+            )
+        ) {
+            RemoteRemapBackPolicy.BackOutcome.CancelLearning -> {
+                isLearningKey = false
+                pendingAddButtonFocus = true
+            }
+            RemoteRemapBackPolicy.BackOutcome.CloseActionPicker -> {
+                pendingGestureFocusSlot = editingSlot
+                editingSlot = null
+            }
+            RemoteRemapBackPolicy.BackOutcome.ReturnToLeftPane -> {
+                returnFocusToLeftPane()
+            }
+            RemoteRemapBackPolicy.BackOutcome.CloseDialog -> closeDialog()
+        }
     }
 
     val returnToLeftKey = if (layoutDirection == LayoutDirection.Rtl) {
@@ -373,29 +396,9 @@ fun RemoteRemapDialog(
     val chipShape = RoundedCornerShape(scheme.chipRadius)
 
     PureGTvDialog(
-        onDismissRequest = {
-            when (
-                RemoteRemapBackPolicy.resolveBackAction(
-                    isLearningKey = isLearningKey,
-                    isActionPickerOpen = editingSlot != null,
-                    isFocusInRightPane = isFocusInRightPane,
-                )
-            ) {
-                RemoteRemapBackPolicy.BackOutcome.CancelLearning -> {
-                    isLearningKey = false
-                    pendingAddButtonFocus = true
-                }
-                RemoteRemapBackPolicy.BackOutcome.CloseActionPicker -> {
-                    pendingGestureFocusSlot = editingSlot
-                    editingSlot = null
-                }
-                RemoteRemapBackPolicy.BackOutcome.ReturnToLeftPane -> {
-                    returnFocusToLeftPane()
-                }
-                RemoteRemapBackPolicy.BackOutcome.CloseDialog -> closeDialog()
-            }
-        },
+        onDismissRequest = handleBack,
     ) {
+        BackHandler(enabled = !isLearningKey, onBack = handleBack)
         PureGGlassDialogSurface(
             modifier = Modifier
                 .widthIn(min = 760.dp, max = 880.dp)
@@ -443,10 +446,10 @@ fun RemoteRemapDialog(
                                 Text(
                                     text = if (isNothing) dialogTitle.uppercase() else dialogTitle,
                                     style = MaterialTheme.typography.titleLarge.copy(
-                                        fontFamily = if (isNothing) scheme.displayFont else scheme.headlineFont,
+                                        fontFamily = scheme.headlineFont,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 20.sp,
-                                        letterSpacing = if (isNothing) 1.sp else 0.sp,
+                                        letterSpacing = if (isNothing) 0.6.sp else 0.sp,
                                     ),
                                     color = scheme.onSurface,
                                     maxLines = 1,
@@ -1070,9 +1073,9 @@ fun RemoteRemapDialog(
                                 Text(
                                     text = if (isNothing) learningTitle.uppercase() else learningTitle,
                                     style = MaterialTheme.typography.titleLarge.copy(
-                                        fontFamily = if (isNothing) scheme.displayFont else scheme.headlineFont,
+                                        fontFamily = scheme.headlineFont,
                                         fontWeight = FontWeight.Bold,
-                                        letterSpacing = if (isNothing) 1.sp else 0.sp,
+                                        letterSpacing = if (isNothing) 0.6.sp else 0.sp,
                                     ),
                                     color = scheme.onSurface,
                                     textAlign = TextAlign.Center,
@@ -1175,9 +1178,9 @@ private fun RemapPrimaryAddButton(
             Text(
                 text = if (isNothing) label.uppercase() else label,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = if (isNothing) scheme.displayFont else scheme.labelFont,
+                    fontFamily = scheme.labelFont,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = if (isNothing) 0.8.sp else 0.sp,
+                    letterSpacing = if (isNothing) 0.5.sp else 0.sp,
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1266,6 +1269,20 @@ private fun RemapLeftKeyRow(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     badges.forEach { badge ->
+                        val badgeFg = when {
+                            isFocused -> scheme.itemFocusedText
+                            selected -> if (isNothing) scheme.onSurface else scheme.onPrimaryContainer
+                            else -> scheme.onSurfaceVariant
+                        }
+                        val badgeBg = when {
+                            isFocused -> scheme.itemFocusedText.copy(alpha = 0.16f)
+                            selected -> if (isNothing) {
+                                nothingTokens.focusDot.copy(alpha = 0.24f)
+                            } else {
+                                scheme.onPrimaryContainer.copy(alpha = 0.20f)
+                            }
+                            else -> scheme.surfaceContainerHighest
+                        }
                         Text(
                             text = badge,
                             style = MaterialTheme.typography.labelSmall.copy(
@@ -1275,16 +1292,10 @@ private fun RemapLeftKeyRow(
                                 fontFeatureSettings = "tnum",
                                 letterSpacing = if (isNothing) 0.5.sp else 0.sp,
                             ),
-                            color = if (isFocused) scheme.itemFocusedText else scheme.onPrimaryContainer,
+                            color = badgeFg,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(scheme.chipRadius))
-                                .background(
-                                    if (isFocused) {
-                                        scheme.itemFocusedText.copy(alpha = 0.14f)
-                                    } else {
-                                        scheme.primaryContainer
-                                    },
-                                )
+                                .background(badgeBg)
                                 .padding(horizontal = 7.dp, vertical = 2.dp),
                             maxLines = 1,
                         )
@@ -1480,9 +1491,9 @@ private fun RemapCompactButton(
             Text(
                 text = if (isNothing) label.uppercase() else label,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = if (isNothing) scheme.displayFont else scheme.labelFont,
+                    fontFamily = scheme.labelFont,
                     fontWeight = if (highlighted) FontWeight.Bold else FontWeight.SemiBold,
-                    letterSpacing = if (isNothing) 0.7.sp else 0.sp,
+                    letterSpacing = if (isNothing) 0.5.sp else 0.sp,
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

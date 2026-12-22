@@ -185,7 +185,11 @@ fun PureGTvDialog(
 ) {
     Dialog(
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true,
+            usePlatformDefaultWidth = false,
+        ),
     ) {
         Box(
             modifier = modifier.padding(horizontal = 48.dp, vertical = 28.dp),

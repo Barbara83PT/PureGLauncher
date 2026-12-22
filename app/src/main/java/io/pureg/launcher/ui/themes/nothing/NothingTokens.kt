@@ -116,11 +116,11 @@ internal fun NothingSectionHeader(
         Text(
             text = title.uppercase(),
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = scheme.displayFont,
+                fontFamily = scheme.headlineFont,
                 fontSize = titleSp.sp,
                 lineHeight = (titleSp + 4).sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 1.2.sp,
+                letterSpacing = 1.0.sp,
             ),
             color = titleColor ?: scheme.onSurface,
             maxLines = 1,
@@ -183,10 +183,10 @@ internal fun NothingTechChip(
         Text(
             text = text.uppercase(),
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = scheme.displayFont,
+                fontFamily = scheme.headlineFont,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp,
+                letterSpacing = 0.6.sp,
             ),
             color = if (emphasized) tokens.focusContent else scheme.onSurface,
             maxLines = 1,
