@@ -12,16 +12,20 @@ import kotlin.math.sin
  */
 object CelestialPositionCalculator {
 
-    // Alinhado ao horizonte oceânico (y≈0.422) e às colinas da cena costeira em sky_mask.webp
-    const val DEFAULT_HORIZON_Y: Float = 0.422f
-    const val DEFAULT_SUN_ARC_HEIGHT: Float = 0.24f
-    const val DEFAULT_MOON_ARC_HEIGHT: Float = 0.26f
-    const val ARC_MIN_X: Float = 0.26f
-    const val ARC_MAX_X: Float = 0.78f
+    // Slots simétricos confinados à janela 100% livre (alpha == 255) da sky_mask.webp
+    // acima da montanha esquerda, longe do telhado da cabana e abaixo da barra superior.
+    const val DEFAULT_HORIZON_Y: Float = 0.260f
+    const val DEFAULT_MOON_HORIZON_Y: Float = 0.250f
+    const val DEFAULT_SUN_ARC_HEIGHT: Float = 0.040f
+    const val DEFAULT_MOON_ARC_HEIGHT: Float = 0.052f
+    const val ARC_MIN_X: Float = 0.36f
+    const val ARC_MAX_X: Float = 0.68f
     const val ARC_CENTER_X: Float = (ARC_MIN_X + ARC_MAX_X) / 2f
 
-    // Slot da subida média-esquerda (Meio da manhã); a descida média-direita é o espelho simétrico
-    const val MID_STAGE_X: Float = 0.39f
+    // Slot da subida média-esquerda (Meio da manhã / Início da noite); a descida média-direita é simétrica
+    const val MID_STAGE_X: Float = 0.44f
+
+    private const val MIN_EDGE_FADE: Float = 0.80f
 
     private const val COLOR_HORIZON_WARM = 0xFFFF9E44L
     private const val COLOR_LOW_SUN = 0xFFFFB35CL
@@ -39,6 +43,7 @@ object CelestialPositionCalculator {
         sunArcHeight: Float = DEFAULT_SUN_ARC_HEIGHT,
         moonArcHeight: Float = DEFAULT_MOON_ARC_HEIGHT,
         useFixedNightArcForMoon: Boolean = false,
+        moonHorizonY: Float = DEFAULT_MOON_HORIZON_Y,
     ): CelestialState {
         val weatherFactor = computeWeatherTransmission(condition, cloudCoverPercent)
 
@@ -52,7 +57,7 @@ object CelestialPositionCalculator {
             sunAltitude = altitude
             val sunX = stageSlotX(stage)
             val sunY = horizonY - altitude * sunArcHeight
-            val edgeFade = (altitude / 0.05f).coerceIn(0.20f, 1f)
+            val edgeFade = (altitude / 0.05f).coerceIn(MIN_EDGE_FADE, 1f)
             val sunAlpha = (weatherFactor * edgeFade).coerceIn(0f, 1f)
             SunPosition(
                 x = sunX,
@@ -103,7 +108,7 @@ object CelestialPositionCalculator {
             val stage = CelestialStage.fromProgress(moonProgress)
             val moonAlt = stageSlotAltitude(stage)
             val moonX = stageSlotX(stage)
-            val moonY = horizonY - moonAlt * moonArcHeight
+            val moonY = moonHorizonY - moonAlt * moonArcHeight
             // Eixo de rotação fixo em 0° para as fases lunares ficarem sempre verticais e naturais na TV
             val rotationDeg = 0f
 
@@ -115,7 +120,7 @@ object CelestialPositionCalculator {
                     sunAltitude < 0.25f -> 0.65f
                     else -> 0.30f
                 }
-                val edgeFade = (moonAlt / 0.05f).coerceIn(0.25f, 1f)
+                val edgeFade = (moonAlt / 0.05f).coerceIn(MIN_EDGE_FADE, 1f)
                 (weatherFactor * daylightAttenuation * edgeFade).coerceIn(0f, 1f)
             }
             MoonPosition(
@@ -132,7 +137,7 @@ object CelestialPositionCalculator {
         } else {
             MoonPosition(
                 x = ARC_MIN_X,
-                y = horizonY,
+                y = moonHorizonY,
                 rotationDeg = 0f,
                 alpha = 0f,
                 phaseIndex = moonPhase.moonPhaseIndex,

@@ -2,6 +2,13 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.9] - 2026-12-23
+
+### Hotfix — Arco Lunar & Solar 100% Visível
+- **Patamares celestes confinados à janela livre da `sky_mask.webp`:** reposicionados os 5 patamares discretos (`RISE`, `EARLY`, `ZENITH`, `LATE`, `SET`) em `CelestialPositionCalculator.kt` para garantir 100% do disco lunar e solar visível (`alpha == 255`) sobre o vale aberto entre a montanha esquerda, o telhado da cabana e a barra superior (`ARC_MIN_X = 0.36f`, `MID_STAGE_X = 0.44f`, `ARC_CENTER_X = 0.52f`, `ARC_MAX_X = 0.68f`, `DEFAULT_HORIZON_Y = 0.260f`, `DEFAULT_MOON_HORIZON_Y = 0.250f`, `DEFAULT_SUN_ARC_HEIGHT = 0.040f`, `DEFAULT_MOON_ARC_HEIGHT = 0.052f`).
+- **Visibilidade nítida ao anoitecer e ao amanhecer:** elevado `MIN_EDGE_FADE` de `0.25f` (Lua) / `0.20f` (Sol) para `0.80f` em `RISE`/`SET`, garantindo contraste natural e limpo logo ao cair da noite e antes do nascer do sol, tanto em modo real como em pré-visualização.
+- **Testes unitários:** atualizados e alargados os testes em `CelestialPositionCalculatorTest.kt` (420/420 testes a passar), incluindo o cenário real das 18:25 WET em Montijo e o patamar `SET` antes e no nascer do sol.
+
 ## [1.0.0.8] - 2026-12-23
 
 ### Lua & Sol Dinâmicos e 11 Wallpapers WebP Afinados
