@@ -2,6 +2,12 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.13] - 2026-12-23
+
+- **Fundo dinâmico mais nítido em TVs Full HD e 4K:** máscaras do céu e da água carregadas em resolução nativa e filtragem de alta qualidade em hardware compatível (mantendo o modo Ultra Leve otimizado para boxes mais modestas).
+- **Aplicação mais leve e limpa:** removidos componentes antigos já sem uso (antiga ponte/cofre de tokens da OTA, preferências antigas e dependências desnecessárias — menos ~2 700 linhas de código).
+- **Melhorias de estabilidade:** estado da permissão de *Continuar a Ver* via CleanYourTV sincronizado corretamente e foco inicial do modal Clean Debloat mais consistente.
+
 ## [1.0.0.12] - 2026-12-23
 
 - **Atualizações mais claras:** novo ecrã de atualizações sem cortes no topo nem no fundo, novidades legíveis com scroll pelo comando, rodapé numa única linha e remoção da «Configuração Avançada» redundante.

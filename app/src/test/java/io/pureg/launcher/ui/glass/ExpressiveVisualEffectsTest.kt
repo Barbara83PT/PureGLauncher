@@ -25,8 +25,6 @@ class ExpressiveVisualEffectsTest {
         val api26 = ExpressiveVisualConfig.evaluate(
             sdkInt = 26,
             memoryProfile = profile,
-            liquidGlassEnabled = true,
-            liquidClockEnabled = true,
         )
         assertTrue(api26.enableSheen)
         assertTrue(api26.enableAdaptiveFocusGlow)
@@ -39,8 +37,6 @@ class ExpressiveVisualEffectsTest {
         val api31 = ExpressiveVisualConfig.evaluate(
             sdkInt = 31,
             memoryProfile = profile,
-            liquidGlassEnabled = true,
-            liquidClockEnabled = true,
         )
         assertTrue(api31.enableDialogBackdropBlur)
         assertFalse(api31.enableLiquidGlassShader)
@@ -49,8 +45,6 @@ class ExpressiveVisualEffectsTest {
         val api34 = ExpressiveVisualConfig.evaluate(
             sdkInt = 34,
             memoryProfile = profile,
-            liquidGlassEnabled = true,
-            liquidClockEnabled = true,
         )
         assertTrue(api34.enableDialogBackdropBlur)
         assertTrue(api34.enableLiquidGlassShader)
@@ -58,13 +52,11 @@ class ExpressiveVisualEffectsTest {
     }
 
     @Test
-    fun `modo ultra-leve manual desativa simultaneamente Fase 1 e Fase 2 mesmo com toggles ativos`() {
+    fun `modo ultra-leve manual desativa simultaneamente Fase 1 e Fase 2`() {
         val ultraLightProfile = boxProfile(forceUltraLight = true)
         val config = ExpressiveVisualConfig.evaluate(
             sdkInt = 34,
             memoryProfile = ultraLightProfile,
-            liquidGlassEnabled = true,
-            liquidClockEnabled = true,
         )
 
         assertTrue(config.ultraLightActive)
@@ -75,23 +67,6 @@ class ExpressiveVisualEffectsTest {
         assertFalse(config.enableDialogBackdropBlur)
         assertFalse(config.enableLiquidGlassShader)
         assertFalse(config.enableLiquidClock)
-    }
-
-    @Test
-    fun `toggles individuais em Aparencia desativam Liquid Glass ou Relogio sem desligar Fase 1`() {
-        val profile = boxProfile(forceUltraLight = false)
-        val onlyBasicGlass = ExpressiveVisualConfig.evaluate(
-            sdkInt = 34,
-            memoryProfile = profile,
-            liquidGlassEnabled = false,
-            liquidClockEnabled = false,
-        )
-
-        assertTrue(onlyBasicGlass.enableSheen)
-        assertTrue(onlyBasicGlass.enableAdaptiveFocusGlow)
-        assertFalse(onlyBasicGlass.enableDialogBackdropBlur)
-        assertFalse(onlyBasicGlass.enableLiquidGlassShader)
-        assertFalse(onlyBasicGlass.enableLiquidClock)
     }
 
     @Test

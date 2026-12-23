@@ -47,20 +47,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
-import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.google.zxing.common.BitMatrix
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.core.qr.SimklQrWriter
-import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.glass.PureGSideSheet
-import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
-import io.pureg.launcher.ui.glass.PureGTvDialog
 import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGTokens
@@ -81,10 +75,8 @@ fun PrivacyPolicyDialog(
     onClosedFocusRequester: FocusRequester? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
-    val closeFocusRequester = remember { FocusRequester() }
     var qrMatrix by remember(policyUrl) { mutableStateOf<BitMatrix?>(null) }
 
     fun dismissWithRestore() {
@@ -167,228 +159,6 @@ fun PrivacyPolicyDialog(
             )
         }
         return
-    }
-
-    LaunchedEffect(Unit) {
-        runCatching { closeFocusRequester.requestFocus() }
-    }
-
-    PureGTvDialog(onDismissRequest = { dismissWithRestore() }) {
-        var isFallbackBodyFocused by remember { mutableStateOf(false) }
-        PureGGlassDialogSurface(
-            modifier = Modifier
-                .widthIn(min = 560.dp, max = 820.dp)
-                .heightIn(max = 470.dp),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(R.string.privacy_policy_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = scheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.privacy_policy_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurfaceVariant,
-                    )
-                }
-
-                // Corpo com scroll por D-Pad (CIMA/BAIXO) totalmente legível offline
-                val fallbackStepPx = with(LocalDensity.current) { 110.dp.roundToPx() }
-                Surface(
-                    shape = RoundedCornerShape(scheme.cardRadius),
-                    colors = SurfaceDefaults.colors(
-                        containerColor = scheme.cardSurface,
-                        contentColor = scheme.onSurface,
-                    ),
-                    border = if (isFallbackBodyFocused) {
-                        Border(
-                            border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
-                            shape = RoundedCornerShape(scheme.cardRadius),
-                        )
-                    } else {
-                        Border.None
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .heightIn(min = 180.dp, max = 300.dp)
-                        .onFocusChanged { isFallbackBodyFocused = it.isFocused }
-                        .onPreviewKeyEvent { event ->
-                            if (event.type == KeyEventType.KeyDown) {
-                                when (event.key) {
-                                    Key.DirectionDown -> {
-                                        if (scrollState.value < scrollState.maxValue) {
-                                            scope.launch {
-                                                scrollState.animateScrollTo(
-                                                    (scrollState.value + fallbackStepPx).coerceAtMost(scrollState.maxValue),
-                                                )
-                                            }
-                                            true
-                                        } else {
-                                            false
-                                        }
-                                    }
-                                    Key.DirectionUp -> {
-                                        if (scrollState.value > 0) {
-                                            scope.launch {
-                                                scrollState.animateScrollTo(
-                                                    (scrollState.value - fallbackStepPx).coerceAtLeast(0),
-                                                )
-                                            }
-                                            true
-                                        } else {
-                                            false
-                                        }
-                                    }
-                                    else -> false
-                                }
-                            } else {
-                                false
-                            }
-                        }
-                        .focusable(),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalFadingEdges(enabled = !ultraLight)
-                            .verticalScroll(scrollState)
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(18.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            PrivacyPolicySection(
-                                title = stringResource(R.string.privacy_policy_section_local_title),
-                                body = stringResource(R.string.privacy_policy_section_local_body),
-                            )
-                            PrivacyPolicySection(
-                                title = stringResource(R.string.privacy_policy_section_network_title),
-                                body = stringResource(R.string.privacy_policy_section_network_body),
-                            )
-                            PrivacyPolicySection(
-                                title = stringResource(R.string.privacy_policy_section_permissions_title),
-                                body = stringResource(R.string.privacy_policy_section_permissions_body),
-                            )
-                            PrivacyPolicySection(
-                                title = stringResource(R.string.privacy_policy_section_control_title),
-                                body = stringResource(R.string.privacy_policy_section_control_body),
-                            )
-                        }
-
-                        // Coluna direita: QR Code oficial + URL público
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.widthIn(max = 172.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(136.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Color.White)
-                                    .padding(8.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                val matrix = qrMatrix
-                                if (matrix != null) {
-                                    BitMatrixQrGraphic(
-                                        matrix = matrix,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                            }
-                            Text(
-                                text = stringResource(R.string.privacy_policy_qr_hint),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                                color = scheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-
-                // Rodapé: URL público + botão Fechar focado por defeito (também faz scroll com CIMA/BAIXO)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f).padding(end = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.privacy_policy_url_label),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
-                            ),
-                            color = scheme.accent,
-                        )
-                        Text(
-                            text = policyUrl,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-
-                    PureGFilterChip(
-                        label = stringResource(R.string.app_menu_close),
-                        selected = true,
-                        onClick = { dismissWithRestore() },
-                        modifier = Modifier
-                            .focusRequester(closeFocusRequester)
-                            .onPreviewKeyEvent { event ->
-                                if (event.type == KeyEventType.KeyDown) {
-                                    when (event.key) {
-                                        Key.DirectionUp -> {
-                                            if (scrollState.value > 0) {
-                                                scope.launch {
-                                                    scrollState.animateScrollTo(
-                                                        (scrollState.value - fallbackStepPx).coerceAtLeast(0),
-                                                    )
-                                                }
-                                                true
-                                            } else {
-                                                false
-                                            }
-                                        }
-                                        Key.DirectionDown -> {
-                                            if (scrollState.value < scrollState.maxValue) {
-                                                scope.launch {
-                                                    scrollState.animateScrollTo(
-                                                        (scrollState.value + fallbackStepPx).coerceAtMost(scrollState.maxValue),
-                                                    )
-                                                }
-                                                true
-                                            } else {
-                                                false
-                                            }
-                                        }
-                                        else -> false
-                                    }
-                                } else {
-                                    false
-                                }
-                            },
-                    )
-                }
-            }
-        }
     }
 }
 

@@ -21,39 +21,6 @@ object SystemIntentHelper {
         )
     }
 
-    fun openNetworkSettings(context: Context): Boolean {
-        return launchFirstAvailable(
-            context = context,
-            intents = listOf(
-                Intent(Settings.ACTION_WIFI_SETTINGS),
-                Intent("android.settings.WIRELESS_SETTINGS"),
-                Intent(Settings.ACTION_SETTINGS),
-            ),
-        )
-    }
-
-    fun openBluetoothSettings(context: Context): Boolean {
-        return launchFirstAvailable(
-            context = context,
-            intents = listOf(
-                Intent(Settings.ACTION_BLUETOOTH_SETTINGS),
-                Intent("android.settings.ADD_ACCESSORY"),
-                Intent(Settings.ACTION_SETTINGS),
-            ),
-        )
-    }
-
-    fun openManageAppsSettings(context: Context): Boolean {
-        return launchFirstAvailable(
-            context = context,
-            intents = listOf(
-                Intent(Settings.ACTION_MANAGE_ALL_APPLICATIONS_SETTINGS),
-                Intent(Settings.ACTION_APPLICATION_SETTINGS),
-                Intent(Settings.ACTION_SETTINGS),
-            ),
-        )
-    }
-
     fun openAppDetailsSettings(
         context: Context,
         packageName: String = context.packageName,
@@ -90,18 +57,6 @@ object SystemIntentHelper {
         )
     }
 
-    fun startSystemScreensaver(context: Context): Boolean {
-        return launchFirstAvailable(
-            context = context,
-            intents = listOf(
-                Intent(Intent.ACTION_MAIN).apply {
-                    setClassName("com.android.systemui", "com.android.systemui.Somnambulator")
-                },
-                Intent("android.intent.action.DREAM"),
-            ),
-        )
-    }
-
     fun openHomeLauncherSettings(context: Context): Boolean {
         return launchFirstAvailable(
             context = context,
@@ -131,31 +86,6 @@ object SystemIntentHelper {
                         "com.android.settings.Settings\$AccessibilitySettingsActivity",
                     )
                 },
-                Intent(Settings.ACTION_SETTINGS),
-            ),
-        )
-    }
-
-    fun openTvInputsOrDisplaySettings(context: Context): Boolean {
-        return launchFirstAvailable(
-            context = context,
-            intents = listOf(
-                Intent("android.settings.TV_SETTINGS"),
-                Intent("com.android.tv.action.OPEN_INPUT_PICKER"),
-                Intent(Settings.ACTION_DISPLAY_SETTINGS),
-                Intent(Settings.ACTION_SOUND_SETTINGS),
-                Intent(Settings.ACTION_SETTINGS),
-            ),
-        )
-    }
-
-    fun openTvPictureAndSoundSettings(context: Context): Boolean {
-        return launchFirstAvailable(
-            context = context,
-            intents = listOf(
-                Intent("android.settings.PICTURE_SETTINGS"),
-                Intent(Settings.ACTION_DISPLAY_SETTINGS),
-                Intent(Settings.ACTION_SOUND_SETTINGS),
                 Intent(Settings.ACTION_SETTINGS),
             ),
         )

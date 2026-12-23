@@ -135,9 +135,6 @@ fun WatchNextScreen(
     val watchNext = uiState.watchNextData
     val shelves = uiState.watchNextShelves
     val cardFormat = uiState.watchNextCardFormat
-    val showDiagnostics = uiState.showWatchNextDiagnostics
-    val diagnosticText = uiState.watchNextDiagnosticText
-    var pendingRefreshToast by remember { mutableStateOf(false) }
     var focusedProgram by remember { mutableStateOf<WatchNextProgramItem?>(null) }
     var activeHeroItem by remember { mutableStateOf<ContinueWatchingItem?>(null) }
     val enrichedPosterUrls = uiState.watchNextPosterUrls
@@ -176,15 +173,6 @@ fun WatchNextScreen(
         if (uiState.tmdbEnrichmentEnabled) {
             val enriched = runSuspendCatching { onEnrichContinueWatching(baseItem) }.getOrDefault(baseItem)
             activeHeroItem = enriched
-        }
-    }
-
-    LaunchedEffect(watchNext.isLoading, watchNext.lastUpdatedAtMillis, showDiagnostics, diagnosticText) {
-        if (pendingRefreshToast && !watchNext.isLoading) {
-            pendingRefreshToast = false
-            if (showDiagnostics && !diagnosticText.isNullOrBlank()) {
-                Toast.makeText(context, diagnosticText, Toast.LENGTH_LONG).show()
-            }
         }
     }
 
@@ -296,18 +284,11 @@ fun WatchNextScreen(
                             icon = Icons.Rounded.Refresh,
                             highlighted = false,
                             darkCinemaAdapted = isDarkCinemaBackdrop,
-                            onClick = {
-                                pendingRefreshToast = showDiagnostics
-                                onRefresh()
-                            },
+                            onClick = { onRefresh() },
                             modifier = headerActionNavModifier,
                         )
                     }
                 }
-            }
-
-            if (showDiagnostics && !diagnosticText.isNullOrBlank()) {
-                WatchNextDiagnosticBar(summary = diagnosticText)
             }
         }
 
@@ -1227,53 +1208,6 @@ private fun WatchNextRestrictedStateCard(
                 icon = Icons.Rounded.Settings,
                 highlighted = false,
                 onClick = onConfigureServices,
-            )
-        }
-    }
-}
-
-/**
- * Barra tonal discreta com diagnóstico técnico detalhado por serviço.
- */
-@Composable
-private fun WatchNextDiagnosticBar(
-    summary: String,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = LocalPureGVisualScheme.current
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = SurfaceDefaults.colors(
-            containerColor = scheme.sheetSurface,
-            contentColor = scheme.onSurfaceVariant,
-        ),
-        border = Border(
-            border = BorderStroke(1.dp, scheme.sheetBorder),
-            shape = RoundedCornerShape(12.dp),
-        ),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_shield_clean),
-                contentDescription = null,
-                tint = scheme.secondary,
-                modifier = Modifier.size(16.dp),
-            )
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = scheme.bodyFont,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                ),
-                color = scheme.onSurfaceVariant,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }

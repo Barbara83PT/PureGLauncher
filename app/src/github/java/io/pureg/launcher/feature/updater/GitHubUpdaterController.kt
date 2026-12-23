@@ -15,13 +15,12 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Controla a configuração local do token GitHub, validação automática de acesso ao repositório,
- * procura de releases e autoinstalação do APK `debloat`.
+ * Controla a procura pública de releases no GitHub, transferência com validação SHA-256
+ * e autoinstalação do APK.
  */
 class GitHubUpdaterController(context: Context) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val vault = GitHubTokenVault(appContext)
     private val client = GitHubReleaseClient()
     private val updatesCacheDir = File(appContext.cacheDir, "updates")
 
@@ -35,43 +34,16 @@ class GitHubUpdaterController(context: Context) {
         GitHubUpdaterUiState(
             currentVersionName = BuildConfig.VERSION_NAME,
             repositorySlug = BuildConfig.GITHUB_UPDATE_REPO,
-            hasSavedToken = false,
-            maskedToken = "",
             canRequestPackageInstalls = false,
         ),
     )
     val uiState: StateFlow<GitHubUpdaterUiState> = _uiState.asStateFlow()
 
-    private val bridgeServer = LocalTokenBridgeServer(
-        scope = scope,
-        onTokenReceived = { token ->
-            saveTokenAndVerifyInternal(token, receivedFromPhone = true)
-        },
-        onBridgeStopped = {
-            _uiState.update { state ->
-                state.copy(
-                    bridgeState = state.bridgeState.copy(
-                        isRunning = false,
-                        accessUrls = emptyList(),
-                        pinCode = "",
-                    ),
-                )
-            }
-        },
-    )
-
     init {
         scope.launch {
-            val initialRepo = vault.loadRepoSlug(BuildConfig.GITHUB_UPDATE_REPO)
-            val initialToken = vault.loadToken()
             val canInstall = ApkSelfInstaller.canRequestPackageInstalls(appContext)
             _uiState.update {
-                it.copy(
-                    repositorySlug = initialRepo,
-                    hasSavedToken = initialToken != null,
-                    maskedToken = GitHubTokenVault.maskToken(initialToken),
-                    canRequestPackageInstalls = canInstall,
-                )
+                it.copy(canRequestPackageInstalls = canInstall)
             }
             cleanupStaleCache()
         }
@@ -117,62 +89,6 @@ class GitHubUpdaterController(context: Context) {
         }
     }
 
-    fun saveToken(rawToken: String) {
-        scope.launch {
-            saveTokenAndVerifyInternal(rawToken, receivedFromPhone = false)
-        }
-    }
-
-    fun clearToken() {
-        scope.launch {
-            vault.clearToken()
-            _uiState.update {
-                it.copy(
-                    hasSavedToken = false,
-                    maskedToken = "",
-                    tokenVerified = false,
-                    phase = UpdatePhase.IDLE,
-                    errorKind = null,
-                    errorDetail = null,
-                    bridgeState = it.bridgeState.copy(receivedFromPhone = false),
-                )
-            }
-        }
-    }
-
-    fun saveRepositorySlug(rawSlug: String) {
-        val normalized = GitHubVersionComparator.normalizeRepoSlug(rawSlug)
-        if (!GitHubVersionComparator.isValidRepoSlug(normalized)) {
-            _uiState.update {
-                it.copy(
-                    phase = UpdatePhase.ERROR,
-                    errorKind = UpdaterErrorKind.INVALID_REPO,
-                    errorDetail = null,
-                )
-            }
-            return
-        }
-        checkJob?.cancel()
-        downloadJob?.cancel()
-        checkJob = scope.launch {
-            vault.saveRepoSlug(normalized)
-            UpdateCheckStateStore.clear(updatesCacheDir)
-            _uiState.update {
-                it.copy(
-                    repositorySlug = normalized,
-                    tokenVerified = false,
-                    latestRelease = null,
-                    downloadedApkPath = null,
-                    downloadProgressPercent = 0,
-                    errorKind = null,
-                    errorDetail = null,
-                    phase = UpdatePhase.IDLE,
-                )
-            }
-            checkForUpdatesInternal()
-        }
-    }
-
     fun checkForUpdates() {
         if (downloadJob?.isActive == true) return
         checkJob?.cancel()
@@ -182,7 +98,6 @@ class GitHubUpdaterController(context: Context) {
     }
 
     private suspend fun checkForUpdatesInternal(
-        tokenOverride: String? = null,
         previousEtag: String? = null,
     ): GitHubReleaseClient.ReleaseFetchResult {
         val repo = _uiState.value.repositorySlug
@@ -195,17 +110,16 @@ class GitHubUpdaterController(context: Context) {
             )
         }
 
-        val effectiveToken = tokenOverride ?: vault.loadToken()
-        val result = client.fetchLatestRelease(repo, effectiveToken, previousEtag)
+        val result = client.fetchLatestRelease(repo, previousEtag)
         when (result) {
             is GitHubReleaseClient.ReleaseFetchResult.Failure ->
-                applyCheckFailure(result, effectiveToken)
+                applyCheckFailure(result)
             is GitHubReleaseClient.ReleaseFetchResult.Success -> {
-                applyReleaseToState(result.release, effectiveToken)
+                applyReleaseToState(result.release)
                 persistCheckState(result.etag, result.rawJson)
             }
             is GitHubReleaseClient.ReleaseFetchResult.NotModified ->
-                applyNotModified(effectiveToken, previousEtag)
+                applyNotModified(previousEtag)
         }
         return result
     }
@@ -222,29 +136,18 @@ class GitHubUpdaterController(context: Context) {
 
     private fun applyCheckFailure(
         result: GitHubReleaseClient.ReleaseFetchResult.Failure,
-        effectiveToken: String?,
     ) {
-        val verifiedState = if (
-            result.errorKind == UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED ||
-            result.errorKind == UpdaterErrorKind.REPO_ACCESS_DENIED
-        ) {
-            false
-        } else {
-            _uiState.value.tokenVerified
-        }
         _uiState.update {
             it.copy(
                 phase = UpdatePhase.ERROR,
                 errorKind = result.errorKind,
                 errorDetail = result.detail,
-                tokenVerified = verifiedState,
             )
         }
     }
 
     private fun applyReleaseToState(
         release: GitHubReleaseInfo,
-        effectiveToken: String?,
     ) {
         val isNewer = GitHubVersionComparator.isRemoteNewer(
             currentVersion = BuildConfig.VERSION_NAME,
@@ -260,7 +163,6 @@ class GitHubUpdaterController(context: Context) {
                 phase = if (isNewer) UpdatePhase.UPDATE_AVAILABLE else UpdatePhase.UP_TO_DATE,
                 latestRelease = info,
                 downloadedApkPath = if (keepDownloaded) it.downloadedApkPath else null,
-                tokenVerified = !effectiveToken.isNullOrBlank(),
                 errorKind = null,
                 errorDetail = null,
             )
@@ -268,13 +170,12 @@ class GitHubUpdaterController(context: Context) {
     }
 
     private suspend fun applyNotModified(
-        effectiveToken: String?,
         previousEtag: String?,
     ) {
         val cachedRelease = UpdateCheckStateStore.load(updatesCacheDir)
             ?.let { state -> runCatching { GitHubReleaseParser.parseLatestRelease(state.rawJson) }.getOrNull() }
         if (cachedRelease != null) {
-            applyReleaseToState(cachedRelease, effectiveToken)
+            applyReleaseToState(cachedRelease)
             return
         }
         if (previousEtag.isNullOrBlank()) {
@@ -285,13 +186,13 @@ class GitHubUpdaterController(context: Context) {
             return
         }
         // Cache perdida: refetch completo único (sem ETag).
-        when (val retry = client.fetchLatestRelease(_uiState.value.repositorySlug, effectiveToken, null)) {
+        when (val retry = client.fetchLatestRelease(_uiState.value.repositorySlug, null)) {
             is GitHubReleaseClient.ReleaseFetchResult.Success -> {
-                applyReleaseToState(retry.release, effectiveToken)
+                applyReleaseToState(retry.release)
                 persistCheckState(retry.etag, retry.rawJson)
             }
             is GitHubReleaseClient.ReleaseFetchResult.Failure ->
-                applyCheckFailure(retry, effectiveToken)
+                applyCheckFailure(retry)
             is GitHubReleaseClient.ReleaseFetchResult.NotModified ->
                 _uiState.update {
                     it.copy(phase = UpdatePhase.UP_TO_DATE, errorKind = null, errorDetail = null)
@@ -331,7 +232,6 @@ class GitHubUpdaterController(context: Context) {
             when (
                 val res = client.downloadAsset(
                     asset = release.apkAsset,
-                    token = vault.loadToken(),
                     destFile = destFile,
                     onProgress = { pct ->
                         _uiState.update { it.copy(downloadProgressPercent = pct) }
@@ -415,45 +315,6 @@ class GitHubUpdaterController(context: Context) {
         }
     }
 
-    fun startPhoneTokenBridge(copy: LocalTokenBridgeServer.BridgeUiCopy) {
-        scope.launch {
-            val info = bridgeServer.start(copy)
-            if (info != null) {
-                _uiState.update {
-                    it.copy(
-                        bridgeState = LocalTokenBridgeState(
-                            isRunning = true,
-                            accessUrls = info.accessUrls,
-                            pinCode = info.pinCode,
-                            receivedFromPhone = false,
-                        ),
-                    )
-                }
-            } else {
-                _uiState.update {
-                    it.copy(
-                        phase = UpdatePhase.ERROR,
-                        errorKind = UpdaterErrorKind.NETWORK_OR_IO,
-                        errorDetail = "BridgeStartFailed",
-                    )
-                }
-            }
-        }
-    }
-
-    fun stopPhoneTokenBridge() {
-        bridgeServer.stop()
-        _uiState.update { state ->
-            state.copy(
-                bridgeState = state.bridgeState.copy(
-                    isRunning = false,
-                    accessUrls = emptyList(),
-                    pinCode = "",
-                ),
-            )
-        }
-    }
-
     private suspend fun launchInstallerInternal(apkFile: File) {
         val validPackage = ApkSelfInstaller.verifyApkPackageMatches(appContext, apkFile)
         val launched = if (validPackage) {
@@ -471,113 +332,6 @@ class GitHubUpdaterController(context: Context) {
                     downloadedApkPath = if (validPackage) it.downloadedApkPath else null,
                     errorKind = UpdaterErrorKind.INSTALLER_ERROR,
                     errorDetail = null,
-                )
-            }
-        }
-    }
-
-    private suspend fun saveTokenAndVerifyInternal(
-        rawToken: String,
-        receivedFromPhone: Boolean,
-    ): LocalTokenBridgeServer.SubmitResult {
-        val sanitized = GitHubTokenVault.sanitizeToken(rawToken)
-        if (sanitized.isEmpty()) {
-            vault.clearToken()
-            _uiState.update {
-                it.copy(
-                    hasSavedToken = false,
-                    maskedToken = "",
-                    tokenVerified = false,
-                    errorKind = UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED,
-                    errorDetail = null,
-                    phase = UpdatePhase.ERROR,
-                    bridgeState = it.bridgeState.copy(receivedFromPhone = false),
-                )
-            }
-            return LocalTokenBridgeServer.SubmitResult(accepted = false, detail = "EmptyToken")
-        }
-
-        // Valida primeiro junto à API GitHub usando o token candidato antes de confirmar sucesso na UI
-        return when (val fetchRes = checkForUpdatesInternal(tokenOverride = sanitized)) {
-            is GitHubReleaseClient.ReleaseFetchResult.Failure -> {
-                if (
-                    fetchRes.errorKind == UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED ||
-                    fetchRes.errorKind == UpdaterErrorKind.REPO_ACCESS_DENIED
-                ) {
-                    _uiState.update { state ->
-                        state.copy(
-                            bridgeState = state.bridgeState.copy(receivedFromPhone = false),
-                        )
-                    }
-                    LocalTokenBridgeServer.SubmitResult(
-                        accepted = false,
-                        detail = fetchRes.detail ?: fetchRes.errorKind.name,
-                    )
-                } else {
-                    persistValidatedToken(
-                        sanitized = sanitized,
-                        receivedFromPhone = receivedFromPhone,
-                        tokenVerified = false,
-                        successDetail = fetchRes.detail,
-                    )
-                }
-            }
-            is GitHubReleaseClient.ReleaseFetchResult.Success -> {
-                persistValidatedToken(
-                    sanitized = sanitized,
-                    receivedFromPhone = receivedFromPhone,
-                    tokenVerified = true,
-                    successDetail = fetchRes.release.tagName,
-                )
-            }
-            is GitHubReleaseClient.ReleaseFetchResult.NotModified -> {
-                // 304: o pedido condicional autenticou com o token candidato — token válido.
-                persistValidatedToken(
-                    sanitized = sanitized,
-                    receivedFromPhone = receivedFromPhone,
-                    tokenVerified = true,
-                    successDetail = null,
-                )
-            }
-        }
-    }
-
-    private fun persistValidatedToken(
-        sanitized: String,
-        receivedFromPhone: Boolean,
-        tokenVerified: Boolean,
-        successDetail: String?,
-    ): LocalTokenBridgeServer.SubmitResult {
-        return when (val saveRes = vault.saveToken(sanitized)) {
-            is GitHubTokenVault.SaveResult.Failure -> {
-                _uiState.update {
-                    it.copy(
-                        hasSavedToken = false,
-                        maskedToken = "",
-                        tokenVerified = false,
-                        phase = UpdatePhase.ERROR,
-                        errorKind = UpdaterErrorKind.TOKEN_SAVE_FAILED,
-                        errorDetail = saveRes.detail,
-                        bridgeState = it.bridgeState.copy(receivedFromPhone = false),
-                    )
-                }
-                LocalTokenBridgeServer.SubmitResult(accepted = false, detail = saveRes.detail)
-            }
-            GitHubTokenVault.SaveResult.Success -> {
-                val loaded = vault.loadToken()
-                _uiState.update {
-                    it.copy(
-                        hasSavedToken = loaded != null,
-                        maskedToken = GitHubTokenVault.maskToken(loaded),
-                        tokenVerified = tokenVerified && loaded != null,
-                        bridgeState = it.bridgeState.copy(
-                            receivedFromPhone = receivedFromPhone && loaded != null,
-                        ),
-                    )
-                }
-                LocalTokenBridgeServer.SubmitResult(
-                    accepted = true,
-                    detail = successDetail,
                 )
             }
         }

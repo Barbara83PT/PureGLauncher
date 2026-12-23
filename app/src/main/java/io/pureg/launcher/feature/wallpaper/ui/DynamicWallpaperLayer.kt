@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
@@ -110,9 +111,16 @@ fun DynamicWallpaperLayer(
     val profile = LocalPerformanceProfile.current
     val baseConfig = if (profile.preferRgb565) Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888
     val useLowGpuFootprint = profile.ultraLightActive || profile.isLowRamHardware
-    val skyMaskBitmap = rememberMaskImageBitmap(scene.skyMaskUri, reduceSampleSize = true)
+    val wallpaperFilterQuality = resolveWallpaperFilterQuality(profile.ultraLightActive)
+    val skyMaskBitmap = rememberMaskImageBitmap(
+        uri = scene.skyMaskUri,
+        reduceSampleSize = useLowGpuFootprint,
+    )
     val waterMaskBitmap = if (!useLowGpuFootprint || scene.isStormActive) {
-        rememberMaskImageBitmap(scene.waterMaskUri, reduceSampleSize = true)
+        rememberMaskImageBitmap(
+            uri = scene.waterMaskUri,
+            reduceSampleSize = useLowGpuFootprint,
+        )
     } else {
         null
     }
@@ -253,6 +261,7 @@ fun DynamicWallpaperLayer(
                 bitmap = fadeFrom.imageBitmap,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                filterQuality = wallpaperFilterQuality,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -262,6 +271,7 @@ fun DynamicWallpaperLayer(
                 bitmap = activeHolder.imageBitmap,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                filterQuality = wallpaperFilterQuality,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { alpha = stageCrossfade.value },
@@ -348,6 +358,7 @@ private fun bakeStaticWallpaperBitmap(
     var atmoAndroid: Bitmap? = null
     var waterAndroid: Bitmap? = null
     var succeeded = false
+    val wallpaperFilterQuality = resolveWallpaperFilterQuality(ultraLightActive)
 
     return try {
         val w = targetW.coerceAtLeast(320)
@@ -393,6 +404,7 @@ private fun bakeStaticWallpaperBitmap(
                     src = baseBmp.asImageBitmap(),
                     dstW = w,
                     dstH = h,
+                    filterQuality = wallpaperFilterQuality,
                 )
                 // Recicla a imagem base imediatamente após a cópia para outAndroid,
                 // evitando empilhar 3 bitmaps full-screen simultâneos em RAM ([CRIT-06]).
@@ -448,6 +460,7 @@ private fun bakeStaticWallpaperBitmap(
                             image = skyMaskBitmap,
                             dstSize = IntSize(w, h),
                             blendMode = BlendMode.DstIn,
+                            filterQuality = wallpaperFilterQuality,
                         )
                     }
                 }
@@ -477,6 +490,7 @@ private fun bakeStaticWallpaperBitmap(
                             image = skyMaskBitmap,
                             dstSize = IntSize(w, h),
                             blendMode = BlendMode.DstIn,
+                            filterQuality = wallpaperFilterQuality,
                         )
                     }
                 }
@@ -516,6 +530,7 @@ private fun bakeStaticWallpaperBitmap(
                             image = skyMaskBitmap,
                             dstSize = IntSize(w, h),
                             blendMode = BlendMode.DstIn,
+                            filterQuality = wallpaperFilterQuality,
                         )
                     }
                 }
@@ -535,7 +550,12 @@ private fun bakeStaticWallpaperBitmap(
                     foregroundMaskAndroid = it
                 }
                 if (fgBmp != null) {
-                    drawCenterCroppedImage(fgBmp.asImageBitmap(), w, h)
+                    drawCenterCroppedImage(
+                        src = fgBmp.asImageBitmap(),
+                        dstW = w,
+                        dstH = h,
+                        filterQuality = wallpaperFilterQuality,
+                    )
                     fgBmp.recycle()
                     foregroundMaskAndroid = null
                 }
@@ -563,6 +583,7 @@ private fun bakeStaticWallpaperBitmap(
                                 image = skyMaskBitmap,
                                 dstSize = IntSize(w, h),
                                 blendMode = BlendMode.DstIn,
+                                filterQuality = wallpaperFilterQuality,
                             )
                         }
                         drawImage(image = atmoImg, dstSize = IntSize(w, h))
@@ -620,6 +641,7 @@ private fun bakeStaticWallpaperBitmap(
                             image = waterMaskBitmap,
                             dstSize = IntSize(w, h),
                             blendMode = BlendMode.DstIn,
+                            filterQuality = wallpaperFilterQuality,
                         )
                     }
                     drawImage(
@@ -662,6 +684,7 @@ private fun DrawScope.drawCenterCroppedImage(
     src: ImageBitmap,
     dstW: Int,
     dstH: Int,
+    filterQuality: FilterQuality = FilterQuality.High,
     colorFilter: ColorFilter? = null,
 ) {
     val sw = src.width.toFloat().coerceAtLeast(1f)
@@ -677,6 +700,7 @@ private fun DrawScope.drawCenterCroppedImage(
         srcSize = IntSize(cropW, cropH),
         dstOffset = IntOffset.Zero,
         dstSize = IntSize(dstW, dstH),
+        filterQuality = filterQuality,
         colorFilter = colorFilter,
     )
 }
@@ -1119,6 +1143,7 @@ private fun StormLightningLayer(
                                 image = skyMaskBitmap,
                                 dstSize = dstSize,
                                 blendMode = BlendMode.DstIn,
+                                filterQuality = resolveWallpaperFilterQuality(ultraLightActive),
                             )
                         }
                     }
@@ -1158,6 +1183,7 @@ private fun StormLightningLayer(
                                 image = waterMaskBitmap,
                                 dstSize = dstSize,
                                 blendMode = BlendMode.DstIn,
+                                filterQuality = resolveWallpaperFilterQuality(ultraLightActive),
                             )
                         }
                     },
@@ -1165,6 +1191,12 @@ private fun StormLightningLayer(
         }
     }
 }
+
+internal fun resolveMaskSampleSize(useLowGpuFootprint: Boolean): Int =
+    if (useLowGpuFootprint) 4 else 1
+
+internal fun resolveWallpaperFilterQuality(ultraLightActive: Boolean): FilterQuality =
+    if (ultraLightActive) FilterQuality.Low else FilterQuality.High
 
 @Composable
 private fun rememberMaskImageBitmap(
@@ -1182,7 +1214,11 @@ private fun rememberMaskImageBitmap(
     }
     LaunchedEffect(uri, reduceSampleSize) {
         val next = withContext(Dispatchers.IO) {
-            loadMaskBitmap(context, uri, sampleSize = if (reduceSampleSize) 4 else 2)
+            loadMaskBitmap(
+                context = context,
+                uri = uri,
+                sampleSize = resolveMaskSampleSize(reduceSampleSize),
+            )
         }
         imageBitmap = next
     }

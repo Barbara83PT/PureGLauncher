@@ -8,7 +8,7 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
  * e texto antracite (`#181818`) garantido nas cápsulas claras em Modo Dia.
  */
 internal fun buildClearGlassPalette(period: DayPeriod, day: Boolean): LiquidGlassPalette {
-    val g = resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, period)
+    val g = resolveGlassPalette(period)
     return LiquidGlassPalette(
         dayPeriod = period,
         background = if (day) Color(0xFFF7F9FF) else Color(0xFF101418),

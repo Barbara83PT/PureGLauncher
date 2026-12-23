@@ -19,8 +19,6 @@ import kotlinx.coroutines.flow.asStateFlow
 @Immutable
 data class PureGThemeModeState(
     val menuThemeMode: MenuThemeMode = MenuThemeMode.GOOGLE_TV,
-    val materialVariant: MaterialVariant = MaterialVariant.TONAL,
-    val nothingVariant: NothingVariant = NothingVariant.DOT,
     val nothingDotDensity: NothingDotDensity = NothingDotDensity.FINE,
 )
 
@@ -80,26 +78,18 @@ private fun buildPureGColorScheme(scheme: PureGVisualScheme) = if (scheme.isDay)
  * Tema principal da launcher baseado em `androidx.tv.material3.MaterialTheme`,
  * no perfil visual adaptativo de [LocalExpressiveVisualConfig] e no estilo exclusivo escolhido
  * ([MenuThemeMode.GOOGLE_TV], [MenuThemeMode.LIQUID_GLASS] ou [MenuThemeMode.NOTHING_OS]).
- *
- * No tema PureG Material, [materialVariant] e [dayPeriod] resolvem a [LocalMaterialPalette].
- * No tema PureG Glass, [liquidGlassVariant] e [dayPeriod] resolvem a [LocalGlassPalette].
  */
 @Composable
 fun PureGTheme(
     performanceProfile: DeviceMemoryProfile,
     menuThemeMode: MenuThemeMode = MenuThemeMode.GOOGLE_TV,
-    materialVariant: MaterialVariant = MaterialVariant.TONAL,
-    nothingVariant: NothingVariant = NothingVariant.DOT,
     nothingDotDensity: NothingDotDensity = NothingDotDensity.FINE,
     nothingDotMatrixClockEnabled: Boolean = true,
-    liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.CLEAR_GLASS,
     dayPeriod: DayPeriod = DayPeriod.DAY,
     expressiveFocusScaleEnabled: Boolean = true,
     dominantIconAccentEnabled: Boolean = true,
     visualConfig: ExpressiveVisualConfig = ExpressiveVisualConfig.evaluate(
         memoryProfile = performanceProfile,
-        liquidGlassEnabled = !performanceProfile.ultraLightActive,
-        liquidClockEnabled = !performanceProfile.ultraLightActive,
     ),
     content: @Composable () -> Unit,
 ) {
@@ -125,11 +115,9 @@ fun PureGTheme(
         }
     }
 
-    val themeModeState = remember(menuThemeMode, materialVariant, nothingVariant, nothingDotDensity) {
+    val themeModeState = remember(menuThemeMode, nothingDotDensity) {
         PureGThemeModeState(
             menuThemeMode = menuThemeMode,
-            materialVariant = materialVariant,
-            nothingVariant = nothingVariant,
             nothingDotDensity = nothingDotDensity,
         )
     }
@@ -169,7 +157,7 @@ fun PureGTheme(
     ) {
         MaterialTheme(
             colorScheme = materialColorScheme,
-            shapes = shapesForTheme(menuThemeMode, materialVariant),
+            shapes = shapesForTheme(menuThemeMode),
             typography = typographyForProfile(designProfile),
             content = content,
         )

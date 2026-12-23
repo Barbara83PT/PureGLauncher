@@ -14,8 +14,6 @@ import io.pureg.launcher.core.performance.DeviceMemoryProfile
 data class ExpressiveVisualConfig(
     val sdkInt: Int,
     val ultraLightActive: Boolean,
-    val liquidGlassPreferenceEnabled: Boolean,
-    val liquidClockPreferenceEnabled: Boolean,
     val enableSheen: Boolean,
     val enableAdaptiveFocusGlow: Boolean,
     val enableSpringMotion: Boolean,
@@ -31,26 +29,20 @@ data class ExpressiveVisualConfig(
         fun evaluate(
             sdkInt: Int = Build.VERSION.SDK_INT,
             memoryProfile: DeviceMemoryProfile,
-            liquidGlassEnabled: Boolean,
-            liquidClockEnabled: Boolean,
         ): ExpressiveVisualConfig {
             val ultraLight = memoryProfile.ultraLightActive
-            val phase1Active = !ultraLight
-            val glassPrefActive = !ultraLight && liquidGlassEnabled
-            val clockPrefActive = !ultraLight && liquidClockEnabled
+            val effectsActive = !ultraLight
 
             return ExpressiveVisualConfig(
                 sdkInt = sdkInt,
                 ultraLightActive = ultraLight,
-                liquidGlassPreferenceEnabled = liquidGlassEnabled,
-                liquidClockPreferenceEnabled = liquidClockEnabled,
-                enableSheen = phase1Active,
-                enableAdaptiveFocusGlow = phase1Active,
-                enableSpringMotion = phase1Active,
-                enableAntiBandingGrain = phase1Active,
-                enableDialogBackdropBlur = glassPrefActive && sdkInt >= API_RENDER_EFFECT_BLUR,
-                enableLiquidGlassShader = glassPrefActive && sdkInt >= API_AGSL_SHADER,
-                enableLiquidClock = clockPrefActive && sdkInt >= API_AGSL_SHADER,
+                enableSheen = effectsActive,
+                enableAdaptiveFocusGlow = effectsActive,
+                enableSpringMotion = effectsActive,
+                enableAntiBandingGrain = effectsActive,
+                enableDialogBackdropBlur = effectsActive && sdkInt >= API_RENDER_EFFECT_BLUR,
+                enableLiquidGlassShader = effectsActive && sdkInt >= API_AGSL_SHADER,
+                enableLiquidClock = effectsActive && sdkInt >= API_AGSL_SHADER,
             )
         }
 
@@ -61,8 +53,6 @@ data class ExpressiveVisualConfig(
                 totalRamBytes = 4096L * 1024L * 1024L,
                 forceUltraLight = false,
             ),
-            liquidGlassEnabled = true,
-            liquidClockEnabled = true,
         )
     }
 }

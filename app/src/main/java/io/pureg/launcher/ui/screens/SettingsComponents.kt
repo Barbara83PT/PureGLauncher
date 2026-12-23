@@ -258,25 +258,6 @@ internal fun SettingsSectionGroup(
 }
 
 @Composable
-internal fun SettingsSubsectionHeader(
-    title: String,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = LocalPureGVisualScheme.current
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium.copy(
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
-            shadow = scheme.wallpaperTextShadow,
-        ),
-        color = scheme.wallpaperText,
-        modifier = modifier.padding(top = 6.dp, start = 4.dp),
-    )
-}
-
-
-@Composable
 internal fun SettingsActionCard(
     title: String,
     subtitle: String,

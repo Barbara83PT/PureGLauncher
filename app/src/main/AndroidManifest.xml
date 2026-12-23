@@ -33,9 +33,6 @@
             <action android:name="android.settings.SETTINGS" />
         </intent>
         <intent>
-            <action android:name="android.settings.TV_SETTINGS" />
-        </intent>
-        <intent>
             <action android:name="android.settings.DREAM_SETTINGS" />
         </intent>
         <intent>

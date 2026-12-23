@@ -25,11 +25,8 @@ import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.ui.theme.GlassDayNightMode
-import io.pureg.launcher.ui.theme.LiquidGlassVariant
-import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingDotDensity
-import io.pureg.launcher.ui.theme.NothingVariant
 import io.pureg.launcher.feature.wallpaper.domain.WeatherSnapshot
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -128,16 +125,11 @@ class LauncherPreferencesRepository(
 
             LauncherPreferences(
                 memoryProfileMode = memoryProfileMode,
-                liquidGlassEnabled = prefs[KEY_LIQUID_GLASS_ENABLED] ?: true,
-                liquidClockEnabled = prefs[KEY_LIQUID_CLOCK_ENABLED] ?: true,
                 preferredLanguageTag = prefs[KEY_PREFERRED_LANGUAGE_TAG]
                     ?: LauncherPreferences.SYSTEM_LANGUAGE_TAG,
                 menuThemeMode = MenuThemeMode.fromStored(prefs[KEY_MENU_THEME_MODE]),
-                materialVariant = MaterialVariant.fromStored(prefs[KEY_MATERIAL_VARIANT]),
-                nothingVariant = NothingVariant.fromStored(prefs[KEY_NOTHING_VARIANT]),
                 nothingDotDensity = NothingDotDensity.fromStored(prefs[KEY_NOTHING_DOT_DENSITY]),
                 nothingDotMatrixClockEnabled = prefs[KEY_NOTHING_DOT_MATRIX_CLOCK_ENABLED] ?: true,
-                liquidGlassVariant = LiquidGlassVariant.fromStored(prefs[KEY_LIQUID_GLASS_VARIANT]),
                 glassDayNightMode = GlassDayNightMode.fromStored(prefs[KEY_GLASS_DAY_NIGHT_MODE]),
                 appIconShape = AppIconShape.fromStored(prefs[KEY_APP_ICON_SHAPE]),
                 appIconSize = AppIconSize.fromStored(prefs[KEY_APP_ICON_SIZE]),
@@ -169,16 +161,12 @@ class LauncherPreferencesRepository(
                 cachedWeatherTimezone = prefs[KEY_WEATHER_TIMEZONE].orEmpty(),
                 dynamicWallpaperEnabled = prefs[KEY_DYNAMIC_WALLPAPER_ENABLED] ?: true,
                 dynamicWallpaperChristmasMode = prefs[KEY_DYNAMIC_WALLPAPER_CHRISTMAS_MODE] ?: "AUTO",
-                privateDnsMode = prefs[KEY_PRIVATE_DNS_MODE]
-                    ?: LauncherPreferences.DEFAULT_PRIVATE_DNS_MODE,
-                privateDnsCustomHost = prefs[KEY_PRIVATE_DNS_CUSTOM_HOST].orEmpty(),
                 dreamShowClock = prefs[KEY_DREAM_SHOW_CLOCK] ?: true,
                 dreamShowWeather = prefs[KEY_DREAM_SHOW_WEATHER] ?: true,
                 dreamShowWeekday = prefs[KEY_DREAM_SHOW_WEEKDAY] ?: true,
                 dreamShowNowPlaying = prefs[KEY_DREAM_SHOW_NOW_PLAYING] ?: true,
                 homeButtonInterceptEnabled = prefs[KEY_HOME_BUTTON_INTERCEPT_ENABLED] ?: true,
                 watchNextIncludeAppChannels = prefs[KEY_WATCH_NEXT_INCLUDE_APP_CHANNELS] ?: true,
-                showWatchNextDiagnostics = prefs[KEY_SHOW_WATCH_NEXT_DIAGNOSTICS] ?: false,
                 disabledWatchNextPackages = prefs[KEY_DISABLED_WATCH_NEXT_PACKAGES]?.toSet().orEmpty(),
                 continueWatchingHeroEnabled = prefs[KEY_CONTINUE_WATCHING_HERO_ENABLED] ?: true,
                 watchNextBackdropEdgeToEdge = prefs[KEY_WATCH_NEXT_BACKDROP_EDGE_TO_EDGE] ?: true,
@@ -280,18 +268,6 @@ class LauncherPreferencesRepository(
     suspend fun setStaticWallpaperStyle(style: StaticWallpaperStyle) {
         dataStore.edit { prefs ->
             prefs[KEY_STATIC_WALLPAPER_STYLE] = style.storedValue
-        }
-    }
-
-    suspend fun setLiquidGlassEnabled(enabled: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[KEY_LIQUID_GLASS_ENABLED] = enabled
-        }
-    }
-
-    suspend fun setLiquidClockEnabled(enabled: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[KEY_LIQUID_CLOCK_ENABLED] = enabled
         }
     }
 
@@ -455,26 +431,6 @@ class LauncherPreferencesRepository(
         }
     }
 
-    suspend fun saveWeatherCache(
-        city: String,
-        latitude: Double,
-        longitude: Double,
-        temperatureCelsius: Double,
-        weatherCode: Int,
-        isNight: Boolean,
-        updatedAtMillis: Long,
-    ) {
-        dataStore.edit { prefs ->
-            prefs[KEY_WEATHER_CITY] = city
-            prefs[KEY_WEATHER_LATITUDE] = latitude
-            prefs[KEY_WEATHER_LONGITUDE] = longitude
-            prefs[KEY_WEATHER_TEMP_C] = temperatureCelsius
-            prefs[KEY_WEATHER_CODE] = weatherCode
-            prefs[KEY_WEATHER_IS_NIGHT] = isNight
-            prefs[KEY_WEATHER_UPDATED_AT] = updatedAtMillis
-        }
-    }
-
     suspend fun saveWeatherLocation(
         city: String,
         latitude: Double,
@@ -523,14 +479,6 @@ class LauncherPreferencesRepository(
         }
     }
 
-
-    suspend fun setPrivateDnsConfig(modeName: String, customHost: String) {
-        dataStore.edit { prefs ->
-            prefs[KEY_PRIVATE_DNS_MODE] = modeName
-            prefs[KEY_PRIVATE_DNS_CUSTOM_HOST] = customHost
-        }
-    }
-
     suspend fun setDreamShowClock(enabled: Boolean) {
         dataStore.edit { prefs -> prefs[KEY_DREAM_SHOW_CLOCK] = enabled }
     }
@@ -561,10 +509,6 @@ class LauncherPreferencesRepository(
 
     suspend fun setWatchNextIncludeAppChannels(enabled: Boolean) {
         dataStore.edit { prefs -> prefs[KEY_WATCH_NEXT_INCLUDE_APP_CHANNELS] = enabled }
-    }
-
-    suspend fun setShowWatchNextDiagnostics(enabled: Boolean) {
-        dataStore.edit { prefs -> prefs[KEY_SHOW_WATCH_NEXT_DIAGNOSTICS] = enabled }
     }
 
     suspend fun setContinueWatchingHeroEnabled(enabled: Boolean) {
@@ -703,27 +647,16 @@ class LauncherPreferencesRepository(
     }
 
     companion object {
-        private val KEY_DEVICE_MODE_OVERRIDE = stringPreferencesKey("device_mode_override")
-        private val KEY_TV_SHORTCUTS_ENABLED = booleanPreferencesKey("tv_shortcuts_enabled")
         private val KEY_MEMORY_PROFILE_MODE = stringPreferencesKey("memory_profile_mode")
         private val KEY_FORCE_ULTRA_LIGHT_MODE = booleanPreferencesKey("force_ultra_light_mode")
-        private val KEY_LIQUID_GLASS_ENABLED = booleanPreferencesKey("liquid_glass_enabled")
-        private val KEY_LIQUID_CLOCK_ENABLED = booleanPreferencesKey("liquid_clock_enabled")
         private val KEY_PREFERRED_LANGUAGE_TAG = stringPreferencesKey("preferred_language_tag")
         private val KEY_MENU_THEME_MODE = stringPreferencesKey("menu_theme_mode")
-        private val KEY_MATERIAL_VARIANT = stringPreferencesKey("material_variant")
-        private val KEY_NOTHING_VARIANT = stringPreferencesKey("nothing_variant")
         private val KEY_NOTHING_DOT_DENSITY = stringPreferencesKey("nothing_dot_density")
         private val KEY_NOTHING_DOT_MATRIX_CLOCK_ENABLED = booleanPreferencesKey("nothing_dot_matrix_clock_enabled")
-        private val KEY_LIQUID_GLASS_VARIANT = stringPreferencesKey("liquid_glass_variant")
         private val KEY_APP_ICON_SHAPE = stringPreferencesKey("app_icon_shape")
         private val KEY_APP_ICON_SIZE = stringPreferencesKey("app_icon_size")
         private val KEY_DOMINANT_ICON_ACCENT_ENABLED = booleanPreferencesKey("dominant_icon_accent_enabled")
         private val KEY_SHOW_HOME_APP_LABELS = booleanPreferencesKey("show_home_app_labels")
-        private val KEY_SHOW_WIDGETS_TAB = booleanPreferencesKey("show_widgets_tab")
-        private val KEY_WIDGET_ORDER = stringPreferencesKey("widget_order")
-        private val KEY_WIDGET_DISABLED = stringSetPreferencesKey("widget_disabled")
-        private val KEY_WIDGET_SIZES = stringPreferencesKey("widget_sizes")
         private val KEY_MEDIA_ISLAND_ENABLED = booleanPreferencesKey("media_island_enabled")
         private val KEY_TOPBAR_VPN_BADGE_ENABLED = booleanPreferencesKey("topbar_vpn_badge_enabled")
         private val KEY_SEASONAL_MENU_BADGES_ENABLED = booleanPreferencesKey("seasonal_menu_badges_enabled")
@@ -753,9 +686,6 @@ class LauncherPreferencesRepository(
         private val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         private val KEY_ACCESSIBILITY_DISCLOSURE_DECLINED =
             booleanPreferencesKey("accessibility_disclosure_declined")
-        private val KEY_WALLPAPER_REMOTE_MANIFEST_URL = stringPreferencesKey("wallpaper_remote_manifest_url")
-        private val KEY_PRIVATE_DNS_MODE = stringPreferencesKey("private_dns_mode")
-        private val KEY_PRIVATE_DNS_CUSTOM_HOST = stringPreferencesKey("private_dns_custom_host")
         private val KEY_DREAM_SHOW_CLOCK = booleanPreferencesKey("dream_show_clock")
         private val KEY_DREAM_SHOW_WEATHER = booleanPreferencesKey("dream_show_weather")
         private val KEY_DREAM_SHOW_WEEKDAY = booleanPreferencesKey("dream_show_weekday")
@@ -763,7 +693,6 @@ class LauncherPreferencesRepository(
         private val KEY_HOME_BUTTON_INTERCEPT_ENABLED =
             booleanPreferencesKey("home_button_intercept_enabled")
         private val KEY_WATCH_NEXT_INCLUDE_APP_CHANNELS = booleanPreferencesKey("watch_next_include_app_channels")
-        private val KEY_SHOW_WATCH_NEXT_DIAGNOSTICS = booleanPreferencesKey("show_watch_next_diagnostics")
         private val KEY_DISABLED_WATCH_NEXT_PACKAGES = stringSetPreferencesKey("disabled_watch_next_packages")
         private val KEY_CONTINUE_WATCHING_HERO_ENABLED = booleanPreferencesKey("continue_watching_hero_enabled")
         private val KEY_WATCH_NEXT_BACKDROP_EDGE_TO_EDGE = booleanPreferencesKey("watch_next_backdrop_edge_to_edge")
@@ -785,7 +714,6 @@ class LauncherPreferencesRepository(
         internal const val LOCALE_CACHE_NAME = "pureg_locale_cache"
         private const val LOCALE_CACHE_KEY = "preferred_language_tag"
         private const val VPN_CACHE_KEY = "active_vpn_dns_host"
-        private const val VPN_AUTO_START_CACHE_KEY = "vpn_dns_auto_start_enabled"
         internal const val HOME_INTERCEPT_CACHE_KEY = "home_button_intercept_enabled"
         private const val SLOT_TMDB_TOKEN = "tmdb"
         private const val SLOT_SIMKL_TOKEN = "simkl"
@@ -940,18 +868,6 @@ class LauncherPreferencesRepository(
             context.getSharedPreferences(LOCALE_CACHE_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean(HOME_REDIRECT_PROMPT_DISMISSED_KEY, dismissed)
-                .apply()
-        }
-
-        fun readCachedVpnAutoStartEnabled(context: Context): Boolean {
-            return context.getSharedPreferences(LOCALE_CACHE_NAME, Context.MODE_PRIVATE)
-                .getBoolean(VPN_AUTO_START_CACHE_KEY, false)
-        }
-
-        fun cacheVpnAutoStartEnabledSync(context: Context, enabled: Boolean) {
-            context.getSharedPreferences(LOCALE_CACHE_NAME, Context.MODE_PRIVATE)
-                .edit()
-                .putBoolean(VPN_AUTO_START_CACHE_KEY, enabled)
                 .apply()
         }
 

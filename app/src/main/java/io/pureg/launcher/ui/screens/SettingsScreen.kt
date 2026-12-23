@@ -171,8 +171,6 @@ fun SettingsScreen(
     onMemoryProfileModeChange: (MemoryProfileMode) -> Unit = { mode ->
         onUltraLightToggle(mode == MemoryProfileMode.ULTRA_LIGHT)
     },
-    onLiquidGlassToggle: (Boolean) -> Unit,
-    onLiquidClockToggle: (Boolean) -> Unit,
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
     onNothingDotDensityChange: (NothingDotDensity) -> Unit = {},
     onNothingDotMatrixClockEnabled: (Boolean) -> Unit = {},
@@ -189,7 +187,6 @@ fun SettingsScreen(
     onStaticWallpaperStyle: (StaticWallpaperStyle) -> Unit = {},
     onWatchNextRequestPermission: () -> Unit,
     onWatchNextIncludeAppChannelsToggle: (Boolean) -> Unit,
-    onShowWatchNextDiagnosticsToggle: (Boolean) -> Unit,
     onWatchNextServiceToggle: (String, Boolean) -> Unit,
     onContinueWatchingHeroToggle: (Boolean) -> Unit,
     onWatchNextBackdropEdgeToEdgeToggle: (Boolean) -> Unit = {},
@@ -732,8 +729,11 @@ fun SettingsScreen(
 
     if (BuildConfig.ENABLE_COMPANION_BRIDGE && showDebloatSheet) {
         val debloatFirstFocus = remember { FocusRequester() }
-        LaunchedEffect(Unit) {
-            runCatching { debloatFirstFocus.requestFocus() }
+        var debloatFirstItemPlaced by remember { mutableStateOf(false) }
+        LaunchedEffect(debloatFirstItemPlaced) {
+            if (debloatFirstItemPlaced) {
+                runCatching { debloatFirstFocus.requestFocus() }
+            }
         }
         if (scheme.profile.isNothing) {
             // Lote 2B — Nothing (Dot-Matrix Modular): painel técnico à direita para o Clean Debloat.
@@ -753,7 +753,7 @@ fun SettingsScreen(
                         backToLeftFocusRequester = FocusRequester.Cancel,
                         onOpenCompanion = { showCompanionOverlay = true },
                         onSystemPermissionUpdated = onRefreshSystemModules,
-                        onFirstItemPlaced = {},
+                        onFirstItemPlaced = { debloatFirstItemPlaced = true },
                         themeModeName = uiState.menuThemeMode.name,
                         languageTag = uiState.selectedLanguageTag,
                         ultraLight = uiState.visualConfig.ultraLightActive,
@@ -778,7 +778,7 @@ fun SettingsScreen(
                         backToLeftFocusRequester = FocusRequester.Cancel,
                         onOpenCompanion = { showCompanionOverlay = true },
                         onSystemPermissionUpdated = onRefreshSystemModules,
-                        onFirstItemPlaced = {},
+                        onFirstItemPlaced = { debloatFirstItemPlaced = true },
                         themeModeName = uiState.menuThemeMode.name,
                         languageTag = uiState.selectedLanguageTag,
                         ultraLight = uiState.visualConfig.ultraLightActive,
@@ -802,7 +802,7 @@ fun SettingsScreen(
                     backToLeftFocusRequester = FocusRequester.Cancel,
                     onOpenCompanion = { showCompanionOverlay = true },
                     onSystemPermissionUpdated = onRefreshSystemModules,
-                    onFirstItemPlaced = {},
+                    onFirstItemPlaced = { debloatFirstItemPlaced = true },
                     themeModeName = uiState.menuThemeMode.name,
                     languageTag = uiState.selectedLanguageTag,
                     ultraLight = uiState.visualConfig.ultraLightActive,

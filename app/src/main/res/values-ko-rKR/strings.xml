@@ -344,12 +344,8 @@
     <string name="updater_permission_open_settings">설치 권한 허용</string>
     <string name="updater_error_auth">인증이 필요하거나 거부되었습니다 (401/403). 비공개 저장소의 경우 올바른 GitHub 토큰을 저장하세요.</string>
     <string name="updater_error_rate_limit">GitHub API 요청 한도에 도달했습니다. 토큰을 저장하거나 나중에 다시 시도하세요.</string>
-    <string name="updater_error_not_found">이 저장소에서 게시된 릴리스를 찾을 수 없습니다.</string>
-    <string name="updater_error_repo_access">토큰으로 이 비공개 저장소에 접근할 수 없습니다. Contents(읽기 전용) 권한을 부여하거나 저장소 이름을 확인하세요.</string>
-    <string name="updater_error_invalid_repo">저장소 형식이 올바르지 않습니다. owner/name 형식을 사용하세요.</string>
     <string name="updater_error_no_asset">최신 릴리스에 호환되는 디블로트 APK 파일이 없습니다.</string>
     <string name="updater_error_sha256">다운로드한 APK가 SHA-256 검증에 실패하여 삭제되었습니다.</string>
-    <string name="updater_error_token_save">이 기기에 토큰을 저장하지 못했습니다.</string>
     <string name="updater_error_network">GitHub 연결 중 네트워크 또는 통신 오류가 발생했습니다.</string>
     <string name="updater_error_installer">다운로드한 APK의 Android 패키지 설치 프로그램을 시작할 수 없습니다.</string>
     <string name="updater_error_unknown_sources">이 TV에서 알 수 없는 앱 설치 설정을 열 수 없습니다.</string>
@@ -459,7 +455,6 @@
     <string name="nothing_onboarding_step_home_desc">So the remote Home button always opens PureG Launcher and custom key mapping works, the Accessibility service is required.</string>
     <string name="nothing_onboarding_footer_nav">D-Pad ↑↓ select · OK confirm</string>
     <string name="nothing_onboarding_footer_back">Back go back</string>
-    <string name="nothing_overlay_footer_nav">D-Pad ↑↓ select</string>
     <string name="nothing_overlay_footer_close">Back close</string>
     <string name="settings_memory_profile_title">Memory Profile (RAM)</string>
     <string name="settings_memory_profile_auto">Automatic</string>
@@ -491,7 +486,6 @@
     <string name="privacy_policy_section_permissions_body">AccessibilityService is optional, declares canRetrieveWindowContent=false, and is used strictly to detect the Home button and remapped remote keys without reading screen content. NotificationListenerService only reads active media playback metadata (title/artist) and never reads personal notifications. QUERY_ALL_PACKAGES is used exclusively to list and launch installed TV apps.</string>
     <string name="privacy_policy_section_control_title">4. Your Control &amp; Data Deletion</string>
     <string name="privacy_policy_section_control_body">You can disconnect Simkl, remove your TMDB token, clear your weather city, revoke Android TV permissions or clear app data at any time.</string>
-    <string name="privacy_policy_qr_hint">Scan to read online</string>
     <string name="privacy_policy_url_label">Official public URL</string>
     <string name="accessibility_disclosure_title">Accessibility Service Disclosure</string>
     <string name="accessibility_disclosure_body">PureG Launcher requests optional Android TV Accessibility permission solely to detect when you press the Home button (and any remote keys you choose to remap) so it can open PureG Launcher.</string>

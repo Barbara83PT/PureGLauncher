@@ -277,7 +277,7 @@ fun Modifier.liquidGlassBackground(
         val clipped = this
             .clip(shape)
             .background(resolvedFallbackColor, shape)
-        return@composed if (!visualConfig.ultraLightActive && visualConfig.liquidGlassPreferenceEnabled) {
+        return@composed if (!visualConfig.ultraLightActive) {
             clipped.border(
                 border = BorderStroke(0.9.dp, Color.White.copy(alpha = 0.14f)),
                 shape = shape,

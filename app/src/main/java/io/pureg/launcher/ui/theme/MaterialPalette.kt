@@ -13,7 +13,6 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
  */
 @Immutable
 data class MaterialPalette(
-    val variant: MaterialVariant,
     val dayPeriod: DayPeriod,
     // Fundo e malha ambiente
     val bgCanvas: Color,
@@ -66,10 +65,7 @@ data class MaterialPalette(
 
     companion object {
         val TonalNightFallback: MaterialPalette
-            get() = resolveMaterialPalette(
-                variant = MaterialVariant.TONAL,
-                period = DayPeriod.NIGHT,
-            )
+            get() = resolveMaterialPalette(period = DayPeriod.NIGHT)
     }
 }
 
@@ -79,13 +75,10 @@ val LocalMaterialPalette = staticCompositionLocalOf { MaterialPalette.TonalNight
  * Resolve a [MaterialPalette] (Tonal) para o período indicado.
  * [DayPeriod.SUNRISE] e [DayPeriod.SUNSET] usam o acabamento noturno para conforto visual em sala.
  */
-fun resolveMaterialPalette(
-    variant: MaterialVariant = MaterialVariant.TONAL,
-    period: DayPeriod,
-): MaterialPalette = if (period == DayPeriod.DAY) TonalDayPalette else TonalNightPalette
+fun resolveMaterialPalette(period: DayPeriod): MaterialPalette =
+    if (period == DayPeriod.DAY) TonalDayPalette else TonalNightPalette
 
 private val TonalNightPalette = MaterialPalette(
-    variant = MaterialVariant.TONAL,
     dayPeriod = DayPeriod.NIGHT,
     bgCanvas = Color(0xFF131314),
     bgMesh1 = Color(0x29004A77),
@@ -127,7 +120,6 @@ private val TonalNightPalette = MaterialPalette(
 )
 
 private val TonalDayPalette = MaterialPalette(
-    variant = MaterialVariant.TONAL,
     dayPeriod = DayPeriod.DAY,
     bgCanvas = Color(0xFFF8F9FA),
     bgMesh1 = Color(0x1FD3E3FD),

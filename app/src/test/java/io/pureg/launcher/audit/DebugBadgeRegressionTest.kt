@@ -58,7 +58,7 @@ class DebugBadgeRegressionTest {
     fun `icones e banner debug vivem so em src debug`() {
         val dbgBg = locate("app/src/debug/res/drawable/ic_launcher_background.xml", "src/debug/res/drawable/ic_launcher_background.xml")
         val dbgBanner = locate("app/src/debug/res/drawable-xhdpi/tv_banner.png", "src/debug/res/drawable-xhdpi/tv_banner.png")
-        val dbgIcon = locate("app/src/debug/res/mipmap-anydpi-v26/ic_launcher.xml", "src/debug/res/mipmap-anydpi-v26/ic_launcher.xml")
+        val dbgIcon = locate("app/src/debug/res/mipmap-anydpi/ic_launcher.xml", "src/debug/res/mipmap-anydpi/ic_launcher.xml")
         assertTrue(dbgBg.isFile)
         assertTrue(dbgBanner.isFile)
         assertTrue(dbgIcon.isFile)

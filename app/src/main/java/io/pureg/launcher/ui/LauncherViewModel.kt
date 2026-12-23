@@ -80,11 +80,8 @@ import io.pureg.launcher.ui.navigation.LauncherDestination
 import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.ExpressiveVisualConfig
 import io.pureg.launcher.ui.theme.GlassDayNightMode
-import io.pureg.launcher.ui.theme.LiquidGlassVariant
-import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingDotDensity
-import io.pureg.launcher.ui.theme.NothingVariant
 import io.pureg.launcher.ui.theme.liquidGlassDayPeriod
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -162,11 +159,8 @@ data class LauncherUiState(
     val dynamicWallpaperUiState: DynamicWallpaperUiState = DynamicWallpaperUiState(),
     val selectedLanguageTag: String,
     val menuThemeMode: MenuThemeMode,
-    val materialVariant: MaterialVariant = MaterialVariant.TONAL,
-    val nothingVariant: NothingVariant = NothingVariant.DOT,
     val nothingDotDensity: NothingDotDensity = NothingDotDensity.FINE,
     val nothingDotMatrixClockEnabled: Boolean = true,
-    val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.CLEAR_GLASS,
     val glassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
     val dayPeriod: DayPeriod = DayPeriod.DAY,
     val appIconShape: AppIconShape,
@@ -202,9 +196,7 @@ data class LauncherUiState(
     val watchNextData: WatchNextUiData,
     val watchNextShelves: List<WatchNextServiceShelf>,
     val watchNextServices: List<WatchNextServiceSettingItem>,
-    val watchNextDiagnosticText: String?,
     val watchNextIncludeAppChannels: Boolean,
-    val showWatchNextDiagnostics: Boolean,
     val continueWatchingHeroEnabled: Boolean = true,
     val watchNextBackdropEdgeToEdge: Boolean = true,
     val watchNextCardFormat: WatchNextCardFormat = WatchNextCardFormat.LANDSCAPE,
@@ -559,8 +551,6 @@ class LauncherViewModel(
         )
         val visualConfig = ExpressiveVisualConfig.evaluate(
             memoryProfile = memoryProfile,
-            liquidGlassEnabled = prefs.liquidGlassEnabled,
-            liquidClockEnabled = prefs.liquidClockEnabled,
         )
         val formFactorState = DeviceFormFactorState(
             detected = detectedHardware.first,
@@ -650,17 +640,6 @@ class LauncherViewModel(
         } else {
             baseWatchNextShelves
         }
-        val watchNextDiagnosticText = if (prefs.showWatchNextDiagnostics) {
-            val perService = WatchNextMapper.formatPerServiceDiagnosticCounts(watchNextServices)
-            val baseDiag = mediaContent.watchNextData.diagnosticSummary.orEmpty()
-            when {
-                baseDiag.isNotBlank() && perService.isNotBlank() -> "$baseDiag · $perService"
-                perService.isNotBlank() -> perService
-                else -> baseDiag.ifBlank { null }
-            }
-        } else {
-            null
-        }
 
         val refreshedContextMenu = core.interaction.contextMenuTarget?.let { target ->
             val updatedApp = appsByPackage[target.app.packageName]
@@ -740,11 +719,8 @@ class LauncherViewModel(
             dynamicWallpaperUiState = dynamicWallpaperUiState,
             selectedLanguageTag = prefs.preferredLanguageTag,
             menuThemeMode = prefs.menuThemeMode,
-            materialVariant = prefs.materialVariant,
-            nothingVariant = prefs.nothingVariant,
             nothingDotDensity = prefs.nothingDotDensity,
             nothingDotMatrixClockEnabled = prefs.nothingDotMatrixClockEnabled,
-            liquidGlassVariant = prefs.liquidGlassVariant,
             glassDayNightMode = prefs.glassDayNightMode,
             dayPeriod = dayPeriod,
             appIconShape = prefs.appIconShape,
@@ -794,9 +770,7 @@ class LauncherViewModel(
             watchNextData = mediaContent.watchNextData,
             watchNextShelves = watchNextShelves,
             watchNextServices = watchNextServices,
-            watchNextDiagnosticText = watchNextDiagnosticText,
             watchNextIncludeAppChannels = prefs.watchNextIncludeAppChannels,
-            showWatchNextDiagnostics = prefs.showWatchNextDiagnostics,
             continueWatchingHeroEnabled = prefs.continueWatchingHeroEnabled,
             watchNextBackdropEdgeToEdge = prefs.watchNextBackdropEdgeToEdge,
             watchNextCardFormat = prefs.watchNextCardFormat,
@@ -1012,8 +986,6 @@ class LauncherViewModel(
         )
         val initialVisualConfig = ExpressiveVisualConfig.evaluate(
             memoryProfile = initialProfile,
-            liquidGlassEnabled = defaultPrefs.liquidGlassEnabled,
-            liquidClockEnabled = defaultPrefs.liquidClockEnabled,
         )
         return LauncherUiState(
             currentDestination = LauncherDestination.HOME,
@@ -1027,11 +999,8 @@ class LauncherViewModel(
             wallpaperSpec = WallpaperSpec.DEFAULT_STATIC_GRADIENT,
             selectedLanguageTag = defaultPrefs.preferredLanguageTag,
             menuThemeMode = defaultPrefs.menuThemeMode,
-            materialVariant = defaultPrefs.materialVariant,
-            nothingVariant = defaultPrefs.nothingVariant,
             nothingDotDensity = defaultPrefs.nothingDotDensity,
             nothingDotMatrixClockEnabled = defaultPrefs.nothingDotMatrixClockEnabled,
-            liquidGlassVariant = defaultPrefs.liquidGlassVariant,
             dayPeriod = DayPeriod.DAY,
             appIconShape = defaultPrefs.appIconShape,
             appIconSize = defaultPrefs.appIconSize,
@@ -1066,9 +1035,7 @@ class LauncherViewModel(
             watchNextData = WatchNextUiData(),
             watchNextShelves = emptyList(),
             watchNextServices = emptyList(),
-            watchNextDiagnosticText = null,
             watchNextIncludeAppChannels = defaultPrefs.watchNextIncludeAppChannels,
-            showWatchNextDiagnostics = defaultPrefs.showWatchNextDiagnostics,
             screensaverConfig = ScreensaverConfig(),
             homeButtonConfig = HomeButtonConfig(
                 isInterceptEnabled = defaultPrefs.homeButtonInterceptEnabled,
@@ -1242,18 +1209,6 @@ class LauncherViewModel(
         }
     }
 
-    fun setLiquidGlassEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            container.preferencesRepository.setLiquidGlassEnabled(enabled)
-        }
-    }
-
-    fun setLiquidClockEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            container.preferencesRepository.setLiquidClockEnabled(enabled)
-        }
-    }
-
     fun setPreferredLanguageTag(languageTag: String) {
         container.preferencesRepository.cacheLanguageTagSync(languageTag)
         viewModelScope.launch {
@@ -1290,15 +1245,6 @@ class LauncherViewModel(
         viewModelScope.launch {
             if (cleaned.isEmpty()) {
                 container.preferencesRepository.setWeatherCity("")
-            }
-        }
-    }
-
-    fun refreshWeather() {
-        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
-            val prefs = container.preferencesRepository.preferences.first()
-            if (prefs.weatherCity.isNotBlank()) {
-                container.dynamicWallpaperRepository.syncNow()
             }
         }
     }
@@ -1571,12 +1517,6 @@ class LauncherViewModel(
         }
     }
 
-    fun setShowWatchNextDiagnostics(enabled: Boolean) {
-        viewModelScope.launch {
-            container.preferencesRepository.setShowWatchNextDiagnostics(enabled)
-        }
-    }
-
     fun setWatchNextPackageEnabled(packageName: String, enabled: Boolean) {
         viewModelScope.launch {
             container.preferencesRepository.setWatchNextPackageEnabled(packageName, enabled)
@@ -1790,8 +1730,6 @@ class LauncherViewModel(
     fun clearSimklManualSyncState() {
         simklManualSyncStateFlow.value = SimklManualSyncState.Idle
     }
-
-    fun sharedUpdaterControllerOrNull(): Any? = container.updaterGateway.controllerOrNull()
 
     suspend fun enrichContinueWatchingItem(
         @Suppress("UNUSED_PARAMETER") context: Context,

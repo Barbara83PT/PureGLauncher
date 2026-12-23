@@ -119,9 +119,6 @@ object SimklParser {
         )
     }
 
-    /** Compatibilidade: o fluxo OAuth2 devolve os mesmos campos essenciais. */
-    fun parsePinCode(json: String): SimklPinCode? = parseDeviceAuthorization(json)
-
     /**
      * Interpreta `POST /oauth2/token`.
      *
@@ -169,16 +166,6 @@ object SimklParser {
             )
         }
     }
-
-    /** Compatibilidade com o fluxo legado (200 = pending). */
-    fun parsePinPoll(json: String, httpCode: Int = 200): SimklPinPollResult =
-        parseToken(json, httpCode)
-
-    /** Cabeçalho de autenticação das chamadas pós-login (endpoints `sync`). */
-    fun authorizationHeaders(clientId: String, accessToken: String): Map<String, String> = mapOf(
-        "Authorization" to "Bearer $accessToken",
-        "simkl-api-key" to clientId,
-    )
 
     /**
      * Extrai o timestamp global `all` devolvido por `/sync/activities`.
@@ -503,10 +490,6 @@ class SimklPinAuthClient(
             )
         }
     }
-
-    /** Compatibilidade: devolve apenas o código ou `null`. */
-    suspend fun requestPin(clientId: String): SimklPinCode? =
-        requestDeviceAuthorization(clientId).pinCode
 
     suspend fun pollPinStatus(clientId: String, userCode: String): SimklPinPollResult {
         val cleanId = clientId.trim()

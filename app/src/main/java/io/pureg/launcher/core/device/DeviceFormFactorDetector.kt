@@ -5,8 +5,6 @@ import android.content.pm.PackageManager
 import android.media.tv.TvInputInfo
 import android.media.tv.TvInputManager
 import android.os.Build
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * Deteta automaticamente se o equipamento é uma Smart TV com entradas/sintonizador
@@ -51,14 +49,6 @@ class DeviceFormFactorDetector(context: Context) {
         cachedDetection?.let { return it }
         val signals = collectSignals(knownPackageNames = knownPackageNames)
         return (classify(signals) to signals).also { cachedDetection = it }
-    }
-
-    suspend fun detectFormFactorAsync(
-        knownPackageNames: Collection<String>? = null,
-    ): Pair<DeviceFormFactor, DeviceDetectionSignals> {
-        return withContext(Dispatchers.IO) {
-            detectFormFactor(knownPackageNames = knownPackageNames)
-        }
     }
 
     private fun countPhysicalTvInputs(): Int {

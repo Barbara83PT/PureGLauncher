@@ -2,19 +2,13 @@ package io.pureg.launcher.ui.theme
 
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -23,7 +17,6 @@ import androidx.tv.material3.Glow
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.SelectableSurfaceDefaults
 import androidx.tv.material3.SelectableSurfaceScale
-import androidx.tv.material3.SwitchDefaults
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 
 /** Controla se a escala marcada no foco D-Pad está ativa (ou reduzida para escala discreta). */
@@ -118,22 +111,6 @@ object TvFocusDefaults {
     const val SCALE_HIGHLIGHT_ROW: Float = 1.02f
 
     @Composable
-    fun bannerScale(): ClickableSurfaceScale {
-        val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-        val expressiveScale = LocalExpressiveFocusScaleEnabled.current
-        val scheme = LocalPureGVisualScheme.current
-        val targetFocused = when {
-            ultraLight -> SCALE_ULTRA_BANNER
-            !expressiveScale -> SCALE_DISCRETE_CARD
-            else -> scheme.focusScale
-        }
-        return ClickableSurfaceDefaults.scale(
-            focusedScale = targetFocused,
-            pressedScale = if (ultraLight) 1.0f else 0.98f,
-        )
-    }
-
-    @Composable
     fun cardScale(
         isBanner: Boolean = false,
         isListRow: Boolean = false,
@@ -214,25 +191,6 @@ object TvFocusDefaults {
     }
 
     @Composable
-    fun switchColors() = run {
-        val scheme = LocalPureGVisualScheme.current
-        SwitchDefaults.colors(
-            checkedThumbColor = scheme.switchOnThumb,
-            checkedTrackColor = scheme.switchOnTrack,
-            checkedBorderColor = scheme.switchOnBorder,
-            uncheckedThumbColor = scheme.switchOffThumb,
-            uncheckedTrackColor = scheme.switchOffTrack,
-            uncheckedBorderColor = scheme.switchOffBorder,
-            disabledCheckedThumbColor = scheme.switchOnThumb.copy(alpha = 0.65f),
-            disabledCheckedTrackColor = scheme.switchOnTrack.copy(alpha = 0.45f),
-            disabledCheckedBorderColor = scheme.switchOnBorder.copy(alpha = 0.45f),
-            disabledUncheckedThumbColor = scheme.switchOffThumb.copy(alpha = 0.65f),
-            disabledUncheckedTrackColor = scheme.switchOffTrack.copy(alpha = 0.70f),
-            disabledUncheckedBorderColor = scheme.switchOffBorder.copy(alpha = 0.65f),
-        )
-    }
-
-    @Composable
     fun chipScale(): SelectableSurfaceScale {
         val ultraLight = LocalPerformanceProfile.current.ultraLightActive
         val expressiveScale = LocalExpressiveFocusScaleEnabled.current
@@ -248,44 +206,4 @@ object TvFocusDefaults {
             focusedSelectedScale = focusedScale,
         )
     }
-}
-
-/**
- * Modificador de foco D-Pad único ("PureG Pro"):
- * - Não focado = escala 1.0f sem borda (*Quiet Until Focused*)
- * - Focado = escala 1.04f em tiles / 1.02f em linhas (1.0f em Ultra-Leve), borda única 2.5.dp
- * - Animação tween(140ms, FastOutSlowInEasing)
- */
-@Composable
-fun Modifier.tvFocusHighlight(
-    isFocused: Boolean,
-    isBanner: Boolean = false,
-    shape: Shape = MaterialTheme.shapes.medium,
-    borderColor: Color = LocalPureGVisualScheme.current.itemFocusedBorder,
-    borderWidth: Dp = LocalPureGVisualScheme.current.focusBorderWidth,
-): Modifier {
-    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-    val targetScale = if (isFocused) {
-        if (ultraLight) {
-            if (isBanner) TvFocusDefaults.SCALE_HIGHLIGHT_BANNER_ULTRA else TvFocusDefaults.SCALE_HIGHLIGHT_ROW_ULTRA
-        } else {
-            if (isBanner) TvFocusDefaults.SCALE_HIGHLIGHT_BANNER else TvFocusDefaults.SCALE_HIGHLIGHT_ROW
-        }
-    } else {
-        1.0f
-    }
-    val animatedScale by animateFloatAsState(
-        targetValue = targetScale,
-        animationSpec = TvFocusDefaults.scaleAnimationSpec(ultraLight),
-        label = "tvFocusScale",
-    )
-    return this
-        .scale(animatedScale)
-        .then(
-            if (isFocused) {
-                Modifier.border(BorderStroke(borderWidth, borderColor), shape)
-            } else {
-                Modifier
-            },
-        )
 }

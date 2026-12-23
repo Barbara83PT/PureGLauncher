@@ -15,11 +15,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
-import java.io.FileOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
-import java.security.MessageDigest
-import java.util.Locale
 
 /**
  * Gere os assets locais empacotados em `assets/wallpapers/` e packs sazonais descarregados
@@ -153,8 +148,6 @@ class WallpaperPackRepository(context: Context) : WallpaperAssetLookup {
         return null
     }
 
-    fun countDefaultPackAssets(): Int = defaultPackFilesCache?.size ?: 0
-
     fun pruneUnusedSeasonPacks(keepSeason: Season) {
         if (!packsCacheRoot.isDirectory) return
         val keepDirName = keepSeason.assetKey
@@ -173,47 +166,6 @@ class WallpaperPackRepository(context: Context) : WallpaperAssetLookup {
         }
     }
 
-    suspend fun syncRemoteSeasonPack(
-        manifestUrl: String,
-        activeSeason: Season,
-    ): Boolean = withContext(Dispatchers.IO) {
-        val cleanedUrl = manifestUrl.trim()
-        if (!cleanedUrl.startsWith("https://", ignoreCase = true)) {
-            return@withContext false
-        }
-        val manifest = runCatching {
-            val json = downloadText(cleanedUrl)
-            parseRemoteManifest(json)
-        }.getOrNull() ?: return@withContext false
-
-        val entries = manifest.seasons[activeSeason].orEmpty()
-        if (entries.isEmpty()) return@withContext false
-
-        val seasonDir = File(packsCacheRoot, activeSeason.assetKey).apply { mkdirs() }
-        var downloadedAny = false
-        for (entry in entries) {
-            if (!isSafeFileName(entry.fileName) || !entry.url.startsWith("https://", ignoreCase = true)) {
-                continue
-            }
-            val destFile = File(seasonDir, entry.fileName)
-            if (destFile.isFile && destFile.length() > 0L && entry.sha256 != null &&
-                sha256Hex(destFile).equals(entry.sha256, ignoreCase = true)
-            ) {
-                downloadedAny = true
-                continue
-            }
-            val ok = downloadFileAtomically(entry.url, destFile, entry.sha256)
-            if (ok) downloadedAny = true
-        }
-
-        if (downloadedAny) {
-            pruneUnusedSeasonPacks(activeSeason)
-            refreshCachedDirsLocked()
-            _indexVersion.update { it + 1L }
-        }
-        downloadedAny
-    }
-
     private fun resolveCandidateUri(season: Season, fileName: String): String? {
         val cachedSeasonFiles = cachedFilesBySubdir[season.assetKey].orEmpty()
         if (fileName in cachedSeasonFiles) {
@@ -225,78 +177,6 @@ class WallpaperPackRepository(context: Context) : WallpaperAssetLookup {
         return null
     }
 
-    private fun downloadText(urlString: String): String {
-        val connection = (URL(urlString).openConnection() as HttpURLConnection).apply {
-            connectTimeout = HTTP_TIMEOUT_MS
-            readTimeout = HTTP_TIMEOUT_MS
-            requestMethod = "GET"
-            setRequestProperty("User-Agent", "PureGLauncher/1.2")
-        }
-        return try {
-            val code = connection.responseCode
-            if (code !in 200..299) error("HTTP $code")
-            connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        } finally {
-            connection.disconnect()
-        }
-    }
-
-    private fun downloadFileAtomically(urlString: String, destFile: File, expectedSha256: String?): Boolean {
-        val tmpFile = File(destFile.parentFile, "${destFile.name}.tmp")
-        return runCatching {
-            val connection = (URL(urlString).openConnection() as HttpURLConnection).apply {
-                connectTimeout = HTTP_TIMEOUT_MS
-                readTimeout = DOWNLOAD_READ_TIMEOUT_MS
-                requestMethod = "GET"
-                setRequestProperty("User-Agent", "PureGLauncher/1.2")
-            }
-            try {
-                if (connection.responseCode !in 200..299) return@runCatching false
-                connection.inputStream.use { input ->
-                    FileOutputStream(tmpFile).use { output ->
-                        input.copyTo(output, bufferSize = 16 * 1024)
-                    }
-                }
-            } finally {
-                connection.disconnect()
-            }
-            if (tmpFile.length() <= 0L) {
-                tmpFile.delete()
-                return@runCatching false
-            }
-            if (!expectedSha256.isNullOrBlank() &&
-                !sha256Hex(tmpFile).equals(expectedSha256, ignoreCase = true)
-            ) {
-                tmpFile.delete()
-                return@runCatching false
-            }
-            if (destFile.exists()) {
-                destFile.delete()
-            }
-            if (!tmpFile.renameTo(destFile)) {
-                tmpFile.copyTo(destFile, overwrite = true)
-                tmpFile.delete()
-            }
-            true
-        }.getOrElse {
-            tmpFile.delete()
-            false
-        }
-    }
-
-    private fun sha256Hex(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val buf = ByteArray(16 * 1024)
-            while (true) {
-                val read = input.read(buf)
-                if (read <= 0) break
-                digest.update(buf, 0, read)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(Locale.US, it) }
-    }
-
     companion object {
         private const val DEFAULT_PACK_ASSET_DIR = "wallpapers/packs/default"
         private const val MASKS_ASSET_DIR = "wallpapers/masks"
@@ -305,8 +185,6 @@ class WallpaperPackRepository(context: Context) : WallpaperAssetLookup {
         private const val WATER_MASK_FILE = "water_mask.webp"
         private const val ANDROID_ASSET_PREFIX = "file:///android_asset/"
         private const val FOREGROUND_MASK_SUFFIX = "_foreground_mask.webp"
-        private const val HTTP_TIMEOUT_MS = 10_000
-        private const val DOWNLOAD_READ_TIMEOUT_MS = 30_000
 
         private fun isSafeFileName(fileName: String): Boolean {
             return fileName.isNotBlank() &&

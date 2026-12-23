@@ -45,14 +45,6 @@ class SimklIntegrationTest {
     }
 
     @Test
-    fun simklParser_legacyPinFlowStillSupported() {
-        assertTrue(SimklParser.parsePinPoll("""{"result":"KO","message":"Authorization pending"}""", 200) is SimklPinPollResult.Pending)
-        val auth = SimklParser.parsePinPoll("""{"result":"OK","access_token":"tok-123"}""", 200)
-        assertEquals("tok-123", (auth as SimklPinPollResult.Authorized).accessToken)
-        assertTrue(SimklParser.parsePinPoll("""{"result":"KO","message":"Expired"}""", 200) is SimklPinPollResult.Expired)
-    }
-
-    @Test
     fun simklAuthClient_distinguishesMissingClientIdFromHttpError() = runBlocking {
         val client = SimklPinAuthClient(
             appVersionProvider = { "0.0.23" },
@@ -115,7 +107,7 @@ class SimklIntegrationTest {
                 SimklHttpResponse(200, """{"device_code":"d","user_code":"XYZ12","expires_in":900,"interval":5}""")
             },
         )
-        authClient.requestPin("cid-99")
+        authClient.requestDeviceAuthorization("cid-99")
         authClient.pollPinStatus("cid-99", "XYZ12")
 
         assertEquals(2, capturedUrls.size)

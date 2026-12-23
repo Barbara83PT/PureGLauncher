@@ -244,11 +244,12 @@ class WatchNextRepository(
             lastAdbFailureAtMillis > 0L &&
             (nowMillis - lastAdbFailureAtMillis) < ADB_FAILURE_COOLDOWN_MS
 
-        // No flavor debloat, tenta conceder READ_TV_LISTINGS via ADB antes de consultar ContentResolver
+        // Quando a ponte opcional CleanYourTV está disponível, tenta conceder READ_TV_LISTINGS antes de consultar ContentResolver
         val provider = debloatFeatureProvider
         if (!hasListingPerm && provider != null && !adbCooldownActive) {
             val grantedViaAdb = runSuspendCatching { provider.tryGrantReadTvListingsViaAdb() }.getOrDefault(false)
             if (grantedViaAdb) {
+                LauncherPreferencesRepository.setWatchNextGrantedViaAdb(appContext, true)
                 hasListingPerm = hasReadTvListingsPermission()
                 lastAdbFailureAtMillis = 0L
             } else {
@@ -349,7 +350,7 @@ class WatchNextRepository(
 
         var diagnosticSummary = directDiagnostic
 
-        // 3. Fallback ADB (apenas flavor debloat) quando ContentResolver não obteve resultados
+        // 3. Fallback opcional via ponte CleanYourTV quando ContentResolver não obteve resultados
         val allowFallbackAdb = forceAdbRetry ||
             lastAdbFailureAtMillis <= 0L ||
             (System.currentTimeMillis() - lastAdbFailureAtMillis) >= ADB_FAILURE_COOLDOWN_MS

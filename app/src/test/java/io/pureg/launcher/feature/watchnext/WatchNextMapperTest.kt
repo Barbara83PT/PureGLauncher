@@ -255,7 +255,6 @@ class WatchNextMapperTest {
         val initialPrefs = LauncherPreferences()
         assertTrue(initialPrefs.disabledWatchNextPackages.isEmpty())
         assertTrue(initialPrefs.watchNextIncludeAppChannels)
-        assertFalse(initialPrefs.showWatchNextDiagnostics)
 
         // Simular DataStore setWatchNextPackageEnabled
         val afterDisable = LauncherPreferencesRepository.updateDisabledPackagesSet(

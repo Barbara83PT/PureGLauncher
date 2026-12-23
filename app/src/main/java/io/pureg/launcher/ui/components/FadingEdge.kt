@@ -11,33 +11,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Aplica um desvanecimento suave no topo de contentores roláveis (`LazyColumn`)
- * para evitar cortes rígidos de cartões e cabeçalhos contra a barra superior.
- * Em modo `ultraLightActive` (`enabled = false`) não cria camada offscreen adicional.
- */
-fun Modifier.topFadingEdge(
-    height: Dp = 18.dp,
-    enabled: Boolean = true,
-): Modifier {
-    if (!enabled) return this
-    return this
-        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-        .drawWithContent {
-            drawContent()
-            val fadePx = height.toPx().coerceIn(1f, size.height)
-            drawRect(
-                brush = Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    1f to Color.Black,
-                    startY = 0f,
-                    endY = fadePx,
-                ),
-                blendMode = BlendMode.DstIn,
-            )
-        }
-}
-
-/**
  * Aplica desvanecimento suave no topo e/ou na base de contentores roláveis
  * (`Column + verticalScroll`, `LazyVerticalGrid`, `LazyColumn`), evitando cortes secos
  * de cartões e títulos. Em modo `ultraLightActive` (`enabled = false`) não aloca camada offscreen.

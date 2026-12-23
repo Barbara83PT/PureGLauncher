@@ -14,20 +14,14 @@ import java.time.ZoneOffset
 
 class LiquidGlassPaletteTest {
 
-    private val clearDay = resolveLiquidGlassPalette(
-        variant = LiquidGlassVariant.CLEAR_GLASS,
-        period = DayPeriod.DAY,
-    )
-    private val clearNight = resolveLiquidGlassPalette(
-        variant = LiquidGlassVariant.CLEAR_GLASS,
-        period = DayPeriod.NIGHT,
-    )
+    private val clearDay = resolveLiquidGlassPalette(period = DayPeriod.DAY)
+    private val clearNight = resolveLiquidGlassPalette(period = DayPeriod.NIGHT)
 
     @Test
-    fun `NightFallback e noturno e resolve para CLEAR_GLASS`() {
+    fun `NightFallback e noturno`() {
         assertTrue(LiquidGlassPalette.NightFallback.isNight)
         assertEquals(
-            resolveLiquidGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.NIGHT),
+            resolveLiquidGlassPalette(DayPeriod.NIGHT),
             LiquidGlassPalette.NightFallback,
         )
     }
@@ -45,14 +39,8 @@ class LiquidGlassPaletteTest {
 
     @Test
     fun `clear glass nascer e pôr do sol usam o acabamento noturno`() {
-        val clearSunrise = resolveLiquidGlassPalette(
-            variant = LiquidGlassVariant.CLEAR_GLASS,
-            period = DayPeriod.SUNRISE,
-        )
-        val clearSunset = resolveLiquidGlassPalette(
-            variant = LiquidGlassVariant.CLEAR_GLASS,
-            period = DayPeriod.SUNSET,
-        )
+        val clearSunrise = resolveLiquidGlassPalette(period = DayPeriod.SUNRISE)
+        val clearSunset = resolveLiquidGlassPalette(period = DayPeriod.SUNSET)
         assertEquals(clearNight, clearSunrise)
         assertEquals(clearNight, clearSunset)
         assertTrue(clearSunrise.isNight)
@@ -97,21 +85,6 @@ class LiquidGlassPaletteTest {
         assertEquals(DayPeriod.SUNRISE, liquidGlassDayPeriod(DayPeriod.SUNRISE))
         assertEquals(DayPeriod.SUNSET, liquidGlassDayPeriod(DayPeriod.SUNSET))
         assertEquals(DayPeriod.NIGHT, liquidGlassDayPeriod(DayPeriod.NIGHT))
-    }
-
-    @Test
-    fun `resolveDreamCapsuleColors garante contraste wcag aaa em Dia e Noite para Cristal`() {
-        val brightSky = Color(0xFFF2F6FA)
-        val dayColors = resolveDreamCapsuleColors(clearDay)
-        assertTrue(dayColors.isLightSurface)
-        val dayOverSky = dayColors.surface.compositeOver(brightSky)
-        assertTrue(contrastRatio(dayColors.contentPrimary, dayOverSky) >= 7.0f)
-        assertTrue(contrastRatio(dayColors.contentSecondary, dayOverSky) >= 7.0f)
-
-        val nightColors = resolveDreamCapsuleColors(clearNight)
-        assertFalse(nightColors.isLightSurface)
-        val nightOverDark = nightColors.surface.compositeOver(Color.Black)
-        assertTrue(contrastRatio(nightColors.contentPrimary, nightOverDark) >= 7.0f)
     }
 
     @Test

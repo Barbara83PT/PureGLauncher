@@ -344,12 +344,8 @@
     <string name="updater_permission_open_settings">நிறுவல் அனுமதியை வழங்கு</string>
     <string name="updater_error_auth">அங்கீகாரம் தேவை அல்லது மறுக்கப்பட்டது (401/403). தனிப்பட்ட களஞ்சியங்களுக்குச் சரியான GitHub டோக்கனைச் சேமிக்கவும்.</string>
     <string name="updater_error_rate_limit">GitHub API வீத வரம்பு எட்டப்பட்டது. டோக்கனைச் சேமிக்கவும் அல்லது பின்னர் மீண்டும் முயலவும்.</string>
-    <string name="updater_error_not_found">இந்தக் களஞ்சியத்தில் வெளியிடப்பட்ட வெளியீடுகள் எதுவும் காணப்படவில்லை.</string>
-    <string name="updater_error_repo_access">இந்தத் தனிப்பட்ட களஞ்சியத்தை டோக்கனால் அணுக முடியவில்லை. இந்தக் களஞ்சியத்திற்கு Contents (Read-only) அணுகலை வழங்கவும் அல்லது களஞ்சியத்தின் பெயரை உறுதிப்படுத்தவும்.</string>
-    <string name="updater_error_invalid_repo">தவறான களஞ்சிய வடிவம். owner/name-ஐப் பயன்படுத்தவும்.</string>
     <string name="updater_error_no_asset">The latest release does not include a compatible APK.</string>
     <string name="updater_error_sha256">பதிவிறக்கப்பட்ட APK SHA-256 சரிபார்ப்பில் தோல்வியடைந்ததால் நீக்கப்பட்டது.</string>
-    <string name="updater_error_token_save">இந்தச் சாதனத்தில் டோக்கனைச் சேமிக்க முடியவில்லை.</string>
     <string name="updater_error_network">GitHub-ஐத் தொடர்பு கொள்ளும்போது பிணையம் அல்லது இணைப்புப் பிழை.</string>
     <string name="updater_error_installer">பதிவிறக்கப்பட்ட APK-க்கு Android தொகுப்பு நிறுவியைத் தொடங்க முடியவில்லை.</string>
     <string name="updater_error_unknown_sources">இந்த TV-இல் \'அறியப்படாத செயலிகளை நிறுவு\' அமைப்புகளைத் திறக்க முடியவில்லை.</string>
@@ -459,7 +455,6 @@
     <string name="nothing_onboarding_step_home_desc">So the remote Home button always opens PureG Launcher and custom key mapping works, the Accessibility service is required.</string>
     <string name="nothing_onboarding_footer_nav">D-Pad ↑↓ select · OK confirm</string>
     <string name="nothing_onboarding_footer_back">Back go back</string>
-    <string name="nothing_overlay_footer_nav">D-Pad ↑↓ select</string>
     <string name="nothing_overlay_footer_close">Back close</string>
     <string name="settings_memory_profile_title">Memory Profile (RAM)</string>
     <string name="settings_memory_profile_auto">Automatic</string>
@@ -491,7 +486,6 @@
     <string name="privacy_policy_section_permissions_body">AccessibilityService is optional, declares canRetrieveWindowContent=false, and is used strictly to detect the Home button and remapped remote keys without reading screen content. NotificationListenerService only reads active media playback metadata (title/artist) and never reads personal notifications. QUERY_ALL_PACKAGES is used exclusively to list and launch installed TV apps.</string>
     <string name="privacy_policy_section_control_title">4. Your Control &amp; Data Deletion</string>
     <string name="privacy_policy_section_control_body">You can disconnect Simkl, remove your TMDB token, clear your weather city, revoke Android TV permissions or clear app data at any time.</string>
-    <string name="privacy_policy_qr_hint">Scan to read online</string>
     <string name="privacy_policy_url_label">Official public URL</string>
     <string name="accessibility_disclosure_title">Accessibility Service Disclosure</string>
     <string name="accessibility_disclosure_body">PureG Launcher requests optional Android TV Accessibility permission solely to detect when you press the Home button (and any remote keys you choose to remap) so it can open PureG Launcher.</string>

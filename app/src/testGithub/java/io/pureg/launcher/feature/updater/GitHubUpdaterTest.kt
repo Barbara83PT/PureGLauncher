@@ -1,21 +1,11 @@
 package io.pureg.launcher.feature.updater
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.net.HttpURLConnection
-import java.net.Socket
-import java.net.URL
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
 
 class GitHubUpdaterTest {
 
@@ -232,82 +222,6 @@ class GitHubUpdaterTest {
                 "OutroApk.apk",
             ),
         )
-    }
-
-    @Test
-    fun `sanitização e mascaramento de token removem prefixos, aspas e quebras de linha`() {
-        assertEquals("", GitHubTokenVault.maskToken(null))
-        assertEquals("tok_abc_1234", GitHubTokenVault.sanitizeToken("  \"Bearer tok_abc_\n1234\"  "))
-        assertEquals("tok_xyz_9999", GitHubTokenVault.sanitizeToken("token tok_xyz_9999"))
-        assertEquals("••••wxyz", GitHubTokenVault.maskToken("tok_exemplo_1234_wxyz"))
-        assertEquals("••••", GitHubTokenVault.maskToken("abcd"))
-
-        val form = LocalTokenBridgeServer.parseFormBody("pin=123456&token=tok_exemplo%2Babc")
-        assertEquals("123456", form["pin"])
-        assertEquals("tok_exemplo+abc", form["token"])
-    }
-
-    @Test
-    fun `ponte Wi-Fi aceita GET, favicon e POST com PIN mesmo com socket preconnect ocioso`() {
-        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val receivedToken = AtomicReference<String?>(null)
-        val tokenLatch = CountDownLatch(1)
-        val server = LocalTokenBridgeServer(
-            scope = testScope,
-            onTokenReceived = { token ->
-                receivedToken.set(token)
-                tokenLatch.countDown()
-                LocalTokenBridgeServer.SubmitResult(accepted = true, detail = "v1.0.1")
-            },
-            onBridgeStopped = {},
-        )
-
-        val copy = LocalTokenBridgeServer.BridgeUiCopy(
-            pageTitle = "PureG Test",
-            pageSubtitle = "Subtitle",
-            pinLabel = "PIN",
-            tokenLabel = "Token",
-            submitLabel = "Save",
-            successMessage = "OK",
-            invalidPinMessage = "Invalid PIN",
-            emptyTokenMessage = "Empty",
-            saveFailedMessageFormat = "Failed: %1\$s",
-        )
-
-        val info = server.start(copy)
-        assertNotNull(info)
-        val port = info!!.port
-        val idlePreconnect = Socket("127.0.0.1", port)
-
-        try {
-            val faviconConn = (URL("http://127.0.0.1:$port/favicon.ico").openConnection() as HttpURLConnection)
-            assertEquals(204, faviconConn.responseCode)
-            faviconConn.disconnect()
-
-            val getConn = (URL("http://127.0.0.1:$port/").openConnection() as HttpURLConnection)
-            assertEquals(200, getConn.responseCode)
-            val html = getConn.inputStream.bufferedReader().use { it.readText() }
-            assertTrue(html.contains("PureG Test"))
-            getConn.disconnect()
-
-            val postConn = (URL("http://127.0.0.1:$port/submit").openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                doOutput = true
-                setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-            }
-            postConn.outputStream.use {
-                it.write("pin=${info.pinCode}&token=Bearer+tok_ponte_wifi_1234".toByteArray(Charsets.UTF_8))
-            }
-            assertEquals(200, postConn.responseCode)
-            postConn.disconnect()
-
-            assertTrue(tokenLatch.await(3, TimeUnit.SECONDS))
-            assertEquals("tok_ponte_wifi_1234", receivedToken.get())
-        } finally {
-            runCatching { idlePreconnect.close() }
-            server.stop()
-            testScope.cancel()
-        }
     }
 
     @Test
@@ -643,16 +557,14 @@ class GitHubUpdaterTest {
 
         val failedLookup = client.resolveExpectedSha256(
             asset = assetWithChecksum,
-            token = null,
-            checksumFetcher = { _, _ -> Result.failure(java.io.IOException("SocketTimeout")) },
+            checksumFetcher = { _ -> Result.failure(java.io.IOException("SocketTimeout")) },
         )
         assertTrue(failedLookup is GitHubReleaseClient.ChecksumLookupResult.NetworkOrIoError)
 
         val validHash = "f".repeat(64)
         val okLookup = client.resolveExpectedSha256(
             asset = assetWithChecksum,
-            token = null,
-            checksumFetcher = { _, _ -> Result.success("$validHash  PureGLauncher-github-release.apk\n") },
+            checksumFetcher = { _ -> Result.success("$validHash  PureGLauncher-github-release.apk\n") },
         )
         assertEquals(GitHubReleaseClient.ChecksumLookupResult.Found(validHash), okLookup)
     }

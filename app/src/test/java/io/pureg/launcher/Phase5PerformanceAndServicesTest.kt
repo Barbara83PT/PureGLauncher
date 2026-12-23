@@ -1,8 +1,11 @@
 package io.pureg.launcher
 
+import androidx.compose.ui.graphics.FilterQuality
 import io.pureg.launcher.core.preferences.DecryptedTokenCache
 import io.pureg.launcher.feature.apps.DebouncedRefreshScheduler
 import io.pureg.launcher.feature.screensaver.PureGDreamService
+import io.pureg.launcher.feature.wallpaper.ui.resolveMaskSampleSize
+import io.pureg.launcher.feature.wallpaper.ui.resolveWallpaperFilterQuality
 import io.pureg.launcher.ui.glass.shouldEnableBackdropSampler
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -210,5 +213,31 @@ class Phase5PerformanceAndServicesTest {
 
         val mediaIslandSrc = appFile("src/main/java/io/pureg/launcher/ui/components/DynamicMediaIsland.kt").readText()
         assertTrue(mediaIslandSrc.contains("barFractionStates[index].value"))
+    }
+
+    @Test
+    fun `DynamicWallpaperLayer usa mascaras nativas e FilterQuality High fora de ultraLight`() {
+        assertEquals(1, resolveMaskSampleSize(useLowGpuFootprint = false))
+        assertEquals(4, resolveMaskSampleSize(useLowGpuFootprint = true))
+        assertEquals(FilterQuality.High, resolveWallpaperFilterQuality(ultraLightActive = false))
+        assertEquals(FilterQuality.Low, resolveWallpaperFilterQuality(ultraLightActive = true))
+
+        val dynWallpaperSrc = appFile("src/main/java/io/pureg/launcher/feature/wallpaper/ui/DynamicWallpaperLayer.kt").readText()
+        assertTrue(
+            "As máscaras devem usar reduceSampleSize = useLowGpuFootprint",
+            dynWallpaperSrc.contains("reduceSampleSize = useLowGpuFootprint"),
+        )
+        assertFalse(
+            "Não deve forçar reduceSampleSize = true",
+            dynWallpaperSrc.contains("reduceSampleSize = true"),
+        )
+        assertTrue(
+            "Imagem principal deve aplicar filterQuality = wallpaperFilterQuality",
+            dynWallpaperSrc.contains("filterQuality = wallpaperFilterQuality"),
+        )
+        assertTrue(
+            "drawCenterCroppedImage deve encaminhar filterQuality para drawImage",
+            dynWallpaperSrc.contains("filterQuality: FilterQuality = FilterQuality.High"),
+        )
     }
 }

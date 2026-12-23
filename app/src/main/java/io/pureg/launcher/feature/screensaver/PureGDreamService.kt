@@ -267,20 +267,6 @@ class PureGDreamService : DreamService() {
         nowPlayingSubtitle = null
     }
 
-    internal fun hasAnyRetainedViewReference(): Boolean = listOf(
-        wallpaperImage,
-        clockPlaque,
-        clockText,
-        weekdayText,
-        weatherPill,
-        nothingDot,
-        weatherText,
-        nowPlayingContainer,
-        musicBadge,
-        nowPlayingTitle,
-        nowPlayingSubtitle,
-    ).any { it != null }
-
     private fun applyDreamWallpaper(
         scene: io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene?,
         ultraLightActive: Boolean,
@@ -358,12 +344,7 @@ class PureGDreamService : DreamService() {
     /** Re-aplica o estilo apenas quando perfil visual ou Dia/Noite mudarem. */
     private fun maybeApplyThemeStyling(prefs: LauncherPreferences) {
         val effectivePeriod = prefs.glassDayNightMode.resolveDayPeriod(lastDayPeriod)
-        val profile = resolveDesignProfile(
-            menuThemeMode = prefs.menuThemeMode,
-            materialVariant = prefs.materialVariant,
-            liquidGlassVariant = prefs.liquidGlassVariant,
-            nothingVariant = prefs.nothingVariant,
-        )
+        val profile = resolveDesignProfile(menuThemeMode = prefs.menuThemeMode)
         val styleKey = profile to effectivePeriod
         if (styleKey == lastAppliedStyleKey) return
         lastAppliedStyleKey = styleKey

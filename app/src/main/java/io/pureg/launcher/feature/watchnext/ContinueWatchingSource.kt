@@ -10,21 +10,6 @@ interface ContinueWatchingSource {
     suspend fun loadItems(): List<ContinueWatchingItem>
 }
 
-/**
- * Implementação Fase 1 baseada nos programas de [TvContractCompat.WatchNextPrograms]
- * fornecidos pelo [WatchNextRepository].
- */
-class WatchNextContinueWatchingSource(
-    private val watchNextRepository: WatchNextRepository,
-) : ContinueWatchingSource {
-
-    override val sourceType: ContinueWatchingSourceType = ContinueWatchingSourceType.WATCH_NEXT
-
-    override suspend fun loadItems(): List<ContinueWatchingItem> {
-        return watchNextRepository.data.value.items.map { it.toContinueWatchingItem() }
-    }
-}
-
 private val TRAILING_YEAR_REGEX = Regex("""\((\d{4})\)\s*$""")
 
 /**

@@ -4,9 +4,7 @@ import io.pureg.launcher.core.performance.DeviceMemoryProfile
 import io.pureg.launcher.core.performance.MemoryProfileMode
 import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.feature.apps.AppIconShape
-import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.NothingDotDensity
-import io.pureg.launcher.ui.theme.NothingVariant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -93,11 +91,6 @@ class PreferencesMigrationAndFallbackTest {
         assertEquals(StaticWallpaperStyle.NOTHING_TECH_GRID, StaticWallpaperStyle.fromStored("nothing_tech_grid"))
         assertEquals(StaticWallpaperStyle.SYSTEM_THEME, StaticWallpaperStyle.fromStored("DESCONHECIDO"))
 
-        assertEquals(NothingVariant.DOT, NothingVariant.fromStored("glyph"))
-        assertEquals(NothingVariant.DOT, NothingVariant.fromStored("MONO"))
-        assertEquals(NothingVariant.DOT, NothingVariant.fromStored("DESCONHECIDO"))
-        assertEquals(MaterialVariant.TONAL, MaterialVariant.fromStored("EXPRESSIVE"))
-        assertEquals(MaterialVariant.TONAL, MaterialVariant.fromStored("OLED"))
         assertEquals(NothingDotDensity.COMPACT, NothingDotDensity.fromStored("COMPACT"))
         assertEquals(NothingDotDensity.FINE, NothingDotDensity.fromStored("DESCONHECIDO"))
     }
@@ -105,8 +98,6 @@ class PreferencesMigrationAndFallbackTest {
     @Test
     fun `valores por omissao de LauncherPreferences preservam compatibilidade`() {
         val defaults = LauncherPreferences()
-        assertEquals(MaterialVariant.TONAL, defaults.materialVariant)
-        assertEquals(NothingVariant.DOT, defaults.nothingVariant)
         assertEquals(NothingDotDensity.FINE, defaults.nothingDotDensity)
         assertTrue(defaults.nothingDotMatrixClockEnabled)
         assertEquals(MemoryProfileMode.AUTO, defaults.memoryProfileMode)

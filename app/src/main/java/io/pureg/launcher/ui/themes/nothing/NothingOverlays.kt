@@ -181,33 +181,6 @@ fun NothingOverlayCardShell(
 }
 
 /**
- * Rodapé técnico mono dos overlays Nothing: `D-PAD ↑↓ SELECIONAR` à esquerda e
- * `BACK FECHAR` à direita — nunca um botão «Fechar» proeminente.
- */
-@Composable
-internal fun NothingOverlayMonoFooter(
-    modifier: Modifier = Modifier,
-) {
-    val scheme = LocalPureGVisualScheme.current
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NothingMonoLabel(
-            text = stringResource(R.string.nothing_overlay_footer_nav),
-            color = scheme.onSurfaceVariant,
-            fontSizeSp = 10,
-        )
-        Box(modifier = Modifier.weight(1f))
-        NothingMonoLabel(
-            text = stringResource(R.string.nothing_overlay_footer_close),
-            color = scheme.onSurfaceVariant,
-            fontSizeSp = 10,
-        )
-    }
-}
-
-/**
  * Botão de ação técnico Nothing (`8.dp`, letra dot-matrix MAIÚSCULAS ESPAÇADAS):
  * primário = vermelho cirúrgico `#D71921`; secundário = superfície com hairline.
  * Foco D-Pad = bloco invertido + anel `2.5.dp` + ponto `#D71921` (Quiet Until Focused).

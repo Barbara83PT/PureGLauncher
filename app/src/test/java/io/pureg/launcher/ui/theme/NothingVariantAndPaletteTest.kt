@@ -11,8 +11,7 @@ import org.junit.Test
 class NothingVariantAndPaletteTest {
 
     @Test
-    fun `entries contem apenas a variante oficial DOT e 3 densidades`() {
-        assertEquals(listOf(NothingVariant.DOT), NothingVariant.entries)
+    fun `entries contem as 3 densidades`() {
         assertEquals(
             listOf(NothingDotDensity.FINE, NothingDotDensity.BALANCED, NothingDotDensity.COMPACT),
             NothingDotDensity.entries,
@@ -20,13 +19,7 @@ class NothingVariantAndPaletteTest {
     }
 
     @Test
-    fun `fromStored migra variantes legadas e densidades com fallback seguro`() {
-        assertEquals(NothingVariant.DOT, NothingVariant.fromStored("dot"))
-        assertEquals(NothingVariant.DOT, NothingVariant.fromStored("GLYPH"))
-        assertEquals(NothingVariant.DOT, NothingVariant.fromStored("MoNo"))
-        assertEquals(NothingVariant.DOT, NothingVariant.fromStored(null))
-        assertEquals(NothingVariant.DOT, NothingVariant.fromStored("DESCONHECIDO"))
-
+    fun `fromStored resolve densidades com fallback seguro`() {
         assertEquals(NothingDotDensity.FINE, NothingDotDensity.fromStored("fine"))
         assertEquals(NothingDotDensity.BALANCED, NothingDotDensity.fromStored("BALANCED"))
         assertEquals(NothingDotDensity.COMPACT, NothingDotDensity.fromStored("compact"))
@@ -36,7 +29,7 @@ class NothingVariantAndPaletteTest {
 
     @Test
     fun `paleta Dot reproduz tokens oficiais Stitch em Dia e Noite`() {
-        val dotNight = resolveNothingPalette(NothingVariant.DOT, DayPeriod.NIGHT)
+        val dotNight = resolveNothingPalette(DayPeriod.NIGHT)
         assertEquals(Color(0xFF0B0B0D), dotNight.bgCanvas)
         assertEquals(Color(0xFF1A1A1F), dotNight.surfaceCard)
         assertEquals(Color(0xFFF4F4F6), dotNight.textPrimary)
@@ -49,7 +42,7 @@ class NothingVariantAndPaletteTest {
         assertEquals(12.dp, dotNight.radiusSection)
         assertEquals(8.dp, dotNight.radiusChip)
 
-        val dotDay = resolveNothingPalette(NothingVariant.DOT, DayPeriod.DAY)
+        val dotDay = resolveNothingPalette(DayPeriod.DAY)
         assertEquals(Color(0xFFF2F2F4), dotDay.bgCanvas)
         assertEquals(Color(0xFFFFFFFF), dotDay.surfaceCard)
         assertEquals(Color(0xFF111114), dotDay.textPrimary)
@@ -70,13 +63,13 @@ class NothingVariantAndPaletteTest {
 
     @Test
     fun `nascer e por do sol resolvem para acabamento noturno e contraste wcag e garantido em cartoes foco e badge telemovel`() {
-        val night = resolveNothingPalette(NothingVariant.DOT, DayPeriod.NIGHT)
-        assertEquals(night, resolveNothingPalette(NothingVariant.DOT, DayPeriod.SUNRISE))
-        assertEquals(night, resolveNothingPalette(NothingVariant.DOT, DayPeriod.SUNSET))
-        assertNotEquals(resolveNothingPalette(NothingVariant.DOT, DayPeriod.DAY).bgCanvas, night.bgCanvas)
+        val night = resolveNothingPalette(DayPeriod.NIGHT)
+        assertEquals(night, resolveNothingPalette(DayPeriod.SUNRISE))
+        assertEquals(night, resolveNothingPalette(DayPeriod.SUNSET))
+        assertNotEquals(resolveNothingPalette(DayPeriod.DAY).bgCanvas, night.bgCanvas)
 
         listOf(DayPeriod.DAY, DayPeriod.NIGHT).forEach { period ->
-            val p = resolveNothingPalette(NothingVariant.DOT, period)
+            val p = resolveNothingPalette(period)
             val cardContrast = contrastRatio(p.textPrimary, p.surfaceCard)
             val focusContrast = contrastRatio(p.focusContent, p.focusBg)
             val mobileBadgeContrast = contrastRatio(p.badgeMobileFg, p.badgeMobileBg)

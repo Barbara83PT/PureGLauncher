@@ -672,13 +672,9 @@ private fun UpdaterStatusCard(state: GitHubUpdaterUiState) {
     val errorText = when (state.errorKind) {
         UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED -> stringResource(R.string.updater_error_auth)
         UpdaterErrorKind.RATE_LIMITED -> stringResource(R.string.updater_error_rate_limit)
-        UpdaterErrorKind.REPO_NOT_FOUND -> stringResource(R.string.updater_error_not_found)
-        UpdaterErrorKind.REPO_ACCESS_DENIED -> stringResource(R.string.updater_error_repo_access)
-        UpdaterErrorKind.INVALID_REPO -> stringResource(R.string.updater_error_invalid_repo)
         UpdaterErrorKind.NO_COMPATIBLE_ASSET -> stringResource(R.string.updater_error_no_asset)
         UpdaterErrorKind.SHA256_MISMATCH -> stringResource(R.string.updater_error_sha256)
         UpdaterErrorKind.SHA256_MISSING -> stringResource(R.string.updater_error_sha256_missing)
-        UpdaterErrorKind.TOKEN_SAVE_FAILED -> stringResource(R.string.updater_error_token_save)
         UpdaterErrorKind.NETWORK_OR_IO -> stringResource(R.string.updater_error_network)
         UpdaterErrorKind.INSTALLER_ERROR -> stringResource(R.string.updater_error_installer)
         UpdaterErrorKind.UNKNOWN_SOURCES_SETTINGS_UNAVAILABLE ->

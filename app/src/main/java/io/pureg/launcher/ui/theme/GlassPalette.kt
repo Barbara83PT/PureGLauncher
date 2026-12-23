@@ -13,7 +13,6 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
  */
 @Immutable
 data class GlassPalette(
-    val variant: LiquidGlassVariant,
     val dayPeriod: DayPeriod,
     val scrimOverlay: Color,
     val hudTopGradientColors: List<Color>,
@@ -110,7 +109,7 @@ data class GlassPalette(
 }
 
 val LocalGlassPalette = staticCompositionLocalOf {
-    resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.NIGHT)
+    resolveGlassPalette(DayPeriod.NIGHT)
 }
 
 /* ========================================================================
@@ -118,7 +117,6 @@ val LocalGlassPalette = staticCompositionLocalOf {
    texto antracite #191C20 em Dia e branco cristalino #F8FAFC em Noite (tokens Stitch)
    ======================================================================== */
 private val GlassCristalDay = GlassPalette(
-    variant = LiquidGlassVariant.CLEAR_GLASS,
     dayPeriod = DayPeriod.DAY,
     scrimOverlay = Color(0x0F0F172A),                 // rgba(15, 23, 42, 0.06)
     hudTopGradientColors = emptyList(),
@@ -159,7 +157,6 @@ private val GlassCristalDay = GlassPalette(
 )
 
 private val GlassCristalNight = GlassPalette(
-    variant = LiquidGlassVariant.CLEAR_GLASS,
     dayPeriod = DayPeriod.NIGHT,
     scrimOverlay = Color(0x5C000000),                 // rgba(0, 0, 0, 0.36)
     hudTopGradientColors = listOf(Color(0x66000000), Color.Transparent),
@@ -199,7 +196,5 @@ private val GlassCristalNight = GlassPalette(
     isLightCapsuleSurface = false,
 )
 
-fun resolveGlassPalette(
-    variant: LiquidGlassVariant = LiquidGlassVariant.CLEAR_GLASS,
-    period: DayPeriod,
-): GlassPalette = if (period == DayPeriod.DAY) GlassCristalDay else GlassCristalNight
+fun resolveGlassPalette(period: DayPeriod): GlassPalette =
+    if (period == DayPeriod.DAY) GlassCristalDay else GlassCristalNight

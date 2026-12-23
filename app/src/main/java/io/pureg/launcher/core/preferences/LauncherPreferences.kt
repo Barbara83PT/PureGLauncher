@@ -10,11 +10,8 @@ import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.ui.theme.GlassDayNightMode
-import io.pureg.launcher.ui.theme.LiquidGlassVariant
-import io.pureg.launcher.ui.theme.MaterialVariant
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingDotDensity
-import io.pureg.launcher.ui.theme.NothingVariant
 
 /**
  * Preferências persistentes da PureG Launcher.
@@ -22,15 +19,10 @@ import io.pureg.launcher.ui.theme.NothingVariant
 @Immutable
 data class LauncherPreferences(
     val memoryProfileMode: MemoryProfileMode = MemoryProfileMode.AUTO,
-    val liquidGlassEnabled: Boolean = true,
-    val liquidClockEnabled: Boolean = true,
     val preferredLanguageTag: String = SYSTEM_LANGUAGE_TAG,
     val menuThemeMode: MenuThemeMode = MenuThemeMode.GOOGLE_TV,
-    val materialVariant: MaterialVariant = MaterialVariant.TONAL,
-    val nothingVariant: NothingVariant = NothingVariant.DOT,
     val nothingDotDensity: NothingDotDensity = NothingDotDensity.FINE,
     val nothingDotMatrixClockEnabled: Boolean = true,
-    val liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.CLEAR_GLASS,
     val glassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
     val appIconShape: AppIconShape = AppIconShape.BANNER,
     val appIconSize: AppIconSize = AppIconSize.MEDIUM,
@@ -62,15 +54,12 @@ data class LauncherPreferences(
     val cachedWeatherTimezone: String = "",
     val dynamicWallpaperEnabled: Boolean = true,
     val dynamicWallpaperChristmasMode: String = "AUTO",
-    val privateDnsMode: String = DEFAULT_PRIVATE_DNS_MODE,
-    val privateDnsCustomHost: String = "",
     val dreamShowClock: Boolean = true,
     val dreamShowWeather: Boolean = true,
     val dreamShowWeekday: Boolean = true,
     val dreamShowNowPlaying: Boolean = true,
     val homeButtonInterceptEnabled: Boolean = true,
     val watchNextIncludeAppChannels: Boolean = true,
-    val showWatchNextDiagnostics: Boolean = false,
     val disabledWatchNextPackages: Set<String> = emptySet(),
     val continueWatchingHeroEnabled: Boolean = true,
     val watchNextBackdropEdgeToEdge: Boolean = true,
@@ -91,6 +80,5 @@ data class LauncherPreferences(
 ) {
     companion object {
         const val SYSTEM_LANGUAGE_TAG = ""
-        const val DEFAULT_PRIVATE_DNS_MODE = "ADGUARD_DEFAULT"
     }
 }

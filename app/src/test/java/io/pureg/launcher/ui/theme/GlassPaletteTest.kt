@@ -41,15 +41,12 @@ class GlassPaletteTest {
     }
 
     @Test
-    fun `resolveGlassPalette cobre CLEAR_GLASS em Dia, Noite, Nascer e Pôr do Sol`() {
-        assertEquals(listOf(LiquidGlassVariant.CLEAR_GLASS), LiquidGlassVariant.entries)
-        val day = resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.DAY)
-        val night = resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.NIGHT)
-        val sunrise = resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.SUNRISE)
-        val sunset = resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.SUNSET)
+    fun `resolveGlassPalette cobre Dia, Noite, Nascer e Pôr do Sol`() {
+        val day = resolveGlassPalette(DayPeriod.DAY)
+        val night = resolveGlassPalette(DayPeriod.NIGHT)
+        val sunrise = resolveGlassPalette(DayPeriod.SUNRISE)
+        val sunset = resolveGlassPalette(DayPeriod.SUNSET)
 
-        assertEquals(LiquidGlassVariant.CLEAR_GLASS, day.variant)
-        assertEquals(LiquidGlassVariant.CLEAR_GLASS, night.variant)
         assertFalse(day.isNight)
         assertTrue(night.isNight)
         assertTrue(sunrise.isNight)
@@ -60,7 +57,7 @@ class GlassPaletteTest {
 
     @Test
     fun `Cristal em Modo Dia garante texto antracite #191C20 e tokens Stitch nas capsulas claras`() {
-        val cristalDay = resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.DAY)
+        val cristalDay = resolveGlassPalette(DayPeriod.DAY)
 
         assertTrue(cristalDay.isLightCapsuleSurface)
         assertFalse(cristalDay.allowMirrorShader)
@@ -85,23 +82,11 @@ class GlassPaletteTest {
 
     @Test
     fun `scrim de Dia e subtil sem lavar o wallpaper`() {
-        val day = resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.DAY)
+        val day = resolveGlassPalette(DayPeriod.DAY)
         assertTrue(
             "Scrim de Dia demasiado opaco: ${day.scrimOverlay.alpha}",
             day.scrimOverlay.alpha <= 0.10f,
         )
         assertEquals(Color.Transparent, day.hudScrimTop)
-    }
-
-    @Test
-    fun `resolveDreamCapsuleColorsGlass garante texto antracite em Dia e branco cristalino em Noite`() {
-        val dayDream = resolveDreamCapsuleColorsGlass(resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.DAY))
-        assertTrue(dayDream.isLightSurface)
-        assertEquals(Color(0xFF191C20), dayDream.contentPrimary)
-        assertEquals(Color(0xFF191C20), dayDream.iconBadgeTint)
-
-        val nightDream = resolveDreamCapsuleColorsGlass(resolveGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.NIGHT))
-        assertFalse(nightDream.isLightSurface)
-        assertEquals(Color(0xFFF8FAFC), nightDream.contentPrimary)
     }
 }

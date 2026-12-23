@@ -173,7 +173,11 @@ internal fun CleanYourTvSettingsSectionContent(
                         if (!isBusy) {
                             scope.launch {
                                 isBusy = true
-                                client.grantReadTvListings()
+                                val granted = client.grantReadTvListings()
+                                if (granted) {
+                                    io.pureg.launcher.core.preferences.LauncherPreferencesRepository
+                                        .setWatchNextGrantedViaAdb(context, true)
+                                }
                                 onSystemPermissionUpdated()
                                 isBusy = false
                             }

@@ -11,29 +11,6 @@ import org.junit.Test
 class LiquidGlassVariantIdentityTest {
 
     @Test
-    fun `chave de DataStore de Cristal mantem-se inalterada`() {
-        assertEquals("CLEAR_GLASS", LiquidGlassVariant.CLEAR_GLASS.storedValue)
-    }
-
-    @Test
-    fun `fromStored migra todas as chaves antigas para CLEAR_GLASS sem erro`() {
-        listOf(
-            "MONOCHROME_ADAPTIVE",
-            "CLEAR_GLASS",
-            "OBSIDIAN_ORIGINAL",
-            "MONOCROMO",
-            "PRISMA",
-            "monochrome",
-            "prism",
-            "",
-            null,
-            "???",
-        ).forEach { legacy ->
-            assertEquals(LiquidGlassVariant.CLEAR_GLASS, LiquidGlassVariant.fromStored(legacy))
-        }
-    }
-
-    @Test
     fun `temas guardados em DataStore mantem compatibilidade`() {
         assertEquals(MenuThemeMode.GOOGLE_TV, MenuThemeMode.fromStored("GOOGLE_TV"))
         assertEquals(MenuThemeMode.LIQUID_GLASS, MenuThemeMode.fromStored("LIQUID_GLASS"))
@@ -43,8 +20,8 @@ class LiquidGlassVariantIdentityTest {
 
     @Test
     fun `cristal e translucido com texto antracite em Dia e branco em Noite`() {
-        val cristal = resolveLiquidGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.DAY)
-        val cristalNight = resolveLiquidGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.NIGHT)
+        val cristal = resolveLiquidGlassPalette(DayPeriod.DAY)
+        val cristalNight = resolveLiquidGlassPalette(DayPeriod.NIGHT)
         assertTrue("painel Cristal dia translúcido", cristal.panelGlass.alpha in 0.60f..0.75f)
         assertTrue("painel Cristal noite translúcido (WCAG AA)", cristalNight.panelGlass.alpha in 0.68f..0.82f)
         assertTrue(cristal.borderStrong.relativeLuma() >= cristal.borderSubtle.relativeLuma())

@@ -13,7 +13,6 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
  */
 @Immutable
 data class NothingPalette(
-    val variant: NothingVariant,
     val dayPeriod: DayPeriod,
     // Fundo e padrão técnico
     val bgCanvas: Color,
@@ -79,10 +78,7 @@ data class NothingPalette(
 
     companion object {
         val DotNightFallback: NothingPalette
-            get() = resolveNothingPalette(
-                variant = NothingVariant.DOT,
-                period = DayPeriod.NIGHT,
-            )
+            get() = resolveNothingPalette(period = DayPeriod.NIGHT)
     }
 }
 
@@ -92,13 +88,10 @@ val LocalNothingPalette = staticCompositionLocalOf { NothingPalette.DotNightFall
  * Resolve a [NothingPalette] (Dot) para o período solar indicado.
  * [DayPeriod.SUNRISE] e [DayPeriod.SUNSET] usam o acabamento noturno para conforto visual em sala.
  */
-fun resolveNothingPalette(
-    variant: NothingVariant = NothingVariant.DOT,
-    period: DayPeriod,
-): NothingPalette = if (period == DayPeriod.DAY) DotDayPalette else DotNightPalette
+fun resolveNothingPalette(period: DayPeriod): NothingPalette =
+    if (period == DayPeriod.DAY) DotDayPalette else DotNightPalette
 
 private val DotNightPalette = NothingPalette(
-    variant = NothingVariant.DOT,
     dayPeriod = DayPeriod.NIGHT,
     bgCanvas = Color(0xFF0B0B0D),
     patternColor = Color(0x0FF4F4F6),
@@ -151,7 +144,6 @@ private val DotNightPalette = NothingPalette(
 )
 
 private val DotDayPalette = NothingPalette(
-    variant = NothingVariant.DOT,
     dayPeriod = DayPeriod.DAY,
     bgCanvas = Color(0xFFF2F2F4),
     patternColor = Color(0x12111114),

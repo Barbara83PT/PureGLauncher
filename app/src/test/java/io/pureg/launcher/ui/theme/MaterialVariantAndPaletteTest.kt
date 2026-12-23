@@ -12,26 +12,8 @@ import org.junit.Test
 class MaterialVariantAndPaletteTest {
 
     @Test
-    fun `entries contem apenas a variante oficial TONAL`() {
-        assertEquals(listOf(MaterialVariant.TONAL), MaterialVariant.entries)
-    }
-
-    @Test
-    fun `fromStored migra variantes legadas e desconhecidas para TONAL sem erro`() {
-        assertEquals(MaterialVariant.TONAL, MaterialVariant.fromStored("TONAL"))
-        assertEquals(MaterialVariant.TONAL, MaterialVariant.fromStored("tonal"))
-        assertEquals(MaterialVariant.TONAL, MaterialVariant.fromStored("EXPRESSIVE"))
-        assertEquals(MaterialVariant.TONAL, MaterialVariant.fromStored("expressive"))
-        assertEquals(MaterialVariant.TONAL, MaterialVariant.fromStored("OLED"))
-        assertEquals(MaterialVariant.TONAL, MaterialVariant.fromStored("oled"))
-        assertEquals(MaterialVariant.TONAL, MaterialVariant.fromStored(null))
-        assertEquals(MaterialVariant.TONAL, MaterialVariant.fromStored(""))
-        assertEquals(MaterialVariant.TONAL, MaterialVariant.fromStored("VARIANTE_DESCONHECIDA"))
-    }
-
-    @Test
     fun `paleta Tonal reproduz tokens oficiais Stitch em Dia e Noite`() {
-        val tonalNight = resolveMaterialPalette(MaterialVariant.TONAL, DayPeriod.NIGHT)
+        val tonalNight = resolveMaterialPalette(DayPeriod.NIGHT)
         assertEquals(Color(0xFF131314), tonalNight.bgCanvas)
         assertEquals(Color(0xFF282A2C), tonalNight.surfaceCard)
         assertEquals(Color(0xFFE3E3E3), tonalNight.textPrimary)
@@ -43,7 +25,7 @@ class MaterialVariantAndPaletteTest {
         assertEquals(16.dp, tonalNight.radiusTile)
         assertFalse(tonalNight.useActionGradientOnChipFocus)
 
-        val tonalDay = resolveMaterialPalette(MaterialVariant.TONAL, DayPeriod.DAY)
+        val tonalDay = resolveMaterialPalette(DayPeriod.DAY)
         assertEquals(Color(0xFFF8F9FA), tonalDay.bgCanvas)
         assertEquals(Color(0xFFF0F4F9), tonalDay.surfaceCard)
         assertEquals(Color(0xFF1F1F1F), tonalDay.textPrimary)
@@ -54,10 +36,10 @@ class MaterialVariantAndPaletteTest {
 
     @Test
     fun `nascer e por do sol resolvem para acabamento noturno e dia e noite sao distintos`() {
-        val day = resolveMaterialPalette(MaterialVariant.TONAL, DayPeriod.DAY)
-        val night = resolveMaterialPalette(MaterialVariant.TONAL, DayPeriod.NIGHT)
-        assertEquals(night, resolveMaterialPalette(MaterialVariant.TONAL, DayPeriod.SUNRISE))
-        assertEquals(night, resolveMaterialPalette(MaterialVariant.TONAL, DayPeriod.SUNSET))
+        val day = resolveMaterialPalette(DayPeriod.DAY)
+        val night = resolveMaterialPalette(DayPeriod.NIGHT)
+        assertEquals(night, resolveMaterialPalette(DayPeriod.SUNRISE))
+        assertEquals(night, resolveMaterialPalette(DayPeriod.SUNSET))
         assertFalse(day.isNight)
         assertTrue(night.isNight)
         assertNotEquals(day.bgCanvas, night.bgCanvas)
@@ -67,7 +49,7 @@ class MaterialVariantAndPaletteTest {
     @Test
     fun `contraste wcag aa e garantido em cartoes e elementos focados de Material Tonal`() {
         listOf(DayPeriod.DAY, DayPeriod.NIGHT).forEach { period ->
-            val p = resolveMaterialPalette(MaterialVariant.TONAL, period)
+            val p = resolveMaterialPalette(period)
             val cardContrast = contrastRatio(p.textPrimary, p.surfaceCard)
             val focusCardContrast = contrastRatio(p.accentOnPrimary, p.focusBg)
             val focusChipContrast = contrastRatio(p.chipFocusContent, p.chipFocusBg)

@@ -109,9 +109,6 @@ class OpenMeteoClient(
         }
     }
 
-    suspend fun fetchForecast(latitude: Double, longitude: Double): OpenMeteoForecast? =
-        fetchForecastResult(latitude, longitude).getOrNull()
-
     suspend fun fetchExtendedForecastResult(latitude: Double, longitude: Double): Result<ExtendedWeatherForecast?> {
         return withContext(Dispatchers.IO) {
             runSuspendCatching {

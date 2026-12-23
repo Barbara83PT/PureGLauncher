@@ -4,20 +4,6 @@ import androidx.annotation.StringRes
 import io.pureg.launcher.R
 
 /**
- * Variante visual única e oficial do tema **PureG Nothing** ([MenuThemeMode.NOTHING_OS]):
- * - [DOT]: estética clássica Nothing OS, dot-matrix e acento cirúrgico `#D71921`.
- */
-enum class NothingVariant(val storedValue: String) {
-    DOT("DOT"),
-    ;
-
-    companion object {
-        /** Normaliza quaisquer valores legados (`GLYPH`, `MONO`, etc.) para [DOT]. */
-        fun fromStored(raw: String?): NothingVariant = DOT
-    }
-}
-
-/**
  * Densidade do padrão técnico dot-matrix / grelha no tema **PureG Nothing**.
  * Em hardware <= 2 GB RAM ou Modo Ultra-Leve o padrão é simplificado/desativado automaticamente.
  */

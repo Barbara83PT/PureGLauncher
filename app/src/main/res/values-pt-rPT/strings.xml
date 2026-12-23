@@ -344,12 +344,8 @@
     <string name="updater_permission_open_settings">Permitir Instalação</string>
     <string name="updater_error_auth">Não foi possível aceder às atualizações de momento. Tenta mais tarde.</string>
     <string name="updater_error_rate_limit">Demasiados pedidos de momento. Tenta novamente mais tarde.</string>
-    <string name="updater_error_not_found">Nenhuma release publicada encontrada neste repositório.</string>
-    <string name="updater_error_repo_access">As atualizações estão temporariamente indisponíveis. Tenta mais tarde.</string>
-    <string name="updater_error_invalid_repo">Formato de repositório inválido. Utilize dono/nome.</string>
     <string name="updater_error_no_asset">A versão mais recente não contém um APK compatível.</string>
     <string name="updater_error_sha256">O APK transferido falhou na verificação SHA-256 e foi descartado.</string>
-    <string name="updater_error_token_save">Não foi possível guardar as definições de atualização neste equipamento.</string>
     <string name="updater_error_network">Erro de rede ao contactar o GitHub.</string>
     <string name="updater_error_installer">Não foi possível abrir o instalador do sistema para este APK.</string>
     <string name="updater_error_unknown_sources">Não foi possível abrir as definições de Origens Desconhecidas nesta TV.</string>
@@ -459,7 +455,6 @@
     <string name="nothing_onboarding_step_home_desc">Para que o botão Home do comando abra sempre o PureG Launcher e o mapeamento de teclas personalizado funcione, é necessário o serviço de Acessibilidade.</string>
     <string name="nothing_onboarding_footer_nav">D-PAD ↑↓ selecionar · OK confirmar</string>
     <string name="nothing_onboarding_footer_back">BACK voltar</string>
-    <string name="nothing_overlay_footer_nav">D-PAD ↑↓ selecionar</string>
     <string name="nothing_overlay_footer_close">BACK fechar</string>
     <string name="settings_memory_profile_title">Perfil de Memória (RAM)</string>
     <string name="settings_memory_profile_auto">Automático</string>
@@ -491,7 +486,6 @@
     <string name="privacy_policy_section_permissions_body">O Serviço de Acessibilidade é opcional, declara canRetrieveWindowContent=false e serve exclusivamente para detetar o botão Home e teclas remapeadas sem ler conteúdo do ecrã. O Acesso a Notificações lê apenas metadados da música/vídeo em reprodução e nunca lê notificações pessoais. QUERY_ALL_PACKAGES serve exclusivamente para listar e abrir aplicações instaladas na TV. REQUEST_DELETE_PACKAGES só serve quando escolhes desinstalar uma app no menu de contexto.</string>
     <string name="privacy_policy_section_control_title">4. Controlo e Eliminação de Dados</string>
     <string name="privacy_policy_section_control_body">Podes desassociar o Simkl, apagar o token TMDB, limpar a cidade da meteorologia, revogar permissões no Android TV ou limpar os dados da aplicação a qualquer momento.</string>
-    <string name="privacy_policy_qr_hint">Lê o QR para abrir online</string>
     <string name="privacy_policy_url_label">Ligação pública oficial</string>
     <string name="accessibility_disclosure_title">Divulgação do Serviço de Acessibilidade</string>
     <string name="accessibility_disclosure_body">A PureG Launcher pede permissão opcional de Acessibilidade do Android TV exclusivamente para detetar quando primes o botão Home (e teclas do comando que escolhas remapear) para abrir a PureG Launcher.</string>

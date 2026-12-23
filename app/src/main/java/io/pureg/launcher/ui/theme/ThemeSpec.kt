@@ -41,9 +41,6 @@ enum class PureGDesignProfile {
 
 fun resolveDesignProfile(
     menuThemeMode: MenuThemeMode,
-    @Suppress("UNUSED_PARAMETER") materialVariant: MaterialVariant = MaterialVariant.TONAL,
-    @Suppress("UNUSED_PARAMETER") liquidGlassVariant: LiquidGlassVariant = LiquidGlassVariant.CLEAR_GLASS,
-    @Suppress("UNUSED_PARAMETER") nothingVariant: NothingVariant = NothingVariant.DOT,
 ): PureGDesignProfile = when (menuThemeMode) {
     MenuThemeMode.GOOGLE_TV -> PureGDesignProfile.MATERIAL_TONAL
     MenuThemeMode.LIQUID_GLASS -> PureGDesignProfile.GLASS_CRISTAL
