@@ -221,17 +221,10 @@ class FullUserSimulationTest {
         // ===== 2. SEPARADORES =====
         assertTrue("aba Continuar a Ver visível", anyText(text(R.string.nav_watch_next)))
         assertTrue("aba Aplicações visível", anyText(text(R.string.nav_apps)))
-        assertTrue("aba Widgets visível", anyText(text(R.string.nav_widgets)))
-        runCatching { composeRule.onNodeWithText(text(R.string.nav_widgets)).requestFocus() }
-        pressCenter()
-        composeRule.waitForIdle()
-        assertTrue("Widgets responde ao foco+Center", anyText(text(R.string.nav_widgets)) || anyText(text(R.string.nav_home)))
 
-        // ===== 3. NOTIFICAÇÕES (Side-Sheet) =====
+        // ===== 3. NOTIFICAÇÕES / PLAY STORE =====
         focusAndPressCenter("topbar_notifications")
-        waitText(text(R.string.notifications_title))
-        assertAnyFocused()
-        closeByChipOrBack(text(R.string.notifications_title))
+        pressBack()
 
         // ===== 4. DEFINIÇÕES (5 categorias modulares Split-View) =====
         focusAndPressCenter("topbar_settings")

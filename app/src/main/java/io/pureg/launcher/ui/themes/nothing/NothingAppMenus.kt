@@ -57,6 +57,7 @@ import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.components.DpadConfirmKeyGuard
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import kotlinx.coroutines.delay
@@ -250,11 +251,19 @@ internal fun NothingAppContextMenuSheet(
         onDismiss = onDismiss,
         onClosedFocusRequester = onClosedFocusRequester,
     ) {
+        val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+        val scrollState = rememberScrollState()
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .verticalFadingEdges(
+                    topHeight = if (scrollState.canScrollBackward) 12.dp else 0.dp,
+                    bottomHeight = if (scrollState.canScrollForward) 16.dp else 0.dp,
+                    enabled = !ultraLight,
+                )
+                .verticalScroll(scrollState)
+                .padding(horizontal = 6.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             NothingMenuRow(

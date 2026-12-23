@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -137,7 +138,8 @@ fun PureGSectionCard(
                         PureGStatusPill(
                             text = badgeText,
                             containerColor = accentColor.copy(alpha = 0.18f),
-                            contentColor = accentColor,
+                            contentColor = if (scheme.profile.isNothing) scheme.onSurface else accentColor,
+                            modifier = Modifier.widthIn(max = 160.dp),
                         )
                     }
                 }
@@ -231,7 +233,8 @@ fun PureGActionRowCard(
             TvFocusDefaults.cardBorder(shape = cardShape)
         },
         scale = if (scheme.profile.isMaterial) {
-            ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale)
+            val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+            ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale)
         } else {
             TvFocusDefaults.cardScale(isListRow = true)
         },
@@ -254,7 +257,7 @@ fun PureGActionRowCard(
             PureGLeadingIconBadge(
                 iconRes = iconRes,
                 iconVector = iconVector,
-                tint = accentColor,
+                tint = if (scheme.profile.isNothing) scheme.onSurfaceVariant else accentColor,
                 isFocused = isFocused,
             )
             Column(
@@ -282,7 +285,12 @@ fun PureGActionRowCard(
                 PureGStatusPill(
                     text = trailingText,
                     containerColor = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.16f) else scheme.surfaceContainerHigh,
-                    contentColor = if (isFocused) scheme.itemFocusedText else scheme.primary,
+                    contentColor = when {
+                        isFocused -> scheme.itemFocusedText
+                        scheme.profile.isNothing -> scheme.onSurface
+                        else -> scheme.primary
+                    },
+                    modifier = Modifier.widthIn(max = 160.dp),
                 )
             }
         }
@@ -345,7 +353,8 @@ fun PureGToggleRowCard(
             TvFocusDefaults.cardBorder(shape = cardShape)
         },
         scale = if (scheme.profile.isMaterial) {
-            ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale)
+            val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+            ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale)
         } else {
             TvFocusDefaults.cardScale(isListRow = true)
         },
@@ -368,7 +377,7 @@ fun PureGToggleRowCard(
             PureGLeadingIconBadge(
                 iconRes = iconRes,
                 iconVector = iconVector,
-                tint = if (checked) scheme.success else scheme.primary,
+                tint = if (scheme.profile.isNothing) scheme.onSurfaceVariant else if (checked) scheme.success else scheme.primary,
                 isFocused = isFocused,
             )
             Column(
@@ -538,10 +547,12 @@ fun PureGFilterChip(
             TvFocusDefaults.chipBorder(shape = chipShape)
         },
         scale = if (scheme.profile.isMaterial) {
+            val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+            val chipFocusScale = if (ultraLight) 1.0f else scheme.focusScale
             androidx.tv.material3.SelectableSurfaceDefaults.scale(
-                focusedScale = scheme.focusScale,
+                focusedScale = chipFocusScale,
                 selectedScale = 1.0f,
-                focusedSelectedScale = scheme.focusScale,
+                focusedSelectedScale = chipFocusScale,
             )
         } else {
             TvFocusDefaults.chipScale()
@@ -562,7 +573,7 @@ fun PureGFilterChip(
                     else -> scheme.onSurfaceVariant
                 },
                 maxLines = 2,
-                overflow = TextOverflow.Visible,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }

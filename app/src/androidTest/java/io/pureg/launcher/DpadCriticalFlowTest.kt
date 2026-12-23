@@ -281,7 +281,7 @@ class DpadCriticalFlowTest {
     private fun openNotificationsAndClose() {
         focusAndPressCenter("topbar_notifications")
         composeRule.waitForIdle()
-        closeChipAndBack(text(R.string.notifications_title))
+        pressBack()
     }
 
     private fun openAboutAndClose() {
@@ -335,7 +335,7 @@ class DpadCriticalFlowTest {
         nodeWithTag("topbar_settings").assertExists()
         // Percurso D-Pad real: a TopBar já pede foco inicial à aba Home no @Before;
         // não forçar requestFocus em texto mesclado (o Surface é o focável).
-        for (tabRes in listOf(R.string.nav_home, R.string.nav_watch_next, R.string.nav_apps, R.string.nav_widgets)) {
+        for (tabRes in listOf(R.string.nav_home, R.string.nav_watch_next, R.string.nav_apps)) {
             val label = text(tabRes)
             composeRule.waitUntil(timeoutMillis = 15_000) {
                 runCatching {
@@ -345,7 +345,7 @@ class DpadCriticalFlowTest {
                     true
                 }.getOrDefault(false) || anyTextCompat(label)
             }
-            if (tabRes != R.string.nav_widgets) pressRight()
+            if (tabRes != R.string.nav_apps) pressRight()
         }
         // E a engrenagem continua alcançável por mais um RIGHT a partir de Widgets
         // (passando pela direita VPN/Notificações quando presentes).

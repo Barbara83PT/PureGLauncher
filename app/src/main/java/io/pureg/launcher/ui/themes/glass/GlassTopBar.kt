@@ -272,6 +272,7 @@ fun GlassTopBarUtilityCluster(
     onNotificationsClick: () -> Unit,
     notificationsModifier: Modifier,
     isSettingsSelected: Boolean,
+    hasAvailableUpdateBadge: Boolean = false,
     onSettingsClick: () -> Unit,
     settingsModifier: Modifier,
 ) {
@@ -323,8 +324,8 @@ fun GlassTopBarUtilityCluster(
                 tokens = tokens,
                 ultraLight = ultraLight,
                 iconPainterRes = R.drawable.ic_play_store,
-                contentDescription = "Google Play Store",
-                badgeCount = 0,
+                contentDescription = stringResource(R.string.apps_tab_play_store),
+                badgeCount = notificationsBadgeCount,
                 onClick = onNotificationsClick,
                 modifier = notificationsModifier.semantics { testTag = "topbar_notifications" },
             )
@@ -336,6 +337,7 @@ fun GlassTopBarUtilityCluster(
             iconVector = Icons.Rounded.Settings,
             contentDescription = stringResource(R.string.nav_settings),
             selected = isSettingsSelected,
+            statusDotColor = if (hasAvailableUpdateBadge) scheme.success else null,
             onClick = onSettingsClick,
             modifier = settingsModifier.semantics { testTag = "topbar_settings" },
         )

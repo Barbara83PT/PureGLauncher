@@ -111,18 +111,58 @@ jobs:
           sha256sum PureGLauncher-github-release.apk > SHA256SUMS
           TAG="${GITHUB_REF_NAME}"
           VERSION=$(grep -oP 'versionName = "\K[^"]+' ../app/build.gradle.kts | head -n1)
-          {
-            echo "## PureG Launcher ${VERSION}"
-            echo
-            echo "### Hashes SHA-256"
-            echo
-            echo '```'
-            cat SHA256SUMS
-            echo '```'
-            echo
-            echo "O atualizador integrado verifica o hash deste ficheiro antes de instalar."
-          } > release-notes.md
+          TAG_MESSAGE=$(git -C .. tag -l --format='%(contents)' "$TAG" 2>/dev/null || true)
+          RELEASE_VERSION="$VERSION" TAG_NAME="$TAG" TAG_BODY="$TAG_MESSAGE" python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          version = os.environ.get("RELEASE_VERSION", "").strip()
+          tag_name = os.environ.get("TAG_NAME", "").strip()
+          tag_body = os.environ.get("TAG_BODY", "").strip()
+          candidates = []
+          for raw in (version, tag_name, tag_name.lstrip("vV")):
+              cleaned = raw.strip()
+              if cleaned and cleaned not in candidates:
+                  candidates.append(cleaned)
+
+          changelog_section = ""
+          changelog_path = Path("../CHANGELOG.md")
+          if changelog_path.is_file():
+              text = changelog_path.read_text(encoding="utf-8")
+              headings = list(re.finditer(r"(?m)^##\s+(.+)$", text))
+              for idx, match in enumerate(headings):
+                  heading = match.group(1).strip()
+                  token = heading.split(" - ", 1)[0].strip().strip("[]").strip()
+                  token_norm = token.lstrip("vV")
+                  if any(token == c or token_norm == c.lstrip("vV") for c in candidates):
+                      start = match.end()
+                      end = headings[idx + 1].start() if idx + 1 < len(headings) else len(text)
+                      changelog_section = text[start:end].strip()
+                      break
+
+          body_notes = changelog_section or tag_body
+          sha_text = Path("SHA256SUMS").read_text(encoding="utf-8").strip()
+
+          parts = [f"## PureG Launcher {version or tag_name}"]
+          if body_notes:
+              parts.extend(["", body_notes])
+          parts.extend([
+              "",
+              "### Hashes SHA-256",
+              "",
+              "```",
+              sha_text,
+              "```",
+              "",
+              "O atualizador integrado verifica o hash deste ficheiro antes de instalar.",
+              "",
+          ])
+          Path("release-notes.md").write_text("\n".join(parts), encoding="utf-8")
+          PY
           cat SHA256SUMS
+          echo "--- release-notes.md ---"
+          cat release-notes.md
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Publicar release no GitHub

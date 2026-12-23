@@ -1,9 +1,13 @@
 package io.pureg.launcher.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,9 +25,11 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
 import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 
 /**
@@ -51,31 +57,47 @@ fun TmdbTokenDialog(
     }
 
     val tmdbContent: @Composable ColumnScope.() -> Unit = {
-        Text(
-            text = stringResource(R.string.settings_tmdb_token_dialog_hint),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = scheme.bodyFont,
-                fontSize = 14.sp,
-            ),
-            color = scheme.onSurfaceVariant,
-            maxLines = 4,
-            overflow = TextOverflow.Ellipsis,
-        )
-
-        PureGTvTextField(
-            value = tokenText,
-            onValueChange = { tokenText = it },
-            placeholder = stringResource(R.string.settings_tmdb_token_title),
-            isSecret = true,
-            keyboardType = KeyboardType.Password,
-            onImeDone = {
-                onSave(tokenText.trim())
-                close()
-            },
+        val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+        val scrollState = rememberScrollState()
+        Column(
             modifier = Modifier
+                .weight(1f, fill = false)
                 .fillMaxWidth()
-                .focusRequester(firstFocus),
-        )
+                .verticalFadingEdges(
+                    topHeight = if (scrollState.canScrollBackward) 12.dp else 0.dp,
+                    bottomHeight = if (scrollState.canScrollForward) 16.dp else 0.dp,
+                    enabled = !ultraLight,
+                )
+                .verticalScroll(scrollState)
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_tmdb_token_dialog_hint),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = scheme.bodyFont,
+                    fontSize = 14.sp,
+                ),
+                color = scheme.onSurfaceVariant,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            PureGTvTextField(
+                value = tokenText,
+                onValueChange = { tokenText = it },
+                placeholder = stringResource(R.string.settings_tmdb_token_title),
+                isSecret = true,
+                keyboardType = KeyboardType.Password,
+                onImeDone = {
+                    onSave(tokenText.trim())
+                    close()
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(firstFocus),
+            )
+        }
     }
 
     val tmdbFooter: @Composable ColumnScope.() -> Unit = {
@@ -112,28 +134,30 @@ fun TmdbTokenDialog(
         }
     }
 
-    if (scheme.profile.isNothing) {
-        // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita;
-        // BACK descarta (sem chip «Cancelar» proeminente no rodapé).
-        NothingOverlayCardShell(
+    when {
+        scheme.profile.isNothing -> NothingOverlayCardShell(
             title = stringResource(R.string.settings_tmdb_token_title),
             onDismiss = { close() },
             fillMaxSafeHeight = false,
             onClosedFocusRequester = onClosedFocusRequester,
             footerContent = tmdbFooter,
-        ) {
-            tmdbContent()
-        }
-        return
-    }
-
-    PureGSideSheet(
-        title = stringResource(R.string.settings_tmdb_token_title),
-        onDismiss = { close() },
-        fillMaxSafeHeight = false,
-        onClosedFocusRequester = onClosedFocusRequester,
-        footerContent = tmdbFooter,
-    ) {
-        tmdbContent()
+            content = tmdbContent,
+        )
+        scheme.profile.isGlass -> GlassOverlayCardShell(
+            title = stringResource(R.string.settings_tmdb_token_title),
+            onDismiss = { close() },
+            fillMaxSafeHeight = false,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = tmdbFooter,
+            content = tmdbContent,
+        )
+        else -> PureGSideSheet(
+            title = stringResource(R.string.settings_tmdb_token_title),
+            onDismiss = { close() },
+            fillMaxSafeHeight = false,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = tmdbFooter,
+            content = tmdbContent,
+        )
     }
 }

@@ -142,11 +142,6 @@ internal fun WatchNextSettingsPane(
                     subtitle = stringResource(R.string.settings_simkl_sync_desc),
                     iconRes = R.drawable.ic_refresh,
                     accentColor = if (isSimklSyncing) scheme.secondary else scheme.primary,
-                    trailingBadge = if (isSimklSyncing) {
-                        stringResource(R.string.settings_simkl_syncing)
-                    } else {
-                        null
-                    },
                     onClick = {
                         if (!isSimklSyncing) {
                             onSimklSyncNow()

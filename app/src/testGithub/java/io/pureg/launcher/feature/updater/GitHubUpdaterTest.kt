@@ -537,6 +537,99 @@ class GitHubUpdaterTest {
     }
 
     @Test
+    fun `parseReadableReleaseNoteEntries limpa markdown links italico backticks e separa titulo dos topicos`() {
+        val rawBody = """
+            ## PureG Launcher 1.0.0.11
+
+            ### Renderização Lunar Refinada
+            - **Halo lunar curto:** reduzido com `sky_mask.webp` e *contraste natural* — ver [notas completas](https://example.com/notas).
+            - Melhoria simples com _texto suave_ e identificador `pureg_launcher` intacto.
+
+            ### Hashes SHA-256
+            ```
+            bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  PureGLauncher-github-release.apk
+            ```
+        """.trimIndent()
+
+        val entries = GitHubReleaseParser.parseReadableReleaseNoteEntries(rawBody)
+        assertEquals(3, entries.size)
+        assertEquals(
+            GitHubReleaseParser.ReleaseNoteEntry.Heading("Renderização Lunar Refinada"),
+            entries[0],
+        )
+        assertEquals(
+            GitHubReleaseParser.ReleaseNoteEntry.Bullet(
+                lead = "Halo lunar curto",
+                text = "reduzido com sky_mask.webp e contraste natural — ver notas completas.",
+            ),
+            entries[1],
+        )
+        assertEquals(
+            GitHubReleaseParser.ReleaseNoteEntry.Bullet(
+                lead = null,
+                text = "Melhoria simples com texto suave e identificador pureg_launcher intacto.",
+            ),
+            entries[2],
+        )
+
+        val flattened = GitHubReleaseParser.extractReadableReleaseNotes(rawBody)
+        assertFalse(flattened.contains("```"))
+        assertFalse(flattened.contains("**"))
+        assertFalse(flattened.contains("`"))
+        assertFalse(flattened.contains("https://example.com"))
+        assertFalse(flattened.contains("Hashes SHA-256"))
+    }
+
+    @Test
+    fun `parseReadableReleaseNoteEntries devolve lista vazia quando so ha cabecalho e SHA-256`() {
+        assertTrue(GitHubReleaseParser.parseReadableReleaseNoteEntries("").isEmpty())
+        assertTrue(GitHubReleaseParser.parseReadableReleaseNoteEntries("   \n\n  ").isEmpty())
+
+        val shaOnly = """
+            ## PureG Launcher 1.0.0.11
+
+            ### Hashes SHA-256
+
+            ```
+            28c7279efd8366aa5d7ed2ec192d50af15f0ef75443c220a66743bb655e3a610  PureGLauncher-github-release.apk
+            ```
+
+            O atualizador integrado verifica o hash deste ficheiro antes de instalar.
+        """.trimIndent()
+
+        assertTrue(GitHubReleaseParser.parseReadableReleaseNoteEntries(shaOnly).isEmpty())
+        assertEquals("", GitHubReleaseParser.extractReadableReleaseNotes(shaOnly))
+    }
+
+    @Test
+    fun `parseReadableReleaseNoteEntries suporta notas longas mantendo ordem e todas as seccoes`() {
+        val rawLong = buildString {
+            appendLine("## PureG Launcher 1.0.0.99")
+            for (section in 1..4) {
+                appendLine()
+                appendLine("### Secção $section")
+                for (item in 1..5) {
+                    appendLine("- **Item $section.$item:** descrição limpa para leitura confortável na TV.")
+                }
+            }
+        }
+
+        val entries = GitHubReleaseParser.parseReadableReleaseNoteEntries(rawLong)
+        assertEquals(24, entries.size)
+        assertEquals(
+            GitHubReleaseParser.ReleaseNoteEntry.Heading("Secção 1"),
+            entries.first(),
+        )
+        assertEquals(
+            GitHubReleaseParser.ReleaseNoteEntry.Bullet(
+                lead = "Item 4.5",
+                text = "descrição limpa para leitura confortável na TV.",
+            ),
+            entries.last(),
+        )
+    }
+
+    @Test
     fun `resolveExpectedSha256 falha fechado em erro de rede quando checksumUrl existe`() {
         val client = GitHubReleaseClient()
         val assetWithChecksum = GitHubReleaseAsset(

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -56,6 +57,7 @@ import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.components.DpadConfirmKeyGuard
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import kotlinx.coroutines.delay
@@ -246,12 +248,20 @@ internal fun GlassAppContextMenuSheet(
                 .height(1.dp)
                 .background(scheme.dividerSubtle),
         )
+        val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+        val menuListState = rememberLazyListState()
         LazyColumn(
+            state = menuListState,
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .verticalFadingEdges(
+                    topHeight = if (menuListState.canScrollBackward) 12.dp else 0.dp,
+                    bottomHeight = if (menuListState.canScrollForward) 16.dp else 0.dp,
+                    enabled = !ultraLight,
+                ),
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            contentPadding = PaddingValues(vertical = 2.dp),
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
         ) {
             item(key = "ctx_open") {
                 GlassTvOsMenuRow(
@@ -403,11 +413,19 @@ fun GlassAppInfoSheet(
         maxHeight = 470.dp,
         fillPanelHeight = false,
     ) {
+        val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+        val infoScrollState = rememberScrollState()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState()),
+                .verticalFadingEdges(
+                    topHeight = if (infoScrollState.canScrollBackward) 12.dp else 0.dp,
+                    bottomHeight = if (infoScrollState.canScrollForward) 16.dp else 0.dp,
+                    enabled = !ultraLight,
+                )
+                .verticalScroll(infoScrollState)
+                .padding(horizontal = 6.dp, vertical = 8.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -539,8 +557,8 @@ fun GlassAppInfoSheet(
                         },
                         subtitle = stringResource(R.string.apps_tab_hidden),
                         accentColor = scheme.tertiary,
-                        iconVector = Icons.Rounded.Close,
-                        iconPainterRes = null,
+                        iconVector = null,
+                        iconPainterRes = R.drawable.ic_visibility_off,
                         onClick = onToggleHidden,
                     )
                     GlassTvOsMenuRow(

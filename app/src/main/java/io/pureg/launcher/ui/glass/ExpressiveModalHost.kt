@@ -198,7 +198,7 @@ fun PureGTvDialog(
         ),
     ) {
         Box(
-            modifier = modifier.padding(horizontal = 48.dp, vertical = 28.dp),
+            modifier = modifier.padding(horizontal = 48.dp, vertical = 27.dp),
             contentAlignment = Alignment.Center,
         ) {
             content()
@@ -228,17 +228,13 @@ private fun buildModalBackdropComposeRenderEffect(
 }.getOrNull()
 
 /**
- * Contentor reutilizável de diálogo com vidro ótico Liquid Glass 2.0 (API 33+),
- * registo automático no véu desfocado da janela principal (API 31+) e ajuste fino do `dimAmount`.
+ * Liga um diálogo personalizado (`GlassFloatingSidePanel`, `GlassOverlayCardShell`,
+ * `NothingOverlayCardShell`) ao véu desfocado da janela principal ([ModalBlurController])
+ * e ajusta o `dimAmount` da janela do diálogo de forma consistente com [PureGGlassDialogSurface].
  */
 @Composable
-fun PureGGlassDialogSurface(
-    modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.large,
-    cornerRadius: Dp = LocalPureGVisualScheme.current.cardRadius,
+fun AttachModalBackdropBlur(
     acquireBackdropBlur: Boolean = true,
-    fallbackContainerColor: Color = LocalPureGVisualScheme.current.sheetSurface,
-    content: @Composable () -> Unit,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val visualConfig = LocalExpressiveVisualConfig.current
@@ -262,12 +258,30 @@ fun PureGGlassDialogSurface(
         }
         window?.setDimAmount(targetDim)
     }
+}
+
+/**
+ * Contentor reutilizável de diálogo com vidro ótico Liquid Glass 2.0 (API 33+),
+ * registo automático no véu desfocado da janela principal (API 31+) e ajuste fino do `dimAmount`.
+ */
+@Composable
+fun PureGGlassDialogSurface(
+    modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.large,
+    cornerRadius: Dp = LocalPureGVisualScheme.current.cardRadius,
+    acquireBackdropBlur: Boolean = true,
+    fallbackContainerColor: Color = LocalPureGVisualScheme.current.sheetSurface,
+    content: @Composable () -> Unit,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val visualConfig = LocalExpressiveVisualConfig.current
+    AttachModalBackdropBlur(acquireBackdropBlur = acquireBackdropBlur)
 
     val useGlassSurface = visualConfig.enableLiquidGlassShader && scheme.profile == PureGDesignProfile.GLASS_CRISTAL
     val resolvedContainerColor = when {
         useGlassSurface -> Color.Transparent
         scheme.profile == PureGDesignProfile.GLASS_CRISTAL && visualConfig.ultraLightActive ->
-            if (scheme.isDay) Color(0xECF7F9FF) else Color(0xEB121826)
+            scheme.sheetSurface
         else -> fallbackContainerColor
     }
     val showTopSpecular = !useGlassSurface &&
@@ -344,25 +358,26 @@ fun PureGGlassDialogSurface(
  * Textura de ruído IGN (Interleaved Gradient Noise) estática (`64×64`, ~16 KB)
  * para eliminar gradient banding em TVs de 8-bit quando o Modo Ultra-Leve Manual está desligado.
  */
+private val cachedAntiBandingNoiseBrush: ShaderBrush by lazy {
+    val size = 64
+    val pixels = IntArray(size * size)
+    for (y in 0 until size) {
+        for (x in 0 until size) {
+            val inner = (0.06711056 * x + 0.00583715 * y).let { it - kotlin.math.floor(it) }
+            val ign = (52.9829189 * inner).let { it - kotlin.math.floor(it) }
+            val lum = if (ign >= 0.5) 255 else 0
+            val alpha = 4 // ~1.5% opacidade máxima para suavizar degraus sem ruído visível
+            pixels[y * size + x] = (alpha shl 24) or (lum shl 16) or (lum shl 8) or lum
+        }
+    }
+    val bmp = Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
+    val imageBitmap: ImageBitmap = bmp.asImageBitmap()
+    ShaderBrush(ImageShader(imageBitmap, TileMode.Repeated, TileMode.Repeated))
+}
+
 @Composable
 fun rememberAntiBandingNoiseBrush(): ShaderBrush? {
     val visualConfig = LocalExpressiveVisualConfig.current
     if (!visualConfig.enableAntiBandingGrain) return null
-
-    return remember {
-        val size = 64
-        val pixels = IntArray(size * size)
-        for (y in 0 until size) {
-            for (x in 0 until size) {
-                val inner = (0.06711056 * x + 0.00583715 * y).let { it - kotlin.math.floor(it) }
-                val ign = (52.9829189 * inner).let { it - kotlin.math.floor(it) }
-                val lum = if (ign >= 0.5) 255 else 0
-                val alpha = 4 // ~1.5% opacidade máxima para suavizar degraus sem ruído visível
-                pixels[y * size + x] = (alpha shl 24) or (lum shl 16) or (lum shl 8) or lum
-            }
-        }
-        val bmp = Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
-        val imageBitmap: ImageBitmap = bmp.asImageBitmap()
-        ShaderBrush(ImageShader(imageBitmap, TileMode.Repeated, TileMode.Repeated))
-    }
+    return cachedAntiBandingNoiseBrush
 }

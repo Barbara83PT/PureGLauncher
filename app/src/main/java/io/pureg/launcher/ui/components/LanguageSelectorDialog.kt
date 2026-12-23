@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -42,6 +43,7 @@ import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
+import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
 import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 
 /**
@@ -84,8 +86,10 @@ fun LanguageSelectorDialog(
     val selectedFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(selectedIndex) {
+        withFrameNanos { }
         runCatching {
             listState.scrollToItem(selectedIndex)
+            withFrameNanos { }
             selectedFocusRequester.requestFocus()
         }
     }
@@ -96,8 +100,12 @@ fun LanguageSelectorDialog(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalFadingEdges(enabled = !ultraLight),
-            contentPadding = PaddingValues(vertical = 2.dp),
+                .verticalFadingEdges(
+                    topHeight = if (listState.canScrollBackward) 12.dp else 0.dp,
+                    bottomHeight = if (listState.canScrollForward) 16.dp else 0.dp,
+                    enabled = !ultraLight,
+                ),
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             itemsIndexed(
@@ -120,28 +128,31 @@ fun LanguageSelectorDialog(
         }
     }
 
-    if (scheme.profile.isNothing) {
-        // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita (Noite e Dia).
-        NothingOverlayCardShell(
+    when {
+        scheme.profile.isNothing -> NothingOverlayCardShell(
             title = stringResource(R.string.settings_language_title),
             subtitle = currentSummary,
             onDismiss = { close() },
             fillMaxSafeHeight = true,
             onClosedFocusRequester = onClosedFocusRequester,
-        ) {
-            languageListContent()
-        }
-        return
-    }
-
-    PureGSideSheet(
-        title = stringResource(R.string.settings_language_title),
-        subtitle = currentSummary,
-        onDismiss = { close() },
-        fillMaxSafeHeight = true,
-        onClosedFocusRequester = onClosedFocusRequester,
-    ) {
-        languageListContent()
+            content = languageListContent,
+        )
+        scheme.profile.isGlass -> GlassOverlayCardShell(
+            title = stringResource(R.string.settings_language_title),
+            subtitle = currentSummary,
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            content = languageListContent,
+        )
+        else -> PureGSideSheet(
+            title = stringResource(R.string.settings_language_title),
+            subtitle = currentSummary,
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            content = languageListContent,
+        )
     }
 }
 

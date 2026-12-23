@@ -30,6 +30,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.ui.glass.AttachModalBackdropBlur
 import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
@@ -70,6 +71,7 @@ fun GlassFloatingSidePanel(
             dismissOnBackPress = true,
         ),
     ) {
+        AttachModalBackdropBlur()
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -155,6 +157,7 @@ fun GlassOverlayCardShell(
             dismissOnBackPress = true,
         ),
     ) {
+        AttachModalBackdropBlur()
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -164,10 +167,11 @@ fun GlassOverlayCardShell(
             var panelModifier = modifier
                 .widthIn(max = panelMaxWidth)
                 .width(panelWidth)
+                .heightIn(max = 470.dp)
             panelModifier = if (fillMaxSafeHeight) {
                 panelModifier.fillMaxHeight()
             } else {
-                panelModifier.heightIn(max = 470.dp)
+                panelModifier
             }
             GlassTvOsPanel(
                 tokens = tokens,

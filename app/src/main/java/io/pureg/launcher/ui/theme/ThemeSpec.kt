@@ -404,10 +404,10 @@ fun resolveVisualScheme(
                 itemSelectedBg = Color(0xFF99CBFF),
                 itemSelectedBorder = Color(0x997DD3FC),
                 itemSelectedText = Color(0xFF003354),
-                itemFocusedBg = Color(0xAD1E2C44),
+                itemFocusedBg = Color(0xF5FFFFFF),
                 itemFocusedBorder = Color(0xFF7DD3FC),
-                itemFocusedText = Color(0xFFF8FAFC),
-                focusSubtext = Color(0xFFC0C7D1),
+                itemFocusedText = Color(0xFF111111),
+                focusSubtext = Color(0xB8111111),
                 settingsSelectedBg = Color(0xFF0E6BA8),
                 settingsSelectedBorder = Color(0xFF7DD3FC),
                 settingsSelectedIcon = Color(0xFFD5E8FF),
@@ -636,8 +636,16 @@ private fun enrichSchemeRuntimeTokens(scheme: PureGVisualScheme): PureGVisualSch
         isDay -> Color(0xFF052E16)
         else -> Color(0xFFC9F2DF)
     }
-    val resolvedWarning = if (isDay) Color(0xFFC2410C) else Color(0xFFF59E0B)
-    val resolvedWarningContainer = if (isDay) Color(0x24C2410C) else Color(0xFF42221E)
+    val resolvedWarning = when {
+        isNothing -> if (isDay) Color(0xFF111114) else Color(0xFFF4F4F6)
+        isDay -> Color(0xFFC2410C)
+        else -> Color(0xFFF59E0B)
+    }
+    val resolvedWarningContainer = when {
+        isNothing -> if (isDay) Color(0xFFE8E8EC) else Color(0xFF24242B)
+        isDay -> Color(0x24C2410C)
+        else -> Color(0xFF42221E)
+    }
     val resolvedError = scheme.error
     val resolvedErrorContainer = scheme.errorContainer
     val resolvedOnError = scheme.onError

@@ -4,6 +4,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -52,27 +53,33 @@ internal fun GlassOnboardingCard(
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val scheme = LocalPureGVisualScheme.current
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 48.dp, vertical = 27.dp),
         contentAlignment = Alignment.Center,
     ) {
+        val isCompactWidth = maxWidth < 720.dp
+        val isCompactHeight = maxHeight < 380.dp
+
         GlassTvOsPanel(
             tokens = tokens,
             ultraLight = ultraLight,
             cornerRadius = GlassTvOsDimensions.cardRadius,
             modifier = Modifier
-                .fillMaxWidth(0.66f)
+                .fillMaxWidth(if (isCompactWidth) 0.92f else 0.66f)
                 .widthIn(max = 620.dp)
-                .heightIn(max = 470.dp)
+                .heightIn(max = if (isCompactHeight) maxHeight else 470.dp)
                 .fillMaxHeight(),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .padding(horizontal = 28.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(
+                        horizontal = if (isCompactWidth) 18.dp else 28.dp,
+                        vertical = if (isCompactHeight) 12.dp else 20.dp,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 8.dp else 12.dp),
             ) {
                 // Cabeçalho fixo do passo + indicador discreto de 3 passos
                 Row(
@@ -132,9 +139,13 @@ internal fun GlassOnboardingCard(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .verticalFadingEdges(topHeight = 14.dp, bottomHeight = 18.dp, enabled = !ultraLight)
+                        .verticalFadingEdges(
+                            topHeight = if (detailScrollState.canScrollBackward) 14.dp else 0.dp,
+                            bottomHeight = if (detailScrollState.canScrollForward) 18.dp else 0.dp,
+                            enabled = !ultraLight,
+                        )
                         .verticalScroll(detailScrollState)
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     content()

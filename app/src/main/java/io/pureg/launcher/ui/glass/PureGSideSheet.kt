@@ -122,6 +122,7 @@ fun PureGSideSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(if (fillMaxSafeHeight) Modifier.fillMaxHeight() else Modifier)
                         .padding(horizontal = 20.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {

@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,6 +46,7 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.InstalledApp
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
@@ -93,10 +95,18 @@ fun MaterialAppInfoSheet(
         fillMaxSafeHeight = true,
         onClosedFocusRequester = if (confirmingUninstall) null else onClosedFocusRequester,
     ) {
+        val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+        val infoScrollState = rememberScrollState()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .verticalFadingEdges(
+                    topHeight = if (infoScrollState.canScrollBackward) 12.dp else 0.dp,
+                    bottomHeight = if (infoScrollState.canScrollForward) 16.dp else 0.dp,
+                    enabled = !ultraLight,
+                )
+                .verticalScroll(infoScrollState)
+                .padding(horizontal = 6.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (!versionName.isNullOrBlank()) {
@@ -171,7 +181,7 @@ fun MaterialAppInfoSheet(
                         stringResource(R.string.app_info_hide)
                     },
                     subtitle = "",
-                    icon = { tint -> Icon(Icons.Rounded.Close, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) },
+                    icon = { tint -> Icon(painter = painterResource(R.drawable.ic_visibility_off), contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) },
                     accent = scheme.tertiary,
                     onClick = onToggleHidden,
                 )

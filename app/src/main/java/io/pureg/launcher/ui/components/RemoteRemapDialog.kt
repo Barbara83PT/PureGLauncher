@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,7 +24,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
@@ -403,32 +407,39 @@ fun RemoteRemapDialog(
         // Mantém BackHandler sempre ativo: em modo de aprendizagem, o 1.º BACK
         // cancela apenas a captura em vez de propagar ao Dialog.
         BackHandler(enabled = true, onBack = handleBack)
-        PureGGlassDialogSurface(
-            modifier = Modifier
-                .widthIn(min = 760.dp, max = 880.dp)
-                .heightIn(min = 430.dp, max = 500.dp),
-        ) {
-            Box(
+        BoxWithConstraints {
+            val isCompactLayout = maxWidth < 700.dp || maxHeight < 360.dp
+            val outerPadH = if (isCompactLayout) 16.dp else 24.dp
+            val outerPadV = if (isCompactLayout) 14.dp else 20.dp
+            val dialogMaxH = if (maxHeight < 480.dp) maxHeight else 480.dp
+
+            PureGGlassDialogSurface(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .then(
-                        if (isNothing) {
-                            Modifier.nothingPanelDotGrid(
-                                ultraLightActive = ultraLight,
-                                dotColor = scheme.onSurface.copy(alpha = 0.05f),
-                            )
-                        } else {
-                            Modifier
-                        },
-                    ),
+                    .fillMaxWidth()
+                    .widthIn(max = 860.dp)
+                    .heightIn(max = dialogMaxH),
             ) {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .focusProperties { canFocus = !isLearningKey }
-                        .padding(horizontal = 24.dp, vertical = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .then(
+                            if (isNothing) {
+                                Modifier.nothingPanelDotGrid(
+                                    ultraLightActive = ultraLight,
+                                    dotColor = scheme.onSurface.copy(alpha = 0.05f),
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ),
                 ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .focusProperties { canFocus = !isLearningKey }
+                            .padding(horizontal = outerPadH, vertical = outerPadV),
+                        verticalArrangement = Arrangement.spacedBy(if (isCompactLayout) 8.dp else 12.dp),
+                    ) {
                     // Cabeçalho do diálogo
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -608,13 +619,19 @@ fun RemoteRemapDialog(
                                     }
                                 }
                             } else {
+                                val leftListState = rememberLazyListState()
                                 LazyColumn(
+                                    state = leftListState,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .weight(1f)
-                                        .verticalFadingEdges(enabled = !ultraLight),
+                                        .verticalFadingEdges(
+                                            topHeight = if (leftListState.canScrollBackward) 12.dp else 0.dp,
+                                            bottomHeight = if (leftListState.canScrollForward) 16.dp else 0.dp,
+                                            enabled = !ultraLight,
+                                        ),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    contentPadding = PaddingValues(vertical = 2.dp),
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                                 ) {
                                     items(visibleMappings, key = { it.storageKey }) { item ->
                                         val isSelected = selectedMapping?.storageKey == item.storageKey
@@ -800,10 +817,18 @@ fun RemoteRemapDialog(
                                     ),
                                 )
 
+                                val gestureScrollState = rememberScrollState()
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .weight(1f),
+                                        .weight(1f)
+                                        .verticalFadingEdges(
+                                            topHeight = if (gestureScrollState.canScrollBackward) 12.dp else 0.dp,
+                                            bottomHeight = if (gestureScrollState.canScrollForward) 16.dp else 0.dp,
+                                            enabled = !ultraLight,
+                                        )
+                                        .verticalScroll(gestureScrollState)
+                                        .padding(horizontal = 6.dp, vertical = 4.dp),
                                     verticalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
                                     gestureRows.forEachIndexed { idx, (slot, slotTitle, action) ->
@@ -1061,6 +1086,7 @@ fun RemoteRemapDialog(
 
                 // Overlay limpo de aprendizagem de tecla
                 if (isLearningKey) {
+                    val learningScrollState = rememberScrollState()
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -1069,11 +1095,19 @@ fun RemoteRemapDialog(
                     ) {
                         Column(
                             modifier = Modifier
-                                .widthIn(min = 380.dp, max = 480.dp)
+                                .fillMaxWidth(0.9f)
+                                .widthIn(max = 480.dp)
+                                .heightIn(max = (dialogMaxH - 24.dp).coerceAtLeast(180.dp))
                                 .clip(panelShape)
                                 .background(scheme.cardSurface)
                                 .border(2.dp, if (isNothing) nothingTokens.focusDot else scheme.primary, panelShape)
-                                .padding(horizontal = 28.dp, vertical = 24.dp),
+                                .verticalFadingEdges(
+                                    topHeight = if (learningScrollState.canScrollBackward) 12.dp else 0.dp,
+                                    bottomHeight = if (learningScrollState.canScrollForward) 16.dp else 0.dp,
+                                    enabled = !ultraLight,
+                                )
+                                .verticalScroll(learningScrollState)
+                                .padding(horizontal = if (isCompactLayout) 20.dp else 28.dp, vertical = if (isCompactLayout) 16.dp else 24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
@@ -1115,9 +1149,9 @@ fun RemoteRemapDialog(
                             Spacer(modifier = Modifier.height(4.dp))
                             PureGFilterChip(
                                 label = if (isNothing) {
-                                    stringResource(R.string.onboarding_back).uppercase()
+                                    stringResource(android.R.string.cancel).uppercase()
                                 } else {
-                                    stringResource(R.string.onboarding_back)
+                                    stringResource(android.R.string.cancel)
                                 },
                                 selected = false,
                                 onClick = {
@@ -1138,10 +1172,12 @@ fun RemoteRemapDialog(
                 }
             }
         }
+        }
     }
 
     if (showAccessibilityDisclosure) {
         AccessibilityDisclosureDialog(
+            onClosedFocusRequester = if (!isAccessibilityEnabled) accessibilityBtnFocusRequester else addButtonFocusRequester,
             onAccept = {
                 showAccessibilityDisclosure = false
                 onOpenAccessibilitySettings()

@@ -48,13 +48,12 @@ class SettingsAppearanceFocusRestoreContractTest {
     }
 
     @Test
-    fun `chip nao trunca rotulos com reticencias`() {
+    fun `chip usa duas linhas com ellipsis seguro`() {
         val cards = readSource("ui/components/PureGCards.kt")
         val chipStart = cards.indexOf("fun PureGFilterChip(")
         val chipEnd = cards.indexOf("fun PureGStatusPill(", chipStart)
         val chipBlock = cards.substring(chipStart, chipEnd)
-        assertFalse("chip nao deve usar Ellipsis no rotulo", chipBlock.contains("TextOverflow.Ellipsis"))
-        assertTrue("chip deve permitir 2 linhas visiveis", chipBlock.contains("maxLines = 2") && chipBlock.contains("TextOverflow.Visible"))
+        assertTrue("chip deve permitir 2 linhas com ellipsis", chipBlock.contains("maxLines = 2") && chipBlock.contains("TextOverflow.Ellipsis"))
 
         val topBar = readSource("ui/navigation/TopNavigationBar.kt")
         assertTrue("TopNavigationBar blinda autoSelect", topBar.contains("autoSelectEnabled"))

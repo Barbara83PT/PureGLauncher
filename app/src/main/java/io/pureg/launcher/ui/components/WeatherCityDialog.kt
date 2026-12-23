@@ -14,6 +14,7 @@ import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
 import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 
 /**
@@ -68,26 +69,30 @@ fun WeatherCityDialog(
         )
     }
 
-    if (scheme.profile.isNothing) {
-        NothingOverlayCardShell(
+    when {
+        scheme.profile.isNothing -> NothingOverlayCardShell(
             title = stringResource(R.string.dw_city_dialog_title),
             subtitle = stringResource(R.string.dw_city_dialog_subtitle),
             onDismiss = { close() },
             fillMaxSafeHeight = true,
             onClosedFocusRequester = onClosedFocusRequester,
-        ) {
-            weatherCityContent()
-        }
-        return
-    }
-
-    PureGSideSheet(
-        title = stringResource(R.string.dw_city_dialog_title),
-        subtitle = stringResource(R.string.dw_city_dialog_subtitle),
-        onDismiss = { close() },
-        fillMaxSafeHeight = true,
-        onClosedFocusRequester = onClosedFocusRequester,
-    ) {
-        weatherCityContent()
+            content = weatherCityContent,
+        )
+        scheme.profile.isGlass -> GlassOverlayCardShell(
+            title = stringResource(R.string.dw_city_dialog_title),
+            subtitle = stringResource(R.string.dw_city_dialog_subtitle),
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            content = weatherCityContent,
+        )
+        else -> PureGSideSheet(
+            title = stringResource(R.string.dw_city_dialog_title),
+            subtitle = stringResource(R.string.dw_city_dialog_subtitle),
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            content = weatherCityContent,
+        )
     }
 }

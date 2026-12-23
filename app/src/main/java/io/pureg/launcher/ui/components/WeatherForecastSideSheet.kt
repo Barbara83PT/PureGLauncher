@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LocationOn
@@ -372,17 +373,19 @@ fun WeatherForecastSideSheet(
                 }
 
                 else -> {
+                    val forecastColumnState = rememberLazyListState()
                     LazyColumn(
+                        state = forecastColumnState,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
                             .verticalFadingEdges(
-                                topHeight = 18.dp,
-                                bottomHeight = 22.dp,
+                                topHeight = if (forecastColumnState.canScrollBackward) 16.dp else 0.dp,
+                                bottomHeight = if (forecastColumnState.canScrollForward) 20.dp else 0.dp,
                                 enabled = !ultraLight,
                             ),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
-                        contentPadding = PaddingValues(top = 6.dp, bottom = 12.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                     ) {
                         if (state.hourly.isNotEmpty()) {
                             item(key = "hourly_header") {
@@ -403,8 +406,12 @@ fun WeatherForecastSideSheet(
                                     state = hourlyListState,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .horizontalFadingEdges(startWidth = 16.dp, endWidth = 16.dp, enabled = !ultraLight)
-                                        .padding(vertical = 4.dp),
+                                        .horizontalFadingEdges(
+                                            startWidth = if (hourlyListState.canScrollBackward) 16.dp else 0.dp,
+                                            endWidth = if (hourlyListState.canScrollForward) 16.dp else 0.dp,
+                                            enabled = !ultraLight,
+                                        ),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     items(

@@ -158,6 +158,9 @@ fun AppsScreen(
     var activeFilter by remember { mutableStateOf<AppsFilterOption>(AppsFilterOption.All) }
     var showHiddenApps by rememberSaveable { mutableStateOf(false) }
     var openedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    val folderFocusRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    fun folderRequesterFor(folderId: String): FocusRequester =
+        folderFocusRequesters.getOrPut(folderId) { FocusRequester() }
     var lastFocusedPackageName by rememberSaveable { mutableStateOf<String?>(null) }
     var lastFocusedIndex by rememberSaveable { mutableIntStateOf(0) }
     var pendingRestorePackage by remember { mutableStateOf<String?>(null) }
@@ -665,7 +668,7 @@ fun AppsScreen(
                                     metrics = iconMetrics,
                                     onClick = { openedFolderId = entry.folder.id },
                                     fillAvailableWidth = fillWidth,
-                                    modifier = firstItemModifier,
+                                    modifier = firstItemModifier.focusRequester(folderRequesterFor(entry.folder.id)),
                                 )
                             }
 
@@ -854,7 +857,7 @@ fun AppsScreen(
                                         metrics = iconMetrics,
                                         onClick = { openedFolderId = entry.folder.id },
                                         fillAvailableWidth = true,
-                                        modifier = firstRowUpModifier,
+                                        modifier = firstRowUpModifier.focusRequester(folderRequesterFor(entry.folder.id)),
                                     )
                                 }
 
@@ -943,6 +946,7 @@ fun AppsScreen(
                 openedFolderId = null
                 onUngroupFolder(folderId)
             },
+            onClosedFocusRequester = folderFocusRequesters[openedFolder.id],
         )
     }
 }
@@ -1100,7 +1104,10 @@ private fun AppsLightEmptyState(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .background(scheme.primaryContainer.copy(alpha = 0.72f), CircleShape),
+                    .background(
+                        scheme.primaryContainer.copy(alpha = 0.72f),
+                        if (scheme.profile.isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

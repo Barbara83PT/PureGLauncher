@@ -6,13 +6,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.pureg.launcher.R
-import io.pureg.launcher.core.system.SystemIntentHelper
 import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode
-import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 import io.pureg.launcher.feature.wallpaper.ui.WallpaperSettingsScreen
 import io.pureg.launcher.ui.LauncherUiState
 import io.pureg.launcher.ui.screens.LocalSettingsTopBarFocusRequester
@@ -38,9 +35,6 @@ internal fun WallpaperLockSettingsPane(
     onDynamicWallpaperChristmasModeChange: (ChristmasWallpaperMode) -> Unit,
     onOpenCityPicker: () -> Unit,
     onDynamicWallpaperRefreshNow: () -> Unit,
-    onDynamicWallpaperPreviewChange: (WallpaperPreviewOverride) -> Unit,
-    onDynamicWallpaperResetPreview: () -> Unit,
-    onDynamicWallpaperEnterFullScreen: () -> Unit,
     onStaticWallpaperStyle: (StaticWallpaperStyle) -> Unit,
     onSetAsSystemDream: () -> Unit,
     onOpenScreensaverPreview: () -> Unit,
@@ -48,9 +42,7 @@ internal fun WallpaperLockSettingsPane(
     onDreamWeekdayToggle: (Boolean) -> Unit,
     onDreamWeatherToggle: (Boolean) -> Unit,
     onDreamNowPlayingToggle: (Boolean) -> Unit,
-    onActionUnavailable: () -> Unit,
 ) {
-    val context = LocalContext.current
     val scheme = LocalPureGVisualScheme.current
     val dummyFirstRequester = remember { FocusRequester() }
     val dreamConfig = uiState.screensaverConfig
@@ -74,9 +66,6 @@ internal fun WallpaperLockSettingsPane(
                 onChristmasModeChange = onDynamicWallpaperChristmasModeChange,
                 onOpenCityPicker = onOpenCityPicker,
                 onRefreshNow = onDynamicWallpaperRefreshNow,
-                onUpdatePreviewOverride = onDynamicWallpaperPreviewChange,
-                onResetPreviewOverride = onDynamicWallpaperResetPreview,
-                onEnterFullScreenPreview = onDynamicWallpaperEnterFullScreen,
                 modifier = Modifier.fillMaxWidth(),
                 onFirstItemPlaced = onFirstItemPlaced,
                 embedInParentScroll = true,
@@ -138,43 +127,19 @@ internal fun WallpaperLockSettingsPane(
                 onCheckedChange = onDreamWeatherToggle,
                 iconRes = R.drawable.ic_weather,
             )
-            val showMediaPermissionAction = !uiState.isMediaListenerEnabled
             SettingsToggleCard(
                 title = stringResource(R.string.screensaver_toggle_now_playing),
                 subtitle = stringResource(R.string.screensaver_toggle_now_playing_desc),
                 checked = dreamConfig.showNowPlaying,
                 onCheckedChange = onDreamNowPlayingToggle,
                 iconRes = R.drawable.ic_music_note,
-                modifier = if (showMediaPermissionAction) {
-                    Modifier
-                } else {
-                    Modifier.settingsRightPanelItemFocus(
-                        isFirstItem = false,
-                        isLastItem = true,
-                        rightPanelFirstItemRequester = dummyFirstRequester,
-                        activeCategoryRequester = activeCategoryRequester,
-                    )
-                },
+                modifier = Modifier.settingsRightPanelItemFocus(
+                    isFirstItem = false,
+                    isLastItem = true,
+                    rightPanelFirstItemRequester = dummyFirstRequester,
+                    activeCategoryRequester = activeCategoryRequester,
+                ),
             )
-            if (showMediaPermissionAction) {
-                SettingsActionCard(
-                    title = stringResource(R.string.settings_media_access_title),
-                    subtitle = stringResource(R.string.settings_media_access_desc_disabled),
-                    iconRes = R.drawable.ic_music_note,
-                    accentColor = scheme.warning,
-                    onClick = {
-                        if (!SystemIntentHelper.openNotificationListenerSettings(context)) {
-                            onActionUnavailable()
-                        }
-                    },
-                    modifier = Modifier.settingsRightPanelItemFocus(
-                        isFirstItem = false,
-                        isLastItem = true,
-                        rightPanelFirstItemRequester = dummyFirstRequester,
-                        activeCategoryRequester = activeCategoryRequester,
-                    ),
-                )
-            }
         }
     }
 }

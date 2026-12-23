@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
@@ -135,13 +136,19 @@ fun AppContextMenuDialog(
         onClosedFocusRequester = onClosedFocusRequester,
         modifier = Modifier.onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent),
     ) {
+        val menuListState = rememberLazyListState()
         LazyColumn(
+            state = menuListState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalFadingEdges(enabled = !ultraLight),
+                .verticalFadingEdges(
+                    topHeight = if (menuListState.canScrollBackward) 12.dp else 0.dp,
+                    bottomHeight = if (menuListState.canScrollForward) 16.dp else 0.dp,
+                    enabled = !ultraLight,
+                ),
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            contentPadding = PaddingValues(vertical = 2.dp),
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
         ) {
             item(key = "ctx_open") {
                 AppContextMenuActionRow(

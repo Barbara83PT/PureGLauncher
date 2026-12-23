@@ -109,36 +109,6 @@ import io.pureg.launcher.ui.themes.material.MaterialSettingsSplitView
 import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 import io.pureg.launcher.ui.themes.nothing.NothingSettingsScreen
 
-private data class SettingsCategoryMeta(
-    @StringRes val labelRes: Int,
-    @DrawableRes val iconRes: Int,
-)
-
-private fun SettingsSection.meta(): SettingsCategoryMeta = when (this) {
-    SettingsSection.APPEARANCE -> SettingsCategoryMeta(
-        labelRes = R.string.settings_nav_appearance_home,
-        iconRes = R.drawable.ic_palette,
-    )
-    SettingsSection.BACKGROUND_LOCK -> SettingsCategoryMeta(
-        labelRes = R.string.settings_nav_background_lock,
-        iconRes = R.drawable.ic_wallpaper,
-    )
-    SettingsSection.WATCH_NEXT -> SettingsCategoryMeta(
-        labelRes = R.string.settings_nav_watch_next,
-        iconRes = R.drawable.ic_play_circle,
-    )
-    SettingsSection.GENERAL_SYSTEM -> SettingsCategoryMeta(
-        labelRes = R.string.settings_nav_general_system,
-        iconRes = R.drawable.ic_tune,
-    )
-    SettingsSection.ADVANCED_ABOUT -> SettingsCategoryMeta(
-        labelRes = R.string.settings_nav_advanced_about,
-        iconRes = R.drawable.ic_verified_user,
-    )
-}
-
-private const val SETTINGS_CATEGORY_FOCUS_DEBOUNCE_MS = 140L
-
 /** Chaves dos itens focáveis da secção "Continuar a Ver" das Definições (ordem PureG Pro). */
 internal object WatchNextFocusKeys {
     const val HERO = "wn_hero_toggle"
@@ -274,7 +244,6 @@ fun SettingsScreen(
     var showPersonalMessageUrlDialog by remember { mutableStateOf(false) }
     var awaitingManualSyncToast by remember { mutableStateOf(false) }
     var sawManualSyncRunning by remember { mutableStateOf(false) }
-    var showPrivateDnsDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showScreensaverPreviewOverlay by remember { mutableStateOf(false) }
     var showHomeButtonDialog by remember { mutableStateOf(false) }
@@ -409,7 +378,6 @@ fun SettingsScreen(
 
     val hasModalOpen = showWeatherDialog ||
         showPersonalMessageUrlDialog ||
-        showPrivateDnsDialog ||
         showLanguageDialog ||
         showScreensaverPreviewOverlay ||
         showRemoteRemapDialog ||
@@ -497,10 +465,6 @@ fun SettingsScreen(
         onConsumeSettingsNavigationTarget()
     }
 
-    LaunchedEffect(selectedCategory) {
-        detailScrollState.scrollTo(0)
-    }
-
     LaunchedEffect(selectedCategory, pendingMoveRightToPanel, pendingFocusAboutAnchor, firstDetailItemPlaced) {
         if (pendingFocusAboutAnchor && selectedCategory == SettingsSection.ADVANCED_ABOUT) {
             detailScrollState.animateScrollTo(detailScrollState.maxValue)
@@ -571,9 +535,6 @@ fun SettingsScreen(
                                 onDynamicWallpaperChristmasModeChange = onDynamicWallpaperChristmasModeChange,
                                 onOpenCityPicker = { showWeatherDialog = true },
                                 onDynamicWallpaperRefreshNow = onDynamicWallpaperRefreshNow,
-                                onDynamicWallpaperPreviewChange = onDynamicWallpaperPreviewChange,
-                                onDynamicWallpaperResetPreview = onDynamicWallpaperResetPreview,
-                                onDynamicWallpaperEnterFullScreen = onDynamicWallpaperEnterFullScreen,
                                 onStaticWallpaperStyle = onStaticWallpaperStyle,
                                 onSetAsSystemDream = onSetAsSystemDream,
                                 onOpenScreensaverPreview = { showScreensaverPreviewOverlay = true },
@@ -581,7 +542,6 @@ fun SettingsScreen(
                                 onDreamWeekdayToggle = onDreamWeekdayToggle,
                                 onDreamWeatherToggle = onDreamWeatherToggle,
                                 onDreamNowPlayingToggle = onDreamNowPlayingToggle,
-                                onActionUnavailable = onActionUnavailable,
                             )
 
                             SettingsSection.WATCH_NEXT -> WatchNextSettingsPane(
@@ -878,6 +838,7 @@ fun SettingsScreen(
     if (showPersonalMessageUrlDialog) {
         PersonalMessageUrlDialog(
             currentUrl = personalMessageState.feedUrl,
+            onClosedFocusRequester = activeCategoryRequester,
             onDismiss = { showPersonalMessageUrlDialog = false },
             onSaveUrl = { normalizedUrl ->
                 if (normalizedUrl.isNotBlank()) {

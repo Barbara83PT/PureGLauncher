@@ -2,6 +2,14 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.12] - 2026-12-23
+
+- **Atualizações mais claras:** novo ecrã de atualizações sem cortes no topo nem no fundo, novidades legíveis com scroll pelo comando, rodapé numa única linha e remoção da «Configuração Avançada» redundante.
+- **Menus e diálogos adaptados a 720p e 1080p:** corrigidos cortes e larguras em Definições, remapeamento do comando, pastas, Doações, Simkl e ecrã inicial de configuração.
+- **Navegação D-Pad e scroll mais suaves:** transição gradual nas margens das listas, leitura completa de mensagens e políticas com o comando e regresso consistente do foco ao fechar diálogos.
+- **Consistência visual nos 3 temas:** foco unificado no Glass Noite, diálogos com painéis nativos em Glass e Nothing, Nothing 100% monocromático, modo Ultra Leve respeitado e selos de estado sem cortar subtítulos.
+- **Limpeza geral:** removida a opção duplicada de Notificações Multimédia em Fundo & Ecrã e simplificadas várias descrições nos 43 idiomas.
+
 ## [1.0.0.11] - 2026-12-23
 
 ### Renderização Lunar Refinada — Céu Noturno Profundo em TV

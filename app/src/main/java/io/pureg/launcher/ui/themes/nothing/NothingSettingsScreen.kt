@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -107,11 +108,16 @@ internal fun NothingSettingsScreen(
     val panelShape = nothingPanelShape(scheme)
     val androidSettingsRequester = remember { FocusRequester() }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .padding(start = 48.dp, end = 48.dp, top = 4.dp, bottom = 27.dp),
     ) {
+        val isCompactWidth = maxWidth < 760.dp
+        val isCompactHeight = maxHeight < 380.dp
+        val railWidth = if (isCompactWidth) 180.dp else 272.dp
+        val railScrollState = rememberScrollState()
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -126,7 +132,10 @@ internal fun NothingSettingsScreen(
                         dotColor = scheme.onSurface.copy(alpha = 0.06f),
                     ),
                 )
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(
+                    horizontal = if (isCompactWidth) 12.dp else 16.dp,
+                    vertical = if (isCompactHeight) 10.dp else 14.dp,
+                ),
         ) {
             // Cabeçalho técnico: ponto cirúrgico + título dot-matrix + meta Dia/Noite em mono
             NothingSectionHeader(
@@ -158,18 +167,22 @@ internal fun NothingSettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (isCompactWidth) 8.dp else 12.dp),
             ) {
-                // 1. Rail técnico de 5 categorias numeradas 01–05
+                // 1. Rail técnico de categorias numeradas 01–06
                 Column(
                     modifier = Modifier
-                        .width(272.dp)
+                        .width(railWidth)
                         .fillMaxHeight()
-                        .padding(horizontal = 6.dp)
-                        .verticalFadingEdges(topHeight = 14.dp, bottomHeight = 18.dp, enabled = !ultraLight)
-                        .verticalScroll(rememberScrollState())
+                        .verticalFadingEdges(
+                            topHeight = if (railScrollState.canScrollBackward) 14.dp else 0.dp,
+                            bottomHeight = if (railScrollState.canScrollForward) 18.dp else 0.dp,
+                            enabled = !ultraLight,
+                        )
+                        .verticalScroll(railScrollState)
+                        .padding(horizontal = 8.dp, vertical = if (isCompactHeight) 8.dp else 14.dp)
                         .focusGroup(),
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 4.dp else 5.dp),
                 ) {
                     categories.forEachIndexed { index, category ->
                         val isSelected = category == selectedCategory
@@ -269,7 +282,11 @@ internal fun NothingSettingsScreen(
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 0.8.sp,
                                     ),
-                                    color = if (isSelected || catFocused) tokens.focusDot else scheme.onSurfaceVariant,
+                                    color = when {
+                                        catFocused -> tokens.focusContent
+                                        isSelected -> scheme.itemSelectedText
+                                        else -> scheme.onSurfaceVariant
+                                    },
                                 )
                                 Text(
                                     text = stringResource(
@@ -362,7 +379,7 @@ internal fun NothingSettingsScreen(
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp,
                                 ),
-                                color = if (androidFocused) tokens.focusDot else scheme.onSurfaceVariant,
+                                color = if (androidFocused) tokens.focusContent else scheme.onSurfaceVariant,
                             )
                             Text(
                                 text = stringResource(io.pureg.launcher.R.string.settings_system_settings_title).uppercase(),
@@ -400,9 +417,13 @@ internal fun NothingSettingsScreen(
                         .fillMaxHeight()
                         .onFocusChanged { onRightPanelFocusChange(it.hasFocus) }
                         .focusGroup()
-                        .verticalFadingEdges(topHeight = 16.dp, bottomHeight = 22.dp, enabled = !ultraLight)
+                        .verticalFadingEdges(
+                            topHeight = if (detailScrollState.canScrollBackward) 16.dp else 0.dp,
+                            bottomHeight = if (detailScrollState.canScrollForward) 22.dp else 0.dp,
+                            enabled = !ultraLight,
+                        )
                         .verticalScroll(detailScrollState)
-                        .padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 10.dp),
+                        .padding(horizontal = 8.dp, vertical = if (isCompactHeight) 12.dp else 18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     content = content,
                 )

@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -72,17 +74,21 @@ internal fun NothingOnboardingCard(
         else -> stringResource(R.string.onboarding_favorites_desc)
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 48.dp, vertical = 27.dp),
         contentAlignment = Alignment.Center,
     ) {
+        val isCompactHeight = maxHeight < 380.dp
+        val isCompactWidth = maxWidth < 720.dp
+        val leftColumnScrollState = rememberScrollState()
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 1000.dp)
-                .heightIn(max = 470.dp)
+                .heightIn(max = if (isCompactHeight) maxHeight else 470.dp)
                 .fillMaxHeight()
                 .clip(panelShape)
                 .background(scheme.surface, panelShape)
@@ -91,8 +97,11 @@ internal fun NothingOnboardingCard(
                     ultraLightActive = ultraLight,
                     dotColor = scheme.onSurface.copy(alpha = 0.06f),
                 )
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(
+                    horizontal = if (isCompactWidth) 14.dp else 20.dp,
+                    vertical = if (isCompactHeight) 12.dp else 16.dp,
+                ),
+            verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 8.dp else 12.dp),
         ) {
             // Cabeçalho técnico: marca + indicador de progresso em pontos
             Row(
@@ -164,16 +173,27 @@ internal fun NothingOnboardingCard(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(
-                    modifier = Modifier.weight(0.42f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .weight(if (isCompactWidth) 0.34f else 0.42f)
+                        .fillMaxHeight()
+                        .verticalFadingEdges(
+                            topHeight = if (leftColumnScrollState.canScrollBackward) 12.dp else 0.dp,
+                            bottomHeight = if (leftColumnScrollState.canScrollForward) 14.dp else 0.dp,
+                            enabled = !ultraLight,
+                        )
+                        .verticalScroll(leftColumnScrollState),
+                    verticalArrangement = Arrangement.spacedBy(
+                        if (isCompactHeight) 6.dp else 10.dp,
+                        if (leftColumnScrollState.maxValue > 0) Alignment.Top else Alignment.CenterVertically,
+                    ),
                 ) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
                             text = "0${step + 1}",
                             style = MaterialTheme.typography.displayMedium.copy(
                                 fontFamily = scheme.displayFont,
-                                fontSize = 96.sp,
-                                lineHeight = 88.sp,
+                                fontSize = if (isCompactHeight) 56.sp else 96.sp,
+                                lineHeight = if (isCompactHeight) 54.sp else 88.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFeatureSettings = "tnum",
                             ),
@@ -184,22 +204,22 @@ internal fun NothingOnboardingCard(
                             text = "/ 0$totalSteps",
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = scheme.displayFont,
-                                fontSize = 22.sp,
+                                fontSize = if (isCompactHeight) 16.sp else 22.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFeatureSettings = "tnum",
                             ),
                             color = scheme.onSurfaceVariant,
                             modifier = Modifier
                                 .alignByBaseline()
-                                .padding(start = 8.dp),
+                                .padding(start = if (isCompactHeight) 4.dp else 8.dp),
                         )
                     }
                     Text(
                         text = stepTitles.getOrElse(step) { "" }.uppercase(),
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontFamily = scheme.headlineFont,
-                            fontSize = 24.sp,
-                            lineHeight = 28.sp,
+                            fontSize = if (isCompactHeight) 18.sp else 24.sp,
+                            lineHeight = if (isCompactHeight) 22.sp else 28.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.2.sp,
                         ),
@@ -211,8 +231,8 @@ internal fun NothingOnboardingCard(
                         text = stepDescription,
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = scheme.bodyFont,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
+                            fontSize = if (isCompactHeight) 12.sp else 14.sp,
+                            lineHeight = if (isCompactHeight) 16.sp else 20.sp,
                         ),
                         color = scheme.onSurfaceVariant,
                         maxLines = 6,
@@ -230,9 +250,9 @@ internal fun NothingOnboardingCard(
                 // Coluna direita: painel de seleção modular (cartão bento `12.dp` + grelha)
                 Column(
                     modifier = Modifier
-                        .weight(0.58f)
+                        .weight(if (isCompactWidth) 0.66f else 0.58f)
                         .fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 8.dp else 10.dp),
                 ) {
                     Column(
                         modifier = Modifier
@@ -248,14 +268,18 @@ internal fun NothingOnboardingCard(
                                 ultraLightActive = ultraLight,
                                 dotColor = scheme.onSurface.copy(alpha = 0.06f),
                             )
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .verticalFadingEdges(topHeight = 14.dp, bottomHeight = 18.dp, enabled = !ultraLight)
+                                .verticalFadingEdges(
+                                    topHeight = if (detailScrollState.canScrollBackward) 14.dp else 0.dp,
+                                    bottomHeight = if (detailScrollState.canScrollForward) 18.dp else 0.dp,
+                                    enabled = !ultraLight,
+                                )
                                 .verticalScroll(detailScrollState)
-                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                                .padding(horizontal = 6.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             content()

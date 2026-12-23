@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -228,10 +229,16 @@ fun CitySearchAutocompleteSection(
                     color = scheme.onSurfaceVariant,
                 )
 
+                val suggestionsListState = rememberLazyListState()
                 LazyColumn(
-                    modifier = listModifier,
+                    state = suggestionsListState,
+                    modifier = listModifier.verticalFadingEdges(
+                        topHeight = if (suggestionsListState.canScrollBackward) 12.dp else 0.dp,
+                        bottomHeight = if (suggestionsListState.canScrollForward) 16.dp else 0.dp,
+                        enabled = !ultraLight,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
-                    contentPadding = PaddingValues(vertical = 2.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                 ) {
                     itemsIndexed(
                         items = suggestions,

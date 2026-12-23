@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.watchnext.SimklAuthError
 import io.pureg.launcher.feature.watchnext.SimklPinAuthClient
 import io.pureg.launcher.feature.watchnext.SimklPinCode
@@ -77,12 +79,20 @@ fun SimklPinDialog(
     }
 
     val dialogTitle = stringResource(R.string.settings_simkl_pin_dialog_title)
-    val simklPinColumn: @Composable () -> Unit = {
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+    val scrollState = rememberScrollState()
+    val simklPinColumn: @Composable ColumnScope.() -> Unit = {
             Column(
                 modifier = Modifier
+                    .weight(1f, fill = false)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                    .verticalFadingEdges(
+                        topHeight = if (scrollState.canScrollBackward) 12.dp else 0.dp,
+                        bottomHeight = if (scrollState.canScrollForward) 16.dp else 0.dp,
+                        enabled = !ultraLight,
+                    )
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -168,27 +178,29 @@ fun SimklPinDialog(
                         )
                     }
                 }
-
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (canRetry) {
-                        PureGFilterChip(
-                            label = stringResource(R.string.settings_simkl_pin_retry),
-                            selected = true,
-                            onClick = { retryNonce += 1 },
-                            modifier = Modifier.focusRequester(retryFocusRequester),
-                        )
-                    }
-                    PureGFilterChip(
-                        label = stringResource(android.R.string.cancel),
-                        selected = !canRetry,
-                        onClick = { close() },
-                        modifier = Modifier.focusRequester(cancelFocusRequester),
-                    )
-                }
             }
+    }
+    val simklPinFooter: @Composable ColumnScope.() -> Unit = {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (canRetry) {
+                PureGFilterChip(
+                    label = stringResource(R.string.settings_simkl_pin_retry),
+                    selected = true,
+                    onClick = { retryNonce += 1 },
+                    modifier = Modifier.focusRequester(retryFocusRequester),
+                )
+            }
+            PureGFilterChip(
+                label = stringResource(android.R.string.cancel),
+                selected = !canRetry,
+                onClick = { close() },
+                modifier = Modifier.focusRequester(cancelFocusRequester),
+            )
+        }
     }
     LaunchedEffect(canRetry) {
         val target = if (canRetry) retryFocusRequester else cancelFocusRequester
@@ -239,55 +251,33 @@ fun SimklPinDialog(
         isExpired = true
     }
 
-    if (scheme.profile.isMaterial) {
-        PureGSideSheet(
+    when {
+        scheme.profile.isMaterial -> PureGSideSheet(
             title = dialogTitle,
             onDismiss = { close() },
             fillMaxSafeHeight = true,
             onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = simklPinFooter,
         ) {
             simklPinColumn()
         }
-        return
-    }
-
-    if (scheme.profile.isGlass) {
-        // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita em vez do diálogo centrado.
-        GlassOverlayCardShell(
+        scheme.profile.isGlass -> GlassOverlayCardShell(
             title = dialogTitle,
             onDismiss = { close() },
             fillMaxSafeHeight = true,
             onClosedFocusRequester = onClosedFocusRequester,
-        ) { simklPinColumn() }
-        return
-    }
-
-    if (scheme.profile.isNothing) {
-        // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita (PIN Simkl).
-        NothingOverlayCardShell(
-            title = dialogTitle,
-            onDismiss = { close() },
-            fillMaxSafeHeight = true,
-            onClosedFocusRequester = onClosedFocusRequester,
-        ) { simklPinColumn() }
-        return
-    }
-
-    PureGTvDialog(onDismissRequest = { close() }) {
-        PureGGlassDialogSurface(
-            modifier = Modifier
-                .widthIn(min = 500.dp, max = 720.dp)
-                .heightIn(max = 470.dp),
+            footerContent = simklPinFooter,
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = dialogTitle,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = scheme.onSurface,
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 4.dp),
-                )
-                simklPinColumn()
-            }
+            simklPinColumn()
+        }
+        else -> NothingOverlayCardShell(
+            title = dialogTitle,
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = simklPinFooter,
+        ) {
+            simklPinColumn()
         }
     }
 }

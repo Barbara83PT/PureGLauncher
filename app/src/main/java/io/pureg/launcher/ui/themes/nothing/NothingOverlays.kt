@@ -43,6 +43,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.ui.glass.AttachModalBackdropBlur
 import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
@@ -100,15 +101,17 @@ fun NothingOverlayCardShell(
             dismissOnBackPress = true,
         ),
     ) {
+        AttachModalBackdropBlur()
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 48.dp, vertical = 27.dp),
             contentAlignment = Alignment.CenterEnd,
         ) {
+            val resolvedMaxWidth = maxOf(460.dp, panelWidth)
             var panelModifier = modifier
-                .widthIn(min = 380.dp, max = 460.dp)
-                .width(panelWidth.coerceIn(380.dp, 460.dp))
+                .widthIn(min = 380.dp, max = resolvedMaxWidth)
+                .width(panelWidth.coerceIn(380.dp, resolvedMaxWidth))
                 .heightIn(max = NothingOverlayMaxHeight)
             panelModifier = if (fillMaxSafeHeight) {
                 panelModifier.fillMaxHeight()

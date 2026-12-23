@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,10 +72,13 @@ import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.AppOrganizer
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
+import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.TvFocusDefaults
+import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 
 /**
  * Cartão tonal escuro de pasta na grelha de Aplicações,
@@ -272,11 +277,17 @@ fun AppFolderContentsDialog(
     onLaunchApp: (InstalledApp) -> Unit,
     onOpenAppMenu: (InstalledApp) -> Unit,
     onUngroupFolder: (String) -> Unit,
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val closeFocusRequester = remember(folder.id) { FocusRequester() }
     val firstAppFocusRequester = remember(folder.id) { FocusRequester() }
     val confirmKeyGuard = remember(folder.id) { DpadConfirmKeyGuard() }
+
+    fun close() {
+        onDismiss()
+        onClosedFocusRequester.requestFocusAfterDismiss()
+    }
 
     LaunchedEffect(apps.isEmpty()) {
         if (apps.isEmpty()) {
@@ -286,23 +297,23 @@ fun AppFolderContentsDialog(
         }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        PureGGlassDialogSurface(
-            modifier = Modifier
-                .widthIn(min = 520.dp, max = 860.dp)
-                .heightIn(max = 470.dp)
-                .padding(horizontal = 48.dp, vertical = 28.dp)
-                .onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent),
-        ) {
-            Column(
+    PureGTvDialog(onDismissRequest = { close() }) {
+        BoxWithConstraints {
+            val isCompactHeight = maxHeight < 360.dp
+            val gridMaxHeight = (maxHeight - 130.dp).coerceIn(120.dp, 330.dp)
+            PureGGlassDialogSurface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+                    .widthIn(max = 860.dp)
+                    .heightIn(max = if (isCompactHeight) maxHeight else 470.dp)
+                    .onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent),
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = if (isCompactHeight) 18.dp else 24.dp, vertical = if (isCompactHeight) 14.dp else 22.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 12.dp else 18.dp),
+                ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -353,7 +364,7 @@ fun AppFolderContentsDialog(
                         PureGFilterChip(
                             label = stringResource(R.string.app_menu_close),
                             selected = true,
-                            onClick = onDismiss,
+                            onClick = { close() },
                             modifier = Modifier.focusRequester(closeFocusRequester),
                         )
                     }
@@ -368,14 +379,20 @@ fun AppFolderContentsDialog(
                 } else {
                     val modalColumns = metrics.gridColumns.coerceIn(3, 5)
                     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+                    val gridState = rememberLazyGridState()
                     LazyVerticalGrid(
+                        state = gridState,
                         columns = GridCells.Fixed(modalColumns),
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f, fill = false)
-                            .heightIn(min = 140.dp, max = 330.dp)
-                            .verticalFadingEdges(enabled = !ultraLight),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 8.dp),
+                            .heightIn(min = 120.dp, max = gridMaxHeight)
+                            .verticalFadingEdges(
+                                topHeight = if (gridState.canScrollBackward) 12.dp else 0.dp,
+                                bottomHeight = if (gridState.canScrollForward) 16.dp else 0.dp,
+                                enabled = !ultraLight,
+                            ),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(metrics.gridSpacing),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
@@ -403,6 +420,7 @@ fun AppFolderContentsDialog(
                     }
                 }
             }
+        }
         }
     }
 }
@@ -461,122 +479,102 @@ fun MoveAppToFolderDialog(
         runCatching { firstFocusRequester.requestFocus() }
     }
 
-    PureGTvDialog(onDismissRequest = { close() }) {
-        PureGGlassDialogSurface(
+    val scrollState = rememberScrollState()
+    val moveBody: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+        Column(
             modifier = Modifier
-                .widthIn(min = 420.dp, max = 560.dp)
-                .heightIn(max = 470.dp)
-                .onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent),
+                .weight(1f, fill = false)
+                .fillMaxWidth()
+                .onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent)
+                .verticalFadingEdges(
+                    topHeight = if (scrollState.canScrollBackward) 12.dp else 0.dp,
+                    bottomHeight = if (scrollState.canScrollForward) 16.dp else 0.dp,
+                    enabled = !ultraLight,
+                )
+                .verticalScroll(scrollState)
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalFadingEdges(enabled = !ultraLight)
-                    .verticalScroll(rememberScrollState())
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = stringResource(R.string.apps_folder_move_title, app.label),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = scheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (currentFolder != null) {
-                        Text(
-                            text = stringResource(
-                                R.string.app_menu_current_folder_format,
-                                currentFolder.name,
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = scheme.success,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+            if (currentFolder != null) {
+                PureGActionRowCard(
+                    title = stringResource(R.string.apps_folder_remove_from_folder),
+                    subtitle = stringResource(R.string.apps_folder_remove_from_folder_desc),
+                    iconVector = Icons.Rounded.Close,
+                    accentColor = scheme.tertiary,
+                    onClick = onRemoveFromFolders,
+                )
+            }
 
-                if (currentFolder != null) {
-                    PureGActionRowCard(
-                        title = stringResource(R.string.apps_folder_remove_from_folder),
-                        subtitle = stringResource(R.string.apps_folder_remove_from_folder_desc),
-                        iconVector = Icons.Rounded.Close,
-                        accentColor = scheme.tertiary,
-                        onClick = onRemoveFromFolders,
+            targetOptions.forEachIndexed { index, folderOption ->
+                val isCurrent = currentFolder?.id == folderOption.id
+                val countLabel = if (folderOption.packageNames.isNotEmpty()) {
+                    stringResource(
+                        R.string.apps_tab_with_count,
+                        folderOption.name,
+                        folderOption.packageNames.size,
                     )
+                } else {
+                    folderOption.name
                 }
-
-                targetOptions.forEachIndexed { index, folderOption ->
-                    val isCurrent = currentFolder?.id == folderOption.id
-                    val countLabel = if (folderOption.packageNames.isNotEmpty()) {
-                        stringResource(
-                            R.string.apps_tab_with_count,
-                            folderOption.name,
-                            folderOption.packageNames.size,
-                        )
+                PureGActionRowCard(
+                    title = countLabel,
+                    subtitle = app.label,
+                    iconRes = R.drawable.ic_folder,
+                    accentColor = if (isCurrent) scheme.success else scheme.primary,
+                    trailingText = if (isCurrent) {
+                        stringResource(R.string.apps_folder_selected_badge)
                     } else {
-                        folderOption.name
-                    }
-                    PureGActionRowCard(
-                        title = countLabel,
-                        subtitle = app.label,
-                        iconRes = R.drawable.ic_folder,
-                        accentColor = if (isCurrent) scheme.success else scheme.primary,
-                        trailingText = if (isCurrent) {
-                            stringResource(R.string.apps_folder_selected_badge)
-                        } else {
-                            null
-                        },
-                        onClick = {
-                            onMoveToFolder(folderOption.id, folderOption.name)
-                        },
-                        modifier = if (index == 0) {
-                            Modifier.focusRequester(firstFocusRequester)
-                        } else {
-                            Modifier
-                        },
-                    )
-                }
+                        null
+                    },
+                    onClick = {
+                        onMoveToFolder(folderOption.id, folderOption.name)
+                    },
+                    modifier = if (index == 0) {
+                        Modifier.focusRequester(firstFocusRequester)
+                    } else {
+                        Modifier
+                    },
+                )
+            }
 
-                Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(2.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PureGTvTextField(
-                        value = newFolderName,
-                        onValueChange = { newFolderName = it },
-                        placeholder = stringResource(R.string.apps_folder_create_placeholder),
-                        onImeDone = {
-                            val trimmed = newFolderName.trim()
-                            if (trimmed.isNotEmpty()) {
-                                onMoveToFolder(
-                                    AppOrganizer.normalizeFolderId(trimmed),
-                                    trimmed,
-                                )
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    PureGFilterChip(
-                        label = stringResource(R.string.apps_folder_create_confirm),
-                        selected = newFolderName.trim().isNotEmpty(),
-                        onClick = {
-                            val trimmed = newFolderName.trim()
-                            if (trimmed.isNotEmpty()) {
-                                onMoveToFolder(
-                                    AppOrganizer.normalizeFolderId(trimmed),
-                                    trimmed,
-                                )
-                            }
-                        },
-                    )
-                }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PureGTvTextField(
+                    value = newFolderName,
+                    onValueChange = { newFolderName = it },
+                    placeholder = stringResource(R.string.apps_folder_create_placeholder),
+                    onImeDone = {
+                        val trimmed = newFolderName.trim()
+                        if (trimmed.isNotEmpty()) {
+                            onMoveToFolder(
+                                AppOrganizer.normalizeFolderId(trimmed),
+                                trimmed,
+                            )
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                PureGFilterChip(
+                    label = stringResource(R.string.apps_folder_create_confirm),
+                    selected = newFolderName.trim().isNotEmpty(),
+                    onClick = {
+                        val trimmed = newFolderName.trim()
+                        if (trimmed.isNotEmpty()) {
+                            onMoveToFolder(
+                                AppOrganizer.normalizeFolderId(trimmed),
+                                trimmed,
+                            )
+                        }
+                    },
+                )
+            }
 
+            if (!scheme.profile.isNothing) {
                 PureGActionRowCard(
                     title = stringResource(R.string.app_menu_close),
                     subtitle = app.label,
@@ -586,5 +584,36 @@ fun MoveAppToFolderDialog(
                 )
             }
         }
+    }
+
+    val moveSubtitle = currentFolder?.let {
+        stringResource(R.string.app_menu_current_folder_format, it.name)
+    }
+
+    when {
+        scheme.profile.isNothing -> NothingOverlayCardShell(
+            title = stringResource(R.string.apps_folder_move_title, app.label),
+            subtitle = moveSubtitle,
+            onDismiss = { close() },
+            fillMaxSafeHeight = false,
+            onClosedFocusRequester = onClosedFocusRequester,
+            content = moveBody,
+        )
+        scheme.profile.isGlass -> GlassOverlayCardShell(
+            title = stringResource(R.string.apps_folder_move_title, app.label),
+            subtitle = moveSubtitle,
+            onDismiss = { close() },
+            fillMaxSafeHeight = false,
+            onClosedFocusRequester = onClosedFocusRequester,
+            content = moveBody,
+        )
+        else -> PureGSideSheet(
+            title = stringResource(R.string.apps_folder_move_title, app.label),
+            subtitle = moveSubtitle,
+            onDismiss = { close() },
+            fillMaxSafeHeight = false,
+            onClosedFocusRequester = onClosedFocusRequester,
+            content = moveBody,
+        )
     }
 }

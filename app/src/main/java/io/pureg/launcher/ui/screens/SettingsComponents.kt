@@ -15,6 +15,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -382,7 +384,7 @@ internal fun SettingsActionCard(
                     ),
                     color = titleColor,
                     maxLines = 2,
-                    overflow = TextOverflow.Visible,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle.isNotBlank()) {
                     Text(
@@ -392,7 +394,7 @@ internal fun SettingsActionCard(
                         ),
                         color = subColor,
                         maxLines = 2,
-                        overflow = TextOverflow.Visible,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -400,7 +402,12 @@ internal fun SettingsActionCard(
                 PureGStatusPill(
                     text = trailingBadge,
                     containerColor = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.16f) else accentColor.copy(alpha = 0.16f),
-                    contentColor = if (isFocused) scheme.itemFocusedText else accentColor,
+                    contentColor = when {
+                        isFocused -> scheme.itemFocusedText
+                        scheme.profile.isNothing -> scheme.onSurface
+                        else -> accentColor
+                    },
+                    modifier = Modifier.widthIn(max = 160.dp),
                 )
             }
             Icon(
@@ -534,7 +541,7 @@ internal fun SettingsToggleCard(
                     ),
                     color = titleColor,
                     maxLines = 2,
-                    overflow = TextOverflow.Visible,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle.isNotBlank()) {
                     Text(
@@ -544,7 +551,7 @@ internal fun SettingsToggleCard(
                         ),
                         color = subColor,
                         maxLines = 2,
-                        overflow = TextOverflow.Visible,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -676,7 +683,7 @@ internal fun SettingsServiceToggleCard(
                     ),
                     color = titleColor,
                     maxLines = 2,
-                    overflow = TextOverflow.Visible,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
@@ -685,7 +692,7 @@ internal fun SettingsServiceToggleCard(
                     ),
                     color = subColor,
                     maxLines = 1,
-                    overflow = TextOverflow.Visible,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             PureGSwitch(
@@ -1107,13 +1114,13 @@ internal fun SettingsThemeDirectSelectorRow(
     val itemRequesters = MenuThemeMode.entries.mapIndexed { index, mode ->
         modeFocusRequesters[mode] ?: fallbackRequesters[index]
     }
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        MenuThemeMode.entries.forEachIndexed { index, mode ->
+        val stackCards = maxWidth < 380.dp
+        val renderThemeCard: @Composable (Int, MenuThemeMode, Modifier) -> Unit = { index, mode, itemModifier ->
             val isSelected = mode == selectedMode
             val swatchBrush = when (mode) {
                 MenuThemeMode.GOOGLE_TV -> Brush.linearGradient(
@@ -1149,24 +1156,23 @@ internal fun SettingsThemeDirectSelectorRow(
             Surface(
                 selected = isSelected,
                 onClick = { onSelect(mode) },
-                modifier = Modifier
-                    .weight(1f)
+                modifier = itemModifier
                     .pointerInput(mode) {
                         detectTapGestures { onSelect(mode) }
                     }
                     .focusRequester(itemRequesters[index])
                     .onFocusChanged { isFocused = it.isFocused }
                     .settingsRightPanelItemFocus(
-                        isFirstItem = isFirstRow,
-                        isLastItem = isLastRow,
+                        isFirstItem = if (stackCards) isFirstRow && index == 0 else isFirstRow,
+                        isLastItem = if (stackCards) isLastRow && index == MenuThemeMode.entries.lastIndex else isLastRow,
                         rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                         activeCategoryRequester = activeCategoryRequester,
-                        isFirstHorizontalChip = index == 0,
-                        isLastHorizontalChip = index == MenuThemeMode.entries.lastIndex,
-                        climbToTopBar = isFirstRow,
-                        prevSiblingFocusRequester = itemRequesters.getOrNull(index - 1),
-                        nextSiblingFocusRequester = itemRequesters.getOrNull(index + 1),
-                        onFirstItemPlaced = onFirstItemPlaced,
+                        isFirstHorizontalChip = stackCards || index == 0,
+                        isLastHorizontalChip = stackCards || index == MenuThemeMode.entries.lastIndex,
+                        climbToTopBar = if (stackCards) isFirstRow && index == 0 else isFirstRow,
+                        prevSiblingFocusRequester = if (stackCards) null else itemRequesters.getOrNull(index - 1),
+                        nextSiblingFocusRequester = if (stackCards) null else itemRequesters.getOrNull(index + 1),
+                        onFirstItemPlaced = if (index == 0 || !stackCards) onFirstItemPlaced else null,
                     ),
                 shape = SelectableSurfaceDefaults.shape(shape = cardShape),
                 colors = SelectableSurfaceDefaults.colors(
@@ -1259,6 +1265,26 @@ internal fun SettingsThemeDirectSelectorRow(
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+            }
+        }
+
+        if (stackCards) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MenuThemeMode.entries.forEachIndexed { index, mode ->
+                    renderThemeCard(index, mode, Modifier.fillMaxWidth())
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                MenuThemeMode.entries.forEachIndexed { index, mode ->
+                    renderThemeCard(index, mode, Modifier.weight(1f))
                 }
             }
         }

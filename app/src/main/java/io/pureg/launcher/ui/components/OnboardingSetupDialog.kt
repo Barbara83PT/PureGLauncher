@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -775,7 +776,7 @@ fun OnboardingSetupDialog(
                 onOpenAccessibilitySettings = onOpenAccessibilitySettings,
                 onDismiss = { showRemoteRemapDialog = false },
                 onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
-                onClosedFocusRequester = null,
+                onClosedFocusRequester = remapButtonFocusRequester,
             )
         }
     }
@@ -859,69 +860,144 @@ internal fun OnboardingStepLanguageAndTheme(
         overflow = TextOverflow.Visible,
     )
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        OnboardingChoiceTile(
-            title = stringResource(R.string.settings_menu_theme_google_tv),
-            subtitle = "",
-            selected = selectedMenuThemeMode == MenuThemeMode.GOOGLE_TV,
-            onClick = { onMenuThemeModeChange(MenuThemeMode.GOOGLE_TV) },
-            modifier = Modifier
-                .weight(1f)
-                .then(
-                    themeFocusRequesters[MenuThemeMode.GOOGLE_TV]
-                        ?.let { Modifier.focusRequester(it) } ?: Modifier,
-                ),
-        )
-        OnboardingChoiceTile(
-            title = stringResource(R.string.settings_menu_theme_liquid_glass),
-            subtitle = "",
-            selected = selectedMenuThemeMode == MenuThemeMode.LIQUID_GLASS,
-            onClick = { onMenuThemeModeChange(MenuThemeMode.LIQUID_GLASS) },
-            modifier = Modifier
-                .weight(1f)
-                .then(
-                    themeFocusRequesters[MenuThemeMode.LIQUID_GLASS]
-                        ?.let { Modifier.focusRequester(it) } ?: Modifier,
-                ),
-        )
-        OnboardingChoiceTile(
-            title = stringResource(R.string.settings_menu_theme_nothing_os),
-            subtitle = "",
-            selected = selectedMenuThemeMode == MenuThemeMode.NOTHING_OS,
-            onClick = { onMenuThemeModeChange(MenuThemeMode.NOTHING_OS) },
-            modifier = Modifier
-                .weight(1f)
-                .then(
-                    themeFocusRequesters[MenuThemeMode.NOTHING_OS]
-                        ?.let { Modifier.focusRequester(it) } ?: Modifier,
-                ),
-        )
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val stackTiles = maxWidth < 380.dp
+        if (stackTiles) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OnboardingChoiceTile(
+                    title = stringResource(R.string.settings_menu_theme_google_tv),
+                    subtitle = "",
+                    selected = selectedMenuThemeMode == MenuThemeMode.GOOGLE_TV,
+                    onClick = { onMenuThemeModeChange(MenuThemeMode.GOOGLE_TV) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            themeFocusRequesters[MenuThemeMode.GOOGLE_TV]
+                                ?.let { Modifier.focusRequester(it) } ?: Modifier,
+                        ),
+                )
+                OnboardingChoiceTile(
+                    title = stringResource(R.string.settings_menu_theme_liquid_glass),
+                    subtitle = "",
+                    selected = selectedMenuThemeMode == MenuThemeMode.LIQUID_GLASS,
+                    onClick = { onMenuThemeModeChange(MenuThemeMode.LIQUID_GLASS) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            themeFocusRequesters[MenuThemeMode.LIQUID_GLASS]
+                                ?.let { Modifier.focusRequester(it) } ?: Modifier,
+                        ),
+                )
+                OnboardingChoiceTile(
+                    title = stringResource(R.string.settings_menu_theme_nothing_os),
+                    subtitle = "",
+                    selected = selectedMenuThemeMode == MenuThemeMode.NOTHING_OS,
+                    onClick = { onMenuThemeModeChange(MenuThemeMode.NOTHING_OS) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            themeFocusRequesters[MenuThemeMode.NOTHING_OS]
+                                ?.let { Modifier.focusRequester(it) } ?: Modifier,
+                        ),
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OnboardingChoiceTile(
+                    title = stringResource(R.string.settings_menu_theme_google_tv),
+                    subtitle = "",
+                    selected = selectedMenuThemeMode == MenuThemeMode.GOOGLE_TV,
+                    onClick = { onMenuThemeModeChange(MenuThemeMode.GOOGLE_TV) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            themeFocusRequesters[MenuThemeMode.GOOGLE_TV]
+                                ?.let { Modifier.focusRequester(it) } ?: Modifier,
+                        ),
+                )
+                OnboardingChoiceTile(
+                    title = stringResource(R.string.settings_menu_theme_liquid_glass),
+                    subtitle = "",
+                    selected = selectedMenuThemeMode == MenuThemeMode.LIQUID_GLASS,
+                    onClick = { onMenuThemeModeChange(MenuThemeMode.LIQUID_GLASS) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            themeFocusRequesters[MenuThemeMode.LIQUID_GLASS]
+                                ?.let { Modifier.focusRequester(it) } ?: Modifier,
+                        ),
+                )
+                OnboardingChoiceTile(
+                    title = stringResource(R.string.settings_menu_theme_nothing_os),
+                    subtitle = "",
+                    selected = selectedMenuThemeMode == MenuThemeMode.NOTHING_OS,
+                    onClick = { onMenuThemeModeChange(MenuThemeMode.NOTHING_OS) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            themeFocusRequesters[MenuThemeMode.NOTHING_OS]
+                                ?.let { Modifier.focusRequester(it) } ?: Modifier,
+                        ),
+                )
+            }
+        }
     }
 
     // 3. Iluminação (Dia / Noite / Automático) — altura mínima 48 dp, ponte para o rodapé
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        GlassDayNightMode.entries.forEach { mode ->
-            val labelRes = when (mode) {
-                GlassDayNightMode.AUTO -> R.string.settings_glass_day_night_auto
-                GlassDayNightMode.DAY -> R.string.settings_glass_day_night_day
-                GlassDayNightMode.NIGHT -> R.string.settings_glass_day_night_night
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val stackLighting = maxWidth < 340.dp
+        if (stackLighting) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GlassDayNightMode.entries.forEach { mode ->
+                    val labelRes = when (mode) {
+                        GlassDayNightMode.AUTO -> R.string.settings_glass_day_night_auto
+                        GlassDayNightMode.DAY -> R.string.settings_glass_day_night_day
+                        GlassDayNightMode.NIGHT -> R.string.settings_glass_day_night_night
+                    }
+                    OnboardingChoiceTile(
+                        title = stringResource(labelRes),
+                        subtitle = "",
+                        selected = selectedGlassDayNightMode == mode,
+                        onClick = { onGlassDayNightModeChange(mode) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .focusProperties { down = footerFocusRequester },
+                    )
+                }
             }
-            OnboardingChoiceTile(
-                title = stringResource(labelRes),
-                subtitle = "",
-                selected = selectedGlassDayNightMode == mode,
-                onClick = { onGlassDayNightModeChange(mode) },
-                modifier = Modifier
-                    .weight(1f)
-                    .defaultMinSize(minHeight = 48.dp)
-                    .focusProperties { down = footerFocusRequester },
-            )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GlassDayNightMode.entries.forEach { mode ->
+                    val labelRes = when (mode) {
+                        GlassDayNightMode.AUTO -> R.string.settings_glass_day_night_auto
+                        GlassDayNightMode.DAY -> R.string.settings_glass_day_night_day
+                        GlassDayNightMode.NIGHT -> R.string.settings_glass_day_night_night
+                    }
+                    OnboardingChoiceTile(
+                        title = stringResource(labelRes),
+                        subtitle = "",
+                        selected = selectedGlassDayNightMode == mode,
+                        onClick = { onGlassDayNightModeChange(mode) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .focusProperties { down = footerFocusRequester },
+                    )
+                }
+            }
         }
     }
 }
@@ -1222,6 +1298,7 @@ private fun OnboardingChoiceTile(
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val shape = RoundedCornerShape(scheme.cardRadius)
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
@@ -1243,7 +1320,7 @@ private fun OnboardingChoiceTile(
             },
             focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale),
         modifier = modifier
             .bringIntoViewRequester(bringIntoViewRequester)
             .onFocusChanged { state ->
@@ -1272,7 +1349,7 @@ private fun OnboardingChoiceTile(
                     else -> scheme.onSurface
                 },
                 maxLines = 2,
-                overflow = TextOverflow.Visible,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
             if (subtitle.isNotBlank()) {
@@ -1289,7 +1366,7 @@ private fun OnboardingChoiceTile(
                         else -> scheme.onSurfaceVariant
                     },
                     maxLines = 2,
-                    overflow = TextOverflow.Visible,
+                    overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -1305,6 +1382,7 @@ private fun OnboardingFooterButton(
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val shape = RoundedCornerShape(999.dp)
     Surface(
         onClick = onClick,
@@ -1323,14 +1401,14 @@ private fun OnboardingFooterButton(
             },
             focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale),
         modifier = modifier,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
             maxLines = 1,
-            overflow = TextOverflow.Visible,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
         )
     }

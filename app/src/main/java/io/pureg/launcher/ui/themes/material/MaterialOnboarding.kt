@@ -5,6 +5,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -58,12 +59,15 @@ fun MaterialOnboardingCard(
     val cardShape = RoundedCornerShape(scheme.cardRadius)
     val progress = ((step + 1).toFloat() / totalSteps.toFloat()).coerceIn(0f, 1f)
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 48.dp, vertical = 27.dp),
         contentAlignment = Alignment.Center,
     ) {
+        val isCompactWidth = maxWidth < 720.dp
+        val isCompactHeight = maxHeight < 380.dp
+
         Surface(
             shape = cardShape,
             colors = androidx.tv.material3.SurfaceDefaults.colors(
@@ -71,20 +75,23 @@ fun MaterialOnboardingCard(
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 470.dp)
+                .heightIn(max = if (isCompactHeight) maxHeight else 470.dp)
                 .fillMaxHeight(),
         ) {
             Row(
                 modifier = Modifier.fillMaxSize(),
                 verticalAlignment = Alignment.Top,
             ) {
-                // Painel esquerdo: marca, progresso linear e 3 passos
+                // Painel esquerdo: marca, progresso linear e 4 passos
                 Column(
                     modifier = Modifier
-                        .weight(0.34f)
+                        .weight(if (isCompactWidth) 0.28f else 0.34f)
                         .fillMaxHeight()
                         .background(scheme.surfaceContainerLow)
-                        .padding(horizontal = 22.dp, vertical = 20.dp),
+                        .padding(
+                            horizontal = if (isCompactWidth) 14.dp else 22.dp,
+                            vertical = if (isCompactHeight) 12.dp else 20.dp,
+                        ),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(
@@ -222,9 +229,12 @@ fun MaterialOnboardingCard(
                 // Painel direito: título do passo + corpo rolável + rodapé fixo
                 Column(
                     modifier = Modifier
-                        .weight(0.66f)
+                        .weight(if (isCompactWidth) 0.72f else 0.66f)
                         .fillMaxHeight()
-                        .padding(horizontal = 22.dp, vertical = 18.dp),
+                        .padding(
+                            horizontal = if (isCompactWidth) 14.dp else 22.dp,
+                            vertical = if (isCompactHeight) 12.dp else 18.dp,
+                        ),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -264,9 +274,13 @@ fun MaterialOnboardingCard(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .verticalFadingEdges(topHeight = 14.dp, bottomHeight = 18.dp, enabled = !ultraLight)
+                            .verticalFadingEdges(
+                                topHeight = if (detailScrollState.canScrollBackward) 14.dp else 0.dp,
+                                bottomHeight = if (detailScrollState.canScrollForward) 18.dp else 0.dp,
+                                enabled = !ultraLight,
+                            )
                             .verticalScroll(detailScrollState)
-                            .padding(horizontal = 4.dp, vertical = 10.dp),
+                            .padding(horizontal = 6.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         content()

@@ -84,7 +84,8 @@ class Fase3SettingsAndSideSheetContractTest {
         }
         val updater = appFile("src/github/java/io/pureg/launcher/ui/components/GitHubUpdaterDialog.kt").readText()
         assertTrue("GitHubUpdaterDialog deve usar PureGSideSheet", updater.contains("PureGSideSheet("))
-        assertTrue("GitHubUpdaterDialog oculta configuração atrás de Avançada", updater.contains("showAdvancedConfig"))
+        assertFalse("GitHubUpdaterDialog não deve expor Configuração Avançada", updater.contains("showAdvancedConfig"))
+        assertFalse("GitHubUpdaterDialog não deve referenciar settings_updater_advanced_title", updater.contains("settings_updater_advanced_title"))
 
         // TmdbTokenDialog: foco no input e nunca no Fechar
         val tmdb = appFile("src/main/java/io/pureg/launcher/ui/components/TmdbTokenDialog.kt").readText()

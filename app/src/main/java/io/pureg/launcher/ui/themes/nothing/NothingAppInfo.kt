@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -44,6 +45,7 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
@@ -110,7 +112,8 @@ internal fun NothingAppInfoSheet(
         ) {
             Column(
                 modifier = Modifier
-                    .width(680.dp)
+                    .fillMaxWidth()
+                    .widthIn(max = 680.dp)
                     .heightIn(max = 470.dp)
                     .background(scheme.sheetSurface, panelShape)
                     .border(1.dp, scheme.sheetBorder, panelShape)
@@ -163,12 +166,19 @@ internal fun NothingAppInfoSheet(
                 )
 
                 if (confirmingUninstall) {
+                    val confirmScrollState = rememberScrollState()
                     Column(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f, fill = false)
-                            .verticalScroll(rememberScrollState()),
+                            .verticalFadingEdges(
+                                topHeight = if (confirmScrollState.canScrollBackward) 12.dp else 0.dp,
+                                bottomHeight = if (confirmScrollState.canScrollForward) 16.dp else 0.dp,
+                                enabled = !ultraLight,
+                            )
+                            .verticalScroll(confirmScrollState)
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.app_info_uninstall_confirm_title, app.label).uppercase(),
@@ -206,11 +216,18 @@ internal fun NothingAppInfoSheet(
                         )
                     }
                 } else {
+                    val infoScrollState = rememberScrollState()
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f, fill = false)
-                            .verticalScroll(rememberScrollState()),
+                            .verticalFadingEdges(
+                                topHeight = if (infoScrollState.canScrollBackward) 12.dp else 0.dp,
+                                bottomHeight = if (infoScrollState.canScrollForward) 16.dp else 0.dp,
+                                enabled = !ultraLight,
+                            )
+                            .verticalScroll(infoScrollState)
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         verticalAlignment = Alignment.Top,
                     ) {

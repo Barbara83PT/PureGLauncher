@@ -300,6 +300,7 @@ fun HomeScreen(
             PersonalMessageReaderDialog(
                 message = activeDialogMessage,
                 onDismiss = { readerDialogMessage = null },
+                onClosedFocusRequester = topRightCardFocusRequester ?: firstFavoriteFocusRequester,
             )
         }
 

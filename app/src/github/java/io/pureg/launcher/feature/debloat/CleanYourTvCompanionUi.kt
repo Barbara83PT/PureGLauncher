@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,6 +40,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.core.system.SystemIntentHelper
 import io.pureg.launcher.feature.homebutton.HomeButtonConfig
 import io.pureg.launcher.ui.components.AccessibilityDisclosureDialog
@@ -46,7 +48,10 @@ import io.pureg.launcher.ui.components.HomeButtonConfigDialog
 import io.pureg.launcher.ui.components.PureGActionRowCard
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.PureGSectionCard
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
+import io.pureg.launcher.ui.glass.PureGTvDialog
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.screens.SettingsActionCard
 import io.pureg.launcher.ui.screens.settingsRightPanelItemFocus
 import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
@@ -103,7 +108,9 @@ internal fun CleanYourTvSettingsSectionContent(
         if (status.isReady) {
             item(key = "cy_status") {
                 val ver = status.companionVersionName.ifBlank { "1.0" }
-                val adbLabel = status.adbStatus.ifBlank { "DISCONNECTED" }
+                val adbLabel = status.adbStatus.ifBlank {
+                    stringResource(R.string.home_button_status_inactive_title)
+                }
                 SettingsActionCard(
                     title = stringResource(R.string.companion_open_app_btn),
                     subtitle = stringResource(R.string.companion_connected_desc, ver, adbLabel),
@@ -276,11 +283,19 @@ internal fun CleanYourTvCompanionDialog(
     ultraLight: Boolean,
     onDismiss: () -> Unit,
     onSystemPermissionUpdated: () -> Unit,
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val status by client.statusFlow.collectAsStateWithLifecycle()
     val firstFocusRequester = remember { FocusRequester() }
+    val dialogTitle = stringResource(R.string.companion_dialog_title)
+    val scrollState = rememberScrollState()
+
+    fun close() {
+        onDismiss()
+        onClosedFocusRequester.requestFocusAfterDismiss()
+    }
 
     LaunchedEffect(Unit) {
         client.refreshStatus()
@@ -291,15 +306,22 @@ internal fun CleanYourTvCompanionDialog(
     if (scheme.profile.isGlass) {
         // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita (não colado à margem).
         GlassOverlayCardShell(
-            title = "",
-            onDismiss = onDismiss,
+            title = dialogTitle,
+            onDismiss = { close() },
             fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
         ) {
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalFadingEdges(
+                        topHeight = if (scrollState.canScrollBackward) 12.dp else 0.dp,
+                        bottomHeight = if (scrollState.canScrollForward) 16.dp else 0.dp,
+                        enabled = !ultraLight,
+                    )
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 CompanionDialogBody(
@@ -312,7 +334,7 @@ internal fun CleanYourTvCompanionDialog(
                     languageTag = languageTag,
                     ultraLight = ultraLight,
                     onSystemPermissionUpdated = onSystemPermissionUpdated,
-                    onDismiss = onDismiss,
+                    onDismiss = { close() },
                 )
             }
         }
@@ -322,15 +344,22 @@ internal fun CleanYourTvCompanionDialog(
     if (scheme.profile.isNothing) {
         // Lote 2B — Nothing (Dot-Matrix Modular): painel técnico à direita para o CleanYourTV.
         NothingOverlayCardShell(
-            title = "",
-            onDismiss = onDismiss,
+            title = dialogTitle,
+            onDismiss = { close() },
             fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
         ) {
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalFadingEdges(
+                        topHeight = if (scrollState.canScrollBackward) 12.dp else 0.dp,
+                        bottomHeight = if (scrollState.canScrollForward) 16.dp else 0.dp,
+                        enabled = !ultraLight,
+                    )
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 CompanionDialogBody(
@@ -343,47 +372,50 @@ internal fun CleanYourTvCompanionDialog(
                     languageTag = languageTag,
                     ultraLight = ultraLight,
                     onSystemPermissionUpdated = onSystemPermissionUpdated,
-                    onDismiss = onDismiss,
+                    onDismiss = { close() },
                 )
             }
         }
         return
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Box(modifier = Modifier.padding(horizontal = 48.dp, vertical = 28.dp)) {
-            PureGGlassDialogSurface(
-                modifier = Modifier.widthIn(min = 500.dp, max = 720.dp),
+    PureGTvDialog(onDismissRequest = { close() }) {
+        PureGGlassDialogSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 720.dp)
+                .heightIn(max = 470.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalFadingEdges(
+                        topHeight = if (scrollState.canScrollBackward) 14.dp else 0.dp,
+                        bottomHeight = if (scrollState.canScrollForward) 18.dp else 0.dp,
+                        enabled = !ultraLight,
+                    )
+                    .verticalScroll(scrollState)
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    val scheme = LocalPureGVisualScheme.current
-                    Text(
-                        text = stringResource(R.string.companion_dialog_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = scheme.onSurface,
-                    )
+                Text(
+                    text = dialogTitle,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = scheme.onSurface,
+                )
 
-                    CompanionDialogBody(
-                        status = status,
-                        client = client,
-                        context = context,
-                        scope = scope,
-                        firstFocusRequester = firstFocusRequester,
-                        themeModeName = themeModeName,
-                        languageTag = languageTag,
-                        ultraLight = ultraLight,
-                        onSystemPermissionUpdated = onSystemPermissionUpdated,
-                        onDismiss = onDismiss,
-                    )
-                }
+                CompanionDialogBody(
+                    status = status,
+                    client = client,
+                    context = context,
+                    scope = scope,
+                    firstFocusRequester = firstFocusRequester,
+                    themeModeName = themeModeName,
+                    languageTag = languageTag,
+                    ultraLight = ultraLight,
+                    onSystemPermissionUpdated = onSystemPermissionUpdated,
+                    onDismiss = { close() },
+                )
             }
         }
     }
@@ -484,23 +516,40 @@ internal fun CompanionRestoreStockDialog(
     client: CleanYourTvCompanionClient,
     onDismiss: () -> Unit,
     onFallbackToSystemPicker: () -> Unit,
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
     val scope = rememberCoroutineScope()
     val status by client.statusFlow.collectAsStateWithLifecycle()
     val firstActionRequester = remember { FocusRequester() }
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+    val scrollState = rememberScrollState()
+
+    fun close() {
+        onDismiss()
+        onClosedFocusRequester.requestFocusAfterDismiss()
+    }
 
     LaunchedEffect(Unit) {
         client.refreshStatus()
         runCatching { firstActionRequester.requestFocus() }
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    PureGTvDialog(onDismissRequest = { close() }) {
         PureGGlassDialogSurface(
-            modifier = Modifier.widthIn(min = 440.dp, max = 600.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 600.dp)
+                .heightIn(max = 470.dp),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalFadingEdges(
+                        topHeight = if (scrollState.canScrollBackward) 14.dp else 0.dp,
+                        bottomHeight = if (scrollState.canScrollForward) 18.dp else 0.dp,
+                        enabled = !ultraLight,
+                    )
+                    .verticalScroll(scrollState)
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -524,7 +573,7 @@ internal fun CompanionRestoreStockDialog(
                         onClick = {
                             scope.launch {
                                 client.restoreStockLauncher(reenableDisabledPackages = true)
-                                onDismiss()
+                                close()
                                 onFallbackToSystemPicker()
                             }
                         },
@@ -537,7 +586,7 @@ internal fun CompanionRestoreStockDialog(
                     iconRes = R.drawable.ic_restore,
                     accentColor = scheme.primary,
                     onClick = {
-                        onDismiss()
+                        close()
                         onFallbackToSystemPicker()
                     },
                     modifier = if (status.isReady) {
@@ -551,7 +600,7 @@ internal fun CompanionRestoreStockDialog(
                     subtitle = stringResource(R.string.settings_nav_system),
                     iconVector = Icons.Rounded.Close,
                     accentColor = scheme.onSurfaceVariant,
-                    onClick = onDismiss,
+                    onClick = { close() },
                 )
             }
         }
@@ -570,11 +619,18 @@ internal fun CompanionHomeButtonDialog(
     onDismiss: () -> Unit,
     onDontShowAgain: (() -> Unit)? = null,
     onAccessibilityDisclosureDeclined: () -> Unit = {},
+    onClosedFocusRequester: FocusRequester? = null,
 ) {
     val status by client.statusFlow.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
+
+    fun close() {
+        onDismiss()
+        onClosedFocusRequester.requestFocusAfterDismiss()
+    }
 
     if (!status.isReady) {
         HomeButtonConfigDialog(
@@ -585,119 +641,144 @@ internal fun CompanionHomeButtonDialog(
             onDismiss = onDismiss,
             onDontShowAgain = onDontShowAgain,
             onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
+            onClosedFocusRequester = onClosedFocusRequester,
         )
         return
     }
 
+    val scheme = LocalPureGVisualScheme.current
     val firstFocusRequester = remember { FocusRequester() }
+    val accessibilityChipRequester = remember { FocusRequester() }
+    val scrollState = rememberScrollState()
     LaunchedEffect(Unit) {
         client.refreshStatus()
         runCatching { firstFocusRequester.requestFocus() }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Box(modifier = Modifier.padding(horizontal = 48.dp, vertical = 28.dp)) {
-            PureGGlassDialogSurface(
-                modifier = Modifier.widthIn(min = 520.dp, max = 760.dp),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    val scheme = LocalPureGVisualScheme.current
-                    Text(
-                        text = stringResource(R.string.companion_home_adb_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = scheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.companion_home_adb_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurfaceVariant,
-                    )
-
-                    PureGActionRowCard(
-                        title = stringResource(R.string.companion_pin_home_btn),
-                        subtitle = stringResource(R.string.companion_pin_home_desc),
-                        iconRes = R.drawable.ic_remote,
-                        accentColor = if (config.isResolvedAsDefaultHome) {
-                            scheme.secondary
-                        } else {
-                            scheme.primary
-                        },
-                        onClick = {
-                            scope.launch {
-                                client.pinDefaultHome()
-                                onSystemModulesChanged()
-                            }
-                        },
-                        modifier = Modifier.focusRequester(firstFocusRequester),
-                    )
-
-                    PureGActionRowCard(
-                        title = stringResource(R.string.companion_open_app_btn),
-                        subtitle = stringResource(R.string.companion_open_app_desc),
-                        iconRes = R.drawable.ic_shield_clean,
-                        accentColor = scheme.secondary,
-                        onClick = {
-                            onDismiss()
-                            onOpenCleanYourTv()
-                        },
-                    )
-
-                    io.pureg.launcher.ui.components.PureGToggleRowCard(
-                        title = stringResource(R.string.home_button_toggle_redirect),
-                        subtitle = stringResource(R.string.home_button_toggle_redirect_desc),
-                        checked = config.isInterceptEnabled,
-                        onCheckedChange = onToggleIntercept,
-                        iconRes = R.drawable.ic_remote,
-                    )
-
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        PureGFilterChip(
-                            label = stringResource(R.string.home_button_open_accessibility),
-                            selected = !config.isServiceEnabledInSystem,
-                            onClick = { showAccessibilityDisclosure = true },
-                        )
-                        PureGFilterChip(
-                            label = stringResource(R.string.settings_restore_stock_open_picker),
-                            selected = false,
-                            onClick = {
-                                SystemIntentHelper.openHomeLauncherSettings(context)
-                            },
-                        )
-                        // Auditoria M4: opção explícita "Não voltar a mostrar" também no
-                        // fluxo com companion pronto.
-                        if (onDontShowAgain != null) {
-                            PureGFilterChip(
-                                label = stringResource(R.string.home_button_dont_show_again),
-                                selected = false,
-                                onClick = onDontShowAgain,
-                            )
-                        }
-                        PureGFilterChip(
-                            label = stringResource(R.string.app_menu_close),
-                            selected = false,
-                            onClick = onDismiss,
-                        )
+    val companionHomeBody: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .fillMaxWidth()
+                .verticalFadingEdges(
+                    topHeight = if (scrollState.canScrollBackward) 14.dp else 0.dp,
+                    bottomHeight = if (scrollState.canScrollForward) 18.dp else 0.dp,
+                    enabled = !ultraLight,
+                )
+                .verticalScroll(scrollState)
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            PureGActionRowCard(
+                title = stringResource(R.string.companion_pin_home_btn),
+                subtitle = stringResource(R.string.companion_pin_home_desc),
+                iconRes = R.drawable.ic_remote,
+                accentColor = if (config.isResolvedAsDefaultHome) {
+                    scheme.secondary
+                } else {
+                    scheme.primary
+                },
+                onClick = {
+                    scope.launch {
+                        client.pinDefaultHome()
+                        onSystemModulesChanged()
                     }
-                }
+                },
+                modifier = Modifier.focusRequester(firstFocusRequester),
+            )
+
+            PureGActionRowCard(
+                title = stringResource(R.string.companion_open_app_btn),
+                subtitle = stringResource(R.string.companion_open_app_desc),
+                iconRes = R.drawable.ic_shield_clean,
+                accentColor = scheme.secondary,
+                onClick = {
+                    close()
+                    onOpenCleanYourTv()
+                },
+            )
+
+            io.pureg.launcher.ui.components.PureGToggleRowCard(
+                title = stringResource(R.string.home_button_toggle_redirect),
+                subtitle = stringResource(R.string.home_button_toggle_redirect_desc),
+                checked = config.isInterceptEnabled,
+                onCheckedChange = onToggleIntercept,
+                iconRes = R.drawable.ic_remote,
+            )
+        }
+    }
+
+    val companionHomeFooter: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PureGFilterChip(
+                label = stringResource(R.string.home_button_open_accessibility),
+                selected = !config.isServiceEnabledInSystem,
+                onClick = { showAccessibilityDisclosure = true },
+                modifier = Modifier.focusRequester(accessibilityChipRequester),
+            )
+            PureGFilterChip(
+                label = stringResource(R.string.settings_restore_stock_open_picker),
+                selected = false,
+                onClick = {
+                    SystemIntentHelper.openHomeLauncherSettings(context)
+                },
+            )
+            // Auditoria M4: opção explícita "Não voltar a mostrar" também no
+            // fluxo com companion pronto.
+            if (onDontShowAgain != null) {
+                PureGFilterChip(
+                    label = stringResource(R.string.home_button_dont_show_again),
+                    selected = false,
+                    onClick = onDontShowAgain,
+                )
+            }
+            if (!scheme.profile.isNothing) {
+                PureGFilterChip(
+                    label = stringResource(R.string.app_menu_close),
+                    selected = false,
+                    onClick = { close() },
+                )
             }
         }
     }
 
+    when {
+        scheme.profile.isNothing -> NothingOverlayCardShell(
+            title = stringResource(R.string.companion_home_adb_title),
+            subtitle = stringResource(R.string.companion_home_adb_desc),
+            onDismiss = { close() },
+            fillMaxSafeHeight = false,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = companionHomeFooter,
+            content = companionHomeBody,
+        )
+        scheme.profile.isGlass -> GlassOverlayCardShell(
+            title = stringResource(R.string.companion_home_adb_title),
+            subtitle = stringResource(R.string.companion_home_adb_desc),
+            onDismiss = { close() },
+            fillMaxSafeHeight = false,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = companionHomeFooter,
+            content = companionHomeBody,
+        )
+        else -> io.pureg.launcher.ui.glass.PureGSideSheet(
+            title = stringResource(R.string.companion_home_adb_title),
+            subtitle = stringResource(R.string.companion_home_adb_desc),
+            onDismiss = { close() },
+            fillMaxSafeHeight = false,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = companionHomeFooter,
+            content = companionHomeBody,
+        )
+    }
+
     if (showAccessibilityDisclosure) {
         AccessibilityDisclosureDialog(
+            onClosedFocusRequester = accessibilityChipRequester,
             onAccept = {
                 showAccessibilityDisclosure = false
                 onOpenAccessibilitySettings()

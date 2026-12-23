@@ -347,7 +347,7 @@ fun TopNavigationBar(
                         showNotificationsButton = showNotificationsButton,
                         notificationsBadgeCount = notificationsBadgeCount,
                         onNotificationsClick = onNotificationsClick,
-                        notificationsFocusRequester = notificationsFocusRequester,
+                        notificationsFocusRequester = resolvedNotificationsRequester,
                         currentDestination = currentDestination,
                         resolvedSettingsRequester = resolvedSettingsRequester,
                         leftOfRightControlsRequester = leftOfRightControlsRequester,
@@ -503,6 +503,7 @@ private fun TopBarUtilityCluster(
             onNotificationsClick = onNotificationsClick,
             notificationsModifier = glassNotificationsModifier,
             isSettingsSelected = currentDestination == LauncherDestination.SETTINGS,
+            hasAvailableUpdateBadge = hasAvailableUpdateBadge,
             onSettingsClick = { onSelectDestination(LauncherDestination.SETTINGS) },
             settingsModifier = glassSettingsModifier,
         )
@@ -571,8 +572,8 @@ private fun TopBarUtilityCluster(
                 scheme = scheme,
                 darkCinemaTopBar = darkCinemaTopBar,
                 iconRes = R.drawable.ic_play_store,
-                contentDescription = "Google Play Store",
-                badgeCount = 0,
+                contentDescription = stringResource(R.string.apps_tab_play_store),
+                badgeCount = notificationsBadgeCount,
                 onClick = onNotificationsClick,
                 modifier = Modifier
                     .semantics { testTag = "topbar_notifications" }
@@ -861,13 +862,19 @@ private fun TopBarNavigationTab(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (isNothing && visuallySelected) {
-                    // Ponto cirúrgico 6.dp sob a aba ativa (guia Nothing: sem cápsula, só indicador).
+                if (isNothing) {
+                    // Reserva sempre o espaço do ponto cirúrgico 6.dp para não deslocar o texto ao trocar de aba.
                     Box(
                         modifier = Modifier
                             .padding(top = 3.dp)
                             .size(6.dp)
-                            .background(scheme.activeAccent, CircleShape),
+                            .then(
+                                if (visuallySelected) {
+                                    Modifier.background(scheme.activeAccent, CircleShape)
+                                } else {
+                                    Modifier
+                                },
+                            ),
                     )
                 }
             }
@@ -917,6 +924,7 @@ private fun SettingsIconButton(
         isSelected = selected,
     )
     val isNothing = scheme.profile.isNothing
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val btnShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
     val normalBg = resolveUtilityContainerColor(scheme, darkCinemaTopBar)
     val normalIconColor = if (darkCinemaTopBar && !scheme.isDay) scheme.wallpaperTextMuted else scheme.onSurface
@@ -954,9 +962,9 @@ private fun SettingsIconButton(
             focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = btnShape),
         ),
         scale = SelectableSurfaceDefaults.scale(
-            focusedScale = scheme.focusScale,
+            focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
             selectedScale = 1.0f,
-            focusedSelectedScale = scheme.focusScale,
+            focusedSelectedScale = if (ultraLight) 1.0f else scheme.focusScale,
         ),
     ) {
         Box(
@@ -993,6 +1001,7 @@ private fun TopBarVpnIconButton(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val isNothing = scheme.profile.isNothing
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val btnShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
     val statusDotColor = when {
         isNothing && isVpnActive -> scheme.onSurface
@@ -1019,7 +1028,7 @@ private fun TopBarVpnIconButton(
             border = Border.None,
             focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = btnShape),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale),
         modifier = modifier
             .size(40.dp)
             .onFocusChanged { isFocused = it.isFocused },
@@ -1059,6 +1068,7 @@ private fun TopBarUtilityIconButton(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val isNothing = scheme.profile.isNothing
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val btnShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
     val normalBg = resolveUtilityContainerColor(scheme, darkCinemaTopBar)
     val normalIconColor = if (darkCinemaTopBar && !scheme.isDay) scheme.wallpaperTextMuted else scheme.onSurface
@@ -1081,7 +1091,7 @@ private fun TopBarUtilityIconButton(
             border = Border.None,
             focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = btnShape),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = scheme.focusScale),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale),
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(

@@ -174,13 +174,30 @@ object GitHubReleaseParser {
     }
 
     /**
-     * Extrai um resumo legível das notas de release Markdown, removendo a secção técnica
-     * `### Hashes SHA-256` (e blocos de código/linhas de hashes SHA-256) para apresentação
-     * limpa na TV.
+     * Item estruturado de uma nota de release pronta a renderizar na TV.
      */
-    fun extractReadableReleaseNotes(rawNotes: String): String {
-        if (rawNotes.isBlank()) return ""
-        val result = ArrayList<String>()
+    sealed interface ReleaseNoteEntry {
+        data class Heading(val text: String) : ReleaseNoteEntry
+        data class Bullet(val lead: String?, val text: String) : ReleaseNoteEntry
+        data class Paragraph(val text: String) : ReleaseNoteEntry
+    }
+
+    private val markdownLinkRegex = Regex("\\[([^\\]]+)]\\(([^)]+)\\)")
+    private val markdownImageRegex = Regex("!\\[([^\\]]*)]\\(([^)]+)\\)")
+    private val markdownAutoLinkRegex = Regex("<(https?://[^>]+)>")
+    private val boldLeadBulletRegex = Regex("^\\*\\*(.+?)(?::\\*\\*|\\*\\*:)\\s+(.+)$")
+    private val italicAsteriskRegex = Regex("(?<!\\*)\\*([^\\s*](?:.*?[^\\s*])?)\\*(?!\\*)")
+    private val italicUnderscoreRegex = Regex("(?<=^|\\s)_([^\\s_](?:.*?[^\\s_])?)_(?=$|[\\s.,;:!?])")
+    private val numberedListRegex = Regex("^\\d+[.)]\\s+")
+
+    /**
+     * Interpreta as notas de release Markdown numa lista limpa de secções, tópicos e parágrafos
+     * para apresentação legível na TV, removendo a secção técnica `### Hashes SHA-256`, blocos de
+     * código, hashes hexadecimais, links `[texto](url)` e marcadores Markdown crus.
+     */
+    fun parseReadableReleaseNoteEntries(rawNotes: String): List<ReleaseNoteEntry> {
+        if (rawNotes.isBlank()) return emptyList()
+        val entries = ArrayList<ReleaseNoteEntry>()
         var skippingShaSection = false
         var insideCodeBlock = false
         for (rawLine in rawNotes.lineSequence()) {
@@ -190,7 +207,7 @@ object GitHubReleaseParser {
                 continue
             }
             if (trimmed.startsWith("#")) {
-                val headingText = trimmed.trimStart('#').trim()
+                val headingText = cleanInlineMarkdown(trimmed.trimStart('#').trim())
                 val lowerHeading = headingText.lowercase(Locale.ROOT)
                 if ("sha-256" in lowerHeading || "sha256" in lowerHeading || "checksum" in lowerHeading) {
                     skippingShaSection = true
@@ -198,15 +215,16 @@ object GitHubReleaseParser {
                 }
                 skippingShaSection = false
                 // Omite cabeçalho redundante com o nome/versão da app no topo se for o 1.º
-                if (result.isEmpty() && lowerHeading.startsWith("pureg launcher")) {
+                if (entries.isEmpty() && lowerHeading.startsWith("pureg launcher")) {
                     continue
                 }
                 if (headingText.isNotBlank()) {
-                    result.add(headingText)
+                    entries.add(ReleaseNoteEntry.Heading(headingText))
                 }
                 continue
             }
             if (skippingShaSection || insideCodeBlock) continue
+            if (trimmed.isEmpty()) continue
             if (sha256Regex.containsMatchIn(trimmed)) continue
             val lowerLine = trimmed.lowercase(Locale.ROOT)
             if (lowerLine.contains("verifica o hash deste ficheiro") ||
@@ -214,25 +232,92 @@ object GitHubReleaseParser {
             ) {
                 continue
             }
-            if (trimmed.isEmpty()) {
-                if (result.isNotEmpty() && result.last().isNotEmpty()) {
-                    result.add("")
+            if (trimmed == "---" || trimmed == "***" || trimmed == "___") continue
+
+            val unquoted = trimmed.removePrefix(">").trim()
+            if (unquoted.isEmpty()) continue
+
+            val isBullet = Regex("^[-*+]\\s+").containsMatchIn(unquoted) ||
+                unquoted.startsWith("• ") ||
+                numberedListRegex.containsMatchIn(unquoted)
+            if (isBullet) {
+                val content = unquoted
+                    .replace(Regex("^[-*+]\\s+"), "")
+                    .removePrefix("• ")
+                    .replace(numberedListRegex, "")
+                    .trim()
+                val leadMatch = boldLeadBulletRegex.matchEntire(content)
+                if (leadMatch != null) {
+                    val rawLead = cleanInlineMarkdown(leadMatch.groupValues[1].trim()).trimEnd(':')
+                    val body = cleanInlineMarkdown(leadMatch.groupValues[2].trim())
+                    when {
+                        rawLead.isNotBlank() && body.isNotBlank() ->
+                            entries.add(ReleaseNoteEntry.Bullet(lead = rawLead, text = body))
+                        rawLead.isNotBlank() ->
+                            entries.add(ReleaseNoteEntry.Bullet(lead = null, text = rawLead))
+                        body.isNotBlank() ->
+                            entries.add(ReleaseNoteEntry.Bullet(lead = null, text = body))
+                    }
+                } else {
+                    val cleaned = cleanInlineMarkdown(content)
+                    if (cleaned.isNotBlank()) {
+                        entries.add(ReleaseNoteEntry.Bullet(lead = null, text = cleaned))
+                    }
                 }
                 continue
             }
-            val cleaned = trimmed
-                .replace(Regex("^[-*+]\\s+"), "• ")
-                .replace("**", "")
-                .replace("__", "")
-                .replace("`", "")
-                .trim()
-            if (cleaned.isNotEmpty()) {
-                result.add(cleaned)
+
+            val cleanedParagraph = cleanInlineMarkdown(unquoted)
+            if (cleanedParagraph.isNotBlank()) {
+                entries.add(ReleaseNoteEntry.Paragraph(cleanedParagraph))
             }
         }
-        while (result.isNotEmpty() && result.last().isEmpty()) {
-            result.removeAt(result.lastIndex)
+        return entries
+    }
+
+    /**
+     * Extrai um resumo legível das notas de release Markdown, removendo a secção técnica
+     * `### Hashes SHA-256` (e blocos de código/linhas de hashes SHA-256) para apresentação
+     * limpa na TV.
+     */
+    fun extractReadableReleaseNotes(rawNotes: String): String {
+        val entries = parseReadableReleaseNoteEntries(rawNotes)
+        if (entries.isEmpty()) return ""
+        val lines = ArrayList<String>(entries.size)
+        entries.forEachIndexed { index, entry ->
+            when (entry) {
+                is ReleaseNoteEntry.Heading -> {
+                    if (index > 0 && lines.lastOrNull()?.isNotEmpty() == true) {
+                        lines.add("")
+                    }
+                    lines.add(entry.text)
+                }
+                is ReleaseNoteEntry.Bullet -> {
+                    val formatted = if (!entry.lead.isNullOrBlank()) {
+                        "• ${entry.lead}: ${entry.text}"
+                    } else {
+                        "• ${entry.text}"
+                    }
+                    lines.add(formatted)
+                }
+                is ReleaseNoteEntry.Paragraph -> lines.add(entry.text)
+            }
         }
-        return result.joinToString("\n")
+        return lines.joinToString("\n")
+    }
+
+    private fun cleanInlineMarkdown(text: String): String {
+        if (text.isBlank()) return ""
+        return text
+            .replace(markdownImageRegex, "$1")
+            .replace(markdownLinkRegex, "$1")
+            .replace(markdownAutoLinkRegex, "$1")
+            .replace("**", "")
+            .replace("__", "")
+            .replace("`", "")
+            .replace(italicAsteriskRegex, "$1")
+            .replace(italicUnderscoreRegex, "$1")
+            .replace(Regex("\\s{2,}"), " ")
+            .trim()
     }
 }

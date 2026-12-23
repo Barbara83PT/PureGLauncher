@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -46,7 +47,8 @@ import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
-import io.pureg.launcher.ui.theme.PureGDesignProfile
+import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayActionButton
 import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 
 /**
@@ -93,20 +95,32 @@ fun SelectFavoritesDialog(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PureGFilterChip(
-                label = stringResource(R.string.onboarding_finish),
-                selected = true,
-                onClick = {
-                    onApply(selectedPackages)
-                    onClosedFocusRequester.requestFocusAfterDismiss()
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .focusRequester(applyFocusRequester),
-            )
-            if (!scheme.profile.isNothing) {
+            if (scheme.profile.isNothing) {
+                NothingOverlayActionButton(
+                    label = stringResource(R.string.onboarding_finish),
+                    primary = true,
+                    onClick = {
+                        onApply(selectedPackages)
+                        onClosedFocusRequester.requestFocusAfterDismiss()
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(applyFocusRequester),
+                )
+            } else {
                 PureGFilterChip(
-                    label = stringResource(R.string.onboarding_back),
+                    label = stringResource(R.string.onboarding_finish),
+                    selected = true,
+                    onClick = {
+                        onApply(selectedPackages)
+                        onClosedFocusRequester.requestFocusAfterDismiss()
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(applyFocusRequester),
+                )
+                PureGFilterChip(
+                    label = stringResource(android.R.string.cancel),
                     selected = false,
                     onClick = { close() },
                     modifier = Modifier.weight(1f),
@@ -115,41 +129,7 @@ fun SelectFavoritesDialog(
         }
     }
 
-    if (scheme.profile.isNothing) {
-        // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita;
-        // BACK fecha sem aplicar (sem chip «Back» redundante no rodapé).
-        NothingOverlayCardShell(
-            title = stringResource(R.string.home_favorites_title),
-            subtitle = stringResource(R.string.settings_favorites_instant_hint),
-            onDismiss = { close() },
-            fillMaxSafeHeight = true,
-            onClosedFocusRequester = onClosedFocusRequester,
-            footerContent = favoritesFooter,
-        ) {
-            SelectFavoritesContent(
-                sortedApps = sortedApps,
-                selectedPackages = selectedPackages,
-                firstAppFocusRequester = firstAppFocusRequester,
-                onToggle = { app ->
-                    selectedPackages = if (app.packageName in selectedPackages) {
-                        selectedPackages - app.packageName
-                    } else {
-                        selectedPackages + app.packageName
-                    }
-                },
-            )
-        }
-        return
-    }
-
-    PureGSideSheet(
-        title = stringResource(R.string.home_favorites_title),
-        subtitle = stringResource(R.string.settings_favorites_instant_hint),
-        onDismiss = { close() },
-        fillMaxSafeHeight = true,
-        onClosedFocusRequester = onClosedFocusRequester,
-        footerContent = favoritesFooter,
-    ) {
+    val favoritesBody: @Composable ColumnScope.() -> Unit = {
         SelectFavoritesContent(
             sortedApps = sortedApps,
             selectedPackages = selectedPackages,
@@ -161,6 +141,36 @@ fun SelectFavoritesDialog(
                     selectedPackages + app.packageName
                 }
             },
+        )
+    }
+
+    when {
+        scheme.profile.isNothing -> NothingOverlayCardShell(
+            title = stringResource(R.string.home_favorites_title),
+            subtitle = stringResource(R.string.settings_favorites_instant_hint),
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = favoritesFooter,
+            content = favoritesBody,
+        )
+        scheme.profile.isGlass -> GlassOverlayCardShell(
+            title = stringResource(R.string.home_favorites_title),
+            subtitle = stringResource(R.string.settings_favorites_instant_hint),
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = favoritesFooter,
+            content = favoritesBody,
+        )
+        else -> PureGSideSheet(
+            title = stringResource(R.string.home_favorites_title),
+            subtitle = stringResource(R.string.settings_favorites_instant_hint),
+            onDismiss = { close() },
+            fillMaxSafeHeight = true,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = favoritesFooter,
+            content = favoritesBody,
         )
     }
 }
@@ -189,13 +199,19 @@ private fun ColumnScope.SelectFavoritesContent(
             )
         }
     } else {
+        val listState = rememberLazyListState()
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalFadingEdges(enabled = !ultraLight),
+                .verticalFadingEdges(
+                    topHeight = if (listState.canScrollBackward) 12.dp else 0.dp,
+                    bottomHeight = if (listState.canScrollForward) 16.dp else 0.dp,
+                    enabled = !ultraLight,
+                ),
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            contentPadding = PaddingValues(vertical = 2.dp),
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
         ) {
             items(sortedApps, key = { it.packageName }) { app ->
                 val isFirstApp = sortedApps.firstOrNull()?.packageName == app.packageName

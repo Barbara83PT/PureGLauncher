@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Info
@@ -138,7 +139,7 @@ internal fun AdvancedAboutSettingsPane(
                     title = stringResource(R.string.settings_clear_cache_restart_title),
                     subtitle = stringResource(R.string.settings_clear_cache_restart_desc),
                     iconRes = R.drawable.ic_shield_clean,
-                    accentColor = scheme.tertiary,
+                    accentColor = if (scheme.profile.isNothing) scheme.onSurfaceVariant else scheme.tertiary,
                     onClick = {
                         cacheScope.launch {
                             withContext(Dispatchers.IO) {
@@ -198,6 +199,7 @@ internal fun AdvancedAboutSettingsPane(
                     ),
                     containerColor = scheme.primaryContainer,
                     contentColor = scheme.onPrimaryContainer,
+                    modifier = Modifier.widthIn(max = 180.dp),
                 )
             }
 
@@ -206,7 +208,7 @@ internal fun AdvancedAboutSettingsPane(
                     title = stringResource(R.string.donation_settings_title),
                     subtitle = stringResource(R.string.donation_settings_desc),
                     iconVector = Icons.Rounded.Favorite,
-                    accentColor = scheme.accent,
+                    accentColor = if (scheme.profile.isNothing) scheme.onSurfaceVariant else scheme.accent,
                     trailingBadge = "€ / $",
                     onClick = onOpenDonationDialog,
                     modifier = Modifier

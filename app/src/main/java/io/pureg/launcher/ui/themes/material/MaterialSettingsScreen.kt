@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -125,29 +126,42 @@ fun MaterialSettingsSplitView(
     val panelShape = RoundedCornerShape(scheme.cardRadius)
     val selectedCategoryMeta = materialCategoryMeta(selectedCategory)
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .padding(start = 48.dp, end = 48.dp, top = 4.dp, bottom = 27.dp),
     ) {
+        val isCompactWidth = maxWidth < 760.dp
+        val isCompactHeight = maxHeight < 380.dp
+        val railWidth = if (isCompactWidth) 188.dp else 288.dp
+        val paneGap = if (isCompactWidth) 12.dp else 24.dp
+        val railScrollState = androidx.compose.foundation.rememberScrollState()
+
         Row(
             modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(paneGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Coluna fixa de 5 categorias (sem bordas inativas).
+            // Coluna fixa de categorias (sem bordas inativas).
             Column(
                 modifier = Modifier
-                    .width(288.dp)
+                    .width(railWidth)
                     .heightIn(max = 470.dp)
                     .fillMaxHeight()
                     .clip(panelShape)
                     .background(scheme.sheetSurface, panelShape)
-                    .padding(10.dp)
-                    .verticalFadingEdges(topHeight = 14.dp, bottomHeight = 18.dp, enabled = !ultraLight)
-                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                    .verticalFadingEdges(
+                        topHeight = if (railScrollState.canScrollBackward) 14.dp else 0.dp,
+                        bottomHeight = if (railScrollState.canScrollForward) 18.dp else 0.dp,
+                        enabled = !ultraLight,
+                    )
+                    .verticalScroll(railScrollState)
+                    .padding(horizontal = 10.dp, vertical = if (isCompactHeight) 10.dp else 14.dp)
                     .focusGroup(),
-                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(
+                    if (isCompactHeight) 4.dp else 6.dp,
+                    if (railScrollState.maxValue > 0) Alignment.Top else Alignment.CenterVertically,
+                ),
             ) {
                 categories.forEachIndexed { index, category ->
                     val meta = materialCategoryMeta(category)
@@ -344,7 +358,10 @@ fun MaterialSettingsSplitView(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 18.dp),
+                        .padding(
+                            horizontal = if (isCompactWidth) 16.dp else 24.dp,
+                            vertical = if (isCompactHeight) 10.dp else 18.dp,
+                        ),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
@@ -352,11 +369,11 @@ fun MaterialSettingsSplitView(
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontFamily = scheme.headlineFont,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 24.sp,
+                            fontSize = if (isCompactHeight) 20.sp else 24.sp,
                         ),
                         color = scheme.onSurface,
                         maxLines = 2,
-                        overflow = TextOverflow.Visible,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Box(
@@ -369,9 +386,16 @@ fun MaterialSettingsSplitView(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .verticalFadingEdges(topHeight = 16.dp, bottomHeight = 22.dp, enabled = !ultraLight)
+                        .verticalFadingEdges(
+                            topHeight = if (detailScrollState.canScrollBackward) 16.dp else 0.dp,
+                            bottomHeight = if (detailScrollState.canScrollForward) 22.dp else 0.dp,
+                            enabled = !ultraLight,
+                        )
                         .verticalScroll(detailScrollState)
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                        .padding(
+                            horizontal = if (isCompactWidth) 12.dp else 20.dp,
+                            vertical = 16.dp,
+                        ),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     content = content,
                 )

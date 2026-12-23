@@ -41,6 +41,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -199,6 +200,7 @@ fun PrivacyPolicyDialog(
                 }
 
                 // Corpo com scroll por D-Pad (CIMA/BAIXO) totalmente legível offline
+                val fallbackStepPx = with(LocalDensity.current) { 110.dp.roundToPx() }
                 Surface(
                     shape = RoundedCornerShape(scheme.cardRadius),
                     colors = SurfaceDefaults.colors(
@@ -225,7 +227,7 @@ fun PrivacyPolicyDialog(
                                         if (scrollState.value < scrollState.maxValue) {
                                             scope.launch {
                                                 scrollState.animateScrollTo(
-                                                    (scrollState.value + 110).coerceAtMost(scrollState.maxValue),
+                                                    (scrollState.value + fallbackStepPx).coerceAtMost(scrollState.maxValue),
                                                 )
                                             }
                                             true
@@ -237,7 +239,7 @@ fun PrivacyPolicyDialog(
                                         if (scrollState.value > 0) {
                                             scope.launch {
                                                 scrollState.animateScrollTo(
-                                                    (scrollState.value - 110).coerceAtLeast(0),
+                                                    (scrollState.value - fallbackStepPx).coerceAtLeast(0),
                                                 )
                                             }
                                             true
@@ -357,7 +359,7 @@ fun PrivacyPolicyDialog(
                                             if (scrollState.value > 0) {
                                                 scope.launch {
                                                     scrollState.animateScrollTo(
-                                                        (scrollState.value - 110).coerceAtLeast(0),
+                                                        (scrollState.value - fallbackStepPx).coerceAtLeast(0),
                                                     )
                                                 }
                                                 true
@@ -369,7 +371,7 @@ fun PrivacyPolicyDialog(
                                             if (scrollState.value < scrollState.maxValue) {
                                                 scope.launch {
                                                     scrollState.animateScrollTo(
-                                                        (scrollState.value + 110).coerceAtMost(scrollState.maxValue),
+                                                        (scrollState.value + fallbackStepPx).coerceAtMost(scrollState.maxValue),
                                                     )
                                                 }
                                                 true
@@ -400,6 +402,7 @@ private fun ColumnScope.PrivacyPolicyScrollableBody(
 ) {
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+    val scrollStepPx = with(LocalDensity.current) { 110.dp.roundToPx() }
     var isBodyFocused by remember { mutableStateOf(false) }
     val bodyShape = RoundedCornerShape(scheme.cardRadius.coerceAtMost(14.dp))
     Column(
@@ -418,9 +421,13 @@ private fun ColumnScope.PrivacyPolicyScrollableBody(
                 },
             )
             .clip(bodyShape)
-            .verticalFadingEdges(enabled = !ultraLight)
+            .verticalFadingEdges(
+                topHeight = if (scrollState.canScrollBackward) 14.dp else 0.dp,
+                bottomHeight = if (scrollState.canScrollForward) 18.dp else 0.dp,
+                enabled = !ultraLight,
+            )
             .verticalScroll(scrollState)
-            .padding(horizontal = if (isBodyFocused) 8.dp else 0.dp, vertical = 4.dp)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
             .focusRequester(bodyFocusRequester)
             .onFocusChanged { isBodyFocused = it.isFocused }
             .focusable()
@@ -431,7 +438,7 @@ private fun ColumnScope.PrivacyPolicyScrollableBody(
                             if (scrollState.value < scrollState.maxValue) {
                                 scope.launch {
                                     scrollState.animateScrollTo(
-                                        (scrollState.value + 110).coerceAtMost(scrollState.maxValue),
+                                        (scrollState.value + scrollStepPx).coerceAtMost(scrollState.maxValue),
                                     )
                                 }
                                 true
@@ -443,7 +450,7 @@ private fun ColumnScope.PrivacyPolicyScrollableBody(
                             if (scrollState.value > 0) {
                                 scope.launch {
                                     scrollState.animateScrollTo(
-                                        (scrollState.value - 110).coerceAtLeast(0),
+                                        (scrollState.value - scrollStepPx).coerceAtLeast(0),
                                     )
                                 }
                                 true

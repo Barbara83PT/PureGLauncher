@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -133,20 +134,26 @@ internal fun GlassSettingsScreen(
         debounceMillis = GLASS_SETTINGS_CATEGORY_DEBOUNCE_MS,
     )
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .padding(start = 48.dp, end = 48.dp, top = 4.dp, bottom = 27.dp),
     ) {
+        val isCompactWidth = maxWidth < 760.dp
+        val isCompactHeight = maxHeight < 380.dp
+        val railWidth = if (isCompactWidth) 184.dp else 264.dp
+        val paneGap = if (isCompactWidth) 10.dp else 14.dp
+        val railScrollState = androidx.compose.foundation.rememberScrollState()
+
         Row(
             modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(paneGap),
             verticalAlignment = Alignment.Top,
         ) {
-            // 1. Painel flutuante de categorias (pílulas tvOS 999.dp; 264.dp evita truncar pt-PT)
+            // 1. Painel flutuante de categorias (pílulas tvOS 999.dp; adaptativo em 720p)
             Column(
                 modifier = Modifier
-                    .width(264.dp)
+                    .width(railWidth)
                     .heightIn(max = 470.dp)
                     .fillMaxHeight()
                     .glassTvOsSurface(
@@ -154,11 +161,18 @@ internal fun GlassSettingsScreen(
                         cornerRadius = GlassTvOsDimensions.cardRadius,
                         ultraLight = ultraLight,
                     )
-                    .padding(10.dp)
-                    .verticalFadingEdges(topHeight = 14.dp, bottomHeight = 18.dp, enabled = !ultraLight)
-                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                    .verticalFadingEdges(
+                        topHeight = if (railScrollState.canScrollBackward) 14.dp else 0.dp,
+                        bottomHeight = if (railScrollState.canScrollForward) 18.dp else 0.dp,
+                        enabled = !ultraLight,
+                    )
+                    .verticalScroll(railScrollState)
+                    .padding(horizontal = 10.dp, vertical = if (isCompactHeight) 10.dp else 14.dp)
                     .focusGroup(),
-                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(
+                    if (isCompactHeight) 4.dp else 6.dp,
+                    if (railScrollState.maxValue > 0) Alignment.Top else Alignment.CenterVertically,
+                ),
             ) {
                 categories.forEachIndexed { index, category ->
                     val meta = glassSettingsCategoryMeta(category)
@@ -345,23 +359,29 @@ internal fun GlassSettingsScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxHeight()
-                            .padding(horizontal = 24.dp, vertical = 18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                            .padding(
+                                vertical = if (isCompactHeight) 10.dp else 16.dp,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 8.dp else 12.dp),
                     ) {
                         Text(
                             text = stringResource(glassSettingsCategoryMeta(selectedCategory).labelRes),
                             style = MaterialTheme.typography.headlineSmall.copy(
                                 fontFamily = scheme.headlineFont,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 24.sp,
+                                fontSize = if (isCompactHeight) 20.sp else 24.sp,
                             ),
                             color = tokens.text,
                             maxLines = 2,
-                            overflow = TextOverflow.Visible,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(
+                                horizontal = if (isCompactWidth) 16.dp else 24.dp,
+                            ),
                         )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .padding(horizontal = if (isCompactWidth) 16.dp else 24.dp)
                                 .height(1.dp)
                                 .background(tokens.border),
                         )
@@ -369,9 +389,16 @@ internal fun GlassSettingsScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
-                                .verticalFadingEdges(topHeight = 16.dp, bottomHeight = 22.dp, enabled = !ultraLight)
+                                .verticalFadingEdges(
+                                    topHeight = if (detailScrollState.canScrollBackward) 16.dp else 0.dp,
+                                    bottomHeight = if (detailScrollState.canScrollForward) 22.dp else 0.dp,
+                                    enabled = !ultraLight,
+                                )
                                 .verticalScroll(detailScrollState)
-                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                                .padding(
+                                    horizontal = if (isCompactWidth) 12.dp else 20.dp,
+                                    vertical = 16.dp,
+                                ),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             content = content,
                         )
