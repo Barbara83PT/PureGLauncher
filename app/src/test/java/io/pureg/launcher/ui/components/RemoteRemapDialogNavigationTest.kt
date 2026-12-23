@@ -109,9 +109,9 @@ class RemoteRemapDialogNavigationTest {
         )
         val settingsSrc = candidates.first { it.isFile }.readText()
         assertTrue(
-            "restaura foco e limpa isRightPanelFocused no fecho de modais",
-            settingsSrc.contains("LaunchedEffect(hasModalOpen)") &&
-                settingsSrc.contains("if (hadModalOpen && !hasModalOpen)") &&
+            "restaura foco e limpa isRightPanelFocused no fecho de modais sem requester próprio",
+            settingsSrc.contains("LaunchedEffect(hasCategoryReturnModalOpen)") &&
+                settingsSrc.contains("if (hadCategoryReturnModalOpen && !hasCategoryReturnModalOpen)") &&
                 settingsSrc.contains("isRightPanelFocused = false") &&
                 settingsSrc.contains("activeCategoryRequester.requestFocus()"),
         )

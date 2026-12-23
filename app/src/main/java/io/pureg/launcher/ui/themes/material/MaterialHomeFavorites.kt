@@ -58,6 +58,7 @@ import io.pureg.launcher.ui.components.FavoritesEmptyState
 import io.pureg.launcher.ui.components.PureGAppIconCard
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.applyHorizontalFocus
+import io.pureg.launcher.ui.components.horizontalFadingEdges
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 
@@ -103,16 +104,19 @@ fun MaterialHomeFavoritesShelf(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 48.dp),
+                    .padding(horizontal = 48.dp)
+                    .background(scheme.sheetSurface, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     text = stringResource(R.string.apps_move_mode_banner, moveMode.label),
-                    style = MaterialTheme.typography.bodyMedium.copy(shadow = textShadow),
-                    color = scheme.success,
-                    maxLines = 1,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurface,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
                 PureGFilterChip(
                     label = stringResource(R.string.apps_move_mode_done),
@@ -134,9 +138,12 @@ fun MaterialHomeFavoritesShelf(
                 upFocusRequester = emptyUp,
             )
         } else {
+            val ultraLight = LocalPerformanceProfile.current.ultraLightActive
             LazyRow(
                 state = favoritesRowState,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalFadingEdges(startWidth = 22.dp, endWidth = 22.dp, enabled = !ultraLight),
                 contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -169,6 +176,7 @@ fun MaterialHomeFavoritesShelf(
                             }
                             down = FocusRequester.Cancel
                         }
+                    val useDayLabelPlate = scheme.isDay && hasDynamicScene
                     PureGAppIconCard(
                         app = app,
                         metrics = iconMetrics,
@@ -181,6 +189,10 @@ fun MaterialHomeFavoritesShelf(
                         onMoveDelta = onMoveFavoriteDelta,
                         onFinishMove = onFinishMoveMode,
                         showLabel = showLabels,
+                        labelColorOverride = if (useDayLabelPlate) scheme.onSurface else null,
+                        focusedLabelColorOverride = if (useDayLabelPlate) scheme.onSurface else null,
+                        labelBackdropColor = if (useDayLabelPlate) Color.White.copy(alpha = 0.76f) else null,
+                        labelBackdropBorderColor = if (useDayLabelPlate) Color.Black.copy(alpha = 0.08f) else null,
                         surfaceModifier = focusModifier,
                     )
                 }
@@ -190,7 +202,7 @@ fun MaterialHomeFavoritesShelf(
                         val upTarget = if (hasTopRightCard && topRightCardFocusRequester != null) {
                             topRightCardFocusRequester
                         } else {
-                            topBarFocusRequester
+                            weatherFocusRequester ?: topBarFocusRequester
                         }
                         MaterialManageFavoritesCard(
                             onClick = onBrowseApps,

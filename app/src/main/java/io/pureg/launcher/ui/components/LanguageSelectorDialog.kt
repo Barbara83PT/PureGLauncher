@@ -35,9 +35,11 @@ import androidx.tv.material3.SelectableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.core.system.LanguageMenuEntry
 import io.pureg.launcher.core.system.LocaleHelper
 import io.pureg.launcher.ui.glass.PureGSideSheet
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
@@ -55,10 +57,11 @@ fun LanguageSelectorDialog(
 ) {
     fun close() {
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
 
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val automaticLabel = stringResource(R.string.device_mode_auto)
     val systemDefaultLabel = stringResource(R.string.settings_language_system)
     val normalizedSelectedTag = remember(selectedLanguageTag) {
@@ -92,7 +95,8 @@ fun LanguageSelectorDialog(
             state = listState,
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .verticalFadingEdges(enabled = !ultraLight),
             contentPadding = PaddingValues(vertical = 2.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {

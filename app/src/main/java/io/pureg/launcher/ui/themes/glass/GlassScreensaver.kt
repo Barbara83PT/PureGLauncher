@@ -105,8 +105,11 @@ internal fun PureGGlassScreensaver(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             val weatherIconTint = when (model.weatherCondition) {
-                                io.pureg.launcher.core.wallpaper.WeatherCondition.CLEAR ->
-                                    if (model.weatherIsNight) Color(0xFFDCE6FF) else Color(0xFFFFC107)
+                                io.pureg.launcher.core.wallpaper.WeatherCondition.CLEAR -> when {
+                                    model.weatherIsNight -> if (scheme.isDay) scheme.primary else Color(0xFFDCE6FF)
+                                    scheme.isDay -> Color(0xFFB45309)
+                                    else -> Color(0xFFFCD34D)
+                                }
                                 else -> if (scheme.isDay) scheme.primary else tokens.text
                             }
                             WeatherConditionIcon(

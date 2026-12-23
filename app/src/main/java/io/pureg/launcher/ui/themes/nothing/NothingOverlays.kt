@@ -43,6 +43,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /** Altura segura máxima de overlays Nothing (compatibilidade Android TV 720p/1080p/4K). */
@@ -79,7 +80,7 @@ fun NothingOverlayCardShell(
 
     fun dismissAndRestoreFocus() {
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
 
     fun handleBack() {
@@ -256,7 +257,7 @@ internal fun NothingOverlayActionButton(
             Text(
                 text = label.uppercase(),
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = scheme.displayFont,
+                    fontFamily = scheme.headlineFont,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp,

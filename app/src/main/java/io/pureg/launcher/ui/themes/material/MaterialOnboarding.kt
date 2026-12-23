@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,10 +30,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
@@ -179,18 +184,23 @@ fun MaterialOnboardingCard(
                                             ),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Text(
-                                            text = if (isDone) "✓" else "${idx + 1}",
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 12.sp,
-                                            ),
-                                            color = when {
-                                                isActive -> scheme.onPrimary
-                                                isDone -> scheme.onPrimaryContainer
-                                                else -> scheme.onSurfaceVariant
-                                            },
-                                        )
+                                        if (isDone) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Check,
+                                                contentDescription = null,
+                                                tint = scheme.onPrimaryContainer,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        } else {
+                                            Text(
+                                                text = "${idx + 1}",
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 12.sp,
+                                                ),
+                                                color = if (isActive) scheme.onPrimary else scheme.onSurfaceVariant,
+                                            )
+                                        }
                                     }
                                     Text(
                                         text = label,
@@ -249,10 +259,12 @@ fun MaterialOnboardingCard(
                             .height(1.dp)
                             .background(scheme.dividerSubtle),
                     )
+                    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
+                            .verticalFadingEdges(topHeight = 14.dp, bottomHeight = 18.dp, enabled = !ultraLight)
                             .verticalScroll(detailScrollState)
                             .padding(horizontal = 4.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),

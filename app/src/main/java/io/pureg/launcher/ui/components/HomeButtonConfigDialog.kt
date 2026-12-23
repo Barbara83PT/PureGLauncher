@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import io.pureg.launcher.R
 import io.pureg.launcher.feature.homebutton.HomeButtonConfig
 import io.pureg.launcher.ui.glass.PureGSideSheet
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 
@@ -40,7 +41,7 @@ fun HomeButtonConfigDialog(
 ) {
     fun close() {
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
 
     val scheme = LocalPureGVisualScheme.current

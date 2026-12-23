@@ -88,10 +88,10 @@ fun resolveGlassTvOsTokens(isDay: Boolean): GlassTvOsTokens = if (isDay) {
 } else {
     GlassTvOsTokens(
         isDay = false,
-        glassBg = Color(0x75121826),
-        glassStrong = Color(0xC718181C),
-        pillBg = Color(0x75121826),
-        cardRest = Color(0x75182030),
+        glassBg = Color(0xC2121826),
+        glassStrong = Color(0xDB18181C),
+        pillBg = Color(0xC2121826),
+        cardRest = Color(0xB8182030),
         cardHover = Color(0x36FFFFFF),
         focusBg = Color(0xF5FFFFFF),
         focusText = Color(0xFF111111),

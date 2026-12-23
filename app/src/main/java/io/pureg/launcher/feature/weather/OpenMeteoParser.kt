@@ -1,11 +1,13 @@
 package io.pureg.launcher.feature.weather
 
-import io.pureg.launcher.core.wallpaper.Season
 import io.pureg.launcher.core.wallpaper.WeatherCondition
+import io.pureg.launcher.feature.wallpaper.domain.WallpaperStateResolver
+import io.pureg.launcher.feature.wallpaper.domain.WeatherCondition as DomainWeatherCondition
 import org.json.JSONObject
 
 /**
- * Parser puro para as respostas JSON da API pública Open-Meteo e mapeamento meteorológico/sazonal.
+ * Parser puro para as respostas JSON da API pública Open-Meteo e delegação do mapeamento
+ * meteorológico para a fonte única de verdade em [WallpaperStateResolver].
  */
 object OpenMeteoParser {
 
@@ -56,31 +58,24 @@ object OpenMeteoParser {
         }.getOrNull()
     }
 
-    fun mapWmoCodeToCondition(wmoCode: Int): WeatherCondition {
-        return when (wmoCode) {
-            0, 1 -> WeatherCondition.CLEAR
-            2, 3 -> WeatherCondition.CLOUDY
-            45, 48 -> WeatherCondition.FOG
-            in 51..67, in 80..82 -> WeatherCondition.RAIN
-            in 71..77, 85, 86 -> WeatherCondition.SNOW
-            in 95..99 -> WeatherCondition.STORM
-            else -> WeatherCondition.CLOUDY
-        }
-    }
-
-    fun currentSeasonForMonth(monthValue: Int, southernHemisphere: Boolean): Season {
-        val northernSeason = when (monthValue) {
-            3, 4, 5 -> Season.SPRING
-            6, 7, 8 -> Season.SUMMER
-            9, 10, 11 -> Season.AUTUMN
-            else -> Season.WINTER
-        }
-        if (!southernHemisphere) return northernSeason
-        return when (northernSeason) {
-            Season.SPRING -> Season.AUTUMN
-            Season.SUMMER -> Season.WINTER
-            Season.AUTUMN -> Season.SPRING
-            Season.WINTER -> Season.SUMMER
-        }
+    fun mapWmoCodeToCondition(
+        wmoCode: Int,
+        cloudCoverPercent: Int? = null,
+    ): WeatherCondition = when (
+        WallpaperStateResolver.mapWeatherConditionNullable(
+            wmoCode = wmoCode,
+            cloudCoverPercent = cloudCoverPercent,
+            precipitationMm = 0.0,
+        )
+    ) {
+        DomainWeatherCondition.CLEAR -> WeatherCondition.CLEAR
+        DomainWeatherCondition.PARTLY_CLOUDY -> WeatherCondition.PARTLY_CLOUDY
+        DomainWeatherCondition.CLOUDY -> WeatherCondition.CLOUDY
+        DomainWeatherCondition.FOG -> WeatherCondition.FOG
+        DomainWeatherCondition.RAIN -> WeatherCondition.RAIN
+        DomainWeatherCondition.SNOW -> WeatherCondition.SNOW
+        DomainWeatherCondition.STORM_DRY,
+        DomainWeatherCondition.STORM_WET,
+        -> WeatherCondition.STORM
     }
 }

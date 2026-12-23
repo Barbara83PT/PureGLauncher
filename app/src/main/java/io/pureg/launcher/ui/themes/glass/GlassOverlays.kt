@@ -30,6 +30,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
@@ -57,7 +58,7 @@ fun GlassFloatingSidePanel(
 
     fun dismissAndRestoreFocus() {
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
 
     BackHandler { dismissAndRestoreFocus() }
@@ -134,7 +135,7 @@ fun GlassOverlayCardShell(
 
     fun dismissAndRestoreFocus() {
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
 
     fun handleBack() {

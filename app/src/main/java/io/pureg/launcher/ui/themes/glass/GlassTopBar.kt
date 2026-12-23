@@ -187,8 +187,8 @@ private fun GlassTopBarTab(
             colors = SelectableSurfaceDefaults.colors(
                 containerColor = Color.Transparent,
                 contentColor = tokens.text.copy(alpha = 0.80f),
-                selectedContainerColor = tokens.focusBg,
-                selectedContentColor = tokens.focusText,
+                selectedContainerColor = tokens.cardHover,
+                selectedContentColor = tokens.text,
                 focusedContainerColor = tokens.focusBg,
                 focusedContentColor = tokens.focusText,
                 focusedSelectedContainerColor = tokens.focusBg,
@@ -200,9 +200,9 @@ private fun GlassTopBarTab(
             ),
             border = SelectableSurfaceDefaults.border(
                 border = Border.None,
-                selectedBorder = Border.None,
-                focusedBorder = Border.None,
-                focusedSelectedBorder = Border.None,
+                selectedBorder = Border(BorderStroke(1.dp, tokens.border), shape = tabShape),
+                focusedBorder = Border(BorderStroke(LocalPureGVisualScheme.current.focusBorderWidth, LocalPureGVisualScheme.current.focusRingColor), shape = tabShape),
+                focusedSelectedBorder = Border(BorderStroke(LocalPureGVisualScheme.current.focusBorderWidth, LocalPureGVisualScheme.current.focusRingColor), shape = tabShape),
             ),
             scale = SelectableSurfaceDefaults.scale(
                 focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB,
@@ -219,7 +219,7 @@ private fun GlassTopBarTab(
                 ),
                 color = when {
                     isFocused -> tokens.focusText
-                    visuallySelected -> tokens.focusText
+                    visuallySelected -> tokens.text
                     else -> tokens.text.copy(alpha = 0.80f)
                 },
                 maxLines = 1,
@@ -365,12 +365,12 @@ fun GlassUtilityBubble(
     val btnShape = CircleShape
     val container = when {
         isFocused -> tokens.focusBg
-        selected -> tokens.focusBg
+        selected -> tokens.cardHover
         else -> tokens.pillBg
     }
     val content = when {
         isFocused -> tokens.focusText
-        selected -> tokens.focusText
+        selected -> tokens.text
         else -> tokens.text.copy(alpha = 0.90f)
     }
 
@@ -389,8 +389,8 @@ fun GlassUtilityBubble(
             pressedContentColor = tokens.focusText,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, tokens.border), shape = btnShape),
-            focusedBorder = Border.None,
+            border = Border(BorderStroke(1.dp, if (selected) scheme.focusRingColor.copy(alpha = 0.55f) else tokens.border), shape = btnShape),
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = btnShape),
         ),
         glow = ClickableSurfaceDefaults.glow(
             glow = Glow.None,
@@ -405,7 +405,7 @@ fun GlassUtilityBubble(
         ),
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            val iconTint = if (isFocused || selected) tokens.focusText else content
+            val iconTint = if (isFocused) tokens.focusText else content
             when {
                 iconPainterRes != null -> Icon(
                     painter = painterResource(iconPainterRes),
@@ -424,7 +424,7 @@ fun GlassUtilityBubble(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 7.dp, end = 7.dp)
+                        .padding(top = 4.dp, end = 4.dp)
                         .size(8.dp)
                         .background(dot, CircleShape)
                         .border(1.dp, scheme.surfaceContainerLowest, CircleShape),
@@ -434,7 +434,7 @@ fun GlassUtilityBubble(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 2.dp, end = 2.dp)
+                        .offset(x = 4.dp, y = (-4).dp)
                         .defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
                         .background(scheme.notificationBadgeBg, RoundedCornerShape(999.dp)),
                     contentAlignment = Alignment.Center,

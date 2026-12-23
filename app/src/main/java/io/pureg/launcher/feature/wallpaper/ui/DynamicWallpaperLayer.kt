@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -81,6 +82,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -143,6 +146,7 @@ fun DynamicWallpaperLayer(
     }
 
     val sun = scene.celestial.sun
+    val moon = scene.celestial.moon
     LaunchedEffect(
         scene.primaryImageUri,
         scene.foregroundMaskUri,
@@ -152,6 +156,13 @@ fun DynamicWallpaperLayer(
         sun.y,
         sun.alpha,
         sun.colorArgb,
+        moon.stage,
+        moon.isVisible,
+        moon.x,
+        moon.y,
+        moon.alpha,
+        moon.phaseIndex,
+        moon.illuminationFraction,
         scene.isFallbackAsset,
         scene.period,
         scene.condition,
@@ -355,7 +366,13 @@ private fun bakeStaticWallpaperBitmap(
         )
 
         val sun = scene.celestial.sun
+        val moon = scene.celestial.moon
         val hasSun = sun.isVisible && sun.alpha > 0.01f
+        val hasMoon = scene.period == DayPeriod.NIGHT &&
+            (scene.condition == WeatherCondition.CLEAR || scene.condition == WeatherCondition.PARTLY_CLOUDY) &&
+            moon.isVisible &&
+            moon.alpha > 0.005f &&
+            moon.phaseIndex > 0
 
         drawScope.draw(
             density = Density(1f),
@@ -363,7 +380,12 @@ private fun bakeStaticWallpaperBitmap(
             canvas = ComposeCanvas(outImage),
             size = sizeF,
         ) {
-            drawRect(color = Color(0xFF090C11))
+            val fallbackBg = when (scene.period) {
+                DayPeriod.DAY -> Color(0xFFB8D4EA)
+                DayPeriod.SUNRISE, DayPeriod.SUNSET -> Color(0xFF283044)
+                DayPeriod.NIGHT -> Color(0xFF090C11)
+            }
+            drawRect(color = fallbackBg)
             val baseBmp = baseAndroid
             if (baseBmp != null) {
                 drawCenterCroppedImage(
@@ -390,15 +412,24 @@ private fun bakeStaticWallpaperBitmap(
                     xNorm = sun.x,
                     intensity = sun.alpha,
                 )
+            } else if (hasMoon) {
+                drawStageMoonLightBath(
+                    stage = moon.stage,
+                    intensity = moon.alpha,
+                    illumination = moon.illuminationFraction,
+                )
             }
 
-            // Disco solar e halo atmosférico (composto 1 única vez fora do loop de frames).
-            // À noite preservamos a lua original e o reflexo natural da fotografia WebP.
+            // Sol (bloom exterior em Screen + corona interior/núcleo dourado em SrcOver controlado)
+            // e Lua procedural seletiva (exclusivamente em NIGHT + CLEAR/PARTLY_CLOUDY, nunca em
+            // CLOUDY onde a foto já tem lua). Tudo recortado por skyMaskBitmap (BlendMode.DstIn).
             if (hasSun) {
+                // Garante separação segura face à barra superior de abas no zénite (tal como a Lua).
+                val sunYVisual = sun.y.coerceAtLeast(0.220f)
                 // O bitmap temporário celBmp TEM de ser ARGB_8888 (precisa de canal alfa
                 // para transparência e BlendMode.DstIn com skyMaskBitmap; em RGB_565 ficaria
                 // preto opaco e taparia toda a paisagem em boxes <= 2 GB RAM).
-                // É reciclado logo abaixo após a composição.
+                // Passo 1: bloom atmosférico exterior + raios (Screen mantém luminosidade suave).
                 val celBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
                     celestialAndroid = it
                 }
@@ -410,9 +441,9 @@ private fun bakeStaticWallpaperBitmap(
                     canvas = ComposeCanvas(celImg),
                     size = sizeF,
                 ) {
-                    drawSunAtmosphereAndDisk(
+                    drawSunBloomAndRays(
                         sunX = sun.x,
-                        sunY = sun.y,
+                        sunY = sunYVisual,
                         sunAlpha = sun.alpha,
                         sunColorArgb = sun.colorArgb,
                     )
@@ -428,6 +459,74 @@ private fun bakeStaticWallpaperBitmap(
                     image = celImg,
                     dstSize = IntSize(w, h),
                     blendMode = if (ultraLightActive) BlendMode.SrcOver else BlendMode.Screen,
+                )
+
+                // Passo 2: corona dourada-âmbar + núcleo quente (SrcOver controlado para
+                // continuar visível mesmo sobre nuvens brancas #F0F5FA ao meio-dia).
+                celBmp.eraseColor(android.graphics.Color.TRANSPARENT)
+                celDraw.draw(
+                    density = Density(1f),
+                    layoutDirection = LayoutDirection.Ltr,
+                    canvas = ComposeCanvas(celImg),
+                    size = sizeF,
+                ) {
+                    drawSunCoreAndCorona(
+                        sunX = sun.x,
+                        sunY = sunYVisual,
+                        sunAlpha = sun.alpha,
+                        sunColorArgb = sun.colorArgb,
+                    )
+                    if (skyMaskBitmap != null) {
+                        drawImage(
+                            image = skyMaskBitmap,
+                            dstSize = IntSize(w, h),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+                }
+                drawImage(
+                    image = celImg,
+                    dstSize = IntSize(w, h),
+                    blendMode = BlendMode.SrcOver,
+                )
+                celBmp.recycle()
+                celestialAndroid = null
+            } else if (hasMoon) {
+                // Posição visual ligeiramente recuada do topo no zénite para nunca colidir
+                // com a barra superior de abas; sky_mask garante respeito pela cabana/montanhas.
+                val moonYVisual = moon.y.coerceAtLeast(0.190f)
+                val celBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
+                    celestialAndroid = it
+                }
+                val celImg = celBmp.asImageBitmap()
+                val celDraw = CanvasDrawScope()
+                celDraw.draw(
+                    density = Density(1f),
+                    layoutDirection = LayoutDirection.Ltr,
+                    canvas = ComposeCanvas(celImg),
+                    size = sizeF,
+                ) {
+                    drawRealisticProceduralMoon(
+                        xNorm = moon.x,
+                        yNorm = moonYVisual,
+                        rotationDeg = moon.rotationDeg,
+                        alpha = moon.alpha,
+                        phaseIndex = moon.phaseIndex,
+                        illumination = moon.illuminationFraction,
+                        pathCache = MoonLitPathCache(),
+                    )
+                    if (skyMaskBitmap != null) {
+                        drawImage(
+                            image = skyMaskBitmap,
+                            dstSize = IntSize(w, h),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+                }
+                drawImage(
+                    image = celImg,
+                    dstSize = IntSize(w, h),
+                    blendMode = BlendMode.SrcOver,
                 )
                 celBmp.recycle()
                 celestialAndroid = null
@@ -477,9 +576,13 @@ private fun bakeStaticWallpaperBitmap(
                 }
             }
 
-            // Reflexo especular solar na água alinhado ao `x` do patamar diurno ativo.
-            // Durante a noite preservamos exclusivamente o reflexo natural das fotografias WebP.
-            if (!ultraLightActive && scene.period != DayPeriod.NIGHT && scene.showWaterReflection && scene.reflectionAlpha > 0.01f) {
+            // Reflexo especular na água alinhado ao astro ativo: Sol durante o dia ou Lua
+            // procedural em noites CLEAR / PARTLY_CLOUDY (em CLOUDY/ocluídas permanece desligado).
+            val shouldDrawWaterReflection = !ultraLightActive &&
+                scene.showWaterReflection &&
+                scene.reflectionAlpha > 0.01f &&
+                (scene.period != DayPeriod.NIGHT || hasMoon)
+            if (shouldDrawWaterReflection) {
                 val stageWidthScale = when (scene.activeCelestialStage) {
                     CelestialStage.RISE, CelestialStage.SET -> 1.5f
                     CelestialStage.EARLY, CelestialStage.LATE -> 1.15f
@@ -604,7 +707,7 @@ private class SunAtmosphereBrushes(
 @Volatile
 private var cachedSunBrushes: SunAtmosphereBrushes? = null
 
-private fun DrawScope.drawSunAtmosphereAndDisk(
+private fun DrawScope.drawSunBloomAndRays(
     sunX: Float,
     sunY: Float,
     sunAlpha: Float,
@@ -627,11 +730,6 @@ private fun DrawScope.drawSunAtmosphereAndDisk(
         radius = cached.outerRadius,
         center = cached.center,
     )
-    drawCircle(
-        brush = cached.midBrush,
-        radius = cached.midRadius,
-        center = cached.center,
-    )
     for ((p1, p2, brush) in cached.rays) {
         drawLine(
             brush = brush,
@@ -641,6 +739,31 @@ private fun DrawScope.drawSunAtmosphereAndDisk(
             cap = StrokeCap.Round,
         )
     }
+}
+
+private fun DrawScope.drawSunCoreAndCorona(
+    sunX: Float,
+    sunY: Float,
+    sunAlpha: Float,
+    sunColorArgb: Long,
+) {
+    val key = SunAtmosphereKey(
+        widthPx = size.width.roundToInt(),
+        heightPx = size.height.roundToInt(),
+        sunX = sunX,
+        sunY = sunY,
+        sunAlpha = sunAlpha,
+        sunColorArgb = sunColorArgb,
+    )
+    val cached = cachedSunBrushes?.takeIf { it.key == key } ?: buildSunAtmosphereBrushes(key, size).also {
+        cachedSunBrushes = it
+    }
+
+    drawCircle(
+        brush = cached.midBrush,
+        radius = cached.midRadius,
+        center = cached.center,
+    )
     drawCircle(
         brush = cached.diskBrush,
         radius = cached.diskRadius,
@@ -654,31 +777,35 @@ private fun buildSunAtmosphereBrushes(
 ): SunAtmosphereBrushes {
     val center = Offset(key.sunX * size.width, key.sunY * size.height)
     val sunColor = Color(key.sunColorArgb)
+    val coronaGold = Color(0xFFFFD24C)
+    val coronaAmber = Color(0xFFF5B731)
+    val coreWarm = Color(0xFFFFF5D6)
     val minDim = size.minDimension
     val sunAlpha = key.sunAlpha
-    val outerRadius = minDim * 0.42f
+    // Contido para evitar que bloom/raios subam atrás da barra superior no zénite.
+    val outerRadius = minDim * 0.28f
     val outerBrush = Brush.radialGradient(
         colorStops = arrayOf(
-            0.0f to sunColor.copy(alpha = (0.22f * sunAlpha).coerceIn(0f, 1f)),
-            0.35f to sunColor.copy(alpha = (0.09f * sunAlpha).coerceIn(0f, 1f)),
+            0.0f to coronaGold.copy(alpha = (0.34f * sunAlpha).coerceIn(0f, 1f)),
+            0.40f to coronaAmber.copy(alpha = (0.14f * sunAlpha).coerceIn(0f, 1f)),
             1.0f to Color.Transparent,
         ),
         center = center,
         radius = outerRadius,
     )
-    val midRadius = minDim * 0.14f
+    val midRadius = minDim * 0.125f
     val midBrush = Brush.radialGradient(
         colorStops = arrayOf(
-            0.0f to Color.White.copy(alpha = (0.55f * sunAlpha).coerceIn(0f, 1f)),
-            0.30f to sunColor.copy(alpha = (0.28f * sunAlpha).coerceIn(0f, 1f)),
-            0.70f to sunColor.copy(alpha = (0.06f * sunAlpha).coerceIn(0f, 1f)),
+            0.0f to coronaGold.copy(alpha = (0.70f * sunAlpha).coerceIn(0f, 0.90f)),
+            0.34f to coronaAmber.copy(alpha = (0.48f * sunAlpha).coerceIn(0f, 0.72f)),
+            0.68f to coronaAmber.copy(alpha = (0.16f * sunAlpha).coerceIn(0f, 0.42f)),
             1.0f to Color.Transparent,
         ),
         center = center,
         radius = midRadius,
     )
-    val rayLen = minDim * 0.13f
-    val rayAlpha = (0.14f * sunAlpha).coerceIn(0f, 1f)
+    val rayLen = minDim * 0.105f
+    val rayAlpha = (0.20f * sunAlpha).coerceIn(0f, 1f)
     val rays = (0 until 3).map { k ->
         val angleRad = Math.toRadians(15.0 + k * 60.0)
         val dx = (cos(angleRad) * rayLen).toFloat()
@@ -688,9 +815,9 @@ private fun buildSunAtmosphereBrushes(
         val rayBrush = Brush.linearGradient(
             colorStops = arrayOf(
                 0.0f to Color.Transparent,
-                0.44f to sunColor.copy(alpha = rayAlpha * 0.55f),
-                0.50f to Color.White.copy(alpha = rayAlpha),
-                0.56f to sunColor.copy(alpha = rayAlpha * 0.55f),
+                0.44f to coronaAmber.copy(alpha = rayAlpha * 0.62f),
+                0.50f to coreWarm.copy(alpha = rayAlpha),
+                0.56f to coronaAmber.copy(alpha = rayAlpha * 0.62f),
                 1.0f to Color.Transparent,
             ),
             start = p1,
@@ -698,12 +825,13 @@ private fun buildSunAtmosphereBrushes(
         )
         Triple(p1, p2, rayBrush)
     }
-    val diskRadius = minDim * 0.024f
+    val diskRadius = minDim * 0.032f
+    val diskAlpha = (0.94f * sunAlpha.coerceAtLeast(0f)).coerceIn(0f, 0.96f)
     val diskBrush = Brush.radialGradient(
         colorStops = arrayOf(
-            0.0f to Color.White.copy(alpha = (1.0f * sunAlpha).coerceIn(0f, 1f)),
-            0.55f to Color.White.copy(alpha = (0.88f * sunAlpha).coerceIn(0f, 1f)),
-            0.82f to sunColor.copy(alpha = (0.45f * sunAlpha).coerceIn(0f, 1f)),
+            0.0f to coreWarm.copy(alpha = diskAlpha),
+            0.52f to coronaGold.copy(alpha = (diskAlpha * 0.92f).coerceIn(0f, 1f)),
+            0.80f to coronaAmber.copy(alpha = (diskAlpha * 0.62f).coerceIn(0f, 1f)),
             1.0f to Color.Transparent,
         ),
         center = center,
@@ -804,7 +932,7 @@ private fun DrawScope.drawStageLightBath(
     val (bathColor, edgeAlpha) = when (stage) {
         CelestialStage.RISE, CelestialStage.SET -> Color(0xFFFF9E44) to 0.34f
         CelestialStage.EARLY, CelestialStage.LATE -> Color(0xFFFFC87A) to 0.24f
-        CelestialStage.ZENITH -> Color(0xFFFFF6DC) to 0.16f
+        CelestialStage.ZENITH -> Color(0xFFFFE59E) to 0.20f
     }
     val a = edgeAlpha * clamped
     when (stage) {
@@ -1087,6 +1215,153 @@ private fun loadMaskBitmap(
             BitmapFactory.decodeStream(input, null, opts)?.asImageBitmap()
         }
     }.getOrNull()
+}
+
+private fun DrawScope.drawStageMoonLightBath(
+    stage: CelestialStage,
+    intensity: Float,
+    illumination: Float,
+) {
+    val clamped = intensity.coerceIn(0f, 1f)
+    if (clamped <= 0.01f) return
+    val a = (0.10f * clamped * (0.35f + 0.65f * illumination)).coerceIn(0f, 0.10f)
+    val color = Color(0xFFDCEBFF)
+    when (stage) {
+        CelestialStage.RISE, CelestialStage.EARLY -> drawRect(
+            brush = Brush.horizontalGradient(
+                0.0f to color.copy(alpha = a),
+                0.55f to Color.Transparent,
+            ),
+        )
+        CelestialStage.LATE, CelestialStage.SET -> drawRect(
+            brush = Brush.horizontalGradient(
+                0.45f to Color.Transparent,
+                1.0f to color.copy(alpha = a),
+            ),
+        )
+        CelestialStage.ZENITH -> drawRect(
+            brush = Brush.verticalGradient(
+                0.0f to color.copy(alpha = a),
+                0.60f to Color.Transparent,
+            ),
+        )
+    }
+}
+
+private class MoonLitPathCache {
+    var cx: Float = Float.NaN
+    var cy: Float = Float.NaN
+    var r: Float = Float.NaN
+    var phaseAngleRad: Double = Double.NaN
+    val path: Path = Path()
+}
+
+private fun DrawScope.drawRealisticProceduralMoon(
+    xNorm: Float,
+    yNorm: Float,
+    rotationDeg: Float,
+    alpha: Float,
+    phaseIndex: Int,
+    illumination: Float,
+    pathCache: MoonLitPathCache,
+) {
+    val clampedPhase = phaseIndex.coerceIn(0, 7)
+    if (clampedPhase == 0 || alpha <= 0.005f) return
+
+    val center = Offset(xNorm * size.width, yNorm * size.height)
+    val radius = (size.minDimension * 0.036f).coerceIn(20f, 52f)
+
+    val glowRadius = radius * 3.4f
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                Color(0xFFDCEBFF).copy(alpha = (0.28f * alpha * (0.25f + 0.75f * illumination)).coerceIn(0f, 1f)),
+                Color.Transparent,
+            ),
+            center = center,
+            radius = glowRadius,
+        ),
+        radius = glowRadius,
+        center = center,
+    )
+
+    withTransform({
+        rotate(degrees = rotationDeg, pivot = center)
+    }) {
+        val phaseAngle = (clampedPhase / 8.0) * 2.0 * PI
+        val litPath = buildMoonLitPath(
+            cx = center.x,
+            cy = center.y,
+            r = radius,
+            phaseAngleRad = phaseAngle,
+            cache = pathCache,
+        )
+
+        clipPath(litPath) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFFF6F8FC).copy(alpha = alpha),
+                        Color(0xFFD9E1EE).copy(alpha = alpha),
+                        Color(0xFFBFCADB).copy(alpha = alpha * 0.92f),
+                    ),
+                    center = Offset(center.x - radius * 0.18f, center.y - radius * 0.22f),
+                    radius = radius * 1.25f,
+                ),
+                radius = radius,
+                center = center,
+            )
+            drawCircle(
+                color = Color(0xFF8C9BAE).copy(alpha = 0.18f * alpha),
+                radius = radius * 0.34f,
+                center = Offset(center.x + radius * 0.20f, center.y - radius * 0.18f),
+            )
+            drawCircle(
+                color = Color(0xFF8C9BAE).copy(alpha = 0.14f * alpha),
+                radius = radius * 0.26f,
+                center = Offset(center.x - radius * 0.22f, center.y + radius * 0.20f),
+            )
+        }
+    }
+}
+
+private fun buildMoonLitPath(
+    cx: Float,
+    cy: Float,
+    r: Float,
+    phaseAngleRad: Double,
+    cache: MoonLitPathCache,
+): Path {
+    if (cache.cx == cx && cache.cy == cy && cache.r == r && cache.phaseAngleRad == phaseAngleRad) {
+        return cache.path
+    }
+    val path = cache.path
+    path.reset()
+    val steps = 32
+    val cosTheta = cos(phaseAngleRad)
+    val sinTheta = sin(phaseAngleRad)
+    val limbSign = if (sinTheta >= 0.0) 1.0 else -1.0
+    val rxTerminator = abs(cosTheta) * r
+    val terminatorSign = if (cosTheta >= 0.0) limbSign else -limbSign
+
+    for (i in 0..steps) {
+        val phi = -PI / 2.0 + (PI * i / steps)
+        val x = cx + (limbSign * r * cos(phi)).toFloat()
+        val y = cy + (r * sin(phi)).toFloat()
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    for (i in steps downTo 0) {
+        val phi = -PI / 2.0 + (PI * i / steps)
+        val x = cx + (terminatorSign * rxTerminator * cos(phi)).toFloat()
+        val y = cy + (r * sin(phi)).toFloat()
+        path.lineTo(x, y)
+    }
+    path.close()
+    cache.cx = cx
+    cache.cy = cy
+    cache.r = r
+    cache.phaseAngleRad = phaseAngleRad
+    return path
 }
 
 private fun DrawScope.drawWaterShimmerReflection(

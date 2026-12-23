@@ -1,12 +1,16 @@
 package io.pureg.launcher.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import io.pureg.launcher.feature.screensaver.PureGDreamService
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 
 class LiquidGlassPaletteTest {
 
@@ -35,7 +39,7 @@ class LiquidGlassPaletteTest {
         assertTrue("painel Cristal noturno escuro", clearNight.panelGlass.relativeLuma() < 0.2f)
         assertEquals(Color(0xFFF8FAFC), clearNight.onGlass)
         assertTrue("painel Cristal diurno translúcido", clearDay.panelGlass.alpha in 0.56f..0.75f)
-        assertTrue("painel Cristal noturno translúcido", clearNight.panelGlass.alpha in 0.40f..0.55f)
+        assertTrue("painel Cristal noturno translúcido (WCAG AA)", clearNight.panelGlass.alpha in 0.68f..0.82f)
         assertNotEquals(clearDay.onGlass, clearNight.onGlass)
     }
 
@@ -57,13 +61,38 @@ class LiquidGlassPaletteTest {
     }
 
     @Test
-    fun `fallback de dia noite sem cena segue horario 07h-19h e respeita cenas`() {
-        assertEquals(DayPeriod.DAY, liquidGlassDayPeriod(null, hourOfDay = 7))
+    fun `fallback de dia noite sem cena segue janela canonica em paridade com DreamService e respeita cenas`() {
+        assertEquals(DayPeriod.NIGHT, liquidGlassDayPeriod(null, hourOfDay = 6))
+        assertEquals(DayPeriod.SUNRISE, liquidGlassDayPeriod(null, hourOfDay = 7))
+        assertEquals(DayPeriod.SUNRISE, liquidGlassDayPeriod(null, hourOfDay = 7, minuteOfHour = 15))
         assertEquals(DayPeriod.DAY, liquidGlassDayPeriod(null, hourOfDay = 12))
         assertEquals(DayPeriod.DAY, liquidGlassDayPeriod(null, hourOfDay = 18))
-        assertEquals(DayPeriod.NIGHT, liquidGlassDayPeriod(null, hourOfDay = 6))
-        assertEquals(DayPeriod.NIGHT, liquidGlassDayPeriod(null, hourOfDay = 19))
+        assertEquals(DayPeriod.SUNSET, liquidGlassDayPeriod(null, hourOfDay = 18, minuteOfHour = 45))
+        assertEquals(DayPeriod.SUNSET, liquidGlassDayPeriod(null, hourOfDay = 19))
         assertEquals(DayPeriod.NIGHT, liquidGlassDayPeriod(null, hourOfDay = 23))
+
+        // Paridade exata Launcher vs PureGDreamService nas faixas críticas 07:15 e 18:45 (e bordas)
+        val times = listOf(6 to 0, 7 to 15, 12 to 0, 18 to 0, 18 to 45, 22 to 30)
+        for ((hour, minute) in times) {
+            val tickMillis: Long = LocalDateTime.of(2026, 5, 10, hour, minute)
+                .toInstant(ZoneOffset.UTC)
+                .toEpochMilli()
+            val dreamPeriod = PureGDreamService.fallbackDreamDayPeriod(tickMillis, ZoneOffset.UTC)
+            val launcherPeriod = liquidGlassDayPeriod(null, hourOfDay = hour, minuteOfHour = minute)
+            assertEquals(
+                "Paridade Dia/Noite falhou às %02d:%02d".format(hour, minute),
+                dreamPeriod,
+                launcherPeriod,
+            )
+            val dreamPalette = resolveLiquidGlassPalette(period = dreamPeriod)
+            val launcherPalette = resolveLiquidGlassPalette(period = launcherPeriod)
+            assertEquals(dreamPalette.isNight, launcherPalette.isNight)
+        }
+
+        // SUNRISE e SUNSET permanecem escuros por decisão visual intencional
+        assertTrue(resolveLiquidGlassPalette(period = liquidGlassDayPeriod(null, 7, 15)).isNight)
+        assertTrue(resolveLiquidGlassPalette(period = liquidGlassDayPeriod(null, 18, 45)).isNight)
+
         assertEquals(DayPeriod.DAY, liquidGlassDayPeriod(DayPeriod.DAY))
         assertEquals(DayPeriod.SUNRISE, liquidGlassDayPeriod(DayPeriod.SUNRISE))
         assertEquals(DayPeriod.SUNSET, liquidGlassDayPeriod(DayPeriod.SUNSET))

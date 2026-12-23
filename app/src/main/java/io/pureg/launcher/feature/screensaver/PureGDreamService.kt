@@ -371,15 +371,8 @@ class PureGDreamService : DreamService() {
     }
 
     /** Dia/Noite quando não há cena de wallpaper dinâmico (limites solares por omissão). */
-    private fun fallbackDreamDayPeriod(tickMillis: Long): DayPeriod {
-        val now = Instant.ofEpochMilli(tickMillis).atZone(ZoneId.systemDefault())
-        val minutesOfDay = now.hour * 60.0 + now.minute + now.second / 60.0
-        return WallpaperStateResolver.resolveDayPeriod(
-            nowMinutesOfDay = minutesOfDay,
-            sunriseMinutesOfDay = WallpaperStateResolver.DEFAULT_SUNRISE_MINUTES,
-            sunsetMinutesOfDay = WallpaperStateResolver.DEFAULT_SUNSET_MINUTES,
-        )
-    }
+    private fun fallbackDreamDayPeriod(tickMillis: Long): DayPeriod =
+        Companion.fallbackDreamDayPeriod(tickMillis)
 
     private fun applyThemeStyling(
         profile: PureGDesignProfile,
@@ -389,15 +382,18 @@ class PureGDreamService : DreamService() {
         val strokePx = dpToPx(1f).toInt().coerceAtLeast(1)
 
         val surfaceColor = when {
-            profile.isGlass && scheme.isDay -> scheme.surfaceContainerLowest.copy(alpha = 0.80f).toArgb()
-            profile.isGlass -> scheme.surface.copy(alpha = 0.62f).toArgb()
-            profile.isNothing -> scheme.surfaceDim.copy(alpha = 0.92f).toArgb()
-            else -> scheme.surfaceContainerLow.copy(alpha = 0.95f).toArgb()
+            profile.isGlass && scheme.isDay -> 0xB3FFFFFF.toInt()
+            profile.isGlass -> 0xC2121826.toInt()
+            profile.isNothing && scheme.isDay -> 0xD1FAFAFC.toInt()
+            profile.isNothing -> 0xBD0B0B0D.toInt()
+            scheme.isDay -> 0xC2FFFFFF.toInt()
+            else -> 0xBF1E1F20.toInt()
         }
-        val borderColor = if (profile.isGlass && scheme.isDay) {
-            0xCCFFFFFF.toInt()
-        } else {
-            scheme.outlineVariant.copy(alpha = 0.65f).toArgb()
+        val borderColor = when {
+            profile.isGlass && scheme.isDay -> 0xCCFFFFFF.toInt()
+            profile.isGlass -> 0x33FFFFFF
+            scheme.isDay -> 0x1F000000
+            else -> scheme.outlineVariant.copy(alpha = 0.55f).toArgb()
         }
         val plaqueRadiusDp = when {
             profile.isNothing -> 14f
@@ -414,19 +410,16 @@ class PureGDreamService : DreamService() {
         val subtitleTextColor = scheme.onSurfaceVariant.toArgb()
         musicBadge?.imageTintList = ColorStateList.valueOf(scheme.onPrimaryContainer.toArgb())
 
-        val textShadowColor = if (scheme.isDay) 0x40FFFFFF else 0x80080B14.toInt()
-        val textShadowRadius = if (scheme.isDay) 3f else 6f
-        val textShadowDy = if (scheme.isDay) 1f else 2f
-
         clockText?.setTextColor(primaryTextColor)
         weekdayText?.setTextColor(weekdayTextColor)
         weatherText?.setTextColor(primaryTextColor)
         nowPlayingTitle?.setTextColor(primaryTextColor)
         nowPlayingSubtitle?.setTextColor(subtitleTextColor)
+        // Sem sombra sobre placas translúcidas/sólidas: evita halo duplo sujo.
         listOf(clockText, weekdayText, weatherText, nowPlayingTitle, nowPlayingSubtitle)
             .filterNotNull()
             .forEach { textView ->
-                textView.setShadowLayer(textShadowRadius, 0f, textShadowDy, textShadowColor)
+                textView.setShadowLayer(0f, 0f, 0f, 0x00000000)
             }
 
         clockPlaque?.background = GradientDrawable().apply {
@@ -459,7 +452,7 @@ class PureGDreamService : DreamService() {
                 nothingDot?.visibility = View.VISIBLE
                 nothingDot?.background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(scheme.error.toArgb())
+                    setColor(scheme.primary.toArgb())
                 }
                 val dotFont = ResourcesCompat.getFont(this, R.font.tiny5_regular) ?: Typeface.MONOSPACE
                 val bodyFont = ResourcesCompat.getFont(this, R.font.space_grotesk_medium) ?: Typeface.SANS_SERIF
@@ -520,6 +513,18 @@ class PureGDreamService : DreamService() {
 
     companion object {
         private const val DREAM_WEATHER_SYNC_TTL_MS = 10L * 60L * 1000L
+
+        internal fun fallbackDreamDayPeriod(
+            tickMillis: Long,
+            zoneId: ZoneId = ZoneId.systemDefault(),
+        ): DayPeriod {
+            val now = Instant.ofEpochMilli(tickMillis).atZone(zoneId)
+            return WallpaperStateResolver.resolveDefaultDayPeriod(
+                hourOfDay = now.hour,
+                minuteOfHour = now.minute,
+                secondOfMinute = now.second,
+            )
+        }
 
         internal fun shouldTriggerDreamWeatherSync(
             nowMs: Long,

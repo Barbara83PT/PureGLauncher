@@ -66,6 +66,7 @@ import io.pureg.launcher.ui.components.PureGAppIconCard
 import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.WeatherConditionIcon
 import io.pureg.launcher.ui.components.applyHorizontalFocus
+import io.pureg.launcher.ui.components.horizontalFadingEdges
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
@@ -125,32 +126,49 @@ fun GlassHomeClockBlock(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
-                text = timeText,
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = scheme.displayFont,
-                    fontFeatureSettings = "tnum",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 48.sp,
-                    lineHeight = 52.sp,
-                    letterSpacing = (-1).sp,
-                    shadow = textShadow,
-                ),
-                color = inkColor,
-            )
-            if (dateLine.isNotBlank()) {
+            val useDayClockPlate = scheme.isDay
+            Column(
+                modifier = if (useDayClockPlate) {
+                    Modifier
+                        .glassTvOsSurface(
+                            tokens = tokens,
+                            cornerRadius = GlassTvOsDimensions.panelRadius,
+                            ultraLight = ultraLight,
+                            baseColor = tokens.pillBg,
+                        )
+                        .padding(horizontal = 22.dp, vertical = 14.dp)
+                } else {
+                    Modifier
+                },
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(
-                    text = dateLine,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = scheme.bodyFont,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        shadow = textShadow,
+                    text = timeText,
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontFamily = scheme.displayFont,
+                        fontFeatureSettings = "tnum",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 48.sp,
+                        lineHeight = 52.sp,
+                        letterSpacing = (-1).sp,
+                        shadow = if (useDayClockPlate) null else textShadow,
                     ),
-                    color = inkColor.copy(alpha = 0.88f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    color = if (useDayClockPlate) tokens.text else inkColor,
                 )
+                if (dateLine.isNotBlank()) {
+                    Text(
+                        text = dateLine,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = scheme.bodyFont,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            shadow = if (useDayClockPlate) null else textShadow,
+                        ),
+                        color = if (useDayClockPlate) tokens.textMuted else inkColor.copy(alpha = 0.88f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             Row(
                 modifier = Modifier.glassTvOsSurface(
@@ -253,16 +271,24 @@ fun GlassHomeDock(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 48.dp),
+                    .padding(horizontal = 48.dp)
+                    .glassTvOsSurface(
+                        tokens = tokens,
+                        cornerRadius = 16.dp,
+                        ultraLight = ultraLight,
+                        baseColor = tokens.pillBg,
+                    )
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     text = stringResource(R.string.apps_move_mode_banner, moveMode.label),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.success,
-                    maxLines = 1,
+                    color = tokens.text,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
                 PureGFilterChip(
                     label = stringResource(R.string.apps_move_mode_done),
@@ -299,7 +325,9 @@ fun GlassHomeDock(
 
                         LazyRow(
                             state = favoritesRowState,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalFadingEdges(startWidth = 14.dp, endWidth = 14.dp, enabled = !ultraLight),
                             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -423,7 +451,7 @@ private fun GlassHomeDockManageCard(
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border(BorderStroke(1.dp, tokens.border), shape = cardShape),
-            focusedBorder = Border.None,
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = cardShape),
         ),
         glow = ClickableSurfaceDefaults.glow(
             glow = Glow.None,

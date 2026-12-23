@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +46,7 @@ import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.InstalledApp
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 
@@ -74,17 +78,25 @@ internal fun NothingAppInfoSheet(
 
     fun close() {
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
 
-    LaunchedEffect(app.packageName) {
+    fun handleBack() {
+        if (confirmingUninstall) {
+            confirmingUninstall = false
+        } else {
+            close()
+        }
+    }
+
+    LaunchedEffect(app.packageName, confirmingUninstall) {
         runCatching { firstFocus.requestFocus() }
     }
 
-    BackHandler { close() }
+    BackHandler { handleBack() }
 
     Dialog(
-        onDismissRequest = { close() },
+        onDismissRequest = { handleBack() },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
             dismissOnBackPress = true,
@@ -99,6 +111,7 @@ internal fun NothingAppInfoSheet(
             Column(
                 modifier = Modifier
                     .width(680.dp)
+                    .heightIn(max = 470.dp)
                     .background(scheme.sheetSurface, panelShape)
                     .border(1.dp, scheme.sheetBorder, panelShape)
                     .then(
@@ -123,7 +136,7 @@ internal fun NothingAppInfoSheet(
                     Text(
                         text = "${app.label} // ${stringResource(R.string.app_info_title)}".uppercase(),
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = scheme.displayFont,
+                            fontFamily = scheme.headlineFont,
                             fontSize = 20.sp,
                             lineHeight = 24.sp,
                             fontWeight = FontWeight.Bold,
@@ -152,12 +165,15 @@ internal fun NothingAppInfoSheet(
                 if (confirmingUninstall) {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState()),
                     ) {
                         Text(
                             text = stringResource(R.string.app_info_uninstall_confirm_title, app.label).uppercase(),
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = scheme.displayFont,
+                                fontFamily = scheme.headlineFont,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.6.sp,
@@ -191,6 +207,10 @@ internal fun NothingAppInfoSheet(
                     }
                 } else {
                     Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         verticalAlignment = Alignment.Top,
                     ) {
@@ -324,7 +344,7 @@ private fun NothingAppSummaryCard(
         Text(
             text = app.label.uppercase(),
             style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = scheme.displayFont,
+                fontFamily = scheme.headlineFont,
                 fontSize = 17.sp,
                 lineHeight = 20.sp,
                 fontWeight = FontWeight.Bold,

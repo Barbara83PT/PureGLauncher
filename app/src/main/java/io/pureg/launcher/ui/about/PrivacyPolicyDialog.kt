@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -51,11 +53,14 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.google.zxing.common.BitMatrix
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.core.qr.SimklQrWriter
 import io.pureg.launcher.ui.components.PureGFilterChip
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
@@ -75,6 +80,7 @@ fun PrivacyPolicyDialog(
     onClosedFocusRequester: FocusRequester? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
     val closeFocusRequester = remember { FocusRequester() }
@@ -82,7 +88,7 @@ fun PrivacyPolicyDialog(
 
     fun dismissWithRestore() {
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
 
     LaunchedEffect(policyUrl) {
@@ -103,53 +109,13 @@ fun PrivacyPolicyDialog(
             fillMaxSafeHeight = true,
             onClosedFocusRequester = onClosedFocusRequester,
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .focusRequester(bodyFocusRequester)
-                    .focusable()
-                    .onPreviewKeyEvent { event ->
-                        if (event.type == KeyEventType.KeyDown) {
-                            when (event.key) {
-                                Key.DirectionDown -> {
-                                    if (scrollState.value < scrollState.maxValue) {
-                                        scope.launch {
-                                            scrollState.animateScrollTo(
-                                                (scrollState.value + 110).coerceAtMost(scrollState.maxValue),
-                                            )
-                                        }
-                                        true
-                                    } else {
-                                        false
-                                    }
-                                }
-                                Key.DirectionUp -> {
-                                    if (scrollState.value > 0) {
-                                        scope.launch {
-                                            scrollState.animateScrollTo(
-                                                (scrollState.value - 110).coerceAtLeast(0),
-                                            )
-                                        }
-                                        true
-                                    } else {
-                                        false
-                                    }
-                                }
-                                else -> false
-                            }
-                        } else {
-                            false
-                        }
-                    },
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                PrivacyPolicyBody(
-                    qrMatrix = qrMatrix,
-                    policyUrl = policyUrl,
-                )
-            }
+            PrivacyPolicyScrollableBody(
+                bodyFocusRequester = bodyFocusRequester,
+                scrollState = scrollState,
+                scope = scope,
+                qrMatrix = qrMatrix,
+                policyUrl = policyUrl,
+            )
         }
         return
     }
@@ -207,10 +173,11 @@ fun PrivacyPolicyDialog(
     }
 
     PureGTvDialog(onDismissRequest = { dismissWithRestore() }) {
+        var isFallbackBodyFocused by remember { mutableStateOf(false) }
         PureGGlassDialogSurface(
             modifier = Modifier
                 .widthIn(min = 560.dp, max = 820.dp)
-                .heightIn(max = 520.dp),
+                .heightIn(max = 470.dp),
         ) {
             Column(
                 modifier = Modifier
@@ -238,11 +205,19 @@ fun PrivacyPolicyDialog(
                         containerColor = scheme.cardSurface,
                         contentColor = scheme.onSurface,
                     ),
-                    border = Border.None,
+                    border = if (isFallbackBodyFocused) {
+                        Border(
+                            border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                            shape = RoundedCornerShape(scheme.cardRadius),
+                        )
+                    } else {
+                        Border.None
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f, fill = false)
                         .heightIn(min = 180.dp, max = 300.dp)
+                        .onFocusChanged { isFallbackBodyFocused = it.isFocused }
                         .onPreviewKeyEvent { event ->
                             if (event.type == KeyEventType.KeyDown) {
                                 when (event.key) {
@@ -281,6 +256,7 @@ fun PrivacyPolicyDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .verticalFadingEdges(enabled = !ultraLight)
                             .verticalScroll(scrollState)
                             .padding(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -422,12 +398,31 @@ private fun ColumnScope.PrivacyPolicyScrollableBody(
     qrMatrix: BitMatrix?,
     policyUrl: String,
 ) {
+    val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+    var isBodyFocused by remember { mutableStateOf(false) }
+    val bodyShape = RoundedCornerShape(scheme.cardRadius.coerceAtMost(14.dp))
     Column(
         modifier = Modifier
             .weight(1f)
             .fillMaxWidth()
+            .then(
+                if (isBodyFocused) {
+                    Modifier.border(
+                        width = scheme.focusBorderWidth,
+                        color = scheme.itemFocusedBorder,
+                        shape = bodyShape,
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .clip(bodyShape)
+            .verticalFadingEdges(enabled = !ultraLight)
             .verticalScroll(scrollState)
+            .padding(horizontal = if (isBodyFocused) 8.dp else 0.dp, vertical = 4.dp)
             .focusRequester(bodyFocusRequester)
+            .onFocusChanged { isBodyFocused = it.isFocused }
             .focusable()
             .onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown) {

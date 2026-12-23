@@ -2,7 +2,10 @@ package io.pureg.launcher.ui.components
 
 import android.view.KeyEvent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -272,14 +278,52 @@ private fun BloqueioMaterialTonal(
     scheme: PureGVisualScheme,
 ) {
     val ink = if (scheme.isDay) scheme.onSurface else androidx.compose.ui.graphics.Color.White
-    val mutedInk = scheme.onSurfaceVariant
+    val mutedInk = if (scheme.isDay) scheme.onSurfaceVariant else Color(0xFFDDE3EC)
+    val nightShadow = if (scheme.isDay) {
+        null
+    } else {
+        Shadow(
+            color = Color.Black.copy(alpha = 0.82f),
+            offset = Offset(0f, 2f),
+            blurRadius = 10f,
+        )
+    }
     val exitHint = stringResource(R.string.screensaver_exit_hint)
+    val dayPlateBg = Color.White.copy(alpha = 0.76f)
+    val dayPlateBorder = Color.Black.copy(alpha = 0.08f)
+    val dayPlateShape = RoundedCornerShape(24.dp)
 
     Box(modifier = Modifier.fillMaxSize()) {
+        if (!scheme.isDay) {
+            // Scrim inferior suave no modo Noite para garantir contraste sobre luzes/reflexos
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color.Transparent,
+                            0.55f to Color.Black.copy(alpha = 0.36f),
+                            1.0f to Color.Black.copy(alpha = 0.62f),
+                        ),
+                    ),
+            )
+        }
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(horizontal = 40.dp, vertical = 28.dp),
+                .then(
+                    if (scheme.isDay) {
+                        Modifier
+                            .padding(horizontal = 24.dp, vertical = 16.dp)
+                            .background(dayPlateBg, dayPlateShape)
+                            .border(1.dp, dayPlateBorder, dayPlateShape)
+                            .padding(horizontal = 28.dp, vertical = 20.dp)
+                    } else {
+                        Modifier.padding(horizontal = 40.dp, vertical = 28.dp)
+                    },
+                ),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             if (model.hasHud) {
@@ -296,6 +340,7 @@ private fun BloqueioMaterialTonal(
                                 fontWeight = FontWeight.Light,
                                 fontSize = 84.sp,
                                 lineHeight = 86.sp,
+                                shadow = nightShadow,
                             ),
                             color = ink,
                             maxLines = 1,
@@ -312,6 +357,7 @@ private fun BloqueioMaterialTonal(
                                     fontFamily = scheme.headlineFont,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 22.sp,
+                                    shadow = nightShadow,
                                 ),
                                 color = ink,
                                 maxLines = 1,
@@ -333,6 +379,7 @@ private fun BloqueioMaterialTonal(
                                     style = MaterialTheme.typography.bodyLarge.copy(
                                         fontFamily = scheme.bodyFont,
                                         fontSize = 18.sp,
+                                        shadow = nightShadow,
                                     ),
                                     color = mutedInk,
                                     maxLines = 1,
@@ -359,58 +406,84 @@ private fun BloqueioMaterialTonal(
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontFamily = scheme.bodyFont,
                         fontSize = 14.sp,
+                        shadow = nightShadow,
                     ),
-                    color = mutedInk.copy(alpha = 0.85f),
+                    color = mutedInk.copy(alpha = 0.90f),
                     maxLines = 1,
                 )
             }
         }
 
-        Box(
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(horizontal = 56.dp, vertical = 40.dp),
+                .padding(horizontal = 40.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Lock,
-                contentDescription = stringResource(R.string.screensaver_locked_badge),
-                tint = mutedInk.copy(alpha = 0.65f),
-                modifier = Modifier.size(24.dp),
-            )
-        }
+            model.nowPlaying?.let { media ->
+                val mediaTitle = media.title.ifBlank { stringResource(R.string.home_now_playing_title) }
+                val sourceLabel = media.appLabel.ifBlank { stringResource(R.string.home_now_playing_title) }
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 380.dp)
+                        .then(
+                            if (scheme.isDay) {
+                                Modifier
+                                    .background(dayPlateBg, RoundedCornerShape(18.dp))
+                                    .border(1.dp, dayPlateBorder, RoundedCornerShape(18.dp))
+                                    .padding(horizontal = 18.dp, vertical = 12.dp)
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.screensaver_now_playing_prefix, sourceLabel).uppercase(),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = scheme.labelFont,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            shadow = nightShadow,
+                        ),
+                        color = scheme.primary.copy(alpha = 0.92f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = if (media.artist.isNotBlank()) "$mediaTitle — ${media.artist}" else mediaTitle,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = scheme.bodyFont,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 16.sp,
+                            shadow = nightShadow,
+                        ),
+                        color = ink,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
 
-        model.nowPlaying?.let { media ->
-            val mediaTitle = media.title.ifBlank { stringResource(R.string.home_now_playing_title) }
-            val sourceLabel = media.appLabel.ifBlank { stringResource(R.string.home_now_playing_title) }
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 56.dp, bottom = 96.dp)
-                    .widthIn(max = 380.dp),
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+            Box(
+                modifier = Modifier.then(
+                    if (scheme.isDay) {
+                        Modifier
+                            .background(dayPlateBg, CircleShape)
+                            .border(1.dp, dayPlateBorder, CircleShape)
+                            .padding(12.dp)
+                    } else {
+                        Modifier
+                    },
+                ),
             ) {
-                Text(
-                    text = stringResource(R.string.screensaver_now_playing_prefix, sourceLabel).uppercase(),
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = scheme.labelFont,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    color = scheme.primary.copy(alpha = 0.92f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = if (media.artist.isNotBlank()) "$mediaTitle — ${media.artist}" else mediaTitle,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = scheme.bodyFont,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 16.sp,
-                    ),
-                    color = ink,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                Icon(
+                    imageVector = Icons.Rounded.Lock,
+                    contentDescription = stringResource(R.string.screensaver_locked_badge),
+                    tint = if (scheme.isDay) scheme.onSurfaceVariant else mutedInk.copy(alpha = 0.80f),
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }

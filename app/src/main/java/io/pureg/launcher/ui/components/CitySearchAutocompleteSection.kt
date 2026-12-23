@@ -165,7 +165,7 @@ fun CitySearchAutocompleteSection(
                     Text(
                         text = if (isNothing) currentCity.uppercase() else currentCity,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = if (isNothing) scheme.displayFont else scheme.labelFont,
+                            fontFamily = scheme.labelFont,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
                         ),
@@ -390,7 +390,7 @@ private fun CitySuggestionRow(
                 Text(
                     text = if (isNothing) city.name.uppercase() else city.name,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = if (isNothing) scheme.displayFont else scheme.headlineFont,
+                        fontFamily = scheme.headlineFont,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                         letterSpacing = if (isNothing) 0.5.sp else 0.sp,

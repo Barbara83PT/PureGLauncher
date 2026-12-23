@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -68,6 +69,7 @@ import io.pureg.launcher.feature.weather.DailyForecastItem
 import io.pureg.launcher.feature.weather.HourlyForecastItem
 import io.pureg.launcher.feature.weather.MoonPhaseCalculator
 import io.pureg.launcher.feature.weather.WeatherDetailUiState
+import io.pureg.launcher.feature.weather.labelRes
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.themes.glass.GlassTvOsTokens
 import io.pureg.launcher.ui.themes.glass.glassTvOsSurface
@@ -118,16 +120,16 @@ fun WeatherForecastSideSheet(
     }
     val activeHourlyTarget = if (state.hourly.isNotEmpty()) visibleHourlyFocusRequester else null
     val todayLabel = stringResource(R.string.weather_forecast_today)
-    val conditionLabel = stringResource(conditionLabelRes(state.currentCondition))
+    val conditionLabel = stringResource(state.currentCondition.labelRes())
     val cityTitle = state.cityName.ifBlank { stringResource(R.string.widgets_weather_title_simple) }
     val moonInfo = remember(
         state.currentCondition,
-        dynamicWallpaperUiState.scene?.cloudCoverPercent,
+        state.currentCloudCoverPercent,
     ) {
         MoonPhaseCalculator.calculate(
             epochMillisUtc = System.currentTimeMillis(),
             condition = state.currentCondition,
-            cloudCoverPercent = dynamicWallpaperUiState.scene?.cloudCoverPercent,
+            cloudCoverPercent = state.currentCloudCoverPercent,
         )
     }
 
@@ -160,7 +162,7 @@ fun WeatherForecastSideSheet(
     }
 
     val backdropScrimColor = when {
-        isGlass -> scheme.surface.copy(alpha = if (scheme.isDay) 0.42f else 0.56f)
+        isGlass -> scheme.surface.copy(alpha = if (scheme.isDay) 0.64f else 0.68f)
         isNothing -> scheme.surface.copy(alpha = 0.94f)
         else -> scheme.surface.copy(alpha = if (scheme.isDay) 0.94f else 0.92f)
     }
@@ -401,6 +403,7 @@ fun WeatherForecastSideSheet(
                                     state = hourlyListState,
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .horizontalFadingEdges(startWidth = 16.dp, endWidth = 16.dp, enabled = !ultraLight)
                                         .padding(vertical = 4.dp),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
@@ -792,7 +795,7 @@ private fun DailyForecastCard(
             }.getOrDefault(item.dateIso)
         }
     }
-    val condLabel = stringResource(conditionLabelRes(item.condition))
+    val condLabel = stringResource(item.condition.labelRes())
 
     Surface(
         onClick = {},
@@ -857,7 +860,7 @@ private fun DailyForecastCard(
                     color = fg,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.width(120.dp),
+                    modifier = Modifier.widthIn(min = 96.dp, max = 148.dp),
                 )
                 WeatherConditionIcon(
                     condition = item.condition,
@@ -874,6 +877,7 @@ private fun DailyForecastCard(
                     color = sub,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
             }
             Row(
@@ -905,13 +909,4 @@ private fun DailyForecastCard(
             }
         }
     }
-}
-
-private fun conditionLabelRes(condition: WeatherCondition): Int = when (condition) {
-    WeatherCondition.CLEAR -> R.string.weather_condition_clear
-    WeatherCondition.CLOUDY -> R.string.weather_condition_cloudy
-    WeatherCondition.RAIN -> R.string.weather_condition_rain
-    WeatherCondition.SNOW -> R.string.weather_condition_snow
-    WeatherCondition.STORM -> R.string.weather_condition_storm
-    WeatherCondition.FOG -> R.string.weather_condition_fog
 }

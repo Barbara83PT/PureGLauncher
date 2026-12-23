@@ -803,6 +803,7 @@ private fun WatchNextPanoramicCard(
                         ),
                         color = if (isFocused || isActiveQueueSelection) scheme.accent else resolvedTextSecondary,
                         modifier = Modifier
+                            .widthIn(max = 160.dp)
                             .background(
                                 color = if (isFocused || isActiveQueueSelection) {
                                     scheme.activeAccent.copy(alpha = 0.22f)
@@ -813,6 +814,7 @@ private fun WatchNextPanoramicCard(
                             )
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -842,7 +844,7 @@ private fun WatchNextPanoramicCard(
                             .fillMaxWidth(item.progressFraction.coerceIn(0.03f, 1f))
                             .height(5.dp)
                         if (isFocused || isActiveQueueSelection) {
-                            Box(modifier = barModifier.background(PureGTokens.ActionGradient, CircleShape))
+                            Box(modifier = barModifier.background(scheme.accentBarBrush, CircleShape))
                         } else {
                             Box(modifier = barModifier.background(scheme.accent, CircleShape))
                         }
@@ -946,7 +948,7 @@ private fun WatchNextPermissionCard(
     val scheme = LocalPureGVisualScheme.current
     val cardShape = RoundedCornerShape(scheme.cardRadius)
     Surface(
-        modifier = modifier.widthIn(max = if (scheme.profile.isGlass) 470.dp else 620.dp),
+        modifier = modifier.widthIn(max = if (scheme.profile.isGlass) 560.dp else 620.dp),
         shape = cardShape,
         colors = SurfaceDefaults.colors(
             containerColor = scheme.sheetSurface,
@@ -1010,9 +1012,9 @@ private fun WatchNextPermissionCard(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 WatchNextActionPillButton(
                     label = stringResource(R.string.watch_next_permission_grant),
@@ -1364,7 +1366,7 @@ internal fun WatchNextServiceHeaderIcon(
             Text(
                 text = initial,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = scheme.displayFont,
+                    fontFamily = if (scheme.profile.isNothing) scheme.headlineFont else scheme.displayFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = (sizeDp.value * 0.50f).sp,
                 ),

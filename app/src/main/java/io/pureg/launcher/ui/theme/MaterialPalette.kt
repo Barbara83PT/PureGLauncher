@@ -144,7 +144,7 @@ private val TonalDayPalette = MaterialPalette(
     textPrimary = Color(0xFF1F1F1F),
     textIce = Color(0xFF041E49),
     textSecondary = Color(0xFF444746),
-    textMuted = Color(0xFF747775),
+    textMuted = Color(0xFF555957), // ajustado para WCAG AA >= 4.5:1 sobre painéis claros (#747775 -> #555957)
     accentPrimary = Color(0xFF0B57D0),
     accentSecondary = Color(0xFF444746),
     accentOnPrimary = Color(0xFFFFFFFF),

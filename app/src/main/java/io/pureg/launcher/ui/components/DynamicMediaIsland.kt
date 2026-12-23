@@ -169,7 +169,7 @@ fun DynamicMediaIsland(
             .onFocusChanged { containerHasFocus = it.hasFocus }
             .layout { measurable, constraints ->
                 if (!isExpanded) {
-                    val maxCollapsed = 184.dp.roundToPx().coerceAtMost(constraints.maxWidth)
+                    val maxCollapsed = 220.dp.roundToPx().coerceAtMost(constraints.maxWidth)
                     val placeable = measurable.measure(
                         constraints.copy(minWidth = 0, maxWidth = maxCollapsed),
                     )
@@ -178,13 +178,13 @@ fun DynamicMediaIsland(
                         placeable.placeRelative(0, 0)
                     }
                 } else {
-                    val maxExpanded = 420.dp.roundToPx()
+                    val maxExpanded = 420.dp.roundToPx().coerceAtMost(constraints.maxWidth)
                     val placeable = measurable.measure(
                         constraints.copy(minWidth = 0, maxWidth = maxExpanded),
                     )
-                    val reportedWidth = lockedCollapsedWidthPx.takeIf { it > 0 } ?: 184.dp.roundToPx()
-                    layout(reportedWidth, placeable.height) {
-                        placeable.placeRelative(reportedWidth - placeable.width, 0)
+                    // Reporta a largura real expandida para nunca invadir as abas da barra superior.
+                    layout(placeable.width, placeable.height) {
+                        placeable.placeRelative(0, 0)
                     }
                 }
             }
@@ -196,7 +196,7 @@ fun DynamicMediaIsland(
                 onClick = { isExpanded = true },
                 modifier = Modifier
                     .height(40.dp)
-                    .widthIn(min = 140.dp, max = 184.dp)
+                    .widthIn(min = 160.dp, max = 220.dp)
                     .focusRequester(collapsedFocusRequester)
                     .onFocusChanged { collapsedFocused = it.isFocused }
                     .focusProperties {
@@ -266,7 +266,7 @@ fun DynamicMediaIsland(
                                 fontSize = 12.sp,
                                 lineHeight = 13.sp,
                             ),
-                            color = if (collapsedFocused) focusSurfaceSecondaryColor else scheme.wallpaperTextMuted,
+                            color = if (collapsedFocused) focusSurfaceSecondaryColor else scheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -446,7 +446,7 @@ private fun IslandArtwork(
     val artworkTint = when {
         isMonoGlass && onFocusSurface -> scheme.itemFocusedText
         isMonoGlass -> monoPalette.onGlass
-        else -> PureGTokens.BrandCyan
+        else -> scheme.primary
     }
     Surface(
         modifier = Modifier.size(size),
@@ -455,7 +455,7 @@ private fun IslandArtwork(
             containerColor = if (isMonoGlass) {
                 artworkTint.copy(alpha = 0.12f)
             } else {
-                PureGTokens.BrandBlue.copy(alpha = 0.28f)
+                scheme.primary.copy(alpha = 0.22f)
             },
             contentColor = artworkTint,
         ),
@@ -573,13 +573,13 @@ private fun IslandEqualizerBars(
     val monoPalette = LocalGlassPalette.current
     val isLiquidGlass = scheme.profile.isGlass
     val focusContentColor = scheme.itemFocusedText
-    val barColors = remember(monoPalette, isLiquidGlass, onFocusSurface, focusContentColor) {
+    val barColors = remember(monoPalette, isLiquidGlass, onFocusSurface, focusContentColor, scheme.primary, scheme.accent) {
         when {
             !isLiquidGlass -> listOf(
-                PureGTokens.BrandBlue,
-                PureGTokens.BrandCyan,
-                PureGTokens.BrandPink,
-                PureGTokens.BrandCoral,
+                scheme.primary,
+                scheme.accent,
+                scheme.primary.copy(alpha = 0.80f),
+                scheme.accent.copy(alpha = 0.72f),
             )
             onFocusSurface -> listOf(
                 focusContentColor,

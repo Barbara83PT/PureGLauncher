@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import io.pureg.launcher.R
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.ui.glass.PureGSideSheet
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 
@@ -34,7 +35,7 @@ fun WeatherCityDialog(
 ) {
     fun close() {
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
 
     val scheme = LocalPureGVisualScheme.current

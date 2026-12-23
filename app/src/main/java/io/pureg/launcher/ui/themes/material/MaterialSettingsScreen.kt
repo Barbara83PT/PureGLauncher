@@ -144,6 +144,7 @@ fun MaterialSettingsSplitView(
                     .clip(panelShape)
                     .background(scheme.sheetSurface, panelShape)
                     .padding(10.dp)
+                    .verticalFadingEdges(topHeight = 14.dp, bottomHeight = 18.dp, enabled = !ultraLight)
                     .verticalScroll(androidx.compose.foundation.rememberScrollState())
                     .focusGroup(),
                 verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),

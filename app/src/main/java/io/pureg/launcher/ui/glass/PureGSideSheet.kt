@@ -1,5 +1,8 @@
 package io.pureg.launcher.ui.glass
 
+import android.os.Handler
+import android.os.Looper
+import android.view.Choreographer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +36,31 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
+ * Agenda o restauro de foco para o frame seguinte na thread principal, sobrevivendo à
+ * desmontagem do [Dialog] (ao contrário de um `rememberCoroutineScope()` interno).
+ * Em testes JVM sem Looper principal, faz fallback silencioso para `requestFocus()` direto.
+ */
+fun FocusRequester?.requestFocusAfterDismiss() {
+    val requester = this ?: return
+    val scheduled = runCatching {
+        val looper = Looper.getMainLooper() ?: return@runCatching false
+        Handler(looper).post {
+            runCatching {
+                Choreographer.getInstance().postFrameCallback {
+                    runCatching { requester.requestFocus() }
+                }
+            }.onFailure {
+                runCatching { requester.requestFocus() }
+            }
+        }
+        true
+    }.getOrDefault(false)
+    if (!scheduled) {
+        runCatching { requester.requestFocus() }
+    }
+}
+
+/**
  * Painel lateral estilo TV (`Side-Sheet`) ancorado à direita dentro da zona segura de overscan
  * (`48.dp` horizontal / `27.dp` vertical), com largura controlada (`380–440.dp`) e altura máxima
  * de `470.dp` para compatibilidade total em Android TV 720p/1080p/4K.
@@ -58,7 +86,7 @@ fun PureGSideSheet(
 
     fun dismissAndRestoreFocus() {
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
 
     BackHandler { dismissAndRestoreFocus() }

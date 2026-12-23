@@ -70,6 +70,7 @@ import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.AppOrganizer
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.TvFocusDefaults
@@ -203,7 +204,13 @@ fun PureGAppFolderCard(
                                             .weight(1f)
                                             .fillMaxHeight()
                                             .clip(miniCellShape)
-                                            .background(Color.White.copy(alpha = 0.06f)),
+                                            .background(
+                                                if (scheme.isDay) {
+                                                    scheme.onSurface.copy(alpha = 0.08f)
+                                                } else {
+                                                    Color.White.copy(alpha = 0.06f)
+                                                },
+                                            ),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         if (req != null) {
@@ -286,7 +293,7 @@ fun AppFolderContentsDialog(
         PureGGlassDialogSurface(
             modifier = Modifier
                 .widthIn(min = 520.dp, max = 860.dp)
-                .heightIn(max = 560.dp)
+                .heightIn(max = 470.dp)
                 .padding(horizontal = 48.dp, vertical = 28.dp)
                 .onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent),
         ) {
@@ -360,11 +367,14 @@ fun AppFolderContentsDialog(
                     )
                 } else {
                     val modalColumns = metrics.gridColumns.coerceIn(3, 5)
+                    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(modalColumns),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 140.dp, max = 380.dp),
+                            .weight(1f, fill = false)
+                            .heightIn(min = 140.dp, max = 330.dp)
+                            .verticalFadingEdges(enabled = !ultraLight),
                         contentPadding = PaddingValues(top = 4.dp, bottom = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(metrics.gridSpacing),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -412,9 +422,10 @@ fun MoveAppToFolderDialog(
 ) {
     fun close() {
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val firstFocusRequester = remember(app.packageName) { FocusRequester() }
     val confirmKeyGuard = remember(app.packageName) { DpadConfirmKeyGuard() }
     var newFolderName by remember(app.packageName) { mutableStateOf("") }
@@ -454,11 +465,13 @@ fun MoveAppToFolderDialog(
         PureGGlassDialogSurface(
             modifier = Modifier
                 .widthIn(min = 420.dp, max = 560.dp)
+                .heightIn(max = 470.dp)
                 .onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalFadingEdges(enabled = !ultraLight)
                     .verticalScroll(rememberScrollState())
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

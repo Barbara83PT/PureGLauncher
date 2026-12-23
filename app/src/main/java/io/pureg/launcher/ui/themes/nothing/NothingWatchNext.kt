@@ -37,7 +37,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import io.pureg.launcher.ui.components.topFadingEdge
+import io.pureg.launcher.ui.components.horizontalFadingEdges
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
@@ -132,7 +133,7 @@ internal fun NothingWatchNextContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .topFadingEdge(height = 18.dp, enabled = !ultraLight),
+                .verticalFadingEdges(topHeight = 18.dp, bottomHeight = 20.dp, enabled = !ultraLight),
             contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -188,7 +189,9 @@ internal fun NothingWatchNextContent(
 
                     LazyRow(
                         state = rowState,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalFadingEdges(startWidth = 22.dp, endWidth = 22.dp, enabled = !ultraLight),
                         contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         verticalAlignment = Alignment.CenterVertically,

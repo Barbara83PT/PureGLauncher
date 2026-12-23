@@ -142,7 +142,13 @@ object HomeButtonServiceParser {
         selfPackageName: String,
     ): Boolean {
         val pkg = packageName?.trim().orEmpty()
-        if (pkg.isEmpty() || pkg == selfPackageName || pkg in EXCLUDED_SYSTEM_PACKAGES) {
+        if (
+            pkg.isEmpty() ||
+            pkg == selfPackageName ||
+            pkg == "io.pureg.launcher" ||
+            pkg.startsWith("io.pureg.launcher.") ||
+            pkg in EXCLUDED_SYSTEM_PACKAGES
+        ) {
             return false
         }
 

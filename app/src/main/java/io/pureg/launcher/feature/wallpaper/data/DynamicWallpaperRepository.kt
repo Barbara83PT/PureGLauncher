@@ -241,14 +241,30 @@ class DynamicWallpaperRepository(
         prefs: LauncherPreferences,
         isSyncing: Boolean = _isSyncing.value,
         hasError: Boolean = _lastSyncError.value != null && prefs.cachedTemperatureCelsius == null,
+        nowInstant: Instant = Instant.now(),
+        fallbackZoneId: ZoneId = ZoneId.systemDefault(),
     ): WeatherState {
-        val condition = prefs.cachedWeatherCode?.let(OpenMeteoParser::mapWmoCodeToCondition)
-            ?: io.pureg.launcher.core.wallpaper.WeatherCondition.CLEAR
+        val realCloudCover = prefs.cachedWeatherCode?.let {
+            prefs.cachedCloudCoverPercent.coerceIn(0, 100)
+        }
+        val condition = prefs.cachedWeatherCode?.let { code ->
+            OpenMeteoParser.mapWmoCodeToCondition(
+                wmoCode = code,
+                cloudCoverPercent = realCloudCover,
+            )
+        } ?: io.pureg.launcher.core.wallpaper.WeatherCondition.CLEAR
+        val isNightAstronomical = WallpaperStateResolver.resolveAstronomicalIsNight(
+            snapshot = buildSnapshotFromPreferences(prefs),
+            nowInstant = nowInstant,
+            fallbackZoneId = fallbackZoneId,
+            fallbackIsNight = prefs.cachedWeatherIsNight,
+        )
         return WeatherState(
             cityName = prefs.weatherCity,
             temperatureCelsius = prefs.cachedTemperatureCelsius?.roundToInt(),
             condition = condition,
-            isNight = prefs.cachedWeatherIsNight,
+            cloudCoverPercent = realCloudCover,
+            isNight = isNightAstronomical,
             isLoading = isSyncing,
             hasError = hasError,
             updatedAtMillis = prefs.cachedWeatherUpdatedAtMillis,

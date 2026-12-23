@@ -72,7 +72,7 @@ class CelestialPositionCalculatorTest {
             zenith.y,
             0.001f,
         )
-        assertEquals(0xFFFFFDF2L, zenith.colorArgb)
+        assertEquals(0xFFFFF5D6L, zenith.colorArgb)
 
         // 4. Meio da tarde (descida média-direita, luz dourada morna)
         val late = sunAt(0.75)
@@ -138,7 +138,7 @@ class CelestialPositionCalculatorTest {
         )
 
         assertEquals(1.0f, clear.sun.alpha, 0.01f)
-        assertEquals(0.55f, partlyCloudy.sun.alpha, 0.05f)
+        assertEquals(0.688f, partlyCloudy.sun.alpha, 0.03f)
         assertEquals(0.22f, cloudy.sun.alpha, 0.03f)
 
         val occludedConditions = listOf(
@@ -264,7 +264,7 @@ class CelestialPositionCalculatorTest {
         assertEquals(0.52f, CelestialPositionCalculator.ARC_CENTER_X, 0.0001f)
         assertEquals(0.39f, CelestialPositionCalculator.MID_STAGE_X, 0.0001f)
         assertEquals(0.422f, CelestialPositionCalculator.DEFAULT_HORIZON_Y, 0.0001f)
-        assertEquals(0.28f, CelestialPositionCalculator.DEFAULT_SUN_ARC_HEIGHT, 0.0001f)
+        assertEquals(0.24f, CelestialPositionCalculator.DEFAULT_SUN_ARC_HEIGHT, 0.0001f)
         assertEquals(0.26f, CelestialPositionCalculator.DEFAULT_MOON_ARC_HEIGHT, 0.0001f)
 
         // Slots fixos dos 5 patamares ao longo do arco entre as colinas

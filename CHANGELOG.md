@@ -2,6 +2,19 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.8] - 2026-12-23
+
+### Lua & Sol Dinâmicos e 11 Wallpapers WebP Afinados
+- **Lua & Sol dinâmicos:** lua procedural seletiva com fase astronómica real, `sky_mask.webp` e reflexo subtil na água apenas em *Noite + Céu limpo / Poucas nuvens* (zero lua dupla em *Nublado* e condições ocluídas); sol diurno mais visível sobre nuvens brancas (corona dourada em 2 passos `SrcOver` + `Screen`) e afastado da barra superior (`sunYVisual >= 0.220f`).
+- **11 wallpapers WebP afinados (`1600×900` lossy):** correção dos reflexos cortados na água (`spring/summer/winter_day_partly_cloudy.webp`), restauro da praia em `winter_sunrise_rain.webp`, degraus superiores acesos em `summer_sunrise_storm_dry_{dark,flash}.webp`, recuperação de nuvens sem *banding* em `summer_night_storm_dry_dark.webp`, eliminação de macroblocos na água noturna (`spring_night_clear.webp`, `winter_night_partly_cloudy.webp`, `autumn_night_snow.webp`) e flocos em `spring_night_snow.webp`.
+
+### Regras Unificadas, Contraste WCAG AA & 3 Temas
+- **Meteorologia, lua e Dia/Noite unificados:** fonte única de verdade para `wmoCode + cloudCoverPercent` (incluindo `WMO 1` e `WMO 2` → *Poucas nuvens* nos 43 locales e `cloud_cover` horário opcional), fallback Dia/Noite alinhado entre o Launcher e o `PureGDreamService` (mantendo `SUNRISE`/`SUNSET` em polaridade escura), isolamento de `previewOverride` e consolidação de `MoonPhaseCalculator`.
+- **Contraste WCAG AA, 3 temas, `PureGDreamService` & layout:** placas translúcidas diurnas em Material/Glass/Nothing (modo Noite intocado, painéis Glass Noite reforçados, `textMuted` WCAG AA nos 3 temas), remoção de `secondary = scheme.success` em `Theme.kt`, Nothing monocromático sem `Tiny5` em texto pt-PT nem glifos ausentes, `PureGDreamService` alinhado aos 3 temas, `DynamicMediaIsland` e `NothingScreensaver` sem sobreposições, overscan TV (`26–27.dp`), `verticalFadingEdges`/`horizontalFadingEdges` e modais seguros em 720p.
+
+### Navegação D-Pad, `BACK` & QA `.debug`
+- **Foco D-Pad, `BACK` e builds `.debug`:** `RemoteRemapDialog` com `BackHandler` sempre ativo, restauro de foco pós-frame unificado (`requestFocusAfterDismiss`) em todos os diálogos, eliminação de duplo foco em Glass/Nothing, 1.º `BACK` reversível na confirmação de desinstalação e exclusão de `io.pureg.launcher.*` em `HomeButtonServiceParser.kt` para permitir builds `.debug` lado a lado.
+
 ## [1.0.0.7] - 2026-12-22
 
 ### Pack Dinâmico Revisto (78 WebP) & Wallpaper

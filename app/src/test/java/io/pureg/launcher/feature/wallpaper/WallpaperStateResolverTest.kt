@@ -1,10 +1,14 @@
 package io.pureg.launcher.feature.wallpaper.domain
 
+import io.pureg.launcher.core.wallpaper.WeatherCondition as CoreWeatherCondition
+import io.pureg.launcher.feature.weather.MoonPhaseCalculator as WeatherMoonPhaseCalculator
+import io.pureg.launcher.feature.weather.WeatherState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -271,12 +275,22 @@ class WallpaperStateResolverTest {
     }
 
     @Test
-    fun `noite preserva reflexo natural da fotografia sem reflexo sintetico e mantem fase lunar`() {
+    fun `lua dinamica e seletiva ativa apenas em NIGHT CLEAR ou PARTLY_CLOUDY e desligada em CLOUDY ou oclusao`() {
         val lookup = FakeLookup(
-            availableFiles = setOf("winter_night_clear.webp", "summer_day_clear.webp"),
+            availableFiles = setOf(
+                "winter_night_clear.webp",
+                "winter_night_partly_cloudy.webp",
+                "winter_night_cloudy.webp",
+                "winter_night_fog.webp",
+                "winter_night_rain.webp",
+                "winter_night_snow.webp",
+                "winter_night_storm_dry_dark.webp",
+                "winter_night_storm_wet_dark.webp",
+                "summer_day_clear.webp",
+            ),
         )
-        // Data de Quarto Minguante (~22 dias após Lua Nova): o cálculo astronómico mantém-se para MoonPhaseIcon/previsão
-        val snapshot = WeatherSnapshot(
+        // Data de Quarto Minguante (~22 dias após Lua Nova): lua iluminada e fora de Lua Nova
+        val baseNight = WeatherSnapshot(
             cityName = "Lisbon",
             latitude = 38.7223,
             longitude = -9.1393,
@@ -290,18 +304,54 @@ class WallpaperStateResolverTest {
             timezoneId = "UTC",
             updatedAtMillis = 1_000L,
         )
-        val nightScene = WallpaperStateResolver.resolveScene(
-            snapshot = snapshot,
-            nowInstant = Instant.parse("2026-01-11T21:30:00Z"),
-            fallbackZoneId = ZoneOffset.UTC,
-            previewOverride = WallpaperPreviewOverride(enabled = false),
-            assetLookup = lookup,
+        fun resolveNight(wmoCode: Int, clouds: Int, precip: Double = 0.0) =
+            WallpaperStateResolver.resolveScene(
+                snapshot = baseNight.copy(wmoCode = wmoCode, cloudCoverPercent = clouds, precipitationMm = precip),
+                nowInstant = Instant.parse("2026-01-11T21:30:00Z"),
+                fallbackZoneId = ZoneOffset.UTC,
+                previewOverride = WallpaperPreviewOverride(enabled = false),
+                assetLookup = lookup,
+            )
+
+        val clearScene = resolveNight(wmoCode = 0, clouds = 10)
+        assertEquals(DayPeriod.NIGHT, clearScene.period)
+        assertEquals(WeatherCondition.CLEAR, clearScene.condition)
+        assertTrue(clearScene.celestial.moon.phaseIndex in 1..7)
+        assertEquals(CelestialStage.EARLY, clearScene.celestial.moon.stage)
+        assertTrue("NIGHT + CLEAR deve ativar Lua sintética", clearScene.celestial.moon.isVisible)
+        assertTrue("NIGHT + CLEAR deve ter reflexo lunar subtil", clearScene.showWaterReflection)
+        assertTrue(clearScene.reflectionAlpha in 0.01f..0.26f)
+
+        val partlyCloudyScene = resolveNight(wmoCode = 2, clouds = 45)
+        assertEquals(WeatherCondition.PARTLY_CLOUDY, partlyCloudyScene.condition)
+        assertTrue("NIGHT + PARTLY_CLOUDY deve ativar Lua sintética", partlyCloudyScene.celestial.moon.isVisible)
+        assertTrue(
+            "Lua em PARTLY_CLOUDY deve estar atenuada face a CLEAR",
+            partlyCloudyScene.celestial.moon.alpha < clearScene.celestial.moon.alpha,
         )
-        assertEquals(DayPeriod.NIGHT, nightScene.period)
-        assertTrue(nightScene.celestial.moon.phaseIndex in 1..7)
-        assertEquals(CelestialStage.EARLY, nightScene.celestial.moon.stage)
-        assertFalse("À noite não deve desenhar reflexo sintético sobre a água", nightScene.showWaterReflection)
-        assertEquals(0f, nightScene.reflectionAlpha, 0.0001f)
+        assertTrue(partlyCloudyScene.showWaterReflection)
+
+        val cloudyScene = resolveNight(wmoCode = 3, clouds = 85)
+        assertEquals(WeatherCondition.CLOUDY, cloudyScene.condition)
+        assertFalse("NIGHT + CLOUDY deve desligar Lua sintética (foto já tem lua)", cloudyScene.celestial.moon.isVisible)
+        assertEquals(0f, cloudyScene.celestial.moon.alpha, 0.0001f)
+        assertFalse(cloudyScene.showWaterReflection)
+        assertEquals(0f, cloudyScene.reflectionAlpha, 0.0001f)
+
+        val occluded = listOf(
+            Triple(45, 100, 0.0), // FOG
+            Triple(61, 95, 2.0),  // RAIN
+            Triple(73, 95, 1.5),  // SNOW
+            Triple(95, 90, 0.0),  // STORM_DRY
+            Triple(96, 95, 4.0),  // STORM_WET
+        )
+        for ((wmo, clouds, precip) in occluded) {
+            val scene = resolveNight(wmoCode = wmo, clouds = clouds, precip = precip)
+            assertFalse("WMO $wmo deve desligar Lua sintética", scene.celestial.moon.isVisible)
+            assertEquals(0f, scene.celestial.moon.alpha, 0.0001f)
+            assertFalse("WMO $wmo não deve desenhar reflexo sintético", scene.showWaterReflection)
+            assertEquals(0f, scene.reflectionAlpha, 0.0001f)
+        }
     }
 
     @Test
@@ -381,5 +431,108 @@ class WallpaperStateResolverTest {
         assertTrue(stormScene.isStormActive)
         assertEquals("asset://winter_night_storm_wet_flash.webp", stormScene.flashImageUri)
         assertEquals("asset://winter_night_storm_wet_dark.webp", stormScene.primaryImageUri)
+    }
+
+    @Test
+    fun `previewOverride nao contamina dados reais nem calculo lunar meteorologico e isNight segue sol real`() {
+        val lookup = FakeLookup(
+            availableFiles = setOf(
+                "summer_day_clear.webp",
+                "winter_night_storm_wet_dark.webp",
+                "winter_night_storm_wet_flash.webp",
+            ),
+        )
+        // Snapshot real: céu limpo com 10% de nuvens às 12:30 UTC (dia astronómico real)
+        val realSnapshot = baseDaySnapshot.copy(
+            wmoCode = 0,
+            cloudCoverPercent = 10,
+            precipitationMm = 0.0,
+            isDay = false, // Simula flag cached stale da API
+        )
+        val previewInstant = Instant.parse("2026-07-15T12:30:00Z")
+        val previewScene = WallpaperStateResolver.resolveScene(
+            snapshot = realSnapshot,
+            nowInstant = previewInstant,
+            fallbackZoneId = ZoneOffset.UTC,
+            previewOverride = WallpaperPreviewOverride(
+                enabled = true,
+                season = Season.WINTER,
+                weatherCondition = WeatherCondition.STORM_WET,
+                timeOfDayMinutes = 23 * 60,
+                moonPhaseIndex = 0,
+            ),
+            assetLookup = lookup,
+        )
+        assertTrue(previewScene.isPreviewMode)
+        assertEquals(95, previewScene.cloudCoverPercent)
+
+        // O estado meteorológico real e o cálculo lunar usam sempre o cloudCover real (10%), nunca o da preview (95%)
+        val realWeatherState = WeatherState(
+            cityName = realSnapshot.cityName,
+            temperatureCelsius = 22,
+            condition = CoreWeatherCondition.CLEAR,
+            cloudCoverPercent = realSnapshot.cloudCoverPercent,
+            isNight = WallpaperStateResolver.resolveAstronomicalIsNight(
+                snapshot = realSnapshot,
+                nowInstant = previewInstant,
+                fallbackZoneId = ZoneOffset.UTC,
+                fallbackIsNight = !realSnapshot.isDay,
+            ),
+        )
+        assertFalse("Às 12:30 entre nascer 05:20 e pôr 19:55 deve ser dia astronómico real", realWeatherState.isNight)
+        val realMoon = WeatherMoonPhaseCalculator.calculate(
+            epochMillisUtc = previewInstant.toEpochMilli(),
+            condition = realWeatherState.condition,
+            cloudCoverPercent = realWeatherState.cloudCoverPercent,
+        )
+        val contaminatedMoon = WeatherMoonPhaseCalculator.calculate(
+            epochMillisUtc = previewInstant.toEpochMilli(),
+            condition = realWeatherState.condition,
+            cloudCoverPercent = previewScene.cloudCoverPercent,
+        )
+        assertFalse("Nuvens reais (10%) não devem ocluir a lua", realMoon.isObscuredByClouds)
+        assertTrue("Nuvens de preview (95%) ocluiriam erradamente a lua", contaminatedMoon.isObscuredByClouds)
+
+        // Crepúsculo astronómico: 05:19 é noite, 05:30 é dia, 19:40 é dia, 19:55 é noite
+        assertTrue(
+            WallpaperStateResolver.resolveAstronomicalIsNight(
+                realSnapshot,
+                Instant.parse("2026-07-15T05:19:00Z"),
+                ZoneOffset.UTC,
+            ),
+        )
+        assertFalse(
+            WallpaperStateResolver.resolveAstronomicalIsNight(
+                realSnapshot,
+                Instant.parse("2026-07-15T05:30:00Z"),
+                ZoneOffset.UTC,
+            ),
+        )
+        assertFalse(
+            WallpaperStateResolver.resolveAstronomicalIsNight(
+                realSnapshot,
+                Instant.parse("2026-07-15T19:40:00Z"),
+                ZoneOffset.UTC,
+            ),
+        )
+        assertTrue(
+            WallpaperStateResolver.resolveAstronomicalIsNight(
+                realSnapshot,
+                Instant.parse("2026-07-15T19:55:00Z"),
+                ZoneOffset.UTC,
+            ),
+        )
+
+        // Garante que HomeScreen e WeatherForecastSideSheet não leem scene?.cloudCoverPercent
+        val homeSrc = listOf(
+            File("app/src/main/java/io/pureg/launcher/ui/screens/HomeScreen.kt"),
+            File("src/main/java/io/pureg/launcher/ui/screens/HomeScreen.kt"),
+        ).first { it.exists() }.readText()
+        val sheetSrc = listOf(
+            File("app/src/main/java/io/pureg/launcher/ui/components/WeatherForecastSideSheet.kt"),
+            File("src/main/java/io/pureg/launcher/ui/components/WeatherForecastSideSheet.kt"),
+        ).first { it.exists() }.readText()
+        assertFalse(homeSrc.contains("scene?.cloudCoverPercent"))
+        assertFalse(sheetSrc.contains("scene?.cloudCoverPercent"))
     }
 }

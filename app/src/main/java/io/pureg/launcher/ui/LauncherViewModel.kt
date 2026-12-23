@@ -707,7 +707,9 @@ class LauncherViewModel(
             null
         }
         // Dia/Noite real: segue a cena do wallpaper dinâmico (incluindo o preview QA);
-        // sem cena (wallpaper dinâmico desligado) força NIGHT — o fundo estático é escuro.
+        // sem cena (wallpaper dinâmico desligado) usa a janela solar canónica de
+        // WallpaperStateResolver.resolveDayPeriod (DAY entre 07:30 e 18:30; SUNRISE/SUNSET
+        // mantêm o acabamento escuro na TV).
         val detectedDayPeriod = liquidGlassDayPeriod(resolvedWallpaperScene?.period)
         val dayPeriod = prefs.glassDayNightMode.resolveDayPeriod(detectedDayPeriod)
         val dynamicWallpaperUiState = DynamicWallpaperUiState(
@@ -775,6 +777,7 @@ class LauncherViewModel(
                 isSyncing = wallpaperSnapshot.control.isSyncing,
                 hasError = wallpaperSnapshot.lastSyncError != null &&
                     prefs.cachedTemperatureCelsius == null,
+                nowInstant = Instant.ofEpochMilli(orbitBucketMillis),
             ),
             personalMessageState = PersonalMessageUiState(
                 isEnabled = prefs.personalMessageEnabled,
@@ -1396,8 +1399,12 @@ class LauncherViewModel(
                 hasError = false,
                 cityName = city,
                 currentTempCelsius = cached.current.temperatureCelsius.roundToInt(),
-                currentCondition = OpenMeteoParser.mapWmoCodeToCondition(cached.current.wmoCode),
-                isNight = !cached.current.isDay,
+                currentCondition = OpenMeteoParser.mapWmoCodeToCondition(
+                    wmoCode = cached.current.wmoCode,
+                    cloudCoverPercent = cached.current.cloudCoverPercent,
+                ),
+                currentCloudCoverPercent = cached.current.cloudCoverPercent,
+                isNight = resolveForecastIsNight(cached.current, city, lat, lon, now),
                 hourly = cached.hourly,
                 daily = cached.daily,
             )
@@ -1411,6 +1418,7 @@ class LauncherViewModel(
             cityName = city,
             currentTempCelsius = weather.temperatureCelsius,
             currentCondition = weather.condition,
+            currentCloudCoverPercent = weather.cloudCoverPercent,
             isNight = weather.isNight,
             hourly = snapshot?.forecast?.hourly.orEmpty(),
             daily = snapshot?.forecast?.daily.orEmpty(),
@@ -1424,10 +1432,11 @@ class LauncherViewModel(
             }
             val forecast = result.getOrNull()
             if (forecast != null) {
+                val syncedAt = System.currentTimeMillis()
                 cachedExtendedSnapshot = ExtendedForecastCache(
                     lat = lat,
                     lon = lon,
-                    atMillis = System.currentTimeMillis(),
+                    atMillis = syncedAt,
                     forecast = forecast,
                 )
                 if (!_weatherDetailState.value.isOpen) return@launch
@@ -1437,8 +1446,12 @@ class LauncherViewModel(
                     hasError = false,
                     cityName = city,
                     currentTempCelsius = forecast.current.temperatureCelsius.roundToInt(),
-                    currentCondition = OpenMeteoParser.mapWmoCodeToCondition(forecast.current.wmoCode),
-                    isNight = !forecast.current.isDay,
+                    currentCondition = OpenMeteoParser.mapWmoCodeToCondition(
+                        wmoCode = forecast.current.wmoCode,
+                        cloudCoverPercent = forecast.current.cloudCoverPercent,
+                    ),
+                    currentCloudCoverPercent = forecast.current.cloudCoverPercent,
+                    isNight = resolveForecastIsNight(forecast.current, city, lat, lon, syncedAt),
                     hourly = forecast.hourly,
                     daily = forecast.daily,
                 )
@@ -1456,6 +1469,31 @@ class LauncherViewModel(
         weatherDetailJob = null
         _weatherDetailState.value = _weatherDetailState.value.copy(isOpen = false)
     }
+
+    private fun resolveForecastIsNight(
+        current: io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient.OpenMeteoForecast,
+        cityName: String,
+        latitude: Double,
+        longitude: Double,
+        nowEpochMillis: Long,
+    ): Boolean = io.pureg.launcher.feature.wallpaper.domain.WallpaperStateResolver.resolveAstronomicalIsNight(
+        snapshot = io.pureg.launcher.feature.wallpaper.domain.WeatherSnapshot(
+            cityName = cityName,
+            latitude = latitude,
+            longitude = longitude,
+            wmoCode = current.wmoCode,
+            cloudCoverPercent = current.cloudCoverPercent,
+            precipitationMm = current.precipitationMm,
+            isDay = current.isDay,
+            temperatureCelsius = current.temperatureCelsius,
+            sunriseEpochMillis = current.sunriseEpochMillis,
+            sunsetEpochMillis = current.sunsetEpochMillis,
+            timezoneId = current.timezoneId,
+            updatedAtMillis = nowEpochMillis,
+        ),
+        nowInstant = Instant.ofEpochMilli(nowEpochMillis),
+        fallbackIsNight = !current.isDay,
+    )
 
     fun setPersonalMessageEnabled(enabled: Boolean) {
         viewModelScope.launch {

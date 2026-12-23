@@ -464,7 +464,13 @@ fun AppsScreen(
                                 LazyVerticalGrid(
                                     state = hiddenGridState,
                                     columns = GridCells.Fixed(iconMetrics.gridColumns),
-                                    modifier = Modifier.fillMaxSize(),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .verticalFadingEdges(
+                                            topHeight = 14.dp,
+                                            bottomHeight = 26.dp,
+                                            enabled = !ultraLight,
+                                        ),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
                                     horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
                                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -527,7 +533,12 @@ fun AppsScreen(
                             columns = GridCells.Fixed(iconMetrics.gridColumns),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1f),
+                                .weight(1f)
+                                .verticalFadingEdges(
+                                    topHeight = 14.dp,
+                                    bottomHeight = 26.dp,
+                                    enabled = !ultraLight,
+                                ),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -537,6 +548,7 @@ fun AppsScreen(
                                 key = { _, app -> "hidden_${app.packageName}" },
                                 contentType = { _, _ -> "hidden_app_tile" },
                             ) { index, app ->
+                                val useDayMaterialHiddenPlate = scheme.profile.isMaterial && scheme.isDay
                                 PureGAppIconCard(
                                     app = app,
                                     metrics = iconMetrics,
@@ -548,6 +560,8 @@ fun AppsScreen(
                                     fillAvailableWidth = true,
                                     labelColorOverride = scheme.onSurface,
                                     focusedLabelColorOverride = scheme.onSurface,
+                                    labelBackdropColor = if (useDayMaterialHiddenPlate) Color.White.copy(alpha = 0.76f) else null,
+                                    labelBackdropBorderColor = if (useDayMaterialHiddenPlate) Color.Black.copy(alpha = 0.08f) else null,
                                     surfaceModifier = tileFocusModifier(app, index, hiddenTileModifier(index)),
                                 )
                             }
@@ -629,6 +643,7 @@ fun AppsScreen(
                     }
 
                     val renderEntryTile: @Composable (Int, AppsGridEntry, Modifier, Boolean, Boolean, Int) -> Unit = { idx, entry, mod, fillWidth, useSchemeLabels, cols ->
+                        val useDayMaterialPlate = scheme.profile.isMaterial && scheme.isDay && !useSchemeLabels
                         val firstItemModifier = if (idx == firstVisibleNormalIndex) {
                             mod
                                 .focusRequester(firstGridItemFocusRequester)
@@ -668,8 +683,10 @@ fun AppsScreen(
                                     onFinishMove = onFinishMoveMode,
                                     showFavoriteBadge = true,
                                     fillAvailableWidth = fillWidth,
-                                    labelColorOverride = if (useSchemeLabels) scheme.onSurface else null,
-                                    focusedLabelColorOverride = if (useSchemeLabels) scheme.onSurface else null,
+                                    labelColorOverride = if (useSchemeLabels || useDayMaterialPlate) scheme.onSurface else null,
+                                    focusedLabelColorOverride = if (useSchemeLabels || useDayMaterialPlate) scheme.onSurface else null,
+                                    labelBackdropColor = if (useDayMaterialPlate) Color.White.copy(alpha = 0.76f) else null,
+                                    labelBackdropBorderColor = if (useDayMaterialPlate) Color.Black.copy(alpha = 0.08f) else null,
                                     surfaceModifier = tileFocusModifier(app, idx, firstItemModifier),
                                 )
                             }
@@ -686,7 +703,13 @@ fun AppsScreen(
                             LazyVerticalGrid(
                                 state = normalGridState,
                                 columns = GridCells.Fixed(gridCols),
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalFadingEdges(
+                                        topHeight = 14.dp,
+                                        bottomHeight = 26.dp,
+                                        enabled = !ultraLight,
+                                    ),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
                                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -789,7 +812,13 @@ fun AppsScreen(
                     LazyVerticalGrid(
                         state = normalGridState,
                         columns = GridCells.Fixed(iconMetrics.gridColumns),
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalFadingEdges(
+                                topHeight = 14.dp,
+                                bottomHeight = 26.dp,
+                                enabled = !ultraLight,
+                            ),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -1055,51 +1084,56 @@ private fun AppsLightEmptyState(
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 32.dp, vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
+        val emptyShape = RoundedCornerShape(scheme.cardRadius)
+        Column(
             modifier = Modifier
-                .size(48.dp)
-                .background(scheme.primaryContainer.copy(alpha = 0.72f), CircleShape),
-            contentAlignment = Alignment.Center,
+                .background(scheme.sheetSurface, emptyShape)
+                .border(1.dp, scheme.sheetBorder, emptyShape)
+                .padding(horizontal = 36.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = null,
-                tint = scheme.onPrimaryContainer,
-                modifier = Modifier.size(24.dp),
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(scheme.primaryContainer.copy(alpha = 0.72f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    tint = scheme.onPrimaryContainer,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = scheme.headlineFont,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 20.sp,
+                ),
+                color = scheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = scheme.bodyFont,
+                    fontSize = 14.sp,
+                ),
+                color = scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = scheme.headlineFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 20.sp,
-                shadow = scheme.wallpaperTextShadow,
-            ),
-            color = scheme.wallpaperText,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = scheme.bodyFont,
-                fontSize = 14.sp,
-                shadow = scheme.wallpaperTextShadow,
-            ),
-            color = scheme.wallpaperText.copy(alpha = 0.84f),
-            textAlign = TextAlign.Center,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

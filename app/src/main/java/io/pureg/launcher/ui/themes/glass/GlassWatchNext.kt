@@ -43,7 +43,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import io.pureg.launcher.ui.components.topFadingEdge
+import io.pureg.launcher.ui.components.horizontalFadingEdges
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
@@ -107,7 +108,7 @@ fun GlassWatchNextSheet(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 48.dp, end = 48.dp, top = 4.dp),
+            .padding(start = 48.dp, end = 48.dp, top = 4.dp, bottom = 27.dp),
         verticalArrangement = Arrangement.Bottom,
     ) {
         Spacer(modifier = Modifier.height(16.dp))
@@ -199,7 +200,7 @@ fun GlassWatchNextSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .topFadingEdge(height = 18.dp, enabled = !ultraLight),
+                    .verticalFadingEdges(topHeight = 18.dp, bottomHeight = 20.dp, enabled = !ultraLight),
                 contentPadding = PaddingValues(top = 6.dp, bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
@@ -276,7 +277,9 @@ fun GlassWatchNextSheet(
 
                         LazyRow(
                             state = rowState,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalFadingEdges(startWidth = 18.dp, endWidth = 18.dp, enabled = !ultraLight),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -352,7 +355,7 @@ private fun GlassWatchNextResumeButton(
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border(BorderStroke(1.dp, tokens.border), shape = buttonShape),
-            focusedBorder = Border.None,
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = buttonShape),
         ),
         glow = ClickableSurfaceDefaults.glow(
             glow = Glow.None,
@@ -447,7 +450,7 @@ private fun GlassWatchNextCard(
                 ),
                 shape = cardShape,
             ),
-            focusedBorder = Border.None,
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = cardShape),
         ),
         glow = ClickableSurfaceDefaults.glow(
             glow = Glow.None,

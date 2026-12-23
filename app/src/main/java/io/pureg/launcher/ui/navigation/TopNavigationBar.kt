@@ -148,13 +148,14 @@ fun TopNavigationBar(
         modifier = modifier
             .fillMaxWidth()
             .then(scrimModifier)
-            .padding(start = 48.dp, end = 48.dp, top = 16.dp, bottom = 8.dp),
+            .padding(start = 48.dp, end = 48.dp, top = 26.dp, bottom = 8.dp),
     ) {
         val resolvedSettingsRequester = settingsIconFocusRequester ?: tabFocusRequesters[LauncherDestination.SETTINGS]
         val vpnFocusRequester = remember { FocusRequester() }
+        val resolvedNotificationsRequester = notificationsFocusRequester ?: remember { FocusRequester() }
         val rightOfLeftClusterRequester = when {
             showVpnButton -> vpnFocusRequester
-            showNotificationsButton && notificationsFocusRequester != null -> notificationsFocusRequester
+            showNotificationsButton -> resolvedNotificationsRequester
             else -> resolvedSettingsRequester
         }
         val lastPrimaryDestination = primaryTabs.lastOrNull()
@@ -222,7 +223,7 @@ fun TopNavigationBar(
                     showNotificationsButton = showNotificationsButton,
                     notificationsBadgeCount = notificationsBadgeCount,
                     onNotificationsClick = onNotificationsClick,
-                    notificationsFocusRequester = notificationsFocusRequester,
+                    notificationsFocusRequester = resolvedNotificationsRequester,
                     currentDestination = currentDestination,
                     resolvedSettingsRequester = resolvedSettingsRequester,
                     leftOfRightControlsRequester = leftOfRightControlsRequester,
@@ -282,7 +283,7 @@ fun TopNavigationBar(
                     showNotificationsButton = showNotificationsButton,
                     notificationsBadgeCount = notificationsBadgeCount,
                     onNotificationsClick = onNotificationsClick,
-                    notificationsFocusRequester = notificationsFocusRequester,
+                    notificationsFocusRequester = resolvedNotificationsRequester,
                     currentDestination = currentDestination,
                     resolvedSettingsRequester = resolvedSettingsRequester,
                     leftOfRightControlsRequester = leftOfRightControlsRequester,
@@ -974,7 +975,7 @@ private fun SettingsIconButton(
                         .align(Alignment.TopEnd)
                         .padding(top = 6.dp, end = 6.dp)
                         .size(8.dp)
-                        .background(scheme.success, CircleShape)
+                        .background(if (scheme.profile.isNothing) scheme.accent else scheme.success, CircleShape)
                         .border(1.dp, scheme.surfaceContainerLowest, CircleShape),
                 )
             }
@@ -993,7 +994,12 @@ private fun TopBarVpnIconButton(
     var isFocused by remember { mutableStateOf(false) }
     val isNothing = scheme.profile.isNothing
     val btnShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
-    val statusDotColor = if (isVpnActive) scheme.success else scheme.error
+    val statusDotColor = when {
+        isNothing && isVpnActive -> scheme.onSurface
+        isNothing -> scheme.accent
+        isVpnActive -> scheme.success
+        else -> scheme.error
+    }
     val normalBg = resolveUtilityContainerColor(scheme, darkCinemaTopBar)
     val normalIconColor = if (darkCinemaTopBar && !scheme.isDay) scheme.wallpaperTextMuted else scheme.onSurface
     val iconTint = if (isFocused) scheme.itemFocusedText else normalIconColor

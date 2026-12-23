@@ -2,6 +2,7 @@ package io.pureg.launcher.ui.themes.glass
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -142,10 +143,10 @@ internal fun GlassSettingsScreen(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            // 1. Painel flutuante de categorias (pílulas tvOS 999.dp)
+            // 1. Painel flutuante de categorias (pílulas tvOS 999.dp; 264.dp evita truncar pt-PT)
             Column(
                 modifier = Modifier
-                    .width(232.dp)
+                    .width(264.dp)
                     .heightIn(max = 470.dp)
                     .fillMaxHeight()
                     .glassTvOsSurface(
@@ -154,6 +155,7 @@ internal fun GlassSettingsScreen(
                         ultraLight = ultraLight,
                     )
                     .padding(10.dp)
+                    .verticalFadingEdges(topHeight = 14.dp, bottomHeight = 18.dp, enabled = !ultraLight)
                     .verticalScroll(androidx.compose.foundation.rememberScrollState())
                     .focusGroup(),
                 verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
@@ -214,9 +216,9 @@ internal fun GlassSettingsScreen(
                         ),
                         border = SelectableSurfaceDefaults.border(
                             border = Border.None,
-                            selectedBorder = Border.None,
-                            focusedBorder = Border.None,
-                            focusedSelectedBorder = Border.None,
+                            selectedBorder = Border(BorderStroke(1.dp, scheme.focusRingColor.copy(alpha = 0.45f)), shape = PureGPillShape),
+                            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = PureGPillShape),
+                            focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = PureGPillShape),
                         ),
                         scale = SelectableSurfaceDefaults.scale(
                             focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB,
@@ -250,7 +252,7 @@ internal fun GlassSettingsScreen(
                                     fontSize = 14.sp,
                                 ),
                                 color = ink,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
@@ -286,7 +288,7 @@ internal fun GlassSettingsScreen(
                     ),
                     border = androidx.tv.material3.ClickableSurfaceDefaults.border(
                         border = Border.None,
-                        focusedBorder = Border.None,
+                        focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = PureGPillShape),
                     ),
                     scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(
                         focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB,

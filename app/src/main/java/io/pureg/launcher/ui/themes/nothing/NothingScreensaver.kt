@@ -68,6 +68,10 @@ internal fun NothingScreensaver(
             .fillMaxSize()
             .padding(horizontal = 48.dp, vertical = 32.dp),
     ) {
+        val chipShape = nothingChipShape(scheme)
+        val topPlateBg = if (scheme.isDay) Color.White.copy(alpha = 0.74f) else Color.Black.copy(alpha = 0.62f)
+        val topPlateBorder = if (scheme.isDay) scheme.sheetBorder else Color.White.copy(alpha = 0.16f)
+        val topPlateText = if (scheme.isDay) scheme.onSurface else Color.White
         if (model.hasHud) {
             Row(
                 modifier = Modifier
@@ -77,27 +81,39 @@ internal fun NothingScreensaver(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(
+                    modifier = Modifier
+                        .background(topPlateBg, chipShape)
+                        .border(1.dp, topPlateBorder, chipShape)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     DotIndicator(color = tokens.focusDot, sizeDp = 8.dp)
                     NothingMonoLabel(
                         text = stringResource(R.string.screensaver_locked_badge),
-                        color = scheme.onSurfaceVariant,
+                        color = topPlateText,
                         fontSizeSp = 12,
                     )
                 }
-                model.weatherCityText?.let { weather ->
-                    NothingMonoLabel(
-                        text = weather,
-                        color = scheme.onSurfaceVariant,
-                        fontSizeSp = 12,
-                    )
+                (model.weatherFullLine ?: model.weatherCityText)?.let { weather ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .widthIn(max = 520.dp)
+                            .padding(start = 16.dp)
+                            .background(topPlateBg, chipShape)
+                            .border(1.dp, topPlateBorder, chipShape)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        NothingMonoLabel(
+                            text = weather,
+                            color = topPlateText,
+                            fontSizeSp = 12,
+                        )
+                    }
                 }
             }
         }
-
-        val chipShape = nothingChipShape(scheme)
         val centerPlateBg = if (scheme.isDay) {
             Color.White.copy(alpha = 0.72f)
         } else {
@@ -170,64 +186,75 @@ internal fun NothingScreensaver(
             }
         }
 
-        model.nowPlaying?.let { media ->
-            val title = media.title.ifBlank { stringResource(R.string.home_now_playing_title) }
-            val source = media.appLabel.ifBlank { media.artist }
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .widthIn(max = 420.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    DotIndicator(color = tokens.focusDot, sizeDp = 8.dp)
-                    NothingMonoLabel(
-                        text = stringResource(R.string.screensaver_now_playing_prefix, source),
-                        color = scheme.onSurfaceVariant,
-                        fontSizeSp = 11,
-                    )
-                }
-                Text(
-                    text = if (media.artist.isNotBlank()) "$title — ${media.artist}" else title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = scheme.headlineFont,
-                        fontSize = 15.sp,
-                        lineHeight = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.4.sp,
-                        shadow = heroTextShadow,
-                    ),
-                    color = if (scheme.isDay) scheme.onSurface else Color.White,
-                    textAlign = TextAlign.Start,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-
-        Box(
+        Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 2.dp)
-                .background(
-                    color = if (scheme.isDay) Color.White.copy(alpha = 0.80f) else Color.Black.copy(alpha = 0.68f),
-                    shape = chipShape,
-                )
-                .border(
-                    width = 1.dp,
-                    color = if (scheme.isDay) scheme.sheetBorder else Color.White.copy(alpha = 0.16f),
-                    shape = chipShape,
-                )
-                .padding(horizontal = 16.dp, vertical = 7.dp),
+                .fillMaxWidth()
+                .padding(bottom = 2.dp),
+            horizontalArrangement = if (model.nowPlaying != null) Arrangement.SpaceBetween else Arrangement.Center,
+            verticalAlignment = Alignment.Bottom,
         ) {
-            NothingMonoLabel(
-                text = stringResource(R.string.screensaver_exit_hint),
-                color = if (scheme.isDay) scheme.onSurface else Color.White,
-                fontSizeSp = 12,
-            )
+            model.nowPlaying?.let { media ->
+                val title = media.title.ifBlank { stringResource(R.string.home_now_playing_title) }
+                val source = media.appLabel.ifBlank { media.artist }
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .widthIn(max = 420.dp)
+                        .padding(end = 24.dp)
+                        .background(topPlateBg, nothingPanelShape(scheme))
+                        .border(1.dp, topPlateBorder, nothingPanelShape(scheme))
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        DotIndicator(color = tokens.focusDot, sizeDp = 8.dp)
+                        NothingMonoLabel(
+                            text = stringResource(R.string.screensaver_now_playing_prefix, source),
+                            color = if (scheme.isDay) scheme.onSurfaceVariant else Color.White.copy(alpha = 0.78f),
+                            fontSizeSp = 11,
+                        )
+                    }
+                    Text(
+                        text = if (media.artist.isNotBlank()) "$title — ${media.artist}" else title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = scheme.headlineFont,
+                            fontSize = 15.sp,
+                            lineHeight = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.4.sp,
+                            shadow = heroTextShadow,
+                        ),
+                        color = if (scheme.isDay) scheme.onSurface else Color.White,
+                        textAlign = TextAlign.Start,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .background(
+                        color = if (scheme.isDay) Color.White.copy(alpha = 0.80f) else Color.Black.copy(alpha = 0.68f),
+                        shape = chipShape,
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = if (scheme.isDay) scheme.sheetBorder else Color.White.copy(alpha = 0.16f),
+                        shape = chipShape,
+                    )
+                    .padding(horizontal = 16.dp, vertical = 7.dp),
+            ) {
+                NothingMonoLabel(
+                    text = stringResource(R.string.screensaver_exit_hint),
+                    color = if (scheme.isDay) scheme.onSurface else Color.White,
+                    fontSizeSp = 12,
+                )
+            }
         }
     }
 }

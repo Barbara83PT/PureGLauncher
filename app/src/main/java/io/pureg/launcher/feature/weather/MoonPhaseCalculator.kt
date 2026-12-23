@@ -4,10 +4,9 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import io.pureg.launcher.R
 import io.pureg.launcher.core.wallpaper.WeatherCondition
+import io.pureg.launcher.feature.wallpaper.domain.MoonPhaseCalculator as AstronomicalMoonPhaseCalculator
+import io.pureg.launcher.feature.wallpaper.domain.WallpaperStateResolver
 import java.time.Instant
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
@@ -54,57 +53,50 @@ data class MoonWeatherInfo(
 }
 
 /**
- * Motor astronómico offline das fases da Lua usando o mês sinódico médio (`29.53058867` dias)
- * a partir da Lua Nova de referência `2000-01-06T18:14:00Z`.
+ * Adaptador meteorológico das fases da Lua: delega o cálculo astronómico único para
+ * [AstronomicalMoonPhaseCalculator] e aplica a regra de oclusão por nuvens usando
+ * [WallpaperStateResolver.CLOUD_COVER_MOON_OBSCURED_MIN_PERCENT].
  */
 object MoonPhaseCalculator {
 
-    const val SYNODIC_MONTH_DAYS: Double = 29.53058867
-    val REFERENCE_NEW_MOON: Instant = Instant.parse("2000-01-06T18:14:00Z")
-
-    private const val MILLIS_PER_DAY = 86_400_000.0
-    private const val OBSCURED_CLOUD_THRESHOLD_PERCENT = 75
+    const val SYNODIC_MONTH_DAYS: Double = AstronomicalMoonPhaseCalculator.SYNODIC_MONTH_DAYS
+    val REFERENCE_NEW_MOON: Instant = AstronomicalMoonPhaseCalculator.REFERENCE_NEW_MOON
 
     fun calculate(
         epochMillisUtc: Long,
         condition: WeatherCondition = WeatherCondition.CLEAR,
         cloudCoverPercent: Int? = null,
-    ): MoonWeatherInfo {
-        val refMillis = REFERENCE_NEW_MOON.toEpochMilli()
-        val elapsedDays = (epochMillisUtc - refMillis).toDouble() / MILLIS_PER_DAY
-        val moonAgeDays = ((elapsedDays % SYNODIC_MONTH_DAYS) + SYNODIC_MONTH_DAYS) % SYNODIC_MONTH_DAYS
-        val phaseFraction = moonAgeDays / SYNODIC_MONTH_DAYS
-        val illuminationFraction = ((1.0 - cos(2.0 * PI * phaseFraction)) / 2.0)
-            .coerceIn(0.0, 1.0)
-        val illuminationPercent = (illuminationFraction * 100.0)
-            .roundToInt()
-            .coerceIn(0, 100)
-        val phaseIndex = floor(((phaseFraction + (1.0 / 16.0)) % 1.0) * 8.0)
-            .toInt()
-            .coerceIn(0, 7)
-        return MoonWeatherInfo(
-            phase = MoonPhase.fromIndex(phaseIndex),
-            illuminationPercent = illuminationPercent,
-            isObscuredByClouds = isObscuredByClouds(condition, cloudCoverPercent),
-            moonAgeDays = moonAgeDays,
-        )
-    }
+    ): MoonWeatherInfo = calculate(
+        instant = Instant.ofEpochMilli(epochMillisUtc),
+        condition = condition,
+        cloudCoverPercent = cloudCoverPercent,
+    )
 
     fun calculate(
         instant: Instant,
         condition: WeatherCondition = WeatherCondition.CLEAR,
         cloudCoverPercent: Int? = null,
-    ): MoonWeatherInfo = calculate(
-        epochMillisUtc = instant.toEpochMilli(),
-        condition = condition,
-        cloudCoverPercent = cloudCoverPercent,
-    )
+    ): MoonWeatherInfo {
+        val astro = AstronomicalMoonPhaseCalculator.calculate(instant)
+        val illuminationPercent = (astro.illuminationFraction * 100.0)
+            .roundToInt()
+            .coerceIn(0, 100)
+        return MoonWeatherInfo(
+            phase = MoonPhase.fromIndex(astro.moonPhaseIndex),
+            illuminationPercent = illuminationPercent,
+            isObscuredByClouds = isObscuredByClouds(condition, cloudCoverPercent),
+            moonAgeDays = astro.moonAgeDays,
+        )
+    }
 
     fun isObscuredByClouds(
         condition: WeatherCondition,
         cloudCoverPercent: Int? = null,
     ): Boolean {
-        if (cloudCoverPercent != null && cloudCoverPercent >= OBSCURED_CLOUD_THRESHOLD_PERCENT) {
+        if (
+            cloudCoverPercent != null &&
+            cloudCoverPercent >= WallpaperStateResolver.CLOUD_COVER_MOON_OBSCURED_MIN_PERCENT
+        ) {
             return true
         }
         return when (condition) {
@@ -114,7 +106,9 @@ object MoonPhaseCalculator {
             WeatherCondition.STORM,
             WeatherCondition.FOG,
             -> true
-            WeatherCondition.CLEAR -> false
+            WeatherCondition.CLEAR,
+            WeatherCondition.PARTLY_CLOUDY,
+            -> false
         }
     }
 }

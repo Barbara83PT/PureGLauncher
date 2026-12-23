@@ -53,6 +53,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.components.DpadConfirmKeyGuard
@@ -84,7 +85,7 @@ internal fun NothingSideSheetPanel(
 
     fun dismissAndRestoreFocus() {
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
 
     BackHandler { dismissAndRestoreFocus() }
@@ -142,7 +143,7 @@ internal fun NothingSideSheetPanel(
                         Text(
                             text = title.uppercase(),
                             style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = scheme.displayFont,
+                                fontFamily = scheme.headlineFont,
                                 fontSize = 20.sp,
                                 lineHeight = 24.sp,
                                 fontWeight = FontWeight.Bold,
@@ -384,7 +385,7 @@ internal fun NothingMenuRow(
             Text(
                 text = label.uppercase(),
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = scheme.displayFont,
+                    fontFamily = scheme.headlineFont,
                     fontSize = labelSp.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp,

@@ -154,15 +154,21 @@ fun ExpressiveModalBackdropHost(
         }
 
         if (veilAlpha > 0.01f) {
-            val veilColor = if (shouldBlur) {
-                Color(
+            val veilColor = when {
+                shouldBlur && scheme.isDay -> Color(
+                    red = (((seedRgb ushr 16) and 0xFF) / 255f) * 0.16f + 0.06f,
+                    green = (((seedRgb ushr 8) and 0xFF) / 255f) * 0.16f + 0.08f,
+                    blue = ((seedRgb and 0xFF) / 255f) * 0.18f + 0.10f,
+                    alpha = 0.34f * veilAlpha,
+                )
+                shouldBlur -> Color(
                     red = (((seedRgb ushr 16) and 0xFF) / 255f) * 0.14f + 0.02f,
                     green = (((seedRgb ushr 8) and 0xFF) / 255f) * 0.14f + 0.03f,
                     blue = ((seedRgb and 0xFF) / 255f) * 0.16f + 0.05f,
                     alpha = 0.68f * veilAlpha,
                 )
-            } else {
-                scheme.scrim.copy(alpha = 0.78f * veilAlpha)
+                scheme.isDay -> Color(0xFF0F172A).copy(alpha = 0.42f * veilAlpha)
+                else -> scheme.scrim.copy(alpha = 0.78f * veilAlpha)
             }
             Box(
                 modifier = Modifier
@@ -249,7 +255,12 @@ fun PureGGlassDialogSurface(
     val blurActive = acquireBackdropBlur && visualConfig.enableDialogBackdropBlur
     SideEffect {
         val window = (view.parent as? DialogWindowProvider)?.window
-        window?.setDimAmount(if (blurActive) 0.42f else 0.72f)
+        val targetDim = if (scheme.isDay) {
+            if (blurActive) 0.24f else 0.42f
+        } else {
+            if (blurActive) 0.42f else 0.72f
+        }
+        window?.setDimAmount(targetDim)
     }
 
     val useGlassSurface = visualConfig.enableLiquidGlassShader && scheme.profile == PureGDesignProfile.GLASS_CRISTAL

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.runtime.Composable
@@ -89,6 +90,8 @@ fun PureGAppIconCard(
     fillAvailableWidth: Boolean = false,
     labelColorOverride: Color? = null,
     focusedLabelColorOverride: Color? = null,
+    labelBackdropColor: Color? = null,
+    labelBackdropBorderColor: Color? = null,
     surfaceModifier: Modifier = Modifier,
 ) {
     val performanceProfile = LocalPerformanceProfile.current
@@ -398,18 +401,21 @@ fun PureGAppIconCard(
                         val badgeBg = when {
                             isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedBg
                             isNothingTheme -> nothingPalette.badgeMobileBg
+                            isGlassTheme && scheme.isDay -> Color(0xF0FFFFFF)
                             isGlassTheme -> Color(0xEB181818)
                             else -> scheme.surfaceContainerLow.copy(alpha = 0.92f)
                         }
                         val badgeFg = when {
                             isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedFg
                             isNothingTheme -> nothingPalette.badgeMobileFg
+                            isGlassTheme && scheme.isDay -> scheme.onSurface
                             isGlassTheme -> Color.White
                             else -> scheme.primary
                         }
                         val badgeBorder = when {
                             isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedBorder
                             isNothingTheme -> nothingPalette.badgeMobileBorder
+                            isGlassTheme && scheme.isDay -> scheme.onSurface.copy(alpha = 0.20f)
                             isGlassTheme -> Color.White.copy(alpha = 0.28f)
                             else -> null
                         }
@@ -429,8 +435,8 @@ fun PureGAppIconCard(
             if (isBeingMoved) {
                 PureGStatusPill(
                     text = stringResource(R.string.apps_move_mode_indicator),
-                    containerColor = scheme.successContainer,
-                    contentColor = scheme.success,
+                    containerColor = if (isNothingTheme) scheme.primary else scheme.successContainer,
+                    contentColor = if (isNothingTheme) scheme.onPrimary else scheme.success,
                     modifier = Modifier
                         .align(if (metrics.shape == AppIconShape.CIRCLE) Alignment.BottomCenter else Alignment.TopEnd)
                         .padding(if (metrics.shape == AppIconShape.CIRCLE) 2.dp else 8.dp)
@@ -464,7 +470,7 @@ fun PureGAppIconCard(
                     Icon(
                         imageVector = Icons.Rounded.Star,
                         contentDescription = null,
-                        tint = scheme.success,
+                        tint = if (isNothingTheme) scheme.primary else scheme.success,
                         modifier = Modifier.size(12.dp),
                     )
                 }
@@ -474,18 +480,21 @@ fun PureGAppIconCard(
                 val badgeBg = when {
                     isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedBg
                     isNothingTheme -> nothingPalette.badgeMobileBg
+                    isGlassTheme && scheme.isDay -> Color(0xF0FFFFFF)
                     isGlassTheme -> Color(0xEB181818)
                     else -> scheme.surfaceContainerLow.copy(alpha = 0.92f)
                 }
                 val badgeFg = when {
                     isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedFg
                     isNothingTheme -> nothingPalette.badgeMobileFg
+                    isGlassTheme && scheme.isDay -> scheme.onSurface
                     isGlassTheme -> Color.White
                     else -> scheme.primary
                 }
                 val badgeBorder = when {
                     isNothingTheme && isFocused -> nothingPalette.badgeMobileFocusedBorder
                     isNothingTheme -> nothingPalette.badgeMobileBorder
+                    isGlassTheme && scheme.isDay -> scheme.onSurface.copy(alpha = 0.20f)
                     isGlassTheme -> Color.White.copy(alpha = 0.28f)
                     else -> null
                 }
@@ -512,27 +521,52 @@ fun PureGAppIconCard(
             } else {
                 labelColorOverride ?: scheme.wallpaperText
             }
-            val useLightContainerShadow = labelColorOverride != null &&
-                isGlassTheme &&
-                glassPalette.isLightCapsuleSurface
-            Text(
-                text = app.label,
-                style = labelStyle.copy(
-                    fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
-                    shadow = if (useLightContainerShadow) {
-                        androidx.compose.ui.graphics.Shadow.None
-                    } else {
-                        scheme.wallpaperTextShadow
-                    },
-                ),
-                color = resolvedLabelColor,
-                textAlign = if (isBannerMode) TextAlign.Start else TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Visible,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-            )
+            val useLightContainerShadow = labelBackdropColor != null ||
+                (labelColorOverride != null &&
+                    isGlassTheme &&
+                    glassPalette.isLightCapsuleSurface)
+            val labelText: @Composable (Modifier) -> Unit = { textModifier ->
+                Text(
+                    text = app.label,
+                    style = labelStyle.copy(
+                        fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
+                        shadow = if (useLightContainerShadow) {
+                            androidx.compose.ui.graphics.Shadow.None
+                        } else {
+                            scheme.wallpaperTextShadow
+                        },
+                    ),
+                    color = resolvedLabelColor,
+                    textAlign = if (isBannerMode) TextAlign.Start else TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Visible,
+                    modifier = textModifier,
+                )
+            }
+            if (labelBackdropColor != null) {
+                val pillShape = RoundedCornerShape(10.dp)
+                Box(
+                    modifier = Modifier
+                        .background(labelBackdropColor, pillShape)
+                        .then(
+                            if (labelBackdropBorderColor != null) {
+                                Modifier.border(0.75.dp, labelBackdropBorderColor, pillShape)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                    contentAlignment = if (isBannerMode) Alignment.CenterStart else Alignment.Center,
+                ) {
+                    labelText(Modifier)
+                }
+            } else {
+                labelText(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                )
+            }
         }
     }
 }

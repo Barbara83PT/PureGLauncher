@@ -1,5 +1,6 @@
 package io.pureg.launcher.ui.themes.material
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -68,17 +69,29 @@ fun MaterialAppInfoSheet(
     val firstFocus = remember(app.packageName) { FocusRequester() }
     var confirmingUninstall by remember(app.packageName) { mutableStateOf(false) }
 
-    LaunchedEffect(app.packageName) {
+    LaunchedEffect(app.packageName, confirmingUninstall) {
         runCatching { firstFocus.requestFocus() }
+    }
+
+    val handleDismissOrBack = {
+        if (confirmingUninstall) {
+            confirmingUninstall = false
+        } else {
+            onDismiss()
+        }
+    }
+
+    BackHandler(enabled = confirmingUninstall) {
+        confirmingUninstall = false
     }
 
     PureGSideSheet(
         title = app.label,
         subtitle = app.packageName,
-        onDismiss = onDismiss,
+        onDismiss = handleDismissOrBack,
         width = 416.dp,
         fillMaxSafeHeight = true,
-        onClosedFocusRequester = onClosedFocusRequester,
+        onClosedFocusRequester = if (confirmingUninstall) null else onClosedFocusRequester,
     ) {
         Column(
             modifier = Modifier

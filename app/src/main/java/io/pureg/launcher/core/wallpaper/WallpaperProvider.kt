@@ -12,6 +12,7 @@ enum class Season {
 
 enum class WeatherCondition {
     CLEAR,
+    PARTLY_CLOUDY,
     CLOUDY,
     RAIN,
     SNOW,

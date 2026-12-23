@@ -14,7 +14,7 @@ object CelestialPositionCalculator {
 
     // Alinhado ao horizonte oceânico (y≈0.422) e às colinas da cena costeira em sky_mask.webp
     const val DEFAULT_HORIZON_Y: Float = 0.422f
-    const val DEFAULT_SUN_ARC_HEIGHT: Float = 0.28f
+    const val DEFAULT_SUN_ARC_HEIGHT: Float = 0.24f
     const val DEFAULT_MOON_ARC_HEIGHT: Float = 0.26f
     const val ARC_MIN_X: Float = 0.26f
     const val ARC_MAX_X: Float = 0.78f
@@ -25,7 +25,7 @@ object CelestialPositionCalculator {
 
     private const val COLOR_HORIZON_WARM = 0xFFFF9E44L
     private const val COLOR_LOW_SUN = 0xFFFFB35CL
-    private const val COLOR_ZENITH_WHITE = 0xFFFFFDF2L
+    private const val COLOR_ZENITH_WHITE = 0xFFFFF5D6L
 
     fun calculate(
         nowMinutesOfDay: Double,
@@ -173,10 +173,26 @@ object CelestialPositionCalculator {
 
     internal fun computeWeatherTransmission(condition: WeatherCondition, cloudCoverPercent: Int): Float {
         if (condition.occludesCelestials) return 0f
+        val clearMax = WallpaperStateResolver.CLOUD_COVER_CLEAR_MAX_EXCLUSIVE
+        val partlyMax = WallpaperStateResolver.CLOUD_COVER_PARTLY_CLOUDY_MAX_PERCENT
+        val partlySpan = (partlyMax - clearMax).toFloat()
+        val cloudySpan = (100 - partlyMax).toFloat()
         return when (condition) {
-            WeatherCondition.CLEAR -> lerp(1.0f, 0.85f, cloudCoverPercent.coerceIn(0, 25) / 25f)
-            WeatherCondition.PARTLY_CLOUDY -> lerp(0.70f, 0.40f, (cloudCoverPercent - 25).coerceIn(0, 45) / 45f)
-            WeatherCondition.CLOUDY -> lerp(0.28f, 0.18f, (cloudCoverPercent - 70).coerceIn(0, 30) / 30f)
+            WeatherCondition.CLEAR -> lerp(
+                1.0f,
+                0.85f,
+                cloudCoverPercent.coerceIn(0, clearMax) / clearMax.toFloat(),
+            )
+            WeatherCondition.PARTLY_CLOUDY -> lerp(
+                0.82f,
+                0.55f,
+                (cloudCoverPercent - clearMax).coerceIn(0, partlyMax - clearMax) / partlySpan,
+            )
+            WeatherCondition.CLOUDY -> lerp(
+                0.28f,
+                0.18f,
+                (cloudCoverPercent - partlyMax).coerceIn(0, 100 - partlyMax) / cloudySpan,
+            )
             else -> 0f
         }
     }

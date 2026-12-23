@@ -40,9 +40,11 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.glass.PureGSideSheet
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
@@ -72,7 +74,7 @@ fun SelectFavoritesDialog(
 
     fun close() {
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
 
     LaunchedEffect(sortedApps.isNotEmpty()) {
@@ -96,7 +98,7 @@ fun SelectFavoritesDialog(
                 selected = true,
                 onClick = {
                     onApply(selectedPackages)
-                    runCatching { onClosedFocusRequester?.requestFocus() }
+                    onClosedFocusRequester.requestFocusAfterDismiss()
                 },
                 modifier = Modifier
                     .weight(1f)
@@ -171,6 +173,7 @@ private fun ColumnScope.SelectFavoritesContent(
     onToggle: (InstalledApp) -> Unit,
 ) {
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     if (sortedApps.isEmpty()) {
         Column(
             modifier = Modifier
@@ -189,7 +192,8 @@ private fun ColumnScope.SelectFavoritesContent(
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .verticalFadingEdges(enabled = !ultraLight),
             verticalArrangement = Arrangement.spacedBy(6.dp),
             contentPadding = PaddingValues(vertical = 2.dp),
         ) {

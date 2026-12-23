@@ -46,7 +46,7 @@ class LiquidGlassVariantIdentityTest {
         val cristal = resolveLiquidGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.DAY)
         val cristalNight = resolveLiquidGlassPalette(LiquidGlassVariant.CLEAR_GLASS, DayPeriod.NIGHT)
         assertTrue("painel Cristal dia translúcido", cristal.panelGlass.alpha in 0.60f..0.75f)
-        assertTrue("painel Cristal noite translúcido", cristalNight.panelGlass.alpha in 0.40f..0.55f)
+        assertTrue("painel Cristal noite translúcido (WCAG AA)", cristalNight.panelGlass.alpha in 0.68f..0.82f)
         assertTrue(cristal.borderStrong.relativeLuma() >= cristal.borderSubtle.relativeLuma())
 
         val composite = compositeOverCustom(

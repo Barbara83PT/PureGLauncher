@@ -119,8 +119,9 @@ fun GlassHiddenAppsBanner(
                 fontSize = 14.sp,
             ),
             color = tokens.text,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
         )
     }
 }

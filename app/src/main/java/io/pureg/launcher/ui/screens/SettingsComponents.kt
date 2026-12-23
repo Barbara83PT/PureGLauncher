@@ -116,6 +116,7 @@ import io.pureg.launcher.ui.components.PureGStatusPill
 import io.pureg.launcher.ui.components.PureGSwitch
 import io.pureg.launcher.ui.components.WeatherCityDialog
 import io.pureg.launcher.ui.components.applyHorizontalFocus
+import io.pureg.launcher.ui.components.horizontalFadingEdges
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
 import io.pureg.launcher.ui.navigation.SettingsSection
@@ -565,6 +566,8 @@ internal fun SettingsServiceToggleCard(
     val profile = LocalPerformanceProfile.current
     var isFocused by remember { mutableStateOf(false) }
     val scheme = LocalPureGVisualScheme.current
+    val layoutDirection = LocalLayoutDirection.current
+    val fallbackCategoryRequester = LocalSettingsActiveCategoryFocusRequester.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val rowRadius = if (scheme.profile.isGlass) 16.dp else scheme.chipRadius
     val cardShape = RoundedCornerShape(rowRadius)
@@ -604,6 +607,13 @@ internal fun SettingsServiceToggleCard(
             .semantics(mergeDescendants = true) {
                 role = Role.Switch
                 toggleableState = ToggleableState(service.isEnabled)
+            }
+            .focusProperties {
+                applyHorizontalFocus(
+                    layoutDirection = layoutDirection,
+                    start = fallbackCategoryRequester,
+                    end = FocusRequester.Cancel,
+                )
             }
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
@@ -877,6 +887,7 @@ internal fun SettingsAppIconShapePreviewRow(
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val options = AppIconShape.entries
     val requesters = remember(options.size) { List(options.size) { FocusRequester() } }
     Column(
@@ -891,6 +902,7 @@ internal fun SettingsAppIconShapePreviewRow(
         LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
+                .horizontalFadingEdges(startWidth = 14.dp, endWidth = 14.dp, enabled = !ultraLight)
                 .padding(vertical = 4.dp),
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -940,6 +952,7 @@ internal fun SettingsAppIconSizePreviewRow(
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val options = AppIconSize.entries
     val requesters = remember(options.size) { List(options.size) { FocusRequester() } }
     Column(
@@ -954,6 +967,7 @@ internal fun SettingsAppIconSizePreviewRow(
         LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
+                .horizontalFadingEdges(startWidth = 14.dp, endWidth = 14.dp, enabled = !ultraLight)
                 .padding(vertical = 4.dp),
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

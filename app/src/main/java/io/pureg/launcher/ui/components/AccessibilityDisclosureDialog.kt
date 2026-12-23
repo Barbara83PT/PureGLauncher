@@ -23,6 +23,7 @@ import io.pureg.launcher.R
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
 import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
@@ -44,7 +45,7 @@ fun AccessibilityDisclosureDialog(
 ) {
     fun declineWithRestore() {
         onDecline()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
     val scheme = LocalPureGVisualScheme.current
     val acceptFocusRequester = remember { FocusRequester() }
@@ -142,11 +143,6 @@ fun AccessibilityDisclosureDialog(
                     Text(
                         text = stringResource(R.string.accessibility_disclosure_title),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = scheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.accessibility_disclosure_body),
-                        style = MaterialTheme.typography.bodyMedium,
                         color = scheme.onSurface,
                     )
                 }

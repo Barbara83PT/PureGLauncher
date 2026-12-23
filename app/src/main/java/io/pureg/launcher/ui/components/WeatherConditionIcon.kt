@@ -38,7 +38,9 @@ fun resolveWeatherGlyphKind(
     isNight: Boolean,
 ): WeatherGlyphKind = when (condition) {
     WeatherCondition.CLEAR -> if (isNight) WeatherGlyphKind.MOON else WeatherGlyphKind.SUN
-    WeatherCondition.CLOUDY -> WeatherGlyphKind.CLOUD
+    WeatherCondition.PARTLY_CLOUDY,
+    WeatherCondition.CLOUDY,
+    -> WeatherGlyphKind.CLOUD
     WeatherCondition.FOG -> WeatherGlyphKind.FOG
     WeatherCondition.RAIN -> WeatherGlyphKind.RAIN
     WeatherCondition.SNOW -> WeatherGlyphKind.SNOW

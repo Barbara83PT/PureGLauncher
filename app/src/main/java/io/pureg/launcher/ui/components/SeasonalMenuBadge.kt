@@ -45,15 +45,15 @@ fun seasonalBadgeAnchorOffset(
     isGlass: Boolean,
 ): DpOffset = if (badge.isHatBadge()) {
     when {
-        isNothing -> DpOffset(x = (-7).dp, y = (-11).dp)
-        isGlass -> DpOffset(x = (-6).dp, y = (-12).dp)
-        else -> DpOffset(x = (-7).dp, y = (-12).dp)
+        isNothing -> DpOffset(x = (-7).dp, y = (-8).dp)
+        isGlass -> DpOffset(x = (-6).dp, y = (-8).dp)
+        else -> DpOffset(x = (-7).dp, y = (-8).dp)
     }
 } else {
     when {
-        isNothing -> DpOffset(x = (-4).dp, y = (-8).dp)
-        isGlass -> DpOffset(x = (-2).dp, y = (-9).dp)
-        else -> DpOffset(x = (-3).dp, y = (-9).dp)
+        isNothing -> DpOffset(x = (-4).dp, y = (-6).dp)
+        isGlass -> DpOffset(x = (-2).dp, y = (-6).dp)
+        else -> DpOffset(x = (-3).dp, y = (-6).dp)
     }
 }
 

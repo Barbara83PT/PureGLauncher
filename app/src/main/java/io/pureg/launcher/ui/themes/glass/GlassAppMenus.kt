@@ -1,5 +1,7 @@
 package io.pureg.launcher.ui.themes.glass
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +56,7 @@ import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.components.DpadConfirmKeyGuard
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import kotlinx.coroutines.delay
 
@@ -96,7 +99,7 @@ fun GlassTvOsMenuRow(
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border.None,
-            focusedBorder = Border.None,
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = rowShape),
         ),
         glow = ClickableSurfaceDefaults.glow(
             glow = Glow.None,
@@ -364,8 +367,16 @@ fun GlassAppInfoSheet(
     val firstFocus = remember(app.packageName) { FocusRequester() }
     var confirmingUninstall by remember(app.packageName) { mutableStateOf(false) }
 
-    LaunchedEffect(app.packageName) {
+    LaunchedEffect(app.packageName, confirmingUninstall) {
         runCatching { firstFocus.requestFocus() }
+    }
+
+    val handleDismissOrBack = {
+        if (confirmingUninstall) {
+            confirmingUninstall = false
+        } else {
+            onDismiss()
+        }
     }
 
     val iconRequest = remember(app.packageName, app.activityName, profile.preferRgb565) {
@@ -380,9 +391,13 @@ fun GlassAppInfoSheet(
         )
     }
 
+    BackHandler(enabled = confirmingUninstall) {
+        confirmingUninstall = false
+    }
+
     GlassFloatingSidePanel(
-        onDismiss = onDismiss,
-        onClosedFocusRequester = onClosedFocusRequester,
+        onDismiss = handleDismissOrBack,
+        onClosedFocusRequester = if (confirmingUninstall) null else onClosedFocusRequester,
         panelWidth = GlassTvOsDimensions.infoPanelWidth,
         panelMaxWidth = GlassTvOsDimensions.overlayPanelMaxWidth,
         maxHeight = 470.dp,
@@ -391,6 +406,7 @@ fun GlassAppInfoSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState()),
         ) {
             Row(
@@ -553,7 +569,7 @@ fun GlassAppInfoSheet(
                         iconPainterRes = null,
                         onClick = {
                             onDismiss()
-                            runCatching { onClosedFocusRequester?.requestFocus() }
+                            onClosedFocusRequester.requestFocusAfterDismiss()
                         },
                     )
                 }

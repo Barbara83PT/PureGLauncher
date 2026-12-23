@@ -69,3 +69,36 @@ fun Modifier.verticalFadingEdges(
             )
         }
 }
+
+/**
+ * Aplica desvanecimento horizontal discreto nas extremidades de carrosséis (`LazyRow`)
+ * para evitar cortes secos de cartões nas bordas laterais.
+ * Em modo `ultraLightActive` (`enabled = false`) não aloca camada offscreen adicional.
+ */
+fun Modifier.horizontalFadingEdges(
+    startWidth: Dp = 20.dp,
+    endWidth: Dp = 20.dp,
+    enabled: Boolean = true,
+): Modifier {
+    if (!enabled) return this
+    return this
+        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+        .drawWithContent {
+            drawContent()
+            val w = size.width
+            if (w <= 1f) return@drawWithContent
+            val startPx = startWidth.toPx().coerceIn(0f, w * 0.25f)
+            val endPx = endWidth.toPx().coerceIn(0f, w * 0.25f)
+            val startStop = (startPx / w).coerceIn(0f, 0.25f)
+            val endStop = (1f - endPx / w).coerceIn(0.75f, 1f)
+            drawRect(
+                brush = Brush.horizontalGradient(
+                    0f to if (startPx > 0f) Color.Transparent else Color.Black,
+                    startStop to Color.Black,
+                    endStop to Color.Black,
+                    1f to if (endPx > 0f) Color.Transparent else Color.Black,
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+}

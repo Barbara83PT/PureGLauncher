@@ -6,8 +6,11 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -100,11 +103,19 @@ fun TopBarNetworkStatusIcon(
     val tint = when {
         netState == TopBarNetworkState.OFFLINE -> scheme.error
         tintOverride != null -> tintOverride
-        darkCinemaTopBar -> Color.White.copy(alpha = 0.80f)
-        else -> scheme.onSurface.copy(alpha = 0.78f)
+        darkCinemaTopBar -> scheme.wallpaperTextMuted
+        else -> scheme.onSurface.copy(alpha = 0.85f)
+    }
+    val containerColor = if (darkCinemaTopBar) {
+        scheme.scrim.copy(alpha = 0.56f)
+    } else {
+        scheme.topBarFloatingBackground
     }
     Box(
-        modifier = modifier.size(28.dp),
+        modifier = modifier
+            .size(32.dp)
+            .background(containerColor, CircleShape)
+            .border(1.dp, scheme.hudBorder, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

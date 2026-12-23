@@ -1,5 +1,6 @@
 package io.pureg.launcher.feature.wallpaper.data
 
+import io.pureg.launcher.core.wallpaper.WeatherCondition as CoreWeatherCondition
 import io.pureg.launcher.feature.wallpaper.domain.Season
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -140,5 +141,55 @@ class OpenMeteoClientParserTest {
         assertEquals(1, winterEntries.size)
         assertEquals("winter_day_clear.webp", winterEntries[0].fileName)
         assertEquals("https://cdn.example.com/w1.webp", winterEntries[0].url)
+    }
+
+    @Test
+    fun `parseExtendedForecastJson aplica cloud_cover horario opcional sem quebrar cache antiga e mantem daily null`() {
+        val nowMs = Instant.parse("2026-11-26T10:00:00Z").toEpochMilli()
+        val jsonWithHourlyClouds = """
+            {
+              "timezone": "UTC",
+              "utc_offset_seconds": 0,
+              "current": {
+                "temperature_2m": 16.0,
+                "weather_code": 1,
+                "cloud_cover": 85,
+                "precipitation": 0.0,
+                "is_day": 1
+              },
+              "hourly": {
+                "time": ["2026-11-26T10:00", "2026-11-26T11:00", "2026-11-26T12:00"],
+                "temperature_2m": [16.0, 17.0, 18.0],
+                "weather_code": [1, 1, 1],
+                "cloud_cover": [10, 45, 85],
+                "precipitation_probability": [0, 5, 10],
+                "is_day": [1, 1, 1]
+              },
+              "daily": {
+                "time": ["2026-11-26"],
+                "sunrise": ["2026-11-26T07:28"],
+                "sunset": ["2026-11-26T17:18"],
+                "weather_code": [1],
+                "temperature_2m_max": [19.0],
+                "temperature_2m_min": [11.0],
+                "precipitation_probability_max": [10]
+              }
+            }
+        """.trimIndent()
+
+        val parsed = OpenMeteoClient.parseExtendedForecastJson(jsonWithHourlyClouds, nowEpochMillis = nowMs)
+        assertNotNull(parsed)
+        assertEquals(CoreWeatherCondition.CLEAR, parsed!!.hourly[0].condition)
+        assertEquals(CoreWeatherCondition.PARTLY_CLOUDY, parsed.hourly[1].condition)
+        assertEquals(CoreWeatherCondition.CLOUDY, parsed.hourly[2].condition)
+        assertEquals(CoreWeatherCondition.CLEAR, parsed.daily[0].condition)
+
+        val legacyJsonWithoutClouds = jsonWithHourlyClouds.replace(""""cloud_cover": [10, 45, 85],""", "")
+        val parsedLegacy = OpenMeteoClient.parseExtendedForecastJson(legacyJsonWithoutClouds, nowEpochMillis = nowMs)
+        assertNotNull(parsedLegacy)
+        assertEquals(3, parsedLegacy!!.hourly.size)
+        assertEquals(CoreWeatherCondition.CLEAR, parsedLegacy.hourly[0].condition)
+        assertEquals(CoreWeatherCondition.CLEAR, parsedLegacy.hourly[1].condition)
+        assertEquals(CoreWeatherCondition.CLEAR, parsedLegacy.hourly[2].condition)
     }
 }

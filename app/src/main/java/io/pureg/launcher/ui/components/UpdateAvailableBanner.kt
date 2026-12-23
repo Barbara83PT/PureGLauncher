@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
@@ -60,11 +61,14 @@ fun UpdateAvailableBanner(
     }
 
     Box(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 48.dp, vertical = 27.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Box(
             modifier = Modifier
+                .widthIn(max = 880.dp)
                 .background(scheme.cardSurface, cardShape)
                 .border(BorderStroke(1.dp, scheme.sheetBorder), cardShape)
                 .padding(horizontal = 18.dp, vertical = 14.dp),

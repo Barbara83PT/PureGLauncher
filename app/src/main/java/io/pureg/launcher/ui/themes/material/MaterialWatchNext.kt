@@ -34,7 +34,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
-import io.pureg.launcher.ui.components.topFadingEdge
+import io.pureg.launcher.ui.components.horizontalFadingEdges
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -91,7 +92,7 @@ fun MaterialWatchNextContent(
         state = columnState,
         modifier = modifier
             .fillMaxWidth()
-            .topFadingEdge(height = 20.dp, enabled = !ultraLight),
+            .verticalFadingEdges(topHeight = 20.dp, bottomHeight = 22.dp, enabled = !ultraLight),
         contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -117,6 +118,16 @@ fun MaterialWatchNextContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
+                        modifier = if (scheme.isDay) {
+                            Modifier
+                                .background(
+                                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.76f),
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                                )
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        } else {
+                            Modifier
+                        },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -144,12 +155,12 @@ fun MaterialWatchNextContent(
                             ),
                             color = headerColor,
                             maxLines = 1,
-                            overflow = TextOverflow.Visible,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     val headerCountColor = if (scheme.isDay) scheme.onSurfaceVariant else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.96f)
                     val countBgColor = if (scheme.isDay) {
-                        androidx.compose.ui.graphics.Color.Transparent
+                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.76f)
                     } else {
                         androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.42f)
                     }
@@ -180,7 +191,9 @@ fun MaterialWatchNextContent(
 
                 LazyRow(
                     state = rowState,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalFadingEdges(startWidth = 22.dp, endWidth = 22.dp, enabled = !ultraLight),
                     contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,

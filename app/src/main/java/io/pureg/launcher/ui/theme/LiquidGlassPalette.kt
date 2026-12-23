@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
+import io.pureg.launcher.feature.wallpaper.domain.WallpaperStateResolver
 import java.time.LocalTime
 
 /**
@@ -103,20 +104,27 @@ fun resolveLiquidGlassPalette(
 /**
  * Política de Dia/Noite do tema Liquid Glass.
  * Segue o período real da cena do wallpaper dinâmico quando existe (incluindo o preview QA);
- * sem cena (wallpaper dinâmico desligado), usa a variante Dia entre as 07:00 e as 19:00 e
- * [DayPeriod.NIGHT] no restante horário, acompanhando os fundos do Fundo Estático Base.
+ * sem cena (wallpaper dinâmico desligado), delega para a janela solar canónica de
+ * [WallpaperStateResolver.resolveDefaultDayPeriod] (`DAY` entre 07:30 e 18:30; `SUNRISE`/`SUNSET`
+ * com acabamento escuro na TV), em paridade com o `PureGDreamService`.
  */
 fun liquidGlassDayPeriod(
     scenePeriod: DayPeriod?,
-    hourOfDay: Int = LocalTime.now().hour,
-): DayPeriod = scenePeriod ?: if (hourOfDay in DAY_START_HOUR until DAY_END_HOUR) {
-    DayPeriod.DAY
-} else {
-    DayPeriod.NIGHT
+    hourOfDay: Int? = null,
+    minuteOfHour: Int = 0,
+): DayPeriod {
+    if (scenePeriod != null) return scenePeriod
+    val resolvedTime = if (hourOfDay == null) {
+        LocalTime.now()
+    } else {
+        LocalTime.of(hourOfDay.coerceIn(0, 23), minuteOfHour.coerceIn(0, 59))
+    }
+    return WallpaperStateResolver.resolveDefaultDayPeriod(
+        hourOfDay = resolvedTime.hour,
+        minuteOfHour = resolvedTime.minute,
+        secondOfMinute = resolvedTime.second,
+    )
 }
-
-private const val DAY_START_HOUR = 7
-private const val DAY_END_HOUR = 19
 
 /**
  * Cor de fundo da cápsula do relógio/data e da micro-pílula de meteorologia do DreamService

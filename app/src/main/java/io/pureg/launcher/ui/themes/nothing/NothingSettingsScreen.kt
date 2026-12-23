@@ -165,6 +165,8 @@ internal fun NothingSettingsScreen(
                     modifier = Modifier
                         .width(272.dp)
                         .fillMaxHeight()
+                        .padding(horizontal = 6.dp)
+                        .verticalFadingEdges(topHeight = 14.dp, bottomHeight = 18.dp, enabled = !ultraLight)
                         .verticalScroll(rememberScrollState())
                         .focusGroup(),
                     verticalArrangement = Arrangement.spacedBy(5.dp),
@@ -215,8 +217,8 @@ internal fun NothingSettingsScreen(
                                     alpha = if (scheme.isDay) 1f else 0.55f,
                                 ),
                                 contentColor = scheme.onSurface,
-                                selectedContainerColor = tokens.focusSurface,
-                                selectedContentColor = tokens.focusContent,
+                                selectedContainerColor = scheme.itemSelectedBg,
+                                selectedContentColor = scheme.itemSelectedText,
                                 focusedContainerColor = tokens.focusSurface,
                                 focusedContentColor = tokens.focusContent,
                                 focusedSelectedContainerColor = tokens.focusSurface,
@@ -232,7 +234,10 @@ internal fun NothingSettingsScreen(
                                 } else {
                                     Border.None
                                 },
-                                selectedBorder = Border.None,
+                                selectedBorder = Border(
+                                    border = BorderStroke(1.dp, tokens.focusDot),
+                                    shape = itemShape,
+                                ),
                                 focusedBorder = Border(
                                     border = BorderStroke(scheme.focusBorderWidth, tokens.focusRing),
                                     shape = itemShape,
@@ -242,9 +247,12 @@ internal fun NothingSettingsScreen(
                                     shape = itemShape,
                                 ),
                             ),
-                            scale = TvFocusDefaults.chipScale(),
+                            scale = SelectableSurfaceDefaults.scale(
+                                focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine,
+                                selectedScale = 1.0f,
+                                focusedSelectedScale = if (ultraLight) 1.0f else scheme.focusScaleLine,
+                            ),
                         ) {
-                            val isActive = isSelected || catFocused
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -261,7 +269,7 @@ internal fun NothingSettingsScreen(
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 0.8.sp,
                                     ),
-                                    color = if (isActive) tokens.focusDot else scheme.onSurfaceVariant,
+                                    color = if (isSelected || catFocused) tokens.focusDot else scheme.onSurfaceVariant,
                                 )
                                 Text(
                                     text = stringResource(
@@ -274,12 +282,16 @@ internal fun NothingSettingsScreen(
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 0.6.sp,
                                     ),
-                                    color = if (isActive) tokens.focusContent else scheme.onSurface,
+                                    color = when {
+                                        catFocused -> tokens.focusContent
+                                        isSelected -> scheme.itemSelectedText
+                                        else -> scheme.onSurface
+                                    },
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f),
                                 )
-                                if (isActive) {
+                                if (isSelected || catFocused) {
                                     DotIndicator(color = tokens.focusDot, sizeDp = 6.dp)
                                 } else {
                                     Icon(

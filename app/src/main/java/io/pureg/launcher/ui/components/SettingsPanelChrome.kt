@@ -215,6 +215,8 @@ fun SettingsVersionRow(
             color = scheme.onSurfaceVariant,
             maxLines = 1,
             softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
         Surface(
             onClick = onAction,

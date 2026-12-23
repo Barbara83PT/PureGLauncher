@@ -10,6 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -20,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.ui.theme.LocalNothingPalette
@@ -133,7 +139,8 @@ internal fun NothingSectionHeader(
     }
 }
 
-/** Etiqueta técnica mono (Spline Sans Mono) em MAIÚSCULAS com números tabulares. */
+/** Etiqueta técnica mono (Spline Sans Mono) em MAIÚSCULAS com números tabulares.
+ * Renderiza setas direcionais (↑↓←→) como ícones vetoriais, pois Spline Sans Mono não possui esses glifos. */
 @Composable
 internal fun NothingMonoLabel(
     text: String,
@@ -142,20 +149,74 @@ internal fun NothingMonoLabel(
     fontSizeSp: Int = 12,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelMedium.copy(
-            fontFamily = scheme.labelFont,
-            fontSize = fontSizeSp.sp,
-            fontWeight = FontWeight.Medium,
-            letterSpacing = 0.6.sp,
-            fontFeatureSettings = "tnum",
-        ),
-        color = color ?: scheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier,
+    val resolvedColor = color ?: scheme.onSurfaceVariant
+    val hasArrows = text.any { it == '↑' || it == '↓' || it == '←' || it == '→' }
+    val textStyle = MaterialTheme.typography.labelMedium.copy(
+        fontFamily = scheme.labelFont,
+        fontSize = fontSizeSp.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 0.6.sp,
+        fontFeatureSettings = "tnum",
     )
+    if (!hasArrows) {
+        Text(
+            text = text.uppercase(),
+            style = textStyle,
+            color = resolvedColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = modifier,
+        )
+        return
+    }
+    val upper = text.uppercase()
+    val parts = buildList<Any> {
+        val buf = StringBuilder()
+        for (ch in upper) {
+            val arrowIcon = when (ch) {
+                '↑' -> Icons.Rounded.KeyboardArrowUp
+                '↓' -> Icons.Rounded.KeyboardArrowDown
+                '←' -> Icons.AutoMirrored.Rounded.KeyboardArrowLeft
+                '→' -> Icons.AutoMirrored.Rounded.KeyboardArrowRight
+                else -> null
+            }
+            if (arrowIcon != null) {
+                if (buf.isNotEmpty()) {
+                    add(buf.toString())
+                    buf.clear()
+                }
+                add(arrowIcon)
+            } else {
+                buf.append(ch)
+            }
+        }
+        if (buf.isNotEmpty()) add(buf.toString())
+    }
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(1.dp),
+    ) {
+        val iconSize = (fontSizeSp + 2).dp
+        for (part in parts) {
+            if (part is String) {
+                Text(
+                    text = part,
+                    style = textStyle,
+                    color = resolvedColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else if (part is androidx.compose.ui.graphics.vector.ImageVector) {
+                Icon(
+                    imageVector = part,
+                    contentDescription = null,
+                    tint = resolvedColor,
+                    modifier = Modifier.size(iconSize),
+                )
+            }
+        }
+    }
 }
 
 /** Chip técnico `8.dp` (estados, contadores, etiquetas técnicas) sem pílulas `999.dp`. */

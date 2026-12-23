@@ -70,7 +70,7 @@ class HomeScreenContractTest {
 
         val islandSrc = appFile("src/main/java/io/pureg/launcher/ui/components/DynamicMediaIsland.kt").readText()
         assertTrue(islandSrc.contains("lockedCollapsedWidthPx"))
-        assertTrue(islandSrc.contains("184.dp"))
+        assertTrue(islandSrc.contains("220.dp"))
     }
 
     @Test

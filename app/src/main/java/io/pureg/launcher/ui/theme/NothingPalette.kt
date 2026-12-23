@@ -114,7 +114,7 @@ private val DotNightPalette = NothingPalette(
     textPrimary = Color(0xFFF4F4F6),
     textIce = Color(0xFFF4F4F6),
     textSecondary = Color(0xFFA6A6AD),
-    textMuted = Color(0xFF71717A),
+    textMuted = Color(0xFF9A9AA3), // ajustado para WCAG AA >= 4.5:1 sobre painéis escuros (#71717A -> #9A9AA3)
     accentPrimary = Color(0xFFD71921),
     accentOnPrimary = Color(0xFFFFFFFF),
     accentContainer = Color(0x38D71921),

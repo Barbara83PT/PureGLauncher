@@ -325,7 +325,7 @@ fun ContinueWatchingHeroInfoBlock(
                     Text(
                         text = current.title,
                         style = MaterialTheme.typography.headlineMedium.copy(
-                            fontFamily = scheme.displayFont,
+                            fontFamily = if (scheme.profile.isNothing) scheme.headlineFont else scheme.displayFont,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = if (useSplitCard) 28.sp else 30.sp,
                             lineHeight = if (useSplitCard) 34.sp else 36.sp,
@@ -462,7 +462,7 @@ fun ContinueWatchingHeroInfoBlock(
                                     Modifier
                                 } else {
                                     Modifier.background(
-                                        brush = PureGTokens.ActionGradient,
+                                        brush = scheme.accentBarBrush,
                                         shape = playShape,
                                     )
                                 },
@@ -541,8 +541,8 @@ fun ContinueWatchingHeroInfoBlock(
                                 .background(
                                     Brush.verticalGradient(
                                         0.0f to Color.Transparent,
-                                        0.55f to scheme.scrim.copy(alpha = 0.42f),
-                                        1.0f to scheme.scrim.copy(alpha = 0.94f),
+                                        0.52f to Color.Black.copy(alpha = 0.34f),
+                                        1.0f to Color.Black.copy(alpha = 0.78f),
                                     ),
                                 ),
                         )
@@ -561,7 +561,7 @@ fun ContinueWatchingHeroInfoBlock(
                                 Box(
                                     modifier = Modifier
                                         .size(8.dp)
-                                        .background(PureGTokens.BrandCyan, CircleShape),
+                                        .background(scheme.primary, CircleShape),
                                 )
                                 Text(
                                     text = stringResource(R.string.home_continue_watching_progress, pct),
@@ -569,7 +569,7 @@ fun ContinueWatchingHeroInfoBlock(
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                     ),
-                                    color = PureGTokens.BrandCyan,
+                                    color = scheme.primary,
                                 )
                             }
                         }
@@ -605,13 +605,13 @@ private fun HeroMetaBadge(
     val bgColor = when {
         darkTextSurface && accentTint -> scheme.primaryContainer
         darkTextSurface -> scheme.surfaceContainerHighest
-        accentTint -> PureGTokens.BrandBlue.copy(alpha = 0.28f)
+        accentTint -> scheme.primary.copy(alpha = 0.24f)
         else -> scheme.wallpaperText.copy(alpha = 0.14f)
     }
     val borderColor = when {
         darkTextSurface && accentTint -> scheme.primary.copy(alpha = 0.45f)
         darkTextSurface -> scheme.outlineVariant
-        accentTint -> PureGTokens.BrandBlue.copy(alpha = 0.45f)
+        accentTint -> scheme.primary.copy(alpha = 0.45f)
         else -> scheme.wallpaperText.copy(alpha = 0.22f)
     }
     val textColor = when {

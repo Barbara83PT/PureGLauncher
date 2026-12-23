@@ -77,6 +77,7 @@ import io.pureg.launcher.feature.homebutton.RemoteKeyMapping
 import io.pureg.launcher.feature.homebutton.RemoteRemapStore
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import io.pureg.launcher.ui.themes.nothing.DotIndicator
@@ -226,6 +227,7 @@ fun RemoteRemapDialog(
     fun closeDialog() {
         PureGHomeAccessibilityService.setKeyLearningCallback(null)
         onDismiss()
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
 
     fun describeAction(action: RemoteKeyAction): String = when (action) {
@@ -398,7 +400,9 @@ fun RemoteRemapDialog(
     PureGTvDialog(
         onDismissRequest = handleBack,
     ) {
-        BackHandler(enabled = !isLearningKey, onBack = handleBack)
+        // Mantém BackHandler sempre ativo: em modo de aprendizagem, o 1.º BACK
+        // cancela apenas a captura em vez de propagar ao Dialog.
+        BackHandler(enabled = true, onBack = handleBack)
         PureGGlassDialogSurface(
             modifier = Modifier
                 .widthIn(min = 760.dp, max = 880.dp)
@@ -607,7 +611,8 @@ fun RemoteRemapDialog(
                                 LazyColumn(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .weight(1f),
+                                        .weight(1f)
+                                        .verticalFadingEdges(enabled = !ultraLight),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                     contentPadding = PaddingValues(vertical = 2.dp),
                                 ) {
@@ -716,7 +721,7 @@ fun RemoteRemapDialog(
                                         Text(
                                             text = if (isNothing) activeMap.label.uppercase() else activeMap.label,
                                             style = MaterialTheme.typography.titleMedium.copy(
-                                                fontFamily = if (isNothing) scheme.displayFont else scheme.headlineFont,
+                                                fontFamily = scheme.headlineFont,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 18.sp,
                                                 letterSpacing = if (isNothing) 0.8.sp else 0.sp,
@@ -901,6 +906,14 @@ fun RemoteRemapDialog(
                                             editingSlot = null
                                             pendingGestureFocusSlot = activeSlot
                                         },
+                                        modifier = Modifier.focusProperties {
+                                            down = pickerTabSystemFocusRequester
+                                            applyHorizontalFocus(
+                                                layoutDirection = layoutDirection,
+                                                start = selectedLeftItemFocusRequester,
+                                                end = FocusRequester.Cancel,
+                                            )
+                                        },
                                     )
                                 }
 
@@ -960,7 +973,8 @@ fun RemoteRemapDialog(
                                     LazyColumn(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .weight(1f),
+                                            .weight(1f)
+                                            .verticalFadingEdges(enabled = !ultraLight),
                                         verticalArrangement = Arrangement.spacedBy(6.dp),
                                         contentPadding = PaddingValues(vertical = 2.dp),
                                     ) {
@@ -984,7 +998,7 @@ fun RemoteRemapDialog(
                                                     .focusProperties {
                                                         applyHorizontalFocus(
                                                             layoutDirection = layoutDirection,
-                                                            start = FocusRequester.Cancel,
+                                                            start = selectedLeftItemFocusRequester,
                                                             end = FocusRequester.Cancel,
                                                         )
                                                     },
@@ -995,7 +1009,8 @@ fun RemoteRemapDialog(
                                     LazyColumn(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .weight(1f),
+                                            .weight(1f)
+                                            .verticalFadingEdges(enabled = !ultraLight),
                                         verticalArrangement = Arrangement.spacedBy(6.dp),
                                         contentPadding = PaddingValues(vertical = 2.dp),
                                     ) {
@@ -1031,7 +1046,7 @@ fun RemoteRemapDialog(
                                                     .focusProperties {
                                                         applyHorizontalFocus(
                                                             layoutDirection = layoutDirection,
-                                                            start = FocusRequester.Cancel,
+                                                            start = selectedLeftItemFocusRequester,
                                                             end = FocusRequester.Cancel,
                                                         )
                                                     },
@@ -1255,7 +1270,7 @@ private fun RemapLeftKeyRow(
                 Text(
                     text = if (isNothing) mapping.label.uppercase() else mapping.label,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = if (isNothing) scheme.displayFont else scheme.headlineFont,
+                        fontFamily = scheme.headlineFont,
                         fontWeight = if (selected || isFocused) FontWeight.Bold else FontWeight.SemiBold,
                         letterSpacing = if (isNothing) 0.6.sp else 0.sp,
                     ),

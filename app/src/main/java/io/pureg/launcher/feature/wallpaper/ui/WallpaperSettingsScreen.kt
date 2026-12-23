@@ -5,6 +5,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,6 +64,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
+import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.wallpaper.data.DynamicWallpaperRepository
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.Season
@@ -75,6 +77,7 @@ import io.pureg.launcher.ui.components.PureGSwitch
 import io.pureg.launcher.ui.components.ResolvedHorizontalFocusTargets
 import io.pureg.launcher.ui.components.DpadRtlFocusResolver
 import io.pureg.launcher.ui.components.applyHorizontalFocus
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import io.pureg.launcher.ui.screens.LocalSettingsTopBarFocusRequester
@@ -287,8 +290,11 @@ fun WallpaperSettingsScreen(
             renderWallpaperCards()
         }
     } else {
+        val ultraLight = LocalPerformanceProfile.current.ultraLightActive
         LazyColumn(
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier
+                .fillMaxSize()
+                .verticalFadingEdges(enabled = !ultraLight),
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -584,7 +590,8 @@ private fun DpadTimeSliderCard(
                         .offset(x = maxTravelDp * fraction)
                         .size(18.dp)
                         .clip(CircleShape)
-                        .background(Color.White),
+                        .background(Color.White)
+                        .border(1.5.dp, scheme.outline.copy(alpha = 0.65f), CircleShape),
                 )
             }
 

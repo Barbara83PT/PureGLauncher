@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -92,46 +93,73 @@ internal fun NothingHomeHero(
             .padding(top = 8.dp, bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        val useDayClockPlate = scheme.isDay
+        val heroClockShadow = if (useDayClockPlate) null else inkShadow
+        val heroClockInk = if (useDayClockPlate) scheme.onSurface else ink
+        val heroClockInkSecondary = if (useDayClockPlate) scheme.onSurfaceVariant else inkSecondary
+        val heroPlateShape = nothingPanelShape(scheme)
+        Column(
+            modifier = if (useDayClockPlate) {
+                Modifier
+                    .background(scheme.surfaceContainerLow.copy(alpha = 0.84f), heroPlateShape)
+                    .border(1.dp, scheme.sheetBorder, heroPlateShape)
+                    .then(
+                        Modifier.nothingPanelDotGrid(
+                            ultraLightActive = ultraLight,
+                            dotColor = scheme.onSurface.copy(alpha = 0.06f),
+                        ),
+                    )
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
+            } else {
+                Modifier
+            },
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            DotIndicator(
-                color = rememberNothingDotTokens().focusDot,
-                sizeDp = 8.dp,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                DotIndicator(
+                    color = rememberNothingDotTokens().focusDot,
+                    sizeDp = 8.dp,
+                )
+                Text(
+                    text = dateLine.uppercase(),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = scheme.headlineFont,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
+                        shadow = heroClockShadow,
+                    ),
+                    color = heroClockInkSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
             Text(
-                text = dateLine.uppercase(),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = scheme.headlineFont,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.2.sp,
-                    shadow = inkShadow,
+                text = timeText,
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = if (dotClockEnabled) scheme.displayFont else scheme.headlineFont,
+                    fontFeatureSettings = "tnum",
+                    fontWeight = if (dotClockEnabled) FontWeight.Normal else FontWeight.Bold,
+                    fontSize = 64.sp,
+                    lineHeight = 66.sp,
+                    letterSpacing = 1.sp,
+                    shadow = heroClockShadow,
                 ),
-                color = inkSecondary,
+                color = heroClockInk,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
 
-        Text(
-            text = timeText,
-            style = MaterialTheme.typography.displaySmall.copy(
-                fontFamily = if (dotClockEnabled) scheme.displayFont else scheme.headlineFont,
-                fontFeatureSettings = "tnum",
-                fontWeight = if (dotClockEnabled) FontWeight.Normal else FontWeight.Bold,
-                fontSize = 64.sp,
-                lineHeight = 66.sp,
-                letterSpacing = 1.sp,
-                shadow = inkShadow,
-            ),
-            color = ink,
-            maxLines = 1,
-        )
-
         val moduleInk = scheme.onSurface
         val moduleInkSecondary = scheme.onSurfaceVariant
+        val nothingTokens = rememberNothingDotTokens()
+        var weatherModuleFocused by remember { mutableStateOf(false) }
+        val weatherInk = if (weatherModuleFocused) scheme.itemFocusedText else moduleInk
+        val weatherInkSecondary = if (weatherModuleFocused) scheme.itemFocusedText.copy(alpha = 0.82f) else moduleInkSecondary
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.Top,
@@ -141,7 +169,9 @@ internal fun NothingHomeHero(
                 container = moduleContainer,
                 ultraLight = ultraLight,
                 onClick = onWeatherClick,
-                modifier = weatherModifier.weight(1f),
+                modifier = weatherModifier
+                    .weight(1f)
+                    .onFocusChanged { weatherModuleFocused = it.isFocused },
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -158,7 +188,7 @@ internal fun NothingHomeHero(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp,
                         ),
-                        color = moduleInkSecondary,
+                        color = weatherInkSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -166,7 +196,11 @@ internal fun NothingHomeHero(
                     WeatherConditionIcon(
                         condition = weatherState.condition,
                         isNight = weatherState.isNight,
-                        tint = if (!weatherState.isConfigured) scheme.primary else moduleInkSecondary,
+                        tint = when {
+                            weatherModuleFocused -> weatherInk
+                            !weatherState.isConfigured -> scheme.primary
+                            else -> weatherInkSecondary
+                        },
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -179,7 +213,7 @@ internal fun NothingHomeHero(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.6.sp,
                         ),
-                        color = moduleInk,
+                        color = weatherInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -197,7 +231,7 @@ internal fun NothingHomeHero(
                                 fontSize = 26.sp,
                                 lineHeight = 28.sp,
                             ),
-                            color = moduleInk,
+                            color = weatherInk,
                         )
                         Text(
                             text = when {
@@ -212,7 +246,7 @@ internal fun NothingHomeHero(
                                 fontSize = 12.sp,
                                 lineHeight = 15.sp,
                             ),
-                            color = moduleInkSecondary,
+                            color = weatherInkSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -224,7 +258,7 @@ internal fun NothingHomeHero(
                             ) {
                                 MoonPhaseIcon(
                                     phase = moonInfo.phase,
-                                    tint = moduleInkSecondary,
+                                    tint = weatherInkSecondary,
                                     isObscuredByClouds = moonInfo.isObscuredByClouds,
                                     modifier = Modifier.size(13.dp),
                                 )
@@ -237,7 +271,7 @@ internal fun NothingHomeHero(
                                         fontFeatureSettings = "tnum",
                                         letterSpacing = 0.6.sp,
                                     ),
-                                    color = moduleInkSecondary,
+                                    color = weatherInkSecondary,
                                     maxLines = 1,
                                 )
                             }
@@ -271,7 +305,7 @@ internal fun NothingHomeHero(
                         modifier = Modifier.weight(1f),
                     )
                     DotIndicator(
-                        color = scheme.success,
+                        color = nothingTokens.focusDot,
                         sizeDp = 8.dp,
                     )
                 }
@@ -328,8 +362,10 @@ private fun NothingHeroModule(
             colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
                 containerColor = container,
                 contentColor = scheme.onSurface,
-                focusedContainerColor = container,
-                focusedContentColor = scheme.onSurface,
+                focusedContainerColor = scheme.itemFocusedBg,
+                focusedContentColor = scheme.itemFocusedText,
+                pressedContainerColor = scheme.itemFocusedBg,
+                pressedContentColor = scheme.itemFocusedText,
             ),
             border = androidx.tv.material3.ClickableSurfaceDefaults.border(
                 border = androidx.tv.material3.Border(

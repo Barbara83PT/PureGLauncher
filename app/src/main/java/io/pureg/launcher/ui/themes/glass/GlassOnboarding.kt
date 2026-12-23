@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
@@ -131,6 +132,7 @@ internal fun GlassOnboardingCard(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
+                        .verticalFadingEdges(topHeight = 14.dp, bottomHeight = 18.dp, enabled = !ultraLight)
                         .verticalScroll(detailScrollState)
                         .padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),

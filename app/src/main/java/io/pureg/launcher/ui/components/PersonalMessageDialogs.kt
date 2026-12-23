@@ -69,13 +69,16 @@ fun PersonalMessageReaderDialog(
 
     PureGTvDialog(onDismissRequest = onDismiss) {
         PureGGlassDialogSurface(
-            modifier = Modifier.widthIn(min = 480.dp, max = 680.dp),
+            modifier = Modifier
+                .widthIn(min = 480.dp, max = 680.dp)
+                .heightIn(max = 470.dp),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(26.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -119,13 +122,13 @@ fun PersonalMessageReaderDialog(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 320.dp)
+                        .heightIn(max = 260.dp)
                         .background(
                             color = scheme.cardSurface,
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(scheme.cardRadius),
                         )
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
                 ) {
                     Text(
                         text = message.messageText,
@@ -166,10 +169,10 @@ fun PersonalMessageUrlDialog(
     val scheme = LocalPureGVisualScheme.current
     var urlInput by remember(currentUrl) { mutableStateOf(currentUrl) }
     var showValidationError by remember { mutableStateOf(false) }
-    val saveFocusRequester = remember { FocusRequester() }
+    val inputFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
-        runCatching { saveFocusRequester.requestFocus() }
+        runCatching { inputFocusRequester.requestFocus() }
     }
 
     val trySave: () -> Unit = {
@@ -191,7 +194,9 @@ fun PersonalMessageUrlDialog(
 
     PureGTvDialog(onDismissRequest = onDismiss) {
         PureGGlassDialogSurface(
-            modifier = Modifier.widthIn(min = 480.dp, max = 680.dp),
+            modifier = Modifier
+                .widthIn(min = 480.dp, max = 680.dp)
+                .heightIn(max = 470.dp),
         ) {
             Column(
                 modifier = Modifier
@@ -225,7 +230,9 @@ fun PersonalMessageUrlDialog(
                     isError = showValidationError,
                     keyboardType = KeyboardType.Uri,
                     onImeDone = trySave,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(inputFocusRequester),
                 )
 
                 if (showValidationError) {
@@ -245,7 +252,6 @@ fun PersonalMessageUrlDialog(
                         label = stringResource(R.string.personal_message_url_save),
                         selected = true,
                         onClick = trySave,
-                        modifier = Modifier.focusRequester(saveFocusRequester),
                     )
                     PureGFilterChip(
                         label = stringResource(R.string.personal_message_url_clear),

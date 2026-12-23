@@ -9,6 +9,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,6 +86,7 @@ import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.SelectFavoritesDialog
 import io.pureg.launcher.ui.components.WeatherConditionIcon
 import io.pureg.launcher.ui.components.applyHorizontalFocus
+import io.pureg.launcher.ui.components.horizontalFadingEdges
 import io.pureg.launcher.ui.theme.LocalClockTickMillisFlow
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGDesignProfile
@@ -205,7 +207,7 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 8.dp, bottom = 24.dp),
+                .padding(top = 8.dp, bottom = 27.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             HomeTopHeader(
@@ -354,7 +356,7 @@ private fun HomeTopHeader(
         clockTickMillis / 600_000L,
         uiState.weatherState.isConfigured,
         uiState.weatherState.condition,
-        uiState.dynamicWallpaperUiState.scene?.cloudCoverPercent,
+        uiState.weatherState.cloudCoverPercent,
     ) {
         if (!uiState.weatherState.isConfigured) {
             null
@@ -362,7 +364,7 @@ private fun HomeTopHeader(
             MoonPhaseCalculator.calculate(
                 epochMillisUtc = clockTickMillis,
                 condition = uiState.weatherState.condition,
-                cloudCoverPercent = uiState.dynamicWallpaperUiState.scene?.cloudCoverPercent,
+                cloudCoverPercent = uiState.weatherState.cloudCoverPercent,
             )
         }
     }
@@ -494,30 +496,52 @@ private fun HomeZenTopStrip(
         } else {
             // Stitch Material Tonal: relógio cinematográfico 44.sp + meteorologia logo abaixo à esquerda.
             val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-            val clockShape = RoundedCornerShape(scheme.cardRadius)
+            val useDayLightPlate = scheme.isDay && hasDynamicScene
+            val clockShape = RoundedCornerShape(if (useDayLightPlate) 20.dp else scheme.cardRadius)
             var isClockFocused by remember { mutableStateOf(false) }
-            val clockFocusedBg = if (hasDynamicScene) {
-                scheme.scrim.copy(alpha = 0.42f)
-            } else {
-                scheme.itemFocusedBg
+            val clockContainerBg = if (useDayLightPlate) Color.White.copy(alpha = 0.74f) else Color.Transparent
+            val clockFocusedBg = when {
+                useDayLightPlate -> Color.White.copy(alpha = 0.88f)
+                hasDynamicScene -> scheme.scrim.copy(alpha = 0.42f)
+                else -> scheme.itemFocusedBg
             }
-            val clockFg = if (isClockFocused && !hasDynamicScene) scheme.itemFocusedText else fg
-            val clockSub = if (isClockFocused && !hasDynamicScene) scheme.itemFocusedText.copy(alpha = 0.85f) else sub
-            val clockShadow = if (isClockFocused && !hasDynamicScene) null else shadow
+            val clockFg = when {
+                useDayLightPlate -> scheme.onSurface
+                isClockFocused && !hasDynamicScene -> scheme.itemFocusedText
+                else -> fg
+            }
+            val clockSub = when {
+                useDayLightPlate -> scheme.onSurfaceVariant
+                isClockFocused && !hasDynamicScene -> scheme.itemFocusedText.copy(alpha = 0.85f)
+                else -> sub
+            }
+            val clockShadow = when {
+                useDayLightPlate -> null
+                isClockFocused && !hasDynamicScene -> null
+                else -> shadow
+            }
+            val clockBorder = if (useDayLightPlate) {
+                Border(
+                    BorderStroke(1.dp, Color.Black.copy(alpha = 0.08f)),
+                    shape = clockShape,
+                )
+            } else {
+                Border.None
+            }
             Surface(
                 onClick = onOpenWeatherForecast,
                 modifier = weatherClockFocusModifier.onFocusChanged { isClockFocused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(shape = clockShape),
                 colors = ClickableSurfaceDefaults.colors(
-                    containerColor = Color.Transparent,
-                    contentColor = fg,
+                    containerColor = clockContainerBg,
+                    contentColor = clockFg,
                     focusedContainerColor = clockFocusedBg,
                     focusedContentColor = clockFg,
                     pressedContainerColor = clockFocusedBg,
                     pressedContentColor = clockFg,
                 ),
                 border = ClickableSurfaceDefaults.border(
-                    border = Border.None,
+                    border = clockBorder,
                     focusedBorder = Border(
                         BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
                         shape = clockShape,
@@ -528,7 +552,10 @@ private fun HomeZenTopStrip(
                 ),
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(
+                        horizontal = if (useDayLightPlate) 20.dp else 10.dp,
+                        vertical = if (useDayLightPlate) 14.dp else 6.dp,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
@@ -566,6 +593,7 @@ private fun HomeZenTopStrip(
                             condition = uiState.weatherState.condition,
                             isNight = uiState.weatherState.isNight,
                             tint = when {
+                                useDayLightPlate -> scheme.primary
                                 isClockFocused && !hasDynamicScene -> scheme.itemFocusedText
                                 isClockFocused || hasDynamicScene -> fg
                                 scheme.profile.isMaterial -> scheme.primary
@@ -628,7 +656,7 @@ private fun HomeZenTopStrip(
                 scheme = scheme,
                 onClick = { onMessageClick(cardMessage) },
                 modifier = Modifier
-                    .widthIn(max = 560.dp)
+                    .widthIn(max = 420.dp)
                     .then(
                         if (topRightCardFocusRequester != null) {
                             Modifier.focusRequester(topRightCardFocusRequester)
@@ -704,7 +732,7 @@ private fun HomeCompactMessagePill(
                         modifier = Modifier
                             .padding(top = if (revealed) 6.dp else 0.dp)
                             .size(8.dp)
-                            .background(if (isDot && !isFocused) scheme.error else fg, CircleShape),
+                            .background(if (isDot && !isFocused) scheme.accent else fg, CircleShape),
                     )
                 } else {
                     Icon(
@@ -743,7 +771,7 @@ private fun HomeCompactMessagePill(
                         color = if (isFocused) {
                             scheme.itemFocusedText
                         } else if (isDot) {
-                            scheme.error
+                            scheme.accent
                         } else {
                             scheme.primary
                         },
@@ -807,16 +835,20 @@ private fun HomeFavoritesShelf(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 48.dp),
+                    .padding(horizontal = 48.dp)
+                    .background(scheme.sheetSurface, RoundedCornerShape(14.dp))
+                    .border(1.dp, scheme.sheetBorder, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     text = stringResource(R.string.apps_move_mode_banner, moveMode.label),
-                    style = MaterialTheme.typography.bodyMedium.copy(shadow = shadow),
-                    color = scheme.success,
-                    maxLines = 1,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurface,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
                 PureGFilterChip(
                     label = stringResource(R.string.apps_move_mode_done),
@@ -847,9 +879,12 @@ private fun HomeFavoritesShelf(
             val rowContentPadding = PaddingValues(horizontal = 48.dp, vertical = 12.dp)
 
             val favoritesRow: @Composable () -> Unit = {
+                val ultraLight = LocalPerformanceProfile.current.ultraLightActive
                 LazyRow(
                     state = favoritesRowState,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalFadingEdges(startWidth = 22.dp, endWidth = 22.dp, enabled = !ultraLight),
                     contentPadding = rowContentPadding,
                     horizontalArrangement = Arrangement.spacedBy(iconMetrics.rowSpacing),
                     verticalAlignment = Alignment.CenterVertically,
@@ -910,7 +945,7 @@ private fun HomeFavoritesShelf(
                             val upTarget = if (hasTopRightCard && topRightCardFocusRequester != null) {
                                 topRightCardFocusRequester
                             } else {
-                                topBarFocusRequester
+                                weatherFocusRequester ?: topBarFocusRequester
                             }
                             HomeManageFavoritesButton(
                                 scheme = scheme,
@@ -998,7 +1033,7 @@ private fun HomeManageFavoritesButton(
                 Text(
                     text = if (scheme.profile.isNothing) displayText.uppercase() else displayText,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = if (scheme.profile.isNothing) scheme.displayFont else scheme.labelFont,
+                        fontFamily = if (scheme.profile.isNothing) scheme.headlineFont else scheme.labelFont,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),

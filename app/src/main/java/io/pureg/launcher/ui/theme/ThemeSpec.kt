@@ -515,7 +515,7 @@ fun resolveVisualScheme(
                 onErrorContainer = Color(0xFFFFDAD6),
                 outline = Color(0xFF2C2C34),
                 outlineVariant = Color(0xFF2C2C34),
-                success = Color(0xFF22C55E),
+                success = Color(0xFFF4F4F6),
                 accent = Color(0xFFD71921),
                 displayFont = displayFont,
                 headlineFont = headlineFont,
@@ -578,7 +578,7 @@ fun resolveVisualScheme(
                 onErrorContainer = Color(0xFF93000A),
                 outline = Color(0xFFD4D4DC),
                 outlineVariant = Color(0xFFD4D4DC),
-                success = Color(0xFF22C55E),
+                success = Color(0xFF111114),
                 accent = Color(0xFFD71921),
                 displayFont = displayFont,
                 headlineFont = headlineFont,
@@ -621,9 +621,21 @@ private fun enrichSchemeRuntimeTokens(scheme: PureGVisualScheme): PureGVisualSch
     val isGlass = profile.isGlass
     val isNothing = profile.isNothing
 
-    val resolvedSuccess = if (profile.isGlass) Color(0xFF30D158) else Color(0xFF22C55E)
-    val resolvedSuccessContainer = if (isDay) Color(0x2422C55E) else Color(0xFF052E16)
-    val resolvedOnSuccessContainer = if (isDay) Color(0xFF052E16) else Color(0xFFC9F2DF)
+    val resolvedSuccess = when {
+        isNothing -> if (isDay) Color(0xFF111114) else Color(0xFFF4F4F6)
+        profile.isGlass -> Color(0xFF30D158)
+        else -> Color(0xFF22C55E)
+    }
+    val resolvedSuccessContainer = when {
+        isNothing -> if (isDay) Color(0xFFE8E8EC) else Color(0xFF24242B)
+        isDay -> Color(0x2422C55E)
+        else -> Color(0xFF052E16)
+    }
+    val resolvedOnSuccessContainer = when {
+        isNothing -> if (isDay) Color(0xFF111114) else Color(0xFFF4F4F6)
+        isDay -> Color(0xFF052E16)
+        else -> Color(0xFFC9F2DF)
+    }
     val resolvedWarning = if (isDay) Color(0xFFC2410C) else Color(0xFFF59E0B)
     val resolvedWarningContainer = if (isDay) Color(0x24C2410C) else Color(0xFF42221E)
     val resolvedError = scheme.error

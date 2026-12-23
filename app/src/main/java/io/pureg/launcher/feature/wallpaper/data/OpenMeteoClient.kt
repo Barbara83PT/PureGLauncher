@@ -119,7 +119,7 @@ class OpenMeteoClient(
                     Locale.US,
                     "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f" +
                         "&current=weather_code,cloud_cover,precipitation,is_day,temperature_2m" +
-                        "&hourly=temperature_2m,weather_code,precipitation_probability,is_day" +
+                        "&hourly=temperature_2m,weather_code,cloud_cover,precipitation_probability,is_day" +
                         "&daily=sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
                         "&timezone=auto&forecast_days=7",
                     latitude,
@@ -288,6 +288,7 @@ class OpenMeteoClient(
                 val hourlyTimes = hourlyObj?.optJSONArray("time")
                 val hourlyTemps = hourlyObj?.optJSONArray("temperature_2m")
                 val hourlyCodes = hourlyObj?.optJSONArray("weather_code")
+                val hourlyClouds = hourlyObj?.optJSONArray("cloud_cover")
                 val hourlyPrecip = hourlyObj?.optJSONArray("precipitation_probability")
                 val hourlyIsDay = hourlyObj?.optJSONArray("is_day")
 
@@ -301,6 +302,11 @@ class OpenMeteoClient(
                             val t = hourlyTemps.optDouble(i, Double.NaN)
                             if (t.isNaN()) continue
                             val code = hourlyCodes?.optInt(i, 0) ?: 0
+                            val cloudCover = hourlyClouds
+                                ?.takeIf { i < it.length() && !it.isNull(i) }
+                                ?.optInt(i, Int.MIN_VALUE)
+                                ?.takeIf { it != Int.MIN_VALUE }
+                                ?.coerceIn(0, 100)
                             val precip = hourlyPrecip?.optInt(i, 0)?.coerceIn(0, 100) ?: 0
                             val isNight = (hourlyIsDay?.optInt(i, 1) ?: 1) == 0
                             val label = iso.substringAfter('T', iso).take(5)
@@ -308,7 +314,10 @@ class OpenMeteoClient(
                                 HourlyForecastItem(
                                     timeLabel = label,
                                     temperatureCelsius = t.roundToInt(),
-                                    condition = OpenMeteoParser.mapWmoCodeToCondition(code),
+                                    condition = OpenMeteoParser.mapWmoCodeToCondition(
+                                        wmoCode = code,
+                                        cloudCoverPercent = cloudCover,
+                                    ),
                                     isNight = isNight,
                                     precipitationProbability = precip,
                                 ),
@@ -339,7 +348,10 @@ class OpenMeteoClient(
                                     dateIso = dateIso,
                                     tempMinCelsius = minT.roundToInt(),
                                     tempMaxCelsius = maxT.roundToInt(),
-                                    condition = OpenMeteoParser.mapWmoCodeToCondition(code),
+                                    condition = OpenMeteoParser.mapWmoCodeToCondition(
+                                        wmoCode = code,
+                                        cloudCoverPercent = null,
+                                    ),
                                     precipitationProbabilityMax = precip,
                                 ),
                             )

@@ -45,6 +45,7 @@ import io.pureg.launcher.R
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.themes.glass.GlassAppInfoSheet
 import io.pureg.launcher.ui.themes.material.MaterialAppInfoSheet
@@ -70,7 +71,7 @@ fun AppInfoDialog(
 ) {
     fun close() {
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
     val scheme = LocalPureGVisualScheme.current
     if (scheme.profile.isMaterial) {
@@ -121,11 +122,15 @@ fun AppInfoDialog(
     val firstFocus = remember(app.packageName) { FocusRequester() }
     var confirmingUninstall by remember(app.packageName) { mutableStateOf(false) }
 
-    LaunchedEffect(app.packageName) {
+    LaunchedEffect(app.packageName, confirmingUninstall) {
         runCatching { firstFocus.requestFocus() }
     }
 
-    PureGTvDialog(onDismissRequest = { close() }) {
+    PureGTvDialog(
+        onDismissRequest = {
+            if (confirmingUninstall) confirmingUninstall = false else close()
+        },
+    ) {
         PureGGlassDialogSurface(
             shape = RoundedCornerShape(scheme.cardRadius),
             cornerRadius = scheme.cardRadius,

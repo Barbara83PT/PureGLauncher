@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -38,6 +39,7 @@ import io.pureg.launcher.feature.watchnext.SimklPinPollResult
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.PureGGlassDialogSurface
 import io.pureg.launcher.ui.glass.PureGTvDialog
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
 import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
@@ -71,24 +73,19 @@ fun SimklPinDialog(
     val canRetry = isExpired || failure != null
     fun close() {
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
 
+    val dialogTitle = stringResource(R.string.settings_simkl_pin_dialog_title)
     val simklPinColumn: @Composable () -> Unit = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(24.dp),
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    text = stringResource(R.string.settings_simkl_pin_dialog_title),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = scheme.onSurface,
-                )
-
                 val activePin = pinCode
                 when {
                     failure != null -> {
@@ -244,7 +241,7 @@ fun SimklPinDialog(
 
     if (scheme.profile.isMaterial) {
         PureGSideSheet(
-            title = "",
+            title = dialogTitle,
             onDismiss = { close() },
             fillMaxSafeHeight = true,
             onClosedFocusRequester = onClosedFocusRequester,
@@ -257,7 +254,7 @@ fun SimklPinDialog(
     if (scheme.profile.isGlass) {
         // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita em vez do diálogo centrado.
         GlassOverlayCardShell(
-            title = "",
+            title = dialogTitle,
             onDismiss = { close() },
             fillMaxSafeHeight = true,
             onClosedFocusRequester = onClosedFocusRequester,
@@ -268,7 +265,7 @@ fun SimklPinDialog(
     if (scheme.profile.isNothing) {
         // Lote 2B — Nothing (Dot-Matrix Modular): side-sheet técnico à direita (PIN Simkl).
         NothingOverlayCardShell(
-            title = "",
+            title = dialogTitle,
             onDismiss = { close() },
             fillMaxSafeHeight = true,
             onClosedFocusRequester = onClosedFocusRequester,
@@ -278,9 +275,19 @@ fun SimklPinDialog(
 
     PureGTvDialog(onDismissRequest = { close() }) {
         PureGGlassDialogSurface(
-            modifier = Modifier.widthIn(min = 500.dp, max = 720.dp),
+            modifier = Modifier
+                .widthIn(min = 500.dp, max = 720.dp)
+                .heightIn(max = 470.dp),
         ) {
-            simklPinColumn()
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = dialogTitle,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = scheme.onSurface,
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 4.dp),
+                )
+                simklPinColumn()
+            }
         }
     }
 }

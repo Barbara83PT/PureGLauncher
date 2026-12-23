@@ -13,6 +13,7 @@ data class WeatherState(
     val cityName: String = "",
     val temperatureCelsius: Int? = null,
     val condition: WeatherCondition = WeatherCondition.CLEAR,
+    val cloudCoverPercent: Int? = null,
     val isNight: Boolean = false,
     val isLoading: Boolean = false,
     val hasError: Boolean = false,
@@ -30,14 +31,18 @@ data class WeatherState(
     }
 
     @StringRes
-    fun conditionLabelRes(): Int = when (condition) {
-        WeatherCondition.CLEAR -> R.string.weather_condition_clear
-        WeatherCondition.CLOUDY -> R.string.weather_condition_cloudy
-        WeatherCondition.RAIN -> R.string.weather_condition_rain
-        WeatherCondition.SNOW -> R.string.weather_condition_snow
-        WeatherCondition.STORM -> R.string.weather_condition_storm
-        WeatherCondition.FOG -> R.string.weather_condition_fog
-    }
+    fun conditionLabelRes(): Int = condition.labelRes()
+}
+
+@StringRes
+fun WeatherCondition.labelRes(): Int = when (this) {
+    WeatherCondition.CLEAR -> R.string.weather_condition_clear
+    WeatherCondition.PARTLY_CLOUDY -> R.string.dw_weather_partly_cloudy
+    WeatherCondition.CLOUDY -> R.string.weather_condition_cloudy
+    WeatherCondition.RAIN -> R.string.weather_condition_rain
+    WeatherCondition.SNOW -> R.string.weather_condition_snow
+    WeatherCondition.STORM -> R.string.weather_condition_storm
+    WeatherCondition.FOG -> R.string.weather_condition_fog
 }
 
 @Immutable
@@ -66,6 +71,7 @@ data class WeatherDetailUiState(
     val cityName: String = "",
     val currentTempCelsius: Int? = null,
     val currentCondition: WeatherCondition = WeatherCondition.CLEAR,
+    val currentCloudCoverPercent: Int? = null,
     val isNight: Boolean = false,
     val hourly: List<HourlyForecastItem> = emptyList(),
     val daily: List<DailyForecastItem> = emptyList(),

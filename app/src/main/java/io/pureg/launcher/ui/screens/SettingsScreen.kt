@@ -406,9 +406,6 @@ fun SettingsScreen(
     val aboutAnchorFocusRequester = remember { FocusRequester() }
     val donationAnchorFocusRequester = remember { FocusRequester() }
     val detailScrollState = rememberScrollState()
-    val categoryDebouncer = rememberFocusSelectionDebouncer(
-        debounceMillis = SETTINGS_CATEGORY_FOCUS_DEBOUNCE_MS,
-    )
 
     val hasModalOpen = showWeatherDialog ||
         showPersonalMessageUrlDialog ||
@@ -427,12 +424,19 @@ fun SettingsScreen(
         showDonationDialog ||
         uiState.dynamicWallpaperUiState.isFullScreenPreview
 
-    // Sincroniza foco e estado do painel direito ao fechar qualquer diálogo modal
-    // (cobre também modais de flavor sem parâmetro onClosedFocusRequester, como
-    // HomeButtonSettingsDialog, CompanionOverlay, RestoreStockLauncherDialog e UpdaterDialog).
-    var hadModalOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(hasModalOpen) {
-        if (hadModalOpen && !hasModalOpen) {
+    // Modais de flavor/ecrã inteiro sem requester próprio de retorno: só estes devem
+    // devolver o foco à categoria ativa ao fechar (preservando foco e scroll nos modais
+    // do painel direito que já tratam o seu próprio `onClosedFocusRequester`).
+    val hasCategoryReturnModalOpen = showHomeButtonDialog ||
+        showCompanionOverlay ||
+        showRestoreStockDialog ||
+        showUpdaterDialog ||
+        showScreensaverPreviewOverlay ||
+        uiState.dynamicWallpaperUiState.isFullScreenPreview
+
+    var hadCategoryReturnModalOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(hasCategoryReturnModalOpen) {
+        if (hadCategoryReturnModalOpen && !hasCategoryReturnModalOpen) {
             withFrameNanos { }
             withFrameNanos { }
             isRightPanelFocused = false
@@ -442,7 +446,7 @@ fun SettingsScreen(
                 runCatching { activeCategoryRequester.requestFocus() }
             }
         }
-        hadModalOpen = hasModalOpen
+        hadCategoryReturnModalOpen = hasCategoryReturnModalOpen
     }
 
     // 2 estágios de BACK: sair dos controlos volta à barra lateral de categorias; na barra lateral, BACK fecha as Definições.
@@ -451,8 +455,8 @@ fun SettingsScreen(
         runCatching { activeCategoryRequester.requestFocus() }
     }
 
-    LaunchedEffect(selectedCategory, isRightPanelFocused) {
-        if (!isRightPanelFocused && pendingThemeFocusMode == null) {
+    LaunchedEffect(selectedCategory) {
+        if (pendingThemeFocusMode == null && !pendingFocusAboutAnchor) {
             detailScrollState.scrollTo(0)
         }
     }

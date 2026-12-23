@@ -37,6 +37,7 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.ui.components.OnboardingNavigationPolicy
+import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
@@ -103,7 +104,7 @@ internal fun NothingOnboardingCard(
                 Text(
                     text = stringResource(R.string.nothing_onboarding_title).uppercase(),
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = scheme.displayFont,
+                        fontFamily = scheme.headlineFont,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.2.sp,
@@ -196,7 +197,7 @@ internal fun NothingOnboardingCard(
                     Text(
                         text = stepTitles.getOrElse(step) { "" }.uppercase(),
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = scheme.displayFont,
+                            fontFamily = scheme.headlineFont,
                             fontSize = 24.sp,
                             lineHeight = 28.sp,
                             fontWeight = FontWeight.Bold,
@@ -252,6 +253,7 @@ internal fun NothingOnboardingCard(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
+                                .verticalFadingEdges(topHeight = 14.dp, bottomHeight = 18.dp, enabled = !ultraLight)
                                 .verticalScroll(detailScrollState)
                                 .padding(horizontal = 4.dp, vertical = 2.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
