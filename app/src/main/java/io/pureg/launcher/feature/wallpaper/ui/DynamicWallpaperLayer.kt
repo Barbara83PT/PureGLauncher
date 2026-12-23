@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Density
@@ -412,13 +413,8 @@ private fun bakeStaticWallpaperBitmap(
                     xNorm = sun.x,
                     intensity = sun.alpha,
                 )
-            } else if (hasMoon) {
-                drawStageMoonLightBath(
-                    stage = moon.stage,
-                    intensity = moon.alpha,
-                    illumination = moon.illuminationFraction,
-                )
             }
+            // Sem véu global de luar à noite: preserva pretos profundos do céu estrelado e da encosta na TV.
 
             // Sol (bloom exterior em Screen + corona interior/núcleo dourado em SrcOver controlado)
             // e Lua procedural seletiva (exclusivamente em NIGHT + CLEAR/PARTLY_CLOUDY, nunca em
@@ -588,6 +584,7 @@ private fun bakeStaticWallpaperBitmap(
                     CelestialStage.EARLY, CelestialStage.LATE -> 1.15f
                     CelestialStage.ZENITH -> 0.85f
                 }
+                val isLunarReflection = scene.period == DayPeriod.NIGHT
                 if (useLowGpuFootprint || waterMaskBitmap == null) {
                     // Sem máscara aquática disponível, mantém o reflexo confinado à baía central
                     drawWaterShimmerReflection(
@@ -597,6 +594,7 @@ private fun bakeStaticWallpaperBitmap(
                         baseColor = Color(scene.reflectionColorArgb),
                         alpha = scene.reflectionAlpha * (if (useLowGpuFootprint) 0.72f else 1f),
                         widthScale = stageWidthScale.coerceAtMost(1.15f),
+                        isLunar = isLunarReflection,
                     )
                 } else {
                     val wBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
@@ -616,6 +614,7 @@ private fun bakeStaticWallpaperBitmap(
                             baseColor = Color(scene.reflectionColorArgb),
                             alpha = scene.reflectionAlpha,
                             widthScale = stageWidthScale,
+                            isLunar = isLunarReflection,
                         )
                         drawImage(
                             image = waterMaskBitmap,
@@ -1217,37 +1216,6 @@ private fun loadMaskBitmap(
     }.getOrNull()
 }
 
-private fun DrawScope.drawStageMoonLightBath(
-    stage: CelestialStage,
-    intensity: Float,
-    illumination: Float,
-) {
-    val clamped = intensity.coerceIn(0f, 1f)
-    if (clamped <= 0.01f) return
-    val a = (0.10f * clamped * (0.35f + 0.65f * illumination)).coerceIn(0f, 0.10f)
-    val color = Color(0xFFDCEBFF)
-    when (stage) {
-        CelestialStage.RISE, CelestialStage.EARLY -> drawRect(
-            brush = Brush.horizontalGradient(
-                0.0f to color.copy(alpha = a),
-                0.55f to Color.Transparent,
-            ),
-        )
-        CelestialStage.LATE, CelestialStage.SET -> drawRect(
-            brush = Brush.horizontalGradient(
-                0.45f to Color.Transparent,
-                1.0f to color.copy(alpha = a),
-            ),
-        )
-        CelestialStage.ZENITH -> drawRect(
-            brush = Brush.verticalGradient(
-                0.0f to color.copy(alpha = a),
-                0.60f to Color.Transparent,
-            ),
-        )
-    }
-}
-
 private class MoonLitPathCache {
     var cx: Float = Float.NaN
     var cy: Float = Float.NaN
@@ -1268,15 +1236,23 @@ private fun DrawScope.drawRealisticProceduralMoon(
     val clampedPhase = phaseIndex.coerceIn(0, 7)
     if (clampedPhase == 0 || alpha <= 0.005f) return
 
+    val clampedIllum = illumination.coerceIn(0f, 1f)
     val center = Offset(xNorm * size.width, yNorm * size.height)
     val radius = (size.minDimension * 0.036f).coerceIn(20f, 52f)
 
-    val glowRadius = radius * 3.4f
+    // Halo curto e de queda exponencial rápida: mantém céu e estrelas nítidos junto ao disco
+    val glowRadius = radius * 1.85f
+    val glowColor = Color(0xFFC8DCF2)
+    val glowPeak = (0.13f * alpha * (0.28f + 0.72f * clampedIllum)).coerceIn(0f, 0.13f)
     drawCircle(
         brush = Brush.radialGradient(
-            colors = listOf(
-                Color(0xFFDCEBFF).copy(alpha = (0.28f * alpha * (0.25f + 0.75f * illumination)).coerceIn(0f, 1f)),
-                Color.Transparent,
+            colorStops = arrayOf(
+                0.00f to glowColor.copy(alpha = glowPeak),
+                0.50f to glowColor.copy(alpha = glowPeak * 0.68f),
+                0.62f to glowColor.copy(alpha = glowPeak * 0.28f),
+                0.75f to glowColor.copy(alpha = glowPeak * 0.07f),
+                0.89f to glowColor.copy(alpha = glowPeak * 0.015f),
+                1.00f to Color.Transparent,
             ),
             center = center,
             radius = glowRadius,
@@ -1297,13 +1273,19 @@ private fun DrawScope.drawRealisticProceduralMoon(
             cache = pathCache,
         )
 
+        // Em Lua Cheia suaviza ligeiramente o pico de luminância para evitar blooming em TV;
+        // em crescente/minguante preserva contraste mais claro para manter legibilidade.
+        val coreColor = lerp(Color(0xFFEDF2F8), Color(0xFFDEE5EF), clampedIllum)
+        val midColor = lerp(Color(0xFFD2DBE8), Color(0xFFC3CDD9), clampedIllum)
+        val edgeColor = lerp(Color(0xFFB3C0D3), Color(0xFFA2B0C4), clampedIllum)
+
         clipPath(litPath) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFF6F8FC).copy(alpha = alpha),
-                        Color(0xFFD9E1EE).copy(alpha = alpha),
-                        Color(0xFFBFCADB).copy(alpha = alpha * 0.92f),
+                    colorStops = arrayOf(
+                        0.00f to coreColor.copy(alpha = alpha),
+                        0.60f to midColor.copy(alpha = alpha),
+                        1.00f to edgeColor.copy(alpha = alpha * 0.94f),
                     ),
                     center = Offset(center.x - radius * 0.18f, center.y - radius * 0.22f),
                     radius = radius * 1.25f,
@@ -1311,15 +1293,21 @@ private fun DrawScope.drawRealisticProceduralMoon(
                 radius = radius,
                 center = center,
             )
+            // Mares lunares subtis para profundidade sem parecer um foco branco chapado
             drawCircle(
-                color = Color(0xFF8C9BAE).copy(alpha = 0.18f * alpha),
+                color = Color(0xFF738499).copy(alpha = 0.26f * alpha),
                 radius = radius * 0.34f,
                 center = Offset(center.x + radius * 0.20f, center.y - radius * 0.18f),
             )
             drawCircle(
-                color = Color(0xFF8C9BAE).copy(alpha = 0.14f * alpha),
+                color = Color(0xFF738499).copy(alpha = 0.21f * alpha),
                 radius = radius * 0.26f,
                 center = Offset(center.x - radius * 0.22f, center.y + radius * 0.20f),
+            )
+            drawCircle(
+                color = Color(0xFF6D7E93).copy(alpha = 0.14f * alpha),
+                radius = radius * 0.19f,
+                center = Offset(center.x + radius * 0.06f, center.y + radius * 0.26f),
             )
         }
     }
@@ -1371,12 +1359,22 @@ private fun DrawScope.drawWaterShimmerReflection(
     baseColor: Color,
     alpha: Float,
     widthScale: Float = 1f,
+    isLunar: Boolean = false,
 ) {
     val bandHeight = (bottomY - topY).coerceAtLeast(1f)
-    val baseRadius = size.width * 0.065f * widthScale
-    val clampedAlpha = alpha.coerceIn(0f, 1f)
+    val effectiveWidthScale = if (isLunar) widthScale * 0.62f else widthScale
+    val baseRadius = size.width * 0.065f * effectiveWidthScale
+    val clampedAlpha = (if (isLunar) alpha * 0.62f else alpha).coerceIn(0f, 1f)
+    val columnPeakFactor = if (isLunar) 0.34f else 0.52f
+    val columnMidStop = if (isLunar) 0.38f else 0.45f
+    val columnMidFactor = if (isLunar) 0.12f else 0.22f
+    val streakCenterColor = if (isLunar) Color(0xFFD5E4F5) else Color.White
+    val streakCenterFactor = if (isLunar) 0.72f else 0.85f
+    val streakSideFactor = if (isLunar) 0.42f else 0.55f
+    val baseHalfWidthStart = if (isLunar) 0.012f else 0.018f
+    val baseHalfWidthStep = if (isLunar) 0.036f else 0.052f
 
-    // 1. Coluna difusa suave sobre a baía
+    // 1. Coluna difusa suave sobre a baía (mais estreita e contida no luar noturno)
     withTransform({
         translate(left = centerX, top = topY + bandHeight * 0.48f)
         scale(
@@ -1388,8 +1386,8 @@ private fun DrawScope.drawWaterShimmerReflection(
         drawCircle(
             brush = Brush.radialGradient(
                 colorStops = arrayOf(
-                    0.0f to baseColor.copy(alpha = clampedAlpha * 0.52f),
-                    0.45f to baseColor.copy(alpha = clampedAlpha * 0.22f),
+                    0.0f to baseColor.copy(alpha = clampedAlpha * columnPeakFactor),
+                    columnMidStop to baseColor.copy(alpha = clampedAlpha * columnMidFactor),
                     1.0f to Color.Transparent,
                 ),
                 center = Offset.Zero,
@@ -1405,7 +1403,7 @@ private fun DrawScope.drawWaterShimmerReflection(
     for (i in 0 until streakCount) {
         val t = (i + 0.5f) / streakCount
         val y = topY + t * t * bandHeight * 0.92f
-        val halfWidth = size.width * (0.018f + 0.052f * t) * widthScale
+        val halfWidth = size.width * (baseHalfWidthStart + baseHalfWidthStep * t) * effectiveWidthScale
         val jitter = ((i % 3) - 1) * size.width * 0.0045f * t
         val streakAlpha = clampedAlpha * (0.68f - 0.34f * t) * (if (i % 2 == 0) 1.0f else 0.72f)
         val strokeW = (bandHeight * (0.010f + 0.014f * t)).coerceAtLeast(1.4f)
@@ -1415,9 +1413,9 @@ private fun DrawScope.drawWaterShimmerReflection(
             brush = Brush.linearGradient(
                 colorStops = arrayOf(
                     0.0f to Color.Transparent,
-                    0.32f to baseColor.copy(alpha = streakAlpha * 0.55f),
-                    0.50f to Color.White.copy(alpha = streakAlpha * 0.85f),
-                    0.68f to baseColor.copy(alpha = streakAlpha * 0.55f),
+                    0.32f to baseColor.copy(alpha = streakAlpha * streakSideFactor),
+                    0.50f to streakCenterColor.copy(alpha = streakAlpha * streakCenterFactor),
+                    0.68f to baseColor.copy(alpha = streakAlpha * streakSideFactor),
                     1.0f to Color.Transparent,
                 ),
                 start = p1,

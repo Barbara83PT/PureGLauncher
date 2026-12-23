@@ -2,6 +2,14 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.11] - 2026-12-23
+
+### Renderização Lunar Refinada — Céu Noturno Profundo em TV
+- **Remoção do véu esbranquiçado global de luar:** eliminada a sobreposição `drawStageMoonLightBath` (que aplicava até `10%` de `#DCEBFF` em ecrã inteiro sem recorte `skyMaskBitmap`), preservando os pretos profundos do céu estrelado, da encosta e da cabana.
+- **Halo lunar curto com queda exponencial:** reduzido o raio do halo exterior de `3.4×` para `1.85×` do disco lunar, cor ajustada para `#C8DCF2` com pico `0.13f` e curva de queda rápida (`colorStops` até `0%` em `1.85×`), mantendo as estrelas nítidas bem junto à Lua.
+- **Luminância equilibrada e mares lunares subtis:** disco interpolado por `illumination` (Lua Cheia mais calma `#DEE5EF` → `#C3CDD9` → `#A2B0C4` sem *blooming* em painéis de TV reais; Crescente/Minguante mantém nitidez `#EDF2F8`), com 3 mares lunares estritamente recortados por `clipPath(litPath)` e Lua Nova (`phaseIndex == 0`) totalmente sem halo nem reflexo.
+- **Reflexo lunar na água mais estreito e natural:** em noites com Lua (`isLunar = true`, mantendo o reflexo solar inalterado), largura e opacidade reduzidas (`0.62×`), coluna difusa contida (`0.34f`/`0.12f`) e ondas prateadas (`#D5E4F5` a `0.72f`) sem mancha esbranquiçada larga sobre a baía.
+
 ## [1.0.0.10] - 2026-12-23
 
 ### Ilha «Está a tocar» (`DynamicMediaIsland`) — Marquee Suave & Equalizador Orgânico
