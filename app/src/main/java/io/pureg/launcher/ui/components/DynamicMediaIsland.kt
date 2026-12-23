@@ -3,21 +3,21 @@ package io.pureg.launcher.ui.components
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.MarqueeAnimationMode
+import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,15 +36,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -52,19 +54,26 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -83,8 +92,11 @@ import io.pureg.launcher.feature.media.NowPlayingState
 import io.pureg.launcher.ui.theme.LocalGlassPalette
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.topBarCapsuleShapeForTheme
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 /**
@@ -249,7 +261,7 @@ fun DynamicMediaIsland(
                         modifier = Modifier.weight(1f, fill = false),
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Text(
+                        IslandTrackText(
                             text = state.title,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontSize = 14.sp,
@@ -257,18 +269,16 @@ fun DynamicMediaIsland(
                                 fontWeight = FontWeight.SemiBold,
                             ),
                             color = if (collapsedFocused) focusSurfaceTitleColor else scheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            shouldMarquee = state.isPlaying && !ultraLight,
                         )
-                        Text(
+                        IslandTrackText(
                             text = subtitle,
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontSize = 12.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                             ),
                             color = if (collapsedFocused) focusSurfaceSecondaryColor else scheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            shouldMarquee = state.isPlaying && !ultraLight,
                         )
                     }
                     IslandEqualizerBars(
@@ -306,7 +316,7 @@ fun DynamicMediaIsland(
                     modifier = Modifier.weight(1f, fill = false),
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Text(
+                    IslandTrackText(
                         text = state.title,
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontSize = 14.sp,
@@ -314,18 +324,16 @@ fun DynamicMediaIsland(
                             fontWeight = FontWeight.SemiBold,
                         ),
                         color = focusSurfaceTitleColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        shouldMarquee = state.isPlaying && !ultraLight,
                     )
-                    Text(
+                    IslandTrackText(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontSize = 12.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                         ),
                         color = focusSurfaceSecondaryColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        shouldMarquee = state.isPlaying && !ultraLight,
                     )
                 }
 
@@ -506,93 +514,368 @@ private fun IslandArtwork(
     }
 }
 
+private const val MARQUEE_INITIAL_DELAY_MS = 1800
+private const val MARQUEE_REPEAT_DELAY_MS = 2200
+private val MARQUEE_VELOCITY = 32.dp
+private val MARQUEE_SPACING = 30.dp
+private val MARQUEE_START_FADE_ACTIVE = 8.dp
+private val MARQUEE_END_FADE = 12.dp
+private const val MARQUEE_FADE_IN_MS = 180
+
+internal const val EQUALIZER_BAR_COUNT = 4
+internal const val EQUALIZER_MIN_FRACTION = 0.22f
+internal const val EQUALIZER_MAX_FRACTION = 1.0f
+
+internal val EQUALIZER_PAUSED_FRACTIONS = floatArrayOf(0.22f, 0.28f, 0.25f, 0.22f)
+internal val EQUALIZER_ULTRA_LIGHT_PLAYING_FRACTIONS = floatArrayOf(0.48f, 0.86f, 0.62f, 0.74f)
+
+private const val TWO_PI = 2.0 * PI
+private const val EQUALIZER_SMOOTH_RATE = 14.0
+private const val EQUALIZER_SETTLE_DURATION_MS = 280L
+
+private data class OrganicBarHarmonics(
+    val freqAHz: Double,
+    val freqBHz: Double,
+    val phaseARad: Double,
+    val phaseBRad: Double,
+    val weightA: Double,
+    val weightB: Double,
+    val baseLevel: Double,
+    val swingAmplitude: Double,
+)
+
+/**
+ * Parâmetros multi-harmónicos com pares de frequências não-múltiplas (incomensuráveis)
+ * por barra para evitar ciclos curtos previsíveis, sem necessitar de `RECORD_AUDIO`.
+ */
+private val ORGANIC_BAR_HARMONICS = arrayOf(
+    OrganicBarHarmonics(
+        freqAHz = 1.31,
+        freqBHz = 2.13,
+        phaseARad = 0.0,
+        phaseBRad = 0.9,
+        weightA = 0.62,
+        weightB = 0.38,
+        baseLevel = 0.56,
+        swingAmplitude = 0.38,
+    ),
+    OrganicBarHarmonics(
+        freqAHz = 1.73,
+        freqBHz = 2.89,
+        phaseARad = 1.7,
+        phaseBRad = 0.3,
+        weightA = 0.58,
+        weightB = 0.42,
+        baseLevel = 0.62,
+        swingAmplitude = 0.36,
+    ),
+    OrganicBarHarmonics(
+        freqAHz = 1.19,
+        freqBHz = 2.57,
+        phaseARad = 3.1,
+        phaseBRad = 2.0,
+        weightA = 0.60,
+        weightB = 0.40,
+        baseLevel = 0.58,
+        swingAmplitude = 0.40,
+    ),
+    OrganicBarHarmonics(
+        freqAHz = 1.97,
+        freqBHz = 3.11,
+        phaseARad = 4.4,
+        phaseBRad = 1.2,
+        weightA = 0.55,
+        weightB = 0.45,
+        baseLevel = 0.52,
+        swingAmplitude = 0.36,
+    ),
+)
+
+/**
+ * Função pura que calcula a altura normalizada (`[EQUALIZER_MIN_FRACTION, EQUALIZER_MAX_FRACTION]`)
+ * de cada barra do equalizador orgânico para um instante [elapsedSeconds].
+ */
+internal fun computeOrganicEqualizerFraction(
+    barIndex: Int,
+    elapsedSeconds: Double,
+    isPlaying: Boolean,
+    animate: Boolean,
+): Float {
+    val safeIndex = barIndex.coerceIn(0, EQUALIZER_BAR_COUNT - 1)
+    if (!isPlaying) {
+        return EQUALIZER_PAUSED_FRACTIONS[safeIndex]
+    }
+    if (!animate) {
+        return EQUALIZER_ULTRA_LIGHT_PLAYING_FRACTIONS[safeIndex]
+    }
+    val harmonics = ORGANIC_BAR_HARMONICS[safeIndex]
+    val t = elapsedSeconds.coerceAtLeast(0.0)
+    val waveA = sin(TWO_PI * harmonics.freqAHz * t + harmonics.phaseARad)
+    val waveB = sin(TWO_PI * harmonics.freqBHz * t + harmonics.phaseBRad)
+    val combined = harmonics.weightA * waveA + harmonics.weightB * waveB
+    val raw = (harmonics.baseLevel + harmonics.swingAmplitude * combined).toFloat()
+    return raw.coerceIn(EQUALIZER_MIN_FRACTION, EQUALIZER_MAX_FRACTION)
+}
+
+/**
+ * Texto de uma linha otimizado para TV:
+ * - Quando [shouldMarquee] é falso (pausa ou `ultraLight`), usa [TextOverflow.Ellipsis] estático;
+ * - Quando [shouldMarquee] é verdadeiro e o texto não cabe na largura disponível, aplica
+ *   `basicMarquee` confortável de sofá com *fade* horizontal nas pontas (mantendo a primeira
+ *   letra 100% nítida durante a pausa inicial antes de arrancar);
+ * - Quando o texto cabe inteiramente, nunca ativa *marquee* nem *fade*.
+ */
+@Composable
+private fun IslandTrackText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    shouldMarquee: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    if (!shouldMarquee) {
+        Text(
+            text = text,
+            style = style,
+            color = color,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = modifier,
+        )
+        return
+    }
+
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val measuredWidthPx = remember(text, style, textMeasurer, density.density, density.fontScale, layoutDirection) {
+        textMeasurer.measure(
+            text = text,
+            style = style,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+        ).size.width
+    }
+
+    BoxWithConstraints(modifier = modifier) {
+        val availableWidthPx = constraints.maxWidth
+        val isOverflowing = availableWidthPx > 0 && measuredWidthPx > availableWidthPx
+
+        if (!isOverflowing) {
+            Text(
+                text = text,
+                style = style,
+                color = color,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            var marqueeStarted by remember(text, availableWidthPx) { mutableStateOf(false) }
+            LaunchedEffect(text, availableWidthPx) {
+                marqueeStarted = false
+                delay(MARQUEE_INITIAL_DELAY_MS.toLong())
+                marqueeStarted = true
+            }
+            val startFadeDp by animateDpAsState(
+                targetValue = if (marqueeStarted) MARQUEE_START_FADE_ACTIVE else 0.dp,
+                animationSpec = tween(durationMillis = MARQUEE_FADE_IN_MS),
+                label = "island_marquee_start_fade",
+            )
+            val isRtl = layoutDirection == LayoutDirection.Rtl
+            val leftFadeDp = if (isRtl) MARQUEE_END_FADE else startFadeDp
+            val rightFadeDp = if (isRtl) startFadeDp else MARQUEE_END_FADE
+
+            Text(
+                text = text,
+                style = style,
+                color = color,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                modifier = Modifier
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                    .drawWithCache {
+                        val widthPx = size.width
+                        val rawLeft = leftFadeDp.toPx()
+                        val rawRight = rightFadeDp.toPx()
+                        val totalFade = rawLeft + rawRight
+                        val scale = if (totalFade > widthPx * 0.85f && totalFade > 0f) {
+                            (widthPx * 0.85f) / totalFade
+                        } else {
+                            1f
+                        }
+                        val leftStop = ((rawLeft * scale) / widthPx).coerceIn(0f, 0.45f)
+                        val rightStop = (1f - (rawRight * scale) / widthPx).coerceIn(0.55f, 1f)
+                        val brush = if (widthPx > 0f && (leftStop > 0f || rightStop < 1f)) {
+                            Brush.horizontalGradient(
+                                0f to if (leftStop > 0f) Color.Transparent else Color.Black,
+                                leftStop to Color.Black,
+                                rightStop to Color.Black,
+                                1f to if (rightStop < 1f) Color.Transparent else Color.Black,
+                            )
+                        } else {
+                            null
+                        }
+                        onDrawWithContent {
+                            drawContent()
+                            if (brush != null) {
+                                drawRect(brush = brush, blendMode = BlendMode.DstIn)
+                            }
+                        }
+                    }
+                    .basicMarquee(
+                        iterations = Int.MAX_VALUE,
+                        animationMode = MarqueeAnimationMode.Immediately,
+                        repeatDelayMillis = MARQUEE_REPEAT_DELAY_MS,
+                        initialDelayMillis = MARQUEE_INITIAL_DELAY_MS,
+                        spacing = MarqueeSpacing(MARQUEE_SPACING),
+                        velocity = MARQUEE_VELOCITY,
+                    ),
+            )
+        }
+    }
+}
+
 @Composable
 private fun IslandEqualizerBars(
     isPlaying: Boolean,
     animate: Boolean,
     onFocusSurface: Boolean = false,
 ) {
-    val transition = if (isPlaying && animate) {
-        rememberInfiniteTransition(label = "island_eq")
-    } else {
-        null
+    val mutableBarStates = remember {
+        List(EQUALIZER_BAR_COUNT) { index ->
+            mutableFloatStateOf(
+                computeOrganicEqualizerFraction(
+                    barIndex = index,
+                    elapsedSeconds = 0.0,
+                    isPlaying = isPlaying,
+                    animate = animate,
+                ),
+            )
+        }
     }
+    // Estados individuais lidos exclusivamente na fase Draw (drawBehind),
+    // evitando recomposição por frame quando há média em reprodução (PERF-12).
+    val barFractionStates: List<State<Float>> = mutableBarStates
 
-    val barFractionStates: List<State<Float>> = if (transition != null) {
-        listOf(
-            transition.animateFloat(
-                initialValue = 0.30f,
-                targetValue = 0.92f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 480, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "bar0",
-            ),
-            transition.animateFloat(
-                initialValue = 0.88f,
-                targetValue = 0.34f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 620, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "bar1",
-            ),
-            transition.animateFloat(
-                initialValue = 0.42f,
-                targetValue = 1.0f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 540, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "bar2",
-            ),
-            transition.animateFloat(
-                initialValue = 0.78f,
-                targetValue = 0.28f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 430, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "bar3",
-            ),
-        )
-    } else if (isPlaying) {
-        listOf(
-            rememberUpdatedState(0.55f),
-            rememberUpdatedState(0.90f),
-            rememberUpdatedState(0.65f),
-            rememberUpdatedState(0.80f),
-        )
-    } else {
-        val paused = rememberUpdatedState(0.28f)
-        listOf(paused, paused, paused, paused)
+    LaunchedEffect(isPlaying, animate) {
+        if (isPlaying && animate) {
+            var startNanos = 0L
+            var lastNanos = 0L
+            while (true) {
+                withFrameNanos { frameNanos ->
+                    if (startNanos == 0L) {
+                        startNanos = frameNanos
+                        lastNanos = frameNanos
+                    }
+                    val elapsedSec = (frameNanos - startNanos) / 1_000_000_000.0
+                    val dtSec = ((frameNanos - lastNanos) / 1_000_000_000.0).coerceIn(0.0, 0.1)
+                    lastNanos = frameNanos
+                    val smoothing = (1.0 - exp(-EQUALIZER_SMOOTH_RATE * dtSec)).toFloat()
+                    for (index in mutableBarStates.indices) {
+                        val target = computeOrganicEqualizerFraction(
+                            barIndex = index,
+                            elapsedSeconds = elapsedSec,
+                            isPlaying = true,
+                            animate = true,
+                        )
+                        val current = mutableBarStates[index].floatValue
+                        mutableBarStates[index].floatValue = (current + (target - current) * smoothing)
+                            .coerceIn(EQUALIZER_MIN_FRACTION, EQUALIZER_MAX_FRACTION)
+                    }
+                }
+            }
+        } else if (animate) {
+            // Em pausa normal: assenta suavemente até às barras baixas estáticas e termina sem loop ativo.
+            val startValues = FloatArray(mutableBarStates.size) { index -> mutableBarStates[index].floatValue }
+            val targets = FloatArray(mutableBarStates.size) { index ->
+                computeOrganicEqualizerFraction(
+                    barIndex = index,
+                    elapsedSeconds = 0.0,
+                    isPlaying = false,
+                    animate = false,
+                )
+            }
+            if (startValues.indices.all { abs(startValues[it] - targets[it]) < 0.001f }) {
+                for (index in mutableBarStates.indices) {
+                    mutableBarStates[index].floatValue = targets[index]
+                }
+                return@LaunchedEffect
+            }
+            var startNanos = 0L
+            var finished = false
+            while (!finished) {
+                withFrameNanos { frameNanos ->
+                    if (startNanos == 0L) startNanos = frameNanos
+                    val elapsedMs = (frameNanos - startNanos) / 1_000_000L
+                    val progress = (elapsedMs.toFloat() / EQUALIZER_SETTLE_DURATION_MS.toFloat()).coerceIn(0f, 1f)
+                    val eased = 1f - (1f - progress) * (1f - progress)
+                    for (index in mutableBarStates.indices) {
+                        mutableBarStates[index].floatValue =
+                            startValues[index] + (targets[index] - startValues[index]) * eased
+                    }
+                    finished = progress >= 1f
+                }
+            }
+        } else {
+            // Modo ultraLight: estado estático imediato sem qualquer loop de frame.
+            for (index in mutableBarStates.indices) {
+                mutableBarStates[index].floatValue = computeOrganicEqualizerFraction(
+                    barIndex = index,
+                    elapsedSeconds = 0.0,
+                    isPlaying = isPlaying,
+                    animate = false,
+                )
+            }
+        }
     }
 
     val scheme = LocalPureGVisualScheme.current
     val monoPalette = LocalGlassPalette.current
     val isLiquidGlass = scheme.profile.isGlass
+    val isNothing = scheme.profile.isNothing
     val focusContentColor = scheme.itemFocusedText
-    val barColors = remember(monoPalette, isLiquidGlass, onFocusSurface, focusContentColor, scheme.primary, scheme.accent) {
+    val barColors = remember(
+        monoPalette,
+        isLiquidGlass,
+        isNothing,
+        onFocusSurface,
+        focusContentColor,
+        scheme.onSurface,
+        scheme.primary,
+        scheme.accent,
+    ) {
         when {
-            !isLiquidGlass -> listOf(
-                scheme.primary,
-                scheme.accent,
-                scheme.primary.copy(alpha = 0.80f),
-                scheme.accent.copy(alpha = 0.72f),
-            )
             onFocusSurface -> listOf(
                 focusContentColor,
-                focusContentColor.copy(alpha = 0.85f),
-                focusContentColor.copy(alpha = 0.68f),
-                focusContentColor.copy(alpha = 0.52f),
+                focusContentColor.copy(alpha = 0.86f),
+                focusContentColor.copy(alpha = 0.72f),
+                focusContentColor.copy(alpha = 0.58f),
             )
-            else -> monoPalette.accentSequence
+            isNothing -> listOf(
+                scheme.onSurface,
+                scheme.onSurface.copy(alpha = 0.82f),
+                scheme.onSurface.copy(alpha = 0.72f),
+                scheme.onSurface.copy(alpha = 0.60f),
+            )
+            isLiquidGlass -> listOf(
+                monoPalette.accentPrimary,
+                monoPalette.accentPrimary.copy(alpha = 0.82f),
+                monoPalette.onGlass.copy(alpha = 0.85f),
+                monoPalette.accentPrimary.copy(alpha = 0.68f),
+            )
+            else -> listOf(
+                scheme.primary,
+                scheme.accent.copy(alpha = 0.88f),
+                scheme.primary.copy(alpha = 0.78f),
+                scheme.accent.copy(alpha = 0.66f),
+            )
         }
     }
 
-    // Leitura diferida dos State<Float> exclusivamente na fase Draw (drawBehind),
-    // evitando recomposição por frame quando há média em reprodução (PERF-12).
     Spacer(
         modifier = Modifier
             .width(19.5.dp)
@@ -603,7 +886,10 @@ private fun IslandEqualizerBars(
                 val radius = CornerRadius(barW * 0.5f, barW * 0.5f)
                 val h = size.height
                 for (index in barFractionStates.indices) {
-                    val fraction = barFractionStates[index].value.coerceIn(0.22f, 1.0f)
+                    val fraction = barFractionStates[index].value.coerceIn(
+                        EQUALIZER_MIN_FRACTION,
+                        EQUALIZER_MAX_FRACTION,
+                    )
                     val barH = h * fraction
                     val x = index * (barW + gap)
                     drawRoundRect(

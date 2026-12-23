@@ -2,6 +2,14 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.10] - 2026-12-23
+
+### Ilha «Está a tocar» (`DynamicMediaIsland`) — Marquee Suave & Equalizador Orgânico
+- **Texto a correr (`basicMarquee`) pensado para TV:** título e subtítulo usam `basicMarquee` confortável de sofá (`32.dp/s`, pausa inicial de `1800 ms`, repetição após `2200 ms`, espaçamento `30.dp`) com *fade* horizontal inteligente nas pontas que mantém a 1.ª letra 100% nítida durante a pausa inicial e nunca ativa quando o texto cabe inteiramente na ilha.
+- **Equalizador orgânico multi-harmónico (sem `RECORD_AUDIO`):** síntese com 2 frequências não-múltiplas por barra desenhada diretamente em `drawBehind` (zero recomposições por frame), sem `InfiniteTransition`, com assentamento suave em pausa (`280 ms`) e `0` frames ativos em pausa ou em modo `ultraLight` (onde o texto usa `TextOverflow.Ellipsis` estático).
+- **Contraste e cores nos 3 temas (Dia/Noite):** respeita integralmente `Material`, `Glass` (corrigindo a paleta de 4 barras antes limitada a 2 cores) e `Nothing` monocromático sem verde, com `focusContentColor` quando a ilha está focada.
+- **Testes unitários:** adicionados 6 testes em `DynamicMediaIslandEqualizerTest.kt` (426/426 testes a passar, `lintGithubDebug` limpo e paridade i18n mantida nos 43 locales).
+
 ## [1.0.0.9] - 2026-12-23
 
 ### Hotfix — Arco Lunar & Solar 100% Visível
