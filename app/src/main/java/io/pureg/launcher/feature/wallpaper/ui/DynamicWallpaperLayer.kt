@@ -422,13 +422,14 @@ private fun bakeStaticWallpaperBitmap(
             if (hasSun) {
                 drawStageLightBath(
                     stage = sun.stage,
+                    period = scene.period,
                     xNorm = sun.x,
                     intensity = sun.alpha,
                 )
             }
             // Sem véu global de luar à noite: preserva pretos profundos do céu estrelado e da encosta na TV.
 
-            // Sol (bloom exterior em Screen + corona interior/núcleo dourado em SrcOver controlado)
+            // Sol (núcleo branco incandescente, coroa limpa e halo atmosférico largo em Screen)
             // e Lua procedural seletiva (exclusivamente em NIGHT + CLEAR/PARTLY_CLOUDY, nunca em
             // CLOUDY onde a foto já tem lua). Tudo recortado por skyMaskBitmap (BlendMode.DstIn).
             if (hasSun) {
@@ -437,7 +438,6 @@ private fun bakeStaticWallpaperBitmap(
                 // O bitmap temporário celBmp TEM de ser ARGB_8888 (precisa de canal alfa
                 // para transparência e BlendMode.DstIn com skyMaskBitmap; em RGB_565 ficaria
                 // preto opaco e taparia toda a paisagem em boxes <= 2 GB RAM).
-                // Passo 1: bloom atmosférico exterior + raios (Screen mantém luminosidade suave).
                 val celBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
                     celestialAndroid = it
                 }
@@ -449,11 +449,11 @@ private fun bakeStaticWallpaperBitmap(
                     canvas = ComposeCanvas(celImg),
                     size = sizeF,
                 ) {
-                    drawSunBloomAndRays(
+                    drawRealisticSun(
                         sunX = sun.x,
                         sunY = sunYVisual,
                         sunAlpha = sun.alpha,
-                        sunColorArgb = sun.colorArgb,
+                        period = scene.period,
                     )
                     if (skyMaskBitmap != null) {
                         drawImage(
@@ -464,40 +464,11 @@ private fun bakeStaticWallpaperBitmap(
                         )
                     }
                 }
+                // Composição Screen soma luminosidade ao céu azul sem criar auréola amarela/esverdeada.
                 drawImage(
                     image = celImg,
                     dstSize = IntSize(w, h),
-                    blendMode = if (ultraLightActive) BlendMode.SrcOver else BlendMode.Screen,
-                )
-
-                // Passo 2: corona dourada-âmbar + núcleo quente (SrcOver controlado para
-                // continuar visível mesmo sobre nuvens brancas #F0F5FA ao meio-dia).
-                celBmp.eraseColor(android.graphics.Color.TRANSPARENT)
-                celDraw.draw(
-                    density = Density(1f),
-                    layoutDirection = LayoutDirection.Ltr,
-                    canvas = ComposeCanvas(celImg),
-                    size = sizeF,
-                ) {
-                    drawSunCoreAndCorona(
-                        sunX = sun.x,
-                        sunY = sunYVisual,
-                        sunAlpha = sun.alpha,
-                        sunColorArgb = sun.colorArgb,
-                    )
-                    if (skyMaskBitmap != null) {
-                        drawImage(
-                            image = skyMaskBitmap,
-                            dstSize = IntSize(w, h),
-                            blendMode = BlendMode.DstIn,
-                            filterQuality = wallpaperFilterQuality,
-                        )
-                    }
-                }
-                drawImage(
-                    image = celImg,
-                    dstSize = IntSize(w, h),
-                    blendMode = BlendMode.SrcOver,
+                    blendMode = BlendMode.Screen,
                 )
                 celBmp.recycle()
                 celestialAndroid = null
@@ -606,13 +577,18 @@ private fun bakeStaticWallpaperBitmap(
                     CelestialStage.ZENITH -> 0.85f
                 }
                 val isLunarReflection = scene.period == DayPeriod.NIGHT
+                val reflectionColor = if (scene.period == DayPeriod.DAY) {
+                    Color(0xFFFFF8E6)
+                } else {
+                    Color(scene.reflectionColorArgb)
+                }
                 if (useLowGpuFootprint || waterMaskBitmap == null) {
                     // Sem máscara aquática disponível, mantém o reflexo confinado à baía central
                     drawWaterShimmerReflection(
                         centerX = (scene.reflectionX * w).coerceIn(w * 0.28f, w * 0.56f),
                         topY = h * 0.445f,
                         bottomY = h * 0.675f,
-                        baseColor = Color(scene.reflectionColorArgb),
+                        baseColor = reflectionColor,
                         alpha = scene.reflectionAlpha * (if (useLowGpuFootprint) 0.72f else 1f),
                         widthScale = stageWidthScale.coerceAtMost(1.15f),
                         isLunar = isLunarReflection,
@@ -632,7 +608,7 @@ private fun bakeStaticWallpaperBitmap(
                             centerX = (scene.reflectionX * w).coerceIn(w * 0.24f, w * 0.80f),
                             topY = h * 0.445f,
                             bottomY = h * 0.690f,
-                            baseColor = Color(scene.reflectionColorArgb),
+                            baseColor = reflectionColor,
                             alpha = scene.reflectionAlpha,
                             widthScale = stageWidthScale,
                             isLunar = isLunarReflection,
@@ -711,7 +687,7 @@ private data class SunAtmosphereKey(
     val sunX: Float,
     val sunY: Float,
     val sunAlpha: Float,
-    val sunColorArgb: Long,
+    val period: DayPeriod,
 )
 
 private class SunAtmosphereBrushes(
@@ -730,11 +706,11 @@ private class SunAtmosphereBrushes(
 @Volatile
 private var cachedSunBrushes: SunAtmosphereBrushes? = null
 
-private fun DrawScope.drawSunBloomAndRays(
+private fun DrawScope.drawRealisticSun(
     sunX: Float,
     sunY: Float,
     sunAlpha: Float,
-    sunColorArgb: Long,
+    period: DayPeriod,
 ) {
     val key = SunAtmosphereKey(
         widthPx = size.width.roundToInt(),
@@ -742,7 +718,7 @@ private fun DrawScope.drawSunBloomAndRays(
         sunX = sunX,
         sunY = sunY,
         sunAlpha = sunAlpha,
-        sunColorArgb = sunColorArgb,
+        period = period,
     )
     val cached = cachedSunBrushes?.takeIf { it.key == key } ?: buildSunAtmosphereBrushes(key, size).also {
         cachedSunBrushes = it
@@ -752,6 +728,7 @@ private fun DrawScope.drawSunBloomAndRays(
         brush = cached.outerBrush,
         radius = cached.outerRadius,
         center = cached.center,
+        blendMode = BlendMode.Screen,
     )
     for ((p1, p2, brush) in cached.rays) {
         drawLine(
@@ -760,37 +737,20 @@ private fun DrawScope.drawSunBloomAndRays(
             end = p2,
             strokeWidth = cached.rayStrokeWidth,
             cap = StrokeCap.Round,
+            blendMode = BlendMode.Screen,
         )
     }
-}
-
-private fun DrawScope.drawSunCoreAndCorona(
-    sunX: Float,
-    sunY: Float,
-    sunAlpha: Float,
-    sunColorArgb: Long,
-) {
-    val key = SunAtmosphereKey(
-        widthPx = size.width.roundToInt(),
-        heightPx = size.height.roundToInt(),
-        sunX = sunX,
-        sunY = sunY,
-        sunAlpha = sunAlpha,
-        sunColorArgb = sunColorArgb,
-    )
-    val cached = cachedSunBrushes?.takeIf { it.key == key } ?: buildSunAtmosphereBrushes(key, size).also {
-        cachedSunBrushes = it
-    }
-
     drawCircle(
         brush = cached.midBrush,
         radius = cached.midRadius,
         center = cached.center,
+        blendMode = BlendMode.Screen,
     )
     drawCircle(
         brush = cached.diskBrush,
         radius = cached.diskRadius,
         center = cached.center,
+        blendMode = BlendMode.Screen,
     )
 }
 
@@ -799,36 +759,52 @@ private fun buildSunAtmosphereBrushes(
     size: androidx.compose.ui.geometry.Size,
 ): SunAtmosphereBrushes {
     val center = Offset(key.sunX * size.width, key.sunY * size.height)
-    val sunColor = Color(key.sunColorArgb)
-    val coronaGold = Color(0xFFFFD24C)
-    val coronaAmber = Color(0xFFF5B731)
-    val coreWarm = Color(0xFFFFF5D6)
+    val isGoldenHour = key.period == DayPeriod.SUNRISE || key.period == DayPeriod.SUNSET
+
+    // Durante o dia (mesmo com elevação solar baixa de inverno), núcleo branco puro,
+    // coroa interna muito limpa e halo atmosférico largo e translúcido sem tons laranja/amarelo.
+    // Tons quentes dourados ficam reservados exclusivamente a sunrise e sunset.
+    val coreColor = if (isGoldenHour) Color(0xFFFFFDF8) else Color(0xFFFFFFFF)
+    val coreMidColor = if (isGoldenHour) Color(0xFFFFF6E2) else Color(0xFFFFFFFF)
+    val innerCorona = if (isGoldenHour) Color(0xFFFFECC2) else Color(0xFFFFFDF7)
+    val outerHalo = if (isGoldenHour) Color(0xFFFFB463) else Color(0xFFFFF8E6)
+
     val minDim = size.minDimension
-    val sunAlpha = key.sunAlpha
-    // Contido para evitar que bloom/raios subam atrás da barra superior no zénite.
-    val outerRadius = minDim * 0.28f
+    val sunAlpha = key.sunAlpha.coerceIn(0f, 1f)
+
+    // Halo atmosférico largo com queda exponencial suave (sem banding nem anéis escuros).
+    val outerRadius = minDim * 0.24f
+    val outerPeak = (if (isGoldenHour) 0.30f else 0.26f) * sunAlpha
     val outerBrush = Brush.radialGradient(
         colorStops = arrayOf(
-            0.0f to coronaGold.copy(alpha = (0.34f * sunAlpha).coerceIn(0f, 1f)),
-            0.40f to coronaAmber.copy(alpha = (0.14f * sunAlpha).coerceIn(0f, 1f)),
-            1.0f to Color.Transparent,
+            0.00f to outerHalo.copy(alpha = outerPeak),
+            0.22f to outerHalo.copy(alpha = outerPeak * 0.58f),
+            0.45f to outerHalo.copy(alpha = outerPeak * 0.26f),
+            0.72f to outerHalo.copy(alpha = outerPeak * 0.07f),
+            1.00f to Color.Transparent,
         ),
         center = center,
         radius = outerRadius,
     )
-    val midRadius = minDim * 0.125f
+
+    // Coroa interna compacta e luminosa, integrando o disco branco no céu azul.
+    val midRadius = minDim * 0.088f
+    val midPeak = (if (isGoldenHour) 0.76f else 0.78f) * sunAlpha
     val midBrush = Brush.radialGradient(
         colorStops = arrayOf(
-            0.0f to coronaGold.copy(alpha = (0.70f * sunAlpha).coerceIn(0f, 0.90f)),
-            0.34f to coronaAmber.copy(alpha = (0.48f * sunAlpha).coerceIn(0f, 0.72f)),
-            0.68f to coronaAmber.copy(alpha = (0.16f * sunAlpha).coerceIn(0f, 0.42f)),
-            1.0f to Color.Transparent,
+            0.00f to innerCorona.copy(alpha = midPeak),
+            0.20f to innerCorona.copy(alpha = midPeak * 0.62f),
+            0.44f to outerHalo.copy(alpha = midPeak * 0.26f),
+            0.72f to outerHalo.copy(alpha = midPeak * 0.06f),
+            1.00f to Color.Transparent,
         ),
         center = center,
         radius = midRadius,
     )
-    val rayLen = minDim * 0.105f
-    val rayAlpha = (0.20f * sunAlpha).coerceIn(0f, 1f)
+
+    // Raios de difração muito finos e subtis para dar naturalidade fotográfica sem mancha amarela.
+    val rayLen = minDim * 0.085f
+    val rayAlpha = (if (isGoldenHour) 0.14f else 0.10f) * sunAlpha
     val rays = (0 until 3).map { k ->
         val angleRad = Math.toRadians(15.0 + k * 60.0)
         val dx = (cos(angleRad) * rayLen).toFloat()
@@ -837,26 +813,39 @@ private fun buildSunAtmosphereBrushes(
         val p2 = Offset(center.x + dx, center.y + dy)
         val rayBrush = Brush.linearGradient(
             colorStops = arrayOf(
-                0.0f to Color.Transparent,
-                0.44f to coronaAmber.copy(alpha = rayAlpha * 0.62f),
-                0.50f to coreWarm.copy(alpha = rayAlpha),
-                0.56f to coronaAmber.copy(alpha = rayAlpha * 0.62f),
-                1.0f to Color.Transparent,
+                0.00f to Color.Transparent,
+                0.36f to outerHalo.copy(alpha = rayAlpha * 0.28f),
+                0.50f to coreColor.copy(alpha = rayAlpha),
+                0.64f to outerHalo.copy(alpha = rayAlpha * 0.28f),
+                1.00f to Color.Transparent,
             ),
             start = p1,
             end = p2,
         )
         Triple(p1, p2, rayBrush)
     }
-    val diskRadius = minDim * 0.032f
-    val diskAlpha = (0.94f * sunAlpha.coerceAtLeast(0f)).coerceIn(0f, 0.96f)
+
+    // Disco solar nítido e incandescente (nunca "gema de ovo" com anel laranja à volta).
+    val diskRadius = minDim * 0.024f
+    val diskPeak = ((if (isGoldenHour) 0.96f else 0.98f) * sunAlpha).coerceIn(0f, 0.98f)
     val diskBrush = Brush.radialGradient(
-        colorStops = arrayOf(
-            0.0f to coreWarm.copy(alpha = diskAlpha),
-            0.52f to coronaGold.copy(alpha = (diskAlpha * 0.92f).coerceIn(0f, 1f)),
-            0.80f to coronaAmber.copy(alpha = (diskAlpha * 0.62f).coerceIn(0f, 1f)),
-            1.0f to Color.Transparent,
-        ),
+        colorStops = if (isGoldenHour) {
+            arrayOf(
+                0.00f to coreColor.copy(alpha = diskPeak),
+                0.44f to coreMidColor.copy(alpha = diskPeak * 0.92f),
+                0.72f to innerCorona.copy(alpha = diskPeak * 0.56f),
+                0.90f to outerHalo.copy(alpha = diskPeak * 0.18f),
+                1.00f to Color.Transparent,
+            )
+        } else {
+            arrayOf(
+                0.00f to coreColor.copy(alpha = diskPeak),
+                0.50f to coreMidColor.copy(alpha = diskPeak * 0.96f),
+                0.76f to innerCorona.copy(alpha = diskPeak * 0.62f),
+                0.91f to outerHalo.copy(alpha = diskPeak * 0.22f),
+                1.00f to Color.Transparent,
+            )
+        },
         center = center,
         radius = diskRadius,
     )
@@ -868,7 +857,7 @@ private fun buildSunAtmosphereBrushes(
         midRadius = midRadius,
         midBrush = midBrush,
         rays = rays,
-        rayStrokeWidth = (minDim * 0.0045f).coerceAtLeast(1.5f),
+        rayStrokeWidth = (minDim * 0.0022f).coerceAtLeast(1.2f),
         diskRadius = diskRadius,
         diskBrush = diskBrush,
     )
@@ -945,6 +934,7 @@ private fun fallbackAtmosphereBrushFor(condition: WeatherCondition): Brush? = wh
  */
 private fun DrawScope.drawStageLightBath(
     stage: CelestialStage,
+    period: DayPeriod,
     xNorm: Float,
     intensity: Float,
 ) {
@@ -952,10 +942,14 @@ private fun DrawScope.drawStageLightBath(
     if (clamped <= 0.01f) return
     val w = size.width
     val h = size.height
-    val (bathColor, edgeAlpha) = when (stage) {
-        CelestialStage.RISE, CelestialStage.SET -> Color(0xFFFF9E44) to 0.34f
-        CelestialStage.EARLY, CelestialStage.LATE -> Color(0xFFFFC87A) to 0.24f
-        CelestialStage.ZENITH -> Color(0xFFFFE59E) to 0.20f
+    val isGoldenHour = period == DayPeriod.SUNRISE || period == DayPeriod.SUNSET
+    val (bathColor, edgeAlpha) = if (isGoldenHour) {
+        Color(0xFFFFA852) to 0.22f
+    } else {
+        when (stage) {
+            CelestialStage.ZENITH -> Color(0xFFFFF8EA) to 0.05f
+            else -> Color(0xFFFFF8EA) to 0.07f
+        }
     }
     val a = edgeAlpha * clamped
     when (stage) {
@@ -966,6 +960,7 @@ private fun DrawScope.drawStageLightBath(
                     0.42f to bathColor.copy(alpha = a * 0.45f),
                     0.80f to Color.Transparent,
                 ),
+                blendMode = BlendMode.Screen,
             )
             drawSoftHorizonGlow(xNorm = xNorm, intensity = a, color = bathColor)
         }
@@ -976,6 +971,7 @@ private fun DrawScope.drawStageLightBath(
                     0.58f to bathColor.copy(alpha = a * 0.45f),
                     1.0f to bathColor.copy(alpha = a),
                 ),
+                blendMode = BlendMode.Screen,
             )
             drawSoftHorizonGlow(xNorm = xNorm, intensity = a, color = bathColor)
         }
@@ -987,6 +983,7 @@ private fun DrawScope.drawStageLightBath(
                 start = Offset.Zero,
                 end = Offset(w * 0.85f, h * 0.95f),
             ),
+            blendMode = BlendMode.Screen,
         )
         CelestialStage.LATE -> drawRect(
             brush = Brush.linearGradient(
@@ -996,6 +993,7 @@ private fun DrawScope.drawStageLightBath(
                 start = Offset(w * 0.15f, h * 0.95f),
                 end = Offset(w, 0f),
             ),
+            blendMode = BlendMode.Screen,
         )
         CelestialStage.ZENITH -> drawRect(
             brush = Brush.verticalGradient(
@@ -1003,6 +1001,7 @@ private fun DrawScope.drawStageLightBath(
                 0.52f to bathColor.copy(alpha = a * 0.30f),
                 0.85f to Color.Transparent,
             ),
+            blendMode = BlendMode.Screen,
         )
     }
 }
@@ -1025,6 +1024,7 @@ private fun DrawScope.drawSoftHorizonGlow(
         ),
         radius = radius,
         center = center,
+        blendMode = BlendMode.Screen,
     )
 }
 

@@ -2,6 +2,10 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.15] - 2026-12-24
+
+- **Sol diurno mais natural e integrado no céu:** corrigido o aspeto amarelado e o halo turvo em manhãs claras de inverno; durante o dia o Sol passa a apresentar núcleo branco limpo, brilho suave e reflexo equilibrado na água, mantendo os tons dourados reservados ao nascer e ao pôr do sol.
+
 ## [1.0.0.14] - 2026-12-24
 
 - **Fundos dinâmicos em Full HD (1920×1080):** todos os 160 cenários e máscaras do céu e da água atualizados para resolução Full HD nativa (1:1 com a interface Android TV), com maior nitidez na cabana, montanhas, neve e estrelas em TVs 1080p e 4K.
