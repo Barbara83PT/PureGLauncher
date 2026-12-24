@@ -2,6 +2,11 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.14] - 2026-12-24
+
+- **Fundos dinâmicos em Full HD (1920×1080):** todos os 160 cenários e máscaras do céu e da água atualizados para resolução Full HD nativa (1:1 com a interface Android TV), com maior nitidez na cabana, montanhas, neve e estrelas em TVs 1080p e 4K.
+- **Refinamento visual das cenas noturnas:** removido o clarão residual no horizonte das noites limpas, corrigidos reflexos anómalos na cascata da Primavera e no lago de Verão e restaurada a continuidade das luzes nos degraus das noites secas da Primavera.
+
 ## [1.0.0.13] - 2026-12-23
 
 - **Fundo dinâmico mais nítido em TVs Full HD e 4K:** máscaras do céu e da água carregadas em resolução nativa e filtragem de alta qualidade em hardware compatível (mantendo o modo Ultra Leve otimizado para boxes mais modestas).

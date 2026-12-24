@@ -14,7 +14,7 @@ Descreve de forma clara o que aconteceu e o que esperavas que acontecesse.
 3. Observar o comportamento
 
 ### Ambiente
-- **Versão da PureG Launcher:** (ex.: v1.0.0.13)
+- **Versão da PureG Launcher:** (ex.: v1.0.0.14)
 - **Equipamento (TV ou Box):** (ex.: Chromecast com Google TV, Google TV Streamer, Smart TV Sony/Philips/TCL)
 - **Versão Android TV / Google TV:** (ex.: Android 12 / Android 14)
 - **Tema e Iluminação:** (ex.: PureG Material / PureG Glass / PureG Nothing — Dia / Noite / Automático)
