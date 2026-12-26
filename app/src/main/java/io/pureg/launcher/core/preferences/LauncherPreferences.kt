@@ -8,6 +8,8 @@ import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
+import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
+import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.MenuThemeMode
@@ -54,6 +56,12 @@ data class LauncherPreferences(
     val cachedWeatherTimezone: String = "",
     val dynamicWallpaperEnabled: Boolean = true,
     val dynamicWallpaperChristmasMode: String = "AUTO",
+    val wallpaperSourceMode: WallpaperSourceMode = WallpaperSourceMode.DYNAMIC_SCENIC,
+    val customPhotoUpdatedAt: Long = 0L,
+    val customPhotoWeatherIntensity: CustomPhotoWeatherIntensity = CustomPhotoWeatherIntensity.SUBTLE,
+    val customPhotoNightDimming: Boolean = true,
+    val customPhotoTopLuma: Float = 0.5f,
+    val customPhotoBottomLuma: Float = 0.5f,
     val dreamShowClock: Boolean = true,
     val dreamShowWeather: Boolean = true,
     val dreamShowWeekday: Boolean = true,

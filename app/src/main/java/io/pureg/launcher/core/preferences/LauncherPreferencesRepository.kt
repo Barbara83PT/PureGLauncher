@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -27,6 +28,8 @@ import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingDotDensity
+import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
+import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.wallpaper.domain.WeatherSnapshot
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -161,6 +164,14 @@ class LauncherPreferencesRepository(
                 cachedWeatherTimezone = prefs[KEY_WEATHER_TIMEZONE].orEmpty(),
                 dynamicWallpaperEnabled = prefs[KEY_DYNAMIC_WALLPAPER_ENABLED] ?: true,
                 dynamicWallpaperChristmasMode = prefs[KEY_DYNAMIC_WALLPAPER_CHRISTMAS_MODE] ?: "AUTO",
+                wallpaperSourceMode = WallpaperSourceMode.fromStored(prefs[KEY_WALLPAPER_SOURCE_MODE]),
+                customPhotoUpdatedAt = prefs[KEY_CUSTOM_PHOTO_UPDATED_AT] ?: 0L,
+                customPhotoWeatherIntensity = CustomPhotoWeatherIntensity.fromStored(
+                    prefs[KEY_CUSTOM_PHOTO_WEATHER_INTENSITY],
+                ),
+                customPhotoNightDimming = prefs[KEY_CUSTOM_PHOTO_NIGHT_DIMMING] ?: true,
+                customPhotoTopLuma = (prefs[KEY_CUSTOM_PHOTO_TOP_LUMA] ?: 0.5f).coerceIn(0f, 1f),
+                customPhotoBottomLuma = (prefs[KEY_CUSTOM_PHOTO_BOTTOM_LUMA] ?: 0.5f).coerceIn(0f, 1f),
                 dreamShowClock = prefs[KEY_DREAM_SHOW_CLOCK] ?: true,
                 dreamShowWeather = prefs[KEY_DREAM_SHOW_WEATHER] ?: true,
                 dreamShowWeekday = prefs[KEY_DREAM_SHOW_WEEKDAY] ?: true,
@@ -473,6 +484,52 @@ class LauncherPreferencesRepository(
         }
     }
 
+    suspend fun setWallpaperSourceMode(mode: WallpaperSourceMode) {
+        dataStore.edit { prefs ->
+            prefs[KEY_WALLPAPER_SOURCE_MODE] = mode.storedValue
+        }
+    }
+
+    suspend fun setCustomPhotoWeatherIntensity(intensity: CustomPhotoWeatherIntensity) {
+        dataStore.edit { prefs ->
+            prefs[KEY_CUSTOM_PHOTO_WEATHER_INTENSITY] = intensity.storedValue
+        }
+    }
+
+    suspend fun setCustomPhotoNightDimming(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_CUSTOM_PHOTO_NIGHT_DIMMING] = enabled
+        }
+    }
+
+    suspend fun saveCustomPhotoMetadata(
+        updatedAtMillis: Long,
+        topLuma: Float,
+        bottomLuma: Float,
+        activateCustomMode: Boolean = true,
+    ) {
+        dataStore.edit { prefs ->
+            prefs[KEY_CUSTOM_PHOTO_UPDATED_AT] = updatedAtMillis
+            prefs[KEY_CUSTOM_PHOTO_TOP_LUMA] = topLuma.coerceIn(0f, 1f)
+            prefs[KEY_CUSTOM_PHOTO_BOTTOM_LUMA] = bottomLuma.coerceIn(0f, 1f)
+            if (activateCustomMode) {
+                prefs[KEY_WALLPAPER_SOURCE_MODE] = WallpaperSourceMode.CUSTOM_PHOTO.storedValue
+            }
+        }
+    }
+
+    suspend fun clearCustomPhotoMetadata() {
+        dataStore.edit { prefs ->
+            val currentMode = WallpaperSourceMode.fromStored(prefs[KEY_WALLPAPER_SOURCE_MODE])
+            if (currentMode == WallpaperSourceMode.CUSTOM_PHOTO) {
+                prefs[KEY_WALLPAPER_SOURCE_MODE] = WallpaperSourceMode.DYNAMIC_SCENIC.storedValue
+            }
+            prefs[KEY_CUSTOM_PHOTO_UPDATED_AT] = 0L
+            prefs[KEY_CUSTOM_PHOTO_TOP_LUMA] = 0.5f
+            prefs[KEY_CUSTOM_PHOTO_BOTTOM_LUMA] = 0.5f
+        }
+    }
+
     suspend fun setOnboardingCompleted(completed: Boolean) {
         dataStore.edit { prefs ->
             prefs[KEY_ONBOARDING_COMPLETED] = completed
@@ -683,6 +740,12 @@ class LauncherPreferencesRepository(
         private val KEY_WEATHER_TIMEZONE = stringPreferencesKey("weather_timezone")
         private val KEY_DYNAMIC_WALLPAPER_ENABLED = booleanPreferencesKey("dynamic_wallpaper_enabled")
         private val KEY_DYNAMIC_WALLPAPER_CHRISTMAS_MODE = stringPreferencesKey("dynamic_wallpaper_christmas_mode")
+        private val KEY_WALLPAPER_SOURCE_MODE = stringPreferencesKey("wallpaper_source_mode")
+        private val KEY_CUSTOM_PHOTO_UPDATED_AT = longPreferencesKey("custom_photo_updated_at")
+        private val KEY_CUSTOM_PHOTO_WEATHER_INTENSITY = stringPreferencesKey("custom_photo_weather_intensity")
+        private val KEY_CUSTOM_PHOTO_NIGHT_DIMMING = booleanPreferencesKey("custom_photo_night_dimming")
+        private val KEY_CUSTOM_PHOTO_TOP_LUMA = floatPreferencesKey("custom_photo_top_luma")
+        private val KEY_CUSTOM_PHOTO_BOTTOM_LUMA = floatPreferencesKey("custom_photo_bottom_luma")
         private val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         private val KEY_ACCESSIBILITY_DISCLOSURE_DECLINED =
             booleanPreferencesKey("accessibility_disclosure_declined")

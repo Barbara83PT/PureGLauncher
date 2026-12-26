@@ -87,10 +87,16 @@ import io.pureg.launcher.feature.homebutton.RemoteRemapStore
 import io.pureg.launcher.feature.seasonal.SeasonalBadgeResolver
 import io.pureg.launcher.feature.updater.UpdaterGateway
 import io.pureg.launcher.ui.components.UpdateAvailableBanner
+import io.pureg.launcher.feature.wallpaper.data.CustomPhotoProcessor
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
+import io.pureg.launcher.feature.wallpaper.data.UploadServerState
+import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
+import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
+import io.pureg.launcher.feature.wallpaper.ui.CustomPhotoWeatherLayer
 import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperLayer
+import io.pureg.launcher.feature.wallpaper.ui.MinimalSkyWallpaperLayer
 import io.pureg.launcher.feature.wallpaper.ui.formatMinutesOfDay
 import io.pureg.launcher.feature.wallpaper.ui.labelRes
 import io.pureg.launcher.feature.wallpaper.ui.moonPhaseLabelRes
@@ -335,6 +341,7 @@ class MainActivity : ComponentActivity() {
                 visualConfig = uiState.visualConfig,
             ) {
                 var showScreensaverOverlay by remember { mutableStateOf(false) }
+                val customPhotoUploadState by viewModel.customPhotoUploadState.collectAsStateWithLifecycle()
                 var forceShowOnboarding by remember { mutableStateOf(false) }
                 val showOnboarding = (!uiState.onboardingCompleted || forceShowOnboarding) && !showScreensaverOverlay
                 // Regista o consumidor de confirmação de instalação na Activity em primeiro plano
@@ -379,8 +386,12 @@ class MainActivity : ComponentActivity() {
                 val modalBlurController = remember { ModalBlurController() }
                 val dynamicWallpaper = uiState.dynamicWallpaperUiState
                 val activeScene = dynamicWallpaper.scene.takeIf { dynamicWallpaper.isEnabled }
+                val isCustomPhotoActive = dynamicWallpaper.isEnabled &&
+                    dynamicWallpaper.sourceMode == WallpaperSourceMode.CUSTOM_PHOTO
+                val isMinimalSkyActive = dynamicWallpaper.isEnabled &&
+                    dynamicWallpaper.sourceMode == WallpaperSourceMode.MINIMAL_SKY
                 // Progressão única DreamService (0 %) < Início (0.24) < Continuar a Ver (0.48),
-                // lida via lambda deferida na fase de desenho de DynamicWallpaperLayer (PERF-04).
+                // lida via lambda deferida na fase de desenho da camada de wallpaper (PERF-04).
                 val targetScrim = WallpaperScrimProgression.resolve(
                     isDreamService = showScreensaverOverlay || dynamicWallpaper.isFullScreenPreview,
                     destination = activeDestination.toScrimDestination(),
@@ -390,9 +401,10 @@ class MainActivity : ComponentActivity() {
                     animationSpec = tween(durationMillis = 420),
                     label = "wallpaper_scrim_progression",
                 )
-                val backdropExtraScrim = if (activeScene == null) 0f else targetScrim
-                val scrimAlphaProvider: () -> Float = remember(activeScene) {
-                    { if (activeScene == null) 0f else animatedScrim }
+                val hasActiveWallpaperLayer = activeScene != null || isCustomPhotoActive || isMinimalSkyActive
+                val backdropExtraScrim = if (!hasActiveWallpaperLayer) 0f else targetScrim
+                val scrimAlphaProvider: () -> Float = remember(hasActiveWallpaperLayer) {
+                    { if (!hasActiveWallpaperLayer) 0f else animatedScrim }
                 }
                 val effectiveVisualConfig = LocalExpressiveVisualConfig.current
                 val needsBackdropSample = shouldEnableBackdropSampler(
@@ -587,6 +599,14 @@ class MainActivity : ComponentActivity() {
                     onWeatherCityChange = viewModel::setWeatherCity,
                     onDynamicWallpaperEnabledToggle = viewModel::setDynamicWallpaperEnabled,
                     onDynamicWallpaperChristmasModeChange = viewModel::setDynamicWallpaperChristmasMode,
+                    onWallpaperSourceModeChange = viewModel::setWallpaperSourceMode,
+                    onCustomPhotoWeatherIntensityChange = viewModel::setCustomPhotoWeatherIntensity,
+                    onCustomPhotoNightDimmingToggle = viewModel::setCustomPhotoNightDimming,
+                    onRemoveCustomPhoto = viewModel::removeCustomPhoto,
+                    onImportCustomPhotoUri = viewModel::importCustomPhotoFromUri,
+                    customPhotoUploadState = customPhotoUploadState,
+                    onStartCustomPhotoUploadServer = viewModel::startCustomPhotoUploadServer,
+                    onStopCustomPhotoUploadServer = viewModel::stopCustomPhotoUploadServer,
                     isScreensaverActive = showScreensaverOverlay,
                     onDynamicWallpaperRefreshNow = viewModel::refreshDynamicWallpaperNow,
                     onDynamicWallpaperSearchCities = viewModel::searchWallpaperCities,
@@ -649,6 +669,7 @@ class MainActivity : ComponentActivity() {
                         viewModel.setOnboardingCompleted(false)
                         showShortToast(getString(R.string.settings_dev_lab_reset_onboarding_done))
                     },
+                    onCustomPhotoInvalid = viewModel::fallbackFromInvalidCustomPhoto,
                 )
                         }
                     } // fecha ExpressiveModalBackdropHost
@@ -781,7 +802,11 @@ class MainActivity : ComponentActivity() {
                     exit = fadeOut(animationSpec = tween(durationMillis = 350)),
                 ) {
                     val hasLiveDynamicWallpaper = uiState.dynamicWallpaperUiState.isEnabled &&
-                        uiState.dynamicWallpaperUiState.scene != null
+                        (
+                            uiState.dynamicWallpaperUiState.scene != null ||
+                                uiState.dynamicWallpaperUiState.sourceMode == WallpaperSourceMode.CUSTOM_PHOTO ||
+                                uiState.dynamicWallpaperUiState.sourceMode == WallpaperSourceMode.MINIMAL_SKY
+                            )
                     PureGScreensaverOverlay(
                         config = uiState.screensaverConfig,
                         weatherState = uiState.weatherState,
@@ -1170,6 +1195,14 @@ private fun PureGLauncherShell(
     onWeatherCityChange: (String) -> Unit,
     onDynamicWallpaperEnabledToggle: (Boolean) -> Unit,
     onDynamicWallpaperChristmasModeChange: (io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode) -> Unit = {},
+    onWallpaperSourceModeChange: (WallpaperSourceMode) -> Unit = {},
+    onCustomPhotoWeatherIntensityChange: (CustomPhotoWeatherIntensity) -> Unit = {},
+    onCustomPhotoNightDimmingToggle: (Boolean) -> Unit = {},
+    onRemoveCustomPhoto: () -> Unit = {},
+    onImportCustomPhotoUri: (android.net.Uri, (CustomPhotoProcessor.ProcessResult) -> Unit) -> Unit = { _, _ -> },
+    customPhotoUploadState: UploadServerState = UploadServerState.Idle,
+    onStartCustomPhotoUploadServer: () -> Unit = {},
+    onStopCustomPhotoUploadServer: () -> Unit = {},
     isScreensaverActive: Boolean,
     wallpaperScrimAlphaProvider: () -> Float = { 0f },
     onDynamicWallpaperRefreshNow: () -> Unit,
@@ -1201,6 +1234,7 @@ private fun PureGLauncherShell(
     onSetFavorites: (List<String>) -> Unit = {},
     onOpenOnboardingNow: () -> Unit = {},
     onResetOnboardingFlag: () -> Unit = {},
+    onCustomPhotoInvalid: () -> Unit = {},
 ) {
     val shellContext = LocalContext.current
     val topBarTabFocusRequesters = remember {
@@ -1243,7 +1277,32 @@ private fun PureGLauncherShell(
 
     Box(modifier = Modifier.fillMaxSize()) {
         val activeScene = dynamicWallpaper.scene
-        if (dynamicWallpaper.isEnabled && activeScene != null) {
+        val useCustomPhoto = dynamicWallpaper.isEnabled &&
+            dynamicWallpaper.sourceMode == WallpaperSourceMode.CUSTOM_PHOTO
+        val useMinimalSky = dynamicWallpaper.isEnabled &&
+            dynamicWallpaper.sourceMode == WallpaperSourceMode.MINIMAL_SKY
+        if (useCustomPhoto) {
+            CustomPhotoWeatherLayer(
+                weatherState = uiState.weatherState,
+                dayPeriod = activeScene?.period ?: uiState.dayPeriod,
+                photoUpdatedAt = dynamicWallpaper.customPhotoUpdatedAt,
+                weatherIntensity = dynamicWallpaper.customPhotoWeatherIntensity,
+                nightDimmingEnabled = dynamicWallpaper.customPhotoNightDimming,
+                topLuma = dynamicWallpaper.customPhotoTopLuma,
+                bottomLuma = dynamicWallpaper.customPhotoBottomLuma,
+                extraScrimAlphaProvider = wallpaperScrimAlphaProvider,
+                showReadabilityScrim = !isScreensaverActive && !dynamicWallpaper.isFullScreenPreview,
+                onPhotoInvalid = onCustomPhotoInvalid,
+            )
+        } else if (useMinimalSky) {
+            MinimalSkyWallpaperLayer(
+                weatherState = uiState.weatherState,
+                dayPeriod = activeScene?.period ?: uiState.dayPeriod,
+                scene = activeScene,
+                extraScrimAlphaProvider = wallpaperScrimAlphaProvider,
+                showReadabilityScrim = !isScreensaverActive && !dynamicWallpaper.isFullScreenPreview,
+            )
+        } else if (dynamicWallpaper.isEnabled && activeScene != null) {
             DynamicWallpaperLayer(
                 scene = activeScene,
                 extraScrimAlphaProvider = wallpaperScrimAlphaProvider,
@@ -1538,6 +1597,14 @@ private fun PureGLauncherShell(
                         onWeatherCityChange = onWeatherCityChange,
                         onDynamicWallpaperEnabledToggle = onDynamicWallpaperEnabledToggle,
                         onDynamicWallpaperChristmasModeChange = onDynamicWallpaperChristmasModeChange,
+                        onWallpaperSourceModeChange = onWallpaperSourceModeChange,
+                        onCustomPhotoWeatherIntensityChange = onCustomPhotoWeatherIntensityChange,
+                        onCustomPhotoNightDimmingToggle = onCustomPhotoNightDimmingToggle,
+                        onRemoveCustomPhoto = onRemoveCustomPhoto,
+                        onImportCustomPhotoUri = onImportCustomPhotoUri,
+                        customPhotoUploadState = customPhotoUploadState,
+                        onStartCustomPhotoUploadServer = onStartCustomPhotoUploadServer,
+                        onStopCustomPhotoUploadServer = onStopCustomPhotoUploadServer,
                         onDynamicWallpaperRefreshNow = onDynamicWallpaperRefreshNow,
                         onDynamicWallpaperSearchCities = onDynamicWallpaperSearchCities,
                         onDynamicWallpaperSelectCity = onDynamicWallpaperSelectCity,

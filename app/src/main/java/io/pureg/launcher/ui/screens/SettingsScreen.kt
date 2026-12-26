@@ -1,7 +1,11 @@
 package io.pureg.launcher.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -68,10 +72,15 @@ import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
 import io.pureg.launcher.feature.personalmessage.PersonalMessageSyncStatus
 import io.pureg.launcher.feature.updater.UpdaterGateway
+import io.pureg.launcher.feature.wallpaper.data.CustomPhotoProcessor
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
+import io.pureg.launcher.feature.wallpaper.data.UploadServerState
 import io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode
+import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
+import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
+import io.pureg.launcher.feature.wallpaper.ui.CustomPhotoQrDialog
 import io.pureg.launcher.feature.watchnext.SimklPlaybackTarget
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.ui.LauncherUiState
@@ -205,6 +214,14 @@ fun SettingsScreen(
     onWeatherCityChange: (String) -> Unit,
     onDynamicWallpaperEnabledToggle: (Boolean) -> Unit,
     onDynamicWallpaperChristmasModeChange: (ChristmasWallpaperMode) -> Unit = {},
+    onWallpaperSourceModeChange: (WallpaperSourceMode) -> Unit = {},
+    onCustomPhotoWeatherIntensityChange: (CustomPhotoWeatherIntensity) -> Unit = {},
+    onCustomPhotoNightDimmingToggle: (Boolean) -> Unit = {},
+    onRemoveCustomPhoto: () -> Unit = {},
+    onImportCustomPhotoUri: (Uri, (CustomPhotoProcessor.ProcessResult) -> Unit) -> Unit = { _, _ -> },
+    customPhotoUploadState: UploadServerState = UploadServerState.Idle,
+    onStartCustomPhotoUploadServer: () -> Unit = {},
+    onStopCustomPhotoUploadServer: () -> Unit = {},
     onDynamicWallpaperRefreshNow: () -> Unit,
     onDynamicWallpaperSearchCities: (String) -> Unit,
     onDynamicWallpaperSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit,
@@ -238,6 +255,7 @@ fun SettingsScreen(
     val scheme = LocalPureGVisualScheme.current
 
     var showWeatherDialog by remember { mutableStateOf(false) }
+    var showCustomPhotoQrDialog by remember { mutableStateOf(false) }
     var showPersonalMessageUrlDialog by remember { mutableStateOf(false) }
     var awaitingManualSyncToast by remember { mutableStateOf(false) }
     var sawManualSyncRunning by remember { mutableStateOf(false) }
@@ -253,6 +271,28 @@ fun SettingsScreen(
     var showSimklPinDialog by remember { mutableStateOf(false) }
     var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
     var showDonationDialog by remember { mutableStateOf(false) }
+
+    val openCustomPhotoDocumentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            onImportCustomPhotoUri(uri) { result ->
+                val messageRes = when (result) {
+                    is CustomPhotoProcessor.ProcessResult.Success -> R.string.dw_custom_photo_applied_toast
+                    is CustomPhotoProcessor.ProcessResult.Failure -> when (result.reason) {
+                        CustomPhotoProcessor.ErrorReason.FILE_TOO_LARGE ->
+                            R.string.dw_custom_photo_error_too_large
+                        CustomPhotoProcessor.ErrorReason.UNSUPPORTED_FORMAT ->
+                            R.string.dw_custom_photo_error_format
+                        CustomPhotoProcessor.ErrorReason.DECODE_FAILED,
+                        CustomPhotoProcessor.ErrorReason.IO_ERROR,
+                        -> R.string.dw_custom_photo_error_failed
+                    }
+                }
+                Toast.makeText(context, resources.getString(messageRes), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     val updaterNotice = updaterGateway?.uiNotice?.collectAsStateWithLifecycle()?.value
     LaunchedEffect(updaterGateway, uiState.autoCheckUpdatesOnStartup) {
@@ -530,6 +570,29 @@ fun SettingsScreen(
                                 onFirstItemPlaced = { firstDetailItemPlaced = true },
                                 onDynamicWallpaperEnabledToggle = onDynamicWallpaperEnabledToggle,
                                 onDynamicWallpaperChristmasModeChange = onDynamicWallpaperChristmasModeChange,
+                                onWallpaperSourceModeChange = onWallpaperSourceModeChange,
+                                onOpenCustomPhotoQrDialog = { showCustomPhotoQrDialog = true },
+                                onPickCustomPhotoLocal = {
+                                    try {
+                                        openCustomPhotoDocumentLauncher.launch(arrayOf("image/*"))
+                                    } catch (_: ActivityNotFoundException) {
+                                        Toast.makeText(
+                                            context,
+                                            resources.getString(R.string.dw_custom_photo_no_picker),
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
+                                },
+                                onCustomPhotoWeatherIntensityChange = onCustomPhotoWeatherIntensityChange,
+                                onCustomPhotoNightDimmingToggle = onCustomPhotoNightDimmingToggle,
+                                onRemoveCustomPhoto = {
+                                    onRemoveCustomPhoto()
+                                    Toast.makeText(
+                                        context,
+                                        resources.getString(R.string.dw_custom_photo_removed_toast),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                },
                                 onOpenCityPicker = { showWeatherDialog = true },
                                 onDynamicWallpaperRefreshNow = onDynamicWallpaperRefreshNow,
                                 onStaticWallpaperStyle = onStaticWallpaperStyle,
@@ -810,6 +873,23 @@ fun SettingsScreen(
             }
         }
         }
+    }
+
+    if (showCustomPhotoQrDialog) {
+        CustomPhotoQrDialog(
+            serverState = customPhotoUploadState,
+            onStartServer = onStartCustomPhotoUploadServer,
+            onStopServer = onStopCustomPhotoUploadServer,
+            onDismiss = { showCustomPhotoQrDialog = false },
+            onApplied = {
+                Toast.makeText(
+                    context,
+                    resources.getString(R.string.dw_custom_photo_applied_toast),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            },
+            onClosedFocusRequester = activeCategoryRequester,
+        )
     }
 
     if (showWeatherDialog) {

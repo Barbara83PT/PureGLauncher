@@ -48,8 +48,13 @@ import io.pureg.launcher.feature.personalmessage.PersonalMessageSyncStatus
 import io.pureg.launcher.feature.personalmessage.PersonalMessageUiState
 import io.pureg.launcher.feature.screensaver.ScreensaverConfig
 import io.pureg.launcher.feature.updater.StartupUpdateNotice
+import io.pureg.launcher.feature.wallpaper.data.CustomPhotoProcessor
+import io.pureg.launcher.feature.wallpaper.data.LocalPhotoUploadServer
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
+import io.pureg.launcher.feature.wallpaper.data.UploadServerState
 import io.pureg.launcher.feature.wallpaper.data.WeatherSyncWorker
+import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
+import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperUiState
@@ -693,6 +698,12 @@ class LauncherViewModel(
         val dayPeriod = prefs.glassDayNightMode.resolveDayPeriod(detectedDayPeriod)
         val dynamicWallpaperUiState = DynamicWallpaperUiState(
             isEnabled = prefs.dynamicWallpaperEnabled,
+            sourceMode = prefs.wallpaperSourceMode,
+            customPhotoUpdatedAt = prefs.customPhotoUpdatedAt,
+            customPhotoWeatherIntensity = prefs.customPhotoWeatherIntensity,
+            customPhotoNightDimming = prefs.customPhotoNightDimming,
+            customPhotoTopLuma = prefs.customPhotoTopLuma,
+            customPhotoBottomLuma = prefs.customPhotoBottomLuma,
             christmasMode = io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode.fromStored(
                 prefs.dynamicWallpaperChristmasMode,
             ),
@@ -1272,6 +1283,99 @@ class LauncherViewModel(
         viewModelScope.launch {
             container.preferencesRepository.setDynamicWallpaperChristmasMode(mode)
         }
+    }
+
+    fun fallbackFromInvalidCustomPhoto() {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
+            if (!CustomPhotoProcessor.hasValidCustomPhoto(container.applicationContext)) {
+                container.preferencesRepository.setWallpaperSourceMode(WallpaperSourceMode.DYNAMIC_SCENIC)
+            }
+        }
+    }
+
+    private val customPhotoUploadServer by lazy {
+        LocalPhotoUploadServer(
+            context = container.applicationContext,
+            onPhotoProcessed = { result ->
+                container.preferencesRepository.saveCustomPhotoMetadata(
+                    updatedAtMillis = result.updatedAtMillis,
+                    topLuma = result.topLuma,
+                    bottomLuma = result.bottomLuma,
+                    activateCustomMode = true,
+                )
+            },
+        )
+    }
+
+    val customPhotoUploadState: StateFlow<UploadServerState>
+        get() = customPhotoUploadServer.state
+
+    fun startCustomPhotoUploadServer() {
+        customPhotoUploadServer.start()
+    }
+
+    fun stopCustomPhotoUploadServer() {
+        customPhotoUploadServer.stop()
+    }
+
+    fun setWallpaperSourceMode(mode: WallpaperSourceMode) {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
+            val effective = CustomPhotoProcessor.resolveEffectiveSourceMode(
+                configuredMode = mode,
+                context = container.applicationContext,
+            )
+            container.preferencesRepository.setWallpaperSourceMode(effective)
+        }
+    }
+
+    fun setCustomPhotoWeatherIntensity(intensity: CustomPhotoWeatherIntensity) {
+        viewModelScope.launch {
+            container.preferencesRepository.setCustomPhotoWeatherIntensity(intensity)
+        }
+    }
+
+    fun setCustomPhotoNightDimming(enabled: Boolean) {
+        viewModelScope.launch {
+            container.preferencesRepository.setCustomPhotoNightDimming(enabled)
+        }
+    }
+
+    fun removeCustomPhoto() {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
+            CustomPhotoProcessor.deleteCustomPhoto(container.applicationContext)
+            container.preferencesRepository.clearCustomPhotoMetadata()
+        }
+    }
+
+    fun importCustomPhotoFromUri(
+        uri: android.net.Uri,
+        onResult: (CustomPhotoProcessor.ProcessResult) -> Unit,
+    ) {
+        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
+            val result = runCatching {
+                container.applicationContext.contentResolver.openInputStream(uri)?.use { stream ->
+                    CustomPhotoProcessor.processFromStream(container.applicationContext, stream)
+                } ?: CustomPhotoProcessor.ProcessResult.Failure(CustomPhotoProcessor.ErrorReason.IO_ERROR)
+            }.getOrElse {
+                CustomPhotoProcessor.ProcessResult.Failure(CustomPhotoProcessor.ErrorReason.IO_ERROR)
+            }
+            if (result is CustomPhotoProcessor.ProcessResult.Success) {
+                container.preferencesRepository.saveCustomPhotoMetadata(
+                    updatedAtMillis = result.updatedAtMillis,
+                    topLuma = result.topLuma,
+                    bottomLuma = result.bottomLuma,
+                    activateCustomMode = true,
+                )
+            }
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                onResult(result)
+            }
+        }
+    }
+
+    override fun onCleared() {
+        customPhotoUploadServer.stop()
+        super.onCleared()
     }
 
     fun setOnboardingCompleted(completed: Boolean) {

@@ -37,6 +37,41 @@ enum class ChristmasWallpaperMode(val storedValue: String) {
 }
 
 /**
+ * Origem do fundo dinâmico no ecrã principal:
+ * - DYNAMIC_SCENIC: paisagens dinâmicas sazonais com Sol/Lua e meteorologia.
+ * - MINIMAL_SKY: céu dinâmico minimalista em tempo real sem paisagem terrestre.
+ * - CUSTOM_PHOTO: foto personalizada do utilizador com camada meteorológica subtil.
+ */
+enum class WallpaperSourceMode(val storedValue: String) {
+    DYNAMIC_SCENIC("DYNAMIC_SCENIC"),
+    MINIMAL_SKY("MINIMAL_SKY"),
+    CUSTOM_PHOTO("CUSTOM_PHOTO"),
+    ;
+
+    companion object {
+        fun fromStored(raw: String?): WallpaperSourceMode =
+            entries.firstOrNull { it.storedValue.equals(raw?.trim(), ignoreCase = true) }
+                ?: DYNAMIC_SCENIC
+    }
+}
+
+/**
+ * Intensidade da camada atmosférica sobre a foto personalizada.
+ */
+enum class CustomPhotoWeatherIntensity(val storedValue: String) {
+    OFF("OFF"),
+    SUBTLE("SUBTLE"),
+    NORMAL("NORMAL"),
+    ;
+
+    companion object {
+        fun fromStored(raw: String?): CustomPhotoWeatherIntensity =
+            entries.firstOrNull { it.storedValue.equals(raw?.trim(), ignoreCase = true) }
+                ?: SUBTLE
+    }
+}
+
+/**
  * Patamares discretos da trajetória diária do Sol e da Lua sobre o arco celeste.
  * Cada patamar ocupa uma faixa fixa do progresso diurno (`sunrise..sunset`) ou noturno
  * (`sunset..sunrise`) e um slot de posição fixo, eliminando a deriva contínua por minutos:
