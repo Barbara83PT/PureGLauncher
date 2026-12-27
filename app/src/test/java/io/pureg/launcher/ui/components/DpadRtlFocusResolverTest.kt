@@ -60,15 +60,14 @@ class DpadRtlFocusResolverTest {
     }
 
     @Test
-    fun `ExpressiveTileEffects usa cache em DrawModifierNode e DynamicWallpaperLayer respeita RGB_565`() {
+    fun `ExpressiveTileEffects usa cache em DrawModifierNode e MinimalSkyWallpaperLayer respeita ultraLight`() {
         val expressive = appFile("src/main/java/io/pureg/launcher/ui/components/ExpressiveTileEffects.kt").readText()
         assertTrue(expressive.contains("DrawModifierNode"))
         assertTrue(expressive.contains("buildCachedGeometry"))
         assertFalse(expressive.contains("this.drawWithContent"))
 
-        val dynamicWall = appFile("src/main/java/io/pureg/launcher/feature/wallpaper/ui/DynamicWallpaperLayer.kt").readText()
-        assertTrue(dynamicWall.contains("Bitmap.createBitmap(w, h, outputConfig)"))
-        assertTrue(dynamicWall.contains("baseBmp.recycle()"))
-        assertTrue(dynamicWall.contains("preferredConfig = outputConfig"))
+        val minimalSky = appFile("src/main/java/io/pureg/launcher/feature/wallpaper/ui/MinimalSkyWallpaperLayer.kt").readText()
+        assertTrue(minimalSky.contains("resolveEffectiveSkyMotionProfile"))
+        assertTrue(minimalSky.contains("MinimalSkyAssetCache"))
     }
 }

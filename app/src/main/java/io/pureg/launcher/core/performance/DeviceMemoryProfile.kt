@@ -35,6 +35,7 @@ enum class MemoryProfileMode(val storedValue: String) {
 @Immutable
 data class DeviceMemoryProfile(
     val totalRamMb: Long,
+    val totalRamBytes: Long = totalRamMb * 1024L * 1024L,
     val isSystemLowRamDevice: Boolean,
     val isLowRamHardware: Boolean = false,
     val memoryMode: MemoryProfileMode = MemoryProfileMode.AUTO,
@@ -88,6 +89,7 @@ data class DeviceMemoryProfile(
 
             return DeviceMemoryProfile(
                 totalRamMb = totalRamMb,
+                totalRamBytes = totalRamBytes.coerceAtLeast(0L),
                 isSystemLowRamDevice = isSystemLowRam,
                 isLowRamHardware = isLowRamHardware,
                 memoryMode = memoryMode,

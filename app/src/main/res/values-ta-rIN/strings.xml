@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">பதிவிறக்கிய APK-க்கு வெளியிடப்பட்ட SHA-256 ஹாஷ் இல்லாததால் பாதுகாப்பு காரணமாக நிராகரிக்கப்பட்டது.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">மீண்டும் முயற்சி</string>
     <string name="weather_moon_obscured">மேகங்களால் மறைக்கப்பட்டது</string>
     <string name="weather_moon_illumination_fmt">%1$d%% ஒளிரும்</string>
-    <string name="settings_seasonal_badges_title">மெனுவில் பருவகால விவரங்கள்</string>
-    <string name="settings_seasonal_badges_desc">விழாக்கள் மற்றும் பருவங்களுக்கு முகப்பு தாவலில் நுட்பமான சின்னங்களைக் காட்டு</string>
     <string name="dw_source_mode_title">பின்னணி பாணி</string>
-    <string name="dw_source_mode_scenic">மாறும் இயற்கை</string>
     <string name="dw_source_mode_minimal_sky">டைனமிக் வானம்</string>
     <string name="dw_source_mode_custom_photo">தனிப்பயன் புகைப்படம்</string>
+    <string name="dw_sky_motion_title">வானத்தின் இயக்கம்</string>
+    <string name="dw_sky_motion_auto">தானியங்கி</string>
+    <string name="dw_sky_motion_animated">அனிமேஷன்</string>
+    <string name="dw_sky_motion_static">நிலையானது</string>
     <string name="dw_custom_photo_qr_title">தொலைபேசியிலிருந்து அனுப்பு (QR)</string>
     <string name="dw_custom_photo_qr_desc">உள்ளூர் Wi-Fi வழியாக புகைப்படம் பதிவேற்றுக</string>
     <string name="dw_custom_photo_local_title">உள்ளூர் / USB கோப்பைத் தேர்க</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">இரவில் மங்கலாக்கு</string>
     <string name="dw_custom_photo_night_dimming_desc">இரவில் புகைப்படத்தில் மென்மையான இருள் திரை இடுகிறது</string>
     <string name="dw_custom_photo_remove_title">தனிப்பயன் புகைப்படத்தை நீக்கு</string>
-    <string name="dw_custom_photo_remove_desc">சேமித்த படத்தை நீக்கி மாறும் இயற்கைக்குத் திரும்புக</string>
+    <string name="dw_custom_photo_remove_desc">சேமித்த படத்தை நீக்கி டைனமிக் வானத்திற்குத் திரும்புக</string>
     <string name="dw_custom_photo_applied_toast">தனிப்பயன் புகைப்படம் பயன்படுத்தப்பட்டது</string>
     <string name="dw_custom_photo_removed_toast">தனிப்பயன் புகைப்படம் நீக்கப்பட்டது</string>
     <string name="dw_custom_photo_error_too_large">புகைப்படம் 20 MB வரம்பை மீறுகிறது</string>

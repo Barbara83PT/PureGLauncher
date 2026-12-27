@@ -120,30 +120,6 @@ class OpenMeteoClientParserTest {
     }
 
     @Test
-    fun `parseRemoteManifest valida nomes seguros e apenas URLs HTTPS`() {
-        val json = """
-            {
-              "version": 2,
-              "seasons": {
-                "winter": [
-                  {"file": "winter_day_clear.webp", "url": "https://cdn.example.com/w1.webp", "sha256": "abc"},
-                  {"file": "../escape.webp", "url": "https://cdn.example.com/bad.webp"},
-                  {"file": "winter_night_clear.webp", "url": "http://insecure.example.com/w2.webp"}
-                ]
-              }
-            }
-        """.trimIndent()
-
-        val manifest = WallpaperPackRepository.parseRemoteManifest(json)
-        assertNotNull(manifest)
-        assertEquals(2, manifest!!.version)
-        val winterEntries = manifest.seasons[Season.WINTER].orEmpty()
-        assertEquals(1, winterEntries.size)
-        assertEquals("winter_day_clear.webp", winterEntries[0].fileName)
-        assertEquals("https://cdn.example.com/w1.webp", winterEntries[0].url)
-    }
-
-    @Test
     fun `parseExtendedForecastJson aplica cloud_cover horario opcional sem quebrar cache antiga e mantem daily null`() {
         val nowMs = Instant.parse("2026-11-26T10:00:00Z").toEpochMilli()
         val jsonWithHourlyClouds = """

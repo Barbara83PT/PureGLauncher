@@ -9,8 +9,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import io.pureg.launcher.R
 import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
-import io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode
 import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
+import io.pureg.launcher.feature.wallpaper.domain.SkyMotionMode
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.wallpaper.ui.WallpaperSettingsScreen
 import io.pureg.launcher.ui.LauncherUiState
@@ -34,8 +34,8 @@ internal fun WallpaperLockSettingsPane(
     activeCategoryRequester: FocusRequester,
     onFirstItemPlaced: () -> Unit,
     onDynamicWallpaperEnabledToggle: (Boolean) -> Unit,
-    onDynamicWallpaperChristmasModeChange: (ChristmasWallpaperMode) -> Unit,
     onWallpaperSourceModeChange: (WallpaperSourceMode) -> Unit = {},
+    onSkyMotionModeChange: (SkyMotionMode) -> Unit = {},
     onOpenCustomPhotoQrDialog: () -> Unit = {},
     onPickCustomPhotoLocal: () -> Unit = {},
     onCustomPhotoWeatherIntensityChange: (CustomPhotoWeatherIntensity) -> Unit = {},
@@ -71,8 +71,8 @@ internal fun WallpaperLockSettingsPane(
                 firstItemFocusRequester = rightPanelFirstItemRequester,
                 backToLeftFocusRequester = activeCategoryRequester,
                 onToggleEnabled = onDynamicWallpaperEnabledToggle,
-                onChristmasModeChange = onDynamicWallpaperChristmasModeChange,
                 onWallpaperSourceModeChange = onWallpaperSourceModeChange,
+                onSkyMotionModeChange = onSkyMotionModeChange,
                 onOpenCustomPhotoQrDialog = onOpenCustomPhotoQrDialog,
                 onPickCustomPhotoLocal = onPickCustomPhotoLocal,
                 onCustomPhotoWeatherIntensityChange = onCustomPhotoWeatherIntensityChange,

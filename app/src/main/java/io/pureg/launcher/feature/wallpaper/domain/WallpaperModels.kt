@@ -13,45 +13,66 @@ enum class Season(val assetKey: String) {
 }
 
 /**
- * Política de ativação do tema natalício no fundo dinâmico:
- * - AUTO: ativo de 1 de dezembro até ao Dia de Reis (6 de janeiro), inclusive.
- * - ON: sempre ativo.
- * - OFF: sempre desativado.
- */
-enum class ChristmasWallpaperMode(val storedValue: String) {
-    AUTO("AUTO"),
-    ON("ON"),
-    OFF("OFF"),
-    ;
-
-    fun isActive(date: java.time.LocalDate): Boolean = when (this) {
-        AUTO -> SeasonCalculator.isChristmasPeriod(date)
-        ON -> true
-        OFF -> false
-    }
-
-    companion object {
-        fun fromStored(raw: String?): ChristmasWallpaperMode =
-            entries.firstOrNull { it.storedValue.equals(raw?.trim(), ignoreCase = true) } ?: AUTO
-    }
-}
-
-/**
  * Origem do fundo dinâmico no ecrã principal:
- * - DYNAMIC_SCENIC: paisagens dinâmicas sazonais com Sol/Lua e meteorologia.
- * - MINIMAL_SKY: céu dinâmico minimalista em tempo real sem paisagem terrestre.
+ * - MINIMAL_SKY: céu dinâmico em tempo real (modo dinâmico padrão).
  * - CUSTOM_PHOTO: foto personalizada do utilizador com camada meteorológica subtil.
+ *
+ * Valores legados guardados (ex.: `DYNAMIC_SCENIC`) migram automaticamente para [MINIMAL_SKY].
  */
 enum class WallpaperSourceMode(val storedValue: String) {
-    DYNAMIC_SCENIC("DYNAMIC_SCENIC"),
     MINIMAL_SKY("MINIMAL_SKY"),
     CUSTOM_PHOTO("CUSTOM_PHOTO"),
     ;
 
     companion object {
-        fun fromStored(raw: String?): WallpaperSourceMode =
-            entries.firstOrNull { it.storedValue.equals(raw?.trim(), ignoreCase = true) }
-                ?: DYNAMIC_SCENIC
+        private const val LEGACY_SCENIC_VALUE = "DYNAMIC_SCENIC"
+
+        fun fromStored(raw: String?): WallpaperSourceMode {
+            val normalized = raw?.trim() ?: return MINIMAL_SKY
+            if (normalized.equals(LEGACY_SCENIC_VALUE, ignoreCase = true)) {
+                return MINIMAL_SKY
+            }
+            return entries.firstOrNull { it.storedValue.equals(normalized, ignoreCase = true) }
+                ?: MINIMAL_SKY
+        }
+    }
+}
+
+/**
+ * Perfil de animação e resolução do motor fotográfico de wallpapers dinâmicos:
+ * - [AUTO]: seleciona automaticamente Estático Otimizado (downscale 720p em memória, 0% GPU parada)
+ *   em dispositivos `<= 2 GB RAM` / `isLowRamDevice`, ou Animado Fluido (1080p nativo, 30 FPS) em `> 2 GB RAM`.
+ * - [ANIMATED]: força o perfil Animado Fluido (1080p nativo, 30 FPS).
+ * - [STATIC]: força o perfil Estático Otimizado (downscale 720p em memória, zero loops contínuos).
+ */
+enum class SkyMotionMode(val storedValue: String) {
+    AUTO("AUTO"),
+    ANIMATED("ANIMATED"),
+    STATIC("STATIC"),
+    ;
+
+    fun resolveEffectiveAnimated(
+        totalRamBytes: Long,
+        isSystemLowRam: Boolean,
+    ): Boolean = when (this) {
+        ANIMATED -> true
+        STATIC -> false
+        AUTO -> !isLowRamForSkyMotion(
+            totalRamBytes = totalRamBytes,
+            isSystemLowRam = isSystemLowRam,
+        )
+    }
+
+    companion object {
+        const val LOW_RAM_THRESHOLD_BYTES: Long = 2L * 1024L * 1024L * 1024L
+
+        fun isLowRamForSkyMotion(
+            totalRamBytes: Long,
+            isSystemLowRam: Boolean,
+        ): Boolean = isSystemLowRam || (totalRamBytes in 1L..LOW_RAM_THRESHOLD_BYTES)
+
+        fun fromStored(raw: String?): SkyMotionMode =
+            entries.firstOrNull { it.storedValue.equals(raw?.trim(), ignoreCase = true) } ?: AUTO
     }
 }
 
@@ -72,33 +93,7 @@ enum class CustomPhotoWeatherIntensity(val storedValue: String) {
 }
 
 /**
- * Patamares discretos da trajetória diária do Sol e da Lua sobre o arco celeste.
- * Cada patamar ocupa uma faixa fixa do progresso diurno (`sunrise..sunset`) ou noturno
- * (`sunset..sunrise`) e um slot de posição fixo, eliminando a deriva contínua por minutos:
- * a cena visual só muda quando o patamar muda.
- */
-enum class CelestialStage(val minProgress: Float, val maxProgress: Float) {
-    RISE(0.00f, 0.18f),
-    EARLY(0.18f, 0.40f),
-    ZENITH(0.40f, 0.60f),
-    LATE(0.60f, 0.82f),
-    SET(0.82f, 1.00f),
-    ;
-
-    companion object {
-        /**
-         * Mapeia de forma determinística um progresso contínuo (0..1) para o patamar fixo
-         * correspondente; valores fora do intervalo são presos em [RISE] / [SET].
-         */
-        fun fromProgress(progress: Float): CelestialStage {
-            val clamped = progress.coerceIn(0f, 1f)
-            return entries.firstOrNull { clamped < it.maxProgress } ?: SET
-        }
-    }
-}
-
-/**
- * Período solar diário que determina a iluminação principal da paisagem.
+ * Período solar diário que determina a iluminação principal da cena.
  */
 enum class DayPeriod(val assetKey: String) {
     SUNRISE("sunrise"),
@@ -146,48 +141,6 @@ data class MoonPhaseInfo(
 )
 
 /**
- * Posição normalizada, opacidade e temperatura de cor do Sol sobre o arco celeste.
- * A posição (`x`, `y`) corresponde ao slot fixo do patamar [stage]; `progress` mantém
- * o progresso contínuo do dia para leitura informativa (simulador/definições).
- */
-@Immutable
-data class SunPosition(
-    val x: Float,
-    val y: Float,
-    val alpha: Float,
-    val colorArgb: Long,
-    val progress: Float,
-    val stage: CelestialStage,
-    val isVisible: Boolean,
-)
-
-/**
- * Posição normalizada, fase e opacidade da Lua. A rotação é fixa em 0° e a posição
- * (`x`, `y`) corresponde ao slot fixo do patamar [stage] durante a noite.
- */
-@Immutable
-data class MoonPosition(
-    val x: Float,
-    val y: Float,
-    val rotationDeg: Float,
-    val alpha: Float,
-    val phaseIndex: Int,
-    val illuminationFraction: Float,
-    val progress: Float,
-    val stage: CelestialStage,
-    val isVisible: Boolean,
-)
-
-/**
- * Estado combinado do Sol e da Lua no céu atual.
- */
-@Immutable
-data class CelestialState(
-    val sun: SunPosition,
-    val moon: MoonPosition,
-)
-
-/**
  * Snapshot meteorológico completo obtido da Open-Meteo e persistido em cache local.
  */
 @Immutable
@@ -207,7 +160,7 @@ data class WeatherSnapshot(
 )
 
 /**
- * Estado do simulador QA para testar estações, clima, hora (0..1439) e fase lunar ao vivo.
+ * Estado opcional de simulação para testes unitários/internos de estação, clima, hora e fase lunar.
  */
 @Immutable
 data class WallpaperPreviewOverride(
@@ -220,7 +173,8 @@ data class WallpaperPreviewOverride(
 )
 
 /**
- * Cena imutável consumida diretamente pela camada visual em Compose e pelo DreamService.
+ * Cena imutável consumida diretamente pelas camadas visuais (Modo A / Modo B),
+ * pelo `WallpaperBackdropSampler` e pelo `PureGDreamService`.
  */
 @Immutable
 data class ResolvedWallpaperScene(
@@ -228,42 +182,15 @@ data class ResolvedWallpaperScene(
     val period: DayPeriod,
     val condition: WeatherCondition,
     val cloudCoverPercent: Int,
-    val primaryImageUri: String,
-    val flashImageUri: String?,
-    val foregroundMaskUri: String?,
-    val celestial: CelestialState,
-    val showWaterReflection: Boolean,
-    val reflectionX: Float,
-    val reflectionAlpha: Float,
-    val reflectionColorArgb: Long,
     val isStormActive: Boolean,
     val isPreviewMode: Boolean,
-    val skyMaskUri: String? = null,
-    val waterMaskUri: String? = null,
-    val isFallbackAsset: Boolean = false,
-    val isChristmasActive: Boolean = false,
-    val activeCelestialStage: CelestialStage = CelestialStage.ZENITH,
+    val solarElevationDeg: Float = Float.NaN,
+    val isSolarAfternoon: Boolean = false,
+    val sunArcProgress: Float = Float.NaN,
+    val moonArcProgress: Float = Float.NaN,
+    val moonPhaseFraction: Float = Float.NaN,
+    val moonPhaseIndex: Int = 0,
+    val moonIlluminationFraction: Float = 0f,
+    val orbitBucketMillis: Long = 0L,
+    val isSouthernHemisphere: Boolean = false,
 )
-
-/**
- * Contrato puro para resolução de URIs de assets locais/remotos sem acoplamento ao Context Android.
- */
-interface WallpaperAssetLookup {
-    fun resolvePrimaryUri(
-        season: Season,
-        period: DayPeriod,
-        condition: WeatherCondition,
-    ): String
-
-    fun resolveFlashUri(
-        season: Season,
-        period: DayPeriod,
-        condition: WeatherCondition,
-    ): String?
-
-    fun resolveForegroundMaskUri(season: Season): String?
-
-    fun resolveSkyMaskUri(): String? = null
-
-    fun resolveWaterMaskUri(): String? = null
-}

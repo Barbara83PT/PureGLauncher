@@ -73,12 +73,11 @@ import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
 import io.pureg.launcher.feature.personalmessage.PersonalMessageSyncStatus
 import io.pureg.launcher.feature.updater.UpdaterGateway
 import io.pureg.launcher.feature.wallpaper.data.CustomPhotoProcessor
+import io.pureg.launcher.feature.wallpaper.domain.SkyMotionMode
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.data.UploadServerState
-import io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode
 import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
-import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.wallpaper.ui.CustomPhotoQrDialog
 import io.pureg.launcher.feature.watchnext.SimklPlaybackTarget
@@ -190,7 +189,6 @@ fun SettingsScreen(
     onShowHomeAppLabels: (Boolean) -> Unit = {},
     onMediaIslandEnabled: (Boolean) -> Unit = {},
     onTopBarVpnBadgeEnabled: (Boolean) -> Unit = {},
-    onSeasonalMenuBadgesEnabled: (Boolean) -> Unit = {},
     onOpenProfiles: () -> Unit = {},
     onExpressiveFocusScaleEnabled: (Boolean) -> Unit = {},
     onStaticWallpaperStyle: (StaticWallpaperStyle) -> Unit = {},
@@ -213,8 +211,8 @@ fun SettingsScreen(
     onLanguageChange: (String) -> Unit,
     onWeatherCityChange: (String) -> Unit,
     onDynamicWallpaperEnabledToggle: (Boolean) -> Unit,
-    onDynamicWallpaperChristmasModeChange: (ChristmasWallpaperMode) -> Unit = {},
     onWallpaperSourceModeChange: (WallpaperSourceMode) -> Unit = {},
+    onSkyMotionModeChange: (SkyMotionMode) -> Unit = {},
     onCustomPhotoWeatherIntensityChange: (CustomPhotoWeatherIntensity) -> Unit = {},
     onCustomPhotoNightDimmingToggle: (Boolean) -> Unit = {},
     onRemoveCustomPhoto: () -> Unit = {},
@@ -226,9 +224,6 @@ fun SettingsScreen(
     onDynamicWallpaperSearchCities: (String) -> Unit,
     onDynamicWallpaperSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit,
     onDynamicWallpaperClearCitySearch: () -> Unit,
-    onDynamicWallpaperPreviewChange: (WallpaperPreviewOverride) -> Unit,
-    onDynamicWallpaperResetPreview: () -> Unit,
-    onDynamicWallpaperEnterFullScreen: () -> Unit,
     onPersonalMessageEnabledToggle: (Boolean) -> Unit,
     onPersonalMessageUrlSave: (String) -> Unit,
     onPersonalMessageTestSync: () -> Unit,
@@ -426,8 +421,7 @@ fun SettingsScreen(
         showTmdbTokenDialog ||
         showSimklPinDialog ||
         showPrivacyPolicyDialog ||
-        showDonationDialog ||
-        uiState.dynamicWallpaperUiState.isFullScreenPreview
+        showDonationDialog
 
     // Modais de flavor/ecrã inteiro sem requester próprio de retorno: só estes devem
     // devolver o foco à categoria ativa ao fechar (preservando foco e scroll nos modais
@@ -436,8 +430,7 @@ fun SettingsScreen(
         showCompanionOverlay ||
         showRestoreStockDialog ||
         showUpdaterDialog ||
-        showScreensaverPreviewOverlay ||
-        uiState.dynamicWallpaperUiState.isFullScreenPreview
+        showScreensaverPreviewOverlay
 
     var hadCategoryReturnModalOpen by remember { mutableStateOf(false) }
     LaunchedEffect(hasCategoryReturnModalOpen) {
@@ -558,7 +551,6 @@ fun SettingsScreen(
                                 onShowHomeAppLabels = onShowHomeAppLabels,
                                 onMediaIslandEnabled = onMediaIslandEnabled,
                                 onTopBarVpnBadgeEnabled = onTopBarVpnBadgeEnabled,
-                                onSeasonalMenuBadgesEnabled = onSeasonalMenuBadgesEnabled,
                                 onPersonalMessageEnabledToggle = onPersonalMessageEnabledToggle,
                                 onOpenPersonalMessageUrlDialog = { showPersonalMessageUrlDialog = true },
                             )
@@ -569,8 +561,8 @@ fun SettingsScreen(
                                 activeCategoryRequester = activeCategoryRequester,
                                 onFirstItemPlaced = { firstDetailItemPlaced = true },
                                 onDynamicWallpaperEnabledToggle = onDynamicWallpaperEnabledToggle,
-                                onDynamicWallpaperChristmasModeChange = onDynamicWallpaperChristmasModeChange,
                                 onWallpaperSourceModeChange = onWallpaperSourceModeChange,
+                                onSkyMotionModeChange = onSkyMotionModeChange,
                                 onOpenCustomPhotoQrDialog = { showCustomPhotoQrDialog = true },
                                 onPickCustomPhotoLocal = {
                                     try {
@@ -947,10 +939,6 @@ fun SettingsScreen(
             config = uiState.screensaverConfig,
             weatherState = uiState.weatherState,
             nowPlaying = uiState.nowPlaying,
-            dynamicWallpaperUri = uiState.dynamicWallpaperUiState
-                .takeIf { it.isEnabled }
-                ?.scene
-                ?.primaryImageUri,
             onDismiss = { showScreensaverPreviewOverlay = false },
         )
     }

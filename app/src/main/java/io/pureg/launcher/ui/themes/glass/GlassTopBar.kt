@@ -41,7 +41,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.compose.foundation.BorderStroke
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -54,13 +53,10 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.media.NowPlayingState
-import io.pureg.launcher.feature.seasonal.SeasonalBadge
 import io.pureg.launcher.ui.components.DynamicMediaIsland
 import io.pureg.launcher.ui.components.FocusSelectionDebouncer
-import io.pureg.launcher.ui.components.SeasonalMenuBadge
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
-import io.pureg.launcher.ui.components.seasonalBadgeAnchorOffset
 import io.pureg.launcher.ui.navigation.LauncherDestination
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
@@ -87,7 +83,6 @@ internal fun GlassTopBarTabRow(
     hasNowPlaying: Boolean,
     layoutDirection: LayoutDirection,
     navDebouncer: FocusSelectionDebouncer,
-    seasonalBadge: SeasonalBadge? = null,
 ) {
     val tokens = rememberGlassTvOsTokens()
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
@@ -143,7 +138,6 @@ internal fun GlassTopBarTabRow(
                 debouncer = navDebouncer,
                 tokens = tokens,
                 ultraLight = ultraLight,
-                seasonalBadge = if (destination == LauncherDestination.HOME) seasonalBadge else null,
                 onClick = { onSelectDestination(destination) },
                 modifier = tabModifier,
             )
@@ -158,7 +152,6 @@ private fun GlassTopBarTab(
     debouncer: FocusSelectionDebouncer,
     tokens: GlassTvOsTokens,
     ultraLight: Boolean,
-    seasonalBadge: SeasonalBadge? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -170,7 +163,6 @@ private fun GlassTopBarTab(
     val tabShape = CircleShape
 
     Box(
-        modifier = if (seasonalBadge != null) Modifier.zIndex(2f) else Modifier,
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -225,21 +217,6 @@ private fun GlassTopBarTab(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-            )
-        }
-        if (seasonalBadge != null) {
-            val badgeOffset = seasonalBadgeAnchorOffset(
-                badge = seasonalBadge,
-                isNothing = false,
-                isGlass = true,
-            )
-            SeasonalMenuBadge(
-                badge = seasonalBadge,
-                isOnLightPill = isFocused || visuallySelected,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .offset(x = badgeOffset.x, y = badgeOffset.y)
-                    .zIndex(3f),
             )
         }
     }

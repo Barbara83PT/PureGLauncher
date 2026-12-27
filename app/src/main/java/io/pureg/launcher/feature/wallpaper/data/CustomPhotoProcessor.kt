@@ -25,7 +25,7 @@ import kotlin.math.max
  * - Aplica orientação EXIF, *center-crop* para 1920×1080 (16:9) e grava em WebP (quality = 90)
  *   de forma atómica em `filesDir/wallpapers/custom_photo.webp`;
  * - Calcula a luminância média das faixas superior (relógio) e inferior (apps);
- * - Expõe remoção e verificação de integridade para fallback seguro para `DYNAMIC_SCENIC`.
+ * - Expõe remoção e verificação de integridade para fallback seguro para `MINIMAL_SKY`.
  */
 object CustomPhotoProcessor {
 
@@ -274,12 +274,12 @@ object CustomPhotoProcessor {
         return if (hasValidPhoto) {
             WallpaperSourceMode.CUSTOM_PHOTO
         } else {
-            WallpaperSourceMode.DYNAMIC_SCENIC
+            WallpaperSourceMode.MINIMAL_SKY
         }
     }
 
     /**
-     * Utilitário de fallback seguro: devolve [WallpaperSourceMode.DYNAMIC_SCENIC] quando
+     * Utilitário de fallback seguro: devolve [WallpaperSourceMode.MINIMAL_SKY] quando
      * o modo está em [WallpaperSourceMode.CUSTOM_PHOTO] mas o ficheiro falta ou está corrompido.
      */
     suspend fun resolveEffectiveSourceMode(

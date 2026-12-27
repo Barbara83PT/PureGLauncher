@@ -54,6 +54,8 @@ import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.data.UploadServerState
 import io.pureg.launcher.feature.wallpaper.data.WeatherSyncWorker
 import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
+import io.pureg.launcher.feature.wallpaper.domain.LocalAstronomyCalculator
+import io.pureg.launcher.feature.wallpaper.domain.SkyMotionMode
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
@@ -175,9 +177,10 @@ data class LauncherUiState(
     val showHomeAppLabels: Boolean = true,
     /** Falha de cifragem de token (fail-closed); `0` = sem falha pendente de feedback. */
     val tokenEncryptErrorNonce: Int = 0,
+    /** Fallback por foto personalizada inválida/removida; `0` = sem aviso pendente. */
+    val customPhotoFallbackErrorNonce: Int = 0,
     val mediaIslandEnabled: Boolean = true,
     val topBarVpnBadgeEnabled: Boolean = true,
-    val seasonalMenuBadgesEnabled: Boolean = true,
     val expressiveFocusScaleEnabled: Boolean = true,
     val staticWallpaperStyle: StaticWallpaperStyle = StaticWallpaperStyle.SYSTEM_THEME,
     val debloatCapability: DebloatCapability,
@@ -224,7 +227,7 @@ data class LauncherUiState(
 )
 
 internal object AppsCatalogLogic {
-    const val ORBIT_BUCKET_MILLIS = 600_000L
+    const val ORBIT_BUCKET_MILLIS = LocalAstronomyCalculator.TEN_MINUTE_BUCKET_MILLIS
 
     data class AppsPolicyKey(
         val favoritePackages: List<String>,
@@ -243,7 +246,7 @@ internal object AppsCatalogLogic {
     )
 
     fun quantizeOrbitBucketMillis(clockMillis: Long): Long =
-        (clockMillis / ORBIT_BUCKET_MILLIS) * ORBIT_BUCKET_MILLIS
+        LocalAstronomyCalculator.quantizeToTenMinuteBucket(clockMillis)
 
     fun policyKeyFrom(prefs: LauncherPreferences): AppsPolicyKey = AppsPolicyKey(
         favoritePackages = prefs.favoritePackages,
@@ -327,6 +330,7 @@ class LauncherViewModel(
     private val activeDateFlow = MutableStateFlow(LocalDate.now())
     private val interactionState = MutableStateFlow(AppInteractionState())
     private val tokenEncryptErrorNonceFlow = MutableStateFlow(0)
+    private val customPhotoFallbackErrorNonceFlow = MutableStateFlow(0)
     private val systemStatusTick = MutableStateFlow(0L)
     private val wallpaperClockTickMillis = MutableStateFlow(System.currentTimeMillis())
     val clockTickMillisFlow: StateFlow<Long> = wallpaperClockTickMillis.asStateFlow()
@@ -334,7 +338,6 @@ class LauncherViewModel(
         .map { AppsCatalogLogic.quantizeOrbitBucketMillis(it) }
         .distinctUntilChanged()
     private val wallpaperPreviewOverride = MutableStateFlow(WallpaperPreviewOverride())
-    private val isWallpaperFullScreenPreview = MutableStateFlow(false)
     @Volatile
     private var latestSimklToken: String = ""
     private val simklSource by lazy {
@@ -430,6 +433,7 @@ class LauncherViewModel(
         appsCatalogUiFlow,
         interactionState,
         tokenEncryptErrorNonceFlow,
+        customPhotoFallbackErrorNonceFlow,
     ) { values ->
         val destination = values[0] as LauncherDestination
         val prefs = values[1] as LauncherPreferences
@@ -437,6 +441,7 @@ class LauncherViewModel(
         val catalog = values[3] as AppsCatalogLogic.AppsCatalogSnapshot
         val interaction = values[4] as AppInteractionState
         val tokenEncryptErrorNonce = values[5] as Int
+        val customPhotoFallbackErrorNonce = values[6] as Int
         CoreSnapshot(
             destination = destination,
             prefs = prefs,
@@ -445,6 +450,7 @@ class LauncherViewModel(
             catalog = catalog,
             interaction = interaction,
             tokenEncryptErrorNonce = tokenEncryptErrorNonce,
+            customPhotoFallbackErrorNonce = customPhotoFallbackErrorNonce,
         )
     }
 
@@ -513,14 +519,12 @@ class LauncherViewModel(
     private val wallpaperControlFlow = combine(
         orbitBucketFlow,
         wallpaperPreviewOverride,
-        isWallpaperFullScreenPreview,
         container.dynamicWallpaperRepository.isSyncing,
         container.dynamicWallpaperRepository.isSearchingCities,
-    ) { orbitBucketMillis, previewOverride, isFullScreen, isSyncing, isSearching ->
+    ) { orbitBucketMillis, previewOverride, isSyncing, isSearching ->
         WallpaperControlSnapshot(
             orbitBucketMillis = orbitBucketMillis,
             previewOverride = previewOverride,
-            isFullScreenPreview = isFullScreen,
             isSyncing = isSyncing,
             isSearchingCities = isSearching,
         )
@@ -531,8 +535,7 @@ class LauncherViewModel(
         container.dynamicWallpaperRepository.lastSyncError,
         container.dynamicWallpaperRepository.citySearchResults,
         container.dynamicWallpaperRepository.citySearchError,
-        container.wallpaperPackRepository.indexVersion,
-    ) { ctrl, lastError, cityResults, citySearchError, _ ->
+    ) { ctrl, lastError, cityResults, citySearchError ->
         WallpaperRepoSnapshot(
             control = ctrl,
             lastSyncError = lastError,
@@ -699,14 +702,12 @@ class LauncherViewModel(
         val dynamicWallpaperUiState = DynamicWallpaperUiState(
             isEnabled = prefs.dynamicWallpaperEnabled,
             sourceMode = prefs.wallpaperSourceMode,
+            skyMotionMode = prefs.skyMotionMode,
             customPhotoUpdatedAt = prefs.customPhotoUpdatedAt,
             customPhotoWeatherIntensity = prefs.customPhotoWeatherIntensity,
             customPhotoNightDimming = prefs.customPhotoNightDimming,
             customPhotoTopLuma = prefs.customPhotoTopLuma,
             customPhotoBottomLuma = prefs.customPhotoBottomLuma,
-            christmasMode = io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode.fromStored(
-                prefs.dynamicWallpaperChristmasMode,
-            ),
             scene = resolvedWallpaperScene,
             cityName = prefs.weatherCity,
             latitude = prefs.weatherLatitude,
@@ -718,7 +719,6 @@ class LauncherViewModel(
             isSearchingCities = wallpaperSnapshot.control.isSearchingCities,
             citySearchError = wallpaperSnapshot.citySearchError,
             previewOverride = wallpaperSnapshot.control.previewOverride,
-            isFullScreenPreview = wallpaperSnapshot.control.isFullScreenPreview,
         )
 
         LauncherUiState(
@@ -740,9 +740,9 @@ class LauncherViewModel(
             dominantIconAccentEnabled = prefs.dominantIconAccentEnabled,
             showHomeAppLabels = prefs.showHomeAppLabels,
             tokenEncryptErrorNonce = core.tokenEncryptErrorNonce,
+            customPhotoFallbackErrorNonce = core.customPhotoFallbackErrorNonce,
             mediaIslandEnabled = prefs.mediaIslandEnabled,
             topBarVpnBadgeEnabled = prefs.topBarVpnBadgeEnabled,
-            seasonalMenuBadgesEnabled = prefs.seasonalMenuBadgesEnabled,
             expressiveFocusScaleEnabled = prefs.expressiveFocusScaleEnabled,
             staticWallpaperStyle = prefs.staticWallpaperStyle,
             debloatCapability = container.debloatFeatureProvider.capability,
@@ -1022,7 +1022,6 @@ class LauncherViewModel(
             dominantIconAccentEnabled = defaultPrefs.dominantIconAccentEnabled,
             mediaIslandEnabled = defaultPrefs.mediaIslandEnabled,
             topBarVpnBadgeEnabled = defaultPrefs.topBarVpnBadgeEnabled,
-            seasonalMenuBadgesEnabled = defaultPrefs.seasonalMenuBadgesEnabled,
             expressiveFocusScaleEnabled = defaultPrefs.expressiveFocusScaleEnabled,
             staticWallpaperStyle = defaultPrefs.staticWallpaperStyle,
             debloatCapability = container.debloatFeatureProvider.capability,
@@ -1076,7 +1075,6 @@ class LauncherViewModel(
     fun onFirstFrameRendered() {
         if (!firstFrameTasksDispatched.compareAndSet(false, true)) return
         viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
-            container.wallpaperPackRepository.warmUpIndex()
             val knownPackages = container.installedAppsRepository.rawApps.value.map { it.packageName }
             hardwareStateFlow.value = container.formFactorDetector.detectFormFactor(knownPackages)
             container.watchNextRepository.refresh()
@@ -1202,12 +1200,6 @@ class LauncherViewModel(
         }
     }
 
-    fun setSeasonalMenuBadgesEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            container.preferencesRepository.setSeasonalMenuBadgesEnabled(enabled)
-        }
-    }
-
     fun setExpressiveFocusScaleEnabled(enabled: Boolean) {
         viewModelScope.launch {
             container.preferencesRepository.setExpressiveFocusScaleEnabled(enabled)
@@ -1277,18 +1269,15 @@ class LauncherViewModel(
         }
     }
 
-    fun setDynamicWallpaperChristmasMode(
-        mode: io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode,
-    ) {
-        viewModelScope.launch {
-            container.preferencesRepository.setDynamicWallpaperChristmasMode(mode)
-        }
-    }
-
     fun fallbackFromInvalidCustomPhoto() {
         viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             if (!CustomPhotoProcessor.hasValidCustomPhoto(container.applicationContext)) {
-                container.preferencesRepository.setWallpaperSourceMode(WallpaperSourceMode.DYNAMIC_SCENIC)
+                val prefs = container.preferencesRepository.preferences.first()
+                val shouldNotify = shouldNotifyInvalidCustomPhotoFallback(prefs)
+                container.preferencesRepository.clearCustomPhotoMetadata()
+                if (shouldNotify) {
+                    customPhotoFallbackErrorNonceFlow.update { it + 1 }
+                }
             }
         }
     }
@@ -1325,6 +1314,12 @@ class LauncherViewModel(
                 context = container.applicationContext,
             )
             container.preferencesRepository.setWallpaperSourceMode(effective)
+        }
+    }
+
+    fun setSkyMotionMode(mode: SkyMotionMode) {
+        viewModelScope.launch {
+            container.preferencesRepository.setSkyMotionMode(mode)
         }
     }
 
@@ -1407,19 +1402,6 @@ class LauncherViewModel(
         viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             container.dynamicWallpaperRepository.selectCity(city)
         }
-    }
-
-    fun updateWallpaperPreviewOverride(override: WallpaperPreviewOverride) {
-        wallpaperPreviewOverride.value = override
-    }
-
-    fun resetWallpaperPreview() {
-        wallpaperPreviewOverride.value = WallpaperPreviewOverride(enabled = false)
-        isWallpaperFullScreenPreview.value = false
-    }
-
-    fun setWallpaperFullScreenPreview(fullScreen: Boolean) {
-        isWallpaperFullScreenPreview.value = fullScreen
     }
 
     fun openWeatherForecast(forceRefresh: Boolean = false) {
@@ -2126,6 +2108,7 @@ class LauncherViewModel(
         val catalog: AppsCatalogLogic.AppsCatalogSnapshot,
         val interaction: AppInteractionState,
         val tokenEncryptErrorNonce: Int = 0,
+        val customPhotoFallbackErrorNonce: Int = 0,
     )
 
     private data class PersonalMessageSnapshot(
@@ -2155,7 +2138,6 @@ class LauncherViewModel(
     private data class WallpaperControlSnapshot(
         val orbitBucketMillis: Long,
         val previewOverride: WallpaperPreviewOverride,
-        val isFullScreenPreview: Boolean,
         val isSyncing: Boolean,
         val isSearchingCities: Boolean,
     )
@@ -2169,6 +2151,9 @@ class LauncherViewModel(
 
     companion object {
         private const val SIMKL_SYNC_TIMEOUT_MILLIS = 45_000L
+
+        internal fun shouldNotifyInvalidCustomPhotoFallback(prefs: LauncherPreferences): Boolean =
+            prefs.wallpaperSourceMode == WallpaperSourceMode.CUSTOM_PHOTO || prefs.customPhotoUpdatedAt > 0L
 
         fun factory(container: AppContainer): ViewModelProvider.Factory {
             return object : ViewModelProvider.Factory {

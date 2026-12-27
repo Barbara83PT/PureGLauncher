@@ -6,20 +6,126 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
- * Resolve o estado meteorológico, período solar e cena final do wallpaper dinâmico
- * tanto a partir de dados reais Open-Meteo como do modo de pré-visualização QA.
+ * Resolve o estado meteorológico, período solar, estação do ano e astronomia local
+ * para o wallpaper dinâmico e o protetor de ecrã.
  */
 object WallpaperStateResolver {
 
     const val DEFAULT_LATITUDE: Double = 38.7223
+    const val DEFAULT_SOUTHERN_LATITUDE: Double = -28.0
     const val DEFAULT_SUNRISE_MINUTES: Double = 6 * 60 + 45.0
     const val DEFAULT_SUNSET_MINUTES: Double = 19 * 60 + 15.0
     const val CLOUD_COVER_CLEAR_MAX_EXCLUSIVE: Int = 25
-    const val CLOUD_COVER_REFLECTION_ATTENUATION_START_PERCENT: Int = 20
-    const val CLOUD_COVER_REFLECTION_MAX_PERCENT: Int = 60
     const val CLOUD_COVER_PARTLY_CLOUDY_MAX_PERCENT: Int = 70
     const val CLOUD_COVER_MOON_OBSCURED_MIN_PERCENT: Int = 75
     private const val MINUTES_PER_DAY: Double = 1440.0
+
+    private val SOUTHERN_ZONE_PREFIXES = listOf(
+        "Australia/",
+        "Antarctica/",
+        "America/Argentina/",
+        "Brazil/",
+        "Chile/",
+    )
+
+    private val SOUTHERN_ZONE_EXACT = setOf(
+        "NZ",
+        "NZ-CHAT",
+        "America/Sao_Paulo",
+        "America/Fortaleza",
+        "America/Recife",
+        "America/Bahia",
+        "America/Belem",
+        "America/Manaus",
+        "America/Cuiaba",
+        "America/Campo_Grande",
+        "America/Porto_Velho",
+        "America/Rio_Branco",
+        "America/Maceio",
+        "America/Araguaina",
+        "America/Santarem",
+        "America/Noronha",
+        "America/Buenos_Aires",
+        "America/Catamarca",
+        "America/Cordoba",
+        "America/Jujuy",
+        "America/Mendoza",
+        "America/Rosario",
+        "America/Montevideo",
+        "America/Santiago",
+        "America/Punta_Arenas",
+        "America/Asuncion",
+        "America/Lima",
+        "America/La_Paz",
+        "America/Guayaquil",
+        "Pacific/Auckland",
+        "Pacific/Chatham",
+        "Pacific/Fiji",
+        "Pacific/Tahiti",
+        "Pacific/Tongatapu",
+        "Pacific/Apia",
+        "Pacific/Port_Moresby",
+        "Pacific/Noumea",
+        "Pacific/Guadalcanal",
+        "Pacific/Efate",
+        "Pacific/Rarotonga",
+        "Pacific/Pago_Pago",
+        "Pacific/Easter",
+        "Pacific/Norfolk",
+        "Africa/Johannesburg",
+        "Africa/Maputo",
+        "Africa/Harare",
+        "Africa/Windhoek",
+        "Africa/Gaborone",
+        "Africa/Lusaka",
+        "Africa/Luanda",
+        "Africa/Kinshasa",
+        "Africa/Lubumbashi",
+        "Africa/Dar_es_Salaam",
+        "Africa/Nairobi",
+        "Africa/Blantyre",
+        "Africa/Bujumbura",
+        "Africa/Kigali",
+        "Africa/Maseru",
+        "Africa/Mbabane",
+        "Indian/Antananarivo",
+        "Indian/Mauritius",
+        "Indian/Reunion",
+        "Indian/Comoro",
+        "Indian/Mayotte",
+        "Indian/Mahe",
+        "Indian/Cocos",
+        "Indian/Christmas",
+        "Indian/Kerguelen",
+        "Atlantic/Stanley",
+        "Atlantic/St_Helena",
+        "Atlantic/South_Georgia",
+        "Asia/Jakarta",
+        "Asia/Makassar",
+        "Asia/Jayapura",
+        "Asia/Dili",
+    )
+
+    /**
+     * Estima offline uma latitude representativa a partir do identificador IANA de [zoneId]
+     * quando não existe cidade/coordenadas configuradas. Mantém [DEFAULT_LATITUDE] apenas
+     * para o Hemisfério Norte ou fusos indeterminados (ex.: `UTC`, offsets fixos).
+     */
+    fun estimateLatitudeFromZoneId(zoneId: ZoneId): Double {
+        val id = zoneId.id
+        if (id.isBlank()) return DEFAULT_LATITUDE
+        if (id in SOUTHERN_ZONE_EXACT || SOUTHERN_ZONE_PREFIXES.any { id.startsWith(it) }) {
+            return when {
+                id.startsWith("Antarctica/") -> -64.0
+                id.startsWith("Australia/") || id == "Pacific/Auckland" || id == "NZ" || id == "NZ-CHAT" ||
+                    id.startsWith("America/Argentina/") || id == "America/Buenos_Aires" ||
+                    id == "America/Montevideo" || id == "America/Santiago" || id.startsWith("Chile/") -> -33.0
+                id.startsWith("Asia/") -> -7.0
+                else -> DEFAULT_SOUTHERN_LATITUDE
+            }
+        }
+        return DEFAULT_LATITUDE
+    }
 
     private fun classifyCloudCover(clouds: Int): WeatherCondition = when {
         clouds < CLOUD_COVER_CLEAR_MAX_EXCLUSIVE -> WeatherCondition.CLEAR
@@ -30,11 +136,6 @@ object WallpaperStateResolver {
     /**
      * Fonte única de verdade para mapear código WMO + nebulosidade opcional + precipitação
      * para a condição meteorológica do domínio.
-     *
-     * Quando [cloudCoverPercent] é fornecido, `wmoCode == 1`, `wmoCode == 2` e códigos
-     * desconhecidos (`else`) partilham exatamente os mesmos limiares de nebulosidade.
-     * Quando [cloudCoverPercent] é `null`, `wmoCode == 1` mantém-se `CLEAR`, `wmoCode == 2`
-     * mantém-se `PARTLY_CLOUDY` e `else` cai de forma conservadora para `CLOUDY`.
      */
     fun mapWeatherConditionNullable(
         wmoCode: Int,
@@ -146,7 +247,6 @@ object WallpaperStateResolver {
         return if (s <= e) {
             if (inclusiveEnd) normalizedValue in s..e else (normalizedValue > s && normalizedValue < e)
         } else {
-            // Intervalo atravessa a meia-noite (ex.: [1425.0 .. 60.0])
             if (inclusiveEnd) (normalizedValue >= s || normalizedValue <= e) else (normalizedValue > s || normalizedValue < e)
         }
     }
@@ -155,9 +255,7 @@ object WallpaperStateResolver {
         snapshot: WeatherSnapshot?,
         nowInstant: Instant,
         fallbackZoneId: ZoneId,
-        previewOverride: WallpaperPreviewOverride,
-        assetLookup: WallpaperAssetLookup,
-        christmasMode: ChristmasWallpaperMode = ChristmasWallpaperMode.AUTO,
+        previewOverride: WallpaperPreviewOverride = WallpaperPreviewOverride(),
     ): ResolvedWallpaperScene {
         val zoneId = snapshot?.timezoneId
             ?.takeIf { it.isNotBlank() }
@@ -165,7 +263,8 @@ object WallpaperStateResolver {
             ?: fallbackZoneId
 
         val localNow: ZonedDateTime = Instant.ofEpochMilli(nowInstant.toEpochMilli()).atZone(zoneId)
-        val latitude = snapshot?.latitude ?: DEFAULT_LATITUDE
+        val latitude = snapshot?.latitude ?: estimateLatitudeFromZoneId(zoneId)
+        val longitude = snapshot?.longitude
 
         val (sunriseMin, sunsetMin) = resolveSunBoundsMinutes(snapshot, zoneId)
         val nowMinutesOfDay: Double
@@ -202,118 +301,36 @@ object WallpaperStateResolver {
             sunsetMinutesOfDay = sunsetMin,
         )
 
-        val useFixedNightArc = !previewOverride.enabled || previewOverride.lockMoonVisible
-        val rawCelestial = CelestialPositionCalculator.calculate(
-            nowMinutesOfDay = nowMinutesOfDay,
-            sunriseMinutesOfDay = sunriseMin,
-            sunsetMinutesOfDay = sunsetMin,
+        val hasSnapshotSunBounds = snapshot != null &&
+            snapshot.sunriseEpochMillis > 0L &&
+            snapshot.sunsetEpochMillis > 0L
+        val localAstronomy = LocalAstronomyCalculator.calculate(
+            nowInstant = nowInstant,
+            zoneId = zoneId,
             latitude = latitude,
-            moonPhase = moonPhase,
-            condition = condition,
-            cloudCoverPercent = cloudCover,
-            useFixedNightArcForMoon = useFixedNightArc,
+            longitude = longitude,
+            sunriseMinutesOverride = if (hasSnapshotSunBounds || previewOverride.enabled) sunriseMin else null,
+            sunsetMinutesOverride = if (hasSnapshotSunBounds || previewOverride.enabled) sunsetMin else null,
+            overrideMinutesOfDay = if (previewOverride.enabled) nowMinutesOfDay else null,
+            moonPhaseOverride = moonPhase,
         )
-
-        // Lua dinâmica seletiva: ativa exclusivamente em noites sem lua na fotografia
-        // (CLEAR e PARTLY_CLOUDY). Em CLOUDY (as 4 fotos já têm lua atrás das nuvens) e
-        // em condições ocluídas (FOG, RAIN, SNOW, STORM_*), mantém isVisible = false para
-        // nunca duplicar a lua nem invadir cenários encobertos.
-        val allowSyntheticMoon = period == DayPeriod.NIGHT &&
-            (condition == WeatherCondition.CLEAR || condition == WeatherCondition.PARTLY_CLOUDY)
-        val celestial = if (allowSyntheticMoon) {
-            rawCelestial
-        } else {
-            rawCelestial.copy(
-                moon = rawCelestial.moon.copy(
-                    alpha = 0f,
-                    isVisible = false,
-                ),
-            )
-        }
-
-        val sunDominant = celestial.sun.isVisible && celestial.sun.alpha >= celestial.moon.alpha
-        val hasVisibleMoon = allowSyntheticMoon &&
-            celestial.moon.isVisible &&
-            celestial.moon.alpha > 0.005f &&
-            celestial.moon.phaseIndex > 0
-        val showWaterReflection = cloudCover <= CLOUD_COVER_REFLECTION_MAX_PERCENT &&
-            !condition.occludesCelestials &&
-            (
-                (period != DayPeriod.NIGHT && celestial.sun.isVisible) ||
-                    hasVisibleMoon
-                )
-
-        val attenuationSpan =
-            (CLOUD_COVER_REFLECTION_MAX_PERCENT - CLOUD_COVER_REFLECTION_ATTENUATION_START_PERCENT).toFloat()
-        val cloudAttenuation = if (cloudCover <= CLOUD_COVER_REFLECTION_ATTENUATION_START_PERCENT) {
-            1f
-        } else {
-            1f - ((cloudCover - CLOUD_COVER_REFLECTION_ATTENUATION_START_PERCENT).coerceIn(0, attenuationSpan.toInt()) / attenuationSpan) * 0.65f
-        }
-        val reflectionX = if (period != DayPeriod.NIGHT && celestial.sun.isVisible) {
-            celestial.sun.x
-        } else {
-            celestial.moon.x
-        }
-        val reflectionAlpha = if (showWaterReflection) {
-            if (period != DayPeriod.NIGHT && celestial.sun.isVisible) {
-                (celestial.sun.alpha * 0.48f * cloudAttenuation).coerceIn(0f, 0.62f)
-            } else {
-                val moonIllum = celestial.moon.illuminationFraction.coerceAtLeast(0.25f)
-                (celestial.moon.alpha * 0.24f * moonIllum * cloudAttenuation).coerceIn(0f, 0.26f)
-            }
-        } else {
-            0f
-        }
-        val reflectionColorArgb = if (period != DayPeriod.NIGHT && celestial.sun.isVisible) {
-            celestial.sun.colorArgb
-        } else {
-            0xFFDCEBFFL
-        }
-
-        val localDate = LocalDate.from(localNow)
-        // O Modo Natal é apenas uma camada de efeitos festivos por cima da paisagem real:
-        // a imagem de fundo resolve SEMPRE a estação + período + meteorologia ativa.
-        val isChristmasActive = christmasMode.isActive(localDate)
-        val primaryUri = assetLookup.resolvePrimaryUri(season, period, condition)
-        val expectedExactFile = WallpaperFallbackPlanner.fileNameForPrimary(season, period, condition)
-        val resolvedFileName = primaryUri.substringAfterLast('/')
-        val isFallbackAsset = !resolvedFileName.equals(expectedExactFile, ignoreCase = true)
-
-        // O clarão de tormenta funciona normalmente mesmo com Natal ativo.
-        val flashUri = if (condition.isStorm) {
-            assetLookup.resolveFlashUri(season, period, condition)
-        } else {
-            null
-        }
-        val maskUri = assetLookup.resolveForegroundMaskUri(season)
-        val skyMaskUri = assetLookup.resolveSkyMaskUri()
-        val waterMaskUri = assetLookup.resolveWaterMaskUri()
 
         return ResolvedWallpaperScene(
             season = season,
             period = period,
             condition = condition,
             cloudCoverPercent = cloudCover,
-            primaryImageUri = primaryUri,
-            flashImageUri = flashUri,
-            foregroundMaskUri = maskUri,
-            celestial = celestial,
-            showWaterReflection = showWaterReflection,
-            reflectionX = reflectionX,
-            reflectionAlpha = reflectionAlpha,
-            reflectionColorArgb = reflectionColorArgb,
             isStormActive = condition.isStorm,
             isPreviewMode = previewOverride.enabled,
-            skyMaskUri = skyMaskUri,
-            waterMaskUri = waterMaskUri,
-            isFallbackAsset = isFallbackAsset,
-            isChristmasActive = isChristmasActive,
-            activeCelestialStage = when {
-                sunDominant -> celestial.sun.stage
-                celestial.moon.isVisible -> celestial.moon.stage
-                else -> celestial.sun.stage
-            },
+            solarElevationDeg = localAstronomy.solarElevationDeg,
+            isSolarAfternoon = localAstronomy.isSolarAfternoon,
+            sunArcProgress = localAstronomy.sunArcProgress,
+            moonArcProgress = localAstronomy.moonArcProgress,
+            moonPhaseFraction = localAstronomy.moonPhaseFraction,
+            moonPhaseIndex = moonPhase.moonPhaseIndex,
+            moonIlluminationFraction = moonPhase.illuminationFraction,
+            orbitBucketMillis = localAstronomy.orbitBucketMillis,
+            isSouthernHemisphere = latitude < 0.0,
         )
     }
 

@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">APK دانلودشده هش SHA-256 منتشرشده ندارد و به دلایل امنیتی رد شد.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">تلاش مجدد</string>
     <string name="weather_moon_obscured">پوشیده با ابر</string>
     <string name="weather_moon_illumination_fmt">%1$d%% روشن</string>
-    <string name="settings_seasonal_badges_title">جزئیات فصلی منو</string>
-    <string name="settings_seasonal_badges_desc">نمایش نمادهای ظریف فصلی روی زبانه خانه در مناسبت‌ها و فصل‌ها</string>
     <string name="dw_source_mode_title">سبک پس‌زمینه</string>
-    <string name="dw_source_mode_scenic">منظره پویا</string>
     <string name="dw_source_mode_minimal_sky">آسمان پویا</string>
     <string name="dw_source_mode_custom_photo">عکس سفارشی</string>
+    <string name="dw_sky_motion_title">حرکت آسمان</string>
+    <string name="dw_sky_motion_auto">خودکار</string>
+    <string name="dw_sky_motion_animated">متحرک</string>
+    <string name="dw_sky_motion_static">ثابت</string>
     <string name="dw_custom_photo_qr_title">ارسال عکس از گوشی (QR)</string>
     <string name="dw_custom_photo_qr_desc">بارگذاری عکس از طریق شبکه Wi-Fi محلی</string>
     <string name="dw_custom_photo_local_title">انتخاب فایل محلی / USB</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">تیره‌سازی در شب</string>
     <string name="dw_custom_photo_night_dimming_desc">اعمال پوشش شبانه ملایم روی عکس در شب</string>
     <string name="dw_custom_photo_remove_title">حذف عکس سفارشی</string>
-    <string name="dw_custom_photo_remove_desc">حذف عکس و بازگشت به منظره پویا</string>
+    <string name="dw_custom_photo_remove_desc">حذف عکس و بازگشت به آسمان پویا</string>
     <string name="dw_custom_photo_applied_toast">عکس سفارشی اعمال شد</string>
     <string name="dw_custom_photo_removed_toast">عکس سفارشی حذف شد</string>
     <string name="dw_custom_photo_error_too_large">عکس از محدودیت 20 مگابایت بیشتر است</string>

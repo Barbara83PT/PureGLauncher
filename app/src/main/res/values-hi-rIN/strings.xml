@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">डाउनलोड किए गए APK में प्रकाशित SHA-256 हैश नहीं है, इसलिए सुरक्षा कारणों से अस्वीकार कर दिया गया।</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">पुनः प्रयास करें</string>
     <string name="weather_moon_obscured">बादलों से ढका हुआ</string>
     <string name="weather_moon_illumination_fmt">%1$d%% प्रकाशित</string>
-    <string name="settings_seasonal_badges_title">मेनू में मौसमी विवरण</string>
-    <string name="settings_seasonal_badges_desc">त्योहारों और मौसमों पर होम टैब पर सूक्ष्म मौसमी आइकन दिखाएं</string>
     <string name="dw_source_mode_title">बैकग्राउंड शैली</string>
-    <string name="dw_source_mode_scenic">डायनामिक दृश्य</string>
     <string name="dw_source_mode_minimal_sky">डायनामिक आसमान</string>
     <string name="dw_source_mode_custom_photo">कस्टम फ़ोटो</string>
+    <string name="dw_sky_motion_title">आसमान की गति</string>
+    <string name="dw_sky_motion_auto">स्वचालित</string>
+    <string name="dw_sky_motion_animated">एनिमेटेड</string>
+    <string name="dw_sky_motion_static">स्थिर</string>
     <string name="dw_custom_photo_qr_title">फ़ोन से फ़ोटो भेजें (QR कोड)</string>
     <string name="dw_custom_photo_qr_desc">लोकल Wi-Fi नेटवर्क से फ़ोटो अपलोड करें</string>
     <string name="dw_custom_photo_local_title">लोकल / USB फ़ाइल चुनें</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">रात में गहरा करें</string>
     <string name="dw_custom_photo_night_dimming_desc">रात में फ़ोटो पर हल्का रात्रि आवरण लगाएं</string>
     <string name="dw_custom_photo_remove_title">कस्टम फ़ोटो हटाएं</string>
-    <string name="dw_custom_photo_remove_desc">सहेजी गई फ़ोटो हटाएं और डायनामिक दृश्य पर लौटें</string>
+    <string name="dw_custom_photo_remove_desc">सहेजी गई फ़ोटो हटाएं और डायनामिक आसमान पर लौटें</string>
     <string name="dw_custom_photo_applied_toast">कस्टम फ़ोटो लागू की गई</string>
     <string name="dw_custom_photo_removed_toast">कस्टम फ़ोटो हटा दी गई</string>
     <string name="dw_custom_photo_error_too_large">फ़ोटो 20 MB की सीमा से अधिक है</string>

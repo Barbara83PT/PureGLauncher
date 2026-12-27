@@ -1,6 +1,7 @@
 package io.pureg.launcher
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.os.Looper
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -27,7 +28,7 @@ import io.pureg.launcher.feature.updater.UpdaterGateway
 import io.pureg.launcher.feature.updater.createFlavorUpdaterGateway
 import io.pureg.launcher.feature.wallpaper.data.DynamicWallpaperRepository
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
-import io.pureg.launcher.feature.wallpaper.data.WallpaperPackRepository
+import io.pureg.launcher.feature.wallpaper.ui.MinimalSkyAssetCache
 import io.pureg.launcher.feature.watchnext.WatchNextRepository
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -69,14 +70,10 @@ class AppContainer(application: Application) {
     val openMeteoClient: OpenMeteoClient by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         OpenMeteoClient()
     }
-    val wallpaperPackRepository: WallpaperPackRepository by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        WallpaperPackRepository(application)
-    }
     val dynamicWallpaperRepository: DynamicWallpaperRepository by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         DynamicWallpaperRepository(
             preferencesRepository = preferencesRepository,
             openMeteoClient = openMeteoClient,
-            packRepository = wallpaperPackRepository,
             appContext = application,
         )
     }
@@ -123,6 +120,17 @@ class PureGApplication : Application(), SingletonImageLoader.Factory {
         CoroutineScope(SupervisorJob() + Dispatchers.IO + container.coroutineExceptionHandler).launch {
             cachedForceUltraLight = LauncherPreferencesRepository.readCachedForceUltraLightMode(this@PureGApplication)
         }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        MinimalSkyAssetCache.onTrimMemory(level)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onLowMemory() {
+        super.onLowMemory()
+        MinimalSkyAssetCache.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL)
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {

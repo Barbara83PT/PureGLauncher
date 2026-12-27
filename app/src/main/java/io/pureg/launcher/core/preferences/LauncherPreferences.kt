@@ -9,6 +9,7 @@ import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.apps.AppsSortOrder
 import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
+import io.pureg.launcher.feature.wallpaper.domain.SkyMotionMode
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.ui.theme.GlassDayNightMode
@@ -32,7 +33,6 @@ data class LauncherPreferences(
     val showHomeAppLabels: Boolean = true,
     val mediaIslandEnabled: Boolean = true,
     val topBarVpnBadgeEnabled: Boolean = true,
-    val seasonalMenuBadgesEnabled: Boolean = true,
     val expressiveFocusScaleEnabled: Boolean = true,
     val staticWallpaperStyle: StaticWallpaperStyle = StaticWallpaperStyle.SYSTEM_THEME,
     val favoritePackages: List<String> = emptyList(),
@@ -55,8 +55,8 @@ data class LauncherPreferences(
     val cachedSunsetEpochMillis: Long = 0L,
     val cachedWeatherTimezone: String = "",
     val dynamicWallpaperEnabled: Boolean = true,
-    val dynamicWallpaperChristmasMode: String = "AUTO",
-    val wallpaperSourceMode: WallpaperSourceMode = WallpaperSourceMode.DYNAMIC_SCENIC,
+    val wallpaperSourceMode: WallpaperSourceMode = WallpaperSourceMode.MINIMAL_SKY,
+    val skyMotionMode: SkyMotionMode = SkyMotionMode.AUTO,
     val customPhotoUpdatedAt: Long = 0L,
     val customPhotoWeatherIntensity: CustomPhotoWeatherIntensity = CustomPhotoWeatherIntensity.SUBTLE,
     val customPhotoNightDimming: Boolean = true,

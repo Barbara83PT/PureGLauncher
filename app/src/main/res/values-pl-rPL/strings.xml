@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">Pobrany plik APK nie ma opublikowanego skrótu SHA-256 i został odrzucony ze względów bezpieczeństwa.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">Spróbuj ponownie</string>
     <string name="weather_moon_obscured">Zasłonięty przez chmury</string>
     <string name="weather_moon_illumination_fmt">%1$d%% oświetlenia</string>
-    <string name="settings_seasonal_badges_title">Sezonowe detale w menu</string>
-    <string name="settings_seasonal_badges_desc">Pokazuje subtelne sezonowe ikony na karcie Start podczas świąt i pór roku</string>
     <string name="dw_source_mode_title">Styl tła</string>
-    <string name="dw_source_mode_scenic">Dynamiczny krajobraz</string>
     <string name="dw_source_mode_minimal_sky">Dynamiczne niebo</string>
     <string name="dw_source_mode_custom_photo">Własne zdjęcie</string>
+    <string name="dw_sky_motion_title">Ruch nieba</string>
+    <string name="dw_sky_motion_auto">Automatyczny</string>
+    <string name="dw_sky_motion_animated">Animowany</string>
+    <string name="dw_sky_motion_static">Statyczny</string>
     <string name="dw_custom_photo_qr_title">Wyślij zdjęcie z telefonu (QR)</string>
     <string name="dw_custom_photo_qr_desc">Prześlij zdjęcie przez lokalną sieć Wi-Fi</string>
     <string name="dw_custom_photo_local_title">Wybierz plik lokalny / USB</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">Przyciemnij w nocy</string>
     <string name="dw_custom_photo_night_dimming_desc">Nakłada delikatną nocną zasłonę na zdjęcie w nocy</string>
     <string name="dw_custom_photo_remove_title">Usuń własne zdjęcie</string>
-    <string name="dw_custom_photo_remove_desc">Usuń zdjęcie i wróć do dynamicznego krajobrazu</string>
+    <string name="dw_custom_photo_remove_desc">Usuń zdjęcie i wróć do dynamicznego nieba</string>
     <string name="dw_custom_photo_applied_toast">Zastosowano własne zdjęcie</string>
     <string name="dw_custom_photo_removed_toast">Usunięto własne zdjęcie</string>
     <string name="dw_custom_photo_error_too_large">Zdjęcie przekracza limit 20 MB</string>

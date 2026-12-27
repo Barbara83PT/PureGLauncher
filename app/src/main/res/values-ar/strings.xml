@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">لا يحتوي ملف APK الذي تم تنزيله على تجزئة SHA-256 منشورة، وتم رفضه لأسباب أمنية.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">إعادة المحاولة</string>
     <string name="weather_moon_obscured">مخفي خلف الغيوم</string>
     <string name="weather_moon_illumination_fmt">مضاء بنسبة %1$d%%</string>
-    <string name="settings_seasonal_badges_title">تفاصيل موسمية في القائمة</string>
-    <string name="settings_seasonal_badges_desc">عرض رموز موسمية لطيفة على تبويب الرئيسية في المناسبات والفصول</string>
     <string name="dw_source_mode_title">نمط الخلفية</string>
-    <string name="dw_source_mode_scenic">مشهد ديناميكي</string>
     <string name="dw_source_mode_minimal_sky">سماء ديناميكية</string>
     <string name="dw_source_mode_custom_photo">صورة مخصصة</string>
+    <string name="dw_sky_motion_title">حركة السماء</string>
+    <string name="dw_sky_motion_auto">تلقائي</string>
+    <string name="dw_sky_motion_animated">متحرك</string>
+    <string name="dw_sky_motion_static">ثابت</string>
     <string name="dw_custom_photo_qr_title">إرسال صورة من الهاتف (QR)</string>
     <string name="dw_custom_photo_qr_desc">ارفع صورة عبر شبكة Wi-Fi المحلية</string>
     <string name="dw_custom_photo_local_title">اختيار ملف محلي / USB</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">تعتيم ليلاً</string>
     <string name="dw_custom_photo_night_dimming_desc">تطبيق طبقة ليلية لطيفة على الصورة ليلاً</string>
     <string name="dw_custom_photo_remove_title">إزالة الصورة المخصصة</string>
-    <string name="dw_custom_photo_remove_desc">حذف الصورة والعودة إلى المشهد الديناميكي</string>
+    <string name="dw_custom_photo_remove_desc">حذف الصورة والعودة إلى السماء الديناميكية</string>
     <string name="dw_custom_photo_applied_toast">تم تطبيق الصورة المخصصة</string>
     <string name="dw_custom_photo_removed_toast">تمت إزالة الصورة المخصصة</string>
     <string name="dw_custom_photo_error_too_large">تتجاوز الصورة حد 20 ميغابايت</string>

@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PureG Launcher · Simulador Meteorológico Full HD (Modos A e B)</title>
+<style>
+  :root {
+    --bg: #080b12;
+    --panel: rgba(13, 19, 32, 0.88);
+    --border: rgba(255, 255, 255, 0.11);
+    --chip: rgba(255, 255, 255, 0.06);
+    --chip-hover: rgba(255, 255, 255, 0.12);
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.24);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --ok: #4ade80;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: 18px 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .kicker {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #93c5fd;
+    margin-bottom: 4px;
+  }
+  .title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .subtitle { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+  .switches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .seg {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    gap: 3px;
+  }
+  .seg button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 140ms ease, color 140ms ease;
+  }
+  .seg button.active { background: #1e293b; color: #fff; }
+
+  .tv-bezel {
+    background: #03050a;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    padding: 8px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+  }
+  .tv-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #040814;
+  }
+  canvas#previewCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .tv-ui {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 3.2% 4%;
+    transition: opacity 200ms ease;
+  }
+  .tv-ui.hidden { opacity: 0; }
+  .tv-ui-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .tv-nav {
+    display: flex; gap: 8px; align-items: center;
+    background: rgba(10, 16, 28, 0.40);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(12px);
+    padding: 6px 10px; border-radius: 999px;
+  }
+  .tv-tab { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.78); padding: 4px 12px; border-radius: 999px; }
+  .tv-tab.active { background: rgba(255, 255, 255, 0.92); color: #0b1220; }
+  .tv-status { text-align: right; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55); }
+  .tv-clock { font-size: clamp(26px, 3.2vw, 48px); font-weight: 300; line-height: 1; }
+  .tv-weather-pill { font-size: 13px; color: rgba(241, 245, 249, 0.92); margin-top: 5px; font-weight: 500; }
+
+  .tv-apps {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .tv-card {
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.48);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600;
+  }
+  .tv-card.focused { border-color: #fff; background: rgba(30, 41, 59, 0.72); }
+
+  .deck {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 1040px) { .deck { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #cbd5e1;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    color: #93c5fd;
+  }
+
+  .slider-row { display: flex; align-items: center; gap: 10px; }
+  input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip, .upload-label {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--chip);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 120ms ease, border-color 120ms ease;
+  }
+  .chip:hover, .upload-label:hover { background: var(--chip-hover); }
+  .chip.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
+  .chip:disabled { opacity: 0.36; cursor: not-allowed; }
+
+  .tel-list { display: flex; flex-direction: column; gap: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+  .tel-row { display: flex; justify-content: space-between; gap: 10px; padding-bottom: 5px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+  .tel-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .tel-k { color: var(--muted); }
+  .tel-v { color: var(--text); text-align: right; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div>
+      <div class="kicker">PureG Launcher · 25 Assets Full HD (.webp) · 100% Offline · Zero Efeito de Vidro</div>
+      <h1 class="title">Simulador Janela Meteorológica &amp; Foto Personalizada</h1>
+      <p class="subtitle">Validação local alinhada com <code>MinimalSkyWallpaperLayer.kt</code> (Modo A) e <code>CustomPhotoWeatherLayer.kt</code> (Modo B).</p>
+    </div>
+
+    <div class="switches">
+      <div class="seg" id="modeSwitch">
+        <button type="button" class="active" data-mode="sky">Modo A · Céu 10 Fases</button>
+        <button type="button" data-mode="photo">Modo B · Foto Pessoal</button>
+      </div>
+      <div class="seg" id="profileSwitch">
+        <button type="button" class="active" data-profile="animated">Animado (&gt;2 GB · 1080p)</button>
+        <button type="button" data-profile="static">Estático (≤2 GB · 720p)</button>
+      </div>
+      <div class="seg" id="hemisphereSwitch">
+        <button type="button" class="active" data-hemisphere="north">Hemisfério Norte</button>
+        <button type="button" data-hemisphere="south">Hemisfério Sul</button>
+      </div>
+      <div class="seg" id="uiSwitch">
+        <button type="button" class="active" data-ui="on">Com UI TV</button>
+        <button type="button" data-ui="off">Janela Pura</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="tv-bezel">
+    <div class="tv-stage">
+      <canvas id="previewCanvas" width="1920" height="1080"></canvas>
+      <div class="tv-ui" id="tvUiOverlay">
+        <div class="tv-ui-top">
+          <div class="tv-nav">
+            <span class="tv-tab active">Início</span>
+            <span class="tv-tab">Apps</span>
+            <span class="tv-tab">Definições</span>
+          </div>
+          <div class="tv-status">
+            <div class="tv-clock" id="tvClock">12:30</div>
+            <div class="tv-weather-pill" id="tvWeatherPill">Céu Limpo · 22 °C</div>
+          </div>
+        </div>
+        <div class="tv-apps">
+          <div class="tv-card focused">YouTube</div>
+          <div class="tv-card">Netflix</div>
+          <div class="tv-card">Prime Video</div>
+          <div class="tv-card">Disney+</div>
+          <div class="tv-card">Spotify</div>
+          <div class="tv-card">Plex</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="deck">
+    <!-- Painel 1: Hora/Ciclo (Modo A) ou Foto/Intensidade (Modo B) -->
+    <div class="panel" id="panelSkyTime">
+      <div class="panel-head">
+        <span class="panel-title">1. Hora &amp; Ciclo Solar/Lunar</span>
+        <span class="mono" id="timeReadout">12:30 · Dia / Meio-dia</span>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="timeSlider" min="0" max="1439" value="750" step="1" />
+        <button type="button" class="chip" id="cycleBtn">▶ Ciclo 24h</button>
+      </div>
+      <div class="chips" id="timePresets">
+        <button type="button" class="chip" data-min="90">Noite (01:30)</button>
+        <button type="button" class="chip" data-min="315">Alvorada (05:15)</button>
+        <button type="button" class="chip" data-min="375">Amanhecer (06:15)</button>
+        <button type="button" class="chip" data-min="450">Manhã Cedo (07:30)</button>
+        <button type="button" class="chip" data-min="555">Manhã (09:15)</button>
+        <button type="button" class="chip active" data-min="750">Dia (12:30)</button>
+        <button type="button" class="chip" data-min="960">Tarde (16:00)</button>
+        <button type="button" class="chip" data-min="1050">Fim de Tarde (17:30)</button>
+        <button type="button" class="chip" data-min="1115">Pôr do Sol (18:35)</button>
+        <button type="button" class="chip" data-min="1160">Crepúsculo (19:20)</button>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="panelPhotoControls">
+      <div class="panel-head">
+        <span class="panel-title">1. Fotografia Pessoal (Modo B)</span>
+        <span class="mono" id="photoLabel">Paisagem Demo Offline</span>
+      </div>
+      <div class="chips">
+        <button type="button" class="chip active" id="demoPhotoBtn">Paisagem Demo</button>
+        <label class="upload-label" for="photoFileInput">Carregar Foto Local</label>
+        <input type="file" id="photoFileInput" accept="image/*" class="hidden" />
+      </div>
+      <div class="panel-head">
+        <span class="panel-title">Intensidade Meteorológica</span>
+        <div class="chips" id="intensityChips">
+          <button type="button" class="chip" data-int="OFF">Desligado</button>
+          <button type="button" class="chip active" data-int="SUBTLE">Subtil</button>
+          <button type="button" class="chip" data-int="NORMAL">Normal</button>
+        </div>
+      </div>
+      <div class="panel-head">
+        <span class="panel-title">Período / Escurecimento Noturno</span>
+        <div class="chips" id="photoPeriodChips">
+          <button type="button" class="chip active" data-period="DAY">Dia</button>
+          <button type="button" class="chip" data-period="SUNSET">Pôr do Sol</button>
+          <button type="button" class="chip" data-period="NIGHT">Noite</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Painel 2: Meteorologia & Lua -->
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">2. Meteorologia Fotográfica</span>
+        <button type="button" class="chip" id="lightningBtn" disabled>⚡ Relâmpago</button>
+      </div>
+      <div class="chips" id="weatherChips">
+        <button type="button" class="chip active" data-weather="CLEAR">Limpo</button>
+        <button type="button" class="chip" data-weather="PARTLY_CLOUDY">Nuvens Leves</button>
+        <button type="button" class="chip" data-weather="CLOUDY">Encoberto</button>
+        <button type="button" class="chip" data-weather="RAIN">Chuva</button>
+        <button type="button" class="chip" data-weather="STORM_DRY">Trovoada Seca</button>
+        <button type="button" class="chip" data-weather="STORM_WET">Trovoada</button>
+        <button type="button" class="chip" data-weather="SNOW">Neve</button>
+        <button type="button" class="chip" data-weather="FOG">Neblina</button>
+      </div>
+      <div class="panel-head" id="moonHeader">
+        <span class="panel-title">Fase Lunar (Noite)</span>
+      </div>
+      <div class="chips" id="moonChips">
+        <button type="button" class="chip active" data-phase="4">Cheia</button>
+        <button type="button" class="chip" data-phase="3">Gibosa Cresc.</button>
+        <button type="button" class="chip" data-phase="2">Quarto Cresc.</button>
+        <button type="button" class="chip" data-phase="1">Crescente</button>
+        <button type="button" class="chip" data-phase="7">Minguante</button>
+        <button type="button" class="chip" data-phase="5">Gibosa Ming.</button>
+        <button type="button" class="chip" data-phase="6">Quarto Ming.</button>
+        <button type="button" class="chip" data-phase="0">Lua Nova</button>
+      </div>
+    </div>
+
+    <!-- Painel 3: Telemetria -->
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">3. Telemetria do Motor</span>
+        <span class="mono" style="color: var(--ok);" id="assetLoadBadge">A carregar 0/25...</span>
+      </div>
+      <div class="tel-list">
+        <div class="tel-row"><span class="tel-k">MODO / PERFIL</span><span class="tel-v" id="telProfile">Modo A · Animado 1080p</span></div>
+        <div class="tel-row"><span class="tel-k">CÉU / FASE</span><span class="tel-v" id="telSky">Dia / Meio-dia</span></div>
+        <div class="tel-row"><span class="tel-k">ASTRO</span><span class="tel-v" id="telAstro">Sol (Dia)</span></div>
+        <div class="tel-row"><span class="tel-k">OVERLAYS ATIVOS</span><span class="tel-v" id="telOverlays">Nenhum</span></div>
+        <div class="tel-row"><span class="tel-k">EFEITO DE VIDRO</span><span class="tel-v">Desativado (0 gotas / 0 geada)</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const ASSET_BASE = '../../app/src/main/assets/minimal_sky/';
+  const ASSET_MANIFEST = {
+    sky_night: 'sky_01_noite.webp',
+    sky_alvorada: 'sky_01b_alvorada.webp',
+    sky_dawn: 'sky_02_amanhecer.webp',
+    sky_early_morning: 'sky_02b_manha_cedo.webp',
+    sky_morning: 'sky_03_manha.webp',
+    sky_midday: 'sky_04_dia_meio_dia.webp',
+    sky_afternoon: 'sky_05_tarde.webp',
+    sky_late_afternoon: 'sky_05b_fim_de_tarde.webp',
+    sky_sunset: 'sky_06_por_do_sol.webp',
+    sky_crepusculo: 'sky_06b_crepusculo.webp',
+    sun_day: 'sprite_01_sun_day.webp',
+    sun_golden: 'sprite_02_sun_golden.webp',
+    moon_1: 'sprite_06_moon_waxing_crescent.webp',
+    moon_2: 'sprite_05_moon_first_quarter.webp',
+    moon_3: 'sprite_04_moon_waxing_gibbous.webp',
+    moon_4: 'sprite_03_moon_full.webp',
+    moon_5: 'sprite_08_moon_waning_gibbous.webp',
+    moon_6: 'sprite_09_moon_last_quarter.webp',
+    moon_7: 'sprite_07_moon_waning_crescent.webp',
+    pack_low_mist: 'pack_05_low_mist.webp',
+    pack_upper_clouds: 'pack_06_upper_clouds.webp',
+    pack_storm_canopy: 'pack_07_storm_canopy.webp',
+    pack_lightning: 'pack_08_forked_lightning.webp',
+    pack_rain: 'pack_rain_curtains.webp',
+    pack_snow: 'pack_winter_snow_sky.webp',
+  };
+
+  const MOON_META = {
+    0: { glow: 0.00, haloX: 0.50, haloScale: 0.00, label: 'Lua Nova (oculta)' },
+    1: { glow: 0.24, haloX: 0.66, haloScale: 0.65, label: 'Lua Crescente' },
+    2: { glow: 0.48, haloX: 0.60, haloScale: 0.78, label: 'Quarto Crescente' },
+    3: { glow: 0.72, haloX: 0.55, haloScale: 0.90, label: 'Gibosa Crescente' },
+    4: { glow: 1.00, haloX: 0.50, haloScale: 1.00, label: 'Lua Cheia' },
+    5: { glow: 0.72, haloX: 0.45, haloScale: 0.90, label: 'Gibosa Minguante' },
+    6: { glow: 0.48, haloX: 0.40, haloScale: 0.78, label: 'Quarto Minguante' },
+    7: { glow: 0.24, haloX: 0.34, haloScale: 0.65, label: 'Lua Minguante' },
+  };
+
+  const RAIN_NATURAL_SKEW_DEG = -4;
+  const SNOW_NATURAL_SKEW_DEG = 0;
+
+  const WEATHER_LABELS = {
+    CLEAR: 'Céu Limpo · 22 °C',
+    PARTLY_CLOUDY: 'Nuvens Leves · 20 °C',
+    CLOUDY: 'Encoberto · 18 °C',
+    RAIN: 'Chuva · 16 °C',
+    STORM_DRY: 'Trovoada Seca · 17 °C',
+    STORM_WET: 'Trovoada · 15 °C',
+    SNOW: 'Neve · 0 °C',
+    FOG: 'Neblina · 13 °C',
+  };
+
+  const SKY_LABELS = {
+    sky_night: 'Noite',
+    sky_alvorada: 'Alvorada',
+    sky_dawn: 'Amanhecer',
+    sky_early_morning: 'Manhã Cedo',
+    sky_morning: 'Manhã',
+    sky_midday: 'Dia / Meio-dia',
+    sky_afternoon: 'Tarde',
+    sky_late_afternoon: 'Fim de Tarde',
+    sky_sunset: 'Pôr do Sol',
+    sky_crepusculo: 'Crepúsculo',
+  };
+
+  const imgs = {};
+  let loadedCount = 0;
+  const totalAssets = Object.keys(ASSET_MANIFEST).length;
+  const assetLoadBadge = document.getElementById('assetLoadBadge');
+
+  for (const [k, file] of Object.entries(ASSET_MANIFEST)) {
+    const im = new Image();
+    im.onload = () => {
+      loadedCount += 1;
+      assetLoadBadge.textContent = `${loadedCount}/${totalAssets} WebP Full HD prontos`;
+      if (state.profile === 'static') renderFrame(0);
+    };
+    im.onerror = () => {
+      assetLoadBadge.style.color = '#f87171';
+      assetLoadBadge.textContent = `Erro ao carregar ${file}`;
+    };
+    im.src = ASSET_BASE + file;
+    imgs[k] = im;
+  }
+
+  // Gera fotografia de demonstração 100% offline para o Modo B (lago + pinheiros + montanhas)
+  function buildOfflineDemoPhoto() {
+    const c = document.createElement('canvas');
+    c.width = 1920;
+    c.height = 1080;
+    const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, 620);
+    sky.addColorStop(0, '#4f6d8a');
+    sky.addColorStop(0.55, '#9cb5c9');
+    sky.addColorStop(1, '#e8cfa9');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, 1920, 650);
+
+    // Montanhas ao fundo
+    g.fillStyle = '#485b6e';
+    g.beginPath();
+    g.moveTo(0, 560); g.lineTo(340, 320); g.lineTo(680, 490); g.lineTo(1060, 260);
+    g.lineTo(1480, 450); g.lineTo(1760, 310); g.lineTo(1920, 460); g.lineTo(1920, 680); g.lineTo(0, 680);
+    g.closePath();
+    g.fill();
+
+    // Floresta
+    g.fillStyle = '#25392e';
+    g.fillRect(0, 540, 1920, 170);
+
+    // Lago refletido
+    const lake = g.createLinearGradient(0, 680, 0, 1080);
+    lake.addColorStop(0, '#2a414d');
+    lake.addColorStop(0.5, '#1d323e');
+    lake.addColorStop(1, '#122029');
+    g.fillStyle = lake;
+    g.fillRect(0, 680, 1920, 400);
+
+    // Cais de madeira central
+    g.fillStyle = '#5c4636';
+    g.beginPath();
+    g.moveTo(760, 1080); g.lineTo(890, 720); g.lineTo(1030, 720); g.lineTo(1160, 1080);
+    g.closePath();
+    g.fill();
+    return c;
+  }
+  const demoPhotoCanvas = buildOfflineDemoPhoto();
+
+  const canvas = document.getElementById('previewCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const state = {
+    mode: 'sky',          // 'sky' | 'photo'
+    profile: 'animated',  // 'animated' | 'static'
+    hemisphere: 'north',  // 'north' | 'south'
+    showUi: true,
+    minute: 750,
+    weather: 'CLEAR',
+    moonPhase: 4,
+    autoCycle: false,
+    photoIntensity: 'SUBTLE', // 'OFF' | 'SUBTLE' | 'NORMAL'
+    photoPeriod: 'DAY',       // 'DAY' | 'SUNSET' | 'NIGHT'
+    customPhotoImg: null,
+    boltAlpha: 0,
+    ambientFlash: 0,
+    boltOffsetX: 0,
+    boltFlipX: false,
+    nextStormFlashAt: 3.5,
+  };
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function smoothstep(e0, e1, x) {
+    const s = e1 - e0;
+    if (Math.abs(s) < 1e-4) return x >= e1 ? 1 : 0;
+    const t = clamp((x - e0) / s, 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+  function formatMin(m) {
+    const mm = Math.floor(m) % 1440;
+    return `${String(Math.floor(mm / 60)).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`;
+  }
+
+  // Elevação solar aproximada (Lisboa equinócio: nascer ~06:00, meio-dia 12:30, pôr ~19:00)
+  function computeSolar(minute) {
+    const h = minute / 60;
+    const isAfternoon = h >= 12.5;
+    const sunrise = 6.0;
+    const sunset = 19.0;
+    let elev, sunArc, moonArc;
+    if (h >= sunrise && h <= sunset) {
+      sunArc = (h - sunrise) / (sunset - sunrise);
+      elev = Math.sin(sunArc * Math.PI) * 56;
+    } else {
+      const elapsedNight = h > sunset ? (h - sunset) : ((24 - sunset) + h);
+      const nightProgress = elapsedNight / (24 - (sunset - sunrise));
+      elev = -Math.sin(nightProgress * Math.PI) * 38;
+      sunArc = h < sunrise ? 0 : 1;
+    }
+    const moonStart = 19.25;
+    const moonSpan = 10.25;
+    const elapsedMoon = h >= moonStart ? (h - moonStart) : (h + (24 - moonStart));
+    moonArc = clamp(elapsedMoon / moonSpan, 0.02, 0.98);
+    return { elev, isAfternoon, sunArc, moonArc };
+  }
+
+  function resolveSkyBlend(elev, isAfternoon) {
+    if (!isAfternoon) {
+      if (elev <= -14) return { a: 'sky_night', b: 'sky_night', t: 0 };
+      if (elev <= -6) return { a: 'sky_night', b: 'sky_alvorada', t: smoothstep(-14, -6, elev) };
+      if (elev <= 3) return { a: 'sky_alvorada', b: 'sky_dawn', t: smoothstep(-6, 3, elev) };
+      if (elev <= 14) return { a: 'sky_dawn', b: 'sky_early_morning', t: smoothstep(3, 14, elev) };
+      if (elev <= 28) return { a: 'sky_early_morning', b: 'sky_morning', t: smoothstep(14, 28, elev) };
+      if (elev <= 42) return { a: 'sky_morning', b: 'sky_midday', t: smoothstep(28, 42, elev) };
+      return { a: 'sky_midday', b: 'sky_midday', t: 0 };
+    } else {
+      if (elev >= 42) return { a: 'sky_midday', b: 'sky_midday', t: 0 };
+      if (elev >= 26) return { a: 'sky_midday', b: 'sky_afternoon', t: smoothstep(42, 26, elev) };
+      if (elev >= 12) return { a: 'sky_afternoon', b: 'sky_late_afternoon', t: smoothstep(26, 12, elev) };
+      if (elev >= 1) return { a: 'sky_late_afternoon', b: 'sky_sunset', t: smoothstep(12, 1, elev) };
+      if (elev >= -7) return { a: 'sky_sunset', b: 'sky_crepusculo', t: smoothstep(1, -7, elev) };
+      if (elev >= -15) return { a: 'sky_crepusculo', b: 'sky_night', t: smoothstep(-7, -15, elev) };
+      return { a: 'sky_night', b: 'sky_night', t: 0 };
+    }
+  }
+
+  function drawCover(img, alpha, filterStr, scale = 1, dx = 0, dy = 0, composite = 'source-over') {
+    if (!img || !img.width || alpha <= 0.004) return;
+    const W = canvas.width, H = canvas.height;
+    const s = Math.max(W / img.width, H / img.height) * scale;
+    const dw = img.width * s;
+    const dh = img.height * s;
+    const x = (W - dw) * 0.5 + dx;
+    const y = (H - dh) * 0.5 + dy;
+    ctx.save();
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+    ctx.globalCompositeOperation = composite;
+    if (filterStr && filterStr !== 'none') ctx.filter = filterStr;
+    ctx.drawImage(img, x, y, dw, dh);
+    ctx.restore();
+  }
+
+  function drawTiledPrecip(img, tileSize, speedX, speedY, skewDeg, alpha, timeSec, phaseX, phaseY, opts = {}) {
+    if (!img || !img.width || alpha <= 0.004) return;
+    const W = canvas.width, H = canvas.height;
+    const offX = ((phaseX + timeSec * speedX) % tileSize + tileSize) % tileSize - tileSize;
+    const offY = ((phaseY + timeSec * speedY) % tileSize + tileSize) % tileSize - tileSize;
+    const skewTan = Math.tan(skewDeg * Math.PI / 180);
+    ctx.save();
+    ctx.translate(W * 0.5, H * 0.5);
+    ctx.scale(1.12, 1.12);
+    ctx.transform(1, 0, skewTan, 1, 0, 0);
+    ctx.translate(-W * 0.5, -H * 0.5);
+    for (let y = offY - tileSize; y < H + tileSize; y += tileSize) {
+      const cy = (y + tileSize * 0.5) / H;
+      for (let x = offX - tileSize; x < W + tileSize; x += tileSize) {
+        const cx = (x + tileSize * 0.5) / W;
+        let a = clamp(alpha, 0, 1);
+        if (opts.edgeFade) {
+          const ex = clamp(1 - Math.abs(cx - 0.5) * 0.55, 0.62, 1);
+          const ey = clamp(1 - Math.max(0, cy - 0.55) * 0.48, 0.68, 1);
+          a *= ex * ey;
+        }
+        if (opts.softenCenter) {
+          const dist = Math.abs(cx - 0.5) + Math.abs(cy - 0.5);
+          a *= clamp(0.76 + dist * 0.34, 0.76, 1.0);
+        }
+        ctx.globalAlpha = a;
+        ctx.drawImage(img, x, y, tileSize, tileSize);
+      }
+    }
+    ctx.restore();
+  }
+
+  const stars = Array.from({ length: 76 }, (_, i) => ({
+    x: ((i * 7919) % 1000) / 1000,
+    y: 0.03 + (((i * 3571) % 1000) / 1000) * 0.54,
+    r: 0.9 + (i % 4) * 0.45,
+    a: 0.25 + ((i * 17) % 50) / 100,
+    phase: i * 0.7,
+    speed: 0.9 + (i % 5) * 0.25,
+  }));
+
+  function triggerLightning() {
+    state.boltOffsetX = (Math.random() * 0.34) - 0.17;
+    state.boltFlipX = Math.random() < 0.5;
+    const steps = [
+      { delay: 0, bolt: 0.95, amb: 0.85 },
+      { delay: 65, bolt: 0.18, amb: 0.15 },
+      { delay: 120, bolt: 0.88, amb: 0.72 },
+      { delay: 230, bolt: 0, amb: 0 },
+    ];
+    steps.forEach(s => setTimeout(() => {
+      state.boltAlpha = s.bolt;
+      state.ambientFlash = s.amb;
+    }, s.delay));
+  }
+
+  function renderModeA(timeSec) {
+    const W = canvas.width, H = canvas.height;
+    const isAnim = state.profile === 'animated';
+    const solar = computeSolar(state.minute);
+    const blend = resolveSkyBlend(solar.elev, solar.isAfternoon);
+    const cond = state.weather;
+    const isDayVisual = solar.elev >= -4.5;
+
+    // 1. Céus Base (10 fases Full HD)
+    ctx.fillStyle = '#040814';
+    ctx.fillRect(0, 0, W, H);
+    drawCover(imgs[blend.a], 1);
+    if (blend.b !== blend.a && blend.t > 0.005) {
+      drawCover(imgs[blend.b], blend.t);
+    }
+
+    // 2. Estrelas noturnas subtis
+    const starVis = (cond === 'CLEAR' ? 1 : cond === 'PARTLY_CLOUDY' ? 0.52 : 0) * smoothstep(-4, -12, solar.elev);
+    if (starVis > 0.01) {
+      ctx.save();
+      for (const s of stars) {
+        const tw = isAnim ? (0.72 + 0.28 * Math.sin(timeSec * s.speed + s.phase)) : 0.9;
+        ctx.fillStyle = `rgba(226,240,255,${(s.a * starVis * tw).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 3. Brilhos de horizonte + Sol (Day/Golden + Ótico) + Lua (7 fases)
+    const weatherDim = cond === 'CLEAR' ? 1 : cond === 'PARTLY_CLOUDY' ? 0.9 : cond === 'FOG' ? 0.28 :
+      cond === 'CLOUDY' ? 0.22 : cond === 'SNOW' ? 0.20 : cond === 'RAIN' ? 0.12 : 0.04;
+    const dawnGlow = !solar.isAfternoon ? clamp(1 - Math.abs(solar.elev - 1.5) / 10.5, 0, 1) * 0.55 * weatherDim : 0;
+    const sunsetGlow = solar.isAfternoon ? clamp(1 - Math.abs(solar.elev - 1.5) / 10.5, 0, 1) * 0.55 * weatherDim : 0;
+
+    if (dawnGlow > 0.005) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const g = ctx.createRadialGradient(0, H * 0.88, 0, 0, H * 0.88, W * 0.58);
+      g.addColorStop(0, `rgba(255,228,165,${(0.88 * dawnGlow).toFixed(3)})`);
+      g.addColorStop(0.35, `rgba(255,168,98,${(0.52 * dawnGlow).toFixed(3)})`);
+      g.addColorStop(0.75, 'rgba(255,118,108,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+    if (sunsetGlow > 0.005) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const g = ctx.createRadialGradient(W, H * 0.88, 0, W, H * 0.88, W * 0.60);
+      g.addColorStop(0, `rgba(255,214,128,${(0.90 * sunsetGlow).toFixed(3)})`);
+      g.addColorStop(0.35, `rgba(255,128,66,${(0.56 * sunsetGlow).toFixed(3)})`);
+      g.addColorStop(0.75, 'rgba(235,76,98,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    let astroText = 'Crepúsculo (sem astro)';
+    let breakAlpha = 0, breakScale = 1, sunX = 0.5, sunY = 0.5, goldenWeight = 0;
+    let moonBreakAlpha = 0, moonBreakX = 0.5, moonBreakY = 0.35;
+
+    if (solar.elev >= -1.5) {
+      const elevNorm = Math.sin(solar.sunArc * Math.PI);
+      sunX = 0.04 + solar.sunArc * 0.92;
+      sunY = 0.88 - Math.pow(Math.max(0, elevNorm), 0.85) * 0.70;
+      const edgeFade = smoothstep(-1.5, 1.5, solar.elev) * smoothstep(0, 0.08, elevNorm);
+      goldenWeight = clamp(1 - smoothstep(6, 26, solar.elev), 0, 1);
+      const dayWeight = 1 - goldenWeight;
+      const discVis = cond === 'CLEAR' ? 1 : cond === 'PARTLY_CLOUDY' ? 0.94 : cond === 'FOG' ? 0.46 : 0;
+      const haloVis = cond === 'CLEAR' ? 1 : cond === 'PARTLY_CLOUDY' ? 0.95 : cond === 'FOG' ? 0.65 :
+        cond === 'CLOUDY' ? 0.30 : cond === 'SNOW' ? 0.25 : cond === 'RAIN' ? 0.14 : 0;
+      const cx = sunX * W, cy = sunY * H;
+
+      // Halo Rayleigh
+      const haloAlpha = (0.56 + goldenWeight * 0.36) * edgeFade * haloVis;
+      if (haloAlpha > 0.005) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const r = 380 * (1.28 - elevNorm * 0.34);
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        g.addColorStop(0, `rgba(255,${Math.round(250 - goldenWeight * 24)},${Math.round(255 - goldenWeight * 105)},${(0.44 * haloAlpha).toFixed(3)})`);
+        g.addColorStop(0.35, `rgba(255,${Math.round(236 - goldenWeight * 58)},${Math.round(255 - goldenWeight * 165)},${(0.20 * haloAlpha).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(255,200,150,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      if (discVis * edgeFade > 0.005) {
+        const sunScale = 1.14 - elevNorm * 0.24;
+        // Corona
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const rc = 128 * (1.16 - elevNorm * 0.24);
+        const gc = ctx.createRadialGradient(cx, cy, 0, cx, cy, rc);
+        gc.addColorStop(0, `rgba(255,${Math.round(248 - goldenWeight * 24)},${Math.round(255 - goldenWeight * 105)},${(0.55 * discVis * edgeFade).toFixed(3)})`);
+        gc.addColorStop(1, 'rgba(255,220,160,0)');
+        ctx.fillStyle = gc;
+        ctx.beginPath(); ctx.arc(cx, cy, rc, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // Sprites Sol Day + Golden
+        if (imgs.sun_day && imgs.sun_day.width && dayWeight > 0.01) {
+          const side = 360 * sunScale;
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = dayWeight * discVis * edgeFade;
+          ctx.drawImage(imgs.sun_day, cx - side / 2, cy - side / 2, side, side);
+          ctx.restore();
+        }
+        if (imgs.sun_golden && imgs.sun_golden.width && goldenWeight > 0.01) {
+          const side = 520 * sunScale;
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = goldenWeight * discVis * edgeFade;
+          ctx.drawImage(imgs.sun_golden, cx - side / 2, cy - side / 2, side, side);
+          ctx.restore();
+        }
+
+        // Core incandescente
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const rCore = 42 * (1.18 - elevNorm * 0.26);
+        const gCore = ctx.createRadialGradient(cx, cy, 0, cx, cy, rCore);
+        gCore.addColorStop(0, `rgba(255,255,255,${(discVis * edgeFade).toFixed(3)})`);
+        gCore.addColorStop(0.45, `rgba(255,${Math.round(248 - goldenWeight * 48)},${Math.round(255 - goldenWeight * 145)},${(0.68 * discVis * edgeFade).toFixed(3)})`);
+        gCore.addColorStop(1, 'rgba(255,240,200,0)');
+        ctx.fillStyle = gCore;
+        ctx.beginPath(); ctx.arc(cx, cy, rCore, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      if (cond === 'PARTLY_CLOUDY') { breakAlpha = 0.26 * edgeFade; breakScale = 0.72; }
+      else if (cond === 'FOG') { breakAlpha = 0.54 * edgeFade; breakScale = 0.96; }
+      else if (cond === 'CLOUDY') { breakAlpha = 0.38 * edgeFade; breakScale = 1.12; }
+      else if (cond === 'SNOW') { breakAlpha = 0.35 * edgeFade; breakScale = 1.08; }
+      else if (cond === 'RAIN') { breakAlpha = 0.19 * edgeFade; breakScale = 1.02; }
+
+      astroText = `${goldenWeight > 0.5 ? 'Sol Dourado' : 'Sol (Dia)'} · ${Math.round(sunX * 100)}% X`;
+    } else if (solar.elev <= -7.5) {
+      const moonNightVis = smoothstep(-7.5, -13.0, solar.elev);
+      const moonVis = moonNightVis * (cond === 'CLEAR' ? 0.98 : cond === 'PARTLY_CLOUDY' ? 0.74 : 0);
+      const mMeta = MOON_META[state.moonPhase];
+      const isSouth = state.hemisphere === 'south';
+      astroText = `${mMeta.label}${isSouth ? ' (Sul)' : ' (Norte)'}`;
+      const mx = (0.08 + solar.moonArc * 0.84) * W;
+      const mElev = Math.sin(solar.moonArc * Math.PI);
+      const my = (0.68 - mElev * 0.46) * H;
+      moonBreakX = mx;
+      moonBreakY = my;
+      if (state.moonPhase >= 3 && state.moonPhase <= 5 && (cond === 'PARTLY_CLOUDY' || cond === 'CLOUDY')) {
+        const condFactor = cond === 'PARTLY_CLOUDY' ? 0.30 : 0.24;
+        moonBreakAlpha = clamp(moonNightVis * condFactor * (0.45 + 0.55 * mMeta.glow), 0, 0.34);
+      }
+      if (state.moonPhase > 0 && moonVis > 0.01) {
+        const baseRot = (-12 + solar.moonArc * 24) * Math.PI / 180;
+        const rot = isSouth ? -baseRot : baseRot;
+        const effectiveHaloX = isSouth ? (1 - mMeta.haloX) : mMeta.haloX;
+        const side = 136;
+        // Halo prateado
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const rHalo = 220 * mMeta.haloScale;
+        const hx = mx + (effectiveHaloX - 0.5) * side * 0.45;
+        const g = ctx.createRadialGradient(hx, my, 0, hx, my, rHalo);
+        g.addColorStop(0, `rgba(210,228,255,${(0.22 * moonVis * mMeta.glow).toFixed(3)})`);
+        g.addColorStop(0.5, `rgba(140,180,235,${(0.06 * moonVis * mMeta.glow).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(100,140,210,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(hx, my, rHalo, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        const mImg = imgs[`moon_${state.moonPhase}`];
+        if (mImg && mImg.width) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = moonVis;
+          ctx.translate(mx, my);
+          ctx.rotate(rot);
+          if (isSouth) ctx.scale(-1, 1);
+          ctx.drawImage(mImg, -side / 2, -side / 2, side, side);
+          ctx.restore();
+        }
+      }
+    }
+
+    // 4. Nuvens fotográficas RGBA
+    const overlaysActive = [];
+    const warmEdge = Math.max(dawnGlow, sunsetGlow);
+    const driftX = isAnim ? Math.sin(timeSec * 0.044) * W * 0.042 : 0;
+    const driftY = isAnim ? Math.sin(timeSec * 0.024 + 1.1) * H * 0.014 : 0;
+    const cloudScale = isAnim ? 1.12 : 1.0;
+
+    const isStormCond = cond === 'STORM_DRY' || cond === 'STORM_WET';
+    const boltVal = isAnim ? state.boltAlpha : (isStormCond ? (cond === 'STORM_DRY' ? 0.46 : 0.42) : 0);
+    const ambVal = isAnim ? state.ambientFlash : (isStormCond ? 0.28 : 0);
+
+    const upperAlpha = cond === 'PARTLY_CLOUDY' ? (isDayVisual ? 0.88 : 0.52) :
+      cond === 'CLOUDY' ? (isDayVisual ? 0.58 : 0.28) :
+      cond === 'RAIN' ? (isDayVisual ? 0.34 : 0.18) :
+      cond === 'SNOW' ? (isDayVisual ? 0.40 : 0.20) : 0;
+    if (upperAlpha > 0.01) {
+      const f = !isDayVisual ? 'brightness(0.45) sepia(0.22) hue-rotate(190deg) saturate(1.3)' :
+        warmEdge > 0.06 ? `sepia(${(warmEdge * 0.7).toFixed(2)}) hue-rotate(-18deg) saturate(1.4)` : 'none';
+      drawCover(imgs.pack_upper_clouds, upperAlpha, f, cloudScale, driftX, driftY);
+      overlaysActive.push('pack_06_upper_clouds');
+    }
+
+    const overcastAlpha = cond === 'CLOUDY' ? 0.48 : cond === 'RAIN' ? (isAnim ? 0.52 : 0.62) : cond === 'SNOW' ? (isAnim ? 0.34 : 0.44) : 0;
+    const stormAlpha = isStormCond ? (isAnim ? 0.74 : 0.78) : 0;
+    if (overcastAlpha > 0.01 || stormAlpha > 0.01) {
+      const brightBoost = 1 + ambVal * 0.55;
+      const f = !isDayVisual ? `brightness(${(0.42 * brightBoost).toFixed(2)}) sepia(0.25) hue-rotate(188deg) saturate(1.35)` :
+        `brightness(${(0.80 * brightBoost).toFixed(2)}) saturate(0.55)`;
+      drawCover(imgs.pack_storm_canopy, Math.max(overcastAlpha, stormAlpha), f, cloudScale, -driftX * 0.8, driftY);
+      overlaysActive.push('pack_07_storm_canopy');
+    }
+
+    // 5. Tonalidade atmosférica
+    const tints = {
+      CLOUDY: isDayVisual ? 'rgba(71,85,105,0.34)' : 'rgba(10,15,28,0.44)',
+      RAIN: isDayVisual ? `rgba(15,23,42,${isAnim ? 0.34 : 0.38})` : `rgba(6,11,28,${isAnim ? 0.48 : 0.52})`,
+      STORM_DRY: isDayVisual ? 'rgba(8,12,26,0.54)' : 'rgba(4,7,18,0.68)',
+      STORM_WET: isDayVisual ? 'rgba(8,12,26,0.54)' : 'rgba(4,7,18,0.68)',
+      SNOW: isDayVisual ? 'rgba(148,163,184,0.26)' : 'rgba(15,23,42,0.34)',
+      FOG: isDayVisual ? 'rgba(203,213,225,0.36)' : 'rgba(30,41,59,0.44)',
+    };
+    if (tints[cond]) {
+      ctx.fillStyle = tints[cond];
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // 6. Relâmpago (animado em 4 impulsos ou distante subtil no Estático)
+    if (boltVal > 0.01 || ambVal > 0.01) {
+      const bx = isAnim ? state.boltOffsetX : 0.06;
+      const bflip = isAnim ? state.boltFlipX : false;
+      if (ambVal > 0.01) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const gx = (0.5 + bx) * W;
+        const g = ctx.createRadialGradient(gx, H * 0.22, 0, gx, H * 0.22, W * 0.52);
+        g.addColorStop(0, `rgba(214,228,255,${(ambVal * 0.36).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(158,180,242,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H * 0.72);
+        ctx.restore();
+      }
+      if (imgs.pack_lightning && imgs.pack_lightning.width && boltVal > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = boltVal;
+        ctx.translate(W * 0.5 + bx * W, H * 0.5);
+        if (bflip) ctx.scale(-1, 1);
+        ctx.drawImage(imgs.pack_lightning, -W * 0.52, -H * 0.52, W * 1.04, H * 1.04);
+        ctx.restore();
+        overlaysActive.push(isAnim ? 'pack_08_forked_lightning' : 'pack_08_forked_lightning (estático subtil)');
+      }
+    }
+
+    // 7. Precipitação fotográfica (queda natural fixa sem vento; camada única limpa no Estático)
+    if (cond === 'RAIN' || cond === 'STORM_WET') {
+      if (isAnim) {
+        drawTiledPrecip(imgs.pack_rain, 512, -38, 420, RAIN_NATURAL_SKEW_DEG, cond === 'STORM_WET' ? 0.68 : 0.58, timeSec, 0, 0);
+        drawTiledPrecip(imgs.pack_rain, 768, -76, 860, RAIN_NATURAL_SKEW_DEG, cond === 'STORM_WET' ? 0.84 : 0.74, timeSec, 180, -240);
+        overlaysActive.push('pack_rain_curtains (2x parallax)');
+      } else {
+        drawTiledPrecip(imgs.pack_rain, 680, 0, 0, RAIN_NATURAL_SKEW_DEG, cond === 'STORM_WET' ? 0.48 : 0.44, 0, 48, 24, { edgeFade: true });
+        overlaysActive.push('pack_rain_curtains (1x estático)');
+      }
+    }
+    if (cond === 'SNOW') {
+      if (isAnim) {
+        drawTiledPrecip(imgs.pack_snow, 512, 3.5, 32, SNOW_NATURAL_SKEW_DEG, 0.76, timeSec, 0, 0);
+        drawTiledPrecip(imgs.pack_snow, 896, -6.0, 72, SNOW_NATURAL_SKEW_DEG, 0.88, timeSec, 220, -180);
+        overlaysActive.push('pack_winter_snow_sky (2x parallax)');
+      } else {
+        drawTiledPrecip(imgs.pack_snow, 820, 0, 0, SNOW_NATURAL_SKEW_DEG, 0.50, 0, 96, 40, { softenCenter: true });
+        overlaysActive.push('pack_winter_snow_sky (1x estático)');
+      }
+    }
+
+    // 8. Neblina baixa (ambos os perfis, suavizando a base)
+    const mistAlpha = cond === 'FOG' ? 0.88 : cond === 'SNOW' ? (isAnim ? 0.24 : 0.32) :
+      cond === 'RAIN' ? (isAnim ? 0.20 : 0.28) : isStormCond ? (isAnim ? 0.16 : 0.24) :
+      cond === 'CLOUDY' ? 0.16 : 0;
+    if (mistAlpha > 0.01) {
+      const mf = !isDayVisual ? 'brightness(0.35) sepia(0.28) hue-rotate(188deg) saturate(1.35)' : 'none';
+      drawCover(imgs.pack_low_mist, mistAlpha, mf);
+      overlaysActive.push('pack_05_low_mist');
+    }
+
+    // 9. sunBreakthrough / moonBreakthrough por cima das nuvens/neblina
+    if (breakAlpha > 0.008) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const cx = sunX * W, cy = sunY * H, r = 380 * breakScale;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g.addColorStop(0, `rgba(255,250,240,${(0.54 * breakAlpha).toFixed(3)})`);
+      g.addColorStop(0.45, `rgba(220,236,255,${(0.22 * breakAlpha).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(200,220,245,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    if (moonBreakAlpha > 0.008) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const r = 320;
+      const g = ctx.createRadialGradient(moonBreakX, moonBreakY, 0, moonBreakX, moonBreakY, r);
+      g.addColorStop(0, `rgba(220,235,255,${(0.56 * moonBreakAlpha).toFixed(3)})`);
+      g.addColorStop(0.45, `rgba(167,198,242,${(0.24 * moonBreakAlpha).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(130,170,225,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(moonBreakX, moonBreakY, r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Telemetria
+    const phaseTxt = blend.a === blend.b ? SKY_LABELS[blend.a] : `${SKY_LABELS[blend.a]} → ${SKY_LABELS[blend.b]}`;
+    document.getElementById('timeReadout').textContent = `${formatMin(state.minute)} · ${SKY_LABELS[blend.t < 0.5 ? blend.a : blend.b]}`;
+    document.getElementById('tvClock').textContent = formatMin(state.minute);
+    document.getElementById('tvWeatherPill').textContent = WEATHER_LABELS[cond];
+    document.getElementById('telProfile').textContent = `Modo A · ${isAnim ? 'Animado 1080p' : 'Estático 720p (0 loops)'}`;
+    document.getElementById('telSky').textContent = phaseTxt;
+    document.getElementById('telAstro').textContent = astroText;
+    document.getElementById('telOverlays').textContent = overlaysActive.length ? overlaysActive.join(', ') : 'Nenhum (céu aberto)';
+  }
+
+  function renderModeB(timeSec) {
+    const W = canvas.width, H = canvas.height;
+    const isAnim = state.profile === 'animated';
+    const isNight = state.photoPeriod === 'NIGHT';
+    const cond = state.weather;
+    const scale = state.photoIntensity === 'OFF' ? 0 : state.photoIntensity === 'NORMAL' ? 1.0 : 0.62;
+    const overlaysActive = [];
+
+    // 1. Foto pessoal nítida
+    const photoSrc = state.customPhotoImg || demoPhotoCanvas;
+    drawCover(photoSrc, 1);
+
+    // Véu noturno suave
+    if (isNight) {
+      ctx.fillStyle = 'rgba(10,21,41,0.20)';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (scale > 0) {
+      const driftX = isAnim ? Math.sin(timeSec * 0.040) * W * 0.036 : 0;
+      const driftY = isAnim ? Math.sin(timeSec * 0.022) * H * 0.012 : 0;
+      const cloudScale = isAnim ? 1.12 : 1.0;
+      const isStormCond = cond === 'STORM_DRY' || cond === 'STORM_WET';
+
+      if ((cond === 'CLEAR' || cond === 'PARTLY_CLOUDY') && !isNight) {
+        const s = cond === 'CLEAR' ? scale : 0.58 * scale;
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const g = ctx.createRadialGradient(W * 0.88, -H * 0.04, 0, W * 0.88, -H * 0.04, W * (state.photoIntensity === 'NORMAL' ? 0.58 : 0.44));
+        const warm = state.photoPeriod === 'SUNSET';
+        g.addColorStop(0, warm ? `rgba(255,207,139,${(0.30 * s).toFixed(3)})` : `rgba(255,241,199,${(0.30 * s).toFixed(3)})`);
+        g.addColorStop(0.5, warm ? `rgba(255,169,92,${(0.14 * s).toFixed(3)})` : `rgba(255,223,158,${(0.14 * s).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(255,220,150,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+        overlaysActive.push('Brilho Solar');
+      }
+
+      if (cond === 'PARTLY_CLOUDY' || cond === 'CLOUDY' || cond === 'RAIN' || cond === 'SNOW') {
+        const ua = (cond === 'CLOUDY' ? 0.44 : cond === 'PARTLY_CLOUDY' ? 0.34 : cond === 'RAIN' ? 0.30 : 0.20) * scale;
+        drawCover(imgs.pack_upper_clouds, ua, isNight ? 'brightness(0.5)' : 'none', cloudScale, driftX, driftY);
+        overlaysActive.push('pack_06_upper_clouds');
+      }
+      if (isStormCond) {
+        drawCover(imgs.pack_storm_canopy, 0.34 * scale, isNight ? 'brightness(0.45)' : 'brightness(0.85)', cloudScale, -driftX, driftY);
+        overlaysActive.push('pack_07_storm_canopy');
+      }
+      const boltVal = isAnim ? (state.boltAlpha * 0.65 * scale) : (isStormCond ? 0.38 * scale : 0);
+      if (isStormCond && boltVal > 0.01 && imgs.pack_lightning && imgs.pack_lightning.width) {
+        ctx.save();
+        ctx.globalAlpha = boltVal;
+        ctx.drawImage(imgs.pack_lightning, 0, 0, W, H);
+        ctx.restore();
+        overlaysActive.push(isAnim ? 'pack_08_forked_lightning' : 'pack_08_forked_lightning (estático subtil)');
+      }
+      if (cond === 'RAIN' || cond === 'STORM_WET') {
+        if (isAnim) {
+          drawTiledPrecip(imgs.pack_rain, 512, -36, 410, RAIN_NATURAL_SKEW_DEG, 0.48 * scale, timeSec, 0, 0);
+          drawTiledPrecip(imgs.pack_rain, 768, -72, 820, RAIN_NATURAL_SKEW_DEG, 0.62 * scale, timeSec, 160, -210);
+          overlaysActive.push('pack_rain_curtains (2x parallax)');
+        } else {
+          drawTiledPrecip(imgs.pack_rain, 680, 0, 0, RAIN_NATURAL_SKEW_DEG, (cond === 'STORM_WET' ? 0.40 : 0.36) * scale, 0, 48, 24, { edgeFade: true });
+          overlaysActive.push('pack_rain_curtains (1x estático)');
+        }
+      }
+      if (cond === 'SNOW') {
+        if (isAnim) {
+          drawTiledPrecip(imgs.pack_snow, 512, 3.2, 30, SNOW_NATURAL_SKEW_DEG, 0.56 * scale, timeSec, 0, 0);
+          drawTiledPrecip(imgs.pack_snow, 896, -5.5, 68, SNOW_NATURAL_SKEW_DEG, 0.72 * scale, timeSec, 200, -160);
+          overlaysActive.push('pack_winter_snow_sky (2x parallax)');
+        } else {
+          drawTiledPrecip(imgs.pack_snow, 820, 0, 0, SNOW_NATURAL_SKEW_DEG, 0.44 * scale, 0, 96, 40, { softenCenter: true });
+          overlaysActive.push('pack_winter_snow_sky (1x estático)');
+        }
+      }
+      if (cond === 'FOG' || cond === 'CLOUDY' || cond === 'RAIN' || cond === 'SNOW' || isStormCond) {
+        const ma = cond === 'FOG' ? (state.photoIntensity === 'NORMAL' ? 0.68 : 0.46) : (isAnim ? 0.16 : 0.22) * scale;
+        drawCover(imgs.pack_low_mist, ma, isNight ? 'brightness(0.45)' : 'none', cloudScale, driftX * 0.5, 0);
+        overlaysActive.push('pack_05_low_mist');
+      }
+    }
+
+    document.getElementById('tvWeatherPill').textContent = WEATHER_LABELS[cond];
+    document.getElementById('telProfile').textContent = `Modo B · ${isAnim ? 'Animado 1080p' : 'Estático 720p (0 loops)'}`;
+    document.getElementById('telSky').textContent = `Foto Pessoal (${state.photoPeriod})`;
+    document.getElementById('telAstro').textContent = `Intensidade: ${state.photoIntensity}`;
+    document.getElementById('telOverlays').textContent = overlaysActive.length ? overlaysActive.join(', ') : 'Original (sem efeito)';
+  }
+
+  let startMs = performance.now();
+  function renderFrame(nowMs) {
+    const timeSec = (nowMs - startMs) / 1000;
+    if (state.autoCycle && state.mode === 'sky') {
+      state.minute = (state.minute + 1.5) % 1440;
+      document.getElementById('timeSlider').value = String(Math.floor(state.minute));
+    }
+    const isStorm = state.weather === 'STORM_DRY' || state.weather === 'STORM_WET';
+    if (state.profile === 'animated' && isStorm && timeSec >= state.nextStormFlashAt) {
+      triggerLightning();
+      state.nextStormFlashAt = timeSec + 4 + Math.random() * 6;
+    }
+
+    if (state.mode === 'sky') renderModeA(timeSec);
+    else renderModeB(timeSec);
+
+    if (state.profile === 'animated' || state.autoCycle) {
+      requestAnimationFrame(renderFrame);
+    }
+  }
+
+  function kickLoop() {
+    if (state.profile === 'animated' || state.autoCycle) {
+      requestAnimationFrame(renderFrame);
+    } else {
+      renderFrame(performance.now());
+    }
+  }
+
+  // Wire controls
+  document.querySelectorAll('#modeSwitch button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#modeSwitch button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.mode = b.dataset.mode;
+    document.getElementById('panelSkyTime').classList.toggle('hidden', state.mode !== 'sky');
+    document.getElementById('panelPhotoControls').classList.toggle('hidden', state.mode !== 'photo');
+    document.getElementById('moonHeader').classList.toggle('hidden', state.mode !== 'sky');
+    document.getElementById('moonChips').classList.toggle('hidden', state.mode !== 'sky');
+    kickLoop();
+  }));
+
+  document.querySelectorAll('#profileSwitch button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#profileSwitch button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.profile = b.dataset.profile;
+    state.boltAlpha = 0; state.ambientFlash = 0;
+    kickLoop();
+  }));
+
+  document.querySelectorAll('#hemisphereSwitch button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#hemisphereSwitch button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.hemisphere = b.dataset.hemisphere;
+    kickLoop();
+  }));
+
+  document.querySelectorAll('#uiSwitch button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#uiSwitch button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.showUi = b.dataset.ui === 'on';
+    document.getElementById('tvUiOverlay').classList.toggle('hidden', !state.showUi);
+  }));
+
+  document.getElementById('timeSlider').addEventListener('input', e => {
+    state.minute = Number(e.target.value);
+    document.querySelectorAll('#timePresets .chip').forEach(c => c.classList.remove('active'));
+    kickLoop();
+  });
+  document.querySelectorAll('#timePresets .chip').forEach(c => c.addEventListener('click', () => {
+    document.querySelectorAll('#timePresets .chip').forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+    state.minute = Number(c.dataset.min);
+    document.getElementById('timeSlider').value = String(state.minute);
+    kickLoop();
+  }));
+
+  document.getElementById('cycleBtn').addEventListener('click', e => {
+    state.autoCycle = !state.autoCycle;
+    e.target.classList.toggle('active', state.autoCycle);
+    e.target.textContent = state.autoCycle ? '⏸ Pausar' : '▶ Ciclo 24h';
+    kickLoop();
+  });
+
+  document.querySelectorAll('#weatherChips .chip').forEach(c => c.addEventListener('click', () => {
+    document.querySelectorAll('#weatherChips .chip').forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+    state.weather = c.dataset.weather;
+    const isStorm = state.weather === 'STORM_DRY' || state.weather === 'STORM_WET';
+    document.getElementById('lightningBtn').disabled = !isStorm;
+    if (isStorm && state.profile === 'animated') triggerLightning();
+    kickLoop();
+  }));
+
+  document.getElementById('lightningBtn').addEventListener('click', () => {
+    if (state.profile === 'animated') triggerLightning();
+  });
+
+  document.querySelectorAll('#moonChips .chip').forEach(c => c.addEventListener('click', () => {
+    document.querySelectorAll('#moonChips .chip').forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+    state.moonPhase = Number(c.dataset.phase);
+    if (state.minute > 300 && state.minute < 1220) {
+      state.minute = 90;
+      document.getElementById('timeSlider').value = '90';
+    }
+    kickLoop();
+  }));
+
+  document.querySelectorAll('#intensityChips .chip').forEach(c => c.addEventListener('click', () => {
+    document.querySelectorAll('#intensityChips .chip').forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+    state.photoIntensity = c.dataset.int;
+    kickLoop();
+  }));
+
+  document.querySelectorAll('#photoPeriodChips .chip').forEach(c => c.addEventListener('click', () => {
+    document.querySelectorAll('#photoPeriodChips .chip').forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+    state.photoPeriod = c.dataset.period;
+    kickLoop();
+  }));
+
+  document.getElementById('demoPhotoBtn').addEventListener('click', () => {
+    state.customPhotoImg = null;
+    document.getElementById('photoLabel').textContent = 'Paisagem Demo Offline';
+    kickLoop();
+  });
+
+  document.getElementById('photoFileInput').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const im = new Image();
+      im.onload = () => {
+        state.customPhotoImg = im;
+        document.getElementById('photoLabel').textContent = file.name;
+        kickLoop();
+      };
+      im.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  requestAnimationFrame(renderFrame);
+})();
+</script>
+</body>
+</html>

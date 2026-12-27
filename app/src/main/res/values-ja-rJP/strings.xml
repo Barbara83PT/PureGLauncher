@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">ダウンロードした APK に公開された SHA-256 ハッシュがないため、安全上の理由で拒否されました。</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">再試行</string>
     <string name="weather_moon_obscured">雲に隠れています</string>
     <string name="weather_moon_illumination_fmt">輝面比 %1$d%%</string>
-    <string name="settings_seasonal_badges_title">メニューの季節アクセント</string>
-    <string name="settings_seasonal_badges_desc">祝日や季節に合わせてホームタブにさりげないアイコンを表示します</string>
     <string name="dw_source_mode_title">背景スタイル</string>
-    <string name="dw_source_mode_scenic">ダイナミック風景</string>
     <string name="dw_source_mode_minimal_sky">ダイナミックな空</string>
     <string name="dw_source_mode_custom_photo">カスタム写真</string>
+    <string name="dw_sky_motion_title">空の動き</string>
+    <string name="dw_sky_motion_auto">自動</string>
+    <string name="dw_sky_motion_animated">アニメーション</string>
+    <string name="dw_sky_motion_static">静止</string>
     <string name="dw_custom_photo_qr_title">スマホから写真を送信 (QRコード)</string>
     <string name="dw_custom_photo_qr_desc">ローカルWi-Fi経由で写真をアップロード</string>
     <string name="dw_custom_photo_local_title">ローカル / USB ファイルを選択</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">夜間に暗くする</string>
     <string name="dw_custom_photo_night_dimming_desc">夜間は写真に柔らかな暗めフィルターを適用</string>
     <string name="dw_custom_photo_remove_title">カスタム写真を削除</string>
-    <string name="dw_custom_photo_remove_desc">保存した写真を削除しダイナミック風景に戻す</string>
+    <string name="dw_custom_photo_remove_desc">保存した写真を削除しダイナミックな空に戻す</string>
     <string name="dw_custom_photo_applied_toast">カスタム写真を適用しました</string>
     <string name="dw_custom_photo_removed_toast">カスタム写真を削除しました</string>
     <string name="dw_custom_photo_error_too_large">写真が20 MBの上限を超えています</string>

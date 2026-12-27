@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">APK ที่ดาวน์โหลดไม่มีแฮช SHA-256 ที่เผยแพร่ จึงถูกปฏิเสธเพื่อความปลอดภัย</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">ลองอีกครั้ง</string>
     <string name="weather_moon_obscured">ถูกเมฆบัง</string>
     <string name="weather_moon_illumination_fmt">สว่าง %1$d%%</string>
-    <string name="settings_seasonal_badges_title">รายละเอียดตามฤดูกาลในเมนู</string>
-    <string name="settings_seasonal_badges_desc">แสดงไอคอนตามฤดูกาลแบบเรียบง่ายบนแท็บหน้าแรกในวันสำคัญและฤดูกาล</string>
     <string name="dw_source_mode_title">สไตล์พื้นหลัง</string>
-    <string name="dw_source_mode_scenic">ทิวทัศน์ไดนามิก</string>
     <string name="dw_source_mode_minimal_sky">ท้องฟ้าไดนามิก</string>
     <string name="dw_source_mode_custom_photo">รูปภาพกำหนดเอง</string>
+    <string name="dw_sky_motion_title">การเคลื่อนไหวของท้องฟ้า</string>
+    <string name="dw_sky_motion_auto">อัตโนมัติ</string>
+    <string name="dw_sky_motion_animated">เคลื่อนไหว</string>
+    <string name="dw_sky_motion_static">ภาพนิ่ง</string>
     <string name="dw_custom_photo_qr_title">ส่งรูปจากมือถือ (QR Code)</string>
     <string name="dw_custom_photo_qr_desc">อัปโหลดรูปผ่านเครือข่าย Wi-Fi ภายในบ้าน</string>
     <string name="dw_custom_photo_local_title">เลือกไฟล์ในเครื่อง / USB</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">หรี่แสงตอนกลางคืน</string>
     <string name="dw_custom_photo_night_dimming_desc">เพิ่มม่านสีเข้มอ่อนๆ บนรูปภาพในเวลากลางคืน</string>
     <string name="dw_custom_photo_remove_title">ลบรูปภาพกำหนดเอง</string>
-    <string name="dw_custom_photo_remove_desc">ลบรูปภาพที่บันทึกไว้และกลับไปใช้ทิวทัศน์ไดนามิก</string>
+    <string name="dw_custom_photo_remove_desc">ลบรูปภาพที่บันทึกไว้และกลับไปใช้ท้องฟ้าไดนามิก</string>
     <string name="dw_custom_photo_applied_toast">ใช้รูปภาพกำหนดเองแล้ว</string>
     <string name="dw_custom_photo_removed_toast">ลบรูปภาพกำหนดเองแล้ว</string>
     <string name="dw_custom_photo_error_too_large">รูปภาพมีขนาดเกินขีดจำกัด 20 MB</string>

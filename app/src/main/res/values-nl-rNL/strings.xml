@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">Het gedownloade APK heeft geen gepubliceerde SHA-256-hash en is om veiligheidsredenen geweigerd.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">Opnieuw proberen</string>
     <string name="weather_moon_obscured">Verborgen achter wolken</string>
     <string name="weather_moon_illumination_fmt">%1$d%% verlicht</string>
-    <string name="settings_seasonal_badges_title">Seizoensdetails in menu</string>
-    <string name="settings_seasonal_badges_desc">Toont subtiele seizoensiconen op het tabblad Start tijdens feestdagen en seizoenen</string>
     <string name="dw_source_mode_title">Achtergrondstijl</string>
-    <string name="dw_source_mode_scenic">Dynamisch landschap</string>
     <string name="dw_source_mode_minimal_sky">Dynamische hemel</string>
     <string name="dw_source_mode_custom_photo">Eigen foto</string>
+    <string name="dw_sky_motion_title">Luchtbeweging</string>
+    <string name="dw_sky_motion_auto">Automatisch</string>
+    <string name="dw_sky_motion_animated">Geanimeerd</string>
+    <string name="dw_sky_motion_static">Statisch</string>
     <string name="dw_custom_photo_qr_title">Foto sturen vanaf telefoon (QR-code)</string>
     <string name="dw_custom_photo_qr_desc">Upload een foto via je lokale wifi-netwerk</string>
     <string name="dw_custom_photo_local_title">Lokaal / USB-bestand kiezen</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">’s Nachts dimmen</string>
     <string name="dw_custom_photo_night_dimming_desc">Breng ’s nachts een zachte nachtsluier aan</string>
     <string name="dw_custom_photo_remove_title">Eigen foto verwijderen</string>
-    <string name="dw_custom_photo_remove_desc">Verwijder de foto en ga terug naar dynamisch landschap</string>
+    <string name="dw_custom_photo_remove_desc">Verwijder de foto en ga terug naar Dynamische hemel</string>
     <string name="dw_custom_photo_applied_toast">Eigen foto toegepast</string>
     <string name="dw_custom_photo_removed_toast">Eigen foto verwijderd</string>
     <string name="dw_custom_photo_error_too_large">Foto overschrijdt de limiet van 20 MB</string>

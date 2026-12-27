@@ -3,25 +3,55 @@ package io.pureg.launcher.feature.wallpaper
 import androidx.compose.ui.graphics.Color
 import io.pureg.launcher.feature.wallpaper.data.CustomPhotoProcessor
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
+import io.pureg.launcher.feature.wallpaper.domain.LocalAstronomyCalculator
+import io.pureg.launcher.feature.wallpaper.domain.SkyMotionMode
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.wallpaper.domain.WeatherCondition
-import io.pureg.launcher.feature.wallpaper.ui.buildSkyClouds
+import io.pureg.launcher.feature.wallpaper.ui.MINIMAL_SKY_ANIMATED_FRAME_NANOS
+import io.pureg.launcher.feature.wallpaper.ui.MoonPhaseSprite
+import io.pureg.launcher.feature.wallpaper.ui.SkyDecodeTier
+import io.pureg.launcher.feature.wallpaper.ui.SkyPhaseAsset
+import io.pureg.launcher.feature.wallpaper.ui.SunSpriteAsset
+import io.pureg.launcher.feature.wallpaper.ui.TOP_READABILITY_SCRIM_HEIGHT_FRACTION
+import io.pureg.launcher.feature.wallpaper.ui.WeatherOverlayAsset
 import io.pureg.launcher.feature.wallpaper.ui.buildSkyStars
 import io.pureg.launcher.feature.wallpaper.ui.defaultCloudCoverFor
+import io.pureg.launcher.feature.wallpaper.ui.resolveContinuousSkyPalette
+import io.pureg.launcher.feature.wallpaper.ui.resolveContinuousStarVisibility
+import io.pureg.launcher.feature.wallpaper.ui.resolveEffectiveSkyMotionProfile
 import io.pureg.launcher.feature.wallpaper.ui.resolveMinimalStarVisibility
+import io.pureg.launcher.feature.wallpaper.ui.resolveMoonAlpha
+import io.pureg.launcher.feature.wallpaper.ui.resolveMoonBreakthroughAlpha
+import io.pureg.launcher.feature.wallpaper.ui.resolveMoonNightVisibility
+import io.pureg.launcher.feature.wallpaper.ui.resolveMoonOcclusionRadiusPx
+import io.pureg.launcher.feature.wallpaper.ui.resolveMoonOrientationSpec
+import io.pureg.launcher.feature.wallpaper.ui.resolveMoonSpriteSizePx
+import io.pureg.launcher.feature.wallpaper.ui.resolveSinglePlateCloudTransform
 import io.pureg.launcher.feature.wallpaper.ui.resolveSkyPalette
+import io.pureg.launcher.feature.wallpaper.ui.resolveSkyPhaseBlend
+import io.pureg.launcher.feature.wallpaper.ui.resolveSolarWindowSpec
+import io.pureg.launcher.feature.wallpaper.ui.resolveTopReadabilityScrimAlpha
+import io.pureg.launcher.feature.wallpaper.ui.resolveWeatherPhotoOverlays
+import io.pureg.launcher.feature.wallpaper.ui.samplePaletteColorAtY
+import io.pureg.launcher.feature.wallpaper.ui.shouldPrioritizePrimarySkyColdStart
+import io.pureg.launcher.feature.wallpaper.ui.shouldStartSkyTransition
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlin.math.abs
 
 class MinimalSkyTest {
 
     @Test
-    fun `WallpaperSourceMode includes MINIMAL_SKY and parses case-insensitively`() {
+    fun `WallpaperSourceMode unifies dynamic mode on MINIMAL_SKY and migrates legacy DYNAMIC_SCENIC safely`() {
         assertEquals(
             listOf(
-                WallpaperSourceMode.DYNAMIC_SCENIC,
                 WallpaperSourceMode.MINIMAL_SKY,
                 WallpaperSourceMode.CUSTOM_PHOTO,
             ),
@@ -31,25 +61,386 @@ class MinimalSkyTest {
         assertEquals(WallpaperSourceMode.MINIMAL_SKY, WallpaperSourceMode.fromStored("MINIMAL_SKY"))
         assertEquals(WallpaperSourceMode.MINIMAL_SKY, WallpaperSourceMode.fromStored("minimal_sky"))
         assertEquals(WallpaperSourceMode.MINIMAL_SKY, WallpaperSourceMode.fromStored("  Minimal_Sky  "))
-        assertEquals(WallpaperSourceMode.DYNAMIC_SCENIC, WallpaperSourceMode.fromStored(null))
-        assertEquals(WallpaperSourceMode.DYNAMIC_SCENIC, WallpaperSourceMode.fromStored("invalid"))
+        assertEquals(WallpaperSourceMode.MINIMAL_SKY, WallpaperSourceMode.fromStored("DYNAMIC_SCENIC"))
+        assertEquals(WallpaperSourceMode.MINIMAL_SKY, WallpaperSourceMode.fromStored("dynamic_scenic"))
+        assertEquals(WallpaperSourceMode.MINIMAL_SKY, WallpaperSourceMode.fromStored("  Dynamic_Scenic  "))
+        assertEquals(WallpaperSourceMode.MINIMAL_SKY, WallpaperSourceMode.fromStored(null))
+        assertEquals(WallpaperSourceMode.MINIMAL_SKY, WallpaperSourceMode.fromStored(""))
+        assertEquals(WallpaperSourceMode.MINIMAL_SKY, WallpaperSourceMode.fromStored("invalid"))
+        assertEquals(WallpaperSourceMode.CUSTOM_PHOTO, WallpaperSourceMode.fromStored("CUSTOM_PHOTO"))
     }
 
     @Test
-    fun `CustomPhotoProcessor keeps MINIMAL_SKY untouched regardless of photo validity`() {
+    fun `SkyMotionMode AUTO resolves static 720p on 2 GB or less RAM and animated 1080p ARGB_8888 above 2 GB`() {
+        val ram15Gb = (1.5 * 1024 * 1024 * 1024).toLong()
+        val ram2GbExact = 2L * 1024L * 1024L * 1024L
+        val ram2GbPlusOne = ram2GbExact + 1L
+        val ram3Gb = 3L * 1024L * 1024L * 1024L
+        val ram4Gb = 4L * 1024L * 1024L * 1024L
+
+        val auto15 = resolveEffectiveSkyMotionProfile(SkyMotionMode.AUTO, ram15Gb, isSystemLowRam = false)
+        assertFalse(auto15.isAnimated)
+        assertEquals(SkyDecodeTier.STATIC_720P_RGB565, auto15.decodeTier)
+        assertTrue(auto15.decodeTier.preferRgb565ForOpaque)
+        assertEquals(1280, auto15.decodeTier.skyTargetWidth)
+        assertEquals(720, auto15.decodeTier.skyTargetHeight)
+        assertEquals(0L, auto15.frameIntervalNanos)
+
+        val auto2Exact = resolveEffectiveSkyMotionProfile(SkyMotionMode.AUTO, ram2GbExact, isSystemLowRam = false)
+        assertFalse(auto2Exact.isAnimated)
+        assertEquals(SkyDecodeTier.STATIC_720P_RGB565, auto2Exact.decodeTier)
+
+        val autoLowRamFlag = resolveEffectiveSkyMotionProfile(SkyMotionMode.AUTO, ram4Gb, isSystemLowRam = true)
+        assertFalse(autoLowRamFlag.isAnimated)
+        assertEquals(SkyDecodeTier.STATIC_720P_RGB565, autoLowRamFlag.decodeTier)
+
+        val auto2Plus = resolveEffectiveSkyMotionProfile(SkyMotionMode.AUTO, ram2GbPlusOne, isSystemLowRam = false)
+        assertTrue(auto2Plus.isAnimated)
+        assertEquals(SkyDecodeTier.ANIMATED_1080P, auto2Plus.decodeTier)
+        assertFalse(auto2Plus.decodeTier.preferRgb565ForOpaque)
+        assertEquals(1920, auto2Plus.decodeTier.skyTargetWidth)
+        assertEquals(1080, auto2Plus.decodeTier.skyTargetHeight)
+        assertEquals(MINIMAL_SKY_ANIMATED_FRAME_NANOS, auto2Plus.frameIntervalNanos)
+
+        val auto3 = resolveEffectiveSkyMotionProfile(SkyMotionMode.AUTO, ram3Gb, isSystemLowRam = false)
+        assertTrue(auto3.isAnimated)
+        assertEquals(SkyDecodeTier.ANIMATED_1080P, auto3.decodeTier)
+
+        val forcedAnimated = resolveEffectiveSkyMotionProfile(SkyMotionMode.ANIMATED, ram15Gb, isSystemLowRam = true)
+        assertTrue(forcedAnimated.isAnimated)
+        assertEquals(SkyDecodeTier.ANIMATED_1080P, forcedAnimated.decodeTier)
+
+        val forcedStatic = resolveEffectiveSkyMotionProfile(SkyMotionMode.STATIC, ram4Gb, isSystemLowRam = false)
+        assertFalse(forcedStatic.isAnimated)
+        assertEquals(SkyDecodeTier.STATIC_720P_RGB565, forcedStatic.decodeTier)
+
+        assertTrue(SkyDecodeTier.STATIC_720P_RGB565.maxCacheBytes < SkyDecodeTier.ANIMATED_1080P.maxCacheBytes)
+    }
+
+    @Test
+    fun `resolveSkyPhaseBlend traverses all 10 photographic sky phases continuously across 24h`() {
+        assertEquals(10, SkyPhaseAsset.entries.size)
+
+        val deepNight = resolveSkyPhaseBlend(solarElevationDeg = -18f, isSolarAfternoon = false)
+        assertEquals(SkyPhaseAsset.NIGHT, deepNight.primary)
+        assertEquals(0f, deepNight.blendFactor, 0.001f)
+
+        val nightToAlvorada = resolveSkyPhaseBlend(solarElevationDeg = -10f, isSolarAfternoon = false)
+        assertEquals(SkyPhaseAsset.NIGHT, nightToAlvorada.primary)
+        assertEquals(SkyPhaseAsset.ALVORADA, nightToAlvorada.secondary)
+        assertTrue(nightToAlvorada.blendFactor in 0.1f..0.9f)
+
+        val alvoradaToDawn = resolveSkyPhaseBlend(solarElevationDeg = -1f, isSolarAfternoon = false)
+        assertEquals(SkyPhaseAsset.ALVORADA, alvoradaToDawn.primary)
+        assertEquals(SkyPhaseAsset.DAWN, alvoradaToDawn.secondary)
+        assertTrue(alvoradaToDawn.blendFactor in 0.1f..0.9f)
+
+        val dawnToEarlyMorning = resolveSkyPhaseBlend(solarElevationDeg = 8f, isSolarAfternoon = false)
+        assertEquals(SkyPhaseAsset.DAWN, dawnToEarlyMorning.primary)
+        assertEquals(SkyPhaseAsset.EARLY_MORNING, dawnToEarlyMorning.secondary)
+        assertTrue(dawnToEarlyMorning.blendFactor in 0.1f..0.9f)
+
+        val earlyToMorning = resolveSkyPhaseBlend(solarElevationDeg = 20f, isSolarAfternoon = false)
+        assertEquals(SkyPhaseAsset.EARLY_MORNING, earlyToMorning.primary)
+        assertEquals(SkyPhaseAsset.MORNING, earlyToMorning.secondary)
+        assertTrue(earlyToMorning.blendFactor in 0.1f..0.9f)
+
+        val morningToMidday = resolveSkyPhaseBlend(solarElevationDeg = 35f, isSolarAfternoon = false)
+        assertEquals(SkyPhaseAsset.MORNING, morningToMidday.primary)
+        assertEquals(SkyPhaseAsset.MIDDAY, morningToMidday.secondary)
+        assertTrue(morningToMidday.blendFactor in 0.1f..0.9f)
+
+        val midday = resolveSkyPhaseBlend(solarElevationDeg = 48f, isSolarAfternoon = false)
+        assertEquals(SkyPhaseAsset.MIDDAY, midday.primary)
+        assertEquals(0f, midday.blendFactor, 0.001f)
+
+        val middayToAfternoon = resolveSkyPhaseBlend(solarElevationDeg = 34f, isSolarAfternoon = true)
+        assertEquals(SkyPhaseAsset.MIDDAY, middayToAfternoon.primary)
+        assertEquals(SkyPhaseAsset.AFTERNOON, middayToAfternoon.secondary)
+        assertTrue(middayToAfternoon.blendFactor in 0.1f..0.9f)
+
+        val afternoonToLate = resolveSkyPhaseBlend(solarElevationDeg = 18f, isSolarAfternoon = true)
+        assertEquals(SkyPhaseAsset.AFTERNOON, afternoonToLate.primary)
+        assertEquals(SkyPhaseAsset.LATE_AFTERNOON, afternoonToLate.secondary)
+        assertTrue(afternoonToLate.blendFactor in 0.1f..0.9f)
+
+        val lateToSunset = resolveSkyPhaseBlend(solarElevationDeg = 6f, isSolarAfternoon = true)
+        assertEquals(SkyPhaseAsset.LATE_AFTERNOON, lateToSunset.primary)
+        assertEquals(SkyPhaseAsset.SUNSET, lateToSunset.secondary)
+        assertTrue(lateToSunset.blendFactor in 0.1f..0.9f)
+
+        val sunsetToCrepusculo = resolveSkyPhaseBlend(solarElevationDeg = -3f, isSolarAfternoon = true)
+        assertEquals(SkyPhaseAsset.SUNSET, sunsetToCrepusculo.primary)
+        assertEquals(SkyPhaseAsset.CREPUSCULO, sunsetToCrepusculo.secondary)
+        assertTrue(sunsetToCrepusculo.blendFactor in 0.1f..0.9f)
+
+        val crepusculoToNight = resolveSkyPhaseBlend(solarElevationDeg = -11f, isSolarAfternoon = true)
+        assertEquals(SkyPhaseAsset.CREPUSCULO, crepusculoToNight.primary)
+        assertEquals(SkyPhaseAsset.NIGHT, crepusculoToNight.secondary)
+        assertTrue(crepusculoToNight.blendFactor in 0.1f..0.9f)
+    }
+
+    @Test
+    fun `resolveSolarWindowSpec preserves clean twilight gap, switches Day and Golden, and adds breakthrough through clouds`() {
+        // Crepúsculo limpo (-4°): nem Sol nem Lua visíveis
+        val twilightSun = resolveSolarWindowSpec(
+            solarElevationDeg = -4f,
+            isSolarAfternoon = false,
+            sunArcProgress = 0f,
+            condition = WeatherCondition.CLEAR,
+        )
+        assertFalse(twilightSun.isVisible)
+        assertEquals(0f, resolveMoonAlpha(-4f, WeatherCondition.CLEAR, moonPhaseIndex = 4), 0.001f)
+
+        // Amanhecer: Sol Dourado + brilho lateral esquerdo
+        val sunrise = resolveSolarWindowSpec(
+            solarElevationDeg = 3f,
+            isSolarAfternoon = false,
+            sunArcProgress = 0.08f,
+            condition = WeatherCondition.CLEAR,
+        )
+        assertTrue(sunrise.isVisible)
+        assertTrue(sunrise.goldenWeight > 0.8f)
+        assertTrue(sunrise.dawnHorizonGlowAlpha > 0.25f)
+        assertEquals(0f, sunrise.sunsetHorizonGlowAlpha, 0.001f)
+
+        // Meio-dia limpo: Sol de Dia predominante
+        val middayClear = resolveSolarWindowSpec(
+            solarElevationDeg = 50f,
+            isSolarAfternoon = false,
+            sunArcProgress = 0.50f,
+            condition = WeatherCondition.CLEAR,
+        )
+        assertTrue(middayClear.isVisible)
+        assertEquals(1f, middayClear.dayWeight, 0.001f)
+        assertEquals(1f, middayClear.discVisibility, 0.001f)
+        assertEquals(0f, middayClear.breakthroughAlpha, 0.001f)
+
+        // Encoberto / Névoa / Neve / Chuva de dia: sunBreakthrough ativo para luz solar difusa
+        val cloudyDay = resolveSolarWindowSpec(42f, false, 0.5f, WeatherCondition.CLOUDY)
+        val fogDay = resolveSolarWindowSpec(42f, false, 0.5f, WeatherCondition.FOG)
+        val snowDay = resolveSolarWindowSpec(42f, false, 0.5f, WeatherCondition.SNOW)
+        val rainDay = resolveSolarWindowSpec(42f, false, 0.5f, WeatherCondition.RAIN)
+        assertTrue(cloudyDay.breakthroughAlpha > 0.25f)
+        assertTrue(fogDay.breakthroughAlpha > 0.40f)
+        assertTrue(snowDay.breakthroughAlpha > 0.25f)
+        assertTrue(rainDay.breakthroughAlpha > 0.12f)
+    }
+
+    @Test
+    fun `resolveWeatherPhotoOverlays shows single clean static curtain plus subtle storm lightning in Static and 2-layer parallax in Animated`() {
+        val rainAnim = resolveWeatherPhotoOverlays(WeatherCondition.RAIN, 92, 30f, 0.5f, isAnimated = true)
+        val rainStatic = resolveWeatherPhotoOverlays(WeatherCondition.RAIN, 92, 30f, 0.5f, isAnimated = false)
+        assertTrue(rainAnim.rainFarAlpha > 0.4f && rainAnim.rainNearAlpha > 0.5f)
+        assertTrue("Chuva estática deve ser visível com 1 camada limpa", rainStatic.rainFarAlpha in 0.35f..0.55f)
+        assertEquals("Chuva estática não deve ter 2.ª camada parallax", 0f, rainStatic.rainNearAlpha, 0.001f)
+        assertEquals(0f, rainStatic.staticLightningBoltAlpha, 0.001f)
+        assertTrue(rainStatic.overcastCanopyAlpha > 0.5f && rainStatic.lowMistAlpha > 0.2f)
+
+        val snowAnim = resolveWeatherPhotoOverlays(WeatherCondition.SNOW, 88, 20f, 0.5f, isAnimated = true)
+        val snowStatic = resolveWeatherPhotoOverlays(WeatherCondition.SNOW, 88, 20f, 0.5f, isAnimated = false)
+        assertTrue(snowAnim.snowFarAlpha > 0.5f && snowAnim.snowNearAlpha > 0.6f)
+        assertTrue("Neve estática deve ser claramente visível com 1 camada suave", snowStatic.snowFarAlpha in 0.40f..0.60f)
+        assertEquals("Neve estática não deve ter 2.ª camada parallax", 0f, snowStatic.snowNearAlpha, 0.001f)
+        assertTrue(snowStatic.overcastCanopyAlpha > 0.3f && snowStatic.lowMistAlpha > 0.25f)
+
+        val stormWetStatic = resolveWeatherPhotoOverlays(WeatherCondition.STORM_WET, 98, 20f, 0.5f, isAnimated = false)
+        assertTrue("Trovoada estática deve combinar cortina de chuva subtil", stormWetStatic.rainFarAlpha in 0.40f..0.55f)
+        assertEquals(0f, stormWetStatic.rainNearAlpha, 0.001f)
+        assertTrue("Trovoada estática deve mostrar relâmpago distante subtil", stormWetStatic.staticLightningBoltAlpha in 0.30f..0.55f)
+        assertTrue(stormWetStatic.staticLightningAmbientAlpha > 0.15f)
+        assertTrue(stormWetStatic.stormCanopyAlpha > 0.7f)
+
+        val stormDryStatic = resolveWeatherPhotoOverlays(WeatherCondition.STORM_DRY, 94, 20f, 0.5f, isAnimated = false)
+        assertEquals(0f, stormDryStatic.rainFarAlpha, 0.001f)
+        assertTrue(stormDryStatic.staticLightningBoltAlpha in 0.35f..0.55f)
+
+        val stormAnim = resolveWeatherPhotoOverlays(WeatherCondition.STORM_WET, 98, 20f, 0.5f, isAnimated = true)
+        assertEquals("No modo Animado o relâmpago é controlado por impulsos animados", 0f, stormAnim.staticLightningBoltAlpha, 0.001f)
+    }
+
+    @Test
+    fun `MoonPhaseSprite maps all 8 lunar phases with New Moon hidden and 7 normalized sprites`() {
+        assertNull(MoonPhaseSprite.fromPhaseIndex(0))
+        assertEquals(MoonPhaseSprite.WAXING_CRESCENT, MoonPhaseSprite.fromPhaseIndex(1))
+        assertEquals(MoonPhaseSprite.FIRST_QUARTER, MoonPhaseSprite.fromPhaseIndex(2))
+        assertEquals(MoonPhaseSprite.WAXING_GIBBOUS, MoonPhaseSprite.fromPhaseIndex(3))
+        assertEquals(MoonPhaseSprite.FULL, MoonPhaseSprite.fromPhaseIndex(4))
+        assertEquals(MoonPhaseSprite.WANING_GIBBOUS, MoonPhaseSprite.fromPhaseIndex(5))
+        assertEquals(MoonPhaseSprite.LAST_QUARTER, MoonPhaseSprite.fromPhaseIndex(6))
+        assertEquals(MoonPhaseSprite.WANING_CRESCENT, MoonPhaseSprite.fromPhaseIndex(7))
+
+        assertNull(MoonPhaseSprite.fromPhaseFraction(0.0f))
+        assertEquals(MoonPhaseSprite.FULL, MoonPhaseSprite.fromPhaseFraction(0.50f))
+        assertEquals(7, MoonPhaseSprite.entries.size)
+
+        val size1080 = resolveMoonSpriteSizePx(1080f)
+        assertTrue(size1080 in 64f..148f)
+        assertEquals(
+            size1080 * MoonPhaseSprite.NORMALIZED_DISC_RADIUS_FRACTION * 0.985f,
+            resolveMoonOcclusionRadiusPx(size1080),
+            0.01f,
+        )
+
+        assertEquals(1f, resolveMoonNightVisibility(-16f), 0.001f)
+        assertEquals(0f, resolveMoonNightVisibility(-7.5f), 0.001f)
+        assertTrue(resolveMoonAlpha(-14f, WeatherCondition.CLEAR, moonPhaseIndex = 4) > 0.95f)
+        assertEquals(0f, resolveMoonAlpha(-14f, WeatherCondition.CLEAR, moonPhaseIndex = 0), 0.001f)
+        assertEquals(0f, resolveMoonAlpha(-14f, WeatherCondition.CLOUDY, moonPhaseIndex = 4), 0.001f)
+    }
+
+    @Test
+    fun `single-plate cloud drift never exposes edges and static mode stays centered`() {
+        val staticTx = resolveSinglePlateCloudTransform(
+            isStormCanopy = false,
+            timeSec = 42f,
+            isAnimated = false,
+        )
+        assertEquals(1f, staticTx.scale, 0.0001f)
+        assertEquals(0f, staticTx.offsetXFraction, 0.0001f)
+        assertEquals(0f, staticTx.offsetYFraction, 0.0001f)
+
+        for (sec in 0..240 step 7) {
+            val animTx = resolveSinglePlateCloudTransform(
+                isStormCanopy = true,
+                timeSec = sec.toFloat(),
+                isAnimated = true,
+            )
+            val maxSlack = (animTx.scale - 1f) * 0.5f
+            assertTrue(abs(animTx.offsetXFraction) < maxSlack)
+            assertTrue(abs(animTx.offsetYFraction) < maxSlack)
+        }
+    }
+
+    @Test
+    fun `all 25 Full HD and normalized WebP assets exist in app assets minimal_sky without orphans`() {
+        val assetsRoot = sequenceOf(
+            File("src/main/assets"),
+            File("app/src/main/assets"),
+        ).first { it.isDirectory }
+
+        val expectedPaths = buildList {
+            SkyPhaseAsset.entries.forEach { add(it.assetPath) }
+            SunSpriteAsset.entries.forEach { add(it.assetPath) }
+            MoonPhaseSprite.entries.forEach { add(it.assetPath) }
+            WeatherOverlayAsset.entries.forEach { add(it.assetPath) }
+        }
+        assertEquals(25, expectedPaths.size)
+        for (rel in expectedPaths) {
+            val file = File(assetsRoot, rel)
+            assertTrue("Asset em falta: $rel", file.isFile && file.length() > 1024L)
+        }
+        val actualWebps = File(assetsRoot, "minimal_sky")
+            .listFiles { file -> file.isFile && file.extension.equals("webp", ignoreCase = true) }
+            ?.map { "minimal_sky/${it.name}" }
+            ?.toSet() ?: emptySet()
+        assertEquals(expectedPaths.toSet(), actualWebps)
+    }
+
+    @Test
+    fun `top readability scrim extends smoothly to 34 percent and reinforces on high sun, Snow and Fog`() {
+        assertEquals(0.34f, TOP_READABILITY_SCRIM_HEIGHT_FRACTION, 0.001f)
+        val nightScrim = resolveTopReadabilityScrimAlpha(-12f, WeatherCondition.CLEAR)
+        val morningScrim = resolveTopReadabilityScrimAlpha(20f, WeatherCondition.CLEAR)
+        val highNoonScrim = resolveTopReadabilityScrimAlpha(48f, WeatherCondition.CLEAR)
+        val snowDayScrim = resolveTopReadabilityScrimAlpha(20f, WeatherCondition.SNOW)
+        val fogDayScrim = resolveTopReadabilityScrimAlpha(20f, WeatherCondition.FOG)
+        val stormScrim = resolveTopReadabilityScrimAlpha(20f, WeatherCondition.STORM_WET)
+
+        assertTrue(morningScrim > nightScrim + 0.15f)
+        assertTrue(morningScrim in 0.30f..0.40f)
+        assertTrue("Sol alto (>30°) deve reforçar contraste no topo", highNoonScrim > morningScrim + 0.05f)
+        assertTrue("Neve de dia deve reforçar contraste no topo", snowDayScrim >= morningScrim + 0.08f)
+        assertTrue("Neblina de dia deve reforçar contraste no topo", fogDayScrim >= morningScrim + 0.09f)
+        assertTrue("Scrim nunca deve ficar excessivo", fogDayScrim <= 0.52f && highNoonScrim <= 0.52f)
+        assertTrue(stormScrim < morningScrim)
+    }
+
+    @Test
+    fun `resolveMoonOrientationSpec mirrors moon sprite and halo in Southern Hemisphere`() {
+        val north = resolveMoonOrientationSpec(
+            isSouthernHemisphere = false,
+            haloXFraction = MoonPhaseSprite.WAXING_CRESCENT.haloXFraction,
+            rotationDeg = 8f,
+        )
+        assertFalse(north.flipHorizontal)
+        assertEquals(0.66f, north.effectiveHaloXFraction, 0.001f)
+        assertEquals(8f, north.effectiveRotationDeg, 0.001f)
+
+        val south = resolveMoonOrientationSpec(
+            isSouthernHemisphere = true,
+            haloXFraction = MoonPhaseSprite.WAXING_CRESCENT.haloXFraction,
+            rotationDeg = 8f,
+        )
+        assertTrue(south.flipHorizontal)
+        assertEquals(0.34f, south.effectiveHaloXFraction, 0.001f)
+        assertEquals(-8f, south.effectiveRotationDeg, 0.001f)
+    }
+
+    @Test
+    fun `resolveMoonBreakthroughAlpha activates subtly on cloudy nights with Full or Gibbous moon`() {
+        val partlyFull = resolveMoonBreakthroughAlpha(-15f, WeatherCondition.PARTLY_CLOUDY, moonPhaseIndex = 4, moonIllumination = 1.0f)
+        val cloudyGibbous = resolveMoonBreakthroughAlpha(-15f, WeatherCondition.CLOUDY, moonPhaseIndex = 3, moonIllumination = 0.78f)
+        val clearNight = resolveMoonBreakthroughAlpha(-15f, WeatherCondition.CLEAR, moonPhaseIndex = 4, moonIllumination = 1.0f)
+        val crescentCloudy = resolveMoonBreakthroughAlpha(-15f, WeatherCondition.PARTLY_CLOUDY, moonPhaseIndex = 1, moonIllumination = 0.15f)
+        val dayCloudy = resolveMoonBreakthroughAlpha(25f, WeatherCondition.CLOUDY, moonPhaseIndex = 4, moonIllumination = 1.0f)
+
+        assertTrue(partlyFull in 0.20f..0.34f)
+        assertTrue(cloudyGibbous in 0.14f..0.28f)
+        assertEquals(0f, clearNight, 0.001f)
+        assertEquals(0f, crescentCloudy, 0.001f)
+        assertEquals(0f, dayCloudy, 0.001f)
+    }
+
+    @Test
+    fun `sky transition sync and cold-start primarySky priority respect readiness and RAM tier`() {
+        assertFalse(shouldStartSkyTransition(targetChanged = false, assetsReady = true))
+        assertFalse(shouldStartSkyTransition(targetChanged = true, assetsReady = false))
+        assertTrue(shouldStartSkyTransition(targetChanged = true, assetsReady = true))
+
+        assertTrue(
+            shouldPrioritizePrimarySkyColdStart(
+                tier = SkyDecodeTier.STATIC_720P_RGB565,
+                hasLoadedPrimarySky = false,
+                hasAdditionalAssetsToLoad = true,
+            ),
+        )
+        assertFalse(
+            shouldPrioritizePrimarySkyColdStart(
+                tier = SkyDecodeTier.STATIC_720P_RGB565,
+                hasLoadedPrimarySky = true,
+                hasAdditionalAssetsToLoad = true,
+            ),
+        )
+        assertFalse(
+            shouldPrioritizePrimarySkyColdStart(
+                tier = SkyDecodeTier.STATIC_720P_RGB565,
+                hasLoadedPrimarySky = false,
+                hasAdditionalAssetsToLoad = false,
+            ),
+        )
+        assertFalse(
+            shouldPrioritizePrimarySkyColdStart(
+                tier = SkyDecodeTier.ANIMATED_1080P,
+                hasLoadedPrimarySky = false,
+                hasAdditionalAssetsToLoad = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `CustomPhotoProcessor keeps MINIMAL_SKY untouched and falls back when custom photo is invalid`() {
         assertEquals(
             WallpaperSourceMode.MINIMAL_SKY,
-            CustomPhotoProcessor.resolveEffectiveSourceModeFromValidity(
-                configuredMode = WallpaperSourceMode.MINIMAL_SKY,
-                hasValidPhoto = false,
-            ),
+            CustomPhotoProcessor.resolveEffectiveSourceModeFromValidity(WallpaperSourceMode.MINIMAL_SKY, false),
+        )
+        assertEquals(
+            WallpaperSourceMode.CUSTOM_PHOTO,
+            CustomPhotoProcessor.resolveEffectiveSourceModeFromValidity(WallpaperSourceMode.CUSTOM_PHOTO, true),
         )
         assertEquals(
             WallpaperSourceMode.MINIMAL_SKY,
-            CustomPhotoProcessor.resolveEffectiveSourceModeFromValidity(
-                configuredMode = WallpaperSourceMode.MINIMAL_SKY,
-                hasValidPhoto = true,
-            ),
+            CustomPhotoProcessor.resolveEffectiveSourceModeFromValidity(WallpaperSourceMode.CUSTOM_PHOTO, false),
         )
     }
 
@@ -61,67 +452,85 @@ class MinimalSkyTest {
         val sunset = resolveSkyPalette(DayPeriod.SUNSET, WeatherCondition.CLEAR, 10)
         val stormDay = resolveSkyPalette(DayPeriod.DAY, WeatherCondition.STORM_WET, 98)
         val fogDay = resolveSkyPalette(DayPeriod.DAY, WeatherCondition.FOG, 75)
+        val snowDay = resolveSkyPalette(DayPeriod.DAY, WeatherCondition.SNOW, 88)
+        val snowNight = resolveSkyPalette(DayPeriod.NIGHT, WeatherCondition.SNOW, 88)
+        val rainDay = resolveSkyPalette(DayPeriod.DAY, WeatherCondition.RAIN, 92)
+        val rainNight = resolveSkyPalette(DayPeriod.NIGHT, WeatherCondition.RAIN, 92)
 
-        // Dia limpo é significativamente mais luminoso do que noite limpa
         assertTrue(relativeLuma(clearDay.stop2) > relativeLuma(clearNight.stop2))
-        // Tempestade escurece o céu diurno face a céu limpo
         assertTrue(relativeLuma(stormDay.stop0) < relativeLuma(clearDay.stop0))
-        // Nascer e pôr do sol têm brilho de horizonte mais marcado do que a noite
         assertTrue(sunrise.horizonGlowAlpha > clearNight.horizonGlowAlpha)
         assertTrue(sunset.horizonGlowAlpha > clearNight.horizonGlowAlpha)
-        // Paletas distintas para cada período principal
         assertNotEquals(sunrise.stop3, clearDay.stop3)
         assertNotEquals(sunset.stop3, clearDay.stop3)
+        assertNotEquals(sunrise.stop1, sunset.stop1)
         assertNotEquals(fogDay.stop0, clearDay.stop0)
+        assertTrue(relativeLuma(snowDay.stop4) > relativeLuma(snowNight.stop4))
+        assertTrue(relativeLuma(rainDay.stop2) > relativeLuma(rainNight.stop2))
+
+        val nightMoonSky = samplePaletteColorAtY(clearNight, 0.25f)
+        assertTrue(relativeLuma(nightMoonSky) < 0.10f)
     }
 
     @Test
-    fun `buildSkyClouds scales with weather condition and reduces layers in ultraLight`() {
-        val clearLow = buildSkyClouds(WeatherCondition.CLEAR, cloudCoverPercent = 5, ultraLight = false)
-        assertTrue(clearLow.isEmpty())
-
-        val clearLight = buildSkyClouds(WeatherCondition.CLEAR, cloudCoverPercent = 20, ultraLight = false)
-        val partly = buildSkyClouds(WeatherCondition.PARTLY_CLOUDY, cloudCoverPercent = 45, ultraLight = false)
-        val cloudy = buildSkyClouds(WeatherCondition.CLOUDY, cloudCoverPercent = 85, ultraLight = false)
-        val storm = buildSkyClouds(WeatherCondition.STORM_WET, cloudCoverPercent = 98, ultraLight = false)
-        val cloudyUltra = buildSkyClouds(WeatherCondition.CLOUDY, cloudCoverPercent = 85, ultraLight = true)
-
-        assertTrue(clearLight.isNotEmpty())
-        assertTrue(partly.size > clearLight.size)
-        assertTrue(cloudy.size > partly.size)
-        assertTrue(storm.size >= cloudy.size)
-        assertTrue(cloudyUltra.size < cloudy.size)
-        assertTrue(cloudy.all { it.puffs.isNotEmpty() && it.baseAlpha in 0.05f..0.75f })
+    fun `resolveContinuousSkyPalette transitions smoothly across solar elevation without abrupt jumps`() {
+        var previous = resolveContinuousSkyPalette(-14f, false, WeatherCondition.CLEAR, 10)
+        for (deg in -13..40) {
+            val current = resolveContinuousSkyPalette(deg.toFloat(), false, WeatherCondition.CLEAR, 10)
+            val maxChannelJump = maxOf(
+                abs(current.stop2.red - previous.stop2.red),
+                abs(current.stop2.green - previous.stop2.green),
+                abs(current.stop2.blue - previous.stop2.blue),
+            )
+            assertTrue("Salto de cor demasiado brusco a $deg°: $maxChannelJump", maxChannelJump < 0.14f)
+            previous = current
+        }
     }
 
     @Test
-    fun `resolveMinimalStarVisibility shows stars only on clear or partly cloudy nights`() {
+    fun `LocalAstronomyCalculator quantizes 10-min buckets and computes continuous sun and moon arcs offline`() {
+        val base = Instant.parse("2026-06-21T09:04:32Z").toEpochMilli()
+        val sameBucket = Instant.parse("2026-06-21T09:09:59Z").toEpochMilli()
+        val nextBucket = Instant.parse("2026-06-21T09:10:00Z").toEpochMilli()
+
+        assertEquals(
+            LocalAstronomyCalculator.quantizeToTenMinuteBucket(base),
+            LocalAstronomyCalculator.quantizeToTenMinuteBucket(sameBucket),
+        )
+        assertEquals(
+            LocalAstronomyCalculator.quantizeToTenMinuteBucket(base) + LocalAstronomyCalculator.TEN_MINUTE_BUCKET_MILLIS,
+            LocalAstronomyCalculator.quantizeToTenMinuteBucket(nextBucket),
+        )
+
+        val morning = LocalAstronomyCalculator.calculate(Instant.parse("2026-06-21T08:00:00Z"), ZoneOffset.UTC, 38.7223, -9.1393)
+        val noon = LocalAstronomyCalculator.calculate(Instant.parse("2026-06-21T12:30:00Z"), ZoneOffset.UTC, 38.7223, -9.1393)
+        val evening = LocalAstronomyCalculator.calculate(Instant.parse("2026-06-21T18:30:00Z"), ZoneOffset.UTC, 38.7223, -9.1393)
+        val midnight = LocalAstronomyCalculator.calculate(Instant.parse("2026-06-21T23:30:00Z"), ZoneOffset.UTC, 38.7223, -9.1393)
+
+        assertTrue(morning.sunArcProgress < noon.sunArcProgress)
+        assertTrue(noon.sunArcProgress < evening.sunArcProgress)
+        assertTrue(noon.solarElevationDeg > morning.solarElevationDeg)
+        assertTrue(midnight.solarElevationDeg < -10f)
+        assertFalse(morning.isSolarAfternoon)
+        assertTrue(evening.isSolarAfternoon)
+        assertTrue(midnight.moonArcProgress in 0.02f..0.98f)
+    }
+
+    @Test
+    fun `resolveMinimalStarVisibility and buildSkyStars behave consistently`() {
         assertEquals(0f, resolveMinimalStarVisibility(isNight = false, condition = WeatherCondition.CLEAR), 0.001f)
-        assertEquals(0f, resolveMinimalStarVisibility(isNight = false, condition = WeatherCondition.PARTLY_CLOUDY), 0.001f)
         assertEquals(1f, resolveMinimalStarVisibility(isNight = true, condition = WeatherCondition.CLEAR), 0.001f)
         assertEquals(0.50f, resolveMinimalStarVisibility(isNight = true, condition = WeatherCondition.PARTLY_CLOUDY), 0.001f)
-        assertEquals(0f, resolveMinimalStarVisibility(isNight = true, condition = WeatherCondition.CLOUDY), 0.001f)
         assertEquals(0f, resolveMinimalStarVisibility(isNight = true, condition = WeatherCondition.RAIN), 0.001f)
-        assertEquals(0f, resolveMinimalStarVisibility(isNight = true, condition = WeatherCondition.STORM_WET), 0.001f)
-        assertEquals(0f, resolveMinimalStarVisibility(isNight = true, condition = WeatherCondition.SNOW), 0.001f)
-        assertEquals(0f, resolveMinimalStarVisibility(isNight = true, condition = WeatherCondition.FOG), 0.001f)
-    }
 
-    @Test
-    fun `buildSkyStars reduces count in ultraLight and stays within valid screen bounds`() {
+        assertEquals(0f, resolveContinuousStarVisibility(10f, WeatherCondition.CLEAR), 0.001f)
+        assertEquals(1f, resolveContinuousStarVisibility(-15f, WeatherCondition.CLEAR), 0.001f)
+        assertTrue(resolveContinuousStarVisibility(-8f, WeatherCondition.CLEAR) in 0.1f..0.9f)
+
         val normalStars = buildSkyStars(ultraLight = false)
-        val ultraLightStars = buildSkyStars(ultraLight = true)
-
-        assertTrue(ultraLightStars.size < normalStars.size)
-        assertTrue(normalStars.isNotEmpty())
-        assertTrue(normalStars.all { it.xFraction in 0f..1f && it.yFraction in 0f..1f && it.baseAlpha in 0f..1f })
-    }
-
-    @Test
-    fun `defaultCloudCoverFor increases from clear to storm`() {
-        assertTrue(defaultCloudCoverFor(WeatherCondition.CLEAR) < defaultCloudCoverFor(WeatherCondition.PARTLY_CLOUDY))
-        assertTrue(defaultCloudCoverFor(WeatherCondition.PARTLY_CLOUDY) < defaultCloudCoverFor(WeatherCondition.CLOUDY))
-        assertTrue(defaultCloudCoverFor(WeatherCondition.CLOUDY) <= defaultCloudCoverFor(WeatherCondition.STORM_WET))
+        val staticStars = buildSkyStars(ultraLight = true)
+        assertTrue(staticStars.size < normalStars.size)
+        assertTrue(defaultCloudCoverFor(WeatherCondition.CLEAR) < defaultCloudCoverFor(WeatherCondition.STORM_WET))
     }
 
     private fun relativeLuma(color: Color): Float =

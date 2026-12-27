@@ -1,31 +1,15 @@
 package io.pureg.launcher.feature.wallpaper.ui
 
-import android.text.format.DateFormat
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Refresh
@@ -34,35 +18,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
-import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
@@ -70,12 +36,11 @@ import io.pureg.launcher.feature.wallpaper.data.DynamicWallpaperRepository
 import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.Season
-import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
+import io.pureg.launcher.feature.wallpaper.domain.SkyMotionMode
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
-import io.pureg.launcher.feature.wallpaper.domain.WallpaperStateResolver
 import io.pureg.launcher.feature.wallpaper.domain.WeatherCondition
-import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.DpadRtlFocusResolver
+import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.ResolvedHorizontalFocusTargets
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.verticalFadingEdges
@@ -123,8 +88,8 @@ fun WallpaperSettingsScreen(
     firstItemFocusRequester: FocusRequester,
     backToLeftFocusRequester: FocusRequester,
     onToggleEnabled: (Boolean) -> Unit,
-    onChristmasModeChange: (io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode) -> Unit = {},
     onWallpaperSourceModeChange: (WallpaperSourceMode) -> Unit = {},
+    onSkyMotionModeChange: (SkyMotionMode) -> Unit = {},
     onOpenCustomPhotoQrDialog: () -> Unit = {},
     onPickCustomPhotoLocal: () -> Unit = {},
     onCustomPhotoWeatherIntensityChange: (CustomPhotoWeatherIntensity) -> Unit = {},
@@ -193,7 +158,7 @@ fun WallpaperSettingsScreen(
                 },
         )
 
-        // 1b. Estilo de fundo: Paisagem Dinâmica | Céu Dinâmico | Foto Personalizada
+        // 1b. Estilo de fundo: Céu Dinâmico | Foto Personalizada
         var expandCustomPhotoPicker by remember(uiState.sourceMode) { mutableStateOf(false) }
         WallpaperChipRow(
             title = stringResource(R.string.dw_source_mode_title),
@@ -201,8 +166,6 @@ fun WallpaperSettingsScreen(
             selectedOption = uiState.sourceMode,
             labelProvider = { mode ->
                 when (mode) {
-                    WallpaperSourceMode.DYNAMIC_SCENIC ->
-                        stringResource(R.string.dw_source_mode_scenic)
                     WallpaperSourceMode.MINIMAL_SKY ->
                         stringResource(R.string.dw_source_mode_minimal_sky)
                     WallpaperSourceMode.CUSTOM_PHOTO ->
@@ -218,6 +181,22 @@ fun WallpaperSettingsScreen(
                     onWallpaperSourceModeChange(selected)
                 }
             },
+            backToLeftFocusRequester = backToLeftFocusRequester,
+        )
+
+        // Perfil de animação (Automático / Animado / Estático): aplica-se aos Modos A e B
+        WallpaperChipRow(
+            title = stringResource(R.string.dw_sky_motion_title),
+            options = SkyMotionMode.entries,
+            selectedOption = uiState.skyMotionMode,
+            labelProvider = { mode ->
+                when (mode) {
+                    SkyMotionMode.AUTO -> stringResource(R.string.dw_sky_motion_auto)
+                    SkyMotionMode.ANIMATED -> stringResource(R.string.dw_sky_motion_animated)
+                    SkyMotionMode.STATIC -> stringResource(R.string.dw_sky_motion_static)
+                }
+            },
+            onSelect = onSkyMotionModeChange,
             backToLeftFocusRequester = backToLeftFocusRequester,
         )
 
@@ -307,28 +286,7 @@ fun WallpaperSettingsScreen(
             }
         }
 
-        // 1c. Ambiente Natalício (apenas para Paisagem Dinâmica com cabana)
-        if (uiState.sourceMode == WallpaperSourceMode.DYNAMIC_SCENIC) {
-            WallpaperChipRow(
-                title = stringResource(R.string.dw_settings_christmas_mode_title),
-                options = io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode.entries,
-                selectedOption = uiState.christmasMode,
-                labelProvider = { mode ->
-                    when (mode) {
-                        io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode.AUTO ->
-                            stringResource(R.string.dw_christmas_mode_auto)
-                        io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode.ON ->
-                            stringResource(R.string.dw_christmas_mode_on)
-                        io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode.OFF ->
-                            stringResource(R.string.dw_christmas_mode_off)
-                    }
-                },
-                onSelect = onChristmasModeChange,
-                backToLeftFocusRequester = backToLeftFocusRequester,
-            )
-        }
-
-        // 1d. Fundo estático de base (sempre visível abaixo do Ambiente Natalício)
+        // 1c. Fundo estático de base
         staticWallpaperSlot()
 
         // 2. Cidade & Localização (nome legível sem duplicar subtitle + trailingBadge)

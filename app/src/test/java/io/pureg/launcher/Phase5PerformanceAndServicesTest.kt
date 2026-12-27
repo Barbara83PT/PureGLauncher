@@ -1,11 +1,10 @@
 package io.pureg.launcher
 
-import androidx.compose.ui.graphics.FilterQuality
 import io.pureg.launcher.core.preferences.DecryptedTokenCache
 import io.pureg.launcher.feature.apps.DebouncedRefreshScheduler
 import io.pureg.launcher.feature.screensaver.PureGDreamService
-import io.pureg.launcher.feature.wallpaper.ui.resolveMaskSampleSize
-import io.pureg.launcher.feature.wallpaper.ui.resolveWallpaperFilterQuality
+import io.pureg.launcher.ui.glass.BACKDROP_SOLAR_ELEVATION_QUANTIZATION_DEG
+import io.pureg.launcher.ui.glass.quantizeBackdropSolarElevation
 import io.pureg.launcher.ui.glass.shouldEnableBackdropSampler
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -150,6 +149,22 @@ class Phase5PerformanceAndServicesTest {
 
         val dreamSrc = appFile("src/main/java/io/pureg/launcher/feature/screensaver/PureGDreamService.kt").readText()
         assertTrue(dreamSrc.contains("clearViewReferences()"))
+        assertTrue(
+            "DreamService deve usar descodificação descartável/isolada sem poluir a cache do Launcher",
+            dreamSrc.contains("decodeDisposableAssetBitmap("),
+        )
+        assertFalse(
+            "DreamService não deve limpar a cache partilhada do Launcher em onDreamingStopped",
+            dreamSrc.contains("MinimalSkyAssetCache.clear()"),
+        )
+        assertFalse(
+            "DreamService não deve popular MinimalSkyAssetCache.loadActiveSet",
+            dreamSrc.contains("MinimalSkyAssetCache.loadActiveSet("),
+        )
+        assertFalse(
+            "DreamService não deve popular MinimalSkyAssetCache.loadCustomPhotoOverlays",
+            dreamSrc.contains("MinimalSkyAssetCache.loadCustomPhotoOverlays("),
+        )
         listOf(
             "wallpaperImage = null",
             "clockPlaque = null",
@@ -182,10 +197,10 @@ class Phase5PerformanceAndServicesTest {
         val cardsSrc = appFile("src/main/java/io/pureg/launcher/ui/components/PureGCards.kt").readText()
         assertTrue(cardsSrc.contains("LocalPerformanceProfile.current.ultraLightActive"))
 
-        val dynWallpaperSrc = appFile("src/main/java/io/pureg/launcher/feature/wallpaper/ui/DynamicWallpaperLayer.kt").readText()
-        assertTrue(dynWallpaperSrc.contains("profile.ultraLightActive"))
-        assertTrue(dynWallpaperSrc.contains("sharedMainRecycleHandler"))
-        assertTrue(dynWallpaperSrc.contains(".drawWithCache"))
+        val minimalSkySrc = appFile("src/main/java/io/pureg/launcher/feature/wallpaper/ui/MinimalSkyWallpaperLayer.kt").readText()
+        assertTrue(minimalSkySrc.contains("resolveEffectiveSkyMotionProfile"))
+        assertTrue(minimalSkySrc.contains(".drawWithCache"))
+        assertTrue(minimalSkySrc.contains("MinimalSkyAssetCache"))
 
         val prefsSrc = appFile("src/main/java/io/pureg/launcher/core/preferences/LauncherPreferencesRepository.kt").readText()
         assertTrue(prefsSrc.contains("ReplaceFileCorruptionHandler"))
@@ -216,28 +231,12 @@ class Phase5PerformanceAndServicesTest {
     }
 
     @Test
-    fun `DynamicWallpaperLayer usa mascaras nativas e FilterQuality High fora de ultraLight`() {
-        assertEquals(1, resolveMaskSampleSize(useLowGpuFootprint = false))
-        assertEquals(4, resolveMaskSampleSize(useLowGpuFootprint = true))
-        assertEquals(FilterQuality.High, resolveWallpaperFilterQuality(ultraLightActive = false))
-        assertEquals(FilterQuality.Low, resolveWallpaperFilterQuality(ultraLightActive = true))
-
-        val dynWallpaperSrc = appFile("src/main/java/io/pureg/launcher/feature/wallpaper/ui/DynamicWallpaperLayer.kt").readText()
-        assertTrue(
-            "As máscaras devem usar reduceSampleSize = useLowGpuFootprint",
-            dynWallpaperSrc.contains("reduceSampleSize = useLowGpuFootprint"),
-        )
-        assertFalse(
-            "Não deve forçar reduceSampleSize = true",
-            dynWallpaperSrc.contains("reduceSampleSize = true"),
-        )
-        assertTrue(
-            "Imagem principal deve aplicar filterQuality = wallpaperFilterQuality",
-            dynWallpaperSrc.contains("filterQuality = wallpaperFilterQuality"),
-        )
-        assertTrue(
-            "drawCenterCroppedImage deve encaminhar filterQuality para drawImage",
-            dynWallpaperSrc.contains("filterQuality: FilterQuality = FilterQuality.High"),
-        )
+    fun `WallpaperBackdropSampler quantizes solar elevation at 2 degree steps`() {
+        assertEquals(2.0f, BACKDROP_SOLAR_ELEVATION_QUANTIZATION_DEG, 0.001f)
+        assertEquals(999, quantizeBackdropSolarElevation(null))
+        assertEquals(999, quantizeBackdropSolarElevation(Float.NaN))
+        assertEquals(quantizeBackdropSolarElevation(10.0f), quantizeBackdropSolarElevation(10.8f))
+        assertEquals(quantizeBackdropSolarElevation(10.0f), quantizeBackdropSolarElevation(9.4f))
+        assertTrue(quantizeBackdropSolarElevation(10.0f) != quantizeBackdropSolarElevation(12.2f))
     }
 }

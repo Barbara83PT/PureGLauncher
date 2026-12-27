@@ -29,6 +29,7 @@ import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import io.pureg.launcher.ui.theme.NothingDotDensity
 import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
+import io.pureg.launcher.feature.wallpaper.domain.SkyMotionMode
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.wallpaper.domain.WeatherSnapshot
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -140,7 +141,6 @@ class LauncherPreferencesRepository(
                 showHomeAppLabels = prefs[KEY_SHOW_HOME_APP_LABELS] ?: true,
                 mediaIslandEnabled = prefs[KEY_MEDIA_ISLAND_ENABLED] ?: true,
                 topBarVpnBadgeEnabled = BuildConfig.ENABLE_GITHUB_UPDATER && (prefs[KEY_TOPBAR_VPN_BADGE_ENABLED] ?: true),
-                seasonalMenuBadgesEnabled = prefs[KEY_SEASONAL_MENU_BADGES_ENABLED] ?: true,
                 expressiveFocusScaleEnabled = prefs[KEY_EXPRESSIVE_FOCUS_SCALE_ENABLED] ?: true,
                 staticWallpaperStyle = StaticWallpaperStyle.fromStored(prefs[KEY_STATIC_WALLPAPER_STYLE]),
                 favoritePackages = decodePackageList(prefs[KEY_FAVORITE_PACKAGES]),
@@ -163,8 +163,8 @@ class LauncherPreferencesRepository(
                 cachedSunsetEpochMillis = prefs[KEY_WEATHER_SUNSET_MS] ?: 0L,
                 cachedWeatherTimezone = prefs[KEY_WEATHER_TIMEZONE].orEmpty(),
                 dynamicWallpaperEnabled = prefs[KEY_DYNAMIC_WALLPAPER_ENABLED] ?: true,
-                dynamicWallpaperChristmasMode = prefs[KEY_DYNAMIC_WALLPAPER_CHRISTMAS_MODE] ?: "AUTO",
                 wallpaperSourceMode = WallpaperSourceMode.fromStored(prefs[KEY_WALLPAPER_SOURCE_MODE]),
+                skyMotionMode = SkyMotionMode.fromStored(prefs[KEY_SKY_MOTION_MODE]),
                 customPhotoUpdatedAt = prefs[KEY_CUSTOM_PHOTO_UPDATED_AT] ?: 0L,
                 customPhotoWeatherIntensity = CustomPhotoWeatherIntensity.fromStored(
                     prefs[KEY_CUSTOM_PHOTO_WEATHER_INTENSITY],
@@ -261,12 +261,6 @@ class LauncherPreferencesRepository(
     suspend fun setTopBarVpnBadgeEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[KEY_TOPBAR_VPN_BADGE_ENABLED] = enabled
-        }
-    }
-
-    suspend fun setSeasonalMenuBadgesEnabled(enabled: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[KEY_SEASONAL_MENU_BADGES_ENABLED] = enabled
         }
     }
 
@@ -478,15 +472,15 @@ class LauncherPreferencesRepository(
         }
     }
 
-    suspend fun setDynamicWallpaperChristmasMode(mode: io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode) {
-        dataStore.edit { prefs ->
-            prefs[KEY_DYNAMIC_WALLPAPER_CHRISTMAS_MODE] = mode.storedValue
-        }
-    }
-
     suspend fun setWallpaperSourceMode(mode: WallpaperSourceMode) {
         dataStore.edit { prefs ->
             prefs[KEY_WALLPAPER_SOURCE_MODE] = mode.storedValue
+        }
+    }
+
+    suspend fun setSkyMotionMode(mode: SkyMotionMode) {
+        dataStore.edit { prefs ->
+            prefs[KEY_SKY_MOTION_MODE] = mode.storedValue
         }
     }
 
@@ -522,7 +516,7 @@ class LauncherPreferencesRepository(
         dataStore.edit { prefs ->
             val currentMode = WallpaperSourceMode.fromStored(prefs[KEY_WALLPAPER_SOURCE_MODE])
             if (currentMode == WallpaperSourceMode.CUSTOM_PHOTO) {
-                prefs[KEY_WALLPAPER_SOURCE_MODE] = WallpaperSourceMode.DYNAMIC_SCENIC.storedValue
+                prefs[KEY_WALLPAPER_SOURCE_MODE] = WallpaperSourceMode.MINIMAL_SKY.storedValue
             }
             prefs[KEY_CUSTOM_PHOTO_UPDATED_AT] = 0L
             prefs[KEY_CUSTOM_PHOTO_TOP_LUMA] = 0.5f
@@ -716,7 +710,6 @@ class LauncherPreferencesRepository(
         private val KEY_SHOW_HOME_APP_LABELS = booleanPreferencesKey("show_home_app_labels")
         private val KEY_MEDIA_ISLAND_ENABLED = booleanPreferencesKey("media_island_enabled")
         private val KEY_TOPBAR_VPN_BADGE_ENABLED = booleanPreferencesKey("topbar_vpn_badge_enabled")
-        private val KEY_SEASONAL_MENU_BADGES_ENABLED = booleanPreferencesKey("seasonal_menu_badges_enabled")
         private val KEY_EXPRESSIVE_FOCUS_SCALE_ENABLED = booleanPreferencesKey("expressive_focus_scale_enabled")
         private val KEY_STATIC_WALLPAPER_STYLE = stringPreferencesKey("static_wallpaper_style")
         private val KEY_FAVORITE_PACKAGES = stringPreferencesKey("favorite_packages")
@@ -739,8 +732,8 @@ class LauncherPreferencesRepository(
         private val KEY_WEATHER_SUNSET_MS = longPreferencesKey("weather_sunset_ms")
         private val KEY_WEATHER_TIMEZONE = stringPreferencesKey("weather_timezone")
         private val KEY_DYNAMIC_WALLPAPER_ENABLED = booleanPreferencesKey("dynamic_wallpaper_enabled")
-        private val KEY_DYNAMIC_WALLPAPER_CHRISTMAS_MODE = stringPreferencesKey("dynamic_wallpaper_christmas_mode")
         private val KEY_WALLPAPER_SOURCE_MODE = stringPreferencesKey("wallpaper_source_mode")
+        private val KEY_SKY_MOTION_MODE = stringPreferencesKey("sky_motion_mode")
         private val KEY_CUSTOM_PHOTO_UPDATED_AT = longPreferencesKey("custom_photo_updated_at")
         private val KEY_CUSTOM_PHOTO_WEATHER_INTENSITY = stringPreferencesKey("custom_photo_weather_intensity")
         private val KEY_CUSTOM_PHOTO_NIGHT_DIMMING = booleanPreferencesKey("custom_photo_night_dimming")

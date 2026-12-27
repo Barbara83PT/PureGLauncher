@@ -2,6 +2,13 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.17] - 2026-12-27
+
+- **Novo motor de Céu Dinâmico Full HD (Modo A):** arquitetura fotográfica limpa e 100% offline com 25 assets WebP (2,8 MB no total), 10 fases contínuas de céu ao longo de 24h, Sol ótico com `sunBreakthrough` através de nuvens/neblina, 7 fases lunares reais com `moonBreakthrough` em noites nubladas, transições sincronizadas sem *pop-in* e zero efeitos de vidro.
+- **Modo Foto Personalizada alinhado (Modo B):** overlays meteorológicos fotográficos consistentes (incluindo distinção `STORM_DRY` vs. `STORM_WET`), escurecimento crepuscular gradual (`smoothstep`), brilho solar orientado de manhã para a tarde e fallback automático com limpeza de metadados e aviso breve caso a foto fique indisponível.
+- **Desempenho e memória (≤ 2 GB vs. > 2 GB RAM):** perfil **Estático Otimizado (720p)** para boxes ≤ 2 GB com chuva, trovoada e neve visíveis sem loops contínuos e carregamento prioritário da chapa base no arranque a frio; perfil **Animado Fluido (1080p)** em > 2 GB; `PureGDreamService` alinhado com descodificação isolada sem limpar a cache do Launcher e amostragem real quantizada (2°) no `WallpaperBackdropSampler`.
+- **Suporte global, legibilidade e limpeza:** orientação lunar correta no Hemisfério Sul com deteção offline de hemisfério via `ZoneId`, scrim superior estendido e reforçado em céus muito claros (meio-dia, neve e neblina) e remoção dos antigos cenários estáticos pesados, badges sazonais antigos e modo natalício legado.
+
 ## [1.0.0.15] - 2026-12-24
 
 - **Sol diurno mais natural e integrado no céu:** corrigido o aspeto amarelado e o halo turvo em manhãs claras de inverno; durante o dia o Sol passa a apresentar núcleo branco limpo, brilho suave e reflexo equilibrado na água, mantendo os tons dourados reservados ao nascer e ao pôr do sol.

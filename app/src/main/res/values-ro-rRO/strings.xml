@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">APK-ul descărcat nu are un hash SHA-256 publicat și a fost respins din motive de securitate.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">Încearcă din nou</string>
     <string name="weather_moon_obscured">Acoperită de nori</string>
     <string name="weather_moon_illumination_fmt">%1$d%% iluminată</string>
-    <string name="settings_seasonal_badges_title">Detalii sezoniere în meniu</string>
-    <string name="settings_seasonal_badges_desc">Afișează pictograme sezoniere discrete pe fila Acasă pentru sărbători și anotimpuri</string>
     <string name="dw_source_mode_title">Stil fundal</string>
-    <string name="dw_source_mode_scenic">Peisaj dinamic</string>
     <string name="dw_source_mode_minimal_sky">Cer dinamic</string>
     <string name="dw_source_mode_custom_photo">Fotografie personalizată</string>
+    <string name="dw_sky_motion_title">Mișcarea cerului</string>
+    <string name="dw_sky_motion_auto">Automat</string>
+    <string name="dw_sky_motion_animated">Animat</string>
+    <string name="dw_sky_motion_static">Static</string>
     <string name="dw_custom_photo_qr_title">Trimite foto de pe telefon (QR)</string>
     <string name="dw_custom_photo_qr_desc">Încarcă o fotografie prin rețeaua Wi-Fi locală</string>
     <string name="dw_custom_photo_local_title">Alege fișier local / USB</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">Întunecă noaptea</string>
     <string name="dw_custom_photo_night_dimming_desc">Aplică un văl nocturn discret fotografiei noaptea</string>
     <string name="dw_custom_photo_remove_title">Șterge fotografia personalizată</string>
-    <string name="dw_custom_photo_remove_desc">Șterge fotografia și revine la peisajul dinamic</string>
+    <string name="dw_custom_photo_remove_desc">Șterge fotografia și revine la Cer dinamic</string>
     <string name="dw_custom_photo_applied_toast">Fotografia personalizată a fost aplicată</string>
     <string name="dw_custom_photo_removed_toast">Fotografia personalizată a fost ștearsă</string>
     <string name="dw_custom_photo_error_too_large">Fotografia depășește limita de 20 MB</string>

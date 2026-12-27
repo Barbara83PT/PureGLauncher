@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">ಡೌನ್‌ಲೋಡ್ ಮಾಡಿದ APK ಗೆ ಪ್ರಕಟಿತ SHA-256 ಹ್ಯಾಶ್ ಇಲ್ಲದ ಕಾರಣ ಸುರಕ್ಷತೆಗಾಗಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ</string>
     <string name="weather_moon_obscured">ಮೋಡಗಳಿಂದ ಮುಚ್ಚಲಾಗಿದೆ</string>
     <string name="weather_moon_illumination_fmt">%1$d%% ಪ್ರಕಾಶಮಾನ</string>
-    <string name="settings_seasonal_badges_title">ಮೆನುವಿನಲ್ಲಿ ಋತುಮಾನದ ವಿವರಗಳು</string>
-    <string name="settings_seasonal_badges_desc">ಹಬ್ಬಗಳು ಮತ್ತು ಋತುಗಳಲ್ಲಿ ಹೋಮ್ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಸೂಕ್ಷ್ಮ ಚಿಹ್ನೆಗಳನ್ನು ತೋರಿಸಿ</string>
     <string name="dw_source_mode_title">ಹಿನ್ನೆಲೆ ಶೈಲಿ</string>
-    <string name="dw_source_mode_scenic">ಡೈನಾಮಿಕ್ ದೃಶ್ಯ</string>
     <string name="dw_source_mode_minimal_sky">ಡೈನಾಮಿಕ್ ಆಕಾಶ</string>
     <string name="dw_source_mode_custom_photo">ಕಸ್ಟಮ್ ಫೋಟೋ</string>
+    <string name="dw_sky_motion_title">ಆಕಾಶದ ಚಲನೆ</string>
+    <string name="dw_sky_motion_auto">ಸ್ವಯಂಚಾಲಿತ</string>
+    <string name="dw_sky_motion_animated">ಅನಿಮೇಟೆಡ್</string>
+    <string name="dw_sky_motion_static">ಸ್ಥಿರ</string>
     <string name="dw_custom_photo_qr_title">ಫೋನ್‌ನಿಂದ ಫೋಟೋ ಕಳುಹಿಸಿ (QR)</string>
     <string name="dw_custom_photo_qr_desc">ಸ್ಥಳೀಯ Wi-Fi ಮೂಲಕ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ</string>
     <string name="dw_custom_photo_local_title">ಸ್ಥಳೀಯ / USB ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">ರಾತ್ರಿ ಮಂದಗೊಳಿಸಿ</string>
     <string name="dw_custom_photo_night_dimming_desc">ರಾತ್ರಿ ಫೋಟೋ ಮೇಲೆ ಮೃದುವಾದ ರಾತ್ರಿ ಪರದೆ ಹಾಕುತ್ತದೆ</string>
     <string name="dw_custom_photo_remove_title">ಕಸ್ಟಮ್ ಫೋಟೋ ತೆಗೆದುಹಾಕಿ</string>
-    <string name="dw_custom_photo_remove_desc">ಫೋಟೋ ಅಳಿಸಿ ಡೈನಾಮಿಕ್ ದೃಶ್ಯಕ್ಕೆ ಹಿಂತಿರುಗಿ</string>
+    <string name="dw_custom_photo_remove_desc">ಫೋಟೋ ಅಳಿಸಿ ಡೈನಾಮಿಕ್ ಆಕಾಶಕ್ಕೆ ಹಿಂತಿರುಗಿ</string>
     <string name="dw_custom_photo_applied_toast">ಕಸ್ಟಮ್ ಫೋಟೋ ಅನ್ವಯಿಸಲಾಗಿದೆ</string>
     <string name="dw_custom_photo_removed_toast">ಕಸ್ಟಮ್ ಫೋಟೋ ತೆಗೆದುಹಾಕಲಾಗಿದೆ</string>
     <string name="dw_custom_photo_error_too_large">ಫೋಟೋ 20 MB ಮಿತಿಯನ್ನು ಮೀರಿದೆ</string>

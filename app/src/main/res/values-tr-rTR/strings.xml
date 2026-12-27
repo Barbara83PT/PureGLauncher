@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">İndirilen APK’nın yayımlanmış SHA-256 karması yok; güvenlik nedeniyle reddedildi.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">Tekrar dene</string>
     <string name="weather_moon_obscured">Bulutlarla kaplı</string>
     <string name="weather_moon_illumination_fmt">%%%1$d aydınlık</string>
-    <string name="settings_seasonal_badges_title">Mevsimsel menü detayları</string>
-    <string name="settings_seasonal_badges_desc">Bayramlarda ve mevsimlerde Ana Sayfa sekmesinde zarif simgeler gösterir</string>
     <string name="dw_source_mode_title">Arka plan stili</string>
-    <string name="dw_source_mode_scenic">Dinamik manzara</string>
     <string name="dw_source_mode_minimal_sky">Dinamik Gökyüzü</string>
     <string name="dw_source_mode_custom_photo">Özel fotoğraf</string>
+    <string name="dw_sky_motion_title">Gökyüzü hareketi</string>
+    <string name="dw_sky_motion_auto">Otomatik</string>
+    <string name="dw_sky_motion_animated">Animasyonlu</string>
+    <string name="dw_sky_motion_static">Statik</string>
     <string name="dw_custom_photo_qr_title">Telefondan fotoğraf gönder (QR)</string>
     <string name="dw_custom_photo_qr_desc">Yerel Wi-Fi ağı üzerinden fotoğraf yükleyin</string>
     <string name="dw_custom_photo_local_title">Yerel / USB dosya seç</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">Gece karart</string>
     <string name="dw_custom_photo_night_dimming_desc">Gece fotoğrafa yumuşak bir gece perdesi uygular</string>
     <string name="dw_custom_photo_remove_title">Özel fotoğrafı kaldır</string>
-    <string name="dw_custom_photo_remove_desc">Kayıtlı fotoğrafı sil ve dinamik manzaraya dön</string>
+    <string name="dw_custom_photo_remove_desc">Kayıtlı fotoğrafı sil ve Dinamik Gökyüzü\'ne dön</string>
     <string name="dw_custom_photo_applied_toast">Özel fotoğraf uygulandı</string>
     <string name="dw_custom_photo_removed_toast">Özel fotoğraf kaldırıldı</string>
     <string name="dw_custom_photo_error_too_large">Fotoğraf 20 MB sınırını aşıyor</string>

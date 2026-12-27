@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">Das heruntergeladene APK hat keinen veröffentlichten SHA-256-Hash und wurde aus Sicherheitsgründen abgelehnt.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">Erneut versuchen</string>
     <string name="weather_moon_obscured">Von Wolken verdeckt</string>
     <string name="weather_moon_illumination_fmt">%1$d%% beleuchtet</string>
-    <string name="settings_seasonal_badges_title">Saisonale Menüdetails</string>
-    <string name="settings_seasonal_badges_desc">Zeigt dezente saisonale Symbole am Start-Tab zu Feiertagen und Jahreszeiten</string>
     <string name="dw_source_mode_title">Hintergrundstil</string>
-    <string name="dw_source_mode_scenic">Dynamische Landschaft</string>
     <string name="dw_source_mode_minimal_sky">Dynamischer Himmel</string>
     <string name="dw_source_mode_custom_photo">Eigenes Foto</string>
+    <string name="dw_sky_motion_title">Himmelsbewegung</string>
+    <string name="dw_sky_motion_auto">Automatisch</string>
+    <string name="dw_sky_motion_animated">Animiert</string>
+    <string name="dw_sky_motion_static">Statisch</string>
     <string name="dw_custom_photo_qr_title">Foto vom Smartphone senden (QR-Code)</string>
     <string name="dw_custom_photo_qr_desc">Foto über das lokale WLAN hochladen</string>
     <string name="dw_custom_photo_local_title">Lokale / USB-Datei wählen</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">Nachts abdunkeln</string>
     <string name="dw_custom_photo_night_dimming_desc">Sanfte nächtliche Abdunklung über das Foto legen</string>
     <string name="dw_custom_photo_remove_title">Eigenes Foto entfernen</string>
-    <string name="dw_custom_photo_remove_desc">Gespeichertes Foto löschen und zur Landschaft zurückkehren</string>
+    <string name="dw_custom_photo_remove_desc">Gespeichertes Foto löschen und zu Dynamischer Himmel zurückkehren</string>
     <string name="dw_custom_photo_applied_toast">Eigenes Foto angewendet</string>
     <string name="dw_custom_photo_removed_toast">Eigenes Foto entfernt</string>
     <string name="dw_custom_photo_error_too_large">Foto überschreitet das Limit von 20 MB</string>

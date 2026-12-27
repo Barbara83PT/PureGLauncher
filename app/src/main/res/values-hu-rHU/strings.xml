@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">A letöltött APK nem rendelkezik közzétett SHA-256 hashel, ezért biztonsági okból elutasítva.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">Újra</string>
     <string name="weather_moon_obscured">Felhők takarják</string>
     <string name="weather_moon_illumination_fmt">%1$d%% megvilágított</string>
-    <string name="settings_seasonal_badges_title">Szezonális menürészletek</string>
-    <string name="settings_seasonal_badges_desc">Visszafogott szezonális ikonokat jelenít meg a Kezdőlap fülön ünnepekkor és évszakváltáskor</string>
     <string name="dw_source_mode_title">Háttér stílusa</string>
-    <string name="dw_source_mode_scenic">Dinamikus tájkép</string>
     <string name="dw_source_mode_minimal_sky">Dinamikus égbolt</string>
     <string name="dw_source_mode_custom_photo">Egyéni fotó</string>
+    <string name="dw_sky_motion_title">Égbolt mozgása</string>
+    <string name="dw_sky_motion_auto">Automatikus</string>
+    <string name="dw_sky_motion_animated">Animált</string>
+    <string name="dw_sky_motion_static">Statikus</string>
     <string name="dw_custom_photo_qr_title">Fotó küldése telefonról (QR-kód)</string>
     <string name="dw_custom_photo_qr_desc">Tölts fel fotót a helyi Wi-Fi hálózaton</string>
     <string name="dw_custom_photo_local_title">Helyi / USB fájl választása</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">Sötétítés éjszaka</string>
     <string name="dw_custom_photo_night_dimming_desc">Finom éjszakai fátylat helyez a fotóra éjszaka</string>
     <string name="dw_custom_photo_remove_title">Egyéni fotó eltávolítása</string>
-    <string name="dw_custom_photo_remove_desc">Törli a mentett fotót és visszatér a tájképhez</string>
+    <string name="dw_custom_photo_remove_desc">Törli a mentett fotót és visszatér a Dinamikus égbolthoz</string>
     <string name="dw_custom_photo_applied_toast">Egyéni fotó alkalmazva</string>
     <string name="dw_custom_photo_removed_toast">Egyéni fotó eltávolítva</string>
     <string name="dw_custom_photo_error_too_large">A fotó meghaladja a 20 MB-os határt</string>

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -64,15 +63,12 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.media.NowPlayingState
-import io.pureg.launcher.feature.seasonal.SeasonalBadge
 import io.pureg.launcher.ui.components.DebugBadge
 import io.pureg.launcher.ui.components.DynamicMediaIsland
 import io.pureg.launcher.ui.components.FocusSelectionDebouncer
-import io.pureg.launcher.ui.components.SeasonalMenuBadge
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.components.rememberFocusSelectionDebouncer
-import io.pureg.launcher.ui.components.seasonalBadgeAnchorOffset
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.themes.glass.GlassTopBarTabRow
@@ -111,7 +107,6 @@ fun TopNavigationBar(
     onVpnClick: () -> Unit = {},
     isWatchNextEdgeToEdge: Boolean = false,
     hasAvailableUpdateBadge: Boolean = false,
-    seasonalBadge: SeasonalBadge? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val darkCinemaTopBar = isWatchNextEdgeToEdge && !scheme.isDay
@@ -196,7 +191,6 @@ fun TopNavigationBar(
                     scheme = scheme,
                     darkCinemaTopBar = darkCinemaTopBar,
                     suppressSelectedPill = false,
-                    seasonalBadge = seasonalBadge,
                     onSelectDestination = onSelectDestination,
                 )
 
@@ -256,7 +250,6 @@ fun TopNavigationBar(
                     scheme = scheme,
                     darkCinemaTopBar = darkCinemaTopBar,
                     suppressSelectedPill = false,
-                    seasonalBadge = seasonalBadge,
                     onSelectDestination = onSelectDestination,
                 )
 
@@ -321,7 +314,6 @@ fun TopNavigationBar(
                         scheme = scheme,
                         darkCinemaTopBar = darkCinemaTopBar,
                         suppressSelectedPill = false,
-                        seasonalBadge = seasonalBadge,
                         onSelectDestination = onSelectDestination,
                     )
 
@@ -642,7 +634,6 @@ private fun TopBarNavigationCluster(
     scheme: PureGVisualScheme,
     darkCinemaTopBar: Boolean,
     suppressSelectedPill: Boolean,
-    seasonalBadge: SeasonalBadge?,
     onSelectDestination: (LauncherDestination) -> Unit,
 ) {
     val isNothing = scheme.profile.isNothing
@@ -663,7 +654,6 @@ private fun TopBarNavigationCluster(
             hasNowPlaying = hasNowPlaying,
             layoutDirection = topBarLayoutDirection,
             navDebouncer = navDebouncer,
-            seasonalBadge = seasonalBadge,
         )
         return
     }
@@ -718,7 +708,6 @@ private fun TopBarNavigationCluster(
                 inCapsule = hasOuterCapsule,
                 darkCinemaTopBar = darkCinemaTopBar,
                 suppressSelectedPill = suppressSelectedPill,
-                seasonalBadge = if (destination == LauncherDestination.HOME) seasonalBadge else null,
                 onClick = { onSelectDestination(destination) },
                 autoSelectEnabled = true,
                 modifier = tabModifier,
@@ -738,7 +727,6 @@ private fun TopBarNavigationTab(
     modifier: Modifier = Modifier,
     darkCinemaTopBar: Boolean = false,
     suppressSelectedPill: Boolean = false,
-    seasonalBadge: SeasonalBadge? = null,
     autoSelectEnabled: Boolean = true,
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -787,7 +775,6 @@ private fun TopBarNavigationTab(
     }
 
     Box(
-        modifier = if (seasonalBadge != null) Modifier.zIndex(2f) else Modifier,
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -878,21 +865,6 @@ private fun TopBarNavigationTab(
                     )
                 }
             }
-        }
-        if (seasonalBadge != null) {
-            val badgeOffset = seasonalBadgeAnchorOffset(
-                badge = seasonalBadge,
-                isNothing = isNothing,
-                isGlass = false,
-            )
-            SeasonalMenuBadge(
-                badge = seasonalBadge,
-                isOnLightPill = isFocused || (isNeutralSelected && scheme.isDay),
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .offset(x = badgeOffset.x, y = badgeOffset.y)
-                    .zIndex(3f),
-            )
         }
     }
 }

@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">Stiahnutý APK nemá zverejnený hash SHA-256 a bol z bezpečnostných dôvodov odmietnutý.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">Skúsiť znova</string>
     <string name="weather_moon_obscured">Zakrytý oblakmi</string>
     <string name="weather_moon_illumination_fmt">%1$d%% osvetlený</string>
-    <string name="settings_seasonal_badges_title">Sezónne detaily v ponuke</string>
-    <string name="settings_seasonal_badges_desc">Zobrazuje jemné sezónne ikony na karte Domov počas sviatkov a ročných období</string>
     <string name="dw_source_mode_title">Štýl pozadia</string>
-    <string name="dw_source_mode_scenic">Dynamická krajina</string>
     <string name="dw_source_mode_minimal_sky">Dynamická obloha</string>
     <string name="dw_source_mode_custom_photo">Vlastná fotka</string>
+    <string name="dw_sky_motion_title">Pohyb oblohy</string>
+    <string name="dw_sky_motion_auto">Automaticky</string>
+    <string name="dw_sky_motion_animated">Animovaný</string>
+    <string name="dw_sky_motion_static">Statický</string>
     <string name="dw_custom_photo_qr_title">Poslať fotku z telefónu (QR)</string>
     <string name="dw_custom_photo_qr_desc">Nahrajte fotku cez miestnu sieť Wi-Fi</string>
     <string name="dw_custom_photo_local_title">Vybrať lokálny / USB súbor</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">Stmaviť v noci</string>
     <string name="dw_custom_photo_night_dimming_desc">V noci nanesie na fotku jemný nočný závoj</string>
     <string name="dw_custom_photo_remove_title">Odstrániť vlastnú fotku</string>
-    <string name="dw_custom_photo_remove_desc">Vymaže fotku a vráti sa k dynamickej krajine</string>
+    <string name="dw_custom_photo_remove_desc">Vymaže fotku a vráti sa k dynamickej oblohe</string>
     <string name="dw_custom_photo_applied_toast">Vlastná fotka bola použitá</string>
     <string name="dw_custom_photo_removed_toast">Vlastná fotka bola odstránená</string>
     <string name="dw_custom_photo_error_too_large">Fotka presahuje limit 20 MB</string>

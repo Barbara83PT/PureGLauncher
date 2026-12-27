@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">Ladatulla APK-tiedostolla ei ole julkaistua SHA-256-tiivistettä, joten se hylättiin turvallisuussyistä.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">Yritä uudelleen</string>
     <string name="weather_moon_obscured">Pilvien peitossa</string>
     <string name="weather_moon_illumination_fmt">%1$d%% valaistu</string>
-    <string name="settings_seasonal_badges_title">Vuodenaikojen yksityiskohdat</string>
-    <string name="settings_seasonal_badges_desc">Näyttää hillittyjä kausikuvakkeita Koti-välilehdellä juhlapyhinä ja vuodenaikoina</string>
     <string name="dw_source_mode_title">Taustan tyyli</string>
-    <string name="dw_source_mode_scenic">Dynaaminen maisema</string>
     <string name="dw_source_mode_minimal_sky">Dynaaminen taivas</string>
     <string name="dw_source_mode_custom_photo">Oma kuva</string>
+    <string name="dw_sky_motion_title">Taivaan liike</string>
+    <string name="dw_sky_motion_auto">Automaattinen</string>
+    <string name="dw_sky_motion_animated">Animoitu</string>
+    <string name="dw_sky_motion_static">Staattinen</string>
     <string name="dw_custom_photo_qr_title">Lähetä kuva puhelimesta (QR)</string>
     <string name="dw_custom_photo_qr_desc">Lataa kuva paikallisen Wi-Fi-verkon kautta</string>
     <string name="dw_custom_photo_local_title">Valitse paikallinen / USB-tiedosto</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">Himmennä yöllä</string>
     <string name="dw_custom_photo_night_dimming_desc">Lisää yöllä kuvalle lempeän yöhunnun</string>
     <string name="dw_custom_photo_remove_title">Poista oma kuva</string>
-    <string name="dw_custom_photo_remove_desc">Poista kuva ja palaa dynaamiseen maisemaan</string>
+    <string name="dw_custom_photo_remove_desc">Poista kuva ja palaa dynaamiseen taivaaseen</string>
     <string name="dw_custom_photo_applied_toast">Oma kuva otettu käyttöön</string>
     <string name="dw_custom_photo_removed_toast">Oma kuva poistettu</string>
     <string name="dw_custom_photo_error_too_large">Kuva ylittää 20 Mt rajan</string>

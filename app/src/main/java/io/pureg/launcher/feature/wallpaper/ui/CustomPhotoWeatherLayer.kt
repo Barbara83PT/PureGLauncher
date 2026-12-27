@@ -26,15 +26,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -43,6 +43,8 @@ import io.pureg.launcher.core.wallpaper.WeatherCondition
 import io.pureg.launcher.feature.wallpaper.data.CustomPhotoProcessor
 import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
+import io.pureg.launcher.feature.wallpaper.domain.SkyMotionMode
+import io.pureg.launcher.feature.wallpaper.domain.WeatherCondition as DomainWeatherCondition
 import io.pureg.launcher.feature.weather.WeatherState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -53,38 +55,246 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 private val NightDimmingColor = Color(0xFF0A1529)
-private const val NIGHT_DIMMING_ALPHA = 0.20f
-private const val ULTRA_LIGHT_FRAME_INTERVAL_NANOS = 40_000_000L // ~25 fps em modo ultraLight
+internal const val NIGHT_DIMMING_ALPHA = 0.20f
 
-private data class RainStreak(
-    val xFraction: Float,
-    val yOffset: Float,
-    val lengthFraction: Float,
-    val speedPerSec: Float,
-    val strokeDp: Float,
-    val alpha: Float,
-    val slantRatio: Float,
+/**
+ * Calcula gradualmente o escurecimento noturno sobre a fotografia pessoal via `smoothstep(-2°..-12°)`
+ * quando `solarElevationDeg` está disponível, evitando saltos bruscos de 0% para 20% ao anoitecer.
+ */
+internal fun resolveCustomPhotoNightDimmingAlpha(
+    nightDimmingEnabled: Boolean,
+    dayPeriod: DayPeriod,
+    solarElevationDeg: Float,
+): Float {
+    if (!nightDimmingEnabled) return 0f
+    if (solarElevationDeg.isFinite()) {
+        val nightFactor = customPhotoSmoothstep(-2f, -12f, solarElevationDeg)
+        return (nightFactor * NIGHT_DIMMING_ALPHA).coerceIn(0f, NIGHT_DIMMING_ALPHA)
+    }
+    return if (dayPeriod == DayPeriod.NIGHT) NIGHT_DIMMING_ALPHA else 0f
+}
+
+/**
+ * Desloca suavemente a origem horizontal do brilho solar no Modo B da esquerda (manhã)
+ * para a direita (tarde/pôr do sol).
+ */
+internal fun resolveCustomPhotoSolarGlowOriginX(
+    dayPeriod: DayPeriod,
+    solarElevationDeg: Float,
+    isSolarAfternoon: Boolean,
+    sunArcProgress: Float = Float.NaN,
+): Float {
+    if (sunArcProgress.isFinite() && solarElevationDeg.isFinite()) {
+        val progress = sunArcProgress.coerceIn(0f, 1f)
+        return (0.12f + progress * 0.76f).coerceIn(0.12f, 0.88f)
+    }
+    if (solarElevationDeg.isFinite()) {
+        val elevNorm = ((solarElevationDeg + 2f) / 52f).coerceIn(0f, 1f)
+        val progress = if (!isSolarAfternoon) elevNorm * 0.5f else 1f - elevNorm * 0.5f
+        return (0.12f + progress * 0.76f).coerceIn(0.12f, 0.88f)
+    }
+    return when (dayPeriod) {
+        DayPeriod.SUNRISE -> 0.14f
+        DayPeriod.DAY -> if (isSolarAfternoon) 0.74f else 0.26f
+        DayPeriod.SUNSET, DayPeriod.NIGHT -> 0.88f
+    }
+}
+
+private fun customPhotoSmoothstep(edge0: Float, edge1: Float, x: Float): Float {
+    val span = edge1 - edge0
+    if (kotlin.math.abs(span) < 0.0001f) return if (x >= edge1) 1f else 0f
+    val t = ((x - edge0) / span).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
+
+/**
+ * Especificação dos overlays fotográficos aplicados sobre a fotografia pessoal (Modo B).
+ * Mantém o centro da foto nítido e luminoso; nunca aplica gotas ou geada no vidro nem
+ * simulação de vento.
+ * - Animado (> 2 GB): 2 camadas *parallax* de chuva/neve + relâmpago animado de 4 impulsos;
+ * - Estático (<= 2 GB): 1 camada limpa e bem doseada em Chuva, Trovoada (+ relâmpago distante
+ *   subtil) e Neve, com zero loops contínuos.
+ */
+internal data class CustomPhotoOverlaySpec(
+    val sunGlowStrength: Float,
+    val upperCloudsAlpha: Float,
+    val stormCanopyAlpha: Float,
+    val lowMistAlpha: Float,
+    val rainFarAlpha: Float,
+    val rainNearAlpha: Float,
+    val snowFarAlpha: Float,
+    val snowNearAlpha: Float,
+    val moodTintColor: Color,
+    val moodTintAlpha: Float,
+    val needLightning: Boolean,
+    val staticLightningBoltAlpha: Float,
+    val staticLightningAmbientAlpha: Float,
 )
 
-private data class SnowFlake(
+private data class SunMote(
     val xFraction: Float,
-    val yOffset: Float,
-    val radiusDp: Float,
-    val speedPerSec: Float,
-    val driftAmplitudeFraction: Float,
-    val driftFreqRad: Float,
+    val yFraction: Float,
+    val radiusFraction: Float,
+    val vxPerSec: Float,
+    val vyPerSec: Float,
     val phaseRad: Float,
     val alpha: Float,
 )
 
+internal fun resolveCustomPhotoOverlaySpec(
+    condition: WeatherCondition,
+    intensity: CustomPhotoWeatherIntensity,
+    isNight: Boolean,
+    isAnimated: Boolean,
+    isDryStorm: Boolean = false,
+): CustomPhotoOverlaySpec {
+    if (intensity == CustomPhotoWeatherIntensity.OFF) {
+        return CustomPhotoOverlaySpec(
+            sunGlowStrength = 0f,
+            upperCloudsAlpha = 0f,
+            stormCanopyAlpha = 0f,
+            lowMistAlpha = 0f,
+            rainFarAlpha = 0f,
+            rainNearAlpha = 0f,
+            snowFarAlpha = 0f,
+            snowNearAlpha = 0f,
+            moodTintColor = Color.Transparent,
+            moodTintAlpha = 0f,
+            needLightning = false,
+            staticLightningBoltAlpha = 0f,
+            staticLightningAmbientAlpha = 0f,
+        )
+    }
+
+    val scale = if (intensity == CustomPhotoWeatherIntensity.NORMAL) 1.0f else 0.62f
+    val isDaytime = !isNight
+
+    return when (condition) {
+        WeatherCondition.CLEAR -> CustomPhotoOverlaySpec(
+            sunGlowStrength = if (isDaytime) scale else 0f,
+            upperCloudsAlpha = 0f,
+            stormCanopyAlpha = 0f,
+            lowMistAlpha = 0f,
+            rainFarAlpha = 0f,
+            rainNearAlpha = 0f,
+            snowFarAlpha = 0f,
+            snowNearAlpha = 0f,
+            moodTintColor = if (isDaytime) Color(0xFFFFCD73) else Color.Transparent,
+            moodTintAlpha = if (isDaytime) (0.09f * scale) else 0f,
+            needLightning = false,
+            staticLightningBoltAlpha = 0f,
+            staticLightningAmbientAlpha = 0f,
+        )
+
+        WeatherCondition.PARTLY_CLOUDY -> CustomPhotoOverlaySpec(
+            sunGlowStrength = if (isDaytime) (0.58f * scale) else 0f,
+            upperCloudsAlpha = (if (isDaytime) 0.34f else 0.22f) * scale,
+            stormCanopyAlpha = 0f,
+            lowMistAlpha = 0f,
+            rainFarAlpha = 0f,
+            rainNearAlpha = 0f,
+            snowFarAlpha = 0f,
+            snowNearAlpha = 0f,
+            moodTintColor = Color.Transparent,
+            moodTintAlpha = 0f,
+            needLightning = false,
+            staticLightningBoltAlpha = 0f,
+            staticLightningAmbientAlpha = 0f,
+        )
+
+        WeatherCondition.CLOUDY -> CustomPhotoOverlaySpec(
+            sunGlowStrength = 0f,
+            upperCloudsAlpha = (if (isDaytime) 0.44f else 0.28f) * scale,
+            stormCanopyAlpha = 0f,
+            lowMistAlpha = 0.14f * scale,
+            rainFarAlpha = 0f,
+            rainNearAlpha = 0f,
+            snowFarAlpha = 0f,
+            snowNearAlpha = 0f,
+            moodTintColor = Color(0xFF475569),
+            moodTintAlpha = 0.08f * scale,
+            needLightning = false,
+            staticLightningBoltAlpha = 0f,
+            staticLightningAmbientAlpha = 0f,
+        )
+
+        WeatherCondition.FOG -> CustomPhotoOverlaySpec(
+            sunGlowStrength = 0f,
+            upperCloudsAlpha = 0f,
+            stormCanopyAlpha = 0f,
+            lowMistAlpha = (if (intensity == CustomPhotoWeatherIntensity.NORMAL) 0.68f else 0.46f),
+            rainFarAlpha = 0f,
+            rainNearAlpha = 0f,
+            snowFarAlpha = 0f,
+            snowNearAlpha = 0f,
+            moodTintColor = if (isNight) Color(0xFF1E293B) else Color(0xFFD2DEEB),
+            moodTintAlpha = 0.12f * scale,
+            needLightning = false,
+            staticLightningBoltAlpha = 0f,
+            staticLightningAmbientAlpha = 0f,
+        )
+
+        WeatherCondition.RAIN -> CustomPhotoOverlaySpec(
+            sunGlowStrength = 0f,
+            upperCloudsAlpha = (if (isDaytime) 0.30f else 0.20f) * scale,
+            stormCanopyAlpha = 0f,
+            lowMistAlpha = (if (isAnimated) 0.14f else 0.20f) * scale,
+            rainFarAlpha = (if (isAnimated) 0.44f else 0.36f) * scale,
+            rainNearAlpha = if (isAnimated) (0.58f * scale) else 0f,
+            snowFarAlpha = 0f,
+            snowNearAlpha = 0f,
+            moodTintColor = Color(0xFF122036),
+            moodTintAlpha = (if (isAnimated) 0.12f else 0.14f) * scale,
+            needLightning = false,
+            staticLightningBoltAlpha = 0f,
+            staticLightningAmbientAlpha = 0f,
+        )
+
+        WeatherCondition.STORM -> CustomPhotoOverlaySpec(
+            sunGlowStrength = 0f,
+            upperCloudsAlpha = 0f,
+            stormCanopyAlpha = (if (isDaytime) 0.34f else 0.28f) * scale,
+            lowMistAlpha = (if (isAnimated) 0.16f else 0.22f) * scale,
+            rainFarAlpha = if (isDryStorm) 0f else (if (isAnimated) 0.52f else 0.40f) * scale,
+            rainNearAlpha = if (!isDryStorm && isAnimated) (0.66f * scale) else 0f,
+            snowFarAlpha = 0f,
+            snowNearAlpha = 0f,
+            moodTintColor = Color(0xFF0B1426),
+            moodTintAlpha = (if (isAnimated) 0.16f else 0.18f) * scale,
+            needLightning = true,
+            staticLightningBoltAlpha = if (isAnimated) 0f else (0.38f * scale),
+            staticLightningAmbientAlpha = if (isAnimated) 0f else (0.24f * scale),
+        )
+
+        WeatherCondition.SNOW -> CustomPhotoOverlaySpec(
+            sunGlowStrength = 0f,
+            upperCloudsAlpha = 0.20f * scale,
+            stormCanopyAlpha = 0f,
+            lowMistAlpha = (if (isAnimated) 0.18f else 0.24f) * scale,
+            rainFarAlpha = 0f,
+            rainNearAlpha = 0f,
+            snowFarAlpha = (if (isAnimated) 0.56f else 0.44f) * scale,
+            snowNearAlpha = if (isAnimated) (0.72f * scale) else 0f,
+            moodTintColor = if (isNight) Color(0xFF15253E) else Color(0xFFC3D7F0),
+            moodTintAlpha = 0.10f * scale,
+            needLightning = false,
+            staticLightningBoltAlpha = 0f,
+            staticLightningAmbientAlpha = 0f,
+        )
+    }
+}
+
 /**
- * Camada visual de Foto Personalizada com meteorologia subtil ao estilo Google Pixel
- * (sem `sky_mask` nem `water_mask`):
- * - Carrega `filesDir/wallpapers/custom_photo.webp` com invalidação por [photoUpdatedAt];
- * - Aplica efeitos atmosféricos discretos conforme [WeatherState] e [DayPeriod];
- * - Aplica véu azul-noite suave em [DayPeriod.NIGHT] quando [nightDimmingEnabled] está ativo;
- * - Adapta os *scrims* superior e inferior automaticamente a [topLuma] e [bottomLuma];
- * - Respeita `ultraLight` (metade das partículas ou atmosfera estática leve).
+ * **Modo B — Foto Personalizada com Efeitos Meteorológicos Fotográficos** (zero efeito de vidro):
+ * - Mantém a fotografia do utilizador sempre nítida e limpa no centro (`ContentScale.Crop`);
+ * - Aplica overlays fotográficos `.webp` (`pack_06_upper_clouds`, `pack_07_storm_canopy`,
+ *   `pack_05_low_mist`, `pack_08_forked_lightning`, `pack_rain_curtains` e `pack_winter_snow_sky`)
+ *   + brilho solar suave no canto superior direito;
+ * - Respeita integralmente o perfil de RAM ([SkyMotionMode] + [LocalPerformanceProfile]):
+ *   - Animado (`> 2 GB`): 30 FPS com *tiling* parallax em 2 camadas, deriva de nuvens/neblina,
+ *     partículas douradas de sol e relâmpagos de 4 impulsos;
+ *   - Estático (`<= 2 GB`): zero loops contínuos e sem congelar chuva/neve no ecrã;
+ * - ZERO gotas de água no vidro e ZERO geada nas bordas.
  */
 @Composable
 fun CustomPhotoWeatherLayer(
@@ -95,46 +305,121 @@ fun CustomPhotoWeatherLayer(
     nightDimmingEnabled: Boolean = true,
     topLuma: Float = 0.5f,
     bottomLuma: Float = 0.5f,
+    skyMotionMode: SkyMotionMode = SkyMotionMode.AUTO,
+    domainCondition: DomainWeatherCondition? = null,
+    solarElevationDeg: Float = Float.NaN,
+    isSolarAfternoon: Boolean = false,
+    sunArcProgress: Float = Float.NaN,
     extraScrimAlpha: Float = 0f,
     extraScrimAlphaProvider: (() -> Float)? = null,
     showReadabilityScrim: Boolean = true,
     onPhotoInvalid: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val profile = LocalPerformanceProfile.current
-    val ultraLight = profile.ultraLightActive
     val latestOnPhotoInvalid by rememberUpdatedState(onPhotoInvalid)
+
+    val motionProfile = remember(
+        skyMotionMode,
+        profile.totalRamBytes,
+        profile.isSystemLowRamDevice,
+    ) {
+        resolveEffectiveSkyMotionProfile(
+            skyMotionMode = skyMotionMode,
+            totalRamBytes = profile.totalRamBytes,
+            isSystemLowRam = profile.isSystemLowRamDevice,
+        )
+    }
+    val isAnimated = motionProfile.isAnimated
 
     val photoBitmap by rememberCustomPhotoImageBitmap(
         photoUpdatedAt = photoUpdatedAt,
-        maxWidthPx = profile.maxWallpaperWidthPx,
-        maxHeightPx = profile.maxWallpaperHeightPx,
-        preferRgb565 = profile.preferRgb565,
+        maxWidthPx = if (isAnimated) 1920 else profile.maxWallpaperWidthPx.coerceAtMost(1280),
+        maxHeightPx = if (isAnimated) 1080 else profile.maxWallpaperHeightPx.coerceAtMost(720),
+        preferRgb565 = !isAnimated || profile.preferRgb565,
         onInvalid = { latestOnPhotoInvalid() },
     )
 
-    val condition = weatherState.condition
-    val isDaytime = dayPeriod != DayPeriod.NIGHT
-    val isNight = dayPeriod == DayPeriod.NIGHT
-    val weatherActive = weatherIntensity != CustomPhotoWeatherIntensity.OFF
-
-    val needsContinuousClock = weatherActive && when (condition) {
-        WeatherCondition.RAIN,
-        WeatherCondition.STORM,
-        WeatherCondition.SNOW,
-        -> true
-        WeatherCondition.CLEAR,
-        WeatherCondition.PARTLY_CLOUDY,
-        WeatherCondition.CLOUDY,
-        WeatherCondition.FOG,
-        -> !ultraLight
+    val condition = domainCondition?.toCoreWeatherCondition() ?: weatherState.condition
+    val isDryStorm = domainCondition == DomainWeatherCondition.STORM_DRY
+    val isNight = if (solarElevationDeg.isFinite()) solarElevationDeg <= -4.5f else dayPeriod == DayPeriod.NIGHT
+    val nightDimmingAlpha = remember(nightDimmingEnabled, dayPeriod, solarElevationDeg) {
+        resolveCustomPhotoNightDimmingAlpha(
+            nightDimmingEnabled = nightDimmingEnabled,
+            dayPeriod = dayPeriod,
+            solarElevationDeg = solarElevationDeg,
+        )
     }
+    val solarGlowOriginX = remember(dayPeriod, solarElevationDeg, isSolarAfternoon, sunArcProgress) {
+        resolveCustomPhotoSolarGlowOriginX(
+            dayPeriod = dayPeriod,
+            solarElevationDeg = solarElevationDeg,
+            isSolarAfternoon = isSolarAfternoon,
+            sunArcProgress = sunArcProgress,
+        )
+    }
+    val overlaySpec = remember(condition, weatherIntensity, isNight, isAnimated, isDryStorm, solarElevationDeg) {
+        val base = resolveCustomPhotoOverlaySpec(
+            condition = condition,
+            intensity = weatherIntensity,
+            isNight = isNight,
+            isAnimated = isAnimated,
+            isDryStorm = isDryStorm,
+        )
+        if (solarElevationDeg.isFinite() && base.sunGlowStrength > 0f) {
+            val twilightFade = customPhotoSmoothstep(-4f, 4f, solarElevationDeg)
+            base.copy(sunGlowStrength = (base.sunGlowStrength * twilightFade).coerceIn(0f, 1f))
+        } else {
+            base
+        }
+    }
+
+    val needUpperClouds = overlaySpec.upperCloudsAlpha > 0.008f
+    val needStormCanopy = overlaySpec.stormCanopyAlpha > 0.008f
+    val needLowMist = overlaySpec.lowMistAlpha > 0.008f
+    val needLightning = overlaySpec.needLightning
+    val needRainCurtains = overlaySpec.rainFarAlpha > 0.008f || overlaySpec.rainNearAlpha > 0.008f
+    val needWinterSnow = overlaySpec.snowFarAlpha > 0.008f || overlaySpec.snowNearAlpha > 0.008f
+
+    var photoOverlays by remember {
+        mutableStateOf(ActiveCustomPhotoOverlays(tier = motionProfile.decodeTier))
+    }
+    LaunchedEffect(
+        motionProfile.decodeTier,
+        needUpperClouds,
+        needStormCanopy,
+        needLowMist,
+        needLightning,
+        needRainCurtains,
+        needWinterSnow,
+    ) {
+        photoOverlays = MinimalSkyAssetCache.loadCustomPhotoOverlays(
+            context = context,
+            tier = motionProfile.decodeTier,
+            needUpperClouds = needUpperClouds,
+            needStormCanopy = needStormCanopy,
+            needLowMist = needLowMist,
+            needLightning = needLightning,
+            needRainCurtains = needRainCurtains,
+            needWinterSnow = needWinterSnow,
+        )
+    }
+
+    val hasActiveAnimation = isAnimated && (
+        needRainCurtains ||
+            needWinterSnow ||
+            needUpperClouds ||
+            needStormCanopy ||
+            needLowMist ||
+            overlaySpec.sunGlowStrength > 0.01f
+        )
 
     val lifecycleOwner = LocalLifecycleOwner.current
     var elapsedSeconds by remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(needsContinuousClock, ultraLight, lifecycleOwner) {
-        if (!needsContinuousClock) {
+    LaunchedEffect(hasActiveAnimation, lifecycleOwner) {
+        if (!hasActiveAnimation) {
             elapsedSeconds = 0f
             return@LaunchedEffect
         }
@@ -146,9 +431,9 @@ fun CustomPhotoWeatherLayer(
                     if (lastNanos == 0L) {
                         lastNanos = frameNanos
                         lastEmitNanos = frameNanos
-                    } else if (!ultraLight || (frameNanos - lastEmitNanos) >= ULTRA_LIGHT_FRAME_INTERVAL_NANOS) {
+                    } else if ((frameNanos - lastEmitNanos) >= MINIMAL_SKY_ANIMATED_FRAME_NANOS) {
                         val dt = ((frameNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.1f)
-                        elapsedSeconds = (elapsedSeconds + dt) % 3600f
+                        elapsedSeconds = (elapsedSeconds + dt) % 14_400f
                         lastNanos = frameNanos
                         lastEmitNanos = frameNanos
                     }
@@ -157,62 +442,57 @@ fun CustomPhotoWeatherLayer(
         }
     }
 
-    // Clarão atmosférico breve e suave junto à margem superior em trovoada.
-    val stormFlashAlpha = remember { Animatable(0f) }
-    var stormFlashX by remember { mutableFloatStateOf(0.55f) }
-    val isStormActive = weatherActive && condition == WeatherCondition.STORM
+    // Sequência de 4 impulsos de relâmpago em trovoada (apenas Animado)
+    val lightningBoltAlpha = remember { Animatable(0f) }
+    val lightningAmbientAlpha = remember { Animatable(0f) }
+    var lightningOffsetX by remember { mutableFloatStateOf(0f) }
+    var lightningFlipX by remember { mutableStateOf(false) }
 
-    LaunchedEffect(isStormActive, weatherIntensity, ultraLight, lifecycleOwner) {
-        if (!isStormActive) {
-            stormFlashAlpha.snapTo(0f)
+    LaunchedEffect(needLightning, isAnimated, weatherIntensity, lifecycleOwner) {
+        if (!needLightning || !isAnimated) {
+            lightningBoltAlpha.snapTo(0f)
+            lightningAmbientAlpha.snapTo(0f)
             return@LaunchedEffect
         }
-        val peakAlpha = when {
-            ultraLight -> 0.22f
-            weatherIntensity == CustomPhotoWeatherIntensity.NORMAL -> 0.42f
-            else -> 0.28f
-        }
+        val peakScale = if (weatherIntensity == CustomPhotoWeatherIntensity.NORMAL) 0.72f else 0.48f
         val rng = Random(4207)
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
-                val waitMs = if (ultraLight) {
-                    rng.nextLong(8_500L, 15_000L)
-                } else {
-                    rng.nextLong(5_500L, 11_500L)
-                }
-                delay(waitMs)
-                stormFlashX = 0.20f + rng.nextFloat() * 0.60f
-                stormFlashAlpha.animateTo(peakAlpha, animationSpec = tween(durationMillis = 55))
-                stormFlashAlpha.animateTo(0f, animationSpec = tween(durationMillis = 260))
-                if (!ultraLight && rng.nextFloat() < 0.35f) {
-                    delay(110L)
-                    stormFlashAlpha.animateTo(peakAlpha * 0.62f, animationSpec = tween(durationMillis = 45))
-                    stormFlashAlpha.animateTo(0f, animationSpec = tween(durationMillis = 300))
-                }
+                delay(rng.nextLong(6_000L, 14_000L))
+                lightningOffsetX = (rng.nextFloat() * 0.36f) - 0.18f
+                lightningFlipX = rng.nextBoolean()
+
+                lightningBoltAlpha.snapTo(0.85f * peakScale)
+                lightningAmbientAlpha.snapTo(0.75f * peakScale)
+                delay(65L)
+                lightningBoltAlpha.snapTo(0.16f * peakScale)
+                lightningAmbientAlpha.snapTo(0.12f * peakScale)
+                delay(55L)
+                lightningBoltAlpha.snapTo(0.78f * peakScale)
+                lightningAmbientAlpha.snapTo(0.62f * peakScale)
+                delay(110L)
+                lightningBoltAlpha.animateTo(0f, animationSpec = tween(durationMillis = 90))
+                lightningAmbientAlpha.animateTo(0f, animationSpec = tween(durationMillis = 120))
             }
         }
     }
 
-    val rainStreaks = remember(weatherIntensity, ultraLight) {
-        buildRainStreaks(weatherIntensity, ultraLight)
-    }
-    val snowFlakes = remember(weatherIntensity, ultraLight) {
-        buildSnowFlakes(weatherIntensity, ultraLight)
-    }
+    val sunMotes = remember(isAnimated) { if (isAnimated) buildSunMotes() else emptyList() }
     val beamPath = remember { Path() }
+    val skewMatrix = remember { Matrix() }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(Color(0xFF090C12)),
     ) {
-        // 1. Foto personalizada com ContentScale.Crop
+        // 1. Foto personalizada nítida e limpa no centro (ContentScale.Crop)
         photoBitmap?.let { bitmap ->
             Image(
                 bitmap = bitmap,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                filterQuality = if (ultraLight) FilterQuality.Low else FilterQuality.Medium,
+                filterQuality = if (!isAnimated) FilterQuality.Low else FilterQuality.Medium,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -222,7 +502,6 @@ fun CustomPhotoWeatherLayer(
             modifier = Modifier
                 .fillMaxSize()
                 .drawWithCache {
-                    val nightActive = nightDimmingEnabled && isNight
                     val clampedTopLuma = topLuma.coerceIn(0f, 1f)
                     val clampedBottomLuma = bottomLuma.coerceIn(0f, 1f)
                     val topScrimAlpha = (0.16f + clampedTopLuma * 0.42f).coerceIn(0.16f, 0.58f)
@@ -253,8 +532,8 @@ fun CustomPhotoWeatherLayer(
                     }
 
                     onDrawBehind {
-                        if (nightActive) {
-                            drawRect(color = NightDimmingColor.copy(alpha = NIGHT_DIMMING_ALPHA))
+                        if (nightDimmingAlpha > 0.002f) {
+                            drawRect(color = NightDimmingColor.copy(alpha = nightDimmingAlpha))
                         }
                         if (topBrush != null) {
                             drawRect(brush = topBrush)
@@ -266,93 +545,181 @@ fun CustomPhotoWeatherLayer(
                 },
         )
 
-        // 3. Camada atmosférica meteorológica subtil (estilo Pixel)
-        if (weatherActive) {
+        // 3. Overlays meteorológicos fotográficos (100% atmosféricos, ZERO efeito de vidro)
+        if (weatherIntensity != CustomPhotoWeatherIntensity.OFF) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                when (condition) {
-                    WeatherCondition.CLEAR -> {
-                        if (isDaytime) {
-                            drawSolarGlowOverlay(
-                                dayPeriod = dayPeriod,
-                                intensity = weatherIntensity,
-                                timeSec = elapsedSeconds,
-                                strengthScale = 1f,
-                                beamPath = beamPath,
+                val timeSec = if (isAnimated) elapsedSeconds else 0f
+
+                // 3.1 Tonalidade atmosférica ligeira (nunca escurece nem lava a foto)
+                if (overlaySpec.moodTintAlpha > 0.004f) {
+                    drawRect(color = overlaySpec.moodTintColor.copy(alpha = overlaySpec.moodTintAlpha))
+                }
+
+                // 3.2 Nuvens suaves no topo (pack_06_upper_clouds / pack_07_storm_canopy)
+                val upperBmp = photoOverlays.upperClouds
+                if (upperBmp != null && overlaySpec.upperCloudsAlpha > 0.008f) {
+                    val cloudTint = if (isNight) Color(0xFF6B85B3) else Color.White
+                    drawDriftingOverlayPlate(
+                        bitmap = upperBmp,
+                        alpha = overlaySpec.upperCloudsAlpha,
+                        tintColor = cloudTint,
+                        isStormCanopy = false,
+                        timeSec = timeSec,
+                        isAnimated = isAnimated,
+                    )
+                }
+
+                val stormBmp = photoOverlays.stormCanopy
+                if (stormBmp != null && overlaySpec.stormCanopyAlpha > 0.008f) {
+                    val stormTint = if (isNight) Color(0xFF566B92) else Color(0xFFD0D8E4)
+                    drawDriftingOverlayPlate(
+                        bitmap = stormBmp,
+                        alpha = overlaySpec.stormCanopyAlpha,
+                        tintColor = stormTint,
+                        isStormCanopy = true,
+                        timeSec = timeSec,
+                        isAnimated = isAnimated,
+                    )
+                }
+
+                // 3.3 Brilho solar suave + feixes volumétricos + partículas douradas no ar (sem vidro)
+                if (overlaySpec.sunGlowStrength > 0.01f) {
+                    drawSolarGlowOverlay(
+                        dayPeriod = dayPeriod,
+                        intensity = weatherIntensity,
+                        timeSec = timeSec,
+                        strengthScale = overlaySpec.sunGlowStrength,
+                        originXFraction = solarGlowOriginX,
+                        beamPath = beamPath,
+                    )
+                    if (isAnimated && sunMotes.isNotEmpty()) {
+                        drawSunMotes(
+                            motes = sunMotes,
+                            timeSec = timeSec,
+                            strength = overlaySpec.sunGlowStrength,
+                        )
+                    }
+                }
+
+                // 3.4 Relâmpago fotográfico (animado em 4 impulsos ou distante subtil no Estático)
+                val boltFlash = if (isAnimated) lightningBoltAlpha.value else overlaySpec.staticLightningBoltAlpha
+                val ambientFlash = if (isAnimated) lightningAmbientAlpha.value else overlaySpec.staticLightningAmbientAlpha
+                if (boltFlash > 0.01f || ambientFlash > 0.01f) {
+                    drawPhotographicLightning(
+                        boltBitmap = photoOverlays.forkedLightning,
+                        boltAlpha = boltFlash,
+                        ambientAlpha = ambientFlash,
+                        offsetXFraction = if (isAnimated) lightningOffsetX else 0.08f,
+                        flipX = if (isAnimated) lightningFlipX else false,
+                    )
+                }
+
+                // 3.5 Chuva / Neve fotográfica (queda natural fixa sem vento; camada única limpa no Estático)
+                val scaleH = (size.height / 1080f).coerceAtLeast(0.6f)
+                val rainBmp = photoOverlays.rainCurtains
+                if (rainBmp != null && overlaySpec.rainFarAlpha > 0.008f) {
+                    if (isAnimated) {
+                        drawParallaxTiledPrecipitation(
+                            tile = rainBmp,
+                            tileSizePx = 512f * scaleH,
+                            speedXPerSec = -36f,
+                            speedYPerSec = 410f,
+                            skewDeg = RAIN_NATURAL_SKEW_DEG,
+                            alpha = overlaySpec.rainFarAlpha,
+                            timeSec = timeSec,
+                            phaseOffsetX = 0f,
+                            phaseOffsetY = 0f,
+                            matrix = skewMatrix,
+                        )
+                        if (overlaySpec.rainNearAlpha > 0.008f) {
+                            drawParallaxTiledPrecipitation(
+                                tile = rainBmp,
+                                tileSizePx = 768f * scaleH,
+                                speedXPerSec = -72f,
+                                speedYPerSec = 820f,
+                                skewDeg = RAIN_NATURAL_SKEW_DEG,
+                                alpha = overlaySpec.rainNearAlpha,
+                                timeSec = timeSec,
+                                phaseOffsetX = 160f,
+                                phaseOffsetY = -210f,
+                                matrix = skewMatrix,
                             )
                         }
+                    } else {
+                        drawParallaxTiledPrecipitation(
+                            tile = rainBmp,
+                            tileSizePx = 680f * scaleH,
+                            speedXPerSec = 0f,
+                            speedYPerSec = 0f,
+                            skewDeg = RAIN_NATURAL_SKEW_DEG,
+                            alpha = overlaySpec.rainFarAlpha,
+                            timeSec = 0f,
+                            phaseOffsetX = 48f,
+                            phaseOffsetY = 24f,
+                            matrix = skewMatrix,
+                            edgeFade = true,
+                        )
                     }
+                }
 
-                    WeatherCondition.PARTLY_CLOUDY -> {
-                        if (isDaytime) {
-                            drawSolarGlowOverlay(
-                                dayPeriod = dayPeriod,
-                                intensity = weatherIntensity,
-                                timeSec = elapsedSeconds,
-                                strengthScale = 0.52f,
-                                beamPath = beamPath,
+                val snowBmp = photoOverlays.winterSnow
+                if (snowBmp != null && overlaySpec.snowFarAlpha > 0.008f) {
+                    if (isAnimated) {
+                        drawParallaxTiledPrecipitation(
+                            tile = snowBmp,
+                            tileSizePx = 512f * scaleH,
+                            speedXPerSec = 3.2f,
+                            speedYPerSec = 30f,
+                            skewDeg = SNOW_NATURAL_SKEW_DEG,
+                            alpha = overlaySpec.snowFarAlpha,
+                            timeSec = timeSec,
+                            phaseOffsetX = 0f,
+                            phaseOffsetY = 0f,
+                            matrix = skewMatrix,
+                        )
+                        if (overlaySpec.snowNearAlpha > 0.008f) {
+                            drawParallaxTiledPrecipitation(
+                                tile = snowBmp,
+                                tileSizePx = 896f * scaleH,
+                                speedXPerSec = -5.5f,
+                                speedYPerSec = 68f,
+                                skewDeg = SNOW_NATURAL_SKEW_DEG,
+                                alpha = overlaySpec.snowNearAlpha,
+                                timeSec = timeSec,
+                                phaseOffsetX = 200f,
+                                phaseOffsetY = -160f,
+                                matrix = skewMatrix,
                             )
                         }
-                        drawEdgeMistOverlay(
-                            intensity = weatherIntensity,
-                            timeSec = elapsedSeconds,
-                            densityScale = 0.45f,
-                            isNight = isNight,
+                    } else {
+                        drawParallaxTiledPrecipitation(
+                            tile = snowBmp,
+                            tileSizePx = 820f * scaleH,
+                            speedXPerSec = 0f,
+                            speedYPerSec = 0f,
+                            skewDeg = SNOW_NATURAL_SKEW_DEG,
+                            alpha = overlaySpec.snowFarAlpha,
+                            timeSec = 0f,
+                            phaseOffsetX = 96f,
+                            phaseOffsetY = 40f,
+                            matrix = skewMatrix,
+                            softenCenter = true,
                         )
                     }
+                }
 
-                    WeatherCondition.CLOUDY -> {
-                        drawEdgeMistOverlay(
-                            intensity = weatherIntensity,
-                            timeSec = elapsedSeconds,
-                            densityScale = 0.72f,
-                            isNight = isNight,
-                        )
-                    }
-
-                    WeatherCondition.FOG -> {
-                        drawEdgeMistOverlay(
-                            intensity = weatherIntensity,
-                            timeSec = elapsedSeconds,
-                            densityScale = 1.15f,
-                            isNight = isNight,
-                        )
-                    }
-
-                    WeatherCondition.RAIN -> {
-                        drawCoolRainWash(
-                            intensity = weatherIntensity,
-                            isStorm = false,
-                        )
-                        drawRainStreaks(
-                            streaks = rainStreaks,
-                            timeSec = elapsedSeconds,
-                        )
-                    }
-
-                    WeatherCondition.STORM -> {
-                        drawCoolRainWash(
-                            intensity = weatherIntensity,
-                            isStorm = true,
-                        )
-                        drawRainStreaks(
-                            streaks = rainStreaks,
-                            timeSec = elapsedSeconds,
-                        )
-                        val flash = stormFlashAlpha.value
-                        if (flash > 0.005f) {
-                            drawStormTopFlash(
-                                flashAlpha = flash,
-                                horizontalFraction = stormFlashX,
-                            )
-                        }
-                    }
-
-                    WeatherCondition.SNOW -> {
-                        drawSnowFlakes(
-                            flakes = snowFlakes,
-                            timeSec = elapsedSeconds,
-                        )
-                    }
+                // 3.6 Bruma fotográfica translúcida na base (pack_05_low_mist)
+                val mistBmp = photoOverlays.lowMist
+                if (mistBmp != null && overlaySpec.lowMistAlpha > 0.008f) {
+                    val mistTint = if (isNight) Color(0xFF5A739C) else Color.White
+                    drawDriftingOverlayPlate(
+                        bitmap = mistBmp,
+                        alpha = overlaySpec.lowMistAlpha,
+                        tintColor = mistTint,
+                        isStormCanopy = false,
+                        timeSec = timeSec * 0.55f,
+                        isAnimated = isAnimated,
+                    )
                 }
             }
         }
@@ -437,6 +804,7 @@ private fun DrawScope.drawSolarGlowOverlay(
     intensity: CustomPhotoWeatherIntensity,
     timeSec: Float,
     strengthScale: Float,
+    originXFraction: Float,
     beamPath: Path,
 ) {
     val isNormal = intensity == CustomPhotoWeatherIntensity.NORMAL
@@ -450,11 +818,11 @@ private fun DrawScope.drawSolarGlowOverlay(
         else -> Color(0xFFFFDF9E)
     }
 
-    val origin = Offset(x = size.width * 0.88f, y = -size.height * 0.04f)
+    val clampedOriginX = originXFraction.coerceIn(0.12f, 0.88f)
+    val origin = Offset(x = size.width * clampedOriginX, y = -size.height * 0.04f)
     val baseRadius = max(size.width, size.height) * (if (isNormal) 0.58f else 0.44f) * breathe
     val peakAlpha = (if (isNormal) 0.30f else 0.22f) * strengthScale
 
-    // Brilho solar difuso sem disco sólido, em BlendMode.Screen.
     drawRect(
         brush = Brush.radialGradient(
             0.00f to baseColor.copy(alpha = peakAlpha),
@@ -467,22 +835,27 @@ private fun DrawScope.drawSolarGlowOverlay(
         blendMode = BlendMode.Screen,
     )
 
-    // Em NORMAL, 2 feixes suaves diagonais vindos do canto superior.
     if (isNormal) {
         val beamShimmer1 = 0.88f + 0.12f * sin(timeSec * 0.35f)
         val beamShimmer2 = 0.88f + 0.12f * sin(timeSec * 0.28f + 1.8f)
+        // Direciona os feixes suavemente para o lado oposto da origem solar (manhã esq->dir, tarde dir->esq)
+        val dir = if (clampedOriginX < 0.5f) 1f else -1f
+        val far1A = (clampedOriginX + dir * 0.42f).coerceIn(0.06f, 0.94f)
+        val far1B = (clampedOriginX + dir * 0.24f).coerceIn(0.06f, 0.94f)
+        val far2A = (clampedOriginX + dir * 0.22f).coerceIn(0.06f, 0.94f)
+        val far2B = (clampedOriginX + dir * 0.06f).coerceIn(0.06f, 0.94f)
         drawSoftSunBeam(
             path = beamPath,
             origin = origin,
-            farStart = Offset(size.width * 0.38f, size.height * 0.64f),
-            farEnd = Offset(size.width * 0.56f, size.height * 0.72f),
+            farStart = Offset(size.width * far1A, size.height * 0.64f),
+            farEnd = Offset(size.width * far1B, size.height * 0.72f),
             color = baseColor.copy(alpha = 0.11f * strengthScale * beamShimmer1),
         )
         drawSoftSunBeam(
             path = beamPath,
             origin = origin,
-            farStart = Offset(size.width * 0.60f, size.height * 0.74f),
-            farEnd = Offset(size.width * 0.78f, size.height * 0.80f),
+            farStart = Offset(size.width * far2A, size.height * 0.74f),
+            farEnd = Offset(size.width * far2B, size.height * 0.80f),
             color = outerColor.copy(alpha = 0.085f * strengthScale * beamShimmer2),
         )
     }
@@ -515,254 +888,59 @@ private fun DrawScope.drawSoftSunBeam(
     )
 }
 
-private fun DrawScope.drawCoolRainWash(
-    intensity: CustomPhotoWeatherIntensity,
-    isStorm: Boolean,
-) {
-    val alpha = when {
-        isStorm && intensity == CustomPhotoWeatherIntensity.NORMAL -> 0.15f
-        isStorm -> 0.10f
-        intensity == CustomPhotoWeatherIntensity.NORMAL -> 0.11f
-        else -> 0.07f
-    }
-    drawRect(color = Color(0xFF152942).copy(alpha = alpha))
-}
-
-private fun DrawScope.drawRainStreaks(
-    streaks: List<RainStreak>,
+private fun DrawScope.drawSunMotes(
+    motes: List<SunMote>,
     timeSec: Float,
+    strength: Float,
 ) {
     val w = size.width
     val h = size.height
-    val strokeColor = Color(0xFFDCEBFF)
-
-    for (i in streaks.indices) {
-        val s = streaks[i]
-        val cycle = (s.yOffset + timeSec * s.speedPerSec) % 1.24f
-        val startY = (cycle - 0.12f) * h
-        val dy = s.lengthFraction * h
-        val dx = -dy * s.slantRatio
-        val startX = s.xFraction * w + (cycle - 0.5f) * (-0.08f * w)
-
-        drawLine(
-            color = strokeColor.copy(alpha = s.alpha),
-            start = Offset(startX, startY),
-            end = Offset(startX + dx, startY + dy),
-            strokeWidth = s.strokeDp.dp.toPx(),
-            cap = StrokeCap.Round,
-        )
-    }
-}
-
-private fun DrawScope.drawStormTopFlash(
-    flashAlpha: Float,
-    horizontalFraction: Float,
-) {
-    val center = Offset(x = size.width * horizontalFraction, y = -size.height * 0.04f)
-    val radius = size.width * 0.58f
-    drawRect(
-        brush = Brush.radialGradient(
-            0.00f to Color(0xFFEAF3FF).copy(alpha = flashAlpha),
-            0.40f to Color(0xFFC5DCFF).copy(alpha = flashAlpha * 0.48f),
-            0.78f to Color(0xFF9AC0F5).copy(alpha = flashAlpha * 0.10f),
-            1.00f to Color.Transparent,
-            center = center,
+    for (i in motes.indices) {
+        val m = motes[i]
+        val x = (((m.xFraction + m.vxPerSec * timeSec) % 1f) + 1f) % 1f * w
+        val y = (((m.yFraction + m.vyPerSec * timeSec) % 1f) + 1f) % 1f * h
+        val pulse = 0.6f + 0.4f * sin(timeSec * 1.1f + m.phaseRad)
+        val alpha = (m.alpha * pulse * strength).coerceIn(0f, 0.42f)
+        if (alpha <= 0.01f) continue
+        val radius = m.radiusFraction * size.minDimension
+        val center = Offset(x, y)
+        drawCircle(
+            brush = Brush.radialGradient(
+                0.00f to Color(0xFFFFF4C8).copy(alpha = alpha),
+                1.00f to Color.Transparent,
+                center = center,
+                radius = radius,
+            ),
             radius = radius,
-        ),
-        size = androidx.compose.ui.geometry.Size(size.width, size.height * 0.46f),
-        blendMode = BlendMode.Screen,
-    )
-}
-
-private fun DrawScope.drawSnowFlakes(
-    flakes: List<SnowFlake>,
-    timeSec: Float,
-) {
-    val w = size.width
-    val h = size.height
-    val flakeColor = Color(0xFFF3F8FF)
-
-    for (i in flakes.indices) {
-        val f = flakes[i]
-        val yCycle = (f.yOffset + timeSec * f.speedPerSec) % 1.12f
-        val cy = (yCycle - 0.06f) * h
-        val driftX = sin(timeSec * f.driftFreqRad + f.phaseRad) * f.driftAmplitudeFraction * w
-        val cx = ((f.xFraction * w + driftX) % w + w) % w
-        val radiusPx = f.radiusDp.dp.toPx()
-
-        // Halo suave exterior + núcleo translúcido sem alocações por frame.
-        drawCircle(
-            color = flakeColor.copy(alpha = f.alpha * 0.30f),
-            radius = radiusPx * 1.85f,
-            center = Offset(cx, cy),
-        )
-        drawCircle(
-            color = flakeColor.copy(alpha = f.alpha),
-            radius = radiusPx,
-            center = Offset(cx, cy),
+            center = center,
+            blendMode = BlendMode.Screen,
         )
     }
 }
 
-private fun DrawScope.drawEdgeMistOverlay(
-    intensity: CustomPhotoWeatherIntensity,
-    timeSec: Float,
-    densityScale: Float,
-    isNight: Boolean,
-) {
-    val isNormal = intensity == CustomPhotoWeatherIntensity.NORMAL
-    val baseAlpha = (if (isNormal) 0.18f else 0.12f) * densityScale
-    val mistColor = if (isNight) Color(0xFF8EA8C8) else Color(0xFFDDE7F2)
-    val drift1 = sin(timeSec * 0.11f) * size.width * 0.04f
-    val drift2 = sin(timeSec * 0.08f + 2.1f) * size.width * 0.04f
-
-    // Névoa lateral esquerda
-    drawRect(
-        brush = Brush.radialGradient(
-            0.00f to mistColor.copy(alpha = baseAlpha),
-            0.55f to mistColor.copy(alpha = baseAlpha * 0.38f),
-            1.00f to Color.Transparent,
-            center = Offset(x = -size.width * 0.04f + drift1, y = size.height * 0.62f),
-            radius = size.width * 0.46f,
-        ),
-    )
-
-    // Névoa lateral direita
-    drawRect(
-        brush = Brush.radialGradient(
-            0.00f to mistColor.copy(alpha = baseAlpha * 0.92f),
-            0.55f to mistColor.copy(alpha = baseAlpha * 0.34f),
-            1.00f to Color.Transparent,
-            center = Offset(x = size.width * 1.04f + drift2, y = size.height * 0.58f),
-            radius = size.width * 0.44f,
-        ),
-    )
-
-    // Névoa translúcida na margem inferior
-    drawRect(
-        brush = Brush.radialGradient(
-            0.00f to mistColor.copy(alpha = baseAlpha * 0.85f),
-            0.58f to mistColor.copy(alpha = baseAlpha * 0.30f),
-            1.00f to Color.Transparent,
-            center = Offset(x = size.width * 0.50f - drift1 * 0.6f, y = size.height * 1.08f),
-            radius = size.width * 0.62f,
-        ),
-    )
+private fun DomainWeatherCondition.toCoreWeatherCondition(): WeatherCondition = when (this) {
+    DomainWeatherCondition.CLEAR -> WeatherCondition.CLEAR
+    DomainWeatherCondition.PARTLY_CLOUDY -> WeatherCondition.PARTLY_CLOUDY
+    DomainWeatherCondition.CLOUDY -> WeatherCondition.CLOUDY
+    DomainWeatherCondition.FOG -> WeatherCondition.FOG
+    DomainWeatherCondition.RAIN -> WeatherCondition.RAIN
+    DomainWeatherCondition.SNOW -> WeatherCondition.SNOW
+    DomainWeatherCondition.STORM_DRY,
+    DomainWeatherCondition.STORM_WET,
+    -> WeatherCondition.STORM
 }
 
-private fun buildRainStreaks(
-    intensity: CustomPhotoWeatherIntensity,
-    ultraLight: Boolean,
-): List<RainStreak> {
-    if (intensity == CustomPhotoWeatherIntensity.OFF) return emptyList()
-    val rng = Random(1903)
-    val result = ArrayList<RainStreak>(48)
-
-    if (intensity == CustomPhotoWeatherIntensity.SUBTLE) {
-        val count = if (ultraLight) 13 else 26
-        repeat(count) {
-            result.add(
-                RainStreak(
-                    xFraction = rng.nextFloat() * 1.16f - 0.04f,
-                    yOffset = rng.nextFloat() * 1.24f,
-                    lengthFraction = 0.045f + rng.nextFloat() * 0.035f,
-                    speedPerSec = 0.72f + rng.nextFloat() * 0.34f,
-                    strokeDp = 0.9f + rng.nextFloat() * 0.35f,
-                    alpha = 0.16f + rng.nextFloat() * 0.12f,
-                    slantRatio = 0.22f,
-                ),
-            )
-        }
-    } else {
-        // 2 profundidades em NORMAL: fundo (longe) + frente (perto)
-        val farCount = if (ultraLight) 12 else 24
-        val nearCount = if (ultraLight) 11 else 22
-        repeat(farCount) {
-            result.add(
-                RainStreak(
-                    xFraction = rng.nextFloat() * 1.16f - 0.04f,
-                    yOffset = rng.nextFloat() * 1.24f,
-                    lengthFraction = 0.036f + rng.nextFloat() * 0.024f,
-                    speedPerSec = 0.62f + rng.nextFloat() * 0.22f,
-                    strokeDp = 0.8f + rng.nextFloat() * 0.25f,
-                    alpha = 0.12f + rng.nextFloat() * 0.09f,
-                    slantRatio = 0.20f,
-                ),
-            )
-        }
-        repeat(nearCount) {
-            result.add(
-                RainStreak(
-                    xFraction = rng.nextFloat() * 1.16f - 0.04f,
-                    yOffset = rng.nextFloat() * 1.24f,
-                    lengthFraction = 0.065f + rng.nextFloat() * 0.040f,
-                    speedPerSec = 0.96f + rng.nextFloat() * 0.38f,
-                    strokeDp = 1.15f + rng.nextFloat() * 0.45f,
-                    alpha = 0.22f + rng.nextFloat() * 0.14f,
-                    slantRatio = 0.24f,
-                ),
-            )
-        }
+private fun buildSunMotes(): List<SunMote> {
+    val rng = Random(3181)
+    return List(32) {
+        SunMote(
+            xFraction = rng.nextFloat(),
+            yFraction = rng.nextFloat(),
+            radiusFraction = 0.003f + rng.nextFloat() * 0.0055f,
+            vxPerSec = -0.006f + rng.nextFloat() * 0.012f,
+            vyPerSec = -0.004f + rng.nextFloat() * 0.008f,
+            phaseRad = rng.nextFloat() * (2f * PI.toFloat()),
+            alpha = 0.16f + rng.nextFloat() * 0.24f,
+        )
     }
-    return result
-}
-
-private fun buildSnowFlakes(
-    intensity: CustomPhotoWeatherIntensity,
-    ultraLight: Boolean,
-): List<SnowFlake> {
-    if (intensity == CustomPhotoWeatherIntensity.OFF) return emptyList()
-    val rng = Random(2719)
-    val result = ArrayList<SnowFlake>(44)
-
-    if (intensity == CustomPhotoWeatherIntensity.SUBTLE) {
-        val count = if (ultraLight) 12 else 24
-        repeat(count) {
-            result.add(
-                SnowFlake(
-                    xFraction = rng.nextFloat(),
-                    yOffset = rng.nextFloat() * 1.12f,
-                    radiusDp = 1.5f + rng.nextFloat() * 1.6f,
-                    speedPerSec = 0.032f + rng.nextFloat() * 0.026f,
-                    driftAmplitudeFraction = 0.012f + rng.nextFloat() * 0.018f,
-                    driftFreqRad = 0.45f + rng.nextFloat() * 0.45f,
-                    phaseRad = rng.nextFloat() * (2f * PI.toFloat()),
-                    alpha = 0.26f + rng.nextFloat() * 0.20f,
-                ),
-            )
-        }
-    } else {
-        // 2 camadas em NORMAL: flocos distantes lentos + flocos próximos suaves
-        val farCount = if (ultraLight) 11 else 22
-        val nearCount = if (ultraLight) 10 else 20
-        repeat(farCount) {
-            result.add(
-                SnowFlake(
-                    xFraction = rng.nextFloat(),
-                    yOffset = rng.nextFloat() * 1.12f,
-                    radiusDp = 1.2f + rng.nextFloat() * 1.1f,
-                    speedPerSec = 0.022f + rng.nextFloat() * 0.018f,
-                    driftAmplitudeFraction = 0.010f + rng.nextFloat() * 0.014f,
-                    driftFreqRad = 0.35f + rng.nextFloat() * 0.35f,
-                    phaseRad = rng.nextFloat() * (2f * PI.toFloat()),
-                    alpha = 0.20f + rng.nextFloat() * 0.14f,
-                ),
-            )
-        }
-        repeat(nearCount) {
-            result.add(
-                SnowFlake(
-                    xFraction = rng.nextFloat(),
-                    yOffset = rng.nextFloat() * 1.12f,
-                    radiusDp = 2.1f + rng.nextFloat() * 1.8f,
-                    speedPerSec = 0.042f + rng.nextFloat() * 0.030f,
-                    driftAmplitudeFraction = 0.018f + rng.nextFloat() * 0.024f,
-                    driftFreqRad = 0.55f + rng.nextFloat() * 0.50f,
-                    phaseRad = rng.nextFloat() * (2f * PI.toFloat()),
-                    alpha = 0.34f + rng.nextFloat() * 0.24f,
-                ),
-            )
-        }
-    }
-    return result
 }

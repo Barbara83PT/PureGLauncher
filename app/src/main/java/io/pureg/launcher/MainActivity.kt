@@ -84,7 +84,6 @@ import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
 import io.pureg.launcher.feature.homebutton.HomeRedirectPromptPolicy
 import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
 import io.pureg.launcher.feature.homebutton.RemoteRemapStore
-import io.pureg.launcher.feature.seasonal.SeasonalBadgeResolver
 import io.pureg.launcher.feature.updater.UpdaterGateway
 import io.pureg.launcher.ui.components.UpdateAvailableBanner
 import io.pureg.launcher.feature.wallpaper.data.CustomPhotoProcessor
@@ -92,14 +91,11 @@ import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
 import io.pureg.launcher.feature.wallpaper.data.UploadServerState
 import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
-import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
+import io.pureg.launcher.feature.wallpaper.domain.SkyMotionMode
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.wallpaper.ui.CustomPhotoWeatherLayer
-import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperLayer
 import io.pureg.launcher.feature.wallpaper.ui.MinimalSkyWallpaperLayer
-import io.pureg.launcher.feature.wallpaper.ui.formatMinutesOfDay
 import io.pureg.launcher.feature.wallpaper.ui.labelRes
-import io.pureg.launcher.feature.wallpaper.ui.moonPhaseLabelRes
 import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
 import io.pureg.launcher.feature.watchnext.WatchNextRepository
 import io.pureg.launcher.ui.AppTileSource
@@ -356,6 +352,13 @@ class MainActivity : ComponentActivity() {
                         showShortToast(getString(R.string.token_encrypt_failed))
                     }
                 }
+                var lastCustomPhotoFallbackErrorSeen by remember { mutableIntStateOf(0) }
+                LaunchedEffect(uiState.customPhotoFallbackErrorNonce) {
+                    if (uiState.customPhotoFallbackErrorNonce > lastCustomPhotoFallbackErrorSeen) {
+                        lastCustomPhotoFallbackErrorSeen = uiState.customPhotoFallbackErrorNonce
+                        showShortToast(getString(R.string.dw_custom_photo_error_failed))
+                    }
+                }
                 val remapRoute by pendingRemapRoute.collectAsStateWithLifecycle()
                 LaunchedEffect(remapRoute) {
                     when (remapRoute) {
@@ -393,7 +396,7 @@ class MainActivity : ComponentActivity() {
                 // Progressão única DreamService (0 %) < Início (0.24) < Continuar a Ver (0.48),
                 // lida via lambda deferida na fase de desenho da camada de wallpaper (PERF-04).
                 val targetScrim = WallpaperScrimProgression.resolve(
-                    isDreamService = showScreensaverOverlay || dynamicWallpaper.isFullScreenPreview,
+                    isDreamService = showScreensaverOverlay,
                     destination = activeDestination.toScrimDestination(),
                 )
                 val animatedScrim by animateFloatAsState(
@@ -429,6 +432,9 @@ class MainActivity : ComponentActivity() {
                     extraScrimAlpha = if (showOnboarding) 0f else backdropExtraScrim,
                     staticStyle = if (showOnboarding) StaticWallpaperStyle.PUREG_BRAND else uiState.staticWallpaperStyle,
                     dayPeriod = uiState.dayPeriod,
+                    sourceMode = dynamicWallpaper.sourceMode,
+                    customPhotoUpdatedAt = dynamicWallpaper.customPhotoUpdatedAt,
+                    customPhotoNightDimming = dynamicWallpaper.customPhotoNightDimming,
                 )
                 val rootView = LocalView.current
                 var screenGeometry by remember { mutableStateOf(GlassScreenGeometry()) }
@@ -442,9 +448,6 @@ class MainActivity : ComponentActivity() {
 
                 BackHandler(enabled = true) {
                     when {
-                        uiState.dynamicWallpaperUiState.isFullScreenPreview -> {
-                            viewModel.setWallpaperFullScreenPreview(false)
-                        }
                         showScreensaverOverlay -> showScreensaverOverlay = false
                         weatherDetailState.isOpen -> viewModel.closeWeatherForecast()
                         uiState.moveFolderTarget != null -> viewModel.dismissMoveToFolderDialog()
@@ -564,7 +567,6 @@ class MainActivity : ComponentActivity() {
                     onShowHomeAppLabels = viewModel::setShowHomeAppLabels,
                     onMediaIslandEnabled = viewModel::setMediaIslandEnabled,
                     onTopBarVpnBadgeEnabled = viewModel::setTopBarVpnBadgeEnabled,
-                    onSeasonalMenuBadgesEnabled = viewModel::setSeasonalMenuBadgesEnabled,
                     onExpressiveFocusScaleEnabled = viewModel::setExpressiveFocusScaleEnabled,
                     onStaticWallpaperStyle = viewModel::setStaticWallpaperStyle,
                     onWatchNextIncludeAppChannelsToggle = viewModel::setWatchNextIncludeAppChannels,
@@ -598,8 +600,8 @@ class MainActivity : ComponentActivity() {
                     },
                     onWeatherCityChange = viewModel::setWeatherCity,
                     onDynamicWallpaperEnabledToggle = viewModel::setDynamicWallpaperEnabled,
-                    onDynamicWallpaperChristmasModeChange = viewModel::setDynamicWallpaperChristmasMode,
                     onWallpaperSourceModeChange = viewModel::setWallpaperSourceMode,
+                    onSkyMotionModeChange = viewModel::setSkyMotionMode,
                     onCustomPhotoWeatherIntensityChange = viewModel::setCustomPhotoWeatherIntensity,
                     onCustomPhotoNightDimmingToggle = viewModel::setCustomPhotoNightDimming,
                     onRemoveCustomPhoto = viewModel::removeCustomPhoto,
@@ -612,10 +614,6 @@ class MainActivity : ComponentActivity() {
                     onDynamicWallpaperSearchCities = viewModel::searchWallpaperCities,
                     onDynamicWallpaperSelectCity = viewModel::selectWallpaperCity,
                     onDynamicWallpaperClearCitySearch = viewModel::clearWallpaperCitySearch,
-                    onDynamicWallpaperPreviewChange = viewModel::updateWallpaperPreviewOverride,
-                    onDynamicWallpaperResetPreview = viewModel::resetWallpaperPreview,
-                    onDynamicWallpaperEnterFullScreen = { viewModel.setWallpaperFullScreenPreview(true) },
-                    onDynamicWallpaperExitFullScreen = { viewModel.setWallpaperFullScreenPreview(false) },
                     onRevealPersonalMessage = viewModel::revealPersonalMessage,
                     onPersonalMessageForeground = viewModel::refreshPersonalMessageIfNeeded,
                     onPersonalMessageDateChanged = viewModel::onCalendarDateChanged,
@@ -812,10 +810,6 @@ class MainActivity : ComponentActivity() {
                         weatherState = uiState.weatherState,
                         nowPlaying = uiState.nowPlaying,
                         onDismiss = { showScreensaverOverlay = false },
-                        dynamicWallpaperUri = uiState.dynamicWallpaperUiState
-                            .takeIf { it.isEnabled }
-                            ?.scene
-                            ?.primaryImageUri,
                         useDialog = !hasLiveDynamicWallpaper,
                         transparentBackground = hasLiveDynamicWallpaper,
                     )
@@ -1172,7 +1166,6 @@ private fun PureGLauncherShell(
     onShowHomeAppLabels: (Boolean) -> Unit,
     onMediaIslandEnabled: (Boolean) -> Unit,
     onTopBarVpnBadgeEnabled: (Boolean) -> Unit,
-    onSeasonalMenuBadgesEnabled: (Boolean) -> Unit,
     onExpressiveFocusScaleEnabled: (Boolean) -> Unit,
     onStaticWallpaperStyle: (io.pureg.launcher.core.wallpaper.StaticWallpaperStyle) -> Unit,
     onWatchNextIncludeAppChannelsToggle: (Boolean) -> Unit,
@@ -1194,8 +1187,8 @@ private fun PureGLauncherShell(
     onLanguageChange: (String) -> Unit,
     onWeatherCityChange: (String) -> Unit,
     onDynamicWallpaperEnabledToggle: (Boolean) -> Unit,
-    onDynamicWallpaperChristmasModeChange: (io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode) -> Unit = {},
     onWallpaperSourceModeChange: (WallpaperSourceMode) -> Unit = {},
+    onSkyMotionModeChange: (SkyMotionMode) -> Unit = {},
     onCustomPhotoWeatherIntensityChange: (CustomPhotoWeatherIntensity) -> Unit = {},
     onCustomPhotoNightDimmingToggle: (Boolean) -> Unit = {},
     onRemoveCustomPhoto: () -> Unit = {},
@@ -1209,10 +1202,6 @@ private fun PureGLauncherShell(
     onDynamicWallpaperSearchCities: (String) -> Unit,
     onDynamicWallpaperSelectCity: (OpenMeteoClient.GeocodingCity) -> Unit,
     onDynamicWallpaperClearCitySearch: () -> Unit,
-    onDynamicWallpaperPreviewChange: (WallpaperPreviewOverride) -> Unit,
-    onDynamicWallpaperResetPreview: () -> Unit,
-    onDynamicWallpaperEnterFullScreen: () -> Unit,
-    onDynamicWallpaperExitFullScreen: () -> Unit,
     onRevealPersonalMessage: (String) -> Unit,
     onPersonalMessageForeground: () -> Unit,
     onPersonalMessageDateChanged: (LocalDate) -> Unit,
@@ -1279,8 +1268,7 @@ private fun PureGLauncherShell(
         val activeScene = dynamicWallpaper.scene
         val useCustomPhoto = dynamicWallpaper.isEnabled &&
             dynamicWallpaper.sourceMode == WallpaperSourceMode.CUSTOM_PHOTO
-        val useMinimalSky = dynamicWallpaper.isEnabled &&
-            dynamicWallpaper.sourceMode == WallpaperSourceMode.MINIMAL_SKY
+        val useMinimalSky = dynamicWallpaper.isEnabled && !useCustomPhoto
         if (useCustomPhoto) {
             CustomPhotoWeatherLayer(
                 weatherState = uiState.weatherState,
@@ -1290,8 +1278,13 @@ private fun PureGLauncherShell(
                 nightDimmingEnabled = dynamicWallpaper.customPhotoNightDimming,
                 topLuma = dynamicWallpaper.customPhotoTopLuma,
                 bottomLuma = dynamicWallpaper.customPhotoBottomLuma,
+                skyMotionMode = dynamicWallpaper.skyMotionMode,
+                domainCondition = activeScene?.condition,
+                solarElevationDeg = activeScene?.solarElevationDeg ?: Float.NaN,
+                isSolarAfternoon = activeScene?.isSolarAfternoon ?: false,
+                sunArcProgress = activeScene?.sunArcProgress ?: Float.NaN,
                 extraScrimAlphaProvider = wallpaperScrimAlphaProvider,
-                showReadabilityScrim = !isScreensaverActive && !dynamicWallpaper.isFullScreenPreview,
+                showReadabilityScrim = !isScreensaverActive,
                 onPhotoInvalid = onCustomPhotoInvalid,
             )
         } else if (useMinimalSky) {
@@ -1299,14 +1292,9 @@ private fun PureGLauncherShell(
                 weatherState = uiState.weatherState,
                 dayPeriod = activeScene?.period ?: uiState.dayPeriod,
                 scene = activeScene,
+                skyMotionMode = dynamicWallpaper.skyMotionMode,
                 extraScrimAlphaProvider = wallpaperScrimAlphaProvider,
-                showReadabilityScrim = !isScreensaverActive && !dynamicWallpaper.isFullScreenPreview,
-            )
-        } else if (dynamicWallpaper.isEnabled && activeScene != null) {
-            DynamicWallpaperLayer(
-                scene = activeScene,
-                extraScrimAlphaProvider = wallpaperScrimAlphaProvider,
-                showReadabilityScrim = !isScreensaverActive && !dynamicWallpaper.isFullScreenPreview,
+                showReadabilityScrim = !isScreensaverActive,
             )
         } else {
             LauncherWallpaperLayer(
@@ -1314,109 +1302,6 @@ private fun PureGLauncherShell(
                 staticStyle = uiState.staticWallpaperStyle,
                 dayPeriod = uiState.dayPeriod,
             )
-        }
-
-        if (dynamicWallpaper.isFullScreenPreview && dynamicWallpaper.isEnabled && activeScene != null) {
-            val fullScreenFocus = remember { FocusRequester() }
-            LaunchedEffect(Unit) {
-                runCatching { fullScreenFocus.requestFocus() }
-            }
-            val preview = dynamicWallpaper.previewOverride
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .focusRequester(fullScreenFocus)
-                    .focusable()
-                    .onPreviewKeyEvent { keyEvent ->
-                        if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                        when (keyEvent.key) {
-                            Key.DirectionLeft -> {
-                                val nextMin = (preview.timeOfDayMinutes - 15).coerceAtLeast(0)
-                                onDynamicWallpaperPreviewChange(preview.copy(enabled = true, timeOfDayMinutes = nextMin))
-                                true
-                            }
-                            Key.DirectionRight -> {
-                                val nextMin = (preview.timeOfDayMinutes + 15).coerceAtMost(1439)
-                                onDynamicWallpaperPreviewChange(preview.copy(enabled = true, timeOfDayMinutes = nextMin))
-                                true
-                            }
-                            Key.DirectionUp -> {
-                                val nextPhase = (preview.moonPhaseIndex + 1) % 8
-                                val targetMin = if (nextPhase > 0 && preview.timeOfDayMinutes in 451..1109) 22 * 60 + 30 else preview.timeOfDayMinutes
-                                onDynamicWallpaperPreviewChange(
-                                    preview.copy(
-                                        enabled = true,
-                                        moonPhaseIndex = nextPhase,
-                                        timeOfDayMinutes = targetMin,
-                                        lockMoonVisible = true,
-                                    ),
-                                )
-                                true
-                            }
-                            Key.DirectionDown -> {
-                                val nextPhase = (preview.moonPhaseIndex + 7) % 8
-                                val targetMin = if (nextPhase > 0 && preview.timeOfDayMinutes in 451..1109) 22 * 60 + 30 else preview.timeOfDayMinutes
-                                onDynamicWallpaperPreviewChange(
-                                    preview.copy(
-                                        enabled = true,
-                                        moonPhaseIndex = nextPhase,
-                                        timeOfDayMinutes = targetMin,
-                                        lockMoonVisible = true,
-                                    ),
-                                )
-                                true
-                            }
-                            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-                                val nextMin = (preview.timeOfDayMinutes + 60) % 1440
-                                onDynamicWallpaperPreviewChange(preview.copy(enabled = true, timeOfDayMinutes = nextMin))
-                                true
-                            }
-                            Key.Back, Key.Escape -> {
-                                onDynamicWallpaperExitFullScreen()
-                                true
-                            }
-                            else -> false
-                        }
-                    },
-            ) {
-                val previewScheme = LocalPureGVisualScheme.current
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 48.dp, vertical = 28.dp),
-                    shape = RoundedCornerShape(previewScheme.cardRadius),
-                    colors = SurfaceDefaults.colors(
-                        containerColor = previewScheme.surfacePanelScrim,
-                        contentColor = previewScheme.onSurface,
-                    ),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        PureGStatusPill(
-                            text = formatMinutesOfDay(preview.timeOfDayMinutes),
-                            containerColor = previewScheme.primaryContainer,
-                            contentColor = previewScheme.primaryFixed,
-                        )
-                        Text(
-                            text = "${stringResource(activeScene.season.labelRes())} · ${stringResource(activeScene.condition.labelRes())} · ${stringResource(moonPhaseLabelRes(activeScene.celestial.moon.phaseIndex))}",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                            ),
-                            color = previewScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.dw_qa_fullscreen_controls),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                            color = previewScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            return@Box
         }
 
         val hasHomeRightCard = uiState.personalMessageState.activeMessage != null &&
@@ -1574,7 +1459,6 @@ private fun PureGLauncherShell(
                         onShowHomeAppLabels = onShowHomeAppLabels,
                         onMediaIslandEnabled = onMediaIslandEnabled,
                         onTopBarVpnBadgeEnabled = onTopBarVpnBadgeEnabled,
-                        onSeasonalMenuBadgesEnabled = onSeasonalMenuBadgesEnabled,
                         onExpressiveFocusScaleEnabled = onExpressiveFocusScaleEnabled,
                         onStaticWallpaperStyle = onStaticWallpaperStyle,
                         onWatchNextRequestPermission = onRequestWatchNextPermission,
@@ -1596,8 +1480,8 @@ private fun PureGLauncherShell(
                         onLanguageChange = onLanguageChange,
                         onWeatherCityChange = onWeatherCityChange,
                         onDynamicWallpaperEnabledToggle = onDynamicWallpaperEnabledToggle,
-                        onDynamicWallpaperChristmasModeChange = onDynamicWallpaperChristmasModeChange,
                         onWallpaperSourceModeChange = onWallpaperSourceModeChange,
+                        onSkyMotionModeChange = onSkyMotionModeChange,
                         onCustomPhotoWeatherIntensityChange = onCustomPhotoWeatherIntensityChange,
                         onCustomPhotoNightDimmingToggle = onCustomPhotoNightDimmingToggle,
                         onRemoveCustomPhoto = onRemoveCustomPhoto,
@@ -1609,9 +1493,6 @@ private fun PureGLauncherShell(
                         onDynamicWallpaperSearchCities = onDynamicWallpaperSearchCities,
                         onDynamicWallpaperSelectCity = onDynamicWallpaperSelectCity,
                         onDynamicWallpaperClearCitySearch = onDynamicWallpaperClearCitySearch,
-                        onDynamicWallpaperPreviewChange = onDynamicWallpaperPreviewChange,
-                        onDynamicWallpaperResetPreview = onDynamicWallpaperResetPreview,
-                        onDynamicWallpaperEnterFullScreen = onDynamicWallpaperEnterFullScreen,
                         onPersonalMessageEnabledToggle = onPersonalMessageEnabledToggle,
                         onPersonalMessageUrlSave = onPersonalMessageUrlSave,
                         onPersonalMessageTestSync = onPersonalMessageTestSync,
@@ -1639,32 +1520,6 @@ private fun PureGLauncherShell(
                 rememberIsAnyVpnActive(false)
             } else {
                 false
-            }
-            val clockTickMillis by LocalClockTickMillisFlow.current.collectAsStateWithLifecycle()
-            val todayEpochDay = remember(clockTickMillis) {
-                java.time.Instant.ofEpochMilli(clockTickMillis)
-                    .atZone(java.time.ZoneId.systemDefault())
-                    .toLocalDate()
-                    .toEpochDay()
-            }
-            val effectiveLocaleTag = uiState.selectedLanguageTag.ifBlank {
-                java.util.Locale.getDefault().toLanguageTag()
-            }
-            val activeSeasonalBadge = remember(
-                todayEpochDay,
-                uiState.dynamicWallpaperUiState.latitude,
-                effectiveLocaleTag,
-                uiState.seasonalMenuBadgesEnabled,
-            ) {
-                if (!uiState.seasonalMenuBadgesEnabled) {
-                    null
-                } else {
-                    SeasonalBadgeResolver.resolve(
-                        date = LocalDate.ofEpochDay(todayEpochDay),
-                        latitude = uiState.dynamicWallpaperUiState.latitude,
-                        localeTag = effectiveLocaleTag,
-                    )
-                }
             }
             TopNavigationBar(
                 currentDestination = activeDestination,
@@ -1703,7 +1558,6 @@ private fun PureGLauncherShell(
                     uiState.watchNextShelves.isNotEmpty() &&
                     !uiState.visualConfig.ultraLightActive,
                 hasAvailableUpdateBadge = uiState.startupUpdateNotice.isUpdateAvailable,
-                seasonalBadge = activeSeasonalBadge,
                 onVpnClick = {
                     val vpnApp = uiState.allVisibleApps.firstOrNull { app ->
                         val pkg = app.packageName.lowercase()

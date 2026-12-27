@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">APK yang dimuat turun tiada hash SHA-256 yang diterbitkan dan ditolak atas sebab keselamatan.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">Cuba lagi</string>
     <string name="weather_moon_obscured">Dilitupi awan</string>
     <string name="weather_moon_illumination_fmt">%1$d%% bercahaya</string>
-    <string name="settings_seasonal_badges_title">Butiran bermusim dalam menu</string>
-    <string name="settings_seasonal_badges_desc">Paparkan ikon bermusim halus pada tab Utama semasa perayaan dan musim</string>
     <string name="dw_source_mode_title">Gaya latar belakang</string>
-    <string name="dw_source_mode_scenic">Pemandangan dinamik</string>
     <string name="dw_source_mode_minimal_sky">Langit Dinamik</string>
     <string name="dw_source_mode_custom_photo">Foto tersuai</string>
+    <string name="dw_sky_motion_title">Pergerakan langit</string>
+    <string name="dw_sky_motion_auto">Automatik</string>
+    <string name="dw_sky_motion_animated">Beranimasi</string>
+    <string name="dw_sky_motion_static">Statik</string>
     <string name="dw_custom_photo_qr_title">Hantar foto dari telefon (QR)</string>
     <string name="dw_custom_photo_qr_desc">Muat naik foto melalui rangkaian Wi-Fi tempatan</string>
     <string name="dw_custom_photo_local_title">Pilih fail tempatan / USB</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">Malapkan waktu malam</string>
     <string name="dw_custom_photo_night_dimming_desc">Gunakan lapisan malam lembut pada foto waktu malam</string>
     <string name="dw_custom_photo_remove_title">Buang foto tersuai</string>
-    <string name="dw_custom_photo_remove_desc">Padam foto dan kembali ke pemandangan dinamik</string>
+    <string name="dw_custom_photo_remove_desc">Padam foto dan kembali ke Langit Dinamik</string>
     <string name="dw_custom_photo_applied_toast">Foto tersuai digunakan</string>
     <string name="dw_custom_photo_removed_toast">Foto tersuai dibuang</string>
     <string name="dw_custom_photo_error_too_large">Foto melebihi had 20 MB</string>

@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">Den nedlastede APK-en har ingen publisert SHA-256-hash og ble avvist av sikkerhetshensyn.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">Prøv igjen</string>
     <string name="weather_moon_obscured">Skjult av skyer</string>
     <string name="weather_moon_illumination_fmt">%1$d%% opplyst</string>
-    <string name="settings_seasonal_badges_title">Sesongdetaljer i menyen</string>
-    <string name="settings_seasonal_badges_desc">Viser diskrete sesongikoner på Hjem-fanen ved høytider og årstider</string>
     <string name="dw_source_mode_title">Bakgrunnsstil</string>
-    <string name="dw_source_mode_scenic">Dynamisk landskap</string>
     <string name="dw_source_mode_minimal_sky">Dynamisk himmel</string>
     <string name="dw_source_mode_custom_photo">Eget bilde</string>
+    <string name="dw_sky_motion_title">Himmelbevegelse</string>
+    <string name="dw_sky_motion_auto">Automatisk</string>
+    <string name="dw_sky_motion_animated">Animert</string>
+    <string name="dw_sky_motion_static">Statisk</string>
     <string name="dw_custom_photo_qr_title">Send bilde fra mobil (QR)</string>
     <string name="dw_custom_photo_qr_desc">Last opp et bilde via lokalt Wi-Fi-nettverk</string>
     <string name="dw_custom_photo_local_title">Velg lokal / USB-fil</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">Demp om natten</string>
     <string name="dw_custom_photo_night_dimming_desc">Legger et mykt nattslør over bildet om natten</string>
     <string name="dw_custom_photo_remove_title">Fjern eget bilde</string>
-    <string name="dw_custom_photo_remove_desc">Slett bildet og gå tilbake til dynamisk landskap</string>
+    <string name="dw_custom_photo_remove_desc">Slett bildet og gå tilbake til dynamisk himmel</string>
     <string name="dw_custom_photo_applied_toast">Eget bilde brukt</string>
     <string name="dw_custom_photo_removed_toast">Eget bilde fjernet</string>
     <string name="dw_custom_photo_error_too_large">Bildet overskrider grensen på 20 MB</string>

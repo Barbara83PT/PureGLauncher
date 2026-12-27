@@ -28,8 +28,14 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.core.wallpaper.WallpaperSpec
+import io.pureg.launcher.feature.wallpaper.data.CustomPhotoProcessor
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene
+import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
+import io.pureg.launcher.feature.wallpaper.ui.resolveContinuousSkyPalette
+import io.pureg.launcher.feature.wallpaper.ui.resolveSkyPalette
+import io.pureg.launcher.feature.wallpaper.ui.resolveSkyPhaseBlend
+import io.pureg.launcher.feature.wallpaper.ui.resolveWeatherPhotoOverlays
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +47,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Snapshot leve pré-amostrado do fundo atual para refração Liquid Glass 2.0:
@@ -208,9 +215,17 @@ private const val BLUR_W = 160
 private const val BLUR_H = 90
 private const val BLUR_RADIUS = 7
 
+/** Passo de quantização solar (2.0°) para evitar re-amostragens e re-blurs frequentes no D-pad. */
+internal const val BACKDROP_SOLAR_ELEVATION_QUANTIZATION_DEG = 2.0f
+
+internal fun quantizeBackdropSolarElevation(solarElevationDeg: Float?): Int {
+    val deg = solarElevationDeg?.takeIf { it.isFinite() } ?: return 999
+    return (deg / BACKDROP_SOLAR_ELEVATION_QUANTIZATION_DEG).roundToInt()
+}
+
 /**
- * Pré-amostra uma réplica minúscula do wallpaper ativo sempre que o fundo muda,
- * sem usar `PixelCopy` contínuo e com consumo de memória `< 300 KB`.
+ * Pré-amostra uma réplica minúscula do wallpaper ativo (Modo A `.webp` real, Modo B `custom_photo.webp`
+ * ou fundo estático) exclusivamente em `Dispatchers.IO`, sem `PixelCopy` e com `< 300 KB` persistentes.
  */
 @Composable
 fun rememberGlassBackdropSnapshot(
@@ -220,6 +235,9 @@ fun rememberGlassBackdropSnapshot(
     extraScrimAlpha: Float,
     staticStyle: StaticWallpaperStyle = StaticWallpaperStyle.SYSTEM_THEME,
     dayPeriod: DayPeriod = DayPeriod.NIGHT,
+    sourceMode: WallpaperSourceMode = WallpaperSourceMode.MINIMAL_SKY,
+    customPhotoUpdatedAt: Long = 0L,
+    customPhotoNightDimming: Boolean = true,
 ): GlassBackdropSnapshot? {
     val context = LocalContext.current
     val fallbackBackgroundArgb = LocalPureGVisualScheme.current.surface.toArgb()
@@ -229,27 +247,22 @@ fun rememberGlassBackdropSnapshot(
 
     DisposableEffect(Unit) {
         onDispose {
-            // Não usar recycleScope (já cancelado em onDispose) nem recycle() agressivo
-            // em bitmaps ligados ao Compose; limpar a referência permite recolha segura pelo GC.
             snapshot = null
         }
     }
 
-    val quantizedSunX = dynamicScene?.celestial?.sun?.let { (it.x * 24f).toInt() } ?: -1
-    val quantizedSunY = dynamicScene?.celestial?.sun?.let { (it.y * 24f).toInt() } ?: -1
-    val sunVisible = dynamicScene?.celestial?.sun?.isVisible == true &&
-        (dynamicScene.celestial.sun.alpha > 0.05f)
-    val sunColor = dynamicScene?.celestial?.sun?.colorArgb ?: 0L
+    val quantizedElev = quantizeBackdropSolarElevation(dynamicScene?.solarElevationDeg)
     val quantizedScrim = (extraScrimAlpha * 20f).toInt()
 
     LaunchedEffect(
         enabled,
-        dynamicScene?.primaryImageUri,
+        sourceMode,
+        customPhotoUpdatedAt,
+        customPhotoNightDimming,
+        dynamicScene?.period,
         dynamicScene?.condition,
-        quantizedSunX,
-        quantizedSunY,
-        sunVisible,
-        sunColor,
+        dynamicScene?.isSolarAfternoon,
+        quantizedElev,
         wallpaperSpec,
         quantizedScrim,
         staticStyle,
@@ -264,7 +277,6 @@ fun rememberGlassBackdropSnapshot(
             return@LaunchedEffect
         }
 
-        // Adia ligeiramente o 1.º snapshot no arranque frio para não competir com o frame 0
         if (snapshot == null) {
             delay(350L)
         }
@@ -273,6 +285,8 @@ fun rememberGlassBackdropSnapshot(
             buildBackdropSnapshot(
                 context = context,
                 dynamicScene = dynamicScene,
+                sourceMode = sourceMode,
+                customPhotoNightDimming = customPhotoNightDimming,
                 wallpaperSpec = wallpaperSpec,
                 staticStyle = staticStyle,
                 dayPeriod = dayPeriod,
@@ -308,7 +322,6 @@ internal fun scheduleBackdropSnapshotRecycle(
     previous: GlassBackdropSnapshot,
 ) {
     scope.launch(NonCancellable) {
-        // Aguarda 2 frames de composição + drenagem do RenderThread antes de reciclar (PERF-02).
         runCatching { withFrameNanos { } }
         runCatching { withFrameNanos { } }
         delay(120L)
@@ -332,6 +345,8 @@ internal fun recycleBackdropSnapshotNow(snapshot: GlassBackdropSnapshot) {
 private fun buildBackdropSnapshot(
     context: Context,
     dynamicScene: ResolvedWallpaperScene?,
+    sourceMode: WallpaperSourceMode,
+    customPhotoNightDimming: Boolean,
     wallpaperSpec: WallpaperSpec,
     staticStyle: StaticWallpaperStyle,
     dayPeriod: DayPeriod,
@@ -344,35 +359,22 @@ private fun buildBackdropSnapshot(
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 
     if (dynamicScene != null) {
-        drawUriToCanvas(
-            context = context,
-            uri = dynamicScene.primaryImageUri,
-            canvas = canvas,
-            targetW = SHARP_W,
-            targetH = SHARP_H,
-            fallbackColor = fallbackBackgroundArgb,
-            paint = paint,
-        )
-        val sun = dynamicScene.celestial.sun
-        if (sun.isVisible && sun.alpha > 0.05f) {
-            val sunArgb = Color(sun.colorArgb)
-            val cx = sun.x * SHARP_W
-            val cy = sun.y * SHARP_H
-            val rad = SHARP_H * 0.42f
-            val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = RadialGradient(
-                    cx,
-                    cy,
-                    rad,
-                    intArrayOf(
-                        sunArgb.copy(alpha = (0.34f * sun.alpha).coerceIn(0f, 0.55f)).toArgb(),
-                        android.graphics.Color.TRANSPARENT,
-                    ),
-                    floatArrayOf(0f, 1f),
-                    Shader.TileMode.CLAMP,
-                )
-            }
-            canvas.drawCircle(cx, cy, rad, glowPaint)
+        var drawnCustomPhoto = false
+        if (sourceMode == WallpaperSourceMode.CUSTOM_PHOTO) {
+            drawnCustomPhoto = drawCustomPhotoToSampleCanvas(
+                context = context,
+                canvas = canvas,
+                paint = paint,
+                applyNightDimming = customPhotoNightDimming && dynamicScene.period == DayPeriod.NIGHT,
+            )
+        }
+        if (!drawnCustomPhoto) {
+            drawMinimalSkyRealAssetsToSampleCanvas(
+                context = context,
+                scene = dynamicScene,
+                canvas = canvas,
+                paint = paint,
+            )
         }
     } else {
         when (wallpaperSpec) {
@@ -491,6 +493,141 @@ private fun buildBackdropSnapshot(
         seedRgb = seedRgb,
         version = version,
     )
+}.getOrNull()
+
+/**
+ * Amostra diretamente `custom_photo.webp` em downscale leve (`inSampleSize` para ~320×180),
+ * libertando o bitmap temporário de imediato.
+ */
+private fun drawCustomPhotoToSampleCanvas(
+    context: Context,
+    canvas: Canvas,
+    paint: Paint,
+    applyNightDimming: Boolean,
+): Boolean {
+    val file = CustomPhotoProcessor.customPhotoFile(context)
+    if (!CustomPhotoProcessor.isCustomPhotoFileValid(file)) return false
+    val decoded = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+        var sample = 1
+        while ((bounds.outWidth / (sample * 2)) >= SHARP_W && (bounds.outHeight / (sample * 2)) >= SHARP_H) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.RGB_565
+        }
+        BitmapFactory.decodeFile(file.absolutePath, opts)
+    }.getOrNull() ?: return false
+
+    drawBitmapCenterCrop(decoded, canvas, SHARP_W, SHARP_H, paint)
+    decoded.recycle()
+
+    if (applyNightDimming) {
+        canvas.drawColor(0x330A1529)
+    }
+    return true
+}
+
+/**
+ * Amostra a fase real do céu `.webp` (10 fases em `assets/minimal_sky/`) com downscale 4x
+ * (`480×270`) e aplica o crossfade + tonalidade meteorológica, recorrendo ao gradiente apenas se
+ * o asset falhar.
+ */
+private fun drawMinimalSkyRealAssetsToSampleCanvas(
+    context: Context,
+    scene: ResolvedWallpaperScene,
+    canvas: Canvas,
+    paint: Paint,
+) {
+    val elev = if (scene.solarElevationDeg.isFinite()) {
+        scene.solarElevationDeg
+    } else {
+        when (scene.period) {
+            DayPeriod.SUNRISE -> 3f
+            DayPeriod.DAY -> 46f
+            DayPeriod.SUNSET -> 3f
+            DayPeriod.NIGHT -> -24f
+        }
+    }
+    val isAfternoon = if (scene.solarElevationDeg.isFinite()) {
+        scene.isSolarAfternoon
+    } else {
+        scene.period == DayPeriod.SUNSET || scene.period == DayPeriod.NIGHT
+    }
+    val blend = resolveSkyPhaseBlend(solarElevationDeg = elev, isSolarAfternoon = isAfternoon)
+    val primaryBmp = decodeAssetDownscaled(context, blend.primary.assetPath)
+    if (primaryBmp != null) {
+        paint.alpha = 255
+        drawBitmapCenterCrop(primaryBmp, canvas, SHARP_W, SHARP_H, paint)
+        primaryBmp.recycle()
+
+        if (blend.secondary != blend.primary && blend.blendFactor > 0.04f) {
+            val secondaryBmp = decodeAssetDownscaled(context, blend.secondary.assetPath)
+            if (secondaryBmp != null) {
+                paint.alpha = (blend.blendFactor.coerceIn(0f, 1f) * 255f).roundToInt()
+                drawBitmapCenterCrop(secondaryBmp, canvas, SHARP_W, SHARP_H, paint)
+                paint.alpha = 255
+                secondaryBmp.recycle()
+            }
+        }
+        val overlaySpec = resolveWeatherPhotoOverlays(
+            condition = scene.condition,
+            cloudCoverPercent = scene.cloudCoverPercent,
+            solarElevationDeg = elev,
+            moonIllumination = scene.moonIlluminationFraction,
+            isAnimated = false,
+        )
+        if (overlaySpec.weatherTintAlpha > 0.01f) {
+            canvas.drawColor(overlaySpec.weatherTintColor.copy(alpha = overlaySpec.weatherTintAlpha).toArgb())
+        }
+        return
+    }
+
+    val skyPalette = if (scene.solarElevationDeg.isFinite()) {
+        resolveContinuousSkyPalette(
+            solarElevationDeg = elev,
+            isSolarAfternoon = isAfternoon,
+            condition = scene.condition,
+            cloudCoverPercent = scene.cloudCoverPercent,
+        )
+    } else {
+        resolveSkyPalette(
+            period = scene.period,
+            condition = scene.condition,
+            cloudCoverPercent = scene.cloudCoverPercent,
+        )
+    }
+    val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
+        shader = LinearGradient(
+            0f,
+            0f,
+            0f,
+            SHARP_H.toFloat(),
+            intArrayOf(
+                skyPalette.stop0.toArgb(),
+                skyPalette.stop1.toArgb(),
+                skyPalette.stop2.toArgb(),
+                skyPalette.stop3.toArgb(),
+                skyPalette.stop4.toArgb(),
+            ),
+            floatArrayOf(0f, 0.24f, 0.52f, 0.78f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+    }
+    canvas.drawRect(0f, 0f, SHARP_W.toFloat(), SHARP_H.toFloat(), skyPaint)
+}
+
+private fun decodeAssetDownscaled(context: Context, assetPath: String): Bitmap? = runCatching {
+    val opts = BitmapFactory.Options().apply {
+        inSampleSize = 4
+        inPreferredConfig = Bitmap.Config.RGB_565
+    }
+    context.assets.open(assetPath).use { stream ->
+        BitmapFactory.decodeStream(stream, null, opts)
+    }
 }.getOrNull()
 
 private fun drawUriToCanvas(

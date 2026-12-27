@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">Το ληφθέν APK δεν έχει δημοσιευμένο κατακερματισμό SHA-256 και απορρίφθηκε για λόγους ασφαλείας.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">Δοκιμή ξανά</string>
     <string name="weather_moon_obscured">Κρυμμένη πίσω από σύννεφα</string>
     <string name="weather_moon_illumination_fmt">%1$d%% φωτισμένη</string>
-    <string name="settings_seasonal_badges_title">Εποχιακές λεπτομέρειες μενού</string>
-    <string name="settings_seasonal_badges_desc">Εμφανίζει διακριτικά εποχιακά εικονίδια στην καρτέλα Αρχική σε γιορτές και εποχές</string>
     <string name="dw_source_mode_title">Στυλ φόντου</string>
-    <string name="dw_source_mode_scenic">Δυναμικό τοπίο</string>
     <string name="dw_source_mode_minimal_sky">Δυναμικός ουρανός</string>
     <string name="dw_source_mode_custom_photo">Προσαρμοσμένη φωτογραφία</string>
+    <string name="dw_sky_motion_title">Κίνηση ουρανού</string>
+    <string name="dw_sky_motion_auto">Αυτόματο</string>
+    <string name="dw_sky_motion_animated">Κινούμενο</string>
+    <string name="dw_sky_motion_static">Στατικό</string>
     <string name="dw_custom_photo_qr_title">Αποστολή από τηλέφωνο (QR)</string>
     <string name="dw_custom_photo_qr_desc">Ανεβάστε φωτογραφία μέσω τοπικού Wi-Fi</string>
     <string name="dw_custom_photo_local_title">Επιλογή τοπικού / USB αρχείου</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">Σκοτείνιασμα τη νύχτα</string>
     <string name="dw_custom_photo_night_dimming_desc">Εφαρμόζει απαλό νυχτερινό πέπλο στη φωτογραφία</string>
     <string name="dw_custom_photo_remove_title">Αφαίρεση φωτογραφίας</string>
-    <string name="dw_custom_photo_remove_desc">Διαγράφει τη φωτογραφία και επιστρέφει στο τοπίο</string>
+    <string name="dw_custom_photo_remove_desc">Διαγράφει τη φωτογραφία και επιστρέφει στον Δυναμικό ουρανό</string>
     <string name="dw_custom_photo_applied_toast">Η φωτογραφία εφαρμόστηκε</string>
     <string name="dw_custom_photo_removed_toast">Η φωτογραφία αφαιρέθηκε</string>
     <string name="dw_custom_photo_error_too_large">Η φωτογραφία υπερβαίνει το όριο 20 MB</string>

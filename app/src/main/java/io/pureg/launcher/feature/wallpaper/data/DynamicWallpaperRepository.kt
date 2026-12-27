@@ -5,8 +5,8 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import io.pureg.launcher.core.preferences.LauncherPreferences
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
+import io.pureg.launcher.feature.wallpaper.domain.LocalAstronomyCalculator
 import io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene
-import io.pureg.launcher.feature.wallpaper.domain.SeasonCalculator
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperStateResolver
 import io.pureg.launcher.feature.wallpaper.domain.WeatherSnapshot
@@ -36,7 +36,6 @@ import kotlin.math.roundToInt
 class DynamicWallpaperRepository(
     private val preferencesRepository: LauncherPreferencesRepository,
     private val openMeteoClient: OpenMeteoClient,
-    private val packRepository: WallpaperPackRepository,
     private val appContext: Context? = null,
 ) {
     private val syncMutex = Mutex()
@@ -86,8 +85,19 @@ class DynamicWallpaperRepository(
         forceExtraRefresh: Boolean,
     ): Boolean {
         val nowMs = System.currentTimeMillis()
+        val elapsedSinceSync = nowMs - updatedAtMillis
+        val currentBucket = LocalAstronomyCalculator.quantizeToTenMinuteBucket(nowMs)
+        val lastSyncedBucket = if (updatedAtMillis > 0L) {
+            LocalAstronomyCalculator.quantizeToTenMinuteBucket(updatedAtMillis)
+        } else {
+            -1L
+        }
+        val crossedTenMinuteBucket = updatedAtMillis > 0L &&
+            currentBucket > lastSyncedBucket &&
+            elapsedSinceSync >= MIN_BUCKET_SYNC_GAP_MILLIS
         val expired = updatedAtMillis <= 0L ||
-            (nowMs - updatedAtMillis) >= SYNC_TTL_MILLIS ||
+            elapsedSinceSync >= SYNC_TTL_MILLIS ||
+            crossedTenMinuteBucket ||
             forceExtraRefresh
         if (!expired) return true
 
@@ -282,10 +292,6 @@ class DynamicWallpaperRepository(
             nowInstant = nowInstant,
             fallbackZoneId = fallbackZoneId,
             previewOverride = previewOverride,
-            assetLookup = packRepository,
-            christmasMode = io.pureg.launcher.feature.wallpaper.domain.ChristmasWallpaperMode.fromStored(
-                prefs.dynamicWallpaperChristmasMode,
-            ),
         )
     }
 
@@ -308,7 +314,8 @@ class DynamicWallpaperRepository(
         const val ERROR_TIMEOUT = "timeout"
         const val ERROR_CITY_NOT_FOUND = "city_not_found"
         const val ERROR_REMOTE = "sync_failed"
-        private const val SYNC_TTL_MILLIS = 10L * 60L * 1000L
+        private const val SYNC_TTL_MILLIS = LocalAstronomyCalculator.TEN_MINUTE_BUCKET_MILLIS
+        private const val MIN_BUCKET_SYNC_GAP_MILLIS = 3L * 60L * 1000L
         private const val FAILED_AUTO_RETRY_COOLDOWN_MILLIS = 5L * 60L * 1000L
 
         internal fun classifyError(

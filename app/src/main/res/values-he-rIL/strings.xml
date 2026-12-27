@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">ל-APK שהורד אין גיבוב SHA-256 מפורסם והוא נדחה מטעמי אבטחה.</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">נסה שוב</string>
     <string name="weather_moon_obscured">מוסתר בעננים</string>
     <string name="weather_moon_illumination_fmt">%1$d%% מואר</string>
-    <string name="settings_seasonal_badges_title">פרטים עונתיים בתפריט</string>
-    <string name="settings_seasonal_badges_desc">הצגת סמלים עונתיים עדינים בכרטיסיית הבית בחגים ובעונות השנה</string>
     <string name="dw_source_mode_title">סגנון רקע</string>
-    <string name="dw_source_mode_scenic">נוף דינמי</string>
     <string name="dw_source_mode_minimal_sky">שמיים דינמיים</string>
     <string name="dw_source_mode_custom_photo">תמונה מותאמת</string>
+    <string name="dw_sky_motion_title">תנועת השמיים</string>
+    <string name="dw_sky_motion_auto">אוטומטי</string>
+    <string name="dw_sky_motion_animated">מונפש</string>
+    <string name="dw_sky_motion_static">סטטי</string>
     <string name="dw_custom_photo_qr_title">שליחת תמונה מהטלפון (QR)</string>
     <string name="dw_custom_photo_qr_desc">העלה תמונה דרך רשת ה-Wi-Fi המקומית</string>
     <string name="dw_custom_photo_local_title">בחר קובץ מקומי / USB</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">עמעום בלילה</string>
     <string name="dw_custom_photo_night_dimming_desc">מחיל מעטה לילי עדין על התמונה בלילה</string>
     <string name="dw_custom_photo_remove_title">הסר תמונה מותאמת</string>
-    <string name="dw_custom_photo_remove_desc">מחק את התמונה וחזור לנוף הדינמי</string>
+    <string name="dw_custom_photo_remove_desc">מחק את התמונה וחזור לשמיים הדינמיים</string>
     <string name="dw_custom_photo_applied_toast">התמונה המותאמת הוחלה</string>
     <string name="dw_custom_photo_removed_toast">התמונה המותאמת הוסרה</string>
     <string name="dw_custom_photo_error_too_large">התמונה חורגת ממגבלת 20 MB</string>

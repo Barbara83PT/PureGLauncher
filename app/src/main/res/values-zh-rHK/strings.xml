@@ -469,10 +469,6 @@
     <string name="settings_acc_ram_title">Memory Profile &amp; Language</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
     <string name="settings_summary_bridge_ready">Bridge Ready</string>
-    <string name="dw_settings_christmas_mode_title">Holiday Christmas atmosphere</string>
-    <string name="dw_christmas_mode_auto">Auto (Dec 1 – Jan 6)</string>
-    <string name="dw_christmas_mode_on">On</string>
-    <string name="dw_christmas_mode_off">Off</string>
     <string name="updater_error_sha256_missing">下載的 APK 沒有已發佈的 SHA-256 雜湊，基於安全理由已被拒絕。</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_subtitle">How PureG Launcher handles local preferences, optional services and Android TV permissions</string>
@@ -562,12 +558,13 @@
     <string name="updater_action_retry">重試</string>
     <string name="weather_moon_obscured">被雲層遮蔽</string>
     <string name="weather_moon_illumination_fmt">亮度 %1$d%%</string>
-    <string name="settings_seasonal_badges_title">選單節日與季節點綴</string>
-    <string name="settings_seasonal_badges_desc">在節日與換季時於「首頁」分頁顯示簡約季節圖示</string>
     <string name="dw_source_mode_title">背景樣式</string>
-    <string name="dw_source_mode_scenic">動態風景</string>
     <string name="dw_source_mode_minimal_sky">動態天空</string>
     <string name="dw_source_mode_custom_photo">自訂相片</string>
+    <string name="dw_sky_motion_title">天空動態</string>
+    <string name="dw_sky_motion_auto">自動</string>
+    <string name="dw_sky_motion_animated">動態</string>
+    <string name="dw_sky_motion_static">靜態</string>
     <string name="dw_custom_photo_qr_title">從手機傳送相片（QR Code）</string>
     <string name="dw_custom_photo_qr_desc">透過區域 Wi-Fi 網絡上載相片</string>
     <string name="dw_custom_photo_local_title">選擇本機 / USB 檔案</string>
@@ -580,7 +577,7 @@
     <string name="dw_custom_photo_night_dimming_title">夜間調暗</string>
     <string name="dw_custom_photo_night_dimming_desc">夜間為相片加上柔和夜色薄紗</string>
     <string name="dw_custom_photo_remove_title">移除自訂相片</string>
-    <string name="dw_custom_photo_remove_desc">刪除已儲存的相片並返回動態風景</string>
+    <string name="dw_custom_photo_remove_desc">刪除已儲存的相片並返回動態天空</string>
     <string name="dw_custom_photo_applied_toast">已套用自訂相片</string>
     <string name="dw_custom_photo_removed_toast">已移除自訂相片</string>
     <string name="dw_custom_photo_error_too_large">相片超過 20 MB 上限</string>
