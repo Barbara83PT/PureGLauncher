@@ -112,6 +112,98 @@ object GitHubReleaseParser {
     }
 
     /**
+     * Interpreta a resposta JSON de `/releases/latest` do repositório da app complementar
+     * **PureG Clean Debloat** (`Barbara83PT/PureGCleanDebloat`), aceitando o APK de release
+     * (ex.: `PureGCleanDebloat-TV.apk`) e associando `SHA256SUMS` / `SHA256SUMS.txt` se publicado.
+     */
+    fun parseCompanionRelease(
+        jsonText: String,
+        allowDebugFallback: Boolean = io.pureg.launcher.BuildConfig.DEBUG,
+    ): GitHubReleaseInfo? {
+        return runCatching {
+            parseCompanionReleaseObject(JSONObject(jsonText), allowDebugFallback = allowDebugFallback)
+        }.getOrNull()
+    }
+
+    fun parseCompanionReleasesList(
+        jsonArrayText: String,
+        allowDebugFallback: Boolean = io.pureg.launcher.BuildConfig.DEBUG,
+    ): GitHubReleaseInfo? {
+        return runCatching {
+            val array = JSONArray(jsonArrayText)
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                if (obj.optBoolean("draft", false) || obj.optBoolean("prerelease", false)) continue
+                val parsed = parseCompanionReleaseObject(obj, allowDebugFallback = allowDebugFallback)
+                if (parsed != null) return@runCatching parsed
+            }
+            null
+        }.getOrNull()
+    }
+
+    fun parseCompanionReleaseObject(
+        root: JSONObject,
+        allowDebugFallback: Boolean = io.pureg.launcher.BuildConfig.DEBUG,
+    ): GitHubReleaseInfo? {
+        val tagName = root.optString("tag_name").trim()
+        if (tagName.isEmpty()) return null
+
+        val releaseName = root.optString("name").trim().ifEmpty { tagName }
+        val publishedAt = root.optString("published_at").trim()
+        val notes = root.optString("body").orEmpty()
+        val assetsArray = root.optJSONArray("assets") ?: return null
+
+        val compatibleAssets = ArrayList<GitHubReleaseAsset>()
+        val checksumAssetUrl = findChecksumAssetUrl(assetsArray)
+        for (i in 0 until assetsArray.length()) {
+            val item = assetsArray.optJSONObject(i) ?: continue
+            val name = item.optString("name").trim()
+            val lowerName = name.lowercase(Locale.ROOT)
+            if (!lowerName.endsWith(".apk")) continue
+            if ("unsigned" in lowerName) continue
+
+            val apiUrl = item.optString("url").trim().ifEmpty {
+                item.optString("browser_download_url").trim()
+            }
+            if (!apiUrl.startsWith("https://")) continue
+
+            compatibleAssets.add(
+                GitHubReleaseAsset(
+                    name = name,
+                    apiUrl = apiUrl,
+                    sizeBytes = item.optLong("size", 0L),
+                    contentType = item.optString("content_type", "application/vnd.android.package-archive"),
+                    expectedSha256 = extractDigestSha256(item.optString("digest"))
+                        ?: extractSha256ForAsset(notes, name),
+                    checksumUrl = checksumAssetUrl,
+                ),
+            )
+        }
+
+        val candidates = if (allowDebugFallback) {
+            compatibleAssets
+        } else {
+            compatibleAssets.filterNot { "-debug" in it.name.lowercase(Locale.ROOT) }
+        }
+        val apkAsset = candidates.firstOrNull {
+            val lower = it.name.lowercase(Locale.ROOT)
+            ("cleandebloat" in lower || "cleanyourtv" in lower) && "-debug" !in lower
+        }
+            ?: candidates.firstOrNull { "-debug" !in it.name.lowercase(Locale.ROOT) }
+            ?: candidates.firstOrNull()
+            ?: return null
+
+        return GitHubReleaseInfo(
+            tagName = tagName,
+            releaseName = releaseName,
+            publishedAt = publishedAt,
+            notes = notes,
+            apkAsset = apkAsset,
+            targetVersionCode = extractVersionCode(notes),
+        )
+    }
+
+    /**
      * Extrai opcionalmente um `versionCode` inteiro se publicado nas notas da release
      * (ex.: `versionCode: 27` ou `version_code=27`). A validação final após download
      * continua sempre a usar o `versionCode` real lido do APK.

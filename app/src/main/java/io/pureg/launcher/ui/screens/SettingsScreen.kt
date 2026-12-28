@@ -70,6 +70,7 @@ import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
 import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
+import io.pureg.launcher.feature.debloat.resolveBridgeSubtitleRes
 import io.pureg.launcher.feature.personalmessage.PersonalMessageSyncStatus
 import io.pureg.launcher.feature.updater.UpdaterGateway
 import io.pureg.launcher.feature.wallpaper.data.CustomPhotoProcessor
@@ -815,6 +816,7 @@ fun SettingsScreen(
     if (BuildConfig.ENABLE_COMPANION_BRIDGE && showDebloatSheet) {
         val debloatFirstFocus = remember { FocusRequester() }
         var debloatFirstItemPlaced by remember { mutableStateOf(false) }
+        val bridgeSubtitle = stringResource(resolveBridgeSubtitleRes(uiState.debloatCapability))
         LaunchedEffect(debloatFirstItemPlaced) {
             if (debloatFirstItemPlaced) {
                 runCatching { debloatFirstFocus.requestFocus() }
@@ -824,7 +826,7 @@ fun SettingsScreen(
             // Lote 2B — Nothing (Dot-Matrix Modular): painel técnico à direita para o Clean Debloat.
             NothingOverlayCardShell(
                 title = stringResource(R.string.settings_acc_debloat_title),
-                subtitle = stringResource(R.string.settings_summary_bridge_ready),
+                subtitle = bridgeSubtitle,
                 onDismiss = { showDebloatSheet = false },
                 fillMaxSafeHeight = true,
                 onClosedFocusRequester = activeCategoryRequester,
@@ -849,7 +851,7 @@ fun SettingsScreen(
             // Lote 2B — Glass (Apple tvOS): cartão flutuante à direita para o Clean Debloat.
             GlassOverlayCardShell(
                 title = stringResource(R.string.settings_acc_debloat_title),
-                subtitle = stringResource(R.string.settings_summary_bridge_ready),
+                subtitle = bridgeSubtitle,
                 onDismiss = { showDebloatSheet = false },
                 fillMaxSafeHeight = true,
                 onClosedFocusRequester = activeCategoryRequester,
@@ -873,7 +875,7 @@ fun SettingsScreen(
         } else {
         PureGSideSheet(
             title = stringResource(R.string.settings_acc_debloat_title),
-            subtitle = stringResource(R.string.settings_summary_bridge_ready),
+            subtitle = bridgeSubtitle,
             onDismiss = { showDebloatSheet = false },
             fillMaxSafeHeight = true,
             onClosedFocusRequester = activeCategoryRequester,

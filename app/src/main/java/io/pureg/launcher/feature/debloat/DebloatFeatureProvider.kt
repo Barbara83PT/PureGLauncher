@@ -39,6 +39,13 @@ interface DebloatFeatureProvider {
 
     suspend fun queryWatchNextAdbFallback(includeAppChannels: Boolean = true): WatchNextAdbResult? = null
 
+    suspend fun syncAppearanceToCompanion(
+        themeProfileName: String,
+        dayNightModeName: String,
+    ): Boolean = false
+
+    suspend fun tryGrantRestrictedSettingsViaAdb(): Boolean = false
+
     @Composable
     fun SettingsSectionEntry(
         modifier: Modifier,

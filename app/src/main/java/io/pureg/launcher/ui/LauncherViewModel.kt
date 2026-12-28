@@ -1104,12 +1104,26 @@ class LauncherViewModel(
     fun setMenuThemeMode(mode: MenuThemeMode) {
         viewModelScope.launch {
             container.preferencesRepository.setMenuThemeMode(mode)
+            val currentDayNight = uiState.value.glassDayNightMode.storedValue
+            runCatching {
+                container.debloatFeatureProvider.syncAppearanceToCompanion(
+                    themeProfileName = mode.storedValue,
+                    dayNightModeName = currentDayNight,
+                )
+            }
         }
     }
 
     fun setGlassDayNightMode(mode: GlassDayNightMode) {
         viewModelScope.launch {
             container.preferencesRepository.setGlassDayNightMode(mode)
+            val currentProfile = uiState.value.menuThemeMode.storedValue
+            runCatching {
+                container.debloatFeatureProvider.syncAppearanceToCompanion(
+                    themeProfileName = currentProfile,
+                    dayNightModeName = mode.storedValue,
+                )
+            }
         }
     }
 

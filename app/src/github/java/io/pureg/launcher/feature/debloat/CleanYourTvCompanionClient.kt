@@ -124,6 +124,30 @@ class CleanYourTvCompanionClient(context: Context) {
             restored
         }
 
+    suspend fun syncAppearance(profileName: String, dayNightMode: String): Boolean =
+        withContext(Dispatchers.IO) {
+            val inspection = inspectCompanionPackage()
+            if (!inspection.status.isReady) return@withContext false
+            invokeBridge(inspection) { bridge ->
+                runCatching {
+                    bridge.syncAppearance(appContext.packageName, profileName, dayNightMode)
+                }.getOrDefault(false)
+            } ?: false
+        }
+
+    suspend fun grantRestrictedSettings(): Boolean = withContext(Dispatchers.IO) {
+        val inspection = inspectCompanionPackage()
+        if (!inspection.status.isReady) {
+            _statusFlow.value = inspection.status
+            return@withContext false
+        }
+        invokeBridge(inspection) { bridge ->
+            runCatching {
+                bridge.grantRestrictedSettings(appContext.packageName)
+            }.getOrDefault(false)
+        } ?: false
+    }
+
     suspend fun inspectQuickSync(): CleanYourTvBridgeStatus = withContext(Dispatchers.IO) {
         val status = inspectCompanionPackage().status
         _statusFlow.value = status
@@ -132,6 +156,7 @@ class CleanYourTvCompanionClient(context: Context) {
 
     suspend fun buildOpenPanelIntent(
         initialTab: String = CleanYourTvBridgeContract.TAB_OVERVIEW,
+        themeProfile: String? = null,
         themeMode: String? = null,
         languageTag: String? = null,
         ultraLight: Boolean? = null,
@@ -144,6 +169,9 @@ class CleanYourTvCompanionClient(context: Context) {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             putExtra(CleanYourTvBridgeContract.EXTRA_HOST_PACKAGE, appContext.packageName)
             putExtra(CleanYourTvBridgeContract.EXTRA_INITIAL_TAB, initialTab)
+            if (!themeProfile.isNullOrBlank()) {
+                putExtra(CleanYourTvBridgeContract.EXTRA_THEME_PROFILE, themeProfile)
+            }
             if (!themeMode.isNullOrBlank()) {
                 putExtra(CleanYourTvBridgeContract.EXTRA_THEME_MODE, themeMode)
             }

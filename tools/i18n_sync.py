@@ -111,6 +111,7 @@ UNIVERSAL_VALUES: Set[str] = {
 _ES_PT_COGNATES: Set[str] = {
     "Abrir",
     "Abrir PureG Clean Debloat",
+    "Instalar PureG Clean Debloat",
     "Animado",
     "Anterior",
     "Atmosférico (Glass)",

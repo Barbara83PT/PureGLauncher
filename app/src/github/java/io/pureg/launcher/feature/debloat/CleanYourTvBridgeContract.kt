@@ -24,6 +24,7 @@ object CleanYourTvBridgeContract {
     const val PERMISSION_BRIDGE_SERVICE = "io.pureg.cleandebloat.permission.BRIDGE_SERVICE"
 
     const val EXTRA_HOST_PACKAGE = "extra_host_package"
+    const val EXTRA_THEME_PROFILE = "extra_theme_profile"
     const val EXTRA_THEME_MODE = "extra_theme_mode"
     const val EXTRA_LANGUAGE_TAG = "extra_language_tag"
     const val EXTRA_ULTRA_LIGHT = "extra_ultra_light"

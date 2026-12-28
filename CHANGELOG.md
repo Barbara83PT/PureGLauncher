@@ -2,6 +2,12 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.29] - 2026-12-28
+
+- **Instalação direta do PureG Clean Debloat na Bridge:** transferência e instalação em fluxo único dentro do painel *Ligação PureG Clean Bridge* via GitHub Releases público (`Barbara83PT/PureGCleanDebloat`) com barra de progresso, validação *fail-closed* (SHA-256, `packageName`, assinatura compatível com Android 8–16+), fallback em Código QR (`PureGQrWriter`), revalidação automática no `ON_RESUME` e correção do subtítulo dinâmico da Bridge;
+- **Sincronização automática de aparência via AIDL:** propagação do tema ativo (Material, Glass, Nothing) e modo Dia/Noite para o `PureG Clean Debloat` (`syncAppearance` e `EXTRA_THEME_PROFILE`);
+- **Paridade i18n:** 20 novas chaves traduzidas nos 43 locales oficiais.
+
 ## [1.0.0.28] - 2026-12-28
 
 - **Auto-Updater (preservação de `ACCESS_RESTRICTED_SETTINGS` no Android 13/14+):** invertida a prioridade de instalação OTA em `ApkSelfInstaller.kt` e `PackageInstallerSpec.kt` para usar `PackageInstaller.Session` com `PACKAGE_SOURCE_STORE` como fluxo primário (evitando que o instalador do sistema grave `packageSource=3` / `LOCAL_FILE` e volte a bloquear a Acessibilidade), mantendo `Intent.ACTION_VIEW` via `FileProvider` como *fallback* automático caso a sessão falhe, com testes unitários atualizados em `PackageInstallerSessionTest.kt`.

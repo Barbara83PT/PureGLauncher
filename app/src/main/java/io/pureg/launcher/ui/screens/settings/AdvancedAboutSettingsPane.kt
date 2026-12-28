@@ -33,6 +33,7 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.MemoryProfileMode
+import io.pureg.launcher.feature.debloat.resolveBridgeSubtitleRes
 import io.pureg.launcher.feature.personalmessage.PersonalMessageUiState
 import io.pureg.launcher.feature.updater.UpdaterUiNotice
 import io.pureg.launcher.ui.LauncherUiState
@@ -124,7 +125,7 @@ internal fun AdvancedAboutSettingsPane(
             if (BuildConfig.ENABLE_COMPANION_BRIDGE) {
                 SettingsActionCard(
                     title = stringResource(R.string.settings_acc_debloat_title),
-                    subtitle = stringResource(R.string.settings_summary_bridge_ready),
+                    subtitle = stringResource(resolveBridgeSubtitleRes(uiState.debloatCapability)),
                     iconRes = R.drawable.ic_verified_user,
                     onClick = onOpenDebloatSheet,
                 )

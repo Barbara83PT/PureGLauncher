@@ -155,6 +155,91 @@ class GitHubReleaseClient {
         }
     }
 
+    /**
+     * Consulta a release pública mais recente da app complementar **PureG Clean Debloat**
+     * (sem exigir token GitHub), selecionando o APK de release e o ficheiro `SHA256SUMS` / `SHA256SUMS.txt`.
+     */
+    suspend fun fetchLatestCompanionRelease(
+        repoSlug: String,
+    ): ReleaseFetchResult = withContext(Dispatchers.IO) {
+        val cleanedRepo = GitHubVersionComparator.normalizeRepoSlug(repoSlug)
+        if (!GitHubVersionComparator.isValidRepoSlug(cleanedRepo)) {
+            return@withContext ReleaseFetchResult.Failure(
+                UpdaterErrorKind.NETWORK_OR_IO,
+                detail = "InvalidRepo",
+            )
+        }
+
+        val latestUrl = "https://api.github.com/repos/$cleanedRepo/releases/latest"
+        runSuspendCatching {
+            val latestResp = executeGetJson(latestUrl, previousEtag = null)
+            val status = latestResp.statusCode
+            when {
+                status == 401 -> ReleaseFetchResult.Failure(
+                    UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED,
+                    detail = formatHttpDetail(status, latestResp.safeMessage()),
+                )
+                status == 403 && latestResp.rateRemaining == "0" -> ReleaseFetchResult.Failure(
+                    UpdaterErrorKind.RATE_LIMITED,
+                    detail = formatHttpDetail(status, latestResp.safeMessage()),
+                )
+                status == 403 -> ReleaseFetchResult.Failure(
+                    UpdaterErrorKind.MISSING_TOKEN_OR_UNAUTHORIZED,
+                    detail = formatHttpDetail(status, latestResp.safeMessage()),
+                )
+                status == 404 -> fetchCompanionReleasesFallback(cleanedRepo)
+                    ?: ReleaseFetchResult.Failure(
+                        UpdaterErrorKind.NO_COMPATIBLE_ASSET,
+                        detail = formatHttpDetail(status, latestResp.safeMessage()),
+                    )
+                status !in 200..299 -> ReleaseFetchResult.Failure(
+                    UpdaterErrorKind.NETWORK_OR_IO,
+                    detail = formatHttpDetail(status, latestResp.safeMessage()),
+                )
+                else -> {
+                    val parsed = GitHubReleaseParser.parseCompanionRelease(latestResp.body)
+                    if (parsed != null) {
+                        ReleaseFetchResult.Success(
+                            release = parsed,
+                            etag = latestResp.etag,
+                            rawJson = "",
+                        )
+                    } else {
+                        fetchCompanionReleasesFallback(cleanedRepo)
+                            ?: ReleaseFetchResult.Failure(
+                                UpdaterErrorKind.NO_COMPATIBLE_ASSET,
+                                detail = formatHttpDetail(status, null),
+                            )
+                    }
+                }
+            }
+        }.getOrElse { exc ->
+            ReleaseFetchResult.Failure(
+                UpdaterErrorKind.NETWORK_OR_IO,
+                detail = exc.javaClass.simpleName,
+            )
+        }
+    }
+
+    private fun fetchCompanionReleasesFallback(
+        cleanedRepo: String,
+    ): ReleaseFetchResult? {
+        val listResp = runCatching {
+            executeGetJson("https://api.github.com/repos/$cleanedRepo/releases?per_page=5")
+        }.getOrNull() ?: return null
+
+        if (listResp.statusCode !in 200..299) return null
+        val parsed = GitHubReleaseParser.parseCompanionReleasesList(listResp.body)
+        return if (parsed != null) {
+            ReleaseFetchResult.Success(release = parsed, etag = null, rawJson = "")
+        } else {
+            ReleaseFetchResult.Failure(
+                UpdaterErrorKind.NO_COMPATIBLE_ASSET,
+                detail = formatHttpDetail(listResp.statusCode, null),
+            )
+        }
+    }
+
     private fun executeGetJson(urlString: String, previousEtag: String? = null): JsonHttpResponse {
         val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"

@@ -115,6 +115,117 @@ object ApkSelfInstaller {
      * - Nunca enfraquece a segurança: mantém fail-closed, validação de `packageName`,
      *   comparação SHA-256 exata contra a app instalada e fingerprint fixa em release.
      */
+    /**
+     * Resultado da validação *fail-closed* de um APK complementar (ex.: `io.pureg.cleandebloat`).
+     */
+    enum class CompanionApkValidationResult {
+        VALID,
+        INVALID_PACKAGE,
+        INVALID_SIGNATURE,
+    }
+
+    /**
+     * Valida *fail-closed* um APK complementar (ex.: `io.pureg.cleandebloat`) com compatibilidade
+     * Android 8–16+ (incluindo fallback Android 9 de [ApkSigningVerificationSpec]):
+     * - `packageName` do APK tem de ser exatamente [expectedPackageName];
+     * - certificado de assinatura tem de ser válido e não vazio;
+     * - se [expectedPackageName] já estiver instalado, os certificados têm de coincidir.
+     */
+    fun verifyCompanionApk(
+        context: Context,
+        apkFile: File,
+        expectedPackageName: String,
+    ): CompanionApkValidationResult {
+        if (!apkFile.isFile) {
+            Log.w(TAG, "Validação do APK complementar rejeitada: ficheiro inexistente (${apkFile.name}).")
+            return CompanionApkValidationResult.INVALID_PACKAGE
+        }
+        val pm = context.packageManager
+        val archiveResult = readArchiveSigningCerts(pm, apkFile, expectedPackageName)
+        if (archiveResult is SigningReadResult.Failed) {
+            Log.w(TAG, "Validação do APK complementar rejeitada: ${archiveResult.reason} (${apkFile.name}).")
+            return if (archiveResult.reason.startsWith("PackageNameMismatch") ||
+                archiveResult.reason.startsWith("ArchiveInfoNull")
+            ) {
+                CompanionApkValidationResult.INVALID_PACKAGE
+            } else {
+                CompanionApkValidationResult.INVALID_SIGNATURE
+            }
+        }
+        val apkCerts = (archiveResult as SigningReadResult.Ok).certs
+        if (apkCerts.isEmpty()) {
+            return CompanionApkValidationResult.INVALID_SIGNATURE
+        }
+
+        // Se já existir uma versão instalada, exige correspondência exata de certificados.
+        val alreadyInstalled = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(expectedPackageName, PackageManager.PackageInfoFlags.of(0L))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(expectedPackageName, 0)
+            }
+            true
+        }.getOrDefault(false)
+
+        if (alreadyInstalled) {
+            val installedResult = readInstalledSigningCerts(pm, expectedPackageName)
+            if (installedResult is SigningReadResult.Failed) {
+                Log.w(TAG, "Validação do APK complementar rejeitada: ${installedResult.reason}.")
+                return CompanionApkValidationResult.INVALID_SIGNATURE
+            }
+            val installedCerts = (installedResult as SigningReadResult.Ok).certs
+            val outcome = ApkSigningVerificationSpec.verify(
+                apkCerts = apkCerts,
+                installedCerts = installedCerts,
+                requiredReleaseCertSha256 = "",
+            )
+            if (outcome != ApkSigningVerificationSpec.Outcome.VALID) {
+                Log.w(TAG, "Validação do APK complementar rejeitada: $outcome.")
+                return CompanionApkValidationResult.INVALID_SIGNATURE
+            }
+        }
+
+        return CompanionApkValidationResult.VALID
+    }
+
+    /**
+     * Lança o instalador do sistema para um APK complementar já validado, usando
+     * `PackageInstaller.Session` (`PACKAGE_SOURCE_STORE`) como fluxo primário e
+     * `ACTION_VIEW` via `FileProvider` como fallback, sem agendar relançamento da launcher.
+     */
+    suspend fun launchCompanionApkInstaller(
+        context: Context,
+        apkFile: File,
+        expectedPackageName: String,
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (!canRequestPackageInstalls(context)) {
+            withContext(Dispatchers.Main) {
+                openUnknownSourcesSettings(context)
+            }
+            return@withContext false
+        }
+        if (verifyCompanionApk(context, apkFile, expectedPackageName) != CompanionApkValidationResult.VALID) {
+            return@withContext false
+        }
+        ActionViewInstallSpec.dispatchSessionFirstWithFallback(
+            launchSession = {
+                launchViaPackageInstallerSession(
+                    context = context,
+                    apkFile = apkFile,
+                    markRelaunchPending = false,
+                )
+            },
+            launchActionViewFallback = {
+                launchViaActionView(
+                    context = context,
+                    apkFile = apkFile,
+                    markRelaunchPending = false,
+                )
+            },
+        )
+    }
+
     fun verifyApkPackageMatches(context: Context, apkFile: File): Boolean {
         if (!apkFile.isFile) {
             Log.w(TAG, "Validação do APK rejeitada: ficheiro inexistente (${apkFile.name}).")
@@ -329,6 +440,7 @@ object ApkSelfInstaller {
     private suspend fun launchViaActionView(
         context: Context,
         apkFile: File,
+        markRelaunchPending: Boolean = true,
     ): ActionViewInstallSpec.ActionViewLaunchResult {
         val authority = ActionViewInstallSpec.fileProviderAuthority(context.packageName)
         val apkUri = try {
@@ -348,21 +460,23 @@ object ApkSelfInstaller {
             )
         }
 
-        PostUpdateRelaunchStore.markPending(context)
+        if (markRelaunchPending) {
+            PostUpdateRelaunchStore.markPending(context)
+        }
         return try {
             withContext(Dispatchers.Main) {
                 context.startActivity(viewIntent)
             }
             ActionViewInstallSpec.ActionViewLaunchResult.Launched
         } catch (ce: CancellationException) {
-            PostUpdateRelaunchStore.clearPending(context)
+            if (markRelaunchPending) PostUpdateRelaunchStore.clearPending(context)
             throw ce
         } catch (e: ActivityNotFoundException) {
-            PostUpdateRelaunchStore.clearPending(context)
+            if (markRelaunchPending) PostUpdateRelaunchStore.clearPending(context)
             Log.w(TAG, "ACTION_VIEW sem atividade disponível; a recuar para PackageInstaller.Session.", e)
             ActionViewInstallSpec.ActionViewLaunchResult.FallbackRequired("ActivityNotFoundException")
         } catch (e: SecurityException) {
-            PostUpdateRelaunchStore.clearPending(context)
+            if (markRelaunchPending) PostUpdateRelaunchStore.clearPending(context)
             Log.w(TAG, "ACTION_VIEW bloqueado por SecurityException; a recuar para PackageInstaller.Session.", e)
             ActionViewInstallSpec.ActionViewLaunchResult.FallbackRequired("SecurityException")
         }
@@ -386,7 +500,11 @@ object ApkSelfInstaller {
             )
         }
 
-    private suspend fun launchViaPackageInstallerSession(context: Context, apkFile: File): Boolean {
+    private suspend fun launchViaPackageInstallerSession(
+        context: Context,
+        apkFile: File,
+        markRelaunchPending: Boolean = true,
+    ): Boolean {
         val config = PackageInstallerSpec.defaultSessionConfig()
         val packageInstaller = context.packageManager.packageInstaller
         var session: PackageInstaller.Session? = null
@@ -434,20 +552,22 @@ object ApkSelfInstaller {
                 pendingIntentFlags,
             )
 
-            PostUpdateRelaunchStore.markPending(context)
+            if (markRelaunchPending) {
+                PostUpdateRelaunchStore.markPending(context)
+            }
             session.commit(pendingIntent.intentSender)
             committed = true
             true
         } catch (ce: CancellationException) {
             if (!committed) {
-                PostUpdateRelaunchStore.clearPending(context)
+                if (markRelaunchPending) PostUpdateRelaunchStore.clearPending(context)
                 runCatching { session?.abandon() }
             }
             throw ce
         } catch (t: Throwable) {
             Log.w(TAG, "Erro ao criar ou submeter sessão PackageInstaller: ${t.message}", t)
             if (!committed) {
-                PostUpdateRelaunchStore.clearPending(context)
+                if (markRelaunchPending) PostUpdateRelaunchStore.clearPending(context)
                 runCatching { session?.abandon() }
             }
             false

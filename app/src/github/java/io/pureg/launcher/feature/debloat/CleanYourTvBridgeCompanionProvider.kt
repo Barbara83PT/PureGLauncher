@@ -33,6 +33,13 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
         CleanYourTvCompanionClient(context)
     }
 
+    private val installerGateway: CompanionAppInstallerGateway by lazy {
+        val context = requireNotNull(appContext) {
+            "initialize(context) tem de ser chamado antes de usar o instalador CleanYourTV"
+        }
+        GitHubCompanionAppInstaller(appContext = context)
+    }
+
     override val capability: DebloatCapability
         get() {
             val cached = cachedCapability
@@ -115,6 +122,19 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
         return client.queryWatchNext(includeAppChannels)
     }
 
+    override suspend fun syncAppearanceToCompanion(
+        themeProfileName: String,
+        dayNightModeName: String,
+    ): Boolean {
+        if (!capability.isCompanionTrusted) return false
+        return client.syncAppearance(themeProfileName, dayNightModeName)
+    }
+
+    override suspend fun tryGrantRestrictedSettingsViaAdb(): Boolean {
+        if (!capability.isCompanionTrusted) return false
+        return client.grantRestrictedSettings()
+    }
+
     @Composable
     override fun SettingsSectionEntry(
         modifier: Modifier,
@@ -129,12 +149,18 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
     ) {
         CleanYourTvSettingsSectionContent(
             client = client,
+            installerGateway = installerGateway,
             firstItemFocusRequester = firstItemFocusRequester,
             backToLeftFocusRequester = backToLeftFocusRequester,
             themeModeName = themeModeName,
             languageTag = languageTag,
             ultraLight = ultraLight,
-            onSystemPermissionUpdated = onSystemPermissionUpdated,
+            onSystemPermissionUpdated = {
+                ioScope.launch {
+                    runCatching { refreshBridgeStatus() }
+                }
+                onSystemPermissionUpdated()
+            },
             onFirstItemPlaced = onFirstItemPlaced,
             modifier = modifier,
         )
@@ -150,11 +176,17 @@ class CleanYourTvBridgeCompanionProvider : DebloatFeatureProvider {
     ) {
         CleanYourTvCompanionDialog(
             client = client,
+            installerGateway = installerGateway,
             themeModeName = themeModeName,
             languageTag = languageTag,
             ultraLight = ultraLight,
             onDismiss = onDismiss,
-            onSystemPermissionUpdated = onSystemPermissionUpdated,
+            onSystemPermissionUpdated = {
+                ioScope.launch {
+                    runCatching { refreshBridgeStatus() }
+                }
+                onSystemPermissionUpdated()
+            },
         )
     }
 
