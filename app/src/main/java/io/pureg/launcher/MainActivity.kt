@@ -87,6 +87,7 @@ import io.pureg.launcher.feature.homebutton.HomeRedirectPromptPolicy
 import io.pureg.launcher.feature.homebutton.PureGHomeAccessibilityService
 import io.pureg.launcher.feature.homebutton.RemoteRemapStore
 import io.pureg.launcher.feature.updater.UpdaterGateway
+import io.pureg.launcher.ui.components.PostUpdateConfirmedBanner
 import io.pureg.launcher.ui.components.UpdateAvailableBanner
 import io.pureg.launcher.feature.wallpaper.data.CustomPhotoProcessor
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
@@ -631,6 +632,7 @@ class MainActivity : ComponentActivity() {
                     onTmdbReadAccessTokenSave = viewModel::setTmdbReadAccessToken,
                     onTmdbEnrichmentEnabled = viewModel::setTmdbEnrichmentEnabled,
                     onAutoCheckUpdatesOnStartupToggle = viewModel::setAutoCheckUpdatesOnStartup,
+                    onAutoDownloadUpdatesToggle = viewModel::setAutoDownloadUpdates,
                     updaterGateway = appContainer.updaterGateway,
                     onPlayContinueWatching = { item ->
                         if (!viewModel.openContinueWatchingItem(this@MainActivity, item)) {
@@ -1230,6 +1232,7 @@ private fun PureGLauncherShell(
     onTmdbReadAccessTokenSave: (String) -> Unit,
     onTmdbEnrichmentEnabled: (Boolean) -> Unit,
     onAutoCheckUpdatesOnStartupToggle: (Boolean) -> Unit,
+    onAutoDownloadUpdatesToggle: (Boolean) -> Unit = {},
     updaterGateway: UpdaterGateway? = null,
     onPlayContinueWatching: (io.pureg.launcher.feature.watchnext.ContinueWatchingItem) -> Unit,
     onEnrichContinueWatching: suspend (io.pureg.launcher.feature.watchnext.ContinueWatchingItem) -> io.pureg.launcher.feature.watchnext.ContinueWatchingItem,
@@ -1521,6 +1524,7 @@ private fun PureGLauncherShell(
                         onTmdbReadAccessTokenSave = onTmdbReadAccessTokenSave,
                         onTmdbEnrichmentEnabled = onTmdbEnrichmentEnabled,
                         onAutoCheckUpdatesOnStartupToggle = onAutoCheckUpdatesOnStartupToggle,
+                        onAutoDownloadUpdatesToggle = onAutoDownloadUpdatesToggle,
                         updaterGateway = updaterGateway,
                         onConsumeSettingsNavigationTarget = onConsumeSettingsNavigationTarget,
                         onLanguageChange = onLanguageChange,
@@ -1634,14 +1638,36 @@ private fun PureGLauncherShell(
             )
 
             if (BuildConfig.ENABLE_GITHUB_UPDATER && showUpdateBanner && uiState.startupUpdateNotice.isUpdateAvailable) {
+                val targetTag = uiState.startupUpdateNotice.targetVersionName
+                    ?: uiState.startupUpdateNotice.availableVersionTag.orEmpty()
                 UpdateAvailableBanner(
-                    versionTag = uiState.startupUpdateNotice.availableVersionTag.orEmpty(),
+                    versionTag = targetTag,
+                    readyToInstall = !uiState.startupUpdateNotice.readyToInstallVersion.isNullOrBlank(),
                     onUpdate = {
                         showUpdateBanner = false
+                        updaterGateway?.prepareForImmediateOpen(autoStartIfAvailable = true)
                         showBannerUpdaterDialog = true
                     },
                     onLater = {
                         showUpdateBanner = false
+                        runCatching {
+                            topBarTabFocusRequesters.getValue(activeDestination).requestFocus()
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            } else if (
+                BuildConfig.ENABLE_GITHUB_UPDATER &&
+                !showBannerUpdaterDialog &&
+                uiState.startupUpdateNotice.showPostUpdateConfirmation &&
+                !uiState.startupUpdateNotice.lastUpdatedFromVersion.isNullOrBlank() &&
+                !uiState.startupUpdateNotice.lastUpdatedToVersion.isNullOrBlank()
+            ) {
+                PostUpdateConfirmedBanner(
+                    fromVersion = uiState.startupUpdateNotice.lastUpdatedFromVersion.orEmpty(),
+                    toVersion = uiState.startupUpdateNotice.lastUpdatedToVersion.orEmpty(),
+                    onDismiss = {
+                        updaterGateway?.acknowledgePostUpdateConfirmation()
                         runCatching {
                             topBarTabFocusRequesters.getValue(activeDestination).requestFocus()
                         }

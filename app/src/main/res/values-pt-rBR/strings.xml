@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Metadados</string>
     <string name="settings_integrations_maintenance_title">Integrações e Manutenção</string>
     <string name="settings_updates_section_title">Atualizações</string>
+    <string name="settings_auto_download_updates_title">Baixar atualizações automaticamente</string>
+    <string name="settings_auto_download_updates_desc">Baixa e verifica o SHA-256 em segundo plano quando houver uma versão mais recente.</string>
+    <string name="updater_updating_to_version">Atualizando para a versão %1$s</string>
+    <string name="updater_card_downloading_summary">Atualizando para %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Atualizando para %1$s · Verificando SHA-256…</string>
+    <string name="updater_card_ready_summary">Pronto para instalar %1$s</string>
+    <string name="updater_card_waiting_installer_summary">Aguardando instalador do sistema (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Verificando integridade SHA-256 do pacote…</string>
+    <string name="updater_status_waiting_installer">Aguardando instalador do sistema…</string>
+    <string name="updater_android_confirm_notice">Em apps não-sistema, o Android exige confirmação final no instalador do sistema.</string>
+    <string name="updater_action_background">Segundo plano</string>
+    <string name="updater_action_reopen_installer">Reabrir instalador</string>
+    <string name="updater_action_cancel_back">Cancelar / Voltar</string>
+    <string name="updater_post_update_confirmed">Atualizado de %1$s para %2$s</string>
+    <string name="updater_post_update_confirmed_desc">O launcher agora está na versão mais recente verificada.</string>
+    <string name="updater_error_version_not_newer">O versionCode do pacote não é maior que a versão instalada e foi descartado.</string>
 </resources>

@@ -47,6 +47,7 @@ fun UpdateAvailableBanner(
     onUpdate: () -> Unit,
     onLater: () -> Unit,
     modifier: Modifier = Modifier,
+    readyToInstall: Boolean = false,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val updateFocus = remember { FocusRequester() }
@@ -88,7 +89,11 @@ fun UpdateAvailableBanner(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.update_banner_title, versionTag),
+                        text = if (readyToInstall) {
+                            stringResource(R.string.updater_card_ready_summary, versionTag)
+                        } else {
+                            stringResource(R.string.updater_updating_to_version, versionTag)
+                        },
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = scheme.headlineFont,
                             fontWeight = FontWeight.SemiBold,
@@ -110,7 +115,13 @@ fun UpdateAvailableBanner(
                     )
                 }
                 PureGFilterChip(
-                    label = stringResource(R.string.update_banner_action_update),
+                    label = stringResource(
+                        if (readyToInstall) {
+                            R.string.updater_install_ready_button
+                        } else {
+                            R.string.update_banner_action_update
+                        },
+                    ),
                     selected = true,
                     onClick = onUpdate,
                     modifier = Modifier.focusRequester(updateFocus),
@@ -119,6 +130,88 @@ fun UpdateAvailableBanner(
                     label = stringResource(R.string.update_banner_action_later),
                     selected = false,
                     onClick = onLater,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Confirmação discreta pós-OTA exibida ao reabrir após uma subida de `versionCode`.
+ */
+@Composable
+fun PostUpdateConfirmedBanner(
+    fromVersion: String,
+    toVersion: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val okFocus = remember { FocusRequester() }
+    val cardShape = RoundedCornerShape(scheme.cardRadius)
+
+    LaunchedEffect(Unit) {
+        runCatching { okFocus.requestFocus() }
+    }
+
+    BackHandler {
+        onDismiss()
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 48.dp, vertical = 27.dp),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Box(
+            modifier = Modifier
+                .widthIn(max = 880.dp)
+                .background(scheme.cardSurface, cardShape)
+                .border(BorderStroke(1.dp, scheme.success.copy(alpha = 0.55f)), cardShape)
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = scheme.success,
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.updater_post_update_confirmed, fromVersion, toVersion),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = scheme.headlineFont,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                        ),
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.updater_post_update_confirmed_desc),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = scheme.bodyFont,
+                            fontSize = 12.sp,
+                        ),
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                PureGFilterChip(
+                    label = stringResource(R.string.app_menu_close),
+                    selected = true,
+                    onClick = onDismiss,
+                    modifier = Modifier.focusRequester(okFocus),
                 )
             }
         }

@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Metadata</string>
     <string name="settings_integrations_maintenance_title">Integrations &amp; Maintenance</string>
     <string name="settings_updates_section_title">Updates</string>
+    <string name="settings_auto_download_updates_title">Auto-download updates</string>
+    <string name="settings_auto_download_updates_desc">Downloads and verifies SHA-256 in the background when a newer version is available.</string>
+    <string name="updater_updating_to_version">Updating to version %1$s</string>
+    <string name="updater_card_downloading_summary">Updating to %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Updating to %1$s · Verifying SHA-256…</string>
+    <string name="updater_card_ready_summary">Ready to install %1$s</string>
+    <string name="updater_card_waiting_installer_summary">Waiting for system installer (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Verifying package SHA-256 integrity…</string>
+    <string name="updater_status_waiting_installer">Waiting for system installer…</string>
+    <string name="updater_android_confirm_notice">Android requires final confirmation in the system installer for non-system apps.</string>
+    <string name="updater_action_background">Background</string>
+    <string name="updater_action_reopen_installer">Reopen Installer</string>
+    <string name="updater_action_cancel_back">Cancel / Back</string>
+    <string name="updater_post_update_confirmed">Updated from %1$s to %2$s</string>
+    <string name="updater_post_update_confirmed_desc">Your launcher is now running the latest verified version.</string>
+    <string name="updater_error_version_not_newer">Package version code is not newer than the installed version and was discarded.</string>
 </resources>

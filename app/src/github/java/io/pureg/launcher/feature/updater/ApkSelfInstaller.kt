@@ -43,6 +43,43 @@ object ApkSelfInstaller {
         return runCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(false)
     }
 
+    /**
+     * Lê o `versionCode` real do ficheiro APK transferido (API 28+ `longVersionCode`,
+     * fallback seguro em API < 28). Devolve `null` em caso de erro de leitura.
+     */
+    fun readArchiveVersionCode(context: Context, apkFile: File): Int? {
+        if (!apkFile.isFile) return null
+        val pm = context.packageManager
+        val archive = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageArchiveInfo(
+                    apkFile.absolutePath,
+                    PackageManager.PackageInfoFlags.of(0L),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageArchiveInfo(apkFile.absolutePath, 0)
+            }
+        }.getOrNull() ?: return null
+        return runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                archive.longVersionCode.toInt()
+            } else {
+                @Suppress("DEPRECATION")
+                archive.versionCode
+            }
+        }.getOrNull()?.takeIf { it > 0 }
+    }
+
+    /**
+     * Verifica de forma pura (testável em JVM) se o `versionCode` do pacote alvo
+     * é estritamente superior ao `versionCode` atualmente instalado.
+     */
+    internal fun isPackageVersionCodeStrictlyNewer(
+        apkVersionCode: Int?,
+        currentVersionCode: Int,
+    ): Boolean = apkVersionCode != null && apkVersionCode > currentVersionCode
+
     fun openUnknownSourcesSettings(context: Context): Boolean {
         val candidates = listOf(
             Intent(

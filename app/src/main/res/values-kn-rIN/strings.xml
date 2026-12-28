@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">ಮೆಟಾಡೇಟಾ</string>
     <string name="settings_integrations_maintenance_title">ಏಕೀಕರಣ ಮತ್ತು ನಿರ್ವಹಣೆ</string>
     <string name="settings_updates_section_title">ನವೀಕರಣಗಳು</string>
+    <string name="settings_auto_download_updates_title">ನವೀಕರಣಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ</string>
+    <string name="settings_auto_download_updates_desc">ಹೊಸ ಆವೃತ್ತಿ ಬಂದಾಗ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಡೌನ್‌ಲೋಡ್ ಮತ್ತು SHA-256 ಪರಿಶೀಲಿಸುತ್ತದೆ.</string>
+    <string name="updater_updating_to_version">ಆವೃತ್ತಿ %1$s ಗೆ ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ</string>
+    <string name="updater_card_downloading_summary">%1$s ಗೆ ನವೀಕರಣ · %2$d%%</string>
+    <string name="updater_card_verifying_summary">%1$s ಗೆ ನವೀಕರಣ · SHA-256 ಪರಿಶೀಲನೆ…</string>
+    <string name="updater_card_ready_summary">%1$s ಸ್ಥಾಪಿಸಲು ಸಿದ್ಧವಾಗಿದೆ</string>
+    <string name="updater_card_waiting_installer_summary">ಸಿಸ್ಟಮ್ ಇನ್‌ಸ್ಟಾಲರ್‌ಗಾಗಿ ಕಾಯುತ್ತಿದೆ (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">ಪ್ಯಾಕೇಜ್ SHA-256 ಸಮಗ್ರತೆ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <string name="updater_status_waiting_installer">ಸಿಸ್ಟಮ್ ಇನ್‌ಸ್ಟಾಲರ್‌ಗಾಗಿ ಕಾಯುತ್ತಿದೆ…</string>
+    <string name="updater_android_confirm_notice">ಸಿಸ್ಟಮ್ அல்லದ ಆ್ಯಪ್‌ಗಳಿಗೆ Android ಇನ್‌ಸ್ಟಾಲರ್‌ನಲ್ಲಿ ಅಂತಿಮ ದೃಢೀಕರಣ ಅಗತ್ಯವಿದೆ.</string>
+    <string name="updater_action_background">ಹಿನ್ನೆಲೆ</string>
+    <string name="updater_action_reopen_installer">ಇನ್‌ಸ್ಟಾಲರ್ ಮರುತೆರೆಯಿರಿ</string>
+    <string name="updater_action_cancel_back">ರದ್ದು / ಹಿಂದೆ</string>
+    <string name="updater_post_update_confirmed">%1$s ನಿಂದ %2$s ಗೆ ನವೀಕರಿಸಲಾಗಿದೆ</string>
+    <string name="updater_post_update_confirmed_desc">ಲಾಂಚರ್ ಈಗ ಇತ್ತೀಚಿನ ದೃಢೀಕೃತ ಆವೃತ್ತಿಯಲ್ಲಿ ಚಾಲನೆಯಲ್ಲಿದೆ.</string>
+    <string name="updater_error_version_not_newer">ಪ್ಯಾಕೇಜ್ ಆವೃತ್ತಿ ಕೋಡ್ ಈಗಿನದಕ್ಕಿಂತ ಹೊಸದಾಗಿಲ್ಲವಾದ್ದರಿಂದ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ.</string>
 </resources>

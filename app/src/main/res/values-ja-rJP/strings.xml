@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">メタデータ</string>
     <string name="settings_integrations_maintenance_title">連携とメンテナンス</string>
     <string name="settings_updates_section_title">アップデート</string>
+    <string name="settings_auto_download_updates_title">更新を自動ダウンロード</string>
+    <string name="settings_auto_download_updates_desc">新しいバージョンが見つかるとバックグラウンドでダウンロードしSHA-256を検証します。</string>
+    <string name="updater_updating_to_version">バージョン %1$s に更新中</string>
+    <string name="updater_card_downloading_summary">%1$s に更新中 · %2$d%%</string>
+    <string name="updater_card_verifying_summary">%1$s に更新中 · SHA-256検証中…</string>
+    <string name="updater_card_ready_summary">%1$s のインストール準備完了</string>
+    <string name="updater_card_waiting_installer_summary">システムインストーラーを待機中 (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">パッケージのSHA-256整合性を検証中…</string>
+    <string name="updater_status_waiting_installer">システムインストーラーを待機中…</string>
+    <string name="updater_android_confirm_notice">非システムアプリではAndroidのシステムインストーラーで最終確認が必要です。</string>
+    <string name="updater_action_background">バックグラウンド</string>
+    <string name="updater_action_reopen_installer">インストーラーを再度開く</string>
+    <string name="updater_action_cancel_back">キャンセル / 戻る</string>
+    <string name="updater_post_update_confirmed">%1$s から %2$s に更新しました</string>
+    <string name="updater_post_update_confirmed_desc">最新の検証済みバージョンを実行しています。</string>
+    <string name="updater_error_version_not_newer">パッケージのバージョンコードが現在より新しくないため破棄されました。</string>
 </resources>

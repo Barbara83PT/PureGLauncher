@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Metaadatok</string>
     <string name="settings_integrations_maintenance_title">Integrációk és karbantartás</string>
     <string name="settings_updates_section_title">Frissítések</string>
+    <string name="settings_auto_download_updates_title">Frissítések automatikus letöltése</string>
+    <string name="settings_auto_download_updates_desc">Letölti és SHA-256-tal ellenőrzi a frissítést a háttérben, ha újabb verzió érhető el.</string>
+    <string name="updater_updating_to_version">Frissítés a(z) %1$s verzióra</string>
+    <string name="updater_card_downloading_summary">Frissítés erre: %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Frissítés erre: %1$s · SHA-256 ellenőrzés…</string>
+    <string name="updater_card_ready_summary">Telepítésre kész: %1$s</string>
+    <string name="updater_card_waiting_installer_summary">Várakozás a rendszertelepítőre (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Csomag SHA-256 épségének ellenőrzése…</string>
+    <string name="updater_status_waiting_installer">Várakozás a rendszertelepítőre…</string>
+    <string name="updater_android_confirm_notice">Nem rendszeralkalmazásoknál az Android végső megerősítést kér a telepítőben.</string>
+    <string name="updater_action_background">Háttér</string>
+    <string name="updater_action_reopen_installer">Telepítő újranyitása</string>
+    <string name="updater_action_cancel_back">Mégse / Vissza</string>
+    <string name="updater_post_update_confirmed">Frissítve: %1$s → %2$s</string>
+    <string name="updater_post_update_confirmed_desc">A launcher most a legújabb ellenőrzött verziót futtatja.</string>
+    <string name="updater_error_version_not_newer">A csomag verziókódja nem újabb a telepítettnél, ezért elvetve.</string>
 </resources>

@@ -35,11 +35,21 @@ class FlavorUpdaterGateway(
 
     override val startupNotice: StateFlow<StartupUpdateNotice> = controller.uiState
         .map { state ->
+            val updateVisible = (
+                state.phase == UpdatePhase.UPDATE_AVAILABLE ||
+                    state.phase == UpdatePhase.READY_TO_INSTALL
+                ) && state.latestRelease != null
             StartupUpdateNotice(
-                isUpdateAvailable = state.phase == UpdatePhase.UPDATE_AVAILABLE && state.latestRelease != null,
-                availableVersionTag = state.latestRelease?.tagName?.takeIf {
-                    state.phase == UpdatePhase.UPDATE_AVAILABLE
-                },
+                isUpdateAvailable = updateVisible,
+                availableVersionTag = state.latestRelease?.tagName?.takeIf { updateVisible },
+                targetVersionName = state.targetVersionName,
+                targetVersionCode = state.targetVersionCode,
+                pendingTargetVersion = state.pendingTargetVersion,
+                readyToInstallVersion = state.readyToInstallVersion,
+                lastUpdatedFromVersion = state.lastUpdatedFromVersion,
+                lastUpdatedToVersion = state.lastUpdatedToVersion,
+                lastUpdatedAtEpochMs = state.lastUpdatedAtEpochMs,
+                showPostUpdateConfirmation = state.showPostUpdateConfirmation,
             )
         }
         .stateIn(
@@ -50,12 +60,30 @@ class FlavorUpdaterGateway(
 
     override val uiNotice: StateFlow<UpdaterUiNotice> = controller.uiState
         .map { state ->
+            val hasUpdate = state.phase == UpdatePhase.UPDATE_AVAILABLE ||
+                state.phase == UpdatePhase.READY_TO_INSTALL ||
+                state.phase == UpdatePhase.DOWNLOADING ||
+                state.phase == UpdatePhase.VERIFYING_SHA256 ||
+                state.phase == UpdatePhase.WAITING_INSTALLER
             UpdaterUiNotice(
-                isUpdateAvailable = state.phase == UpdatePhase.UPDATE_AVAILABLE,
+                isUpdateAvailable = hasUpdate,
                 isChecking = state.phase == UpdatePhase.CHECKING,
-                availableVersionTag = state.latestRelease?.tagName?.takeIf {
-                    state.phase == UpdatePhase.UPDATE_AVAILABLE
-                },
+                isDownloading = state.phase == UpdatePhase.DOWNLOADING,
+                isVerifying = state.phase == UpdatePhase.VERIFYING_SHA256,
+                isReadyToInstall = state.phase == UpdatePhase.READY_TO_INSTALL,
+                isWaitingInstaller = state.phase == UpdatePhase.WAITING_INSTALLER,
+                isBackgroundMinimized = state.isBackgroundMinimized,
+                hasError = state.phase == UpdatePhase.ERROR,
+                downloadProgressPercent = state.downloadProgressPercent,
+                availableVersionTag = (state.targetVersionName ?: state.latestRelease?.tagName)?.takeIf { hasUpdate },
+                targetVersionName = state.targetVersionName,
+                targetVersionCode = state.targetVersionCode,
+                pendingTargetVersion = state.pendingTargetVersion,
+                readyToInstallVersion = state.readyToInstallVersion,
+                lastUpdatedFromVersion = state.lastUpdatedFromVersion,
+                lastUpdatedToVersion = state.lastUpdatedToVersion,
+                lastUpdatedAtEpochMs = state.lastUpdatedAtEpochMs,
+                showPostUpdateConfirmation = state.showPostUpdateConfirmation,
             )
         }
         .stateIn(
@@ -65,11 +93,24 @@ class FlavorUpdaterGateway(
         )
 
     override fun checkForUpdatesOnStartupOnce(autoCheckEnabled: Boolean) {
+        checkForUpdatesOnStartupOnce(
+            autoCheckEnabled = autoCheckEnabled,
+            autoDownloadEnabled = false,
+        )
+    }
+
+    override fun checkForUpdatesOnStartupOnce(
+        autoCheckEnabled: Boolean,
+        autoDownloadEnabled: Boolean,
+    ) {
+        controller.setAutoDownloadEnabled(autoDownloadEnabled)
         if (!autoCheckEnabled) return
         if (!startupCheckTriggered.compareAndSet(false, true)) return
         scope.launch {
             runCatching {
-                val lastCheckMillis = preferencesRepository.preferences.first().lastAutoUpdateCheckMillis
+                val prefs = preferencesRepository.preferences.first()
+                controller.setAutoDownloadEnabled(prefs.autoDownloadUpdates)
+                val lastCheckMillis = prefs.lastAutoUpdateCheckMillis
                 val nowMillis = System.currentTimeMillis()
                 if (!UpdateCheckThrottle.shouldRunCheck(
                         lastCheckMillis = lastCheckMillis,
@@ -79,9 +120,7 @@ class FlavorUpdaterGateway(
                 ) {
                     return@launch
                 }
-                // Sucesso ou 304 contam como verificação concluída; falhas de rede
-                // deixam o timestamp intacto para tentar na sessão seguinte.
-                val result = controller.runStartupCheck()
+                val result = controller.runStartupCheck(autoDownloadEnabled = prefs.autoDownloadUpdates)
                 if (result is GitHubReleaseClient.ReleaseFetchResult.Success ||
                     result is GitHubReleaseClient.ReleaseFetchResult.NotModified
                 ) {
@@ -92,11 +131,24 @@ class FlavorUpdaterGateway(
     }
 
     override fun onSettingsPanelOpened(autoCheckEnabled: Boolean) {
+        onSettingsPanelOpened(
+            autoCheckEnabled = autoCheckEnabled,
+            autoDownloadEnabled = false,
+        )
+    }
+
+    override fun onSettingsPanelOpened(
+        autoCheckEnabled: Boolean,
+        autoDownloadEnabled: Boolean,
+    ) {
         controller.refreshCapabilities()
+        controller.setAutoDownloadEnabled(autoDownloadEnabled)
         if (!autoCheckEnabled || controller.uiState.value.phase != UpdatePhase.IDLE) return
         scope.launch {
             runCatching {
-                val lastCheckMillis = preferencesRepository.preferences.first().lastAutoUpdateCheckMillis
+                val prefs = preferencesRepository.preferences.first()
+                controller.setAutoDownloadEnabled(prefs.autoDownloadUpdates)
+                val lastCheckMillis = prefs.lastAutoUpdateCheckMillis
                 val nowMillis = System.currentTimeMillis()
                 if (!UpdateCheckThrottle.shouldRunCheck(
                         lastCheckMillis = lastCheckMillis,
@@ -106,7 +158,7 @@ class FlavorUpdaterGateway(
                 ) {
                     return@launch
                 }
-                val result = controller.runStartupCheck()
+                val result = controller.runStartupCheck(autoDownloadEnabled = prefs.autoDownloadUpdates)
                 if (result is GitHubReleaseClient.ReleaseFetchResult.Success ||
                     result is GitHubReleaseClient.ReleaseFetchResult.NotModified
                 ) {
@@ -116,11 +168,26 @@ class FlavorUpdaterGateway(
         }
     }
 
+    override fun onAutoDownloadPreferenceChanged(enabled: Boolean) {
+        controller.setAutoDownloadEnabled(enabled)
+    }
+
+    override fun prepareForImmediateOpen(autoStartIfAvailable: Boolean) {
+        controller.prepareForOpen(
+            autoStartIfAvailable = autoStartIfAvailable,
+            launchIfReady = autoStartIfAvailable,
+        )
+    }
+
+    override fun acknowledgePostUpdateConfirmation() {
+        controller.acknowledgePostUpdateConfirmation()
+    }
+
     override fun triggerPrimaryUpdateAction() {
-        if (controller.uiState.value.phase == UpdatePhase.UPDATE_AVAILABLE) {
-            controller.downloadAndInstall()
-        } else {
-            controller.checkForUpdates()
+        when (controller.uiState.value.phase) {
+            UpdatePhase.UPDATE_AVAILABLE -> controller.downloadAndInstall()
+            UpdatePhase.READY_TO_INSTALL, UpdatePhase.WAITING_INSTALLER -> controller.installDownloadedApk()
+            else -> controller.checkForUpdates()
         }
     }
 

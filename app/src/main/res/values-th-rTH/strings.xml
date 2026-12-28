@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">ข้อมูลเมตา</string>
     <string name="settings_integrations_maintenance_title">การผสานรวมและการดูแลรักษา</string>
     <string name="settings_updates_section_title">อัปเดต</string>
+    <string name="settings_auto_download_updates_title">ดาวน์โหลดการอัปเดตอัตโนมัติ</string>
+    <string name="settings_auto_download_updates_desc">ดาวน์โหลดและตรวจสอบ SHA-256 ในพื้นหลังเมื่อมีเวอร์ชันใหม่กว่า</string>
+    <string name="updater_updating_to_version">กำลังอัปเดตเป็นเวอร์ชัน %1$s</string>
+    <string name="updater_card_downloading_summary">กำลังอัปเดตเป็น %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">กำลังอัปเดตเป็น %1$s · ตรวจสอบ SHA-256…</string>
+    <string name="updater_card_ready_summary">พร้อมติดตั้ง %1$s</string>
+    <string name="updater_card_waiting_installer_summary">กำลังรอตัวติดตั้งระบบ (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">กำลังตรวจสอบความถูกต้อง SHA-256…</string>
+    <string name="updater_status_waiting_installer">กำลังรอตัวติดตั้งระบบ…</string>
+    <string name="updater_android_confirm_notice">Android ต้องยืนยันขั้นสุดท้ายในตัวติดตั้งระบบสำหรับแอปที่ไม่ใช่แอประบบ</string>
+    <string name="updater_action_background">พื้นหลัง</string>
+    <string name="updater_action_reopen_installer">เปิดตัวติดตั้งอีกครั้ง</string>
+    <string name="updater_action_cancel_back">ยกเลิก / กลับ</string>
+    <string name="updater_post_update_confirmed">อัปเดตจาก %1$s เป็น %2$s แล้ว</string>
+    <string name="updater_post_update_confirmed_desc">ตัวเปิดใช้กำลังทำงานบนเวอร์ชันล่าสุดที่ตรวจสอบแล้ว</string>
+    <string name="updater_error_version_not_newer">รหัสเวอร์ชันของแพ็กเกจไม่ใหม่กว่าที่ติดตั้งอยู่จึงถูกยกเลิก</string>
 </resources>

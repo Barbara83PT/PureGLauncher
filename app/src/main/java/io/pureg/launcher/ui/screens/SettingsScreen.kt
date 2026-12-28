@@ -226,6 +226,7 @@ fun SettingsScreen(
     onTmdbReadAccessTokenSave: (String) -> Unit,
     onTmdbEnrichmentEnabled: (Boolean) -> Unit = {},
     onAutoCheckUpdatesOnStartupToggle: (Boolean) -> Unit = {},
+    onAutoDownloadUpdatesToggle: (Boolean) -> Unit = {},
     updaterGateway: UpdaterGateway? = null,
     onConsumeSettingsNavigationTarget: () -> Unit,
     onLanguageChange: (String) -> Unit,
@@ -310,9 +311,12 @@ fun SettingsScreen(
     }
 
     val updaterNotice = updaterGateway?.uiNotice?.collectAsStateWithLifecycle()?.value
-    LaunchedEffect(updaterGateway, uiState.autoCheckUpdatesOnStartup) {
+    LaunchedEffect(updaterGateway, uiState.autoCheckUpdatesOnStartup, uiState.autoDownloadUpdates) {
         if (updaterGateway != null && updaterGateway.isSupported) {
-            updaterGateway.onSettingsPanelOpened(uiState.autoCheckUpdatesOnStartup)
+            updaterGateway.onSettingsPanelOpened(
+                autoCheckEnabled = uiState.autoCheckUpdatesOnStartup,
+                autoDownloadEnabled = uiState.autoDownloadUpdates,
+            )
         }
     }
 
@@ -662,6 +666,7 @@ fun SettingsScreen(
                                 onOpenPersonalMessageUrlDialog = { showPersonalMessageUrlDialog = true },
                                 onOpenUpdaterDialog = { showUpdaterDialog = true },
                                 onAutoCheckUpdatesOnStartupToggle = onAutoCheckUpdatesOnStartupToggle,
+                                onAutoDownloadUpdatesToggle = onAutoDownloadUpdatesToggle,
                                 onOpenDonationDialog = { showDonationDialog = true },
                                 onOpenPrivacyPolicyDialog = { showPrivacyPolicyDialog = true },
                             )

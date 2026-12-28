@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">மெட்டாடேட்டா</string>
     <string name="settings_integrations_maintenance_title">ஒருங்கிணைப்புகள் மற்றும் பராமரிப்பு</string>
     <string name="settings_updates_section_title">புதுப்பிப்புகள்</string>
+    <string name="settings_auto_download_updates_title">புதுப்பிப்புகளைத் தானாகப் பதிவிறக்கு</string>
+    <string name="settings_auto_download_updates_desc">புதிய பதிப்பு கிடைக்கும்போது பின்னணியில் பதிவிறக்கி SHA-256 சரிபார்க்கும்.</string>
+    <string name="updater_updating_to_version">பதிப்பு %1$s க்கு புதுப்பிக்கப்படுகிறது</string>
+    <string name="updater_card_downloading_summary">%1$s க்கு புதுப்பிப்பு · %2$d%%</string>
+    <string name="updater_card_verifying_summary">%1$s க்கு புதுப்பிப்பு · SHA-256 சரிபார்ப்பு…</string>
+    <string name="updater_card_ready_summary">%1$s நிறுவத் தயார்</string>
+    <string name="updater_card_waiting_installer_summary">கணினி நிறுவியை எதிர்பார்க்கிறது (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">தொகுப்பு SHA-256 ஒருமைப்பாடு சரிபார்க்கப்படுகிறது…</string>
+    <string name="updater_status_waiting_installer">கணினி நிறுவியை எதிர்பார்க்கிறது…</string>
+    <string name="updater_android_confirm_notice">கணினி அல்லாத பயன்பாடுகளுக்கு Android நிறுவியில் இறுதி உறுதிப்படுத்தல் தேவை.</string>
+    <string name="updater_action_background">பின்னணி</string>
+    <string name="updater_action_reopen_installer">நிறுவியை மீண்டும் திற</string>
+    <string name="updater_action_cancel_back">ரத்து / பின்னால்</string>
+    <string name="updater_post_update_confirmed">%1$s இலிருந்து %2$s க்கு புதுப்பிக்கப்பட்டது</string>
+    <string name="updater_post_update_confirmed_desc">துவக்கி இப்போது சமீபத்திய சரிபார்க்கப்பட்ட பதிப்பில் இயங்குகிறது.</string>
+    <string name="updater_error_version_not_newer">தொகுப்பு பதிப்புக் குறியீடு நிறுவப்பட்டதை விட புதியதல்ல; நிராகரிக்கப்பட்டது.</string>
 </resources>

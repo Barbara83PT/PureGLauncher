@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Metadane</string>
     <string name="settings_integrations_maintenance_title">Integracje i konserwacja</string>
     <string name="settings_updates_section_title">Aktualizacje</string>
+    <string name="settings_auto_download_updates_title">Automatyczne pobieranie aktualizacji</string>
+    <string name="settings_auto_download_updates_desc">Pobiera i weryfikuje SHA-256 w tle, gdy pojawi się nowsza wersja.</string>
+    <string name="updater_updating_to_version">Aktualizacja do wersji %1$s</string>
+    <string name="updater_card_downloading_summary">Aktualizacja do %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Aktualizacja do %1$s · Weryfikacja SHA-256…</string>
+    <string name="updater_card_ready_summary">Gotowe do instalacji %1$s</string>
+    <string name="updater_card_waiting_installer_summary">Oczekiwanie na instalator systemu (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Weryfikacja integralności SHA-256…</string>
+    <string name="updater_status_waiting_installer">Oczekiwanie na instalator systemu…</string>
+    <string name="updater_android_confirm_notice">Android wymaga końcowego potwierdzenia w instalatorze systemu dla aplikacji spoza systemu.</string>
+    <string name="updater_action_background">W tle</string>
+    <string name="updater_action_reopen_installer">Otwórz instalator ponownie</string>
+    <string name="updater_action_cancel_back">Anuluj / Wstecz</string>
+    <string name="updater_post_update_confirmed">Zaktualizowano z %1$s do %2$s</string>
+    <string name="updater_post_update_confirmed_desc">Launcher działa teraz na najnowszej zweryfikowanej wersji.</string>
+    <string name="updater_error_version_not_newer">Kod wersji pakietu nie jest wyższy od zainstalowanego i został odrzucony.</string>
 </resources>

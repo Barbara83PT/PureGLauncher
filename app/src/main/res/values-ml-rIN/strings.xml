@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">മെറ്റാഡാറ്റ</string>
     <string name="settings_integrations_maintenance_title">സംയോജനങ്ങളും പരിപാലനവും</string>
     <string name="settings_updates_section_title">അപ്‌ഡേറ്റുകൾ</string>
+    <string name="settings_auto_download_updates_title">അപ്‌ഡേറ്റുകൾ സ്വയമേവ ഡൗൺലോഡ് ചെയ്യുക</string>
+    <string name="settings_auto_download_updates_desc">പുതിയ പതിപ്പ് ലഭ്യമാകുമ്പോൾ പശ്ചാത്തലത്തിൽ ഡൗൺലോഡ് ചെയ്ത് SHA-256 പരിശോധിക്കും.</string>
+    <string name="updater_updating_to_version">പതിപ്പ് %1$s ലേക്ക് അപ്‌ഡേറ്റ് ചെയ്യുന്നു</string>
+    <string name="updater_card_downloading_summary">%1$s ലേക്ക് അപ്‌ഡേറ്റ് · %2$d%%</string>
+    <string name="updater_card_verifying_summary">%1$s ലേക്ക് അപ്‌ഡേറ്റ് · SHA-256 പരിശോധന…</string>
+    <string name="updater_card_ready_summary">%1$s ഇൻസ്റ്റാൾ ചെയ്യാൻ തയ്യാർ</string>
+    <string name="updater_card_waiting_installer_summary">സിസ്റ്റം ഇൻസ്റ്റാളറിനായി കാത്തിരിക്കുന്നു (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">പാക്കേജ് SHA-256 സമഗ്രത പരിശോധിക്കുന്നു…</string>
+    <string name="updater_status_waiting_installer">സിസ്റ്റം ഇൻസ്റ്റാളറിനായി കാത്തിരിക്കുന്നു…</string>
+    <string name="updater_android_confirm_notice">സിസ്റ്റം അല്ലാത്ത ആപ്പുകൾക്ക് Android ഇൻസ്റ്റാളറിൽ അന്തിമ സ്ഥിരീകരണം ആവശ്യമാണ്.</string>
+    <string name="updater_action_background">പശ്ചാത്തലം</string>
+    <string name="updater_action_reopen_installer">ഇൻസ്റ്റാളർ വീണ്ടും തുറക്കുക</string>
+    <string name="updater_action_cancel_back">റദ്ദാക്കുക / പിന്നോട്ട്</string>
+    <string name="updater_post_update_confirmed">%1$s-ൽ നിന്ന് %2$s-ലേക്ക് അപ്‌ഡേറ്റ് ചെയ്തു</string>
+    <string name="updater_post_update_confirmed_desc">ലോഞ്ചർ ഇപ്പോൾ ഏറ്റവും പുതിയ സ്ഥിരീകരിച്ച പതിപ്പിലാണ് പ്രവർത്തിക്കുന്നത്.</string>
+    <string name="updater_error_version_not_newer">പാക്കേജ് പതിപ്പ് കോഡ് നിലവിലുള്ളതിനെക്കാൾ പുതിയതല്ലാത്തതിനാൽ ഉപേക്ഷിച്ചു.</string>
 </resources>

@@ -9,6 +9,7 @@ import java.util.Locale
  */
 object GitHubReleaseParser {
     private val sha256Regex = Regex("\\b([a-fA-F0-9]{64})\\b")
+    private val versionCodeRegex = Regex("(?i)\\bversion[_\\s-]?code\\s*[:=]\\s*(\\d+)")
 
     fun parseLatestRelease(
         jsonText: String,
@@ -106,7 +107,18 @@ object GitHubReleaseParser {
             publishedAt = publishedAt,
             notes = notes,
             apkAsset = apkAsset,
+            targetVersionCode = extractVersionCode(notes),
         )
+    }
+
+    /**
+     * Extrai opcionalmente um `versionCode` inteiro se publicado nas notas da release
+     * (ex.: `versionCode: 27` ou `version_code=27`). A validação final após download
+     * continua sempre a usar o `versionCode` real lido do APK.
+     */
+    fun extractVersionCode(body: String?): Int? {
+        if (body.isNullOrBlank()) return null
+        return versionCodeRegex.find(body)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it > 0 }
     }
 
     fun extractSha256ForAsset(body: String, assetName: String): String? {

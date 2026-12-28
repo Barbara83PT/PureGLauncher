@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">మెటాడేటా</string>
     <string name="settings_integrations_maintenance_title">ఇంటిగ్రేషన్లు మరియు నిర్వహణ</string>
     <string name="settings_updates_section_title">నవీకరణలు</string>
+    <string name="settings_auto_download_updates_title">నవీకరణలను స్వయంగా డౌన్‌లోడ్ చేయి</string>
+    <string name="settings_auto_download_updates_desc">కొత్త వెర్షన్ ఉన్నప్పుడు నేపథ్యంలో డౌన్‌లోడ్ చేసి SHA-256 ధృవీకరిస్తుంది.</string>
+    <string name="updater_updating_to_version">వెర్షన్ %1$s కు నవీకరిస్తోంది</string>
+    <string name="updater_card_downloading_summary">%1$s కు నవీకరణ · %2$d%%</string>
+    <string name="updater_card_verifying_summary">%1$s కు నవీకరణ · SHA-256 ధృవీకరణ…</string>
+    <string name="updater_card_ready_summary">%1$s ఇన్‌స్టాల్ చేయడానికి సిద్ధంగా ఉంది</string>
+    <string name="updater_card_waiting_installer_summary">సిస్టమ్ ఇన్‌స్టాలర్ కోసం వేచి ఉంది (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">ప్యాకేజీ SHA-256 సమగ్రతను ధృవీకరిస్తోంది…</string>
+    <string name="updater_status_waiting_installer">సిస్టమ్ ఇన్‌స్టాలర్ కోసం వేచి ఉంది…</string>
+    <string name="updater_android_confirm_notice">సిస్టమ్ కాని యాప్‌లకు Android ఇన్‌స్టాలర్‌లో తుది నిర్ధారణ అవసరం.</string>
+    <string name="updater_action_background">నేపథ్యం</string>
+    <string name="updater_action_reopen_installer">ఇన్‌స్టాలర్ మళ్లీ తెరువు</string>
+    <string name="updater_action_cancel_back">రద్దు / వెనుకకు</string>
+    <string name="updater_post_update_confirmed">%1$s నుండి %2$s కు నవీకరించబడింది</string>
+    <string name="updater_post_update_confirmed_desc">లాంచర్ ఇప్పుడు తాజా ధృవీకరించిన వెర్షన్‌లో నడుస్తోంది.</string>
+    <string name="updater_error_version_not_newer">ప్యాకేజీ వెర్షన్ కోడ్ ప్రస్తుత వెర్షన్ కంటే కొత్తది కానందున తీసివేయబడింది.</string>
 </resources>

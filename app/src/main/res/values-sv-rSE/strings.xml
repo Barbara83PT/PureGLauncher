@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Metadatan</string>
     <string name="settings_integrations_maintenance_title">Integrationer och underhåll</string>
     <string name="settings_updates_section_title">Uppdateringar</string>
+    <string name="settings_auto_download_updates_title">Ladda ned uppdateringar automatiskt</string>
+    <string name="settings_auto_download_updates_desc">Laddar ned och verifierar SHA-256 i bakgrunden när en nyare version finns.</string>
+    <string name="updater_updating_to_version">Uppdaterar till version %1$s</string>
+    <string name="updater_card_downloading_summary">Uppdaterar till %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Uppdaterar till %1$s · Verifierar SHA-256…</string>
+    <string name="updater_card_ready_summary">Redo att installera %1$s</string>
+    <string name="updater_card_waiting_installer_summary">Väntar på systeminstalleraren (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Verifierar paketets SHA-256-integritet…</string>
+    <string name="updater_status_waiting_installer">Väntar på systeminstalleraren…</string>
+    <string name="updater_android_confirm_notice">Android kräver slutlig bekräftelse i systeminstalleraren för appar utanför systemet.</string>
+    <string name="updater_action_background">Bakgrund</string>
+    <string name="updater_action_reopen_installer">Öppna installeraren igen</string>
+    <string name="updater_action_cancel_back">Avbryt / Tillbaka</string>
+    <string name="updater_post_update_confirmed">Uppdaterad från %1$s till %2$s</string>
+    <string name="updater_post_update_confirmed_desc">Launchern kör nu den senaste verifierade versionen.</string>
+    <string name="updater_error_version_not_newer">Paketets versionskod är inte nyare än den installerade och avvisades.</string>
 </resources>

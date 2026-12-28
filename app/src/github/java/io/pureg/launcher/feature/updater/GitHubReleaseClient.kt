@@ -36,6 +36,13 @@ class GitHubReleaseClient {
         ) : ReleaseFetchResult
     }
 
+    data class DownloadProgress(
+        val percent: Int,
+        val downloadedBytes: Long,
+        val totalBytes: Long,
+        val speedBytesPerSec: Long,
+    )
+
     sealed interface AssetDownloadResult {
         data class Success(val file: File, val sha256Hex: String) : AssetDownloadResult
         data class Failure(
@@ -199,6 +206,9 @@ class GitHubReleaseClient {
         asset: GitHubReleaseAsset,
         destFile: File,
         onProgress: (Int) -> Unit,
+        onDownloadProgress: ((DownloadProgress) -> Unit)? = null,
+        onPhaseChange: ((UpdatePhase) -> Unit)? = null,
+        requireSha256: Boolean = false,
     ): AssetDownloadResult = withContext(Dispatchers.IO) {
         if (!asset.apiUrl.startsWith("https://")) {
             return@withContext AssetDownloadResult.Failure(UpdaterErrorKind.NETWORK_OR_IO)
@@ -292,6 +302,9 @@ class GitHubReleaseClient {
                         partFile = partFile,
                         destFile = destFile,
                         onProgress = onProgress,
+                        onDownloadProgress = onDownloadProgress,
+                        onPhaseChange = onPhaseChange,
+                        requireSha256 = requireSha256,
                     )
                 }
             } finally {
@@ -313,12 +326,17 @@ class GitHubReleaseClient {
         partFile: File,
         destFile: File,
         onProgress: (Int) -> Unit = {},
+        onDownloadProgress: ((DownloadProgress) -> Unit)? = null,
+        onPhaseChange: ((UpdatePhase) -> Unit)? = null,
+        requireSha256: Boolean = false,
         checksumFetcher: ((String) -> Result<String>)? = null,
     ): AssetDownloadResult {
         val contentLength = httpContentLength.takeIf { it > 0L } ?: asset.sizeBytes
         val digest = MessageDigest.getInstance("SHA-256")
         var bytesCopied = 0L
         var lastReportedPercent = -1
+        var lastStatsNanos = System.nanoTime()
+        val startNanos = lastStatsNanos
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
 
         FileOutputStream(partFile).use { output ->
@@ -329,12 +347,30 @@ class GitHubReleaseClient {
                 output.write(buffer, 0, read)
                 digest.update(buffer, 0, read)
                 bytesCopied += read
-                if (contentLength > 0L) {
-                    val pct = ((bytesCopied * 100L) / contentLength).toInt().coerceIn(0, 100)
-                    if (pct != lastReportedPercent) {
+                val nowNanos = System.nanoTime()
+                val pct = if (contentLength > 0L) {
+                    ((bytesCopied * 100L) / contentLength).toInt().coerceIn(0, 100)
+                } else {
+                    lastReportedPercent.coerceAtLeast(0)
+                }
+                val percentChanged = contentLength > 0L && pct != lastReportedPercent
+                val statsIntervalElapsed = (nowNanos - lastStatsNanos) >= 250_000_000L
+                if (percentChanged || statsIntervalElapsed) {
+                    val elapsedSec = ((nowNanos - startNanos).coerceAtLeast(1L)) / 1_000_000_000.0
+                    val speedBytesPerSec = (bytesCopied / elapsedSec).toLong().coerceAtLeast(0L)
+                    if (percentChanged) {
                         lastReportedPercent = pct
                         onProgress(pct)
                     }
+                    lastStatsNanos = nowNanos
+                    onDownloadProgress?.invoke(
+                        DownloadProgress(
+                            percent = pct,
+                            downloadedBytes = bytesCopied,
+                            totalBytes = contentLength.coerceAtLeast(0L),
+                            speedBytesPerSec = speedBytesPerSec,
+                        ),
+                    )
                 }
             }
             output.flush()
@@ -361,6 +397,17 @@ class GitHubReleaseClient {
             )
         }
 
+        val totalElapsedSec = ((System.nanoTime() - startNanos).coerceAtLeast(1L)) / 1_000_000_000.0
+        onDownloadProgress?.invoke(
+            DownloadProgress(
+                percent = 100,
+                downloadedBytes = bytesCopied,
+                totalBytes = contentLength.takeIf { it > 0L } ?: bytesCopied,
+                speedBytesPerSec = (bytesCopied / totalElapsedSec).toLong().coerceAtLeast(0L),
+            ),
+        )
+        onPhaseChange?.invoke(UpdatePhase.VERIFYING_SHA256)
+
         val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
         when (val shaLookup = resolveExpectedSha256(asset, checksumFetcher = checksumFetcher)) {
             is ChecksumLookupResult.NetworkOrIoError -> {
@@ -378,7 +425,12 @@ class GitHubReleaseClient {
                 }
             }
             ChecksumLookupResult.NotPublished -> {
-                // Release sem hash publicado: a verificação criptográfica do certificado
+                if (requireSha256) {
+                    // Fail-closed na auto-transferência: sem SHA-256 publicado, rejeita o pacote.
+                    partFile.delete()
+                    return AssetDownloadResult.Failure(UpdaterErrorKind.SHA256_MISSING)
+                }
+                // Release manual sem hash publicado: a verificação criptográfica do certificado
                 // em ApkSelfInstaller garante a integridade final do APK.
             }
         }

@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">元数据</string>
     <string name="settings_integrations_maintenance_title">集成与维护</string>
     <string name="settings_updates_section_title">更新</string>
+    <string name="settings_auto_download_updates_title">自动下载更新</string>
+    <string name="settings_auto_download_updates_desc">检测到新版本时在后台下载并校验 SHA-256。</string>
+    <string name="updater_updating_to_version">正在更新至版本 %1$s</string>
+    <string name="updater_card_downloading_summary">正在更新至 %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">正在更新至 %1$s · 校验 SHA-256…</string>
+    <string name="updater_card_ready_summary">%1$s 已准备好安装</string>
+    <string name="updater_card_waiting_installer_summary">正在等待系统安装器（%1$s）…</string>
+    <string name="updater_status_verifying_sha256">正在校验安装包 SHA-256 完整性…</string>
+    <string name="updater_status_waiting_installer">正在等待系统安装器…</string>
+    <string name="updater_android_confirm_notice">对于非系统应用，Android 要求在系统安装器中进行最终确认。</string>
+    <string name="updater_action_background">后台运行</string>
+    <string name="updater_action_reopen_installer">重新打开安装器</string>
+    <string name="updater_action_cancel_back">取消 / 返回</string>
+    <string name="updater_post_update_confirmed">已从 %1$s 更新至 %2$s</string>
+    <string name="updater_post_update_confirmed_desc">启动器现已运行最新已验证版本。</string>
+    <string name="updater_error_version_not_newer">安装包版本号不高于当前版本，已丢弃。</string>
 </resources>

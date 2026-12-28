@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Metadatakilder</string>
     <string name="settings_integrations_maintenance_title">Integrasjoner og vedlikehold</string>
     <string name="settings_updates_section_title">Oppdateringer</string>
+    <string name="settings_auto_download_updates_title">Last ned oppdateringer automatisk</string>
+    <string name="settings_auto_download_updates_desc">Laster ned og verifiserer SHA-256 i bakgrunnen når en nyere versjon finnes.</string>
+    <string name="updater_updating_to_version">Oppdaterer til versjon %1$s</string>
+    <string name="updater_card_downloading_summary">Oppdaterer til %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Oppdaterer til %1$s · Verifiserer SHA-256…</string>
+    <string name="updater_card_ready_summary">Klar til å installere %1$s</string>
+    <string name="updater_card_waiting_installer_summary">Venter på systeminstallasjonsprogram (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Verifiserer pakkens SHA-256-integritet…</string>
+    <string name="updater_status_waiting_installer">Venter på systeminstallasjonsprogram…</string>
+    <string name="updater_android_confirm_notice">Android krever endelig bekreftelse i systeminstallasjonsprogrammet.</string>
+    <string name="updater_action_background">Bakgrunn</string>
+    <string name="updater_action_reopen_installer">Åpne installasjonsprogram på nytt</string>
+    <string name="updater_action_cancel_back">Avbryt / Tilbake</string>
+    <string name="updater_post_update_confirmed">Oppdatert fra %1$s til %2$s</string>
+    <string name="updater_post_update_confirmed_desc">Launcheren kjører nå den nyeste verifiserte versjonen.</string>
+    <string name="updater_error_version_not_newer">Pakkens versjonskode er ikke nyere enn den installerte og ble forkastet.</string>
 </resources>

@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">فراداده</string>
     <string name="settings_integrations_maintenance_title">یکپارچه‌سازی و نگهداری</string>
     <string name="settings_updates_section_title">به‌روزرسانی‌ها</string>
+    <string name="settings_auto_download_updates_title">بارگیری خودکار به‌روزرسانی‌ها</string>
+    <string name="settings_auto_download_updates_desc">هنگام انتشار نسخه جدیدتر، در پس‌زمینه بارگیری و SHA-256 را بررسی می‌کند.</string>
+    <string name="updater_updating_to_version">در حال به‌روزرسانی به نسخه %1$s</string>
+    <string name="updater_card_downloading_summary">به‌روزرسانی به %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">به‌روزرسانی به %1$s · بررسی SHA-256…</string>
+    <string name="updater_card_ready_summary">آماده نصب %1$s</string>
+    <string name="updater_card_waiting_installer_summary">در انتظار نصب‌کننده سیستم (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">در حال بررسی یکپارچگی SHA-256 بسته…</string>
+    <string name="updater_status_waiting_installer">در انتظار نصب‌کننده سیستم…</string>
+    <string name="updater_android_confirm_notice">Android برای برنامه‌های غیرسیستمی تأیید نهایی در نصب‌کننده سیستم را لازم دارد.</string>
+    <string name="updater_action_background">پس‌زمینه</string>
+    <string name="updater_action_reopen_installer">باز کردن دوباره نصب‌کننده</string>
+    <string name="updater_action_cancel_back">لغو / بازگشت</string>
+    <string name="updater_post_update_confirmed">از %1$s به %2$s به‌روزرسانی شد</string>
+    <string name="updater_post_update_confirmed_desc">لانچر اکنون با آخرین نسخه تأییدشده اجرا می‌شود.</string>
+    <string name="updater_error_version_not_newer">کد نسخه بسته جدیدتر از نسخه نصب‌شده نیست و حذف شد.</string>
 </resources>

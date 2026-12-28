@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">ਮੈਟਾਡੇਟਾ</string>
     <string name="settings_integrations_maintenance_title">ਏਕੀਕਰਣ ਅਤੇ ਰੱਖ-ਰਖਾਅ</string>
     <string name="settings_updates_section_title">ਅੱਪਡੇਟ</string>
+    <string name="settings_auto_download_updates_title">ਅੱਪਡੇਟ ਆਪਣੇ-ਆਪ ਡਾਊਨਲੋਡ ਕਰੋ</string>
+    <string name="settings_auto_download_updates_desc">ਨਵਾਂ ਵਰਜ਼ਨ ਮਿਲਣ ’ਤੇ ਪਿਛੋਕੜ ਵਿੱਚ ਡਾਊਨਲੋਡ ਅਤੇ SHA-256 ਤਸਦੀਕ ਕਰਦਾ ਹੈ।</string>
+    <string name="updater_updating_to_version">ਵਰਜ਼ਨ %1$s ’ਤੇ ਅੱਪਡੇਟ ਹੋ ਰਿਹਾ ਹੈ</string>
+    <string name="updater_card_downloading_summary">%1$s ’ਤੇ ਅੱਪਡੇਟ · %2$d%%</string>
+    <string name="updater_card_verifying_summary">%1$s ’ਤੇ ਅੱਪਡੇਟ · SHA-256 ਤਸਦੀਕ…</string>
+    <string name="updater_card_ready_summary">%1$s ਇੰਸਟਾਲ ਕਰਨ ਲਈ ਤਿਆਰ</string>
+    <string name="updater_card_waiting_installer_summary">ਸਿਸਟਮ ਇੰਸਟਾਲਰ ਦੀ ਉਡੀਕ (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">ਪੈਕੇਜ SHA-256 ਜਾਂਚ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ…</string>
+    <string name="updater_status_waiting_installer">ਸਿਸਟਮ ਇੰਸਟਾਲਰ ਦੀ ਉਡੀਕ…</string>
+    <string name="updater_android_confirm_notice">ਗੈਰ-ਸਿਸਟਮ ਐਪਾਂ ਲਈ Android ਇੰਸਟਾਲਰ ਵਿੱਚ ਆਖਰੀ ਪੁਸ਼ਟੀ ਜ਼ਰੂਰੀ ਹੈ।</string>
+    <string name="updater_action_background">ਪਿਛੋਕੜ</string>
+    <string name="updater_action_reopen_installer">ਇੰਸਟਾਲਰ ਮੁੜ ਖੋਲ੍ਹੋ</string>
+    <string name="updater_action_cancel_back">ਰੱਦ / ਵਾਪਸ</string>
+    <string name="updater_post_update_confirmed">%1$s ਤੋਂ %2$s ’ਤੇ ਅੱਪਡੇਟ ਹੋਇਆ</string>
+    <string name="updater_post_update_confirmed_desc">ਲਾਂਚਰ ਹੁਣ ਤਾਜ਼ਾ ਤਸਦੀਕਸ਼ੁਦਾ ਵਰਜ਼ਨ ’ਤੇ ਚੱਲ ਰਿਹਾ ਹੈ।</string>
+    <string name="updater_error_version_not_newer">ਪੈਕੇਜ ਵਰਜ਼ਨ ਕੋਡ ਮੌਜੂਦਾ ਨਾਲੋਂ ਨਵਾਂ ਨਹੀਂ ਸੀ ਇਸ ਲਈ ਹਟਾ ਦਿੱਤਾ ਗਿਆ।</string>
 </resources>

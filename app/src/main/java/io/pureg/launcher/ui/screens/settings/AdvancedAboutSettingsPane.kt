@@ -71,6 +71,7 @@ internal fun AdvancedAboutSettingsPane(
     onOpenPersonalMessageUrlDialog: () -> Unit,
     onOpenUpdaterDialog: () -> Unit,
     onAutoCheckUpdatesOnStartupToggle: (Boolean) -> Unit,
+    onAutoDownloadUpdatesToggle: (Boolean) -> Unit = {},
     onOpenDonationDialog: () -> Unit,
     onOpenPrivacyPolicyDialog: () -> Unit,
 ) {
@@ -180,15 +181,47 @@ internal fun AdvancedAboutSettingsPane(
         SettingsSectionGroup(title = stringResource(R.string.settings_updates_section_title)) {
             CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
                 val hasUpdate = updaterNotice?.isUpdateAvailable == true
-                val updateSubtitle = updaterNotice?.availableVersionTag?.let { tag ->
-                    stringResource(R.string.update_banner_title, tag)
-                } ?: stringResource(R.string.settings_updater_desc)
+                val targetVersion = updaterNotice?.targetVersionName ?: updaterNotice?.availableVersionTag
+                val updateSubtitle = when {
+                    updaterNotice?.isDownloading == true && !targetVersion.isNullOrBlank() ->
+                        stringResource(
+                            R.string.updater_card_downloading_summary,
+                            targetVersion,
+                            updaterNotice.downloadProgressPercent.coerceIn(0, 100),
+                        )
+                    updaterNotice?.isVerifying == true && !targetVersion.isNullOrBlank() ->
+                        stringResource(R.string.updater_card_verifying_summary, targetVersion)
+                    updaterNotice?.isWaitingInstaller == true && !targetVersion.isNullOrBlank() ->
+                        stringResource(R.string.updater_card_waiting_installer_summary, targetVersion)
+                    updaterNotice?.isReadyToInstall == true && !targetVersion.isNullOrBlank() ->
+                        stringResource(R.string.updater_card_ready_summary, targetVersion)
+                    updaterNotice?.isUpdateAvailable == true && !targetVersion.isNullOrBlank() ->
+                        stringResource(R.string.updater_updating_to_version, targetVersion)
+                    updaterNotice?.isChecking == true ->
+                        stringResource(R.string.updater_status_checking)
+                    !updaterNotice?.lastUpdatedFromVersion.isNullOrBlank() &&
+                        !updaterNotice?.lastUpdatedToVersion.isNullOrBlank() ->
+                        stringResource(
+                            R.string.updater_post_update_confirmed,
+                            updaterNotice.lastUpdatedFromVersion.orEmpty(),
+                            updaterNotice.lastUpdatedToVersion.orEmpty(),
+                        )
+                    else -> stringResource(R.string.settings_updater_desc)
+                }
+                val trailingBadge = when {
+                    updaterNotice?.isDownloading == true ->
+                        "${updaterNotice.downloadProgressPercent.coerceIn(0, 100)}%"
+                    updaterNotice?.isVerifying == true ->
+                        stringResource(R.string.updater_step_verify)
+                    hasUpdate -> targetVersion
+                    else -> null
+                }
                 SettingsActionCard(
                     title = stringResource(R.string.settings_updater_title),
                     subtitle = updateSubtitle,
                     iconRes = R.drawable.ic_refresh,
                     accentColor = if (hasUpdate) scheme.secondary else scheme.primary,
-                    trailingBadge = updaterNotice?.availableVersionTag?.takeIf { hasUpdate },
+                    trailingBadge = trailingBadge,
                     onClick = onOpenUpdaterDialog,
                 )
                 SettingsToggleCard(
@@ -196,6 +229,13 @@ internal fun AdvancedAboutSettingsPane(
                     subtitle = stringResource(R.string.settings_auto_update_check_desc),
                     checked = uiState.autoCheckUpdatesOnStartup,
                     onCheckedChange = onAutoCheckUpdatesOnStartupToggle,
+                    iconRes = R.drawable.ic_refresh,
+                )
+                SettingsToggleCard(
+                    title = stringResource(R.string.settings_auto_download_updates_title),
+                    subtitle = stringResource(R.string.settings_auto_download_updates_desc),
+                    checked = uiState.autoDownloadUpdates,
+                    onCheckedChange = onAutoDownloadUpdatesToggle,
                     iconRes = R.drawable.ic_refresh,
                 )
             }

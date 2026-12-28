@@ -74,6 +74,7 @@ data class LauncherPreferences(
     val tmdbReadAccessToken: String = "",
     val tmdbEnrichmentEnabled: Boolean = true,
     val autoCheckUpdatesOnStartup: Boolean = true,
+    val autoDownloadUpdates: Boolean = false,
     val lastAutoUpdateCheckMillis: Long = 0L,
     val personalMessageEnabled: Boolean = false,
     val personalMessageFeedUrl: String = "",

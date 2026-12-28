@@ -187,6 +187,7 @@ class LauncherPreferencesRepository(
                 ),
                 tmdbEnrichmentEnabled = prefs[KEY_TMDB_ENRICHMENT_ENABLED] ?: true,
                 autoCheckUpdatesOnStartup = prefs[KEY_AUTO_CHECK_UPDATES_ON_STARTUP] ?: true,
+                autoDownloadUpdates = prefs[KEY_AUTO_DOWNLOAD_UPDATES] ?: false,
                 lastAutoUpdateCheckMillis = prefs[KEY_LAST_AUTO_UPDATE_CHECK_MILLIS] ?: 0L,
                 personalMessageEnabled = prefs[KEY_PERSONAL_MESSAGE_ENABLED] ?: false,
                 personalMessageFeedUrl = prefs[KEY_PERSONAL_MESSAGE_FEED_URL].orEmpty(),
@@ -568,6 +569,10 @@ class LauncherPreferencesRepository(
         dataStore.edit { prefs -> prefs[KEY_AUTO_CHECK_UPDATES_ON_STARTUP] = enabled }
     }
 
+    suspend fun setAutoDownloadUpdates(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_AUTO_DOWNLOAD_UPDATES] = enabled }
+    }
+
     suspend fun setLastAutoUpdateCheckMillis(millis: Long) {
         dataStore.edit { prefs -> prefs[KEY_LAST_AUTO_UPDATE_CHECK_MILLIS] = millis }
     }
@@ -719,6 +724,7 @@ class LauncherPreferencesRepository(
         private val KEY_TMDB_READ_ACCESS_TOKEN = stringPreferencesKey("tmdb_read_access_token")
         private val KEY_TMDB_ENRICHMENT_ENABLED = booleanPreferencesKey("tmdb_enrichment_enabled")
         private val KEY_AUTO_CHECK_UPDATES_ON_STARTUP = booleanPreferencesKey("auto_check_updates_on_startup")
+        private val KEY_AUTO_DOWNLOAD_UPDATES = booleanPreferencesKey("auto_download_updates")
         private val KEY_LAST_AUTO_UPDATE_CHECK_MILLIS = longPreferencesKey("last_auto_update_check_millis")
         private val KEY_PERSONAL_MESSAGE_ENABLED = booleanPreferencesKey("personal_message_enabled")
         private val KEY_PERSONAL_MESSAGE_FEED_URL = stringPreferencesKey("personal_message_feed_url")

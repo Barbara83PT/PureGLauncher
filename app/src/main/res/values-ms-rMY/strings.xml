@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Data meta</string>
     <string name="settings_integrations_maintenance_title">Integrasi &amp; Penyelenggaraan</string>
     <string name="settings_updates_section_title">Kemas kini</string>
+    <string name="settings_auto_download_updates_title">Muat turun kemas kini automatik</string>
+    <string name="settings_auto_download_updates_desc">Memuat turun dan mengesahkan SHA-256 di latar belakang apabila versi baharu tersedia.</string>
+    <string name="updater_updating_to_version">Mengemas kini ke versi %1$s</string>
+    <string name="updater_card_downloading_summary">Mengemas kini ke %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Mengemas kini ke %1$s · Mengesahkan SHA-256…</string>
+    <string name="updater_card_ready_summary">Sedia dipasang %1$s</string>
+    <string name="updater_card_waiting_installer_summary">Menunggu pemasang sistem (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Mengesahkan integriti SHA-256 pakej…</string>
+    <string name="updater_status_waiting_installer">Menunggu pemasang sistem…</string>
+    <string name="updater_android_confirm_notice">Android memerlukan pengesahan akhir dalam pemasang sistem bagi aplikasi bukan sistem.</string>
+    <string name="updater_action_background">Latar belakang</string>
+    <string name="updater_action_reopen_installer">Buka semula pemasang</string>
+    <string name="updater_action_cancel_back">Batal / Kembali</string>
+    <string name="updater_post_update_confirmed">Dikemas kini dari %1$s ke %2$s</string>
+    <string name="updater_post_update_confirmed_desc">Pelancar kini menggunakan versi terkini yang disahkan.</string>
+    <string name="updater_error_version_not_newer">Kod versi pakej tidak lebih baharu daripada versi dipasang dan telah dibuang.</string>
 </resources>

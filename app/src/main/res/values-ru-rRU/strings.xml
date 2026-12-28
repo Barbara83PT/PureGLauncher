@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Метаданные</string>
     <string name="settings_integrations_maintenance_title">Интеграции и обслуживание</string>
     <string name="settings_updates_section_title">Обновления</string>
+    <string name="settings_auto_download_updates_title">Автозагрузка обновлений</string>
+    <string name="settings_auto_download_updates_desc">Скачивает и проверяет SHA-256 в фоне при наличии более новой версии.</string>
+    <string name="updater_updating_to_version">Обновление до версии %1$s</string>
+    <string name="updater_card_downloading_summary">Обновление до %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Обновление до %1$s · Проверка SHA-256…</string>
+    <string name="updater_card_ready_summary">Готово к установке %1$s</string>
+    <string name="updater_card_waiting_installer_summary">Ожидание системного установщика (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Проверка целостности SHA-256…</string>
+    <string name="updater_status_waiting_installer">Ожидание системного установщика…</string>
+    <string name="updater_android_confirm_notice">Android требует финального подтверждения в системном установщике.</string>
+    <string name="updater_action_background">В фоне</string>
+    <string name="updater_action_reopen_installer">Открыть установщик снова</string>
+    <string name="updater_action_cancel_back">Отмена / Назад</string>
+    <string name="updater_post_update_confirmed">Обновлено с %1$s до %2$s</string>
+    <string name="updater_post_update_confirmed_desc">Лаунчер теперь работает на последней проверенной версии.</string>
+    <string name="updater_error_version_not_newer">Код версии пакета не выше установленного, поэтому он отклонён.</string>
 </resources>

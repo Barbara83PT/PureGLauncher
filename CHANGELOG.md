@@ -2,6 +2,11 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.27] - 2026-12-28
+
+- **Atualizações GitHub em fluxo único:** entrada direta no progresso com barra de download (MB/velocidade), etapas `VERIFYING_SHA256` e `WAITING_INSTALLER`, minimização para segundo plano sem perder estado e cancelamento limpo;
+- **Auto-transferência fail-closed e rastreabilidade:** toggle persistido de transferência automática (com `versionCode` estritamente superior e SHA-256 obrigatória), indicação «A atualizar para a versão X», banner/histórico pós-OTA («Atualizado de vA para vX») e paridade nos 43 locales.
+
 ## [1.0.0.26] - 2026-12-28
 
 - **Correção da máscara radial da Lua:** corrigidas as paragens de `MOON_SPRITE_MASK_STOPS` em `SkyWeatherRecipes.kt` de `[0.00f, 0.38f, 0.47f, 0.62f]` para `[0.00f, 0.80f, 0.90f, 0.98f]` (em unidades de `half = sidePx * 0.5f`), preservando integralmente o limbo lunar (`389/512 ≈ 0.76`) e o terminador de todas as fases (incluindo Minguante Gibosa 78%) sem cortes nem exposição do disco de oclusão de estrelas, com novo teste unitário em `MinimalSkyTest.kt`.

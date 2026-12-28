@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">मेटाडेटा</string>
     <string name="settings_integrations_maintenance_title">एकीकरण और रखरखाव</string>
     <string name="settings_updates_section_title">अपडेट</string>
+    <string name="settings_auto_download_updates_title">अपडेट स्वतः डाउनलोड करें</string>
+    <string name="settings_auto_download_updates_desc">नया संस्करण मिलने पर पृष्ठभूमि में डाउनलोड और SHA-256 सत्यापित करता है।</string>
+    <string name="updater_updating_to_version">संस्करण %1$s पर अपडेट हो रहा है</string>
+    <string name="updater_card_downloading_summary">%1$s पर अपडेट · %2$d%%</string>
+    <string name="updater_card_verifying_summary">%1$s पर अपडेट · SHA-256 सत्यापन…</string>
+    <string name="updater_card_ready_summary">%1$s इंस्टॉल करने के लिए तैयार</string>
+    <string name="updater_card_waiting_installer_summary">सिस्टम इंस्टॉलर की प्रतीक्षा (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">पैकेज SHA-256 अखंडता जाँची जा रही है…</string>
+    <string name="updater_status_waiting_installer">सिस्टम इंस्टॉलर की प्रतीक्षा…</string>
+    <string name="updater_android_confirm_notice">गैर-सिस्टम ऐप के लिए Android सिस्टम इंस्टॉलर में अंतिम पुष्टि आवश्यक है।</string>
+    <string name="updater_action_background">पृष्ठभूमि</string>
+    <string name="updater_action_reopen_installer">इंस्टॉलर फिर खोलें</string>
+    <string name="updater_action_cancel_back">रद्द करें / वापस</string>
+    <string name="updater_post_update_confirmed">%1$s से %2$s पर अपडेट किया गया</string>
+    <string name="updater_post_update_confirmed_desc">लॉन्चर अब नवीनतम सत्यापित संस्करण पर चल रहा है।</string>
+    <string name="updater_error_version_not_newer">पैकेज का संस्करण कोड वर्तमान से नया नहीं है और हटा दिया गया।</string>
 </resources>

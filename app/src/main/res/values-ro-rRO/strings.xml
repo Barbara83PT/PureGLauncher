@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Metadate</string>
     <string name="settings_integrations_maintenance_title">Integrări și întreținere</string>
     <string name="settings_updates_section_title">Actualizări</string>
+    <string name="settings_auto_download_updates_title">Descarcă actualizările automat</string>
+    <string name="settings_auto_download_updates_desc">Descarcă și verifică SHA-256 în fundal când apare o versiune nouă.</string>
+    <string name="updater_updating_to_version">Se actualizează la versiunea %1$s</string>
+    <string name="updater_card_downloading_summary">Se actualizează la %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Se actualizează la %1$s · Se verifică SHA-256…</string>
+    <string name="updater_card_ready_summary">Gata de instalare %1$s</string>
+    <string name="updater_card_waiting_installer_summary">Se așteaptă instalatorul de sistem (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Se verifică integritatea SHA-256…</string>
+    <string name="updater_status_waiting_installer">Se așteaptă instalatorul de sistem…</string>
+    <string name="updater_android_confirm_notice">Android necesită confirmarea finală în instalatorul de sistem pentru aplicațiile nesistem.</string>
+    <string name="updater_action_background">Fundal</string>
+    <string name="updater_action_reopen_installer">Redeschide instalatorul</string>
+    <string name="updater_action_cancel_back">Anulează / Înapoi</string>
+    <string name="updater_post_update_confirmed">Actualizat de la %1$s la %2$s</string>
+    <string name="updater_post_update_confirmed_desc">Lansatorul rulează acum cea mai recentă versiune verificată.</string>
+    <string name="updater_error_version_not_newer">Codul de versiune al pachetului nu este mai mare decât cel instalat și a fost respins.</string>
 </resources>

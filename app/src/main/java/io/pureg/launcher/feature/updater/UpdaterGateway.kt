@@ -12,6 +12,14 @@ import kotlinx.coroutines.flow.StateFlow
 data class StartupUpdateNotice(
     val isUpdateAvailable: Boolean = false,
     val availableVersionTag: String? = null,
+    val targetVersionName: String? = null,
+    val targetVersionCode: Int? = null,
+    val pendingTargetVersion: String? = null,
+    val readyToInstallVersion: String? = null,
+    val lastUpdatedFromVersion: String? = null,
+    val lastUpdatedToVersion: String? = null,
+    val lastUpdatedAtEpochMs: Long = 0L,
+    val showPostUpdateConfirmation: Boolean = false,
 )
 
 /**
@@ -21,7 +29,22 @@ data class StartupUpdateNotice(
 data class UpdaterUiNotice(
     val isUpdateAvailable: Boolean = false,
     val isChecking: Boolean = false,
+    val isDownloading: Boolean = false,
+    val isVerifying: Boolean = false,
+    val isReadyToInstall: Boolean = false,
+    val isWaitingInstaller: Boolean = false,
+    val isBackgroundMinimized: Boolean = false,
+    val hasError: Boolean = false,
+    val downloadProgressPercent: Int = 0,
     val availableVersionTag: String? = null,
+    val targetVersionName: String? = null,
+    val targetVersionCode: Int? = null,
+    val pendingTargetVersion: String? = null,
+    val readyToInstallVersion: String? = null,
+    val lastUpdatedFromVersion: String? = null,
+    val lastUpdatedToVersion: String? = null,
+    val lastUpdatedAtEpochMs: Long = 0L,
+    val showPostUpdateConfirmation: Boolean = false,
 )
 
 /**
@@ -38,8 +61,31 @@ interface UpdaterGateway {
      */
     fun checkForUpdatesOnStartupOnce(autoCheckEnabled: Boolean)
 
+    /**
+     * Variante com preferência de auto-transferência/validação SHA-256 em segundo plano.
+     */
+    fun checkForUpdatesOnStartupOnce(
+        autoCheckEnabled: Boolean,
+        autoDownloadEnabled: Boolean,
+    ) = checkForUpdatesOnStartupOnce(autoCheckEnabled)
+
     /** Atualiza estado de permissões/capacidades quando o painel de Definições é aberto. */
     fun onSettingsPanelOpened(autoCheckEnabled: Boolean) = Unit
+
+    /** Atualiza estado de permissões/capacidades e preferência de auto-transferência. */
+    fun onSettingsPanelOpened(
+        autoCheckEnabled: Boolean,
+        autoDownloadEnabled: Boolean,
+    ) = onSettingsPanelOpened(autoCheckEnabled)
+
+    /** Atualiza o estado em memória da opção de auto-transferência. */
+    fun onAutoDownloadPreferenceChanged(enabled: Boolean) = Unit
+
+    /** Prepara o fluxo único ao abrir o diálogo (sem segundo modal intermédio). */
+    fun prepareForImmediateOpen(autoStartIfAvailable: Boolean) = Unit
+
+    /** Marca como vista a confirmação pós-atualização («Atualizado de vA para vX»). */
+    fun acknowledgePostUpdateConfirmation() = Unit
 
     /** Ação rápida do botão inline de atualização (verifica ou inicia download/instalação). */
     fun triggerPrimaryUpdateAction() = Unit

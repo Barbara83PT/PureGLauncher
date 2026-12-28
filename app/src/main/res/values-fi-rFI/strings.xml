@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Metatiedot</string>
     <string name="settings_integrations_maintenance_title">Integraatiot ja ylläpito</string>
     <string name="settings_updates_section_title">Päivitykset</string>
+    <string name="settings_auto_download_updates_title">Lataa päivitykset automaattisesti</string>
+    <string name="settings_auto_download_updates_desc">Lataa ja tarkistaa SHA-256:n taustalla, kun uudempi versio on saatavilla.</string>
+    <string name="updater_updating_to_version">Päivitetään versioon %1$s</string>
+    <string name="updater_card_downloading_summary">Päivitetään versioon %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Päivitetään versioon %1$s · Tarkistetaan SHA-256…</string>
+    <string name="updater_card_ready_summary">Valmis asennettavaksi %1$s</string>
+    <string name="updater_card_waiting_installer_summary">Odotetaan järjestelmän asennusohjelmaa (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Tarkistetaan paketin SHA-256-eheys…</string>
+    <string name="updater_status_waiting_installer">Odotetaan järjestelmän asennusohjelmaa…</string>
+    <string name="updater_android_confirm_notice">Android vaatii lopullisen vahvistuksen järjestelmän asennusohjelmassa.</string>
+    <string name="updater_action_background">Taustalla</string>
+    <string name="updater_action_reopen_installer">Avaa asennusohjelma uudelleen</string>
+    <string name="updater_action_cancel_back">Peruuta / Takaisin</string>
+    <string name="updater_post_update_confirmed">Päivitetty %1$s → %2$s</string>
+    <string name="updater_post_update_confirmed_desc">Käynnistin käyttää nyt uusinta vahvistettua versiota.</string>
+    <string name="updater_error_version_not_newer">Paketin versiokoodi ei ole asennettua uudempi ja se hylättiin.</string>
 </resources>

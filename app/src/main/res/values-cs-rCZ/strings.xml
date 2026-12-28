@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Metalista</string>
     <string name="settings_integrations_maintenance_title">Integrace a údržba</string>
     <string name="settings_updates_section_title">Aktualizace</string>
+    <string name="settings_auto_download_updates_title">Automaticky stahovat aktualizace</string>
+    <string name="settings_auto_download_updates_desc">Stáhne a ověří SHA-256 na pozadí při dostupnosti novější verze.</string>
+    <string name="updater_updating_to_version">Aktualizace na verzi %1$s</string>
+    <string name="updater_card_downloading_summary">Aktualizace na %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Aktualizace na %1$s · Ověřování SHA-256…</string>
+    <string name="updater_card_ready_summary">Připraveno k instalaci %1$s</string>
+    <string name="updater_card_waiting_installer_summary">Čekání na systémový instalátor (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Ověřování integrity SHA-256 balíčku…</string>
+    <string name="updater_status_waiting_installer">Čekání na systémový instalátor…</string>
+    <string name="updater_android_confirm_notice">Pro nesystémové aplikace Android vyžaduje konečné potvrzení v instalátoru.</string>
+    <string name="updater_action_background">Na pozadí</string>
+    <string name="updater_action_reopen_installer">Znovu otevřít instalátor</string>
+    <string name="updater_action_cancel_back">Zrušit / Zpět</string>
+    <string name="updater_post_update_confirmed">Aktualizováno z %1$s na %2$s</string>
+    <string name="updater_post_update_confirmed_desc">Launcher nyní běží na nejnovější ověřené verzi.</string>
+    <string name="updater_error_version_not_newer">Kód verze balíčku není vyšší než nainstalovaný a byl zahozen.</string>
 </resources>

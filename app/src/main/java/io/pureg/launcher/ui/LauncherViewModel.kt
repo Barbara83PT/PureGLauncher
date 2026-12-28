@@ -204,6 +204,7 @@ data class LauncherUiState(
     val continueWatchingItems: List<ContinueWatchingItem> = emptyList(),
     val watchNextPosterUrls: Map<String, String> = emptyMap(),
     val autoCheckUpdatesOnStartup: Boolean = true,
+    val autoDownloadUpdates: Boolean = false,
     val startupUpdateNotice: StartupUpdateNotice = StartupUpdateNotice(),
     val screensaverConfig: ScreensaverConfig,
     val homeButtonConfig: HomeButtonConfig,
@@ -712,6 +713,7 @@ class LauncherViewModel(
             tmdbAuthRejected = prefs.tmdbReadAccessToken.isNotBlank() &&
                 tmdbEnrichmentClient.isAuthCircuitOpen(prefs.tmdbReadAccessToken),
             autoCheckUpdatesOnStartup = prefs.autoCheckUpdatesOnStartup,
+            autoDownloadUpdates = prefs.autoDownloadUpdates,
             startupUpdateNotice = mediaContent.startupUpdateNotice,
             continueWatchingItems = mergedContinueWatching,
             screensaverConfig = ScreensaverConfig(
@@ -1018,7 +1020,10 @@ class LauncherViewModel(
             if (isColdStart && BuildConfig.ENABLE_GITHUB_UPDATER) {
                 val prefs = runSuspendCatching { container.preferencesRepository.preferences.first() }.getOrNull()
                 if (prefs != null) {
-                    container.updaterGateway.checkForUpdatesOnStartupOnce(prefs.autoCheckUpdatesOnStartup)
+                    container.updaterGateway.checkForUpdatesOnStartupOnce(
+                        autoCheckEnabled = prefs.autoCheckUpdatesOnStartup,
+                        autoDownloadEnabled = prefs.autoDownloadUpdates,
+                    )
                 }
             }
         }
@@ -1575,6 +1580,17 @@ class LauncherViewModel(
         viewModelScope.launch {
             container.preferencesRepository.setAutoCheckUpdatesOnStartup(enabled)
         }
+    }
+
+    fun setAutoDownloadUpdates(enabled: Boolean) {
+        container.updaterGateway.onAutoDownloadPreferenceChanged(enabled)
+        viewModelScope.launch {
+            container.preferencesRepository.setAutoDownloadUpdates(enabled)
+        }
+    }
+
+    fun acknowledgePostUpdateConfirmation() {
+        container.updaterGateway.acknowledgePostUpdateConfirmation()
     }
 
     suspend fun enrichContinueWatchingItem(

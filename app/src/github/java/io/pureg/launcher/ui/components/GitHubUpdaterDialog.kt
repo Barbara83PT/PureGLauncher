@@ -1,5 +1,11 @@
 package io.pureg.launcher.ui.components
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,6 +45,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -125,16 +132,32 @@ fun GitHubUpdaterDialog(
         state.phase == UpdatePhase.ERROR ||
         state.phase == UpdatePhase.CHECKING ||
         state.phase == UpdatePhase.IDLE ||
+        state.phase == UpdatePhase.VERIFYING_SHA256 ||
         state.phase == UpdatePhase.READY_TO_INSTALL ||
+        state.phase == UpdatePhase.WAITING_INSTALLER ||
         (state.phase == UpdatePhase.UP_TO_DATE && state.latestRelease == null)
 
-    fun close() {
+    val showPostUpdateCard = state.showPostUpdateConfirmation &&
+        !state.lastUpdatedFromVersion.isNullOrBlank() &&
+        !state.lastUpdatedToVersion.isNullOrBlank()
+
+    fun dismissOrMinimize() {
+        val activeProgress = state.phase == UpdatePhase.DOWNLOADING ||
+            state.phase == UpdatePhase.VERIFYING_SHA256 ||
+            state.phase == UpdatePhase.CHECKING ||
+            state.phase == UpdatePhase.WAITING_INSTALLER
+        if (activeProgress) {
+            controller.minimizeToBackground()
+        }
         onDismiss()
         runCatching { onClosedFocusRequester?.requestFocus() }
     }
 
     LaunchedEffect(Unit) {
-        controller.refreshCapabilities()
+        controller.prepareForOpen(
+            autoStartIfAvailable = true,
+            launchIfReady = false,
+        )
         withFrameNanos { }
         runCatching { primaryActionFocusRequester.requestFocus() }
     }
@@ -178,6 +201,16 @@ fun GitHubUpdaterDialog(
             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (showPostUpdateCard) {
+                item(key = "updater_post_update_confirmation") {
+                    UpdaterPostUpdateConfirmationCard(
+                        fromVersion = state.lastUpdatedFromVersion.orEmpty(),
+                        toVersion = state.lastUpdatedToVersion.orEmpty(),
+                        onAcknowledge = controller::acknowledgePostUpdateConfirmation,
+                    )
+                }
+            }
+
             state.latestRelease?.let { release ->
                 item(key = "updater_version_comparison") {
                     UpdaterVersionComparisonHeader(
@@ -201,9 +234,9 @@ fun GitHubUpdaterDialog(
                 }
             }
 
-            if (state.phase == UpdatePhase.READY_TO_INSTALL) {
+            if (state.phase == UpdatePhase.READY_TO_INSTALL || state.phase == UpdatePhase.WAITING_INSTALLER) {
                 item(key = "updater_restart_notice") {
-                    UpdaterRestartNoticeCard()
+                    UpdaterRestartNoticeCard(isWaitingInstaller = state.phase == UpdatePhase.WAITING_INSTALLER)
                 }
             }
 
@@ -235,8 +268,13 @@ fun GitHubUpdaterDialog(
             onPrimaryAction = {
                 when (state.phase) {
                     UpdatePhase.UPDATE_AVAILABLE -> controller.downloadAndInstall()
-                    UpdatePhase.READY_TO_INSTALL -> controller.installDownloadedApk()
-                    UpdatePhase.DOWNLOADING -> Unit
+                    UpdatePhase.READY_TO_INSTALL,
+                    UpdatePhase.WAITING_INSTALLER,
+                    -> controller.installDownloadedApk()
+                    UpdatePhase.CHECKING,
+                    UpdatePhase.DOWNLOADING,
+                    UpdatePhase.VERIFYING_SHA256,
+                    -> dismissOrMinimize()
                     UpdatePhase.ERROR -> {
                         if (state.latestRelease?.isNewerThanCurrent == true && state.downloadedApkPath != null) {
                             controller.installDownloadedApk()
@@ -249,30 +287,39 @@ fun GitHubUpdaterDialog(
                         }
                     }
                     UpdatePhase.IDLE,
-                    UpdatePhase.CHECKING,
                     UpdatePhase.UP_TO_DATE,
                     -> controller.checkForUpdates()
                 }
             },
             onSecondaryAction = {
-                if (state.phase == UpdatePhase.DOWNLOADING) {
-                    controller.cancelDownload()
-                } else {
-                    close()
+                when (state.phase) {
+                    UpdatePhase.DOWNLOADING,
+                    UpdatePhase.VERIFYING_SHA256,
+                    -> controller.cancelDownload()
+                    UpdatePhase.WAITING_INSTALLER -> controller.cancelWaitingInstaller()
+                    UpdatePhase.READY_TO_INSTALL -> dismissOrMinimize()
+                    else -> dismissOrMinimize()
                 }
             },
         )
     }
 
     val titleText = stringResource(R.string.updater_dialog_title)
-    val subtitleText = stringResource(R.string.updater_current_version_format, state.currentVersionName)
+    val activeTargetVersion = state.targetVersionName?.takeIf {
+        it.isNotBlank() && state.phase != UpdatePhase.UP_TO_DATE && state.phase != UpdatePhase.IDLE
+    }
+    val subtitleText = if (activeTargetVersion != null) {
+        stringResource(R.string.updater_updating_to_version, formatVersionTag(activeTargetVersion))
+    } else {
+        stringResource(R.string.updater_current_version_format, state.currentVersionName)
+    }
 
     when {
         scheme.profile.isNothing -> {
             NothingOverlayCardShell(
                 title = titleText,
                 subtitle = subtitleText,
-                onDismiss = { close() },
+                onDismiss = { dismissOrMinimize() },
                 fillMaxSafeHeight = true,
                 onClosedFocusRequester = onClosedFocusRequester,
                 footerContent = updaterFooter,
@@ -284,7 +331,7 @@ fun GitHubUpdaterDialog(
             GlassOverlayCardShell(
                 title = titleText,
                 subtitle = subtitleText,
-                onDismiss = { close() },
+                onDismiss = { dismissOrMinimize() },
                 panelWidth = 480.dp,
                 fillMaxSafeHeight = true,
                 onClosedFocusRequester = onClosedFocusRequester,
@@ -297,7 +344,7 @@ fun GitHubUpdaterDialog(
             PureGSideSheet(
                 title = titleText,
                 subtitle = subtitleText,
-                onDismiss = { close() },
+                onDismiss = { dismissOrMinimize() },
                 width = 480.dp,
                 fillMaxSafeHeight = true,
                 onClosedFocusRequester = onClosedFocusRequester,
@@ -476,19 +523,24 @@ private fun UpdaterFourStepPipeline(
         UpdatePhase.IDLE -> -1
         UpdatePhase.CHECKING -> 0
         UpdatePhase.UP_TO_DATE, UpdatePhase.UPDATE_AVAILABLE -> 1
-        UpdatePhase.DOWNLOADING -> if (state.downloadProgressPercent >= 100) 2 else 1
-        UpdatePhase.READY_TO_INSTALL -> 3
+        UpdatePhase.DOWNLOADING -> 1
+        UpdatePhase.VERIFYING_SHA256 -> 2
+        UpdatePhase.READY_TO_INSTALL, UpdatePhase.WAITING_INSTALLER -> 3
         UpdatePhase.ERROR -> when (state.errorKind) {
             UpdaterErrorKind.SHA256_MISMATCH, UpdaterErrorKind.SHA256_MISSING -> 2
-            UpdaterErrorKind.INSTALLER_ERROR, UpdaterErrorKind.UNKNOWN_SOURCES_SETTINGS_UNAVAILABLE -> 3
+            UpdaterErrorKind.INSTALLER_ERROR,
+            UpdaterErrorKind.UNKNOWN_SOURCES_SETTINGS_UNAVAILABLE,
+            UpdaterErrorKind.VERSION_NOT_NEWER,
+            -> 3
             else -> if (state.latestRelease != null) 1 else 0
         }
     }
     val completedUpTo = when (state.phase) {
         UpdatePhase.UP_TO_DATE -> 3
         UpdatePhase.UPDATE_AVAILABLE -> 0
-        UpdatePhase.DOWNLOADING -> if (state.downloadProgressPercent >= 100) 1 else 0
-        UpdatePhase.READY_TO_INSTALL -> 2
+        UpdatePhase.DOWNLOADING -> 0
+        UpdatePhase.VERIFYING_SHA256 -> 1
+        UpdatePhase.READY_TO_INSTALL, UpdatePhase.WAITING_INSTALLER -> 2
         else -> -1
     }
     val hasError = state.phase == UpdatePhase.ERROR
@@ -604,64 +656,79 @@ private fun UpdaterFourStepPipeline(
             }
         }
 
-        if (state.phase == UpdatePhase.DOWNLOADING) {
-            val totalBytes = state.latestRelease?.apkAsset?.sizeBytes ?: 0L
-            val pct = state.downloadProgressPercent.coerceIn(0, 100)
-            val downloadedBytes = if (totalBytes > 0L) (totalBytes * pct) / 100L else 0L
-            val progressText = if (totalBytes > 0L) {
-                "${formatApkSizeMb(downloadedBytes)} / ${formatApkSizeMb(totalBytes)} · $pct%"
-            } else {
-                "$pct%"
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = if (isNothing) {
-                            stringResource(R.string.updater_step_download).uppercase()
-                        } else {
-                            stringResource(R.string.updater_status_downloading, pct)
-                        },
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = scheme.labelFont,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = scheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = progressText,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = scheme.labelFont,
-                            fontWeight = FontWeight.Bold,
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = if (isNothing) nothingTokens.focusDot else scheme.primary,
+        val accentColor = if (isNothing) nothingTokens.focusDot else scheme.primary
+        when (state.phase) {
+            UpdatePhase.DOWNLOADING -> {
+                val totalBytes = state.totalBytes.takeIf { it > 0L }
+                    ?: (state.latestRelease?.apkAsset?.sizeBytes ?: 0L)
+                val pct = state.downloadProgressPercent.coerceIn(0, 100)
+                val downloadedBytes = state.downloadedBytes.takeIf { it > 0L }
+                    ?: if (totalBytes > 0L) (totalBytes * pct) / 100L else 0L
+                val speedLabel = formatDownloadSpeed(state.downloadSpeedBytesPerSec)
+                val metricsParts = buildList {
+                    if (totalBytes > 0L) {
+                        add("${formatApkSizeMb(downloadedBytes)} / ${formatApkSizeMb(totalBytes)}")
+                    } else if (downloadedBytes > 0L) {
+                        add(formatApkSizeMb(downloadedBytes))
+                    }
+                    if (speedLabel.isNotBlank()) add(speedLabel)
+                    add("$pct%")
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (isNothing) {
+                                stringResource(R.string.updater_step_download).uppercase()
+                            } else {
+                                stringResource(R.string.updater_status_downloading, pct)
+                            },
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = scheme.labelFont,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = scheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = metricsParts.joinToString(" · "),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = scheme.labelFont,
+                                fontWeight = FontWeight.Bold,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            color = accentColor,
+                            maxLines = 1,
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { (pct / 100f).coerceIn(0f, 1f) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(if (ultraLight) 4.dp else 6.dp),
+                        color = accentColor,
+                        trackColor = scheme.surfaceContainerHighest,
                     )
                 }
-                Box(
+            }
+
+            UpdatePhase.CHECKING, UpdatePhase.VERIFYING_SHA256 -> {
+                IndeterminateLinearProgressIndicator(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (ultraLight) 4.dp else 6.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(scheme.surfaceContainerHighest),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(fraction = (pct / 100f).coerceIn(0.02f, 1f))
-                            .fillMaxHeight()
-                            .background(
-                                color = if (isNothing) nothingTokens.focusDot else scheme.primary,
-                                shape = RoundedCornerShape(999.dp),
-                            ),
-                    )
-                }
+                        .height(if (ultraLight) 4.dp else 6.dp),
+                    color = accentColor,
+                    trackColor = scheme.surfaceContainerHighest,
+                    ultraLight = ultraLight,
+                )
             }
+
+            else -> Unit
         }
     }
 }
@@ -675,6 +742,7 @@ private fun UpdaterStatusCard(state: GitHubUpdaterUiState) {
         UpdaterErrorKind.NO_COMPATIBLE_ASSET -> stringResource(R.string.updater_error_no_asset)
         UpdaterErrorKind.SHA256_MISMATCH -> stringResource(R.string.updater_error_sha256)
         UpdaterErrorKind.SHA256_MISSING -> stringResource(R.string.updater_error_sha256_missing)
+        UpdaterErrorKind.VERSION_NOT_NEWER -> stringResource(R.string.updater_error_version_not_newer)
         UpdaterErrorKind.NETWORK_OR_IO -> stringResource(R.string.updater_error_network)
         UpdaterErrorKind.INSTALLER_ERROR -> stringResource(R.string.updater_error_installer)
         UpdaterErrorKind.UNKNOWN_SOURCES_SETTINGS_UNAVAILABLE ->
@@ -685,6 +753,8 @@ private fun UpdaterStatusCard(state: GitHubUpdaterUiState) {
     val statusText = when {
         errorText != null -> errorText
         state.phase == UpdatePhase.CHECKING -> stringResource(R.string.updater_status_checking)
+        state.phase == UpdatePhase.VERIFYING_SHA256 -> stringResource(R.string.updater_status_verifying_sha256)
+        state.phase == UpdatePhase.WAITING_INSTALLER -> stringResource(R.string.updater_status_waiting_installer)
         state.phase == UpdatePhase.UP_TO_DATE -> stringResource(
             R.string.updater_status_up_to_date,
             state.latestRelease?.tagName ?: state.currentVersionName,
@@ -703,9 +773,11 @@ private fun UpdaterStatusCard(state: GitHubUpdaterUiState) {
         else -> scheme.primary
     }
 
-    val detail = state.errorDetail?.takeIf { errorText != null && it.isNotBlank() }
-        ?.let { stringResource(R.string.updater_error_detail_format, it) }
-        .orEmpty()
+    val detail = if (errorText != null && !state.errorDetail.isNullOrBlank()) {
+        stringResource(R.string.updater_error_detail_format, state.errorDetail.orEmpty())
+    } else {
+        ""
+    }
 
     PureGSectionCard(
         title = statusText,
@@ -876,7 +948,65 @@ private fun UpdaterInstallPermissionCard(
 }
 
 @Composable
-private fun UpdaterRestartNoticeCard() {
+private fun UpdaterPostUpdateConfirmationCard(
+    fromVersion: String,
+    toVersion: String,
+    onAcknowledge: () -> Unit,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val isNothing = scheme.profile.isNothing
+    val shape = if (isNothing) nothingPanelShape(scheme) else RoundedCornerShape(scheme.cardRadius)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(scheme.successContainer, shape)
+            .border(1.dp, scheme.success.copy(alpha = 0.55f), shape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Check,
+            contentDescription = null,
+            tint = scheme.success,
+            modifier = Modifier.size(18.dp),
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.updater_post_update_confirmed, fromVersion, toVersion),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = scheme.bodyFont,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                ),
+                color = scheme.onSuccessContainer,
+            )
+            Text(
+                text = stringResource(R.string.updater_post_update_confirmed_desc),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = scheme.bodyFont,
+                    fontSize = 11.sp,
+                ),
+                color = scheme.onSuccessContainer.copy(alpha = 0.85f),
+            )
+        }
+        PureGFilterChip(
+            label = stringResource(R.string.app_menu_close),
+            selected = false,
+            onClick = onAcknowledge,
+        )
+    }
+}
+
+@Composable
+private fun UpdaterRestartNoticeCard(
+    isWaitingInstaller: Boolean = false,
+) {
     val scheme = LocalPureGVisualScheme.current
     val isNothing = scheme.profile.isNothing
     val shape = if (isNothing) nothingPanelShape(scheme) else RoundedCornerShape(scheme.cardRadius)
@@ -897,17 +1027,93 @@ private fun UpdaterRestartNoticeCard() {
             tint = scheme.warning,
             modifier = Modifier.size(18.dp),
         )
-        Text(
-            text = stringResource(R.string.updater_restart_notice),
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = scheme.bodyFont,
-                fontWeight = FontWeight.Medium,
-                fontSize = 13.sp,
-            ),
-            color = scheme.onSurface,
+        Column(
             modifier = Modifier.weight(1f),
-        )
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringResource(
+                    if (isWaitingInstaller) {
+                        R.string.updater_status_waiting_installer
+                    } else {
+                        R.string.updater_restart_notice
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = scheme.bodyFont,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp,
+                ),
+                color = scheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.updater_android_confirm_notice),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = scheme.bodyFont,
+                    fontSize = 11.sp,
+                ),
+                color = scheme.onSurfaceVariant,
+            )
+        }
     }
+}
+
+@Composable
+private fun LinearProgressIndicator(
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+    color: Color,
+    trackColor: Color,
+) {
+    val clamped = progress().coerceIn(0f, 1f)
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(trackColor),
+    ) {
+        if (clamped > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction = clamped)
+                    .fillMaxHeight()
+                    .background(color = color, shape = RoundedCornerShape(999.dp)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun IndeterminateLinearProgressIndicator(
+    modifier: Modifier = Modifier,
+    color: Color,
+    trackColor: Color,
+    ultraLight: Boolean,
+) {
+    if (ultraLight) {
+        LinearProgressIndicator(
+            progress = { 1f },
+            modifier = modifier,
+            color = color.copy(alpha = 0.65f),
+            trackColor = trackColor,
+        )
+        return
+    }
+    val transition = rememberInfiniteTransition(label = "updater_indeterminate")
+    val fraction by transition.animateFloat(
+        initialValue = 0.2f,
+        targetValue = 0.85f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "updater_indeterminate_bar",
+    )
+    LinearProgressIndicator(
+        progress = { fraction },
+        modifier = modifier,
+        color = color,
+        trackColor = trackColor,
+    )
 }
 
 @Composable
@@ -1116,16 +1322,23 @@ private fun UpdaterActionFooter(
     val primaryLabel = when (state.phase) {
         UpdatePhase.UPDATE_AVAILABLE -> stringResource(R.string.updater_action_update_now)
         UpdatePhase.READY_TO_INSTALL -> stringResource(R.string.updater_install_ready_button)
-        UpdatePhase.DOWNLOADING -> "${state.downloadProgressPercent}%"
+        UpdatePhase.WAITING_INSTALLER -> stringResource(R.string.updater_action_reopen_installer)
+        UpdatePhase.CHECKING,
+        UpdatePhase.DOWNLOADING,
+        UpdatePhase.VERIFYING_SHA256,
+        -> stringResource(R.string.updater_action_background)
         UpdatePhase.ERROR -> stringResource(R.string.updater_action_retry)
-        UpdatePhase.CHECKING -> stringResource(R.string.updater_step_check)
         UpdatePhase.IDLE, UpdatePhase.UP_TO_DATE -> stringResource(R.string.updater_check_button)
     }
 
     val secondaryLabel = when (state.phase) {
-        UpdatePhase.DOWNLOADING -> stringResource(android.R.string.cancel)
-        UpdatePhase.UPDATE_AVAILABLE, UpdatePhase.READY_TO_INSTALL ->
-            stringResource(R.string.update_banner_action_later)
+        UpdatePhase.DOWNLOADING,
+        UpdatePhase.VERIFYING_SHA256,
+        -> stringResource(android.R.string.cancel)
+        UpdatePhase.WAITING_INSTALLER -> stringResource(R.string.updater_action_cancel_back)
+        UpdatePhase.READY_TO_INSTALL -> stringResource(R.string.updater_action_background)
+        UpdatePhase.CHECKING -> stringResource(R.string.app_menu_close)
+        UpdatePhase.UPDATE_AVAILABLE -> stringResource(R.string.app_menu_close)
         else -> stringResource(R.string.app_menu_close)
     }
 
@@ -1157,7 +1370,9 @@ private fun UpdaterActionFooter(
     ) {
         UpdaterPrimaryButton(
             label = primaryLabel,
-            showIcon = state.phase != UpdatePhase.DOWNLOADING,
+            showIcon = state.phase != UpdatePhase.DOWNLOADING &&
+                state.phase != UpdatePhase.VERIFYING_SHA256 &&
+                state.phase != UpdatePhase.CHECKING,
             ultraLight = ultraLight,
             onClick = onPrimaryAction,
             modifier = Modifier.focusRequester(primaryFocusRequester),
@@ -1238,6 +1453,15 @@ private fun formatApkSizeMb(sizeBytes: Long): String {
     if (sizeBytes <= 0L) return ""
     val mb = sizeBytes.toDouble() / (1024.0 * 1024.0)
     return String.format(Locale.US, "%.1f MB", mb)
+}
+
+private fun formatDownloadSpeed(bytesPerSec: Long): String {
+    if (bytesPerSec <= 0L) return ""
+    return if (bytesPerSec >= 1024L * 1024L) {
+        String.format(Locale.US, "%.1f MB/s", bytesPerSec.toDouble() / (1024.0 * 1024.0))
+    } else {
+        String.format(Locale.US, "%.0f KB/s", bytesPerSec.toDouble() / 1024.0)
+    }
 }
 
 private fun formatReleaseDate(publishedAt: String): String {

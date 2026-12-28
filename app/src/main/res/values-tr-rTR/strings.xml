@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Meta veriler</string>
     <string name="settings_integrations_maintenance_title">Entegrasyonlar ve Bakım</string>
     <string name="settings_updates_section_title">Güncellemeler</string>
+    <string name="settings_auto_download_updates_title">Güncellemeleri otomatik indir</string>
+    <string name="settings_auto_download_updates_desc">Daha yeni sürüm çıktığında arka planda indirir ve SHA-256 doğrulaması yapar.</string>
+    <string name="updater_updating_to_version">%1$s sürümüne güncelleniyor</string>
+    <string name="updater_card_downloading_summary">%1$s sürümüne güncelleniyor · %2$d%%</string>
+    <string name="updater_card_verifying_summary">%1$s sürümüne güncelleniyor · SHA-256 doğrulanıyor…</string>
+    <string name="updater_card_ready_summary">%1$s kurulum için hazır</string>
+    <string name="updater_card_waiting_installer_summary">Sistem yükleyicisi bekleniyor (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Paket SHA-256 bütünlüğü doğrulanıyor…</string>
+    <string name="updater_status_waiting_installer">Sistem yükleyicisi bekleniyor…</string>
+    <string name="updater_android_confirm_notice">Android, sistem dışı uygulamalarda yükleyicide son onay ister.</string>
+    <string name="updater_action_background">Arka plan</string>
+    <string name="updater_action_reopen_installer">Yükleyiciyi yeniden aç</string>
+    <string name="updater_action_cancel_back">İptal / Geri</string>
+    <string name="updater_post_update_confirmed">%1$s sürümünden %2$s sürümüne güncellendi</string>
+    <string name="updater_post_update_confirmed_desc">Başlatıcı artık en son doğrulanmış sürümü çalıştırıyor.</string>
+    <string name="updater_error_version_not_newer">Paket sürüm kodu kurulu sürümden yeni olmadığı için reddedildi.</string>
 </resources>

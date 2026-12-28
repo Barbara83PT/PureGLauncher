@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Metadati</string>
     <string name="settings_integrations_maintenance_title">Integrazioni e manutenzione</string>
     <string name="settings_updates_section_title">Aggiornamenti</string>
+    <string name="settings_auto_download_updates_title">Scarica aggiornamenti automaticamente</string>
+    <string name="settings_auto_download_updates_desc">Scarica e verifica SHA-256 in background quando è disponibile una nuova versione.</string>
+    <string name="updater_updating_to_version">Aggiornamento alla versione %1$s</string>
+    <string name="updater_card_downloading_summary">Aggiornamento a %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Aggiornamento a %1$s · Verifica SHA-256…</string>
+    <string name="updater_card_ready_summary">Pronto per installare %1$s</string>
+    <string name="updater_card_waiting_installer_summary">In attesa dell’installer di sistema (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Verifica integrità SHA-256 del pacchetto…</string>
+    <string name="updater_status_waiting_installer">In attesa dell’installer di sistema…</string>
+    <string name="updater_android_confirm_notice">Per le app non di sistema, Android richiede la conferma finale nell’installer.</string>
+    <string name="updater_action_background">In background</string>
+    <string name="updater_action_reopen_installer">Riapri installer</string>
+    <string name="updater_action_cancel_back">Annulla / Indietro</string>
+    <string name="updater_post_update_confirmed">Aggiornato da %1$s a %2$s</string>
+    <string name="updater_post_update_confirmed_desc">Il launcher utilizza ora la versione verificata più recente.</string>
+    <string name="updater_error_version_not_newer">Il codice versione del pacchetto non è superiore a quello installato ed è stato scartato.</string>
 </resources>

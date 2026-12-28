@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">מטא-נתונים</string>
     <string name="settings_integrations_maintenance_title">שילובים ותחזוקה</string>
     <string name="settings_updates_section_title">עדכונים</string>
+    <string name="settings_auto_download_updates_title">הורדת עדכונים אוטומטית</string>
+    <string name="settings_auto_download_updates_desc">מוריד ומאמת SHA-256 ברקע כאשר זמינה גרסה חדשה יותר.</string>
+    <string name="updater_updating_to_version">מעדכן לגרסה %1$s</string>
+    <string name="updater_card_downloading_summary">מעדכן ל-%1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">מעדכן ל-%1$s · אימות SHA-256…</string>
+    <string name="updater_card_ready_summary">מוכן להתקנה %1$s</string>
+    <string name="updater_card_waiting_installer_summary">ממתין למתקין המערכת (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">מאמת תקינות SHA-256 של החבילה…</string>
+    <string name="updater_status_waiting_installer">ממתין למתקין המערכת…</string>
+    <string name="updater_android_confirm_notice">Android דורש אישור סופי במתקין המערכת עבור אפליקציות שאינן אפליקציות מערכת.</string>
+    <string name="updater_action_background">ברקע</string>
+    <string name="updater_action_reopen_installer">פתיחה מחדש של המתקין</string>
+    <string name="updater_action_cancel_back">ביטול / חזרה</string>
+    <string name="updater_post_update_confirmed">עודכן מ-%1$s ל-%2$s</string>
+    <string name="updater_post_update_confirmed_desc">המשגר פועל כעת בגרסה המאומתת העדכנית ביותר.</string>
+    <string name="updater_error_version_not_newer">קוד הגרסה של החבילה אינו חדש מהגרסה המותקנת ולכן הושלך.</string>
 </resources>

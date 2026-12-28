@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Metadatabeskrivelse</string>
     <string name="settings_integrations_maintenance_title">Integrationer og vedligeholdelse</string>
     <string name="settings_updates_section_title">Opdateringer</string>
+    <string name="settings_auto_download_updates_title">Download opdateringer automatisk</string>
+    <string name="settings_auto_download_updates_desc">Downloader og verificerer SHA-256 i baggrunden ved en nyere version.</string>
+    <string name="updater_updating_to_version">Opdaterer til version %1$s</string>
+    <string name="updater_card_downloading_summary">Opdaterer til %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Opdaterer til %1$s · Verificerer SHA-256…</string>
+    <string name="updater_card_ready_summary">Klar til at installere %1$s</string>
+    <string name="updater_card_waiting_installer_summary">Venter på systeminstallationsprogram (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Verificerer pakkens SHA-256-integritet…</string>
+    <string name="updater_status_waiting_installer">Venter på systeminstallationsprogram…</string>
+    <string name="updater_android_confirm_notice">Android kræver endelig bekræftelse i systeminstallationsprogrammet.</string>
+    <string name="updater_action_background">Baggrund</string>
+    <string name="updater_action_reopen_installer">Genåbn installer</string>
+    <string name="updater_action_cancel_back">Annuller / Tilbage</string>
+    <string name="updater_post_update_confirmed">Opdateret fra %1$s til %2$s</string>
+    <string name="updater_post_update_confirmed_desc">Launcheren kører nu den nyeste verificerede version.</string>
+    <string name="updater_error_version_not_newer">Pakkens versionskode er ikke nyere end den installerede og blev afvist.</string>
 </resources>

@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Metagegevens</string>
     <string name="settings_integrations_maintenance_title">Integraties en onderhoud</string>
     <string name="settings_updates_section_title">Bijwerken</string>
+    <string name="settings_auto_download_updates_title">Updates automatisch downloaden</string>
+    <string name="settings_auto_download_updates_desc">Downloadt en controleert SHA-256 op de achtergrond bij een nieuwere versie.</string>
+    <string name="updater_updating_to_version">Bijwerken naar versie %1$s</string>
+    <string name="updater_card_downloading_summary">Bijwerken naar %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Bijwerken naar %1$s · SHA-256 controleren…</string>
+    <string name="updater_card_ready_summary">Klaar om %1$s te installeren</string>
+    <string name="updater_card_waiting_installer_summary">Wachten op systeeminstallatie (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">SHA-256-integriteit controleren…</string>
+    <string name="updater_status_waiting_installer">Wachten op systeeminstallatie…</string>
+    <string name="updater_android_confirm_notice">Android vereist definitieve bevestiging in het systeeminstallatieprogramma.</string>
+    <string name="updater_action_background">Achtergrond</string>
+    <string name="updater_action_reopen_installer">Installatie heropenen</string>
+    <string name="updater_action_cancel_back">Annuleren / Terug</string>
+    <string name="updater_post_update_confirmed">Bijgewerkt van %1$s naar %2$s</string>
+    <string name="updater_post_update_confirmed_desc">De launcher draait nu op de nieuwste geverifieerde versie.</string>
+    <string name="updater_error_version_not_newer">De versiecode van het pakket is niet hoger dan geïnstalleerd en is verwijderd.</string>
 </resources>

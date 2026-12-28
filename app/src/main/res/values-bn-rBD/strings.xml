@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">মেটাডেটা</string>
     <string name="settings_integrations_maintenance_title">ইন্টিগ্রেশন ও রক্ষণাবেক্ষণ</string>
     <string name="settings_updates_section_title">আপডেট</string>
+    <string name="settings_auto_download_updates_title">আপডেট স্বয়ংক্রিয়ভাবে ডাউনলোড করুন</string>
+    <string name="settings_auto_download_updates_desc">নতুন সংস্করণ এলে পটভূমিতে ডাউনলোড ও SHA-256 যাচাই করে।</string>
+    <string name="updater_updating_to_version">সংস্করণ %1$s-এ আপডেট হচ্ছে</string>
+    <string name="updater_card_downloading_summary">%1$s-এ আপডেট · %2$d%%</string>
+    <string name="updater_card_verifying_summary">%1$s-এ আপডেট · SHA-256 যাচাই…</string>
+    <string name="updater_card_ready_summary">%1$s ইনস্টলের জন্য প্রস্তুত</string>
+    <string name="updater_card_waiting_installer_summary">সিস্টেম ইনস্টলারের অপেক্ষা (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">প্যাকেজের SHA-256 অখণ্ডতা যাচাই হচ্ছে…</string>
+    <string name="updater_status_waiting_installer">সিস্টেম ইনস্টলারের অপেক্ষা…</string>
+    <string name="updater_android_confirm_notice">নন-সিস্টেম অ্যাপে Android সিস্টেম ইনস্টলারে চূড়ান্ত নিশ্চিতকরণ চায়।</string>
+    <string name="updater_action_background">পটভূমি</string>
+    <string name="updater_action_reopen_installer">ইনস্টলার পুনরায় খুলুন</string>
+    <string name="updater_action_cancel_back">বাতিল / ফিরে যান</string>
+    <string name="updater_post_update_confirmed">%1$s থেকে %2$s-এ আপডেট হয়েছে</string>
+    <string name="updater_post_update_confirmed_desc">লঞ্চারটি এখন সর্বশেষ যাচাইকৃত সংস্করণে চলছে।</string>
+    <string name="updater_error_version_not_newer">প্যাকেজের সংস্করণ কোড ইনস্টল করা সংস্করণের চেয়ে নতুন নয় তাই বাদ দেওয়া হয়েছে।</string>
 </resources>

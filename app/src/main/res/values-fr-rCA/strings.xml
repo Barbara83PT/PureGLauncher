@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Métadonnées</string>
     <string name="settings_integrations_maintenance_title">Intégrations et maintenance</string>
     <string name="settings_updates_section_title">Mises à jour</string>
+    <string name="settings_auto_download_updates_title">Télécharger automatiquement les mises à jour</string>
+    <string name="settings_auto_download_updates_desc">Télécharge et vérifie le SHA-256 en arrière-plan lorsqu’une version plus récente est offerte.</string>
+    <string name="updater_updating_to_version">Mise à jour vers la version %1$s</string>
+    <string name="updater_card_downloading_summary">Mise à jour vers %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Mise à jour vers %1$s · Vérification SHA-256…</string>
+    <string name="updater_card_ready_summary">Prêt pour installer %1$s</string>
+    <string name="updater_card_waiting_installer_summary">Attente de l’installateur système (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Vérification SHA-256 du paquet…</string>
+    <string name="updater_status_waiting_installer">Attente de l’installateur système…</string>
+    <string name="updater_android_confirm_notice">Android demande une confirmation finale dans l’installateur système pour les apps tierces.</string>
+    <string name="updater_action_background">Arrière-plan</string>
+    <string name="updater_action_reopen_installer">Rouvrir installateur</string>
+    <string name="updater_action_cancel_back">Annuler / Retour</string>
+    <string name="updater_post_update_confirmed">Mise à jour de %1$s à %2$s</string>
+    <string name="updater_post_update_confirmed_desc">Votre écran d’accueil utilise maintenant la dernière version vérifiée.</string>
+    <string name="updater_error_version_not_newer">Le code de version du paquet n’est pas plus récent et a été écarté.</string>
 </resources>

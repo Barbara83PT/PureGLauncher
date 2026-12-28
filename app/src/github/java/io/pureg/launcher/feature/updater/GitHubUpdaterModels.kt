@@ -20,6 +20,7 @@ data class GitHubReleaseInfo(
     val notes: String,
     val apkAsset: GitHubReleaseAsset,
     val isNewerThanCurrent: Boolean = false,
+    val targetVersionCode: Int? = null,
 )
 
 enum class UpdatePhase {
@@ -28,7 +29,9 @@ enum class UpdatePhase {
     UP_TO_DATE,
     UPDATE_AVAILABLE,
     DOWNLOADING,
+    VERIFYING_SHA256,
     READY_TO_INSTALL,
+    WAITING_INSTALLER,
     ERROR,
 }
 
@@ -38,6 +41,7 @@ enum class UpdaterErrorKind {
     NO_COMPATIBLE_ASSET,
     SHA256_MISMATCH,
     SHA256_MISSING,
+    VERSION_NOT_NEWER,
     NETWORK_OR_IO,
     INSTALLER_ERROR,
     UNKNOWN_SOURCES_SETTINGS_UNAVAILABLE,
@@ -46,12 +50,26 @@ enum class UpdaterErrorKind {
 @Immutable
 data class GitHubUpdaterUiState(
     val currentVersionName: String,
+    val currentVersionCode: Int = 0,
     val repositorySlug: String,
     val phase: UpdatePhase = UpdatePhase.IDLE,
     val latestRelease: GitHubReleaseInfo? = null,
+    val targetVersionName: String? = null,
+    val targetVersionCode: Int? = null,
+    val pendingTargetVersion: String? = null,
+    val readyToInstallVersion: String? = null,
     val downloadProgressPercent: Int = 0,
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long = 0L,
+    val downloadSpeedBytesPerSec: Long = 0L,
     val downloadedApkPath: String? = null,
     val canRequestPackageInstalls: Boolean = false,
+    val autoDownloadEnabled: Boolean = false,
+    val isBackgroundMinimized: Boolean = false,
+    val lastUpdatedFromVersion: String? = null,
+    val lastUpdatedToVersion: String? = null,
+    val lastUpdatedAtEpochMs: Long = 0L,
+    val showPostUpdateConfirmation: Boolean = false,
     val errorKind: UpdaterErrorKind? = null,
     val errorDetail: String? = null,
 )

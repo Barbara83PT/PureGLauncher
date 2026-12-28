@@ -571,4 +571,20 @@
     <string name="settings_acc_wn_metadata_title">Метадані</string>
     <string name="settings_integrations_maintenance_title">Інтеграції та обслуговування</string>
     <string name="settings_updates_section_title">Оновлення</string>
+    <string name="settings_auto_download_updates_title">Автозавантаження оновлень</string>
+    <string name="settings_auto_download_updates_desc">Завантажує та перевіряє SHA-256 у фоні, коли з’являється новіша версія.</string>
+    <string name="updater_updating_to_version">Оновлення до версії %1$s</string>
+    <string name="updater_card_downloading_summary">Оновлення до %1$s · %2$d%%</string>
+    <string name="updater_card_verifying_summary">Оновлення до %1$s · Перевірка SHA-256…</string>
+    <string name="updater_card_ready_summary">Готово до встановлення %1$s</string>
+    <string name="updater_card_waiting_installer_summary">Очікування системного інсталятора (%1$s)…</string>
+    <string name="updater_status_verifying_sha256">Перевірка цілісності SHA-256…</string>
+    <string name="updater_status_waiting_installer">Очікування системного інсталятора…</string>
+    <string name="updater_android_confirm_notice">Android вимагає остаточного підтвердження в системному інсталяторі.</string>
+    <string name="updater_action_background">У фоні</string>
+    <string name="updater_action_reopen_installer">Відкрити інсталятор знову</string>
+    <string name="updater_action_cancel_back">Скасувати / Назад</string>
+    <string name="updater_post_update_confirmed">Оновлено з %1$s до %2$s</string>
+    <string name="updater_post_update_confirmed_desc">Лаунчер тепер працює на найновішій перевіреній версії.</string>
+    <string name="updater_error_version_not_newer">Код версії пакета не новіший за встановлений, тому його відхилено.</string>
 </resources>
