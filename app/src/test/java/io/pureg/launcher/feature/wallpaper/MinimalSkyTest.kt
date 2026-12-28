@@ -10,6 +10,8 @@ import io.pureg.launcher.feature.wallpaper.domain.WeatherCondition
 import io.pureg.launcher.feature.wallpaper.ui.CONVEYOR_OVERLAP_FRACTION
 import io.pureg.launcher.feature.wallpaper.ui.CONVEYOR_PANE_WIDTH_FACTOR
 import io.pureg.launcher.feature.wallpaper.ui.MINIMAL_SKY_ANIMATED_FRAME_NANOS
+import io.pureg.launcher.feature.wallpaper.ui.MOON_SPRITE_MASK_COLORS
+import io.pureg.launcher.feature.wallpaper.ui.MOON_SPRITE_MASK_STOPS
 import io.pureg.launcher.feature.wallpaper.ui.MoonPhaseSprite
 import io.pureg.launcher.feature.wallpaper.ui.SUN_CORE_BASE_RADIUS_PX
 import io.pureg.launcher.feature.wallpaper.ui.SUN_CORONA_EXPONENTIAL_ALPHAS
@@ -326,6 +328,42 @@ class MinimalSkyTest {
         assertTrue(
             "Lua em THUNDERSTORM é reduzida ~35% atrás do teto carregado",
             resolveMoonAlpha(-14f, WeatherCondition.THUNDERSTORM, moonPhaseIndex = 4) < 0.32f,
+        )
+    }
+
+    @Test
+    fun `moon radial mask stops preserve full lunar disc limb in half-size shader coordinates`() {
+        assertEquals(MOON_SPRITE_MASK_STOPS.size, MOON_SPRITE_MASK_COLORS.size)
+        assertTrue(MOON_SPRITE_MASK_STOPS.size >= 3)
+        for (i in 1 until MOON_SPRITE_MASK_STOPS.size) {
+            assertTrue(
+                "Paragens da máscara lunar devem ser estritamente crescentes",
+                MOON_SPRITE_MASK_STOPS[i] > MOON_SPRITE_MASK_STOPS[i - 1],
+            )
+        }
+
+        // O gradiente DST_IN usa raio `half = sidePx * 0.5f`; o raio do disco lunar (389/1024 de
+        // sidePx) corresponde a 389/512 (~0.76) em coordenadas normalizadas de `half`.
+        val limbInHalfUnits = MoonPhaseSprite.NORMALIZED_DISC_RADIUS_FRACTION * 2f
+        val spriteSize = resolveMoonSpriteSizePx(1080f)
+        val occlusionInHalfUnits = resolveMoonOcclusionRadiusPx(spriteSize) / (spriteSize * 0.5f)
+
+        val maxFullOpaqueStop = MOON_SPRITE_MASK_STOPS.indices
+            .filter { ((MOON_SPRITE_MASK_COLORS[it] ushr 24) and 0xFF) == 0xFF }
+            .maxOf { MOON_SPRITE_MASK_STOPS[it] }
+
+        assertTrue(
+            "Máscara opaca ($maxFullOpaqueStop) tem de cobrir todo o limbo lunar ($limbInHalfUnits)",
+            maxFullOpaqueStop > limbInHalfUnits,
+        )
+        assertTrue(
+            "Máscara opaca ($maxFullOpaqueStop) tem de cobrir o disco de oclusão ($occlusionInHalfUnits)",
+            maxFullOpaqueStop > occlusionInHalfUnits,
+        )
+        assertEquals(0, (MOON_SPRITE_MASK_COLORS.last() ushr 24) and 0xFF)
+        assertTrue(
+            "Máscara lunar tem de atingir transparência total antes da borda do quadrado (1.0)",
+            MOON_SPRITE_MASK_STOPS.last() in (limbInHalfUnits + 0.08f)..0.99f,
         )
     }
 

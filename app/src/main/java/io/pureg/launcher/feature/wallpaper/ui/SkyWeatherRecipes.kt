@@ -1332,8 +1332,10 @@ private val SUN_CORONA_STOPS_ARRAY = floatArrayOf(0.00f, 0.15f, 0.35f, 0.62f, 1.
 private val SUN_CORONA_ALPHA_BYTES = intArrayOf(255, 140, 56, 15, 0)
 private val SUN_CORE_STOPS_ARRAY = floatArrayOf(0.00f, 0.20f, 0.42f, 0.68f, 1.00f)
 
-private val MOON_SPRITE_MASK_STOPS = floatArrayOf(0.00f, 0.38f, 0.47f, 0.62f)
-private val MOON_SPRITE_MASK_COLORS = intArrayOf(
+// Paragens em unidades de `half` (= sidePx * 0.5f): o limbo lunar (389/512 ≈ 0.76) fica
+// totalmente opaco até 0.80 e o corte suave fecha em 0.98 antes da borda do quadrado (1.0).
+internal val MOON_SPRITE_MASK_STOPS = floatArrayOf(0.00f, 0.80f, 0.90f, 0.98f)
+internal val MOON_SPRITE_MASK_COLORS = intArrayOf(
     0xFF000000.toInt(),
     0xFF000000.toInt(),
     0x9E000000.toInt(), // alpha 158

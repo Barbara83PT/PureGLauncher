@@ -2,6 +2,10 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.26] - 2026-12-28
+
+- **Correção da máscara radial da Lua:** corrigidas as paragens de `MOON_SPRITE_MASK_STOPS` em `SkyWeatherRecipes.kt` de `[0.00f, 0.38f, 0.47f, 0.62f]` para `[0.00f, 0.80f, 0.90f, 0.98f]` (em unidades de `half = sidePx * 0.5f`), preservando integralmente o limbo lunar (`389/512 ≈ 0.76`) e o terminador de todas as fases (incluindo Minguante Gibosa 78%) sem cortes nem exposição do disco de oclusão de estrelas, com novo teste unitário em `MinimalSkyTest.kt`.
+
 ## [1.0.0.25] - 2026-12-28
 
 - **Refinamento visual dos temas Material, Glass e Nothing (Modos Dia e Noite):** ajustadas opacidades, bordas e contrastes no Início, Aplicações, Continuar a Ver e Protetor de Ecrã; corrigidos *padding* das pílulas e *scrim* inferior em *Continuar a Ver* no Modo Dia; uniformizados os badges de favorito e o botão de apps ocultas; adicionado ícone meteorológico na pílula inferior do protetor de ecrã.
