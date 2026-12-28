@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">പോസ്റ്റർ (2:3)</string>
     <string name="settings_watch_next_hero_title">കാണുന്നത് തുടരുക എന്നതിൽ സിനിമാ ഹീറോ പശ്ചാത്തലങ്ങൾ</string>
     <string name="settings_watch_next_hero_desc">കാണുന്നത് തുടരുക കാർഡിൽ ഫോക്കസ് ചെയ്യുമ്പോൾ പൂർണ്ണ-സ്ക്രീൻ w1280 പശ്ചാത്തലവും ശീർഷക വിവരങ്ങളും കാണിക്കുന്നു (അൾട്രാ-ലൈറ്റ് മോഡിൽ പ്രവർത്തനരഹിതമാകും).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">മുകൾ ബാറിന് പിന്നിൽ പൂർണ്ണ-വീതി ചിത്രം</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">കാണുന്നത് തുടരുക എന്നതിൽ വെളുത്ത വരയില്ലാതെ നാവിഗേഷൻ ബാറിന് പിന്നിലെ മുകൾ ഭാഗം 100% നിറയ്ക്കുന്നു.</string>
     <string name="home_continue_watching_progress">തുടരുക · %1$d%%</string>
     <string name="home_continue_watching_play">പ്ലേ ചെയ്യുക</string>
     <string name="settings_tmdb_token_clear">മായ്ക്കുക</string>
     <string name="settings_tmdb_enrichment_title">TMDB മെച്ചപ്പെടുത്തൽ</string>
     <string name="settings_tmdb_enrichment_desc">സേവ് ചെയ്ത ടോക്കൺ ഇല്ലാതാക്കാതെ TMDB API മെച്ചപ്പെടുത്തൽ താൽക്കാലികമായി നിർത്തുക അല്ലെങ്കിൽ പുനരാരംഭിക്കുക.</string>
-    <string name="settings_tmdb_token_title">TMDB റീഡ് ആക്‌സസ് ടോക്കൺ</string>
+    <string name="settings_tmdb_token_title">TMDB റീഡ് ടോക്കൺ (ഐച്ഛികം)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB ഈ ടോക്കൺ നിരസിച്ചു. മാറ്റാൻ തുറക്കുക.</string>
     <string name="settings_tmdb_token_rejected_badge">നിരസിച്ചു</string>
     <string name="weather_stale">പഴയ ഡാറ്റ</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">സജ്ജമാക്കി · പശ്ചാത്തലങ്ങൾ, ലോഗോകൾ, റേറ്റിംഗുകൾ, സംഗ്രഹം എന്നിവ മെച്ചപ്പെടുത്തുന്നു.</string>
     <string name="settings_tmdb_token_desc_unset">ഓപ്ഷണൽ · ടോക്കൺ ഇല്ലാതെ അടുത്തത് കാണുക ചിത്രങ്ങൾ ഉപയോഗിക്കുന്നു.</string>
     <string name="settings_tmdb_token_dialog_hint">നിങ്ങളുടെ ഓപ്ഷണൽ TMDB v4 റീഡ് ആക്‌സസ് ടോക്കൺ ഒട്ടിക്കുക. അടുത്തത് കാണുക ചിത്രങ്ങൾ മാത്രം ഉപയോഗിക്കാൻ ശൂന്യമായി വിടുക.</string>
-    <string name="settings_simkl_sync_now">ഇപ്പോൾ Simkl സിങ്ക് ചെയ്യുക</string>
-    <string name="settings_simkl_sync_desc">നിങ്ങളുടെ Simkl സിനിമകൾ, ഷോകൾ, ആനിമേഷൻ എന്നിവ ഉടൻ സിങ്ക് ചെയ്യുക.</string>
-    <string name="settings_simkl_syncing">Simkl സിങ്ക് ചെയ്യുന്നു…</string>
-    <string name="settings_simkl_sync_success">Simkl സിങ്ക് പൂർത്തിയായി: %1$d ഇനങ്ങൾ അപ്‌ഡേറ്റ് ചെയ്തു.</string>
-    <string name="settings_simkl_sync_no_account">Simkl അക്കൗണ്ട് ബന്ധിപ്പിച്ചിട്ടില്ല. ആദ്യം \"Simkl അക്കൗണ്ട് ബന്ധിപ്പിക്കുക (PIN)\" ഉപയോഗിക്കുക.</string>
-    <string name="settings_simkl_sync_error">Simkl സിങ്ക് പരാജയപ്പെട്ടു: %1$s</string>
     <string name="settings_auto_update_check_title">തുടക്കത്തിൽ അപ്‌ഡേറ്റുകൾ പരിശോധിക്കുക</string>
     <string name="settings_auto_update_check_desc">പുതിയ ഒപ്പിട്ട പതിപ്പുകൾക്കായി 24 മണിക്കൂറിൽ പരമാവധി ഒരിക്കൽ പരിശോധിക്കുന്നു.</string>
     <string name="update_banner_title">പുതിയ പതിപ്പ് %1$s ലഭ്യമാണ്</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">ഹോം ബട്ടണിലേക്ക് PureG Launcher പിൻ ചെയ്യുക</string>
     <string name="onboarding_all_languages_btn">എല്ലാ 43 Android TV ഭാഷകളും</string>
     <string name="about_tmdb_disclaimer">ഈ ഉൽപ്പന്നം TMDB API ഉപയോഗിക്കുന്നു, എന്നാൽ TMDB അംഗീകരിക്കുകയോ സാക്ഷ്യപ്പെടുത്തുകയോ ചെയ്തിട്ടില്ല.</string>
-    <string name="settings_simkl_connect_title">Simkl അക്കൗണ്ട് ബന്ധിപ്പിക്കുക (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Simkl അക്കൗണ്ട് വിച്ഛേദിക്കുക</string>
-    <string name="settings_simkl_connect_desc">Simkl TV PIN വഴി നിങ്ങൾ കാണുന്ന സിനിമകൾ, ഷോകൾ, ആനിമേഷൻ എന്നിവ സിങ്ക് ചെയ്യുക.</string>
-    <string name="settings_simkl_connected_desc">ബന്ധിപ്പിച്ചു · വിച്ഛേദിക്കാനും പ്രാദേശിക Simkl കാഷെ മായ്ക്കാനും ക്ലിക്ക് ചെയ്യുക.</string>
-    <string name="settings_simkl_missing_client_id">ഈ ബിൽഡിൽ Simkl കണക്ഷൻ ലഭ്യമല്ല.</string>
-    <string name="settings_simkl_playback_target_title">Simkl ശീർഷകങ്ങൾ ഇതിൽ തുറക്കുക</string>
-    <string name="settings_simkl_target_auto">ഓട്ടോ</string>
-    <string name="settings_simkl_target_search">Android TV തിരയൽ</string>
-    <string name="settings_simkl_pin_dialog_title">PIN വഴി Simkl ബന്ധിപ്പിക്കുക</string>
-    <string name="settings_simkl_pin_loading">PIN കോഡ് അഭ്യർത്ഥിക്കുന്നു…</string>
-    <string name="settings_simkl_pin_instructions">നിങ്ങളുടെ ഫോണിലോ ബ്രൗസറിലോ %1$s തുറന്ന് ഈ കോഡ് നൽകുക:</string>
-    <string name="settings_simkl_pin_waiting">സ്ഥിരീകരണത്തിനായി കാത്തിരിക്കുന്നു (%1$ds)… റദ്ദാക്കാൻ പിന്നിലേക്ക് അമർത്തുക.</string>
-    <string name="settings_simkl_pin_expired">PIN കോഡിന്റെ കാലാവധി കഴിഞ്ഞു. വീണ്ടും ശ്രമിക്കുക.</string>
-    <string name="settings_simkl_pin_error">Simkl-ലേക്ക് കണക്റ്റ് ചെയ്യാനായില്ല. നെറ്റ്‌വർക്ക് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
-    <string name="settings_simkl_pin_error_http">Simkl-ൽ എത്താനായില്ല (HTTP %1$d). നെറ്റ്‌വർക്ക് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
-    <string name="settings_simkl_pin_retry">പുതിയ PIN</string>
-    <string name="settings_simkl_qr_desc">Simkl PIN പേജ് തുറക്കാനുള്ള QR കോഡ്</string>
-    <string name="settings_simkl_qr_hint">നിങ്ങളുടെ ഫോൺ ക്യാമറ കോഡിലേക്ക് ചൂണ്ടുക</string>
-    <string name="settings_simkl_qr_loading">QR സൃഷ്ടിക്കുന്നു…</string>
     <string name="settings_dominant_icon_accent_title">പ്രധാന ഐക്കൺ നിറ ഹൈലൈറ്റ്</string>
     <string name="settings_dominant_icon_accent_desc">കാർഡ് ഫോക്കസ് റിംഗ് ആപ്പ് ഐക്കണിന്റെ നിറത്തിനനുസരിച്ച് മാറ്റുന്നു</string>
     <string name="settings_media_island_title">ഡൈനാമിക് മീഡിയ ഐലൻഡ്</string>
     <string name="settings_media_island_desc">മീഡിയ പ്ലേ ചെയ്യുമ്പോൾ മധ്യത്തിൽ ചെറിയ പ്ലേബാക്ക് നിയന്ത്രണങ്ങൾ കാണിക്കുന്നു</string>
-    <string name="settings_topbar_vpn_badge_title">മുകൾ ബാറിൽ ദ്രുത VPN ഷീൽഡ്</string>
+    <string name="settings_topbar_vpn_badge_title">മുകളിലെ ബാറിലെ VPN കുറുക്കുവഴി</string>
     <string name="settings_topbar_vpn_badge_desc">ക്രമീകരണങ്ങൾക്ക് അരികിൽ VPN നില ഷീൽഡ് കാണിക്കുന്നു</string>
     <string name="settings_expressive_focus_scale_title">D-Pad ഫോക്കസിൽ വ്യക്തമായ സ്കെയിൽ</string>
     <string name="settings_expressive_focus_scale_desc">ഫോക്കസ് റിംഗ് മുറിയാതെ ഫോക്കസ് ചെയ്ത കാർഡുകളും ചിപ്പുകളും മൃദുവായി വലുതാക്കുന്നു</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">സന്തുലിതം</string>
     <string name="settings_memory_profile_ultra_light">അൾട്രാ-ലൈറ്റ്</string>
     <string name="settings_acc_icons_title">ആപ്പ് ഐക്കണുകളും ടൈലുകളും</string>
-    <string name="settings_acc_motion_title">ചലനവും D-Pad ഫോക്കസും</string>
     <string name="settings_acc_dream_title">സ്ക്രീൻസേവർ (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">ഹീറോ കാർഡ്, ഫോർമാറ്റ് &amp; TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Simkl അക്കൗണ്ടും പ്ലേബാക്കും</string>
+    <string name="settings_acc_wn_hero_title">അവതരണവും കാർഡുകളും</string>
     <string name="settings_acc_debloat_title">PureG Clean Bridge</string>
     <string name="settings_acc_ram_title">മെമ്മറിയും പ്രകടനവും</string>
     <string name="settings_acc_launcher_title">ഹോം ബട്ടണും സ്റ്റോക്ക് ലോഞ്ചറും</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">പ്രാദേശിക സംഭരണം, ട്രാക്കിംഗ് ഇല്ല, സുതാര്യമായ അനുമതി ഉപയോഗം (ഓഫ്‌ലൈനിൽ വായിക്കാം)</string>
     <string name="about_privacy_policy_open_badge">വായിക്കുക</string>
     <string name="privacy_policy_section_local_title">1. പൂർണ്ണമായും പ്രാദേശിക സംഭരണവും ട്രാക്കിംഗ് ഇല്ലാത്തതും</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher വ്യക്തിഗത ഡാറ്റ ശേഖരിക്കുകയോ വിൽക്കുകയോ പങ്കിടുകയോ ചെയ്യുന്നില്ല; പരസ്യങ്ങളോ Firebase Analytics-ഓ ടെലിമെട്രിയോ ഇല്ല. മുൻഗണനകൾ, ഫോൾഡറുകൾ, മറച്ച ആപ്പുകൾ, റിമോട്ട് മാപ്പിംഗുകൾ എന്നിവ നിങ്ങളുടെ TV-യിൽ തന്നെ തുടരും. ഓപ്ഷണൽ Simkl, TMDB ടോക്കണുകൾ Android Keystore (AES-GCM) ഉപയോഗിച്ച് എൻക്രിപ്റ്റ് ചെയ്ത് സൂക്ഷിക്കുന്നു.</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher വ്യക്തിഗത വിവരങ്ങൾ ശേഖരിക്കുകയോ വിൽക്കുകയോ പങ്കിടുകയോ ചെയ്യുന്നില്ല; പരസ്യങ്ങളോ Firebase Analytics-ഓ ടെലിമെട്രിയോ ഇല്ല. മുൻഗണനകൾ, ഫോൾഡറുകൾ, മറച്ച ആപ്പുകൾ, റിമോട്ട് മാപ്പിംഗുകൾ എന്നിവ ടിവിയിൽ മാത്രം നിലനിൽക്കും. ഐച്ഛിക TMDB ടോക്കൺ Android Keystore (AES-GCM) ഉപയോഗിച്ച് എൻക്രിപ്റ്റ് ചെയ്യുന്നു.</string>
     <string name="privacy_policy_section_network_title">2. ഓപ്ഷണൽ ബാഹ്യ കണക്ഷനുകൾ (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">നിങ്ങൾ പ്രവർത്തനക്ഷമമാക്കുന്ന ഫീച്ചറുകൾക്ക് മാത്രമാണ് ബാഹ്യ അഭ്യർത്ഥനകൾ നടക്കുന്നത്: നിങ്ങൾ സ്വയം തിരഞ്ഞെടുക്കുന്ന നഗരത്തിലെ കാലാവസ്ഥയ്ക്ക് Open-Meteo (സ്വയമേവയുള്ള GPS അല്ലെങ്കിൽ IP ലൊക്കേഷൻ ഇല്ല), കാണുന്നത് തുടരുക എന്നതിന് Simkl (ഓപ്ഷണൽ OAuth2 PIN), കലാസൃഷ്ടി മെച്ചപ്പെടുത്താൻ TMDB (ഓപ്ഷണൽ സ്വകാര്യ ടോക്കൺ), കൂടാതെ ഓപ്ഷണൽ സ്വകാര്യ .txt സന്ദേശ URL.</string>
+    <string name="privacy_policy_section_network_body">നിങ്ങൾ പ്രവർത്തനക്ഷമമാക്കുന്ന ഫീച്ചറുകൾക്ക് മാത്രമാണ് ബാഹ്യ അഭ്യർത്ഥനകൾ നടക്കുന്നത്: സ്വയം തിരഞ്ഞെടുത്ത നഗരത്തിലെ കാലാവസ്ഥയ്ക്ക് Open-Meteo (GPS അല്ലെങ്കിൽ IP ലൊക്കേഷൻ ഇല്ല), കവർ ചിത്രങ്ങൾക്ക് TMDB (ഐച്ഛിക വ്യക്തിഗത ടോക്കൺ), സന്ദേശങ്ങൾക്ക് ഐച്ഛിക .txt URL.</string>
     <string name="privacy_policy_section_permissions_title">3. സംവേദനക്ഷമമായ അനുമതികൾ</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService ഓപ്ഷണലാണ്; canRetrieveWindowContent=false പ്രഖ്യാപിക്കുന്നു, സ്ക്രീൻ ഉള്ളടക്കം വായിക്കാതെ ഹോം ബട്ടണും റീമാപ്പ് ചെയ്ത റിമോട്ട് കീകളും മാത്രം കണ്ടെത്തുന്നു. NotificationListenerService സജീവ മീഡിയ പ്ലേബാക്ക് മെറ്റാഡാറ്റ (ശീർഷകം/കലാകാരൻ) മാത്രം വായിക്കുന്നു; വ്യക്തിഗത അറിയിപ്പുകൾ ഒരിക്കലും വായിക്കില്ല. QUERY_ALL_PACKAGES ഇൻസ്റ്റാൾ ചെയ്ത TV ആപ്പുകൾ പട്ടികപ്പെടുത്താനും തുറക്കാനും മാത്രം. REQUEST_DELETE_PACKAGES സന്ദർഭ മെനുവിൽ നിന്ന് ആപ്പ് അൺഇൻസ്റ്റാൾ തിരഞ്ഞെടുക്കുമ്പോൾ മാത്രമാണ് ഉപയോഗിക്കുന്നത്.</string>
     <string name="privacy_policy_section_control_title">4. നിങ്ങളുടെ നിയന്ത്രണവും ഡാറ്റ നീക്കം ചെയ്യലും</string>
-    <string name="privacy_policy_section_control_body">നിങ്ങൾക്ക് എപ്പോൾ വേണമെങ്കിലും Simkl വിച്ഛേദിക്കാം, TMDB ടോക്കൺ നീക്കം ചെയ്യാം, കാലാവസ്ഥാ നഗരം മായ്ക്കാം, Android TV അനുമതികൾ റദ്ദാക്കാം അല്ലെങ്കിൽ ആപ്പ് ഡാറ്റ മായ്ക്കാം.</string>
+    <string name="privacy_policy_section_control_body">നിങ്ങൾക്ക് എപ്പോൾ വേണമെങ്കിലും TMDB ടോക്കൺ നീക്കം ചെയ്യാം, കാലാവസ്ഥാ നഗരം മായ്‌ക്കാം, Android TV അനുമതികൾ പിൻവലിക്കാം അല്ലെങ്കിൽ ആപ്പ് ഡാറ്റ മായ്‌ക്കാം.</string>
     <string name="privacy_policy_url_label">ഔദ്യോഗിക പൊതു URL</string>
     <string name="accessibility_disclosure_title">ആക്‌സസിബിലിറ്റി സേവന അറിയിപ്പ്</string>
     <string name="accessibility_disclosure_body">നിങ്ങൾ ഹോം (Home) ബട്ടൺ (നിങ്ങൾ റീമാപ്പ് ചെയ്ത റിമോട്ട് കീകളും) അമർത്തുമ്പോൾ PureG Launcher തുറക്കാൻ മാത്രമാണ് ഓപ്ഷണൽ Android TV ആക്‌സസിബിലിറ്റി അനുമതി PureG Launcher ആവശ്യപ്പെടുന്നത്.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">ഈ അനുമതി പൂർണ്ണമായും ഓപ്ഷണലാണ്. നിരസിച്ചാലും PureG Launcher 100% ഉപയോഗിക്കാം; പിന്നീട് ക്രമീകരണങ്ങളിൽ സ്വയം പ്രവർത്തനക്ഷമമാക്കാം.</string>
     <string name="accessibility_disclosure_accept">അംഗീകരിച്ച് ക്രമീകരണങ്ങൾ തുറക്കുക</string>
     <string name="accessibility_disclosure_decline">നിരസിക്കുക / ഇപ്പോൾ വേണ്ട</string>
-    <string name="settings_simkl_pin_offline_error">ഇന്റർനെറ്റ് കണക്ഷനില്ല. നെറ്റ്‌വർക്ക് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="dw_city_dialog_no_results_title">നഗരങ്ങളൊന്നും കണ്ടെത്തിയില്ല</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">നിങ്ങളുടെ ക്യൂവിൽ</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">ഫോട്ടോകൾ ലഭിക്കാൻ Wi-Fi അല്ലെങ്കിൽ Ethernet-ൽ ബന്ധിപ്പിക്കുക</string>
     <string name="dw_qr_dialog_status_error">ലോക്കൽ സെർവർ ആരംഭിക്കാനായില്ല</string>
     <string name="dw_qr_dialog_cancel">റദ്ദാക്കുക</string>
+    <string name="settings_weather_section_title">കാലാവസ്ഥ</string>
+    <string name="screensaver_open_system_settings">സിസ്റ്റം സ്ക്രീൻസേവർ ആയി സജ്ജമാക്കുക</string>
+    <string name="settings_acc_wn_metadata_title">മെറ്റാഡാറ്റ</string>
+    <string name="settings_integrations_maintenance_title">സംയോജനങ്ങളും പരിപാലനവും</string>
+    <string name="settings_updates_section_title">അപ്‌ഡേറ്റുകൾ</string>
 </resources>

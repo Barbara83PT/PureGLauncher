@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">Plakat (2:3)</string>
     <string name="settings_watch_next_hero_title">Kinowe tła Hero w Oglądaj dalej</string>
     <string name="settings_watch_next_hero_desc">Wyświetlaj pełnoekranowe tło w1280 i szczegóły tytułu po zaznaczeniu karty w Oglądaj dalej (wyłączone w trybie Ultralekkim).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">Pełnoszerokościowa grafika za górnym paskiem</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">Wypełnia 100% górnego obszaru za paskiem nawigacji bez białego paska w sekcji Oglądaj dalej.</string>
     <string name="home_continue_watching_progress">Kontynuuj · %1$d%%</string>
     <string name="home_continue_watching_play">Odtwórz</string>
     <string name="settings_tmdb_token_clear">Wyczyść</string>
     <string name="settings_tmdb_enrichment_title">Wzbogacanie TMDB</string>
     <string name="settings_tmdb_enrichment_desc">Wstrzymaj lub wznów wzbogacanie przez API TMDB bez usuwania zapisanego tokena.</string>
-    <string name="settings_tmdb_token_title">Token odczytu TMDB</string>
+    <string name="settings_tmdb_token_title">Token odczytu TMDB (opcjonalny)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB odrzuciło ten token. Otwórz, aby go zastąpić.</string>
     <string name="settings_tmdb_token_rejected_badge">Odrzucono</string>
     <string name="weather_stale">starsze dane</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">Skonfigurowano · wzbogaca tła, logo, oceny i opisy.</string>
     <string name="settings_tmdb_token_desc_unset">Opcjonalny · bez tokena używa grafik z Oglądaj dalej.</string>
     <string name="settings_tmdb_token_dialog_hint">Wklej opcjonalny token odczytu TMDB v4. Pozostaw puste, aby używać tylko grafik z Oglądaj dalej.</string>
-    <string name="settings_simkl_sync_now">Synchronizuj Simkl teraz</string>
-    <string name="settings_simkl_sync_desc">Uruchom natychmiastową synchronizację filmów, seriali i anime z Simkl.</string>
-    <string name="settings_simkl_syncing">Synchronizowanie Simkl…</string>
-    <string name="settings_simkl_sync_success">Synchronizacja Simkl zakończona: zaktualizowano %1$d pozycji.</string>
-    <string name="settings_simkl_sync_no_account">Konto Simkl nie jest połączone. Najpierw użyj opcji „Połącz konto Simkl (PIN)”.</string>
-    <string name="settings_simkl_sync_error">Błąd synchronizacji Simkl: %1$s</string>
     <string name="settings_auto_update_check_title">Sprawdzaj aktualizacje przy uruchomieniu</string>
     <string name="settings_auto_update_check_desc">Sprawdza nowe podpisane wersje maksymalnie raz na 24 godz.</string>
     <string name="update_banner_title">Dostępna nowa wersja %1$s</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">Przypnij PureG Launcher do przycisku Home</string>
     <string name="onboarding_all_languages_btn">Wszystkie 43 języki Android TV</string>
     <string name="about_tmdb_disclaimer">Ten produkt korzysta z interfejsu API TMDB, ale nie jest zatwierdzony ani certyfikowany przez TMDB.</string>
-    <string name="settings_simkl_connect_title">Połącz konto Simkl (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Rozłącz konto Simkl</string>
-    <string name="settings_simkl_connect_desc">Synchronizuj oglądane filmy, seriale i anime za pomocą kodu PIN Simkl TV.</string>
-    <string name="settings_simkl_connected_desc">Połączono · kliknij, aby rozłączyć i wyczyścić lokalną pamięć podręczną Simkl.</string>
-    <string name="settings_simkl_missing_client_id">Połączenie z Simkl nie jest dostępne w tej kompilacji.</string>
-    <string name="settings_simkl_playback_target_title">Otwieraj tytuły z Simkl w</string>
-    <string name="settings_simkl_target_auto">Automatycznie</string>
-    <string name="settings_simkl_target_search">Wyszukiwarka Android TV</string>
-    <string name="settings_simkl_pin_dialog_title">Połącz Simkl przez PIN</string>
-    <string name="settings_simkl_pin_loading">Pobieranie kodu PIN…</string>
-    <string name="settings_simkl_pin_instructions">Otwórz %1$s na telefonie lub w przeglądarce i wpisz ten kod:</string>
-    <string name="settings_simkl_pin_waiting">Oczekiwanie na potwierdzenie (%1$ds)… Naciśnij Wstecz, aby anulować.</string>
-    <string name="settings_simkl_pin_expired">Kod PIN wygasł. Spróbuj ponownie.</string>
-    <string name="settings_simkl_pin_error">Nie udało się połączyć z Simkl. Sprawdź sieć i spróbuj ponownie.</string>
-    <string name="settings_simkl_pin_error_http">Nie udało się połączyć z Simkl (HTTP %1$d). Sprawdź sieć i spróbuj ponownie.</string>
-    <string name="settings_simkl_pin_retry">Nowy PIN</string>
-    <string name="settings_simkl_qr_desc">Kod QR do otwarcia strony PIN Simkl</string>
-    <string name="settings_simkl_qr_hint">Skieruj aparat telefonu na kod</string>
-    <string name="settings_simkl_qr_loading">Generowanie kodu QR…</string>
     <string name="settings_dominant_icon_accent_title">Akcent koloru dominującego ikony</string>
     <string name="settings_dominant_icon_accent_desc">Dopasowuje kolor obramowania fokusu karty do palety ikony aplikacji</string>
     <string name="settings_media_island_title">Dynamiczna wyspa multimediów</string>
     <string name="settings_media_island_desc">Wyświetla kompaktowe sterowanie odtwarzaniem na środku podczas odtwarzania multimediów</string>
-    <string name="settings_topbar_vpn_badge_title">Szybka tarcza VPN na górnym pasku</string>
+    <string name="settings_topbar_vpn_badge_title">Skrót VPN na górnym pasku</string>
     <string name="settings_topbar_vpn_badge_desc">Wyświetla tarczę stanu VPN obok Ustawień</string>
     <string name="settings_expressive_focus_scale_title">Wyraźne powiększenie przy fokusie D-Pad</string>
     <string name="settings_expressive_focus_scale_desc">Delikatnie powiększa zaznaczone karty i elementy bez przycinania obramowania fokusu</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">Zrównoważony</string>
     <string name="settings_memory_profile_ultra_light">Ultralekki</string>
     <string name="settings_acc_icons_title">Ikony i kafelki aplikacji</string>
-    <string name="settings_acc_motion_title">Animacje i fokus D-Pad</string>
     <string name="settings_acc_dream_title">Wygaszacz ekranu (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">Karta Hero, format i TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Konto Simkl i odtwarzanie</string>
+    <string name="settings_acc_wn_hero_title">Prezentacja i karty</string>
     <string name="settings_acc_debloat_title">Mostek PureG Clean</string>
     <string name="settings_acc_ram_title">Pamięć i wydajność</string>
     <string name="settings_acc_launcher_title">Przycisk Home i domyślny launcher</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">Przechowywanie lokalne, zero śledzenia i przejrzyste uprawnienia (dostępne offline)</string>
     <string name="about_privacy_policy_open_badge">Czytaj</string>
     <string name="privacy_policy_section_local_title">1. Przechowywanie wyłącznie lokalne i zero śledzenia</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher nie zbiera, nie sprzedaje ani nie udostępnia danych osobowych oraz nie zawiera reklam, Firebase Analytics ani telemetrii. Preferencje, foldery, ukryte aplikacje i mapowania pilota pozostają wyłącznie na Twoim TV. Opcjonalne tokeny Simkl i TMDB są przechowywane w postaci zaszyfrowanej przy użyciu Android Keystore (AES-GCM).</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher nie zbiera, nie sprzedaje ani nie udostępnia danych osobowych i nie zawiera reklam, Firebase Analytics ani telemetrii. Ustawienia, foldery, ukryte aplikacje i mapowania pilota pozostają na TV. Opcjonalny token TMDB jest szyfrowany w Android Keystore (AES-GCM).</string>
     <string name="privacy_policy_section_network_title">2. Opcjonalne połączenia zewnętrzne (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">Żądania zewnętrzne występują wyłącznie dla włączonych przez Ciebie funkcji: Open-Meteo do prognozy pogody dla ręcznie wybranego miasta (bez automatycznej lokalizacji GPS lub IP), Simkl (opcjonalny OAuth2 PIN) dla sekcji Oglądaj dalej, TMDB (opcjonalny osobisty token) do wzbogacania grafik oraz opcjonalny osobisty adres URL pliku .txt z wiadomościami.</string>
+    <string name="privacy_policy_section_network_body">Żądania zewnętrzne dotyczą tylko włączonych funkcji: Open-Meteo dla pogody wybranego ręcznie miasta (bez GPS i lokalizacji IP), TMDB (opcjonalny własny token) dla okładek i opcjonalnego adresu URL pliku .txt dla wiadomości.</string>
     <string name="privacy_policy_section_permissions_title">3. Wrażliwe uprawnienia</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService jest opcjonalny, deklaruje canRetrieveWindowContent=false i służy wyłącznie do wykrywania przycisku Ekranu głównego oraz przemapowanych klawiszy pilota bez odczytu treści ekranu. NotificationListenerService odczytuje tylko metadane aktywnego odtwarzania multimediów (tytuł/wykonawca) i nigdy nie odczytuje prywatnych powiadomień. QUERY_ALL_PACKAGES służy wyłącznie do wyświetlania listy i uruchamiania zainstalowanych aplikacji TV. REQUEST_DELETE_PACKAGES jest używane tylko wtedy, gdy zdecydujesz się odinstalować aplikację z menu kontekstowego.</string>
     <string name="privacy_policy_section_control_title">4. Twoja kontrola i usuwanie danych</string>
-    <string name="privacy_policy_section_control_body">W każdej chwili możesz rozłączyć Simkl, usunąć token TMDB, wyczyścić miasto pogody, cofnąć uprawnienia Android TV lub wyczyścić dane aplikacji.</string>
+    <string name="privacy_policy_section_control_body">Możesz w każdej chwili usunąć token TMDB, wyczyścić miasto pogody, cofnąć uprawnienia Android TV lub wyczyścić dane aplikacji.</string>
     <string name="privacy_policy_url_label">Oficjalny publiczny adres URL</string>
     <string name="accessibility_disclosure_title">Informacja o usłudze Ułatwień dostępu</string>
     <string name="accessibility_disclosure_body">PureG Launcher prosi o opcjonalne uprawnienie Ułatwień dostępu Android TV wyłącznie w celu wykrywania naciśnięcia przycisku Ekranu głównego (oraz wybranych przycisków pilota do przemapowania), aby otwierać PureG Launcher.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">To uprawnienie jest całkowicie opcjonalne. Jeśli je odrzucisz, PureG Launcher pozostanie w 100% funkcjonalny i możesz włączyć je ręcznie później w Ustawieniach.</string>
     <string name="accessibility_disclosure_accept">Zaakceptuj i otwórz ustawienia</string>
     <string name="accessibility_disclosure_decline">Odrzuć / Nie teraz</string>
-    <string name="settings_simkl_pin_offline_error">Brak połączenia z internetem. Sprawdź sieć i spróbuj ponownie.</string>
     <string name="dw_city_dialog_no_results_title">Nie znaleziono miast</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">W Twojej kolejce</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">Połącz się z Wi-Fi lub Ethernet, aby odbierać zdjęcia</string>
     <string name="dw_qr_dialog_status_error">Nie udało się uruchomić lokalnego serwera</string>
     <string name="dw_qr_dialog_cancel">Anuluj</string>
+    <string name="settings_weather_section_title">Pogoda</string>
+    <string name="screensaver_open_system_settings">Ustaw jako wygaszacz ekranu systemu</string>
+    <string name="settings_acc_wn_metadata_title">Metadane</string>
+    <string name="settings_integrations_maintenance_title">Integracje i konserwacja</string>
+    <string name="settings_updates_section_title">Aktualizacje</string>
 </resources>

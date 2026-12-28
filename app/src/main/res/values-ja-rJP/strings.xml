@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">ポスター (2:3)</string>
     <string name="settings_watch_next_hero_title">「続きを観る」のシネマヒーロー背景</string>
     <string name="settings_watch_next_hero_desc">「続きを観る」のカード選択時に全画面w1280背景と作品情報を表示します（超軽量モードでは無効）。</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">上部バー背後の全幅アートワーク</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">「続きを観る」でナビゲーションバー背後の上部100%を白い帯なしで表示します。</string>
     <string name="home_continue_watching_progress">続きから · %1$d%%</string>
     <string name="home_continue_watching_play">再生</string>
     <string name="settings_tmdb_token_clear">消去</string>
     <string name="settings_tmdb_enrichment_title">TMDB情報拡充</string>
     <string name="settings_tmdb_enrichment_desc">保存済みトークンを削除せずにTMDB APIによる情報拡充を一時停止・再開します。</string>
-    <string name="settings_tmdb_token_title">TMDB読み取りアクセストークン</string>
+    <string name="settings_tmdb_token_title">TMDB読み取りトークン（任意）</string>
     <string name="settings_tmdb_token_rejected_desc">このトークンはTMDBに拒否されました。開いて差し替えてください。</string>
     <string name="settings_tmdb_token_rejected_badge">拒否済み</string>
     <string name="weather_stale">古いデータ</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">設定済み · 背景画像、ロゴ、評価、あらすじを拡充します。</string>
     <string name="settings_tmdb_token_desc_unset">任意 · トークン未設定時は「次に観る」のアートワークを使用します。</string>
     <string name="settings_tmdb_token_dialog_hint">任意のTMDB v4読み取りアクセストークンを貼り付けてください。空欄の場合は「次に観る」のアートワークのみ使用します。</string>
-    <string name="settings_simkl_sync_now">Simklを今すぐ同期</string>
-    <string name="settings_simkl_sync_desc">Simklの映画・ドラマ・アニメを今すぐ同期します。</string>
-    <string name="settings_simkl_syncing">Simklを同期中…</string>
-    <string name="settings_simkl_sync_success">Simklの同期が完了しました: %1$d件を更新。</string>
-    <string name="settings_simkl_sync_no_account">Simklアカウントが未連携です。先に「Simklアカウントを連携 (PIN)」を実行してください。</string>
-    <string name="settings_simkl_sync_error">Simklの同期に失敗しました: %1$s</string>
     <string name="settings_auto_update_check_title">起動時にアップデートを確認</string>
     <string name="settings_auto_update_check_desc">署名済み新バージョンの確認を最大24時間に1回行います。</string>
     <string name="update_banner_title">新バージョン %1$s が利用可能</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">PureG Launcherをホームボタンにピン留めする</string>
     <string name="onboarding_all_languages_btn">43 の Android TV 言語すべて</string>
     <string name="about_tmdb_disclaimer">本製品はTMDB APIを使用していますが、TMDBの承認や認定を受けたものではありません。</string>
-    <string name="settings_simkl_connect_title">Simklアカウントを連携 (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Simklアカウントの連携を解除</string>
-    <string name="settings_simkl_connect_desc">Simkl TV PINで視聴中の映画・ドラマ・アニメを同期します。</string>
-    <string name="settings_simkl_connected_desc">連携済み · クリックで解除し、ローカルのSimklキャッシュを消去します。</string>
-    <string name="settings_simkl_missing_client_id">このビルドではSimkl連携を利用できません。</string>
-    <string name="settings_simkl_playback_target_title">Simkl作品の再生アプリ</string>
-    <string name="settings_simkl_target_auto">自動</string>
-    <string name="settings_simkl_target_search">Android TV検索</string>
-    <string name="settings_simkl_pin_dialog_title">PINでSimklを連携</string>
-    <string name="settings_simkl_pin_loading">PINコードを取得中…</string>
-    <string name="settings_simkl_pin_instructions">スマートフォンまたはブラウザで %1$s を開き、次のコードを入力してください:</string>
-    <string name="settings_simkl_pin_waiting">確認待ち (%1$ds)… 戻るでキャンセル。</string>
-    <string name="settings_simkl_pin_expired">PINコードの有効期限が切れました。再試行してください。</string>
-    <string name="settings_simkl_pin_error">Simklに接続できませんでした。ネットワークを確認して再試行してください。</string>
-    <string name="settings_simkl_pin_error_http">Simklに接続できません (HTTP %1$d)。ネットワークを確認して再試行してください。</string>
-    <string name="settings_simkl_pin_retry">新しいPIN</string>
-    <string name="settings_simkl_qr_desc">Simkl PINページを開くQRコード</string>
-    <string name="settings_simkl_qr_hint">スマートフォンのカメラをコードに向けてください</string>
-    <string name="settings_simkl_qr_loading">QRを生成中…</string>
     <string name="settings_dominant_icon_accent_title">アイコン代表色のフォーカス強調</string>
     <string name="settings_dominant_icon_accent_desc">カードのフォーカス枠をアプリアイコンの配色に合わせます</string>
     <string name="settings_media_island_title">ダイナミックメディアアイランド</string>
     <string name="settings_media_island_desc">メディア再生中にコンパクトな再生操作を中央に表示します</string>
-    <string name="settings_topbar_vpn_badge_title">上部バーのVPNクイックシールド</string>
+    <string name="settings_topbar_vpn_badge_title">上部バーのVPNショートカット</string>
     <string name="settings_topbar_vpn_badge_desc">設定の横にVPNステータスシールドを表示します</string>
     <string name="settings_expressive_focus_scale_title">D-Padフォーカス時の拡大表示</string>
     <string name="settings_expressive_focus_scale_desc">フォーカス枠を途切れさせず、選択中のカードやチップを穏やかに拡大します</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">バランス</string>
     <string name="settings_memory_profile_ultra_light">超軽量</string>
     <string name="settings_acc_icons_title">アプリアイコンとタイル</string>
-    <string name="settings_acc_motion_title">モーションとD-Padフォーカス</string>
     <string name="settings_acc_dream_title">スクリーンセーバー (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">ヒーローカード・形式・TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Simklアカウントと再生</string>
+    <string name="settings_acc_wn_hero_title">表示とカード</string>
     <string name="settings_acc_debloat_title">PureG Clean Bridge 連携</string>
     <string name="settings_acc_ram_title">メモリとパフォーマンス</string>
     <string name="settings_acc_launcher_title">ホームボタンと標準ランチャー</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">ローカル保存優先・トラッキングなし・権限の透明な利用（オフライン閲覧可）</string>
     <string name="about_privacy_policy_open_badge">読む</string>
     <string name="privacy_policy_section_local_title">1. 完全ローカル保存とトラッキングゼロ</string>
-    <string name="privacy_policy_section_local_body">PureG Launcherは個人データを収集・販売・共有せず、広告、Firebase Analytics、テレメトリも含みません。設定、フォルダ、非表示アプリ、キー割り当てはテレビ内にのみ保存されます。任意のSimklおよびTMDBトークンはAndroid Keystore (AES-GCM)で暗号化して保存されます。</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher は個人データを収集・販売・共有せず、広告、Firebase Analytics、テレメトリを含みません。設定、フォルダ、非表示アプリ、リモコン割り当てはテレビ内に保存されます。任意の TMDB トークンは Android Keystore（AES-GCM）で暗号化されます。</string>
     <string name="privacy_policy_section_network_title">2. 任意の外部接続 (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">外部通信は有効化した機能でのみ発生します。手動選択した都市の天気予報にOpen-Meteo（GPSやIPによる自動位置取得なし）、「続きを観る」にSimkl（任意のOAuth2 PIN）、アートワーク拡充にTMDB（任意の個人トークン）、および任意の個人用.txtメッセージURLを使用します。</string>
+    <string name="privacy_policy_section_network_body">外部リクエストは有効にした機能でのみ発生します：手動で選択した都市の天気（GPS・IP 位置情報なし）の Open-Meteo、カバー画像取得の TMDB（任意の個人トークン）、および任意の個人 .txt メッセージ URL。</string>
     <string name="privacy_policy_section_permissions_title">3. 機密性の高い権限</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityServiceは任意であり、canRetrieveWindowContent=falseを宣言してホームボタンと割り当てキーの検知のみに使用し、画面内容は読み取りません。NotificationListenerServiceは再生中メディアのメタデータ（曲名/アーティスト）のみを読み取り、個人通知は読み取りません。QUERY_ALL_PACKAGESはテレビ内のインストール済みアプリ一覧表示と起動のみに使用します。REQUEST_DELETE_PACKAGESはメニューからアンインストールを選んだ場合のみ使用します。</string>
     <string name="privacy_policy_section_control_title">4. ユーザーによる管理とデータ削除</string>
-    <string name="privacy_policy_section_control_body">Simklの連携解除、TMDBトークンの削除、天気の都市情報の消去、Android TV権限の取り消し、アプリデータの削除はいつでも行えます。</string>
+    <string name="privacy_policy_section_control_body">TMDB トークンの削除、天気都市のクリア、Android TV 権限の取り消し、アプリデータの消去はいつでも行えます。</string>
     <string name="privacy_policy_url_label">公式公開URL</string>
     <string name="accessibility_disclosure_title">ユーザー補助サービスに関する開示</string>
     <string name="accessibility_disclosure_body">PureG Launcherは、リモコンのホームボタン（および割り当てたキー）が押されたことを検知してPureG Launcherを起動するためだけに、Android TVのユーザー補助権限（任意）を要求します。</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">この権限は完全に任意です。拒否してもPureG Launcherは100%利用でき、後から設定で手動有効化できます。</string>
     <string name="accessibility_disclosure_accept">同意して設定を開く</string>
     <string name="accessibility_disclosure_decline">拒否 / 後で行う</string>
-    <string name="settings_simkl_pin_offline_error">インターネット接続がありません。ネットワークを確認して再試行してください。</string>
     <string name="dw_city_dialog_no_results_title">都市が見つかりません</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">視聴キュー</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">写真を受信するにはWi-FiまたはEthernetに接続してください</string>
     <string name="dw_qr_dialog_status_error">ローカルサーバーを起動できませんでした</string>
     <string name="dw_qr_dialog_cancel">キャンセル</string>
+    <string name="settings_weather_section_title">天気</string>
+    <string name="screensaver_open_system_settings">システムのスクリーンセーバーに設定</string>
+    <string name="settings_acc_wn_metadata_title">メタデータ</string>
+    <string name="settings_integrations_maintenance_title">連携とメンテナンス</string>
+    <string name="settings_updates_section_title">アップデート</string>
 </resources>

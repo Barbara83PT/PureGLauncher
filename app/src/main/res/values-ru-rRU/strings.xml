@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">Постер (2:3)</string>
     <string name="settings_watch_next_hero_title">Кинофоны в «Продолжить просмотр»</string>
     <string name="settings_watch_next_hero_desc">Показывать полноэкранный фон w1280 и сведения о названии при фокусе на карточке «Продолжить просмотр» (отключено в Ультралёгком режиме).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">Полноширинная обложка за верхней панелью</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">Заполняет 100% верхней области за панелью навигации без белой полосы в разделе «Продолжить просмотр».</string>
     <string name="home_continue_watching_progress">Продолжить · %1$d%%</string>
     <string name="home_continue_watching_play">Воспроизвести</string>
     <string name="settings_tmdb_token_clear">Очистить</string>
     <string name="settings_tmdb_enrichment_title">Обогащение TMDB</string>
     <string name="settings_tmdb_enrichment_desc">Приостановить или возобновить обогащение через API TMDB без удаления сохранённого токена.</string>
-    <string name="settings_tmdb_token_title">Токен чтения TMDB</string>
+    <string name="settings_tmdb_token_title">Токен чтения TMDB (необязательно)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB отклонил этот токен. Откройте, чтобы заменить его.</string>
     <string name="settings_tmdb_token_rejected_badge">Отклонён</string>
     <string name="weather_stale">устаревшие данные</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">Настроено · добавляет фоны, логотипы, рейтинги и описания.</string>
     <string name="settings_tmdb_token_desc_unset">Необязательно · без токена используются обложки из «Смотреть дальше».</string>
     <string name="settings_tmdb_token_dialog_hint">Вставьте необязательный токен чтения TMDB v4. Оставьте поле пустым, чтобы использовать только обложки «Смотреть дальше».</string>
-    <string name="settings_simkl_sync_now">Синхронизировать Simkl сейчас</string>
-    <string name="settings_simkl_sync_desc">Запустить немедленную синхронизацию ваших фильмов, сериалов и аниме из Simkl.</string>
-    <string name="settings_simkl_syncing">Синхронизация Simkl…</string>
-    <string name="settings_simkl_sync_success">Синхронизация Simkl завершена (обновлено элементов: %1$d).</string>
-    <string name="settings_simkl_sync_no_account">Аккаунт Simkl не подключён. Сначала выберите «Подключить аккаунт Simkl (PIN)».</string>
-    <string name="settings_simkl_sync_error">Ошибка синхронизации Simkl: %1$s</string>
     <string name="settings_auto_update_check_title">Проверять обновления при запуске</string>
     <string name="settings_auto_update_check_desc">Проверяет наличие новых подписанных версий не чаще одного раза в 24 ч.</string>
     <string name="update_banner_title">Доступна новая версия %1$s</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">Закрепите PureG Launcher на кнопке «Домой»</string>
     <string name="onboarding_all_languages_btn">Все 43 языка Android TV</string>
     <string name="about_tmdb_disclaimer">Этот продукт использует API TMDB, но не одобрен и не сертифицирован TMDB.</string>
-    <string name="settings_simkl_connect_title">Подключить аккаунт Simkl (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Отключить аккаунт Simkl</string>
-    <string name="settings_simkl_connect_desc">Синхронизируйте просматриваемые фильмы, сериалы и аниме с помощью PIN-кода Simkl TV.</string>
-    <string name="settings_simkl_connected_desc">Подключено · нажмите, чтобы отключить и очистить локальный кеш Simkl.</string>
-    <string name="settings_simkl_missing_client_id">Подключение Simkl недоступно в этой сборке.</string>
-    <string name="settings_simkl_playback_target_title">Открывать контент Simkl в</string>
-    <string name="settings_simkl_target_auto">Авто</string>
-    <string name="settings_simkl_target_search">Поиск Android TV</string>
-    <string name="settings_simkl_pin_dialog_title">Подключить Simkl по PIN</string>
-    <string name="settings_simkl_pin_loading">Запрос PIN-кода…</string>
-    <string name="settings_simkl_pin_instructions">Откройте %1$s на телефоне или в браузере и введите этот код:</string>
-    <string name="settings_simkl_pin_waiting">Ожидание подтверждения (%1$ds)… Нажмите Назад для отмены.</string>
-    <string name="settings_simkl_pin_expired">Срок действия PIN-кода истёк. Повторите попытку.</string>
-    <string name="settings_simkl_pin_error">Не удалось подключиться к Simkl. Проверьте сеть и повторите попытку.</string>
-    <string name="settings_simkl_pin_error_http">Не удалось связаться с Simkl (HTTP %1$d). Проверьте сеть и повторите попытку.</string>
-    <string name="settings_simkl_pin_retry">Новый PIN</string>
-    <string name="settings_simkl_qr_desc">QR-код для открытия страницы PIN Simkl</string>
-    <string name="settings_simkl_qr_hint">Наведите камеру телефона на код</string>
-    <string name="settings_simkl_qr_loading">Создание QR…</string>
     <string name="settings_dominant_icon_accent_title">Акцент по основному цвету значка</string>
     <string name="settings_dominant_icon_accent_desc">Подбирает цвет рамки фокуса карточки под палитру значка приложения</string>
     <string name="settings_media_island_title">Динамический медиаостров</string>
     <string name="settings_media_island_desc">Показывает компактные элементы управления по центру во время воспроизведения медиа</string>
-    <string name="settings_topbar_vpn_badge_title">Быстрый индикатор VPN в верхней панели</string>
+    <string name="settings_topbar_vpn_badge_title">Ярлык VPN на верхней панели</string>
     <string name="settings_topbar_vpn_badge_desc">Показывает щит статуса VPN рядом с Настройками</string>
     <string name="settings_expressive_focus_scale_title">Выраженное увеличение при фокусе D-Pad</string>
     <string name="settings_expressive_focus_scale_desc">Плавно увеличивает выбранные карточки и элементы без обрезки рамки фокуса</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">Сбалансированный</string>
     <string name="settings_memory_profile_ultra_light">Ультралёгкий</string>
     <string name="settings_acc_icons_title">Значки и плитки приложений</string>
-    <string name="settings_acc_motion_title">Анимация и фокус D-Pad</string>
     <string name="settings_acc_dream_title">Заставка (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">Главная карточка, формат и TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Аккаунт Simkl и воспроизведение</string>
+    <string name="settings_acc_wn_hero_title">Представление и карточки</string>
     <string name="settings_acc_debloat_title">Мост PureG Clean Bridge</string>
     <string name="settings_acc_ram_title">Память и производительность</string>
     <string name="settings_acc_launcher_title">Кнопка Home и стандартный лаунчер</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">Локальное хранение, никакого отслеживания и прозрачное использование разрешений (доступно офлайн)</string>
     <string name="about_privacy_policy_open_badge">Читать</string>
     <string name="privacy_policy_section_local_title">1. Строго локальное хранение и никакого отслеживания</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher не собирает, не продаёт и не передаёт персональные данные, не содержит рекламы, Firebase Analytics или телеметрии. Настройки, папки, скрытые приложения и переназначения кнопок пульта хранятся только на телевизоре. Необязательные токены Simkl и TMDB хранятся в зашифрованном виде через Android Keystore (AES-GCM).</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher не собирает, не продаёт и не передаёт личные данные и не содержит рекламы, Firebase Analytics или телеметрии. Настройки, папки, скрытые приложения и переназначения кнопок остаются на TV. Необязательный токен TMDB хранится в зашифрованном виде через Android Keystore (AES-GCM).</string>
     <string name="privacy_policy_section_network_title">2. Необязательные внешние подключения (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">Внешние запросы выполняются только для включённых вами функций: Open-Meteo для прогноза погоды в выбранном вручную городе (без автоматического GPS или геолокации по IP), Simkl (добровольный OAuth2 PIN) для «Продолжить просмотр», TMDB (необязательный личный токен) для обогащения обложек и необязательный личный URL файла .txt с сообщениями.</string>
+    <string name="privacy_policy_section_network_body">Внешние запросы выполняются только для включённых функций: Open-Meteo для погоды выбранного вручную города (без GPS и геолокации по IP), TMDB (необязательный личный токен) для обложек и необязательный URL-адрес .txt для сообщений.</string>
     <string name="privacy_policy_section_permissions_title">3. Конфиденциальные разрешения</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService необязательна, объявляет canRetrieveWindowContent=false и используется исключительно для распознавания кнопки Home и переназначенных кнопок пульта без чтения содержимого экрана. NotificationListenerService считывает только метаданные активного воспроизведения медиа (название/исполнителя) и никогда не читает личные уведомления. QUERY_ALL_PACKAGES используется исключительно для отображения и запуска установленных ТВ-приложений. REQUEST_DELETE_PACKAGES используется только при выборе удаления приложения в контекстном меню.</string>
     <string name="privacy_policy_section_control_title">4. Ваш контроль и удаление данных</string>
-    <string name="privacy_policy_section_control_body">Вы можете в любой момент отключить Simkl, удалить токен TMDB, очистить город погоды, отозвать разрешения Android TV или очистить данные приложения.</string>
+    <string name="privacy_policy_section_control_body">Вы можете в любой момент удалить токен TMDB, очистить город погоды, отозвать разрешения Android TV или удалить данные приложения.</string>
     <string name="privacy_policy_url_label">Официальная публичная ссылка</string>
     <string name="accessibility_disclosure_title">Раскрытие информации о службе специальных возможностей</string>
     <string name="accessibility_disclosure_body">PureG Launcher запрашивает необязательное разрешение Специальных возможностей Android TV исключительно для распознавания нажатия кнопки Home (и переназначенных вами кнопок пульта), чтобы открывать PureG Launcher.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">Это разрешение полностью необязательно. Если вы откажетесь, PureG Launcher останется на 100% работоспособным, а включить разрешение можно позже вручную в Настройках.</string>
     <string name="accessibility_disclosure_accept">Принять и открыть настройки</string>
     <string name="accessibility_disclosure_decline">Отклонить / Не сейчас</string>
-    <string name="settings_simkl_pin_offline_error">Нет подключения к Интернету. Проверьте сеть и повторите попытку.</string>
     <string name="dw_city_dialog_no_results_title">Города не найдены</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">В вашей очереди</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">Подключитесь к Wi-Fi или Ethernet для приёма фото</string>
     <string name="dw_qr_dialog_status_error">Не удалось запустить локальный сервер</string>
     <string name="dw_qr_dialog_cancel">Отмена</string>
+    <string name="settings_weather_section_title">Погода</string>
+    <string name="screensaver_open_system_settings">Сделать системной заставкой</string>
+    <string name="settings_acc_wn_metadata_title">Метаданные</string>
+    <string name="settings_integrations_maintenance_title">Интеграции и обслуживание</string>
+    <string name="settings_updates_section_title">Обновления</string>
 </resources>

@@ -87,14 +87,15 @@ class SettingsDesignContractTest {
     }
 
     @Test
-    fun `protetor de ecra abre submenu sem seletor Android redundante`() {
+    fun `protetor de ecra expoe atalho direto do sistema acima da pre-visualizacao`() {
         val settings = read("ui/screens/SettingsScreen.kt")
         val wallLock = read("ui/screens/settings/WallpaperLockSettingsPane.kt")
         assertTrue(settings.contains("SettingsSection.BACKGROUND_LOCK -> WallpaperLockSettingsPane("))
         assertTrue(wallLock.contains("R.string.settings_nav_dynamic_wallpaper"))
+        assertTrue(wallLock.contains("R.string.screensaver_open_system_settings"))
         assertTrue(wallLock.contains("R.string.screensaver_preview"))
+        assertTrue(wallLock.contains("SystemIntentHelper.openDreamSettings(context)"))
         assertFalse(wallLock.contains("R.string.settings_lock_android_action_title"))
-        assertFalse(wallLock.contains("SystemIntentHelper.openDreamSettings(context)"))
     }
 
     @Test

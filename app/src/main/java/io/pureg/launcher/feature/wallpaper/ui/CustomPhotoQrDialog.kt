@@ -47,7 +47,7 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.google.zxing.common.BitMatrix
 import io.pureg.launcher.R
-import io.pureg.launcher.core.qr.SimklQrWriter
+import io.pureg.launcher.core.qr.PureGQrWriter
 import io.pureg.launcher.feature.wallpaper.data.UploadServerState
 import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
@@ -123,10 +123,10 @@ fun CustomPhotoQrDialog(
             null
         } else {
             withContext(Dispatchers.Default) {
-                val matrix = SimklQrWriter.encode(
+                val matrix = PureGQrWriter.encode(
                     payload = activeUrl,
                     sizePx = 240,
-                    quietZoneModules = SimklQrWriter.QUIET_ZONE_MODULES,
+                    quietZoneModules = PureGQrWriter.QUIET_ZONE_MODULES,
                 ) ?: return@withContext null
                 renderQrBitmap(matrix)
             }

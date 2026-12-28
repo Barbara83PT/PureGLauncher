@@ -38,7 +38,7 @@ class GoogleTvStreamerFixesTest {
 
         val withPoster = ContinueWatchingItem(
             id = "1",
-            source = ContinueWatchingSourceType.SIMKL,
+            source = ContinueWatchingSourceType.WATCH_NEXT,
             title = "Série Exemplo",
             packageName = "com.example.app",
             backdropUrl = "https://example.com/backdrop.jpg",

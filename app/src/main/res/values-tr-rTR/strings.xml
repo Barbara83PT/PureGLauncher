@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">Afiş (2:3)</string>
     <string name="settings_watch_next_hero_title">İzlemeye Devam Et\'te Sinema Hero arka planları</string>
     <string name="settings_watch_next_hero_desc">Bir İzlemeye Devam Et kartına odaklanıldığında tam ekran w1280 arka plan ve başlık bilgisi gösterir (Ultra Hafif modda devre dışı).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">Üst çubuk arkasında tam genişlik görsel</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">İzlemeye Devam Et bölümünde beyaz şerit olmadan gezinme çubuğunun arkasındaki üst alanın 100%\'ünü doldurur.</string>
     <string name="home_continue_watching_progress">Devam et · %1$d%%</string>
     <string name="home_continue_watching_play">Oynat</string>
     <string name="settings_tmdb_token_clear">Temizle</string>
     <string name="settings_tmdb_enrichment_title">TMDB Zenginleştirme</string>
     <string name="settings_tmdb_enrichment_desc">Kayıtlı belirtecinizi silmeden TMDB API zenginleştirmesini duraklatın veya sürdürün.</string>
-    <string name="settings_tmdb_token_title">TMDB Okuma Erişim Belirteci</string>
+    <string name="settings_tmdb_token_title">TMDB Okuma Belirteci (İsteğe bağlı)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB bu belirteci reddetti. Değiştirmek için açın.</string>
     <string name="settings_tmdb_token_rejected_badge">Reddedildi</string>
     <string name="weather_stale">eski veriler</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">Yapılandırıldı · arka planları, logoları, puanları ve özetleri zenginleştirir.</string>
     <string name="settings_tmdb_token_desc_unset">İsteğe bağlı · belirteç olmadan İzlemeye Devam Et görsellerini kullanır.</string>
     <string name="settings_tmdb_token_dialog_hint">İsteğe bağlı TMDB v4 Okuma Erişim Belirtecinizi yapıştırın. Yalnızca İzlemeye Devam Et görselleri için boş bırakın.</string>
-    <string name="settings_simkl_sync_now">Simkl\'i şimdi eşitle</string>
-    <string name="settings_simkl_sync_desc">Simkl film, dizi ve animeleriniz için anında eşitleme başlatır.</string>
-    <string name="settings_simkl_syncing">Simkl eşitleniyor…</string>
-    <string name="settings_simkl_sync_success">Simkl eşitlemesi tamamlandı: %1$d öğe güncellendi.</string>
-    <string name="settings_simkl_sync_no_account">Simkl hesabı bağlı değil. Önce \"Simkl hesabını bağla (PIN)\" seçeneğini kullanın.</string>
-    <string name="settings_simkl_sync_error">Simkl eşitlemesi başarısız: %1$s</string>
     <string name="settings_auto_update_check_title">Başlangıçta güncellemeleri kontrol et</string>
     <string name="settings_auto_update_check_desc">Yeni imzalı sürümleri en fazla 24 saatte bir kontrol eder.</string>
     <string name="update_banner_title">Yeni sürüm %1$s mevcut</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">PureG Launcher\'i Ana Sayfa düğmesine sabitleyin</string>
     <string name="onboarding_all_languages_btn">43 Android TV dilinin tamamı</string>
     <string name="about_tmdb_disclaimer">Bu ürün TMDB API kullanır ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır.</string>
-    <string name="settings_simkl_connect_title">Simkl hesabını bağla (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Simkl hesabının bağlantısını kes</string>
-    <string name="settings_simkl_connect_desc">İzlediğiniz film, dizi ve animeleri Simkl TV PIN ile eşitleyin.</string>
-    <string name="settings_simkl_connected_desc">Bağlı · bağlantıyı kesmek ve yerel Simkl önbelleğini temizlemek için tıklayın.</string>
-    <string name="settings_simkl_missing_client_id">Simkl bağlantısı bu sürümde kullanılamıyor.</string>
-    <string name="settings_simkl_playback_target_title">Simkl içeriklerini şurada aç</string>
-    <string name="settings_simkl_target_auto">Otomatik</string>
-    <string name="settings_simkl_target_search">Android TV Arama</string>
-    <string name="settings_simkl_pin_dialog_title">PIN ile Simkl Bağla</string>
-    <string name="settings_simkl_pin_loading">PIN kodu isteniyor…</string>
-    <string name="settings_simkl_pin_instructions">Telefonunuzda veya tarayıcınızda %1$s adresini açın ve bu kodu girin:</string>
-    <string name="settings_simkl_pin_waiting">Onay bekleniyor (%1$ds)… İptal etmek için Geri\'ye basın.</string>
-    <string name="settings_simkl_pin_expired">PIN kodunun süresi doldu. Tekrar deneyin.</string>
-    <string name="settings_simkl_pin_error">Simkl\'e bağlanılamadı. Ağınızı kontrol edip tekrar deneyin.</string>
-    <string name="settings_simkl_pin_error_http">Simkl\'e ulaşılamadı (HTTP %1$d). Ağınızı kontrol edip tekrar deneyin.</string>
-    <string name="settings_simkl_pin_retry">Yeni PIN</string>
-    <string name="settings_simkl_qr_desc">Simkl PIN sayfasını açmak için QR Kodu</string>
-    <string name="settings_simkl_qr_hint">Telefon kameranızı koda doğrultun</string>
-    <string name="settings_simkl_qr_loading">QR oluşturuluyor…</string>
     <string name="settings_dominant_icon_accent_title">Baskın Simge Rengi Vurgusu</string>
     <string name="settings_dominant_icon_accent_desc">Kart odak halkasını uygulama simgesinin renk paletine uyarlar</string>
     <string name="settings_media_island_title">Dinamik Medya Adası</string>
     <string name="settings_media_island_desc">Medya oynatılırken ortada kompakt oynatma kontrollerini gösterir</string>
-    <string name="settings_topbar_vpn_badge_title">Üst Çubukta Hızlı VPN Kalkanı</string>
+    <string name="settings_topbar_vpn_badge_title">Üst çubukta VPN kısayolu</string>
     <string name="settings_topbar_vpn_badge_desc">Ayarlar yanında VPN durum kalkanını gösterir</string>
     <string name="settings_expressive_focus_scale_title">D-Pad Odağında Belirgin Büyütme</string>
     <string name="settings_expressive_focus_scale_desc">Odaklanan kartları ve etiketleri odak halkalarını kesmeden hafifçe büyütür</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">Dengeli</string>
     <string name="settings_memory_profile_ultra_light">Ultra Hafif</string>
     <string name="settings_acc_icons_title">Uygulama Simgeleri ve Kutucuklar</string>
-    <string name="settings_acc_motion_title">Hareket ve D-Pad Odağı</string>
     <string name="settings_acc_dream_title">Ekran Koruyucu (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">Hero Kartı, Biçim ve TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Simkl Hesabı ve Oynatma</string>
+    <string name="settings_acc_wn_hero_title">Görünüm ve Kartlar</string>
     <string name="settings_acc_debloat_title">PureG Clean Köprüsü</string>
     <string name="settings_acc_ram_title">Bellek ve Performans</string>
     <string name="settings_acc_launcher_title">Ana Sayfa Düğmesi ve Sistem Başlatıcı</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">Yerel öncelikli depolama, sıfır izleme ve şeffaf izin kullanımı (çevrimdışı okunabilir)</string>
     <string name="about_privacy_policy_open_badge">Oku</string>
     <string name="privacy_policy_section_local_title">1. Yalnızca Yerel Depolama ve Sıfır İzleme</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher kişisel veri toplamaz, satmaz veya paylaşmaz; reklam, Firebase Analytics veya telemetri içermez. Tercihler, klasörler, gizli uygulamalar ve kumanda atamaları TV\'nizde kalır. İsteğe bağlı Simkl ve TMDB belirteçleri Android Keystore (AES-GCM) ile şifrelenerek saklanır.</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher kişisel veri toplamaz, satmaz veya paylaşmaz; reklam, Firebase Analytics veya telemetri içermez. Tercihler, klasörler, gizli uygulamalar ve kumanda eşlemeleri TV’nizde kalır. İsteğe bağlı TMDB belirteci Android Keystore (AES-GCM) ile şifrelenir.</string>
     <string name="privacy_policy_section_network_title">2. İsteğe Bağlı Dış Bağlantılar (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">Dış istekler yalnızca etkinleştirdiğiniz özellikler için yapılır: manuel seçtiğiniz şehrin hava tahmini için Open-Meteo (otomatik GPS veya IP konumu yok), İzlemeye Devam Et için Simkl (isteğe bağlı OAuth2 PIN), görsel zenginleştirme için TMDB (isteğe bağlı kişisel belirteç) ve isteğe bağlı kişisel .txt mesaj URL\'si.</string>
+    <string name="privacy_policy_section_network_body">Harici istekler yalnızca etkinleştirdiğiniz özellikler için yapılır: elle seçtiğiniz şehrin hava durumu için Open-Meteo (otomatik GPS veya IP konumu yok), kapak görselleri için TMDB (isteğe bağlı kişisel belirteç) ve mesajlar için isteğe bağlı kişisel .txt URL’si.</string>
     <string name="privacy_policy_section_permissions_title">3. Hassas İzinler</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService isteğe bağlıdır, canRetrieveWindowContent=false bildirir ve yalnızca ekran içeriğini okumadan Ana Sayfa düğmesini ve yeniden atanan kumanda tuşlarını algılamak için kullanılır. NotificationListenerService yalnızca etkin medya oynatma meta verilerini (başlık/sanatçı) okur, kişisel bildirimleri asla okumaz. QUERY_ALL_PACKAGES yalnızca yüklü TV uygulamalarını listelemek ve başlatmak için kullanılır. REQUEST_DELETE_PACKAGES yalnızca bağlam menüsünden bir uygulamayı kaldırmayı seçtiğinizde kullanılır.</string>
     <string name="privacy_policy_section_control_title">4. Kontrolünüz ve Veri Silme</string>
-    <string name="privacy_policy_section_control_body">İstediğiniz zaman Simkl bağlantısını kesebilir, TMDB belirtecinizi kaldırabilir, hava durumu şehrini temizleyebilir, Android TV izinlerini iptal edebilir veya uygulama verilerini silebilirsiniz.</string>
+    <string name="privacy_policy_section_control_body">TMDB belirtecinizi kaldırabilir, hava durumu şehrinizi silebilir, Android TV izinlerini geri alabilir veya uygulama verilerini istediğiniz zaman temizleyebilirsiniz.</string>
     <string name="privacy_policy_url_label">Resmi herkese açık URL</string>
     <string name="accessibility_disclosure_title">Erişilebilirlik Hizmeti Bildirimi</string>
     <string name="accessibility_disclosure_body">PureG Launcher, yalnızca Ana Sayfa düğmesine (ve yeniden atadığınız kumanda tuşlarına) bastığınızı algılayıp PureG Launcher\'ı açmak için isteğe bağlı Android TV Erişilebilirlik izni ister.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">Bu izin tamamen isteğe bağlıdır. Reddederseniz PureG Launcher 100% kullanılabilir kalır ve daha sonra Ayarlar\'dan manuel olarak etkinleştirebilirsiniz.</string>
     <string name="accessibility_disclosure_accept">Kabul et ve ayarları aç</string>
     <string name="accessibility_disclosure_decline">Reddet / Şimdi değil</string>
-    <string name="settings_simkl_pin_offline_error">İnternet bağlantısı yok. Ağınızı kontrol edip tekrar deneyin.</string>
     <string name="dw_city_dialog_no_results_title">Şehir bulunamadı</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">Sıranızda</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">Fotoğraf almak için Wi-Fi veya Ethernet’e bağlanın</string>
     <string name="dw_qr_dialog_status_error">Yerel yükleme sunucusu başlatılamadı</string>
     <string name="dw_qr_dialog_cancel">İptal</string>
+    <string name="settings_weather_section_title">Hava Durumu</string>
+    <string name="screensaver_open_system_settings">Sistem ekran koruyucusu olarak ayarla</string>
+    <string name="settings_acc_wn_metadata_title">Meta veriler</string>
+    <string name="settings_integrations_maintenance_title">Entegrasyonlar ve Bakım</string>
+    <string name="settings_updates_section_title">Güncellemeler</string>
 </resources>

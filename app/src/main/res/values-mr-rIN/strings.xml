@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">पोस्टर (2:3)</string>
     <string name="settings_watch_next_hero_title">पाहणे सुरू ठेवा मध्ये सिनेमा हीरो बॅकड्रॉप</string>
     <string name="settings_watch_next_hero_desc">पाहणे सुरू ठेवा कार्डवर फोकस करताना पूर्ण-स्क्रीन w1280 बॅकड्रॉप आणि शीर्षक माहिती दाखवते (अल्ट्रा-लाइट मोडमध्ये बंद).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">शीर्ष बारमागे पूर्ण-रुंदी आर्टवर्क</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">पाहणे सुरू ठेवा मध्ये कोणत्याही पांढऱ्या पट्टीशिवाय नेव्हिगेशन बारच्या मागील वरचा 100% भाग भरते.</string>
     <string name="home_continue_watching_progress">सुरू ठेवा · %1$d%%</string>
     <string name="home_continue_watching_play">चालवा</string>
     <string name="settings_tmdb_token_clear">साफ करा</string>
     <string name="settings_tmdb_enrichment_title">TMDB समृद्धीकरण</string>
     <string name="settings_tmdb_enrichment_desc">जतन केलेला टोकन न हटवता TMDB API समृद्धीकरण थांबवा किंवा पुन्हा सुरू करा.</string>
-    <string name="settings_tmdb_token_title">TMDB रीड ॲक्सेस टोकन</string>
+    <string name="settings_tmdb_token_title">TMDB रीड टोकन (ऐच्छिक)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB ने हा टोकन नाकारला. बदलण्यासाठी उघडा.</string>
     <string name="settings_tmdb_token_rejected_badge">नाकारलेले</string>
     <string name="weather_stale">जुना डेटा</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">कॉन्फिगर केलेले · बॅकड्रॉप, लोगो, रेटिंग आणि सारांश समृद्ध करते.</string>
     <string name="settings_tmdb_token_desc_unset">वैकल्पिक · टोकनशिवाय पुढे पहा आर्टवर्क वापरते.</string>
     <string name="settings_tmdb_token_dialog_hint">तुमचा वैकल्पिक TMDB v4 रीड ॲक्सेस टोकन पेस्ट करा. फक्त पुढे पहा आर्टवर्क वापरण्यासाठी रिकामे ठेवा.</string>
-    <string name="settings_simkl_sync_now">आता Simkl सिंक करा</string>
-    <string name="settings_simkl_sync_desc">तुमचे Simkl चित्रपट, शो आणि ॲनिमे त्वरित सिंक करा.</string>
-    <string name="settings_simkl_syncing">Simkl सिंक होत आहे…</string>
-    <string name="settings_simkl_sync_success">Simkl सिंक पूर्ण झाले: %1$d आयटम अपडेट केले.</string>
-    <string name="settings_simkl_sync_no_account">Simkl खाते जोडलेले नाही. आधी \"Simkl खाते जोडा (PIN)\" वापरा.</string>
-    <string name="settings_simkl_sync_error">Simkl सिंक अयशस्वी झाले: %1$s</string>
     <string name="settings_auto_update_check_title">स्टार्टअपवर अपडेट्स तपासा</string>
     <string name="settings_auto_update_check_desc">दर 24 तासांतून जास्तीत जास्त एकदा नवीन स्वाक्षरी केलेल्या आवृत्त्या तपासते.</string>
     <string name="update_banner_title">नवीन आवृत्ती %1$s उपलब्ध</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">PureG Launcher होम बटणावर पिन करा</string>
     <string name="onboarding_all_languages_btn">सर्व 43 Android TV भाषा</string>
     <string name="about_tmdb_disclaimer">हे उत्पादन TMDB API वापरते, परंतु ते TMDB द्वारे समर्थित किंवा प्रमाणित नाही.</string>
-    <string name="settings_simkl_connect_title">Simkl खाते जोडा (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Simkl खाते डिस्कनेक्ट करा</string>
-    <string name="settings_simkl_connect_desc">Simkl TV PIN द्वारे तुमचे सुरू असलेले चित्रपट, शो आणि ॲनिमे सिंक करा.</string>
-    <string name="settings_simkl_connected_desc">जोडलेले · डिस्कनेक्ट करण्यासाठी आणि स्थानिक Simkl कॅशे साफ करण्यासाठी क्लिक करा.</string>
-    <string name="settings_simkl_missing_client_id">या बिल्डमध्ये Simkl कनेक्शन उपलब्ध नाही.</string>
-    <string name="settings_simkl_playback_target_title">Simkl शीर्षके यात उघडा</string>
-    <string name="settings_simkl_target_auto">स्वयंचलित</string>
-    <string name="settings_simkl_target_search">Android TV शोध</string>
-    <string name="settings_simkl_pin_dialog_title">PIN द्वारे Simkl जोडा</string>
-    <string name="settings_simkl_pin_loading">PIN कोडची विनंती करत आहे…</string>
-    <string name="settings_simkl_pin_instructions">तुमच्या फोनवर किंवा ब्राउझरमध्ये %1$s उघडा आणि हा कोड प्रविष्ट करा:</string>
-    <string name="settings_simkl_pin_waiting">पुष्टीकरणाची प्रतीक्षा आहे (%1$ds)… रद्द करण्यासाठी बॅक दाबा.</string>
-    <string name="settings_simkl_pin_expired">PIN कोड कालबाह्य झाला. पुन्हा प्रयत्न करा.</string>
-    <string name="settings_simkl_pin_error">Simkl शी जोडता आले नाही. तुमचे नेटवर्क तपासा आणि पुन्हा प्रयत्न करा.</string>
-    <string name="settings_simkl_pin_error_http">Simkl पर्यंत पोहोचता आले नाही (HTTP %1$d). तुमचे नेटवर्क तपासा आणि पुन्हा प्रयत्न करा.</string>
-    <string name="settings_simkl_pin_retry">नवीन PIN</string>
-    <string name="settings_simkl_qr_desc">Simkl PIN पृष्ठ उघडण्यासाठी QR कोड</string>
-    <string name="settings_simkl_qr_hint">तुमच्या फोनचा कॅमेरा कोडकडे धरा</string>
-    <string name="settings_simkl_qr_loading">QR तयार होत आहे…</string>
     <string name="settings_dominant_icon_accent_title">प्रमुख आयकॉन रंग हायलाइट</string>
     <string name="settings_dominant_icon_accent_desc">कार्ड फोकस रिंगला ॲप आयकॉनच्या रंग पॅलेटशी जुळवते</string>
     <string name="settings_media_island_title">डायनॅमिक मीडिया आयलंड</string>
     <string name="settings_media_island_desc">मीडिया सुरू असताना मध्यभागी कॉम्पॅक्ट प्लेबॅक नियंत्रणे दाखवते</string>
-    <string name="settings_topbar_vpn_badge_title">शीर्ष बारमध्ये जलद VPN शील्ड</string>
+    <string name="settings_topbar_vpn_badge_title">शीर्ष पट्टीवर VPN शॉर्टकट</string>
     <string name="settings_topbar_vpn_badge_desc">सेटिंग्जच्या शेजारी VPN स्थिती शील्ड दाखवते</string>
     <string name="settings_expressive_focus_scale_title">D-Pad फोकसवर स्पष्ट स्केल</string>
     <string name="settings_expressive_focus_scale_desc">फोकस रिंग न कापता फोकस केलेले कार्ड आणि चिप्स हलके मोठे करते</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">संतुलित</string>
     <string name="settings_memory_profile_ultra_light">अल्ट्रा-लाइट</string>
     <string name="settings_acc_icons_title">ॲप आयकॉन आणि टाइल्स</string>
-    <string name="settings_acc_motion_title">मोशन आणि D-Pad फोकस</string>
     <string name="settings_acc_dream_title">स्क्रीनसेव्हर (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">हीरो कार्ड, फॉरमॅट आणि TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Simkl खाते आणि प्लेबॅक</string>
+    <string name="settings_acc_wn_hero_title">सादरीकरण आणि कार्ड्स</string>
     <string name="settings_acc_debloat_title">PureG Clean ब्रिज</string>
     <string name="settings_acc_ram_title">मेमरी आणि कार्यक्षमता</string>
     <string name="settings_acc_launcher_title">होम बटण आणि स्टॉक लाँचर</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">लोकल-फर्स्ट स्टोरेज, शून्य ट्रॅकिंग आणि पारदर्शक परवानग्या (ऑफलाइन वाचता येते)</string>
     <string name="about_privacy_policy_open_badge">वाचा</string>
     <string name="privacy_policy_section_local_title">1. पूर्णपणे स्थानिक स्टोरेज आणि शून्य ट्रॅकिंग</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher कोणताही वैयक्तिक डेटा संकलित, विक्री किंवा शेअर करत नाही आणि यात कोणत्याही जाहिराती, Firebase Analytics किंवा टेलीमेट्री नाही. प्राधान्ये, फोल्डर्स, लपवलेले ॲप्स आणि रिमोट मॅपिंग तुमच्या टीव्हीवरच राहतात. वैकल्पिक Simkl आणि TMDB टोकन Android Keystore (AES-GCM) वापरून एन्क्रिप्टेड स्वरूपात जतन केले जातात.</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher वैयक्तिक डेटा गोळा करत नाही, विकत नाही किंवा शेअर करत नाही आणि त्यात जाहिराती, Firebase Analytics किंवा टेलीमेट्री नाही. प्राधान्ये, फोल्डर, लपवलेले ॲप्स आणि रिमोट मॅपिंग केवळ टीव्हीवर राहतात. ऐच्छिक TMDB टोकन Android Keystore (AES-GCM) ने एन्क्रिप्ट केले जाते.</string>
     <string name="privacy_policy_section_network_title">2. वैकल्पिक बाह्य कनेक्शन (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">बाह्य विनंत्या केवळ तुम्ही सुरू केलेल्या वैशिष्ट्यांसाठीच होतात: तुम्ही मॅन्युअली निवडलेल्या शहराच्या हवामान अंदाजासाठी Open-Meteo (कोणतेही स्वयंचलित GPS किंवा IP स्थान नाही), पाहणे सुरू ठेवा साठी Simkl (ऐच्छिक OAuth2 PIN), आर्टवर्क समृद्धीकरणासाठी TMDB (ऐच्छिक वैयक्तिक टोकन) आणि एक वैकल्पिक वैयक्तिक .txt संदेश URL.</string>
+    <string name="privacy_policy_section_network_body">तुम्ही सुरू केलेल्या वैशिष्ट्यांसाठीच बाह्य विनंत्या जातात: स्वतः निवडलेल्या शहराच्या हवामानासाठी Open-Meteo (GPS किंवा IP स्थान नाही), कव्हर आर्टसाठी TMDB (ऐच्छिक वैयक्तिक टोकन), आणि संदेशांसाठी ऐच्छिक .txt URL.</string>
     <string name="privacy_policy_section_permissions_title">3. संवेदनशील परवानग्या</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService वैकल्पिक आहे, canRetrieveWindowContent=false घोषित करते आणि स्क्रीनवरील सामग्री न वाचता केवळ होम बटण आणि रीमॅप केलेल्या रिमोट की ओळखण्यासाठी वापरले जाते. NotificationListenerService केवळ सक्रिय मीडिया प्लेबॅक मेटाडेटा (शीर्षक/कलाकार) वाचते आणि कधीही वैयक्तिक सूचना वाचत नाही. QUERY_ALL_PACKAGES चा वापर केवळ इन्स्टॉल केलेले टीव्ही ॲप्स सूचीबद्ध करण्यासाठी आणि सुरू करण्यासाठी केला जातो. REQUEST_DELETE_PACKAGES चा वापर केवळ तुम्ही संदर्भ मेनूमधून ॲप अनइन्स्टॉल करण्याचे निवडता तेव्हाच केला जातो.</string>
     <string name="privacy_policy_section_control_title">4. तुमचे नियंत्रण आणि डेटा हटवणे</string>
-    <string name="privacy_policy_section_control_body">तुम्ही कधीही Simkl डिस्कनेक्ट करू शकता, तुमचा TMDB टोकन काढू शकता, हवामान शहर साफ करू शकता, Android TV परवानग्या रद्द करू शकता किंवा ॲप डेटा साफ करू शकता.</string>
+    <string name="privacy_policy_section_control_body">तुम्ही कधीही TMDB टोकन काढून टाकू शकता, हवामान शहर साफ करू शकता, Android TV परवानग्या रद्द करू शकता किंवा ॲप डेटा मिटवू शकता.</string>
     <string name="privacy_policy_url_label">अधिकृत सार्वजनिक URL</string>
     <string name="accessibility_disclosure_title">ॲक्सेसिबिलिटी सेवा प्रकटीकरण</string>
     <string name="accessibility_disclosure_body">PureG Launcher केवळ तुम्ही होम बटण (आणि रिमोटच्या तुम्ही रीमॅप केलेल्या की) केव्हा दाबता हे ओळखण्यासाठी वैकल्पिक Android TV ॲक्सेसिबिलिटी परवानगी मागते, जेणेकरून PureG Launcher उघडता येईल.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">ही परवानगी पूर्णपणे वैकल्पिक आहे. तुम्ही नाकारल्यास, PureG Launcher 100% वापरण्यायोग्य राहते आणि तुम्ही नंतर सेटिंग्जमधून ती मॅन्युअली सुरू करू शकता.</string>
     <string name="accessibility_disclosure_accept">स्वीकारा आणि सेटिंग्ज उघडा</string>
     <string name="accessibility_disclosure_decline">नाकारा / आता नाही</string>
-    <string name="settings_simkl_pin_offline_error">इंटरनेट कनेक्शन नाही. तुमचे नेटवर्क तपासा आणि पुन्हा प्रयत्न करा.</string>
     <string name="dw_city_dialog_no_results_title">कोणतेही शहर सापडले नाही</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">तुमच्या रांगेत</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">फोटो मिळवण्यासाठी Wi-Fi किंवा Ethernet शी कनेक्ट करा</string>
     <string name="dw_qr_dialog_status_error">स्थानिक सर्व्हर सुरू करता आला नाही</string>
     <string name="dw_qr_dialog_cancel">रद्द करा</string>
+    <string name="settings_weather_section_title">हवामान</string>
+    <string name="screensaver_open_system_settings">सिस्टम स्क्रीनसेव्हर म्हणून सेट करा</string>
+    <string name="settings_acc_wn_metadata_title">मेटाडेटा</string>
+    <string name="settings_integrations_maintenance_title">एकीकरण आणि देखभाल</string>
+    <string name="settings_updates_section_title">अद्यतने</string>
 </resources>

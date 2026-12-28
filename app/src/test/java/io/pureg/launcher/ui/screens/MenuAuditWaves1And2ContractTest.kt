@@ -9,7 +9,7 @@ import java.io.File
 /**
  * Contratos das Ondas 1 e 2 da auditoria de menus, modais, side sheets e definições:
  * - Bugs funcionais corrigidos (TopNavigationBar Glass, CleanYourTvCompanionDialog, SettingsScreen)
- * - Geometria adaptativa segura em 720p/1080p (RemoteRemap, Donation, NothingAppInfo, AppFolder, Simkl, Settings)
+ * - Geometria adaptativa segura em 720p/1080p (RemoteRemap, Donation, NothingAppInfo, AppFolder, Settings)
  * - Scroll D-Pad, `verticalFadingEdges` dinâmico e retorno de foco (`onClosedFocusRequester`)
  * - Preservação do redesenho local de `GitHubUpdaterDialog`
  */
@@ -73,9 +73,6 @@ class MenuAuditWaves1And2ContractTest {
         assertFalse(appFolder.contains("min = 520.dp"))
         assertTrue(appFolder.contains("PureGTvDialog(onDismissRequest = { close() })"))
 
-        val simkl = appFile("src/main/java/io/pureg/launcher/ui/components/SimklPinDialog.kt").readText()
-        assertTrue(simkl.contains("footerContent = simklPinFooter"))
-
         val nothingOnboarding = appFile("src/main/java/io/pureg/launcher/ui/themes/nothing/NothingOnboarding.kt").readText()
         assertTrue(nothingOnboarding.contains("if (isCompactHeight) 56.sp else 96.sp"))
         assertTrue(nothingOnboarding.contains("verticalScroll(leftColumnScrollState)"))
@@ -117,5 +114,52 @@ class MenuAuditWaves1And2ContractTest {
 
         val onboarding = appFile("src/main/java/io/pureg/launcher/ui/components/OnboardingSetupDialog.kt").readText()
         assertTrue(onboarding.contains("onClosedFocusRequester = remapButtonFocusRequester"))
+    }
+
+    @Test
+    fun `reorganizacao das definicoes e reset de scroll nos 3 temas`() {
+        val settings = appFile("src/main/java/io/pureg/launcher/ui/screens/SettingsScreen.kt").readText()
+        assertTrue(settings.contains("detailScrollState.scrollTo(0)"))
+        assertFalse(settings.contains("onWatchNextBackdropEdgeToEdgeToggle"))
+        assertTrue(settings.contains("MaterialSettingsSplitView("))
+        assertTrue(settings.contains("GlassSettingsScreen("))
+        assertTrue(settings.contains("NothingSettingsScreen("))
+
+        val appearance = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/AppearanceSettingsPane.kt").readText()
+        assertTrue(appearance.contains("settings_expressive_focus_scale_title"))
+        assertFalse(appearance.contains("settings_personal_message_title"))
+
+        val wallpaperSettings = appFile("src/main/java/io/pureg/launcher/feature/wallpaper/ui/WallpaperSettingsScreen.kt").readText()
+        assertTrue(
+            "Fundo Estático Base deve ser exibido apenas quando Wallpaper Dinâmico estiver desligado",
+            wallpaperSettings.contains("if (!uiState.isEnabled) {\n            staticWallpaperSlot()\n        }"),
+        )
+
+        val wallpaperPane = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/WallpaperLockSettingsPane.kt").readText()
+        assertTrue(wallpaperPane.contains("settings_weather_section_title"))
+        assertTrue(wallpaperPane.contains("showWeatherSection = false"))
+        val dreamSysIdx = wallpaperPane.indexOf("screensaver_open_system_settings")
+        val dreamPreviewIdx = wallpaperPane.indexOf("screensaver_preview")
+        assertTrue(dreamSysIdx >= 0 && dreamPreviewIdx > dreamSysIdx)
+        assertTrue(wallpaperPane.contains("SystemIntentHelper.openDreamSettings(context)"))
+
+        val watchNextPane = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/WatchNextSettingsPane.kt").readText()
+        assertFalse(watchNextPane.contains("settings_watch_next_backdrop_edge_to_edge_title"))
+        assertTrue(watchNextPane.contains("settings_acc_wn_metadata_title"))
+        assertTrue(watchNextPane.contains("settings_tmdb_token_title"))
+
+        val generalPane = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/GeneralSystemSettingsPane.kt").readText()
+        assertTrue(generalPane.contains("settings_restore_stock_title"))
+        assertFalse(generalPane.contains("settings_acc_motion_title"))
+        assertFalse(generalPane.contains("settings_expressive_focus_scale_title"))
+        assertFalse(generalPane.contains("home_button_restricted_tip_title"))
+        assertFalse(generalPane.contains("home_button_open_app_details"))
+
+        val advancedPane = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/AdvancedAboutSettingsPane.kt").readText()
+        assertTrue(advancedPane.contains("settings_acc_ram_title"))
+        assertTrue(advancedPane.contains("settings_integrations_maintenance_title"))
+        assertTrue(advancedPane.contains("settings_personal_message_title"))
+        assertTrue(advancedPane.contains("settings_updates_section_title"))
+        assertTrue(advancedPane.contains("settings_about_privacy_credits_title"))
     }
 }

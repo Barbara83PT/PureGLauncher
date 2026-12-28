@@ -62,12 +62,6 @@ import io.pureg.launcher.feature.wallpaper.domain.WallpaperPreviewOverride
 import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperUiState
 import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.feature.watchnext.ContinueWatchingItem
-import io.pureg.launcher.feature.watchnext.ContinueWatchingMerger
-import io.pureg.launcher.feature.watchnext.ContinueWatchingSourceType
-import io.pureg.launcher.feature.watchnext.SimklContinueWatchingSource
-import io.pureg.launcher.feature.watchnext.SimklPlaybackResolver
-import io.pureg.launcher.feature.watchnext.SimklPlaybackTarget
-import io.pureg.launcher.feature.watchnext.SimklSyncOutcome
 import io.pureg.launcher.feature.watchnext.TmdbEnrichmentClient
 import io.pureg.launcher.feature.watchnext.TmdbPosterBatchPlanner
 import io.pureg.launcher.feature.watchnext.WatchNextMapper
@@ -147,16 +141,6 @@ data class AppInteractionState(
 )
 
 @Immutable
-sealed interface SimklManualSyncState {
-    data object Idle : SimklManualSyncState
-    data object Syncing : SimklManualSyncState
-    data class Success(val itemCount: Int, val syncedAtMillis: Long) : SimklManualSyncState
-    data object NotConnected : SimklManualSyncState
-    data object MissingClientId : SimklManualSyncState
-    data class Error(val httpCode: Int? = null, val detail: String? = null) : SimklManualSyncState
-}
-
-@Immutable
 data class LauncherUiState(
     val currentDestination: LauncherDestination,
     val memoryProfile: DeviceMemoryProfile,
@@ -212,15 +196,11 @@ data class LauncherUiState(
     val watchNextServices: List<WatchNextServiceSettingItem>,
     val watchNextIncludeAppChannels: Boolean,
     val continueWatchingHeroEnabled: Boolean = true,
-    val watchNextBackdropEdgeToEdge: Boolean = true,
     val watchNextCardFormat: WatchNextCardFormat = WatchNextCardFormat.LANDSCAPE,
     val tmdbReadAccessToken: String = "",
     val tmdbEnrichmentEnabled: Boolean = true,
     /** Verdadeiro quando o token TMDB foi rejeitado (401/403) e o circuito está aberto. */
     val tmdbAuthRejected: Boolean = false,
-    val isSimklConnected: Boolean = false,
-    val simklPlaybackTarget: SimklPlaybackTarget = SimklPlaybackTarget.AUTO,
-    val simklManualSyncState: SimklManualSyncState = SimklManualSyncState.Idle,
     val continueWatchingItems: List<ContinueWatchingItem> = emptyList(),
     val watchNextPosterUrls: Map<String, String> = emptyMap(),
     val autoCheckUpdatesOnStartup: Boolean = true,
@@ -350,21 +330,9 @@ class LauncherViewModel(
         .map { AppsCatalogLogic.quantizeOrbitBucketMillis(it) }
         .distinctUntilChanged()
     private val wallpaperPreviewOverride = MutableStateFlow(WallpaperPreviewOverride())
-    @Volatile
-    private var latestSimklToken: String = ""
-    private val simklSource by lazy {
-        SimklContinueWatchingSource(
-            context = container.applicationContext,
-            clientIdProvider = { BuildConfig.SIMKL_CLIENT_ID },
-            accessTokenProvider = { latestSimklToken },
-            appVersionProvider = { BuildConfig.VERSION_NAME },
-        )
-    }
     private val tmdbEnrichmentClient by lazy {
         TmdbEnrichmentClient(container.applicationContext)
     }
-    private val simklItemsFlow = MutableStateFlow<List<ContinueWatchingItem>>(emptyList())
-    private val simklManualSyncStateFlow = MutableStateFlow<SimklManualSyncState>(SimklManualSyncState.Idle)
     private val enrichedPosterUrlsFlow = MutableStateFlow<Map<String, String>>(emptyMap())
     private val _weatherDetailState = MutableStateFlow(WeatherDetailUiState())
     val weatherDetailState: StateFlow<WeatherDetailUiState> = _weatherDetailState.asStateFlow()
@@ -380,7 +348,6 @@ class LauncherViewModel(
     private var weatherDetailJob: Job? = null
     private var citySearchJob: Job? = null
     private var resumeSyncJob: Job? = null
-    private val simklSyncMutex = Mutex()
     private val moveMutex = Mutex()
     private val hardwareStateFlow = MutableStateFlow(
         DeviceFormFactor.BOX to DeviceDetectionSignals(
@@ -404,19 +371,6 @@ class LauncherViewModel(
     init {
         viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             memorySnapshotFlow.value = container.memoryMonitor.readSnapshot()
-            val prefs = runSuspendCatching { container.preferencesRepository.preferences.first() }.getOrNull()
-            if (prefs != null && prefs.simklAccessToken.isNotBlank()) {
-                val initialToken = prefs.simklAccessToken
-                latestSimklToken = initialToken
-                val cached = runSuspendCatching { simklSource.loadCachedItems() }.getOrDefault(emptyList())
-                if (cached.isNotEmpty()) {
-                    simklSyncMutex.withLock {
-                        if (latestSimklToken == initialToken && simklItemsFlow.value.isEmpty()) {
-                            simklItemsFlow.value = cached
-                        }
-                    }
-                }
-            }
         }
     }
 
@@ -498,25 +452,13 @@ class LauncherViewModel(
         container.nowPlayingRepository.nowPlaying,
         container.nowPlayingRepository.isListenerPermissionGranted,
         container.watchNextRepository.data,
-        simklItemsFlow,
-        simklManualSyncStateFlow,
         container.updaterGateway.startupNotice,
-    ) { values ->
-        val personalMessage = values[0] as PersonalMessageSnapshot
-        val nowPlaying = values[1] as NowPlayingState?
-        val listenerEnabled = values[2] as Boolean
-        val watchNext = values[3] as WatchNextUiData
-        @Suppress("UNCHECKED_CAST")
-        val simklItems = values[4] as List<ContinueWatchingItem>
-        val simklSyncState = values[5] as SimklManualSyncState
-        val startupNotice = values[6] as StartupUpdateNotice
+    ) { personalMessage, nowPlaying, listenerEnabled, watchNext, startupNotice ->
         MediaContentSnapshot(
             personalMessage = personalMessage,
             nowPlaying = nowPlaying,
             isMediaListenerEnabled = listenerEnabled,
             watchNextData = watchNext,
-            simklItems = simklItems,
-            simklManualSyncState = simklSyncState,
             startupUpdateNotice = startupNotice,
         )
     }
@@ -618,7 +560,7 @@ class LauncherViewModel(
             disabledPackages = prefs.disabledWatchNextPackages,
             selfPackageName = selfPkg,
         )
-        val baseWatchNextShelves = WatchNextMapper.buildServiceShelves(
+        val watchNextShelves = WatchNextMapper.buildServiceShelves(
             watchNextItems = mediaContent.watchNextData.watchNextItems,
             previewChannelItems = mediaContent.watchNextData.previewItems,
             includePreviewFallback = prefs.watchNextIncludeAppChannels,
@@ -627,54 +569,7 @@ class LauncherViewModel(
             providerMetaByPackage = mediaContent.watchNextData.providerServiceMeta,
             selfPackageName = selfPkg,
         )
-        latestSimklToken = prefs.simklAccessToken
-        val watchNextMapped = mediaContent.watchNextData.items.map { it.toContinueWatchingItem() }
-        val activeSimkl = if (prefs.simklAccessToken.isNotBlank()) {
-            mediaContent.simklItems
-        } else {
-            emptyList()
-        }
-        val mergedContinueWatching = ContinueWatchingMerger.merge(watchNextMapped, activeSimkl)
-        val existingWatchNextIds = baseWatchNextShelves
-            .asSequence()
-            .flatMap { it.items.asSequence() }
-            .map { it.id }
-            .toSet()
-        val simklOnlyItems = mergedContinueWatching.filter {
-            it.source == io.pureg.launcher.feature.watchnext.ContinueWatchingSourceType.SIMKL &&
-                it.id !in existingWatchNextIds
-        }
-        val simklDisabled = "com.simkl.lists" in prefs.disabledWatchNextPackages
-        val watchNextShelves = if (simklOnlyItems.isNotEmpty() && !simklDisabled) {
-            val simklPrograms = simklOnlyItems.map { item ->
-                io.pureg.launcher.feature.watchnext.WatchNextProgramItem(
-                    id = item.id,
-                    packageName = item.packageName.ifBlank { "com.simkl.lists" },
-                    appLabel = item.appLabel.ifBlank { "Simkl" },
-                    title = item.title,
-                    episodeTitle = item.subtitle,
-                    seasonNumber = null,
-                    episodeNumber = null,
-                    posterUri = item.preferredHeroBackdropUrl ?: item.preferredPosterUrl,
-                    intentUri = item.playbackIntentUri,
-                    progressFraction = item.progressPercent?.let { (it / 100f).coerceIn(0f, 1f) },
-                    lastEngagementMillis = item.lastEngagementMillis,
-                    origin = io.pureg.launcher.feature.watchnext.WatchNextOrigin.WATCH_NEXT_PROVIDER,
-                    isPriorityWatchNext = true,
-                )
-            }
-            val simklShelf = io.pureg.launcher.feature.watchnext.WatchNextServiceShelf(
-                packageName = "com.simkl.lists",
-                appLabel = "Simkl",
-                items = simklPrograms,
-                latestEngagementMillis = simklPrograms.maxOfOrNull { it.lastEngagementMillis } ?: 0L,
-                hasWatchNextItems = true,
-                watchNextRawCount = simklPrograms.size,
-            )
-            (baseWatchNextShelves + simklShelf).sortedByDescending { it.latestEngagementMillis }
-        } else {
-            baseWatchNextShelves
-        }
+        val mergedContinueWatching = mediaContent.watchNextData.items.map { it.toContinueWatchingItem() }
 
         val refreshedContextMenu = core.interaction.contextMenuTarget?.let { target ->
             val updatedApp = appsByPackage[target.app.packageName]
@@ -811,16 +706,12 @@ class LauncherViewModel(
             watchNextServices = watchNextServices,
             watchNextIncludeAppChannels = prefs.watchNextIncludeAppChannels,
             continueWatchingHeroEnabled = prefs.continueWatchingHeroEnabled,
-            watchNextBackdropEdgeToEdge = prefs.watchNextBackdropEdgeToEdge,
             watchNextCardFormat = prefs.watchNextCardFormat,
             tmdbReadAccessToken = prefs.tmdbReadAccessToken,
             tmdbEnrichmentEnabled = prefs.tmdbEnrichmentEnabled,
             tmdbAuthRejected = prefs.tmdbReadAccessToken.isNotBlank() &&
                 tmdbEnrichmentClient.isAuthCircuitOpen(prefs.tmdbReadAccessToken),
-            isSimklConnected = prefs.simklAccessToken.isNotBlank(),
-            simklPlaybackTarget = SimklPlaybackTarget.fromStored(prefs.simklPlaybackTarget),
             autoCheckUpdatesOnStartup = prefs.autoCheckUpdatesOnStartup,
-            simklManualSyncState = mediaContent.simklManualSyncState,
             startupUpdateNotice = mediaContent.startupUpdateNotice,
             continueWatchingItems = mergedContinueWatching,
             screensaverConfig = ScreensaverConfig(
@@ -858,7 +749,6 @@ class LauncherViewModel(
         val languageTag: String,
         val includeAppChannels: Boolean,
         val disabledPackages: Set<String>,
-        val simklAccessToken: String,
     )
 
     private data class TmdbEnrichmentInput(
@@ -882,7 +772,6 @@ class LauncherViewModel(
                         languageTag = prefs.preferredLanguageTag,
                         includeAppChannels = prefs.watchNextIncludeAppChannels,
                         disabledPackages = prefs.disabledWatchNextPackages,
-                        simklAccessToken = prefs.simklAccessToken,
                     )
                 }
                 .distinctUntilChanged()
@@ -890,42 +779,14 @@ class LauncherViewModel(
             combine(
                 tmdbPrefsFlow,
                 container.watchNextRepository.data,
-                simklItemsFlow,
-            ) { prefs, watchNextData, simklItems ->
-                val watchNextMapped = watchNextData.items.map { it.toContinueWatchingItem() }
-                val activeSimkl = if (prefs.simklAccessToken.isNotBlank()) simklItems else emptyList()
-                val mergedContinueWatching = ContinueWatchingMerger.merge(watchNextMapped, activeSimkl)
-                val rawPrograms = buildList {
+            ) { prefs, watchNextData ->
+                val mergedContinueWatching = watchNextData.items.map { it.toContinueWatchingItem() }
+                val combinedPrograms = buildList {
                     addAll(watchNextData.watchNextItems)
                     if (prefs.includeAppChannels) {
                         addAll(watchNextData.previewItems)
                     }
                 }.filter { it.packageName !in prefs.disabledPackages }
-                val existingIds = rawPrograms.asSequence().map { it.id }.toHashSet()
-                val simklPrograms = if ("com.simkl.lists" !in prefs.disabledPackages) {
-                    mergedContinueWatching
-                        .filter { it.source == ContinueWatchingSourceType.SIMKL && it.id !in existingIds }
-                        .map { item ->
-                            WatchNextProgramItem(
-                                id = item.id,
-                                packageName = item.packageName.ifBlank { "com.simkl.lists" },
-                                appLabel = item.appLabel.ifBlank { "Simkl" },
-                                title = item.title,
-                                episodeTitle = item.subtitle,
-                                seasonNumber = null,
-                                episodeNumber = null,
-                                posterUri = item.preferredHeroBackdropUrl ?: item.preferredPosterUrl,
-                                intentUri = item.playbackIntentUri,
-                                progressFraction = item.progressPercent?.let { (it / 100f).coerceIn(0f, 1f) },
-                                lastEngagementMillis = item.lastEngagementMillis,
-                                origin = io.pureg.launcher.feature.watchnext.WatchNextOrigin.WATCH_NEXT_PROVIDER,
-                                isPriorityWatchNext = true,
-                            )
-                        }
-                } else {
-                    emptyList()
-                }
-                val combinedPrograms = (rawPrograms + simklPrograms)
                     .sortedByDescending { it.lastEngagementMillis }
                 val minimalShelves = if (combinedPrograms.isEmpty()) {
                     emptyList()
@@ -1146,19 +1007,6 @@ class LauncherViewModel(
                 kotlinx.coroutines.delay(450L)
             } else {
                 container.watchNextRepository.refresh()
-            }
-            val activeToken = latestSimklToken
-            if (activeToken.isNotBlank() && BuildConfig.SIMKL_CLIENT_ID.isNotBlank()) {
-                simklSyncMutex.withLock {
-                    if (latestSimklToken == activeToken) {
-                        val synced = runSuspendCatching {
-                            simklSource.syncItems(forceRefresh = false)
-                        }.getOrNull()
-                        if (synced != null && latestSimklToken == activeToken) {
-                            simklItemsFlow.value = synced
-                        }
-                    }
-                }
             }
             container.dynamicWallpaperRepository.syncWeatherIfConfigured()
             if (currentDestination.value == LauncherDestination.HOME) {
@@ -1707,12 +1555,6 @@ class LauncherViewModel(
         }
     }
 
-    fun setWatchNextBackdropEdgeToEdge(enabled: Boolean) {
-        viewModelScope.launch {
-            container.preferencesRepository.setWatchNextBackdropEdgeToEdge(enabled)
-        }
-    }
-
     fun setTmdbEnrichmentEnabled(enabled: Boolean) {
         viewModelScope.launch {
             container.preferencesRepository.setTmdbEnrichmentEnabled(enabled)
@@ -1733,129 +1575,6 @@ class LauncherViewModel(
         viewModelScope.launch {
             container.preferencesRepository.setAutoCheckUpdatesOnStartup(enabled)
         }
-    }
-
-    fun setSimklAccessToken(token: String) {
-        val clean = token.trim()
-        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
-            container.preferencesRepository.setSimklAccessToken(clean)
-            if (container.preferencesRepository.lastTokenEncryptFailure != null) {
-                // Fail-closed: não manter o token em memória nem sincronizar.
-                tokenEncryptErrorNonceFlow.update { it + 1 }
-                latestSimklToken = ""
-                simklSyncMutex.withLock {
-                    if (latestSimklToken.isBlank()) {
-                        simklItemsFlow.value = emptyList()
-                    }
-                }
-                return@launch
-            }
-            latestSimklToken = clean
-            if (clean.isNotBlank() && BuildConfig.SIMKL_CLIENT_ID.isNotBlank()) {
-                simklSyncMutex.withLock {
-                    if (latestSimklToken == clean) {
-                        val synced = runSuspendCatching {
-                            simklSource.syncItems(forceRefresh = true)
-                        }.getOrNull()
-                        if (synced != null && latestSimklToken == clean) {
-                            simklItemsFlow.value = synced
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    fun disconnectSimkl() {
-        latestSimklToken = ""
-        simklItemsFlow.value = emptyList()
-        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
-            simklSyncMutex.withLock {
-                if (latestSimklToken.isBlank()) {
-                    simklItemsFlow.value = emptyList()
-                }
-                container.preferencesRepository.setSimklAccessToken("")
-                simklSource.clearCache()
-            }
-        }
-    }
-
-    fun setSimklPlaybackTarget(target: SimklPlaybackTarget) {
-        viewModelScope.launch {
-            container.preferencesRepository.setSimklPlaybackTarget(target.name)
-        }
-    }
-
-    fun syncSimklNow() {
-        if (simklManualSyncStateFlow.value is SimklManualSyncState.Syncing) return
-        viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
-            if (!simklSyncMutex.tryLock()) return@launch
-            try {
-                simklManualSyncStateFlow.value = SimklManualSyncState.Syncing
-                val prefs = runSuspendCatching { container.preferencesRepository.preferences.first() }.getOrNull()
-                val token = prefs?.simklAccessToken?.trim().orEmpty().ifEmpty { latestSimklToken.trim() }
-                latestSimklToken = token
-
-                if (BuildConfig.SIMKL_CLIENT_ID.isBlank()) {
-                    simklManualSyncStateFlow.value = SimklManualSyncState.MissingClientId
-                    return@launch
-                }
-                if (token.isBlank()) {
-                    simklManualSyncStateFlow.value = SimklManualSyncState.NotConnected
-                    return@launch
-                }
-
-                when (
-                    val outcome = kotlinx.coroutines.withTimeoutOrNull(SIMKL_SYNC_TIMEOUT_MILLIS) {
-                        simklSource.syncItemsWithOutcome(forceRefresh = true)
-                    }
-                ) {
-                    null -> {
-                        simklManualSyncStateFlow.value = SimklManualSyncState.Error(
-                            httpCode = null,
-                            detail = "Timeout",
-                        )
-                    }
-                    is SimklSyncOutcome.Success -> {
-                        if (latestSimklToken == token) {
-                            simklItemsFlow.value = outcome.items
-                            simklManualSyncStateFlow.value = SimklManualSyncState.Success(
-                                itemCount = outcome.items.size,
-                                syncedAtMillis = System.currentTimeMillis(),
-                            )
-                        } else {
-                            simklManualSyncStateFlow.value = SimklManualSyncState.Idle
-                        }
-                    }
-                    SimklSyncOutcome.NotConnected -> {
-                        simklManualSyncStateFlow.value = SimklManualSyncState.NotConnected
-                    }
-                    SimklSyncOutcome.MissingClientId -> {
-                        simklManualSyncStateFlow.value = SimklManualSyncState.MissingClientId
-                    }
-                    is SimklSyncOutcome.NetworkError -> {
-                        simklManualSyncStateFlow.value = SimklManualSyncState.Error(
-                            httpCode = outcome.httpCode,
-                            detail = outcome.detail,
-                        )
-                    }
-                }
-            } catch (c: kotlinx.coroutines.CancellationException) {
-                simklManualSyncStateFlow.value = SimklManualSyncState.Idle
-                throw c
-            } catch (t: Throwable) {
-                simklManualSyncStateFlow.value = SimklManualSyncState.Error(
-                    httpCode = null,
-                    detail = t.javaClass.simpleName,
-                )
-            } finally {
-                simklSyncMutex.unlock()
-            }
-        }
-    }
-
-    fun clearSimklManualSyncState() {
-        simklManualSyncStateFlow.value = SimklManualSyncState.Idle
     }
 
     suspend fun enrichContinueWatchingItem(
@@ -1903,13 +1622,6 @@ class LauncherViewModel(
                     )
                 if (launched) return true
             }
-        }
-        if (item.source == ContinueWatchingSourceType.SIMKL || item.simklId != null) {
-            return SimklPlaybackResolver.openSimklItem(
-                context = context,
-                item = item,
-                preferredTarget = uiState.value.simklPlaybackTarget,
-            )
         }
         if (item.packageName.isNotBlank()) {
             return io.pureg.launcher.feature.apps.AppLaunchHelper.launchPackage(context, item.packageName)
@@ -2186,8 +1898,6 @@ class LauncherViewModel(
         val nowPlaying: NowPlayingState?,
         val isMediaListenerEnabled: Boolean,
         val watchNextData: WatchNextUiData,
-        val simklItems: List<ContinueWatchingItem>,
-        val simklManualSyncState: SimklManualSyncState = SimklManualSyncState.Idle,
         val startupUpdateNotice: StartupUpdateNotice = StartupUpdateNotice(),
     )
 
@@ -2214,8 +1924,6 @@ class LauncherViewModel(
     )
 
     companion object {
-        private const val SIMKL_SYNC_TIMEOUT_MILLIS = 45_000L
-
         internal fun shouldNotifyInvalidCustomPhotoFallback(prefs: LauncherPreferences): Boolean =
             prefs.wallpaperSourceMode == WallpaperSourceMode.CUSTOM_PHOTO || prefs.customPhotoUpdatedAt > 0L
 

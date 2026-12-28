@@ -18,11 +18,11 @@ enum class LauncherDestination(
 
 /**
  * Categorias unificadas das Definições PureG Pro (5 painéis modulares):
- * 1. [APPEARANCE] — Aparência & Ecrã Inicial (Tema/Variante/Paleta, Dia/Noite, Ícones, Barra/Widgets, Mensagem).
- * 2. [BACKGROUND_LOCK] — Fundo & Protetor de Ecrã (Wallpaper Dinâmico/Estático, Cidade, Protetor de Ecrã).
- * 3. [WATCH_NEXT] — Continuar a Ver (Hero & Formato, Simkl, Acesso READ_TV_LISTINGS, Serviços + Avançado TMDB).
- * 4. [GENERAL_SYSTEM] — Geral & Sistema (Idioma no topo, Botão Home/Teclas, Notificações Multimédia, Movimento, Repor).
- * 5. [ADVANCED_ABOUT] — Avançado & Sobre (RAM/Desempenho, DNS Privado, CleanYourTv/Atualizações github, Dev Lab, Sobre & Privacidade).
+ * 1. [APPEARANCE] — Aparência & Ecrã Inicial (Tema, Dia/Noite, Ícones, Escala de foco, Barra/Widgets).
+ * 2. [BACKGROUND_LOCK] — Fundo & Protetor de Ecrã (Wallpaper Dinâmico/Estático, Meteorologia, Protetor de Ecrã).
+ * 3. [WATCH_NEXT] — Continuar a Ver (Apresentação e Cartões, Acesso READ_TV_LISTINGS, Serviços + Metadados TMDB).
+ * 4. [GENERAL_SYSTEM] — Geral & Sistema (Idioma no topo, Botão Home/Teclas/Launcher Stock, Notificações Multimédia).
+ * 5. [ADVANCED_ABOUT] — Avançado & Sobre (Memória & Desempenho, Integrações & Manutenção, Atualizações, Sobre & Privacidade).
  */
 enum class SettingsSection {
     APPEARANCE,

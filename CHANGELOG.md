@@ -2,6 +2,11 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.24] - 2026-12-28
+
+- **Remoção completa do Simkl:** eliminada a integração, diálogos, preferências e prateleira Simkl de *Continuar a Ver* (mantendo integralmente o Watch Next nativo e capas de cinema com TMDB opcional), com limpeza de `SIMKL_CLIENT_ID`, ProGuard e renomeação para `PureGQrWriter`;
+- **Reorganização do menu de Definições (Material, Glass e Nothing):** reset automático de scroll para o topo ao trocar de categoria na barra lateral; *Fundo Estático Base* oculto quando o Wallpaper Dinâmico está ativo; novo atalho direto «Definir como Protetor de Ecrã do sistema» sob *PureG Dream*; subcabeçalho *Meteorologia* dedicado; *Escala marcada no foco D-Pad* movida para *Aparência & Início*; *Voltar à Launcher Stock* movido para *Botão Home & Launcher Original*; *Mensagem Diária* movida para *Avançado & Sobre* (em 4 subsecções claras); remoção dos cartões redundantes em *Geral & Sistema* e do toggle full-bleed em *Continuar a Ver* (agora ativo por defeito), com paridade verificada nos 43 locales.
+
 ## [1.0.0.23] - 2026-12-28
 
 - **Auto-Updater (compatibilidade Android 9 / API 28 e ROMs OEM):** adicionada estratégia progressiva de leitura de certificados em `ApkSigningVerificationSpec` / `ApkSelfInstaller` (`GET_SIGNING_CERTIFICATES` → `GET_SIGNING_CERTIFICATES | GET_SIGNATURES` → `GET_SIGNATURES`), corrigindo o bug do framework Android 9 onde `getPackageArchiveInfo()` devolvia `signingInfo = null` e abortava silenciosamente a atualização OTA, preservando verificação *fail-closed* e o comportamento imediato em Android 10–16+, com registo explícito do motivo em logcat caso a validação falhe.

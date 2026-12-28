@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">پوستر (2:3)</string>
     <string name="settings_watch_next_hero_title">پس‌زمینه‌های سینمایی در ادامه تماشا</string>
     <string name="settings_watch_next_hero_desc">نمایش پس‌زمینه تمام‌صفحه w1280 و اطلاعات عنوان هنگام فوکوس روی کارت در ادامه تماشا (در حالت بسیار سبک غیرفعال است).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">تصویر پس‌زمینه تمام‌عرض پشت نوار بالا</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">100% بخش بالایی پشت نوار پیمایش را بدون نوار سفید در ادامه تماشا پر می‌کند.</string>
     <string name="home_continue_watching_progress">ادامه · %1$d%%</string>
     <string name="home_continue_watching_play">پخش</string>
     <string name="settings_tmdb_token_clear">پاک کردن</string>
     <string name="settings_tmdb_enrichment_title">تکمیل اطلاعات TMDB</string>
     <string name="settings_tmdb_enrichment_desc">توقف موقت یا ادامه دریافت اطلاعات از API سرویس TMDB بدون حذف توکن ذخیره‌شده.</string>
-    <string name="settings_tmdb_token_title">توکن دسترسی خواندن TMDB</string>
+    <string name="settings_tmdb_token_title">توکن خواندن TMDB (اختیاری)</string>
     <string name="settings_tmdb_token_rejected_desc">سرویس TMDB این توکن را رد کرد. برای جایگزینی باز کنید.</string>
     <string name="settings_tmdb_token_rejected_badge">ردشده</string>
     <string name="weather_stale">داده‌های قدیمی</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">تنظیم‌شده · پس‌زمینه‌ها، لوگوها، امتیازها و خلاصه‌ها را تکمیل می‌کند.</string>
     <string name="settings_tmdb_token_desc_unset">اختیاری · بدون توکن فقط از تصاویر تماشای بعدی استفاده می‌کند.</string>
     <string name="settings_tmdb_token_dialog_hint">توکن اختیاری دسترسی خواندن TMDB v4 خود را جای‌گذاری کنید. برای استفاده صرفاً از تصاویر تماشای بعدی خالی بگذارید.</string>
-    <string name="settings_simkl_sync_now">همگام‌سازی فوری Simkl</string>
-    <string name="settings_simkl_sync_desc">همگام‌سازی فوری فیلم‌ها، سریال‌ها و انیمه‌های Simkl شما.</string>
-    <string name="settings_simkl_syncing">در حال همگام‌سازی Simkl…</string>
-    <string name="settings_simkl_sync_success">همگام‌سازی Simkl انجام شد: %1$d مورد به‌روزرسانی شد.</string>
-    <string name="settings_simkl_sync_no_account">حساب Simkl متصل نیست. ابتدا از «اتصال حساب Simkl (PIN)» استفاده کنید.</string>
-    <string name="settings_simkl_sync_error">خطا در همگام‌سازی Simkl: %1$s</string>
     <string name="settings_auto_update_check_title">بررسی به‌روزرسانی هنگام اجرا</string>
     <string name="settings_auto_update_check_desc">حداکثر یک بار در هر 24 ساعت نسخه‌های امضاشده جدید را بررسی می‌کند.</string>
     <string name="update_banner_title">نسخه جدید %1$s در دسترس است</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">PureG Launcher را به دکمه Home پین کنید</string>
     <string name="onboarding_all_languages_btn">همه 43 زبان Android TV</string>
     <string name="about_tmdb_disclaimer">این محصول از API سرویس TMDB استفاده می‌کند، اما مورد تأیید یا گواهی TMDB نیست.</string>
-    <string name="settings_simkl_connect_title">اتصال حساب Simkl (PIN)</string>
-    <string name="settings_simkl_disconnect_title">قطع اتصال حساب Simkl</string>
-    <string name="settings_simkl_connect_desc">فیلم‌ها، سریال‌ها و انیمه‌های در حال تماشا را با PIN تلویزیون Simkl همگام کنید.</string>
-    <string name="settings_simkl_connected_desc">متصل · برای قطع اتصال و پاک کردن حافظه پنهان محلی Simkl کلیک کنید.</string>
-    <string name="settings_simkl_missing_client_id">اتصال Simkl در این نسخه در دسترس نیست.</string>
-    <string name="settings_simkl_playback_target_title">باز کردن عناوین Simkl در</string>
-    <string name="settings_simkl_target_auto">خودکار</string>
-    <string name="settings_simkl_target_search">جستجوی Android TV</string>
-    <string name="settings_simkl_pin_dialog_title">اتصال Simkl با PIN</string>
-    <string name="settings_simkl_pin_loading">در حال درخواست کد PIN…</string>
-    <string name="settings_simkl_pin_instructions">نشانی %1$s را در گوشی یا مرورگر باز کرده و این کد را وارد کنید:</string>
-    <string name="settings_simkl_pin_waiting">در انتظار تأیید (%1$ds)… برای لغو، بازگشت را بزنید.</string>
-    <string name="settings_simkl_pin_expired">کد PIN منقضی شد. دوباره تلاش کنید.</string>
-    <string name="settings_simkl_pin_error">اتصال به Simkl ممکن نشد. شبکه را بررسی کرده و دوباره تلاش کنید.</string>
-    <string name="settings_simkl_pin_error_http">دسترسی به Simkl ممکن نشد (HTTP %1$d). شبکه را بررسی کرده و دوباره تلاش کنید.</string>
-    <string name="settings_simkl_pin_retry">PIN جدید</string>
-    <string name="settings_simkl_qr_desc">کد QR برای باز کردن صفحه PIN در Simkl</string>
-    <string name="settings_simkl_qr_hint">دوربین گوشی را به سمت کد بگیرید</string>
-    <string name="settings_simkl_qr_loading">در حال ساخت QR…</string>
     <string name="settings_dominant_icon_accent_title">تأکید با رنگ غالب آیکون</string>
     <string name="settings_dominant_icon_accent_desc">حاشیه فوکوس کارت را با رنگ‌های آیکون برنامه هماهنگ می‌کند</string>
     <string name="settings_media_island_title">جزیره پویا برای رسانه</string>
     <string name="settings_media_island_desc">هنگام پخش رسانه، کنترل‌های فشرده پخش را در مرکز نمایش می‌دهد</string>
-    <string name="settings_topbar_vpn_badge_title">سپر سریع VPN در نوار بالا</string>
+    <string name="settings_topbar_vpn_badge_title">میانبر VPN در نوار بالایی</string>
     <string name="settings_topbar_vpn_badge_desc">سپر وضعیت VPN را کنار تنظیمات نمایش می‌دهد</string>
     <string name="settings_expressive_focus_scale_title">بزرگ‌نمایی مشخص در فوکوس D-Pad</string>
     <string name="settings_expressive_focus_scale_desc">کارت‌ها و برچسب‌های دارای فوکوس را به‌نرمی بدون بریدن حاشیه بزرگ می‌کند</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">متعادل</string>
     <string name="settings_memory_profile_ultra_light">بسیار سبک</string>
     <string name="settings_acc_icons_title">آیکون‌ها و کاشی‌های برنامه‌ها</string>
-    <string name="settings_acc_motion_title">حرکت و فوکوس D-Pad</string>
     <string name="settings_acc_dream_title">محافظ صفحه (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">کارت ویژه، قالب و TMDB</string>
-    <string name="settings_acc_wn_simkl_title">حساب Simkl و پخش</string>
+    <string name="settings_acc_wn_hero_title">نمایش و کارت‌ها</string>
     <string name="settings_acc_debloat_title">پل PureG Clean Bridge</string>
     <string name="settings_acc_ram_title">حافظه و عملکرد</string>
     <string name="settings_acc_launcher_title">دکمه خانه و لانچر پیش‌فرض</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">ذخیره‌سازی محلی، بدون ردیابی و استفاده شفاف از مجوزها (قابل مطالعه به‌صورت آفلاین)</string>
     <string name="about_privacy_policy_open_badge">مطالعه</string>
     <string name="privacy_policy_section_local_title">1. ذخیره‌سازی کاملاً محلی و بدون ردیابی</string>
-    <string name="privacy_policy_section_local_body">برنامه PureG Launcher داده‌های شخصی را جمع‌آوری، فروش یا هم‌رسانی نمی‌کند و هیچ تبلیغ، Firebase Analytics یا تله‌متری ندارد. ترجیحات، پوشه‌ها، برنامه‌های پنهان و تنظیمات کلیدهای کنترل فقط روی تلویزیون شما می‌مانند. توکن‌های اختیاری Simkl و TMDB با رمزنگاری Android Keystore (AES-GCM) ذخیره می‌شوند.</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher داده‌های شخصی را جمع‌آوری، فروش یا اشتراک‌گذاری نمی‌کند و بدون تبلیغات، Firebase Analytics یا تله‌متری است. تنظیمات، پوشه‌ها، برنامه‌های مخفی و نگاشت کلیدها فقط روی تلویزیون می‌مانند. توکن اختیاری TMDB با Android Keystore (AES-GCM) رمزنگاری می‌شود.</string>
     <string name="privacy_policy_section_network_title">2. اتصال‌های خارجی اختیاری (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">درخواست‌های خارجی فقط برای قابلیت‌هایی که فعال می‌کنید انجام می‌شوند: Open-Meteo برای پیش‌بینی آب‌وهوای شهری که دستی انتخاب می‌کنید (بدون موقعیت‌یابی خودکار GPS یا IP)، سرویس Simkl (اختیاری با OAuth2 PIN) برای ادامه تماشا، سرویس TMDB (توکن شخصی اختیاری) برای تکمیل تصاویر و یک نشانی پیام شخصی اختیاری .txt.</string>
+    <string name="privacy_policy_section_network_body">درخواست‌های خارجی فقط برای قابلیت‌هایی انجام می‌شوند که فعال کرده‌اید: Open-Meteo برای آب‌وهوای شهر انتخاب‌شده دستی (بدون GPS یا موقعیت IP)، TMDB (توکن شخصی اختیاری) برای کاورها و نشانی .txt شخصی اختیاری برای پیام‌ها.</string>
     <string name="privacy_policy_section_permissions_title">3. مجوزهای حساس</string>
     <string name="privacy_policy_section_permissions_body">سرویس AccessibilityService اختیاری است، canRetrieveWindowContent=false را اعلام می‌کند و صرفاً برای تشخیص دکمه خانه و کلیدهای بازتخصیص‌یافته بدون خواندن محتوای صفحه به کار می‌رود. NotificationListenerService فقط فراداده رسانه در حال پخش (عنوان/هنرمند) را می‌خواند و هرگز اعلان‌های شخصی را نمی‌خواند. QUERY_ALL_PACKAGES منحصراً برای فهرست کردن و اجرای برنامه‌های نصب‌شده تلویزیون استفاده می‌شود. REQUEST_DELETE_PACKAGES فقط زمانی به کار می‌رود که حذف نصب یک برنامه را از منوی گزینه‌ها انتخاب کنید.</string>
     <string name="privacy_policy_section_control_title">4. کنترل شما و حذف داده‌ها</string>
-    <string name="privacy_policy_section_control_body">هر زمان می‌توانید اتصال Simkl را قطع کنید، توکن TMDB را پاک کنید، شهر آب‌وهوا را حذف کنید، مجوزهای Android TV را لغو کنید یا داده‌های برنامه را پاک نمایید.</string>
+    <string name="privacy_policy_section_control_body">هر زمان می‌توانید توکن TMDB را حذف کنید، شهر آب‌وهوا را پاک کنید، مجوزهای Android TV را لغو کنید یا داده‌های برنامه را پاک نمایید.</string>
     <string name="privacy_policy_url_label">نشانی عمومی رسمی</string>
     <string name="accessibility_disclosure_title">اطلاع‌رسانی سرویس دسترسی‌پذیری</string>
     <string name="accessibility_disclosure_body">برنامه PureG Launcher مجوز اختیاری دسترسی‌پذیری Android TV را صرفاً برای تشخیص فشردن دکمه خانه (و هر کلید کنترل که بازتخصیص دهید) جهت باز کردن PureG Launcher درخواست می‌کند.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">این مجوز کاملاً اختیاری است. اگر آن را رد کنید، PureG Launcher همچنان 100% قابل استفاده می‌ماند و بعداً می‌توانید آن را دستی از تنظیمات فعال کنید.</string>
     <string name="accessibility_disclosure_accept">پذیرش و باز کردن تنظیمات</string>
     <string name="accessibility_disclosure_decline">رد کردن / الان نه</string>
-    <string name="settings_simkl_pin_offline_error">اتصال اینترنت برقرار نیست. شبکه را بررسی کرده و دوباره تلاش کنید.</string>
     <string name="dw_city_dialog_no_results_title">شهری یافت نشد</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">در صف شما</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">برای دریافت عکس به Wi-Fi یا Ethernet متصل شوید</string>
     <string name="dw_qr_dialog_status_error">راه‌اندازی سرور محلی ممکن نشد</string>
     <string name="dw_qr_dialog_cancel">لغو</string>
+    <string name="settings_weather_section_title">آب‌وهوا</string>
+    <string name="screensaver_open_system_settings">تنظیم به‌عنوان محافظ صفحه سیستم</string>
+    <string name="settings_acc_wn_metadata_title">فراداده</string>
+    <string name="settings_integrations_maintenance_title">یکپارچه‌سازی و نگهداری</string>
+    <string name="settings_updates_section_title">به‌روزرسانی‌ها</string>
 </resources>

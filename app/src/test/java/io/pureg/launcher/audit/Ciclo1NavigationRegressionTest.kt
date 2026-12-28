@@ -164,10 +164,11 @@ class Ciclo1NavigationRegressionTest {
     }
 
     @Test
-    fun `titulo duplicado da barra superior corrigido para Mensagem Pessoal`() {
+    fun `titulo duplicado da barra superior corrigido e Mensagem Diaria em Avancado`() {
         val appearance = read("ui/screens/settings/AppearanceSettingsPane.kt")
         val count = appearance.split("settings_section_home_topbar_title").size - 1
         assertEquals("só um uso do título da barra superior", 1, count)
-        assertTrue(appearance.contains("settings_personal_message_title"))
+        val advanced = read("ui/screens/settings/AdvancedAboutSettingsPane.kt")
+        assertTrue(advanced.contains("settings_personal_message_title"))
     }
 }

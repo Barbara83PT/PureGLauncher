@@ -2,20 +2,14 @@ package io.pureg.launcher.ui.screens.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
-import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
-import io.pureg.launcher.feature.watchnext.SimklPlaybackTarget
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.feature.watchnext.WatchNextPermissionSource
 import io.pureg.launcher.ui.LauncherUiState
-import io.pureg.launcher.ui.SimklManualSyncState
 import io.pureg.launcher.ui.screens.LocalSettingsTopBarFocusRequester
 import io.pureg.launcher.ui.screens.SettingsActionCard
 import io.pureg.launcher.ui.screens.SettingsChipSelectorRow
@@ -28,8 +22,7 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
  * Painel modular **Continuar a Ver** (`WATCH_NEXT`):
- * Hero & Formato → Simkl → Acesso READ_TV_LISTINGS & Serviços (ícones distintos por linha)
- * → sub-secção colapsável «Avançado» no fundo para Token TMDB e enriquecimento.
+ * Apresentação e Cartões → Acesso READ_TV_LISTINGS & Serviços → Metadados (Token TMDB opcional).
  */
 @Composable
 internal fun WatchNextSettingsPane(
@@ -38,13 +31,7 @@ internal fun WatchNextSettingsPane(
     activeCategoryRequester: FocusRequester,
     onFirstItemPlaced: () -> Unit,
     onContinueWatchingHeroToggle: (Boolean) -> Unit,
-    onWatchNextBackdropEdgeToEdgeToggle: (Boolean) -> Unit,
     onWatchNextCardFormatChange: (WatchNextCardFormat) -> Unit,
-    onSimklDisconnect: () -> Unit,
-    onOpenSimklPinDialog: () -> Unit,
-    onSimklSyncNow: () -> Unit,
-    onSimklPlaybackTargetChange: (SimklPlaybackTarget) -> Unit,
-    onActionUnavailable: () -> Unit,
     onWatchNextRequestPermission: () -> Unit,
     onWatchNextIncludeAppChannelsToggle: (Boolean) -> Unit,
     onWatchNextServiceToggle: (String, Boolean) -> Unit,
@@ -53,9 +40,8 @@ internal fun WatchNextSettingsPane(
 ) {
     val scheme = LocalPureGVisualScheme.current
     val dummyFirstRequester = remember { FocusRequester() }
-    var showTmdbAdvanced by remember { mutableStateOf(false) }
 
-    // 1. Hero & Formato Visual
+    // 1. Apresentação e Cartões (imagem full-bleed atrás da barra superior sempre ativa)
     SettingsSectionGroup(
         title = stringResource(R.string.settings_acc_wn_hero_title),
         showTopDivider = false,
@@ -75,13 +61,6 @@ internal fun WatchNextSettingsPane(
             ),
         )
         CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-            SettingsToggleCard(
-                title = stringResource(R.string.settings_watch_next_backdrop_edge_to_edge_title),
-                subtitle = stringResource(R.string.settings_watch_next_backdrop_edge_to_edge_desc),
-                checked = uiState.watchNextBackdropEdgeToEdge,
-                onCheckedChange = onWatchNextBackdropEdgeToEdgeToggle,
-                iconRes = R.drawable.ic_wallpaper,
-            )
             SettingsChipSelectorRow(
                 title = stringResource(R.string.settings_watch_next_card_format_title),
                 options = WatchNextCardFormat.entries,
@@ -104,77 +83,7 @@ internal fun WatchNextSettingsPane(
         }
     }
 
-    // 2. Simkl
-    SettingsSectionGroup(title = stringResource(R.string.settings_acc_wn_simkl_title)) {
-        CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-            val hasClientId = BuildConfig.SIMKL_CLIENT_ID.isNotBlank()
-            val isConnected = uiState.isSimklConnected
-            val isSimklSyncing = uiState.simklManualSyncState is SimklManualSyncState.Syncing
-            SettingsActionCard(
-                title = if (isConnected) {
-                    stringResource(R.string.settings_simkl_disconnect_title)
-                } else {
-                    stringResource(R.string.settings_simkl_connect_title)
-                },
-                subtitle = when {
-                    !hasClientId -> stringResource(R.string.settings_simkl_missing_client_id)
-                    isConnected -> stringResource(R.string.settings_simkl_connected_desc)
-                    else -> stringResource(R.string.settings_simkl_connect_desc)
-                },
-                iconRes = R.drawable.ic_play_circle,
-                accentColor = if (isConnected) scheme.secondary else scheme.primary,
-                trailingBadge = if (isConnected) stringResource(R.string.common_active) else null,
-                onClick = {
-                    when {
-                        !hasClientId -> onActionUnavailable()
-                        isConnected -> onSimklDisconnect()
-                        else -> onOpenSimklPinDialog()
-                    }
-                },
-            )
-            if (isConnected) {
-                SettingsActionCard(
-                    title = if (isSimklSyncing) {
-                        stringResource(R.string.settings_simkl_syncing)
-                    } else {
-                        stringResource(R.string.settings_simkl_sync_now)
-                    },
-                    subtitle = stringResource(R.string.settings_simkl_sync_desc),
-                    iconRes = R.drawable.ic_refresh,
-                    accentColor = if (isSimklSyncing) scheme.secondary else scheme.primary,
-                    onClick = {
-                        if (!isSimklSyncing) {
-                            onSimklSyncNow()
-                        }
-                    },
-                )
-                SettingsChipSelectorRow(
-                    title = stringResource(R.string.settings_simkl_playback_target_title),
-                    options = SimklPlaybackTarget.entries,
-                    selectedOption = uiState.simklPlaybackTarget,
-                    keySelector = { it.name },
-                    labelProvider = { target ->
-                        when (target) {
-                            SimklPlaybackTarget.AUTO ->
-                                stringResource(R.string.settings_simkl_target_auto)
-                            SimklPlaybackTarget.STREMIO -> "Stremio"
-                            SimklPlaybackTarget.JELLYFIN -> "Jellyfin"
-                            SimklPlaybackTarget.KODI -> "Kodi"
-                            SimklPlaybackTarget.ANDROID_TV_SEARCH ->
-                                stringResource(R.string.settings_simkl_target_search)
-                        }
-                    },
-                    onSelect = onSimklPlaybackTargetChange,
-                    isFirstRow = false,
-                    isLastRow = false,
-                    rightPanelFirstItemRequester = dummyFirstRequester,
-                    activeCategoryRequester = activeCategoryRequester,
-                )
-            }
-        }
-    }
-
-    // 3. Acesso READ_TV_LISTINGS & Serviços de Streaming
+    // 2. Acesso READ_TV_LISTINGS & Serviços de Streaming
     val watchNext = uiState.watchNextData
     SettingsSectionGroup(title = stringResource(R.string.settings_watch_next_services_title)) {
         CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
@@ -232,56 +141,40 @@ internal fun WatchNextSettingsPane(
         }
     }
 
-    // 4. Sub-secção Avançado (Token TMDB & Enriquecimento)
-    SettingsSectionGroup(title = stringResource(R.string.settings_section_advanced_title)) {
+    // 3. Metadados (Token de Leitura TMDB opcional & Enriquecimento)
+    SettingsSectionGroup(title = stringResource(R.string.settings_acc_wn_metadata_title)) {
         CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
             val hasToken = uiState.tmdbReadAccessToken.isNotBlank()
             SettingsActionCard(
-                title = stringResource(R.string.settings_section_advanced_title),
-                subtitle = stringResource(R.string.settings_tmdb_token_title),
+                title = stringResource(R.string.settings_tmdb_token_title),
+                subtitle = when {
+                    uiState.tmdbAuthRejected ->
+                        stringResource(R.string.settings_tmdb_token_rejected_desc)
+                    hasToken -> stringResource(R.string.settings_tmdb_token_desc_configured)
+                    else -> stringResource(R.string.settings_tmdb_token_desc_unset)
+                },
                 iconRes = R.drawable.ic_tune,
-                accentColor = if (uiState.tmdbAuthRejected) scheme.error else scheme.primary,
-                trailingBadge = if (hasToken) stringResource(R.string.common_active) else null,
-                onClick = { showTmdbAdvanced = !showTmdbAdvanced },
+                accentColor = if (uiState.tmdbAuthRejected) scheme.error else if (hasToken) scheme.secondary else scheme.primary,
+                trailingBadge = when {
+                    uiState.tmdbAuthRejected -> stringResource(R.string.settings_tmdb_token_rejected_badge)
+                    hasToken -> stringResource(R.string.common_active)
+                    else -> null
+                },
+                onClick = onOpenTmdbTokenDialog,
+            )
+            SettingsToggleCard(
+                title = stringResource(R.string.settings_tmdb_enrichment_title),
+                subtitle = stringResource(R.string.settings_tmdb_enrichment_desc),
+                checked = uiState.tmdbEnrichmentEnabled,
+                onCheckedChange = onTmdbEnrichmentEnabled,
+                iconRes = R.drawable.ic_layers,
                 modifier = Modifier.settingsRightPanelItemFocus(
                     isFirstItem = false,
-                    isLastItem = !showTmdbAdvanced,
+                    isLastItem = true,
                     rightPanelFirstItemRequester = dummyFirstRequester,
                     activeCategoryRequester = activeCategoryRequester,
                 ),
             )
-            if (showTmdbAdvanced) {
-                SettingsActionCard(
-                    title = stringResource(R.string.settings_tmdb_token_title),
-                    subtitle = when {
-                        uiState.tmdbAuthRejected ->
-                            stringResource(R.string.settings_tmdb_token_rejected_desc)
-                        hasToken -> stringResource(R.string.settings_tmdb_token_desc_configured)
-                        else -> stringResource(R.string.settings_tmdb_token_desc_unset)
-                    },
-                    iconRes = R.drawable.ic_tune,
-                    accentColor = if (uiState.tmdbAuthRejected) scheme.error else if (hasToken) scheme.secondary else scheme.primary,
-                    trailingBadge = when {
-                        uiState.tmdbAuthRejected -> stringResource(R.string.settings_tmdb_token_rejected_badge)
-                        hasToken -> stringResource(R.string.common_active)
-                        else -> null
-                    },
-                    onClick = onOpenTmdbTokenDialog,
-                )
-                SettingsToggleCard(
-                    title = stringResource(R.string.settings_tmdb_enrichment_title),
-                    subtitle = stringResource(R.string.settings_tmdb_enrichment_desc),
-                    checked = uiState.tmdbEnrichmentEnabled,
-                    onCheckedChange = onTmdbEnrichmentEnabled,
-                    iconRes = R.drawable.ic_layers,
-                    modifier = Modifier.settingsRightPanelItemFocus(
-                        isFirstItem = false,
-                        isLastItem = true,
-                        rightPanelFirstItemRequester = dummyFirstRequester,
-                        activeCategoryRequester = activeCategoryRequester,
-                    ),
-                )
-            }
         }
     }
 }

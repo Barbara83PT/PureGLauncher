@@ -180,18 +180,12 @@ class LauncherPreferencesRepository(
                 watchNextIncludeAppChannels = prefs[KEY_WATCH_NEXT_INCLUDE_APP_CHANNELS] ?: true,
                 disabledWatchNextPackages = prefs[KEY_DISABLED_WATCH_NEXT_PACKAGES]?.toSet().orEmpty(),
                 continueWatchingHeroEnabled = prefs[KEY_CONTINUE_WATCHING_HERO_ENABLED] ?: true,
-                watchNextBackdropEdgeToEdge = prefs[KEY_WATCH_NEXT_BACKDROP_EDGE_TO_EDGE] ?: true,
                 watchNextCardFormat = WatchNextCardFormat.fromStored(prefs[KEY_WATCH_NEXT_CARD_FORMAT]),
                 tmdbReadAccessToken = decryptedTokenCache.getOrDecrypt(
                     slotKey = SLOT_TMDB_TOKEN,
                     rawStored = prefs[KEY_TMDB_READ_ACCESS_TOKEN],
                 ),
                 tmdbEnrichmentEnabled = prefs[KEY_TMDB_ENRICHMENT_ENABLED] ?: true,
-                simklAccessToken = decryptedTokenCache.getOrDecrypt(
-                    slotKey = SLOT_SIMKL_TOKEN,
-                    rawStored = prefs[KEY_SIMKL_ACCESS_TOKEN],
-                ),
-                simklPlaybackTarget = prefs[KEY_SIMKL_PLAYBACK_TARGET] ?: "AUTO",
                 autoCheckUpdatesOnStartup = prefs[KEY_AUTO_CHECK_UPDATES_ON_STARTUP] ?: true,
                 lastAutoUpdateCheckMillis = prefs[KEY_LAST_AUTO_UPDATE_CHECK_MILLIS] ?: 0L,
                 personalMessageEnabled = prefs[KEY_PERSONAL_MESSAGE_ENABLED] ?: false,
@@ -566,10 +560,6 @@ class LauncherPreferencesRepository(
         dataStore.edit { prefs -> prefs[KEY_CONTINUE_WATCHING_HERO_ENABLED] = enabled }
     }
 
-    suspend fun setWatchNextBackdropEdgeToEdge(enabled: Boolean) {
-        dataStore.edit { prefs -> prefs[KEY_WATCH_NEXT_BACKDROP_EDGE_TO_EDGE] = enabled }
-    }
-
     suspend fun setTmdbEnrichmentEnabled(enabled: Boolean) {
         dataStore.edit { prefs -> prefs[KEY_TMDB_ENRICHMENT_ENABLED] = enabled }
     }
@@ -600,23 +590,6 @@ class LauncherPreferencesRepository(
         dataStore.edit { prefs -> prefs[KEY_TMDB_READ_ACCESS_TOKEN] = encrypted }
     }
 
-    suspend fun setSimklAccessToken(token: String) {
-        val clean = token.trim()
-        if (clean.isEmpty()) {
-            decryptedTokenCache.putEncrypted(SLOT_SIMKL_TOKEN, "", "")
-            dataStore.edit { prefs -> prefs.remove(KEY_SIMKL_ACCESS_TOKEN) }
-            return
-        }
-        val encrypted = tokenCipher.encrypt(clean)
-        if (encrypted.isEmpty()) {
-            lastTokenEncryptFailure = tokenCipher.lastEncryptFailure ?: "unknown"
-            return
-        }
-        lastTokenEncryptFailure = null
-        decryptedTokenCache.putEncrypted(SLOT_SIMKL_TOKEN, encrypted, clean)
-        dataStore.edit { prefs -> prefs[KEY_SIMKL_ACCESS_TOKEN] = encrypted }
-    }
-
     /** Última falha de cifragem ao guardar token (`null` = última gravação OK). */
     @Volatile
     var lastTokenEncryptFailure: String? = null
@@ -636,19 +609,9 @@ class LauncherPreferencesRepository(
                         if (encTmdb.isNotEmpty()) prefs[KEY_TMDB_READ_ACCESS_TOKEN] = encTmdb
                         else lastTokenEncryptFailure = tokenCipher.lastEncryptFailure ?: "unknown"
                     }
-                    val rawSimkl = prefs[KEY_SIMKL_ACCESS_TOKEN].orEmpty()
-                    if (tokenCipher.needsEncryptionMigration(rawSimkl)) {
-                        val encSimkl = tokenCipher.encrypt(rawSimkl)
-                        if (encSimkl.isNotEmpty()) prefs[KEY_SIMKL_ACCESS_TOKEN] = encSimkl
-                        else lastTokenEncryptFailure = tokenCipher.lastEncryptFailure ?: "unknown"
-                    }
                 }
             }
         }
-    }
-
-    suspend fun setSimklPlaybackTarget(targetName: String) {
-        dataStore.edit { prefs -> prefs[KEY_SIMKL_PLAYBACK_TARGET] = targetName }
     }
 
     suspend fun setWatchNextPackageEnabled(packageName: String, enabled: Boolean) {
@@ -751,13 +714,10 @@ class LauncherPreferencesRepository(
         private val KEY_WATCH_NEXT_INCLUDE_APP_CHANNELS = booleanPreferencesKey("watch_next_include_app_channels")
         private val KEY_DISABLED_WATCH_NEXT_PACKAGES = stringSetPreferencesKey("disabled_watch_next_packages")
         private val KEY_CONTINUE_WATCHING_HERO_ENABLED = booleanPreferencesKey("continue_watching_hero_enabled")
-        private val KEY_WATCH_NEXT_BACKDROP_EDGE_TO_EDGE = booleanPreferencesKey("watch_next_backdrop_edge_to_edge")
         private val KEY_GLASS_DAY_NIGHT_MODE = stringPreferencesKey("glass_day_night_mode")
         private val KEY_WATCH_NEXT_CARD_FORMAT = stringPreferencesKey("watch_next_card_format")
         private val KEY_TMDB_READ_ACCESS_TOKEN = stringPreferencesKey("tmdb_read_access_token")
         private val KEY_TMDB_ENRICHMENT_ENABLED = booleanPreferencesKey("tmdb_enrichment_enabled")
-        private val KEY_SIMKL_ACCESS_TOKEN = stringPreferencesKey("simkl_access_token")
-        private val KEY_SIMKL_PLAYBACK_TARGET = stringPreferencesKey("simkl_playback_target")
         private val KEY_AUTO_CHECK_UPDATES_ON_STARTUP = booleanPreferencesKey("auto_check_updates_on_startup")
         private val KEY_LAST_AUTO_UPDATE_CHECK_MILLIS = longPreferencesKey("last_auto_update_check_millis")
         private val KEY_PERSONAL_MESSAGE_ENABLED = booleanPreferencesKey("personal_message_enabled")
@@ -772,7 +732,6 @@ class LauncherPreferencesRepository(
         private const val VPN_CACHE_KEY = "active_vpn_dns_host"
         internal const val HOME_INTERCEPT_CACHE_KEY = "home_button_intercept_enabled"
         private const val SLOT_TMDB_TOKEN = "tmdb"
-        private const val SLOT_SIMKL_TOKEN = "simkl"
         private const val WATCH_NEXT_PERM_DENIED_KEY = "watch_next_perm_denied"
         private const val WATCH_NEXT_GRANTED_ADB_KEY = "watch_next_granted_adb"
         private const val FORCE_ULTRA_LIGHT_CACHE_KEY = "force_ultra_light_mode"

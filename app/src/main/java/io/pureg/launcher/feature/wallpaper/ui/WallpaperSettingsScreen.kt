@@ -100,6 +100,7 @@ fun WallpaperSettingsScreen(
     modifier: Modifier = Modifier,
     onFirstItemPlaced: () -> Unit = {},
     embedInParentScroll: Boolean = false,
+    showWeatherSection: Boolean = true,
     staticWallpaperSlot: @Composable () -> Unit = {},
 ) {
     val layoutDirection = LocalLayoutDirection.current
@@ -288,64 +289,21 @@ fun WallpaperSettingsScreen(
             }
         }
 
-        // 1c. Fundo estático de base
-        staticWallpaperSlot()
-
-        // 2. Cidade & Localização (nome legível sem duplicar subtitle + trailingBadge)
-        val citySubtitle = if (uiState.cityName.isNotBlank()) {
-            uiState.cityName
-        } else {
-            stringResource(R.string.dw_settings_city_unset)
+        // 1c. Fundo estático de base (visível apenas quando Wallpaper Dinâmico está desligado)
+        if (!uiState.isEnabled) {
+            staticWallpaperSlot()
         }
-        SettingsActionCard(
-            title = stringResource(R.string.dw_settings_city_title),
-            subtitle = citySubtitle,
-            iconRes = R.drawable.ic_weather,
-            onClick = onOpenCityPicker,
-            modifier = Modifier.focusProperties {
-                applyHorizontalFocus(
-                    layoutDirection = layoutDirection,
-                    start = backToLeftFocusRequester,
-                    end = FocusRequester.Cancel,
-                )
-            },
-        )
 
-        // 3. Atualizar meteorologia (sem telemetria técnica de timestamps no ecrã principal)
-        val syncError = uiState.lastSyncError
-        val syncSubtitle = when {
-            uiState.isSyncing -> stringResource(R.string.dw_settings_sync_in_progress)
-            syncError == DynamicWallpaperRepository.ERROR_OFFLINE ->
-                stringResource(R.string.dw_settings_sync_error_offline)
-            syncError == DynamicWallpaperRepository.ERROR_TIMEOUT ->
-                stringResource(R.string.dw_settings_sync_error_timeout)
-            syncError == DynamicWallpaperRepository.ERROR_CITY_NOT_FOUND ->
-                stringResource(R.string.dw_settings_sync_error_city_not_found)
-            syncError != null -> stringResource(R.string.dw_settings_sync_error)
-            else -> activeModeSummary
+        if (showWeatherSection) {
+            WallpaperWeatherCards(
+                uiState = uiState,
+                activeModeSummary = activeModeSummary,
+                backToLeftFocusRequester = backToLeftFocusRequester,
+                onOpenCityPicker = onOpenCityPicker,
+                onRefreshNow = onRefreshNow,
+                stopDownFocus = !embedInParentScroll,
+            )
         }
-        SettingsActionCard(
-            title = stringResource(R.string.dw_settings_sync_title),
-            subtitle = syncSubtitle,
-            iconVector = Icons.Rounded.Refresh,
-            accentColor = if (uiState.lastSyncError != null) scheme.error else scheme.secondary,
-            trailingBadge = if (uiState.isSyncing) {
-                stringResource(R.string.dw_settings_sync_busy_badge)
-            } else {
-                stringResource(R.string.dw_settings_sync_now_badge)
-            },
-            onClick = { if (!uiState.isSyncing) onRefreshNow() },
-            modifier = Modifier.focusProperties {
-                applyHorizontalFocus(
-                    layoutDirection = layoutDirection,
-                    start = backToLeftFocusRequester,
-                    end = FocusRequester.Cancel,
-                )
-                if (!embedInParentScroll) {
-                    down = FocusRequester.Cancel
-                }
-            },
-        )
     }
 
     if (embedInParentScroll) {
@@ -374,6 +332,93 @@ fun WallpaperSettingsScreen(
             }
         }
     }
+}
+
+@Composable
+internal fun WallpaperWeatherCards(
+    uiState: DynamicWallpaperUiState,
+    backToLeftFocusRequester: FocusRequester,
+    onOpenCityPicker: () -> Unit,
+    onRefreshNow: () -> Unit,
+    activeModeSummary: String? = null,
+    stopDownFocus: Boolean = false,
+) {
+    val layoutDirection = LocalLayoutDirection.current
+    val scheme = LocalPureGVisualScheme.current
+    val preview = uiState.previewOverride
+    val activeScene = uiState.scene
+    val resolvedSummary = activeModeSummary ?: if (activeScene != null) {
+        if (preview.enabled) {
+            stringResource(
+                R.string.dw_qa_active_summary,
+                stringResource(activeScene.season.labelRes()),
+                stringResource(activeScene.condition.labelRes()),
+                formatMinutesOfDay(preview.timeOfDayMinutes),
+            )
+        } else {
+            listOf(
+                stringResource(activeScene.season.labelRes()),
+                stringResource(activeScene.period.labelRes()),
+                stringResource(activeScene.condition.labelRes()),
+            ).joinToString(" · ")
+        }
+    } else {
+        stringResource(R.string.dw_qa_toggle_desc_off)
+    }
+
+    val citySubtitle = if (uiState.cityName.isNotBlank()) {
+        uiState.cityName
+    } else {
+        stringResource(R.string.dw_settings_city_unset)
+    }
+    SettingsActionCard(
+        title = stringResource(R.string.dw_settings_city_title),
+        subtitle = citySubtitle,
+        iconRes = R.drawable.ic_weather,
+        onClick = onOpenCityPicker,
+        modifier = Modifier.focusProperties {
+            applyHorizontalFocus(
+                layoutDirection = layoutDirection,
+                start = backToLeftFocusRequester,
+                end = FocusRequester.Cancel,
+            )
+        },
+    )
+
+    val syncError = uiState.lastSyncError
+    val syncSubtitle = when {
+        uiState.isSyncing -> stringResource(R.string.dw_settings_sync_in_progress)
+        syncError == DynamicWallpaperRepository.ERROR_OFFLINE ->
+            stringResource(R.string.dw_settings_sync_error_offline)
+        syncError == DynamicWallpaperRepository.ERROR_TIMEOUT ->
+            stringResource(R.string.dw_settings_sync_error_timeout)
+        syncError == DynamicWallpaperRepository.ERROR_CITY_NOT_FOUND ->
+            stringResource(R.string.dw_settings_sync_error_city_not_found)
+        syncError != null -> stringResource(R.string.dw_settings_sync_error)
+        else -> resolvedSummary
+    }
+    SettingsActionCard(
+        title = stringResource(R.string.dw_settings_sync_title),
+        subtitle = syncSubtitle,
+        iconVector = Icons.Rounded.Refresh,
+        accentColor = if (uiState.lastSyncError != null) scheme.error else scheme.secondary,
+        trailingBadge = if (uiState.isSyncing) {
+            stringResource(R.string.dw_settings_sync_busy_badge)
+        } else {
+            stringResource(R.string.dw_settings_sync_now_badge)
+        },
+        onClick = { if (!uiState.isSyncing) onRefreshNow() },
+        modifier = Modifier.focusProperties {
+            applyHorizontalFocus(
+                layoutDirection = layoutDirection,
+                start = backToLeftFocusRequester,
+                end = FocusRequester.Cancel,
+            )
+            if (stopDownFocus) {
+                down = FocusRequester.Cancel
+            }
+        },
+    )
 }
 
 @Composable

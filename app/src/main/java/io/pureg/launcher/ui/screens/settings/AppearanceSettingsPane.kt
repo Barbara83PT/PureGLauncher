@@ -10,10 +10,8 @@ import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
 import io.pureg.launcher.feature.apps.AppIconShape
 import io.pureg.launcher.feature.apps.AppIconSize
-import io.pureg.launcher.feature.personalmessage.PersonalMessageUiState
 import io.pureg.launcher.ui.LauncherUiState
 import io.pureg.launcher.ui.screens.LocalSettingsTopBarFocusRequester
-import io.pureg.launcher.ui.screens.SettingsActionCard
 import io.pureg.launcher.ui.screens.SettingsAppIconShapePreviewRow
 import io.pureg.launcher.ui.screens.SettingsAppIconSizePreviewRow
 import io.pureg.launcher.ui.screens.SettingsChipSelectorRow
@@ -34,7 +32,6 @@ import io.pureg.launcher.ui.theme.PureGDesignProfile
 @Composable
 internal fun AppearanceSettingsPane(
     uiState: LauncherUiState,
-    personalMessageState: PersonalMessageUiState,
     rightPanelFirstItemRequester: FocusRequester,
     activeCategoryRequester: FocusRequester,
     onFirstItemPlaced: () -> Unit,
@@ -46,11 +43,10 @@ internal fun AppearanceSettingsPane(
     onAppIconShapeChange: (AppIconShape) -> Unit,
     onAppIconSizeChange: (AppIconSize) -> Unit,
     onDominantIconAccentEnabled: (Boolean) -> Unit,
+    onExpressiveFocusScaleEnabled: (Boolean) -> Unit,
     onShowHomeAppLabels: (Boolean) -> Unit,
     onMediaIslandEnabled: (Boolean) -> Unit,
     onTopBarVpnBadgeEnabled: (Boolean) -> Unit,
-    onPersonalMessageEnabledToggle: (Boolean) -> Unit,
-    onOpenPersonalMessageUrlDialog: () -> Unit,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val designProfile = scheme.profile
@@ -120,7 +116,7 @@ internal fun AppearanceSettingsPane(
         }
     }
 
-    // 3. Ícones (Forma & Tamanho + acento dominante)
+    // 3. Ícones & Mosaicos de Aplicações (Forma, Tamanho, Rótulos, Realce dominante e Escala de foco)
     SettingsSectionGroup(title = stringResource(R.string.settings_acc_icons_title)) {
         CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
             SettingsAppIconShapePreviewRow(
@@ -152,22 +148,17 @@ internal fun AppearanceSettingsPane(
                 onCheckedChange = onDominantIconAccentEnabled,
                 iconRes = R.drawable.ic_apps_grid,
             )
+            SettingsToggleCard(
+                title = stringResource(R.string.settings_expressive_focus_scale_title),
+                subtitle = stringResource(R.string.settings_expressive_focus_scale_desc),
+                checked = uiState.expressiveFocusScaleEnabled,
+                onCheckedChange = onExpressiveFocusScaleEnabled,
+                iconRes = R.drawable.ic_remote,
+            )
         }
     }
 
-    // 4. Ecrã Inicial & Barra Superior (Widgets, Ilha Dinâmica, Mensagem Pessoal, VPN apenas github)
-    val pmSubtitle = when {
-        !personalMessageState.isEnabled ->
-            stringResource(R.string.settings_personal_message_desc_disabled)
-        personalMessageState.feedUrl.isBlank() ->
-            stringResource(R.string.settings_personal_message_desc_unset)
-        else ->
-            stringResource(
-                R.string.settings_personal_message_desc_configured,
-                personalMessageState.stats.promptsCount,
-                personalMessageState.stats.totalMessagesCount,
-            )
-    }
+    // 4. Ecrã Inicial & Barra Superior (Ilha Dinâmica e Atalho de VPN apenas github)
     SettingsSectionGroup(title = stringResource(R.string.settings_section_home_topbar_title)) {
         CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
             SettingsToggleCard(
@@ -176,41 +167,13 @@ internal fun AppearanceSettingsPane(
                 checked = uiState.mediaIslandEnabled,
                 onCheckedChange = onMediaIslandEnabled,
                 iconRes = R.drawable.ic_music_note,
-            )
-            SettingsToggleCard(
-                title = stringResource(R.string.settings_personal_message_title),
-                subtitle = pmSubtitle,
-                checked = personalMessageState.isEnabled,
-                onCheckedChange = onPersonalMessageEnabledToggle,
-                iconRes = R.drawable.ic_message_envelope,
                 modifier = Modifier.settingsRightPanelItemFocus(
                     isFirstItem = false,
-                    isLastItem = !personalMessageState.isEnabled && !BuildConfig.ENABLE_GITHUB_UPDATER,
+                    isLastItem = !BuildConfig.ENABLE_GITHUB_UPDATER,
                     rightPanelFirstItemRequester = dummyFirstRequester,
                     activeCategoryRequester = activeCategoryRequester,
                 ),
             )
-            if (personalMessageState.isEnabled) {
-                val hasUrl = personalMessageState.feedUrl.isNotBlank()
-                SettingsActionCard(
-                    title = stringResource(R.string.settings_personal_message_url_title),
-                    subtitle = if (hasUrl) {
-                        stringResource(R.string.settings_personal_message_url_desc_set)
-                    } else {
-                        stringResource(R.string.settings_personal_message_url_desc_unset)
-                    },
-                    iconRes = R.drawable.ic_message_envelope,
-                    accentColor = if (hasUrl) scheme.secondary else scheme.primary,
-                    trailingBadge = if (hasUrl) stringResource(R.string.common_active) else null,
-                    onClick = onOpenPersonalMessageUrlDialog,
-                    modifier = Modifier.settingsRightPanelItemFocus(
-                        isFirstItem = false,
-                        isLastItem = !BuildConfig.ENABLE_GITHUB_UPDATER,
-                        rightPanelFirstItemRequester = dummyFirstRequester,
-                        activeCategoryRequester = activeCategoryRequester,
-                    ),
-                )
-            }
             if (BuildConfig.ENABLE_GITHUB_UPDATER) {
                 SettingsToggleCard(
                     title = stringResource(R.string.settings_topbar_vpn_badge_title),

@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">海報 (2:3)</string>
     <string name="settings_watch_next_hero_title">繼續觀看劇院主視覺背景</string>
     <string name="settings_watch_next_hero_desc">聚焦繼續觀看卡片時顯示全螢幕 w1280 背景與影片資訊（超輕量模式下停用）。</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">頂部列後方全寬圖片</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">在繼續觀看中填滿導覽列後方 100% 的頂部區域，不留白邊。</string>
     <string name="home_continue_watching_progress">繼續觀看 · %1$d%%</string>
     <string name="home_continue_watching_play">播放</string>
     <string name="settings_tmdb_token_clear">清除</string>
     <string name="settings_tmdb_enrichment_title">TMDB 資訊擴充</string>
     <string name="settings_tmdb_enrichment_desc">在不刪除已儲存權杖的情況下暫停或恢復 TMDB API 資訊擴充。</string>
-    <string name="settings_tmdb_token_title">TMDB 讀取存取權杖</string>
+    <string name="settings_tmdb_token_title">TMDB 讀取權杖（選填）</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB 拒絕了此權杖。開啟以更換。</string>
     <string name="settings_tmdb_token_rejected_badge">已拒絕</string>
     <string name="weather_stale">較舊資料</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">已設定 · 擴充背景圖片、標誌、評分與簡介。</string>
     <string name="settings_tmdb_token_desc_unset">選用 · 未設定權杖時使用待看清單圖片。</string>
     <string name="settings_tmdb_token_dialog_hint">貼上選用的 TMDB v4 讀取存取權杖。留空則僅使用待看清單圖片。</string>
-    <string name="settings_simkl_sync_now">立即同步 Simkl</string>
-    <string name="settings_simkl_sync_desc">立即同步您的 Simkl 電影、影集與動畫進度。</string>
-    <string name="settings_simkl_syncing">正在同步 Simkl…</string>
-    <string name="settings_simkl_sync_success">Simkl 同步完成：已更新 %1$d 個項目。</string>
-    <string name="settings_simkl_sync_no_account">尚未連結 Simkl 帳戶。請先使用「連結 Simkl 帳戶 (PIN)」。</string>
-    <string name="settings_simkl_sync_error">Simkl 同步失敗：%1$s</string>
     <string name="settings_auto_update_check_title">啟動時檢查更新</string>
     <string name="settings_auto_update_check_desc">每 24 小時最多檢查一次新的已簽署版本。</string>
     <string name="update_banner_title">有新版本 %1$s 可供更新</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">將 PureG Launcher 固定在 Home 按鈕</string>
     <string name="onboarding_all_languages_btn">所有 43 種 Android TV 語言</string>
     <string name="about_tmdb_disclaimer">本產品使用 TMDB API，但未經 TMDB 認可或認證。</string>
-    <string name="settings_simkl_connect_title">連結 Simkl 帳戶 (PIN)</string>
-    <string name="settings_simkl_disconnect_title">中斷 Simkl 帳戶連結</string>
-    <string name="settings_simkl_connect_desc">透過 Simkl TV PIN 同步您正在觀看的電影、影集與動畫。</string>
-    <string name="settings_simkl_connected_desc">已連結 · 按一下即可中斷連線並清除本機 Simkl 快取。</string>
-    <string name="settings_simkl_missing_client_id">此版本不支援 Simkl 連線。</string>
-    <string name="settings_simkl_playback_target_title">Simkl 影片開啟方式</string>
-    <string name="settings_simkl_target_auto">自動</string>
-    <string name="settings_simkl_target_search">Android TV 搜尋</string>
-    <string name="settings_simkl_pin_dialog_title">透過 PIN 連結 Simkl</string>
-    <string name="settings_simkl_pin_loading">正在要求 PIN 碼…</string>
-    <string name="settings_simkl_pin_instructions">在手機或瀏覽器開啟 %1$s 並輸入以下代碼：</string>
-    <string name="settings_simkl_pin_waiting">正在等待確認 (%1$ds)… 按返回取消。</string>
-    <string name="settings_simkl_pin_expired">PIN 碼已過期，請再試一次。</string>
-    <string name="settings_simkl_pin_error">無法連線至 Simkl。請檢查網路後再試一次。</string>
-    <string name="settings_simkl_pin_error_http">無法連線至 Simkl (HTTP %1$d)。請檢查網路後再試一次。</string>
-    <string name="settings_simkl_pin_retry">新的 PIN</string>
-    <string name="settings_simkl_qr_desc">用來開啟 Simkl PIN 頁面的 QR 碼</string>
-    <string name="settings_simkl_qr_hint">請將手機相機對準 QR 碼</string>
-    <string name="settings_simkl_qr_loading">正在產生 QR…</string>
     <string name="settings_dominant_icon_accent_title">圖示主色焦點強調</string>
     <string name="settings_dominant_icon_accent_desc">依應用程式圖示主色調自動調整卡片焦點框</string>
     <string name="settings_media_island_title">動態媒體島</string>
     <string name="settings_media_island_desc">播放媒體時於頂部中央顯示精簡播放控制</string>
-    <string name="settings_topbar_vpn_badge_title">頂部列 VPN 快速盾牌</string>
+    <string name="settings_topbar_vpn_badge_title">頂部列 VPN 捷徑</string>
     <string name="settings_topbar_vpn_badge_desc">在設定旁顯示 VPN 狀態盾牌圖示</string>
     <string name="settings_expressive_focus_scale_title">D-Pad 焦點明顯縮放</string>
     <string name="settings_expressive_focus_scale_desc">柔和放大聚焦的卡片與標籤，且不裁切焦點外框</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">平衡</string>
     <string name="settings_memory_profile_ultra_light">超輕量</string>
     <string name="settings_acc_icons_title">應用程式圖示與磚塊</string>
-    <string name="settings_acc_motion_title">動態與 D-Pad 焦點</string>
     <string name="settings_acc_dream_title">螢幕保護程式 (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">主視覺卡片、格式與 TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Simkl 帳戶與播放</string>
+    <string name="settings_acc_wn_hero_title">顯示與卡片</string>
     <string name="settings_acc_debloat_title">PureG Clean Bridge 橋接</string>
     <string name="settings_acc_ram_title">記憶體與效能</string>
     <string name="settings_acc_launcher_title">首頁鍵與原廠啟動器</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">本機優先儲存、零追蹤且透明的存取權限使用（可離線檢視）</string>
     <string name="about_privacy_policy_open_badge">閱讀</string>
     <string name="privacy_policy_section_local_title">1. 嚴格本機儲存與零追蹤</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher 不收集、不販售亦不分享個人資料，且不含廣告、Firebase Analytics 或遙測。偏好設定、資料夾、隱藏應用程式與遙控器對應皆僅儲存在電視本機。選用的 Simkl 與 TMDB 權杖會透過 Android Keystore (AES-GCM) 加密保存。</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher 不會收集、出售或分享個人資料，且不含廣告、Firebase Analytics 或遙測。偏好設定、資料夾、隱藏應用程式和遙控器按鍵對應僅留在電視上。選填的 TMDB 權杖會透過 Android Keystore (AES-GCM) 加密儲存。</string>
     <string name="privacy_policy_section_network_title">2. 選用外部連線 (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">僅在您啟用相關功能時才會發出外部請求：Open-Meteo 用於查詢您手動選擇城市的天氣預報（無自動 GPS 或 IP 定位）、Simkl（選用 OAuth2 PIN）用於繼續觀看、TMDB（選用個人權杖）用於豐富視覺圖片，以及選用的個人 .txt 訊息 URL。</string>
+    <string name="privacy_policy_section_network_body">僅在你啟用功能時才會發出外部請求：Open-Meteo 用於手動選擇城市的天氣（無 GPS 或 IP 定位）、TMDB（選填個人權杖）用於封面圖片，以及選填的個人 .txt 訊息 URL。</string>
     <string name="privacy_policy_section_permissions_title">3. 敏感存取權限</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService 為選用服務，宣告 canRetrieveWindowContent=false，僅用於偵測首頁鍵與重新對應的遙控器按鍵，絕不讀取螢幕內容。NotificationListenerService 僅讀取目前媒體播放中繼資料（標題／演出者），絕不讀取個人通知。QUERY_ALL_PACKAGES 僅用於列出並啟動已安裝的電視應用程式。REQUEST_DELETE_PACKAGES 僅於您從選單選擇解除安裝應用程式時使用。</string>
     <string name="privacy_policy_section_control_title">4. 您的控制權與資料刪除</string>
-    <string name="privacy_policy_section_control_body">您隨時可以中斷 Simkl 連線、移除 TMDB 權杖、清除天氣城市、撤銷 Android TV 存取權限或清除應用程式資料。</string>
+    <string name="privacy_policy_section_control_body">你可以隨時移除 TMDB 權杖、清除天氣城市、撤銷 Android TV 權限或清除應用程式資料。</string>
     <string name="privacy_policy_url_label">官方公開 URL</string>
     <string name="accessibility_disclosure_title">無障礙服務揭露聲明</string>
     <string name="accessibility_disclosure_body">PureG Launcher 僅為偵測您按下首頁鍵（以及自訂重新對應的遙控器按鍵）以開啟 PureG Launcher，才請求選用的 Android TV 無障礙存取權限。</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">此存取權限完全為選用。即使拒絕，PureG Launcher 仍可 100% 正常使用，您日後也能在設定中手動啟用。</string>
     <string name="accessibility_disclosure_accept">同意並開啟設定</string>
     <string name="accessibility_disclosure_decline">拒絕 / 稍後再說</string>
-    <string name="settings_simkl_pin_offline_error">無網際網路連線。請檢查網路後再試一次。</string>
     <string name="dw_city_dialog_no_results_title">找不到城市</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">待播佇列</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">請連線至 Wi-Fi 或乙太網路以接收相片</string>
     <string name="dw_qr_dialog_status_error">無法啟動本機上傳伺服器</string>
     <string name="dw_qr_dialog_cancel">取消</string>
+    <string name="settings_weather_section_title">天氣</string>
+    <string name="screensaver_open_system_settings">設為系統螢幕保護程式</string>
+    <string name="settings_acc_wn_metadata_title">中繼資料</string>
+    <string name="settings_integrations_maintenance_title">整合與維護</string>
+    <string name="settings_updates_section_title">更新</string>
 </resources>

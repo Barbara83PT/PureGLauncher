@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">Αφίσα (2:3)</string>
     <string name="settings_watch_next_hero_title">Κινηματογραφικά φόντα Hero στη Συνέχεια παρακολούθησης</string>
     <string name="settings_watch_next_hero_desc">Εμφανίζει φόντο w1280 πλήρους οθόνης και στοιχεία τίτλου κατά την εστίαση σε κάρτα Συνέχειας παρακολούθησης (ανενεργό σε Εξαιρετικά Ελαφριά λειτουργία).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">Πλήρους πλάτους γραφικό πίσω από την επάνω γραμμή</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">Γεμίζει το 100% της επάνω περιοχής πίσω από τη γραμμή πλοήγησης χωρίς λευκή λωρίδα στη Συνέχεια παρακολούθησης.</string>
     <string name="home_continue_watching_progress">Συνέχεια · %1$d%%</string>
     <string name="home_continue_watching_play">Αναπαραγωγή</string>
     <string name="settings_tmdb_token_clear">Εκκαθάριση</string>
     <string name="settings_tmdb_enrichment_title">Εμπλουτισμός TMDB</string>
     <string name="settings_tmdb_enrichment_desc">Παύση ή συνέχιση εμπλουτισμού TMDB API χωρίς διαγραφή του αποθηκευμένου διακριτικού σας.</string>
-    <string name="settings_tmdb_token_title">Διακριτικό Ανάγνωσης TMDB</string>
+    <string name="settings_tmdb_token_title">Token ανάγνωσης TMDB (προαιρετικό)</string>
     <string name="settings_tmdb_token_rejected_desc">Το TMDB απέρριψε αυτό το διακριτικό. Ανοίξτε για αντικατάσταση.</string>
     <string name="settings_tmdb_token_rejected_badge">Απορρίφθηκε</string>
     <string name="weather_stale">παλαιότερα δεδομένα</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">Ρυθμισμένο · εμπλουτίζει φόντα, λογότυπα, βαθμολογίες και συνόψεις.</string>
     <string name="settings_tmdb_token_desc_unset">Προαιρετικό · χρησιμοποιεί γραφικά Συνέχειας παρακολούθησης χωρίς διακριτικό.</string>
     <string name="settings_tmdb_token_dialog_hint">Επικολλήστε το προαιρετικό TMDB v4 Read Access Token. Αφήστε κενό για χρήση μόνο γραφικών Συνέχειας παρακολούθησης.</string>
-    <string name="settings_simkl_sync_now">Συγχρονισμός Simkl τώρα</string>
-    <string name="settings_simkl_sync_desc">Ξεκινά άμεσο συγχρονισμό των ταινιών, σειρών και anime σας στο Simkl.</string>
-    <string name="settings_simkl_syncing">Συγχρονισμός Simkl…</string>
-    <string name="settings_simkl_sync_success">Ο συγχρονισμός Simkl ολοκληρώθηκε: ενημερώθηκαν %1$d στοιχεία.</string>
-    <string name="settings_simkl_sync_no_account">Ο λογαριασμός Simkl δεν είναι συνδεδεμένος. Χρησιμοποιήστε πρώτα «Σύνδεση λογαριασμού Simkl (PIN)».</string>
-    <string name="settings_simkl_sync_error">Αποτυχία συγχρονισμού Simkl: %1$s</string>
     <string name="settings_auto_update_check_title">Έλεγχος ενημερώσεων κατά την εκκίνηση</string>
     <string name="settings_auto_update_check_desc">Ελέγχει για νέες υπογεγραμμένες εκδόσεις το πολύ μία φορά ανά 24 ώρες.</string>
     <string name="update_banner_title">Νέα έκδοση %1$s διαθέσιμη</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">Καρφιτσώστε το PureG Launcher στο κουμπί Αρχική σελίδα</string>
     <string name="onboarding_all_languages_btn">Και οι 43 γλώσσες Android TV</string>
     <string name="about_tmdb_disclaimer">Αυτό το προϊόν χρησιμοποιεί το TMDB API αλλά δεν εγκρίνεται ούτε πιστοποιείται από το TMDB.</string>
-    <string name="settings_simkl_connect_title">Σύνδεση λογαριασμού Simkl (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Αποσύνδεση λογαριασμού Simkl</string>
-    <string name="settings_simkl_connect_desc">Συγχρονίστε ταινίες, σειρές και anime που παρακολουθείτε μέσω Simkl TV PIN.</string>
-    <string name="settings_simkl_connected_desc">Συνδεδεμένο · πατήστε για αποσύνδεση και εκκαθάριση τοπικής cache Simkl.</string>
-    <string name="settings_simkl_missing_client_id">Η σύνδεση Simkl δεν είναι διαθέσιμη σε αυτήν την έκδοση.</string>
-    <string name="settings_simkl_playback_target_title">Άνοιγμα τίτλων Simkl σε</string>
-    <string name="settings_simkl_target_auto">Αυτόματο</string>
-    <string name="settings_simkl_target_search">Αναζήτηση Android TV</string>
-    <string name="settings_simkl_pin_dialog_title">Σύνδεση Simkl μέσω PIN</string>
-    <string name="settings_simkl_pin_loading">Αίτημα κωδικού PIN…</string>
-    <string name="settings_simkl_pin_instructions">Ανοίξτε το %1$s στο τηλέφωνο ή το πρόγραμμα περιήγησής σας και εισαγάγετε αυτόν τον κωδικό:</string>
-    <string name="settings_simkl_pin_waiting">Αναμονή επιβεβαίωσης (%1$ds)… Πατήστε Πίσω για ακύρωση.</string>
-    <string name="settings_simkl_pin_expired">Ο κωδικός PIN έληξε. Δοκιμάστε ξανά.</string>
-    <string name="settings_simkl_pin_error">Αδυναμία σύνδεσης στο Simkl. Ελέγξτε το δίκτυό σας και δοκιμάστε ξανά.</string>
-    <string name="settings_simkl_pin_error_http">Αδυναμία πρόσβασης στο Simkl (HTTP %1$d). Ελέγξτε το δίκτυό σας και δοκιμάστε ξανά.</string>
-    <string name="settings_simkl_pin_retry">Νέο PIN</string>
-    <string name="settings_simkl_qr_desc">Κωδικός QR για άνοιγμα της σελίδας Simkl PIN</string>
-    <string name="settings_simkl_qr_hint">Στρέψτε την κάμερα του τηλεφώνου στον κωδικό</string>
-    <string name="settings_simkl_qr_loading">Δημιουργία QR…</string>
     <string name="settings_dominant_icon_accent_title">Κυρίαρχη Απόχρωση Εικονιδίου</string>
     <string name="settings_dominant_icon_accent_desc">Προσαρμόζει τον δακτύλιο εστίασης της κάρτας στα χρώματα του εικονιδίου</string>
     <string name="settings_media_island_title">Δυναμική Νησίδα Πολυμέσων</string>
     <string name="settings_media_island_desc">Εμφανίζει συμπαγή στοιχεία ελέγχου στο κέντρο κατά την αναπαραγωγή πολυμέσων</string>
-    <string name="settings_topbar_vpn_badge_title">Γρήγορη Ασπίδα VPN στην Επάνω Γραμμή</string>
+    <string name="settings_topbar_vpn_badge_title">Συντόμευση VPN στην επάνω γραμμή</string>
     <string name="settings_topbar_vpn_badge_desc">Εμφανίζει την ασπίδα κατάστασης VPN δίπλα στις Ρυθμίσεις</string>
     <string name="settings_expressive_focus_scale_title">Έντονη Κλίμακα στην Εστίαση D-Pad</string>
     <string name="settings_expressive_focus_scale_desc">Μεγεθύνει απαλά τις εστιασμένες κάρτες και ετικέτες χωρίς κοπή του πλαισίου</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">Ισορροπημένο</string>
     <string name="settings_memory_profile_ultra_light">Εξαιρετικά Ελαφρύ</string>
     <string name="settings_acc_icons_title">Εικονίδια &amp; Πλακίδια Εφαρμογών</string>
-    <string name="settings_acc_motion_title">Κίνηση &amp; Εστίαση D-Pad</string>
     <string name="settings_acc_dream_title">Προφύλαξη οθόνης (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">Κάρτα Hero, Μορφή &amp; TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Λογαριασμός Simkl &amp; Αναπαραγωγή</string>
+    <string name="settings_acc_wn_hero_title">Παρουσίαση και κάρτες</string>
     <string name="settings_acc_debloat_title">Γέφυρα PureG Clean</string>
     <string name="settings_acc_ram_title">Μνήμη &amp; Απόδοση</string>
     <string name="settings_acc_launcher_title">Κουμπί Αρχικής &amp; Προεπιλεγμένος Εκκινητής</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">Τοπική αποθήκευση, μηδενική παρακολούθηση και διαφανής χρήση αδειών (διαθέσιμη εκτός σύνδεσης)</string>
     <string name="about_privacy_policy_open_badge">Ανάγνωση</string>
     <string name="privacy_policy_section_local_title">1. Αποκλειστικά Τοπική Αποθήκευση &amp; Μηδενική Παρακολούθηση</string>
-    <string name="privacy_policy_section_local_body">Το PureG Launcher δεν συλλέγει, δεν πωλεί ούτε κοινοποιεί προσωπικά δεδομένα και δεν περιέχει διαφημίσεις, Firebase Analytics ή τηλεμετρία. Προτιμήσεις, φάκελοι, κρυφές εφαρμογές και αντιστοιχίσεις πλήκτρων μένουν στην TV σας. Τα προαιρετικά διακριτικά Simkl και TMDB αποθηκεύονται κρυπτογραφημένα με Android Keystore (AES-GCM).</string>
+    <string name="privacy_policy_section_local_body">Το PureG Launcher δεν συλλέγει, δεν πουλά και δεν κοινοποιεί προσωπικά δεδομένα και δεν περιέχει διαφημίσεις, Firebase Analytics ή τηλεμετρία. Προτιμήσεις, φάκελοι, κρυφές εφαρμογές και αντιστοιχίσεις παραμένουν στην TV. Το προαιρετικό token TMDB αποθηκεύεται κρυπτογραφημένα με Android Keystore (AES-GCM).</string>
     <string name="privacy_policy_section_network_title">2. Προαιρετικές Εξωτερικές Συνδέσεις (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">Εξωτερικά αιτήματα γίνονται μόνο για λειτουργίες που ενεργοποιείτε: Open-Meteo για πρόγνωση καιρού της πόλης που επιλέγετε χειροκίνητα (χωρίς αυτόματο GPS ή τοποθεσία IP), Simkl (προαιρετικό OAuth2 PIN) για Συνέχεια παρακολούθησης, TMDB (προαιρετικό προσωπικό διακριτικό) για εμπλουτισμό γραφικών και προαιρετικό URL προσωπικών μηνυμάτων .txt.</string>
+    <string name="privacy_policy_section_network_body">Εξωτερικά αιτήματα γίνονται μόνο για ενεργοποιημένες λειτουργίες: Open-Meteo για τον καιρό της πόλης που επιλέγετε χειροκίνητα (χωρίς GPS ή IP), TMDB (προαιρετικό προσωπικό token) για εξώφυλλα και προαιρετικό URL .txt για μηνύματα.</string>
     <string name="privacy_policy_section_permissions_title">3. Ευαίσθητες Άδειες</string>
     <string name="privacy_policy_section_permissions_body">Το AccessibilityService είναι προαιρετικό, δηλώνει canRetrieveWindowContent=false και χρησιμοποιείται αυστηρά για εντοπισμό του κουμπιού Αρχική και ανατεθειμένων πλήκτρων χωρίς ανάγνωση περιεχομένου οθόνης. Το NotificationListenerService διαβάζει μόνο μεταδεδομένα ενεργής αναπαραγωγής (τίτλο/καλλιτέχνη) και ποτέ προσωπικές ειδοποιήσεις. Το QUERY_ALL_PACKAGES χρησιμοποιείται αποκλειστικά για εμφάνιση και εκκίνηση εγκατεστημένων εφαρμογών TV. Το REQUEST_DELETE_PACKAGES χρησιμοποιείται μόνο όταν επιλέγετε απεγκατάσταση εφαρμογής από το μενού επιλογών.</string>
     <string name="privacy_policy_section_control_title">4. Έλεγχος και Διαγραφή Δεδομένων</string>
-    <string name="privacy_policy_section_control_body">Μπορείτε να αποσυνδέσετε το Simkl, να αφαιρέσετε το διακριτικό TMDB, να διαγράψετε την πόλη καιρού, να ανακαλέσετε άδειες Android TV ή να εκκαθαρίσετε δεδομένα εφαρμογής οποτεδήποτε.</string>
+    <string name="privacy_policy_section_control_body">Μπορείτε ανά πάσα στιγμή να αφαιρέσετε το token TMDB, να διαγράψετε την πόλη καιρού, να ανακαλέσετε άδειες Android TV ή να διαγράψετε τα δεδομένα.</string>
     <string name="privacy_policy_url_label">Επίσημη δημόσια διεύθυνση URL</string>
     <string name="accessibility_disclosure_title">Γνωστοποίηση Υπηρεσίας Προσβασιμότητας</string>
     <string name="accessibility_disclosure_body">Το PureG Launcher ζητά την προαιρετική άδεια Προσβασιμότητας Android TV αποκλειστικά για να εντοπίζει πότε πατάτε το κουμπί Αρχική (και όσα πλήκτρα τηλεχειριστηρίου αναθέσετε εκ νέου) ώστε να ανοίγει το PureG Launcher.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">Αυτή η άδεια είναι εντελώς προαιρετική. Αν την απορρίψετε, το PureG Launcher παραμένει 100% λειτουργικό και μπορείτε να την ενεργοποιήσετε αργότερα στις Ρυθμίσεις.</string>
     <string name="accessibility_disclosure_accept">Αποδοχή και άνοιγμα ρυθμίσεων</string>
     <string name="accessibility_disclosure_decline">Απόρριψη / Όχι τώρα</string>
-    <string name="settings_simkl_pin_offline_error">Χωρίς σύνδεση στο διαδίκτυο. Ελέγξτε το δίκτυό σας και δοκιμάστε ξανά.</string>
     <string name="dw_city_dialog_no_results_title">Δεν βρέθηκαν πόλεις</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">Στη λίστα σας</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">Συνδεθείτε σε Wi-Fi ή Ethernet για λήψη</string>
     <string name="dw_qr_dialog_status_error">Αδυναμία εκκίνησης τοπικού διακομιστή</string>
     <string name="dw_qr_dialog_cancel">Ακύρωση</string>
+    <string name="settings_weather_section_title">Καιρός</string>
+    <string name="screensaver_open_system_settings">Ορισμός ως προφύλαξης οθόνης συστήματος</string>
+    <string name="settings_acc_wn_metadata_title">Μεταδεδομένα</string>
+    <string name="settings_integrations_maintenance_title">Ενσωματώσεις και συντήρηση</string>
+    <string name="settings_updates_section_title">Ενημερώσεις</string>
 </resources>

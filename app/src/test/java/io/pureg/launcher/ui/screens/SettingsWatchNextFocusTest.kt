@@ -8,14 +8,14 @@ import org.junit.Test
 class SettingsWatchNextFocusTest {
 
     @Test
-    fun `sem servicos o primeiro item e Hero e o ultimo e Avancado TMDB`() {
+    fun `sem servicos o primeiro item e Hero e o ultimo e Metadados TMDB`() {
         val items = buildWatchNextFocusItems(serviceCount = 0)
 
         assertEquals(WatchNextFocusKeys.HERO, items.first().key)
         assertTrue(items.first().isFirstItem)
         assertEquals(WatchNextFocusKeys.ADVANCED_TMDB, items.last().key)
         assertTrue(items.last().isLastItem)
-        assertEquals(6, items.size)
+        assertEquals(5, items.size)
     }
 
     @Test
@@ -40,13 +40,12 @@ class SettingsWatchNextFocusTest {
     }
 
     @Test
-    fun `a ordem vertical e hero, simkl, chips, acesso, canais, servicos e avancado TMDB`() {
+    fun `a ordem vertical e hero, formato, acesso, canais, servicos e metadados TMDB`() {
         val items = buildWatchNextFocusItems(serviceCount = 3)
         assertEquals(
             listOf(
                 WatchNextFocusKeys.HERO,
-                WatchNextFocusKeys.SIMKL_ACCOUNT,
-                WatchNextFocusKeys.SIMKL_PLAYBACK_TARGET,
+                WatchNextFocusKeys.CARD_FORMAT,
                 WatchNextFocusKeys.ACCESS,
                 WatchNextFocusKeys.CHANNELS,
                 WatchNextFocusKeys.service(0),
@@ -68,9 +67,9 @@ class SettingsWatchNextFocusTest {
     }
 
     @Test
-    fun `a fila de chips simkl nao salta para a barra superior nem cancela para baixo`() {
+    fun `a fila de formato de cartoes nao salta para a barra superior nem cancela para baixo`() {
         val items = buildWatchNextFocusItems(serviceCount = 2)
-        val target = items.first { it.key == WatchNextFocusKeys.SIMKL_PLAYBACK_TARGET }
+        val target = items.first { it.key == WatchNextFocusKeys.CARD_FORMAT }
         assertFalse(target.isFirstItem)
         assertFalse(target.isLastItem)
     }

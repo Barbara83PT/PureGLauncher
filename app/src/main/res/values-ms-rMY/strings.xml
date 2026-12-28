@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">Format Poster (2:3)</string>
     <string name="settings_watch_next_hero_title">Latar Pawagam dalam Teruskan Menonton</string>
     <string name="settings_watch_next_hero_desc">Papar latar skrin penuh w1280 dan maklumat tajuk apabila memfokuskan kad Teruskan Menonton (dinyahaktifkan dalam mod Ultra-Ringan).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">Karya seni lebar penuh di belakang bar atas</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">Memenuhi 100% kawasan atas di belakang bar navigasi tanpa jalur putih dalam Teruskan Menonton.</string>
     <string name="home_continue_watching_progress">Teruskan · %1$d%%</string>
     <string name="home_continue_watching_play">Main</string>
     <string name="settings_tmdb_token_clear">Kosongkan</string>
     <string name="settings_tmdb_enrichment_title">Pengayaan TMDB</string>
     <string name="settings_tmdb_enrichment_desc">Jeda atau sambung semula pengayaan API TMDB tanpa memadam token yang disimpan.</string>
-    <string name="settings_tmdb_token_title">Token Akses Baca TMDB</string>
+    <string name="settings_tmdb_token_title">Token Baca TMDB (Pilihan)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB menolak token ini. Buka untuk menggantikannya.</string>
     <string name="settings_tmdb_token_rejected_badge">Ditolak</string>
     <string name="weather_stale">data lama</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">Dikonfigurasikan · memperkaya latar, logo, penarafan dan sinopsis.</string>
     <string name="settings_tmdb_token_desc_unset">Pilihan · menggunakan karya seni Tonton Seterusnya tanpa token.</string>
     <string name="settings_tmdb_token_dialog_hint">Tampal Token Akses Baca TMDB v4 pilihan anda. Biarkan kosong untuk menggunakan karya seni Tonton Seterusnya sahaja.</string>
-    <string name="settings_simkl_sync_now">Segerakkan Simkl sekarang</string>
-    <string name="settings_simkl_sync_desc">Mulakan penyegerakan segera bagi filem, siri dan anime Simkl anda.</string>
-    <string name="settings_simkl_syncing">Menyegerakkan Simkl…</string>
-    <string name="settings_simkl_sync_success">Penyegerakan Simkl selesai: %1$d item dikemas kini.</string>
-    <string name="settings_simkl_sync_no_account">Akaun Simkl belum disambungkan. Gunakan \"Sambungkan akaun Simkl (PIN)\" dahulu.</string>
-    <string name="settings_simkl_sync_error">Penyegerakan Simkl gagal: %1$s</string>
     <string name="settings_auto_update_check_title">Semak kemas kini semasa permulaan</string>
     <string name="settings_auto_update_check_desc">Menyemak versi bertandatangan baharu paling banyak sekali setiap 24 jam.</string>
     <string name="update_banner_title">Versi baharu %1$s tersedia</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">Sematkan PureG Launcher pada butang Laman Utama</string>
     <string name="onboarding_all_languages_btn">Semua 43 bahasa Android TV</string>
     <string name="about_tmdb_disclaimer">Produk ini menggunakan API TMDB tetapi tidak disokong atau diperakui oleh TMDB.</string>
-    <string name="settings_simkl_connect_title">Sambungkan akaun Simkl (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Putuskan sambungan akaun Simkl</string>
-    <string name="settings_simkl_connect_desc">Segerakkan filem, siri dan anime yang sedang ditonton melalui PIN Simkl TV.</string>
-    <string name="settings_simkl_connected_desc">Disambungkan · klik untuk putuskan sambungan dan kosongkan cache Simkl setempat.</string>
-    <string name="settings_simkl_missing_client_id">Sambungan Simkl tidak tersedia dalam binaan ini.</string>
-    <string name="settings_simkl_playback_target_title">Buka tajuk Simkl dalam</string>
-    <string name="settings_simkl_target_auto">Automatik</string>
-    <string name="settings_simkl_target_search">Carian Android TV</string>
-    <string name="settings_simkl_pin_dialog_title">Sambungkan Simkl melalui PIN</string>
-    <string name="settings_simkl_pin_loading">Meminta kod PIN…</string>
-    <string name="settings_simkl_pin_instructions">Buka %1$s pada telefon atau pelayar anda dan masukkan kod ini:</string>
-    <string name="settings_simkl_pin_waiting">Menunggu pengesahan (%1$ds)… Tekan Kembali untuk batal.</string>
-    <string name="settings_simkl_pin_expired">Kod PIN tamat tempoh. Cuba lagi.</string>
-    <string name="settings_simkl_pin_error">Tidak dapat menyambung ke Simkl. Semak rangkaian anda dan cuba lagi.</string>
-    <string name="settings_simkl_pin_error_http">Tidak dapat mencapai Simkl (HTTP %1$d). Semak rangkaian anda dan cuba lagi.</string>
-    <string name="settings_simkl_pin_retry">PIN Baharu</string>
-    <string name="settings_simkl_qr_desc">Kod QR untuk membuka halaman PIN Simkl</string>
-    <string name="settings_simkl_qr_hint">Halakan kamera telefon anda ke kod</string>
-    <string name="settings_simkl_qr_loading">Menjana kod QR…</string>
     <string name="settings_dominant_icon_accent_title">Serlahan Warna Dominan Ikon</string>
     <string name="settings_dominant_icon_accent_desc">Menyesuaikan gelang fokus kad dengan palet warna ikon aplikasi</string>
     <string name="settings_media_island_title">Pulau Media Dinamik</string>
     <string name="settings_media_island_desc">Memaparkan kawalan main balik padat di tengah semasa media dimainkan</string>
-    <string name="settings_topbar_vpn_badge_title">Perisai Pantas VPN di Bar Atas</string>
+    <string name="settings_topbar_vpn_badge_title">Pintasan VPN di bar atas</string>
     <string name="settings_topbar_vpn_badge_desc">Memaparkan perisai status VPN di sebelah Tetapan</string>
     <string name="settings_expressive_focus_scale_title">Skala Jelas pada Fokus D-Pad</string>
     <string name="settings_expressive_focus_scale_desc">Membesarkan kad dan cip berfokus secara lembut tanpa memotong gelang fokus</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">Seimbang</string>
     <string name="settings_memory_profile_ultra_light">Ultra-Ringan</string>
     <string name="settings_acc_icons_title">Ikon &amp; Jubin Aplikasi</string>
-    <string name="settings_acc_motion_title">Gerakan &amp; Fokus D-Pad</string>
     <string name="settings_acc_dream_title">Penyelamat Skrin (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">Kad Utama, Format &amp; TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Akaun Simkl &amp; Main Balik</string>
+    <string name="settings_acc_wn_hero_title">Persembahan &amp; Kad</string>
     <string name="settings_acc_debloat_title">Sambungan PureG Clean Bridge</string>
     <string name="settings_acc_ram_title">Memori &amp; Prestasi</string>
     <string name="settings_acc_launcher_title">Butang Utama &amp; Pelancar Asal</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">Storan setempat, tiada penjejakan dan penggunaan kebenaran telus (boleh dibaca luar talian)</string>
     <string name="about_privacy_policy_open_badge">Baca</string>
     <string name="privacy_policy_section_local_title">1. Storan Setempat Sepenuhnya &amp; Tiada Penjejakan</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher tidak mengumpul, menjual atau berkongsi data peribadi, serta tiada iklan, Firebase Analytics atau telemetri. Keutamaan, folder, aplikasi tersembunyi dan pemetaan alat kawalan kekal di TV anda. Token Simkl dan TMDB pilihan disimpan secara tersulit menggunakan Android Keystore (AES-GCM).</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher tidak mengumpul, menjual atau berkongsi data peribadi serta tiada iklan, Firebase Analytics atau telemetri. Keutamaan, folder, apl tersembunyi dan pemetaan alat kawalan jauh kekal di TV anda. Token TMDB pilihan disulitkan dengan Android Keystore (AES-GCM).</string>
     <string name="privacy_policy_section_network_title">2. Sambungan Luaran Pilihan (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">Permintaan luaran hanya berlaku bagi ciri yang anda aktifkan: Open-Meteo untuk ramalan cuaca bandar yang dipilih secara manual (tiada GPS atau lokasi IP automatik), Simkl (PIN OAuth2 pilihan) untuk Teruskan Menonton, TMDB (token peribadi pilihan) untuk memperkaya karya seni dan URL mesej .txt peribadi pilihan.</string>
+    <string name="privacy_policy_section_network_body">Permintaan luaran hanya berlaku untuk ciri yang anda aktifkan: Open-Meteo bagi cuaca bandar pilihan manual (tiada GPS atau lokasi IP), TMDB (token peribadi pilihan) untuk kulit imej dan URL .txt peribadi pilihan bagi mesej.</string>
     <string name="privacy_policy_section_permissions_title">3. Kebenaran Sensitif</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService adalah pilihan, mengisytiharkan canRetrieveWindowContent=false, dan digunakan semata-mata untuk mengesan butang Utama serta kekunci alat kawalan yang dipetakan semula tanpa membaca kandungan skrin. NotificationListenerService hanya membaca metadata main balik media aktif (tajuk/artis) dan tidak pernah membaca pemberitahuan peribadi. QUERY_ALL_PACKAGES digunakan secara eksklusif untuk menyenaraikan dan melancarkan aplikasi TV yang dipasang. REQUEST_DELETE_PACKAGES hanya digunakan apabila anda memilih untuk menyahpasang aplikasi daripada menu konteks.</string>
     <string name="privacy_policy_section_control_title">4. Kawalan Anda &amp; Pemadaman Data</string>
-    <string name="privacy_policy_section_control_body">Anda boleh memutuskan sambungan Simkl, membuang token TMDB, mengosongkan bandar cuaca, membatalkan kebenaran Android TV atau mengosongkan data aplikasi pada bila-bila masa.</string>
+    <string name="privacy_policy_section_control_body">Anda boleh membuang token TMDB, mengosongkan bandar cuaca, membatalkan kebenaran Android TV atau mengosongkan data apl pada bila-bila masa.</string>
     <string name="privacy_policy_url_label">Pautan awam rasmi</string>
     <string name="accessibility_disclosure_title">Pendedahan Perkhidmatan Kebolehaksesan</string>
     <string name="accessibility_disclosure_body">PureG Launcher meminta kebenaran Kebolehaksesan Android TV pilihan semata-mata untuk mengesan apabila anda menekan butang Utama (dan kekunci alat kawalan yang anda petakan semula) bagi membuka PureG Launcher.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">Kebenaran ini adalah pilihan sepenuhnya. Jika ditolak, PureG Launcher kekal 100% boleh digunakan dan anda boleh mengaktifkannya secara manual kemudian dalam Tetapan.</string>
     <string name="accessibility_disclosure_accept">Terima dan buka tetapan</string>
     <string name="accessibility_disclosure_decline">Tolak / Bukan sekarang</string>
-    <string name="settings_simkl_pin_offline_error">Tiada sambungan internet. Semak rangkaian anda dan cuba lagi.</string>
     <string name="dw_city_dialog_no_results_title">Tiada bandar ditemui</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">Dalam baris gilir anda</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">Sambung ke Wi-Fi atau Ethernet untuk menerima foto</string>
     <string name="dw_qr_dialog_status_error">Tidak dapat memulakan pelayan tempatan</string>
     <string name="dw_qr_dialog_cancel">Batal</string>
+    <string name="settings_weather_section_title">Cuaca</string>
+    <string name="screensaver_open_system_settings">Tetapkan sebagai penyelamat skrin sistem</string>
+    <string name="settings_acc_wn_metadata_title">Data meta</string>
+    <string name="settings_integrations_maintenance_title">Integrasi &amp; Penyelenggaraan</string>
+    <string name="settings_updates_section_title">Kemas kini</string>
 </resources>

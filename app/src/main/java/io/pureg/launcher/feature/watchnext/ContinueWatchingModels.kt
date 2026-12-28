@@ -3,11 +3,10 @@ package io.pureg.launcher.feature.watchnext
 import androidx.compose.runtime.Immutable
 
 /**
- * Origem do item na linha "Continuar a Ver" (preparada para a Fase 2 com SIMKL).
+ * Origem do item na linha "Continuar a Ver" (canais nativos WatchNext do Android TV).
  */
 enum class ContinueWatchingSourceType {
     WATCH_NEXT,
-    SIMKL,
 }
 
 /**
@@ -30,7 +29,6 @@ data class ContinueWatchingItem(
     val fallbackImageUri: String? = null,
     val tmdbId: Int? = null,
     val imdbId: String? = null,
-    val simklId: Long? = null,
     val mediaType: String? = null,
     val backdropUrl: String? = null,
     val posterUrl: String? = null,

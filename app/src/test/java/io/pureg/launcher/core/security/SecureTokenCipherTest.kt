@@ -40,30 +40,26 @@ class SecureTokenCipherTest {
     }
 
     @Test
-    fun `cifra e decifra tokens Simkl e TMDB em round-trip com IV unico por operacao`() {
+    fun `cifra e decifra tokens TMDB em round-trip com IV unico por operacao`() {
         val cipher = SecureTokenCipher(InMemoryAesKeyProvider())
-        val simklToken = "<TOKEN_DE_TESTE>_simkl_987654"
         val tmdbToken = "<TOKEN_DE_TESTE>_tmdb_jwt_exemplo"
 
-        val encSimkl1 = cipher.encrypt(simklToken)
-        val encSimkl2 = cipher.encrypt(simklToken)
-        val encTmdb = cipher.encrypt(tmdbToken)
+        val encTmdb1 = cipher.encrypt(tmdbToken)
+        val encTmdb2 = cipher.encrypt(tmdbToken)
 
-        assertTrue(cipher.isEncrypted(encSimkl1))
-        assertTrue(cipher.isEncrypted(encTmdb))
-        assertFalse(encSimkl1.contains(simklToken))
-        assertFalse(encTmdb.contains(tmdbToken))
-        assertNotEquals("Cada cifragem deve gerar um IV distinto", encSimkl1, encSimkl2)
+        assertTrue(cipher.isEncrypted(encTmdb1))
+        assertTrue(cipher.isEncrypted(encTmdb2))
+        assertFalse(encTmdb1.contains(tmdbToken))
+        assertNotEquals("Cada cifragem deve gerar um IV distinto", encTmdb1, encTmdb2)
 
-        assertEquals(simklToken, cipher.decrypt(encSimkl1))
-        assertEquals(simklToken, cipher.decrypt(encSimkl2))
-        assertEquals(tmdbToken, cipher.decrypt(encTmdb))
+        assertEquals(tmdbToken, cipher.decrypt(encTmdb1))
+        assertEquals(tmdbToken, cipher.decrypt(encTmdb2))
     }
 
     @Test
     fun `migra transparentemente tokens legados em texto simples sem desconectar a sessao`() {
         val cipher = SecureTokenCipher(InMemoryAesKeyProvider())
-        val legacyPlaintext = "<TOKEN_DE_TESTE>_legado_simkl"
+        val legacyPlaintext = "<TOKEN_DE_TESTE>_legado_tmdb"
 
         assertFalse(cipher.isEncrypted(legacyPlaintext))
         assertTrue(cipher.needsEncryptionMigration(legacyPlaintext))

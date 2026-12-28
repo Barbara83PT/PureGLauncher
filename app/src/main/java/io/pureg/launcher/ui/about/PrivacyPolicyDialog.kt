@@ -52,7 +52,7 @@ import androidx.tv.material3.Text
 import com.google.zxing.common.BitMatrix
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
-import io.pureg.launcher.core.qr.SimklQrWriter
+import io.pureg.launcher.core.qr.PureGQrWriter
 import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
@@ -86,7 +86,7 @@ fun PrivacyPolicyDialog(
 
     LaunchedEffect(policyUrl) {
         qrMatrix = withContext(Dispatchers.Default) {
-            SimklQrWriter.encode(policyUrl, sizePx = 180)
+            PureGQrWriter.encode(policyUrl, sizePx = 180)
         }
     }
 

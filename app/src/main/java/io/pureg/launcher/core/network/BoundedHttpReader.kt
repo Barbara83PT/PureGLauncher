@@ -19,7 +19,7 @@ import java.net.HttpURLConnection
  */
 object BoundedHttpReader {
 
-    /** Teto generoso para JSON de bibliotecas (Simkl/TMDB): 4 MB. */
+    /** Teto generoso para JSON de metadados (TMDB): 4 MB. */
     const val MAX_JSON_BYTES: Int = 4 * 1024 * 1024
 
     /** Teto para feeds de texto pequenos (mensagem pessoal): 512 KB. */

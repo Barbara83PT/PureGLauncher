@@ -6,13 +6,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.pureg.launcher.R
+import io.pureg.launcher.core.system.SystemIntentHelper
 import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
 import io.pureg.launcher.feature.wallpaper.domain.SkyMotionMode
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.wallpaper.ui.WallpaperSettingsScreen
+import io.pureg.launcher.feature.wallpaper.ui.WallpaperWeatherCards
 import io.pureg.launcher.ui.LauncherUiState
 import io.pureg.launcher.ui.screens.LocalSettingsTopBarFocusRequester
 import io.pureg.launcher.ui.screens.SettingsActionCard
@@ -24,8 +27,8 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
  * Painel modular **Fundo & Protetor de Ecrã** (`BACKGROUND_LOCK`):
- * reúne Wallpaper Dinâmico/Estático, cidade meteorológica simplificada,
- * pré-visualização e elementos do Protetor de Ecrã PureG + atalho único do sistema.
+ * reúne Wallpaper Dinâmico/Estático (estático visível apenas com dinâmico desligado),
+ * subcabeçalho dedicado de Meteorologia e Protetor de Ecrã PureG com atalho direto do sistema.
  */
 @Composable
 internal fun WallpaperLockSettingsPane(
@@ -50,7 +53,9 @@ internal fun WallpaperLockSettingsPane(
     onDreamWeekdayToggle: (Boolean) -> Unit,
     onDreamWeatherToggle: (Boolean) -> Unit,
     onDreamNowPlayingToggle: (Boolean) -> Unit,
+    onActionUnavailable: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     val scheme = LocalPureGVisualScheme.current
     val dummyFirstRequester = remember { FocusRequester() }
     val dreamConfig = uiState.screensaverConfig
@@ -60,7 +65,7 @@ internal fun WallpaperLockSettingsPane(
         stringResource(R.string.screensaver_status_not_selected, dreamConfig.enabledElementCount)
     }
 
-    // 1. Wallpaper Dinâmico & Estático
+    // 1. Wallpaper Dinâmico & Estático (chips de fundo estático só com Wallpaper Dinâmico desligado)
     SettingsSectionGroup(
         title = stringResource(R.string.settings_nav_dynamic_wallpaper),
         showTopDivider = false,
@@ -83,6 +88,7 @@ internal fun WallpaperLockSettingsPane(
                 modifier = Modifier.fillMaxWidth(),
                 onFirstItemPlaced = onFirstItemPlaced,
                 embedInParentScroll = true,
+                showWeatherSection = false,
                 staticWallpaperSlot = {
                     SettingsChipSelectorRow(
                         title = stringResource(R.string.settings_static_wp_title),
@@ -101,19 +107,37 @@ internal fun WallpaperLockSettingsPane(
         }
     }
 
-    // 2. Protetor de Ecrã PureG & Ecrã de Bloqueio
+    // 2. Meteorologia (Cidade e Localização + Sincronização Meteorológica)
+    SettingsSectionGroup(title = stringResource(R.string.settings_weather_section_title)) {
+        CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+            WallpaperWeatherCards(
+                uiState = uiState.dynamicWallpaperUiState,
+                backToLeftFocusRequester = activeCategoryRequester,
+                onOpenCityPicker = onOpenCityPicker,
+                onRefreshNow = onDynamicWallpaperRefreshNow,
+            )
+        }
+    }
+
+    // 3. Proteção de Ecrã (PureG Dream)
     SettingsSectionGroup(title = stringResource(R.string.settings_acc_dream_title)) {
         CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-            val showSetDefaultDream = !dreamConfig.isSelectedInSystem
-            if (showSetDefaultDream) {
-                SettingsActionCard(
-                    title = stringResource(R.string.screensaver_set_default_now),
-                    subtitle = dreamSubtitle,
-                    iconRes = R.drawable.ic_screensaver,
-                    accentColor = scheme.secondary,
-                    onClick = onSetAsSystemDream,
-                )
-            }
+            SettingsActionCard(
+                title = stringResource(R.string.screensaver_open_system_settings),
+                subtitle = dreamSubtitle,
+                iconRes = R.drawable.ic_screensaver,
+                accentColor = if (dreamConfig.isSelectedInSystem) scheme.secondary else scheme.primary,
+                trailingBadge = if (dreamConfig.isSelectedInSystem) {
+                    stringResource(R.string.common_active)
+                } else {
+                    null
+                },
+                onClick = {
+                    if (!SystemIntentHelper.openDreamSettings(context)) {
+                        onActionUnavailable()
+                    }
+                },
+            )
             SettingsActionCard(
                 title = stringResource(R.string.screensaver_preview),
                 subtitle = stringResource(R.string.settings_screensaver_title),

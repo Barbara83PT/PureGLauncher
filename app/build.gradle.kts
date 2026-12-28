@@ -74,8 +74,8 @@ android {
         applicationId = "io.pureg.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 23
-        versionName = "1.0.0.23"
+        versionCode = 24
+        versionName = "1.0.0.24"
         // Rótulo por omissão (release): recurso localizado; Debug sobrepõe com texto fixo.
         manifestPlaceholders["appLabel"] = "@string/app_name"
 
@@ -92,18 +92,6 @@ android {
         )
 
         buildConfigField("boolean", "HAS_DEBLOAT_MODULE", "false")
-
-        val localProps = Properties().apply {
-            val f = rootProject.file("local.properties")
-            if (f.exists()) f.inputStream().use { load(it) }
-        }
-        val simklClientId = (
-            System.getenv("PURE_G_SIMKL_CLIENT_ID")?.takeIf { it.isNotBlank() }
-                ?: (project.findProperty("PURE_G_SIMKL_CLIENT_ID") as? String)?.takeIf { it.isNotBlank() }
-                ?: localProps.getProperty("PURE_G_SIMKL_CLIENT_ID")?.takeIf { it.isNotBlank() }
-                ?: "96abf384b5e59a970399d4bb4e6e5f7a201983b21731fd5f021df646275a4c8d"
-            ).replace("\"", "")
-        buildConfigField("String", "SIMKL_CLIENT_ID", "\"$simklClientId\"")
     }
 
     flavorDimensions += "distribution"
@@ -218,7 +206,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
 
-    // QR Code do fluxo Simkl (apenas o escritor, sem leitor de câmara)
+    // QR Code (fotos personalizadas, política de privacidade e doações; apenas escritor)
     implementation(libs.zxing.core)
 
     testImplementation(libs.junit)

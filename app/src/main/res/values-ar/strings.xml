@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">ملصق (2:3)</string>
     <string name="settings_watch_next_hero_title">خلفيات سينمائية في متابعة المشاهدة</string>
     <string name="settings_watch_next_hero_desc">عرض خلفية w1280 بملء الشاشة ومعلومات العنوان عند التركيز على بطاقة في متابعة المشاهدة (معطّل في الوضع الخفيف جداً).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">صورة خلفية كاملة خلف الشريط العلوي</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">يملأ 100% من المنطقة العلوية خلف شريط التنقّل دون شريط أبيض في متابعة المشاهدة.</string>
     <string name="home_continue_watching_progress">متابعة · %1$d%%</string>
     <string name="home_continue_watching_play">تشغيل</string>
     <string name="settings_tmdb_token_clear">مسح</string>
     <string name="settings_tmdb_enrichment_title">إثراء TMDB</string>
     <string name="settings_tmdb_enrichment_desc">إيقاف مؤقت أو استئناف إثراء بيانات TMDB دون حذف الرمز المحفوظ.</string>
-    <string name="settings_tmdb_token_title">رمز وصول القراءة لـ TMDB</string>
+    <string name="settings_tmdb_token_title">رمز قراءة TMDB (اختياري)</string>
     <string name="settings_tmdb_token_rejected_desc">رفض TMDB هذا الرمز. افتح لاستبداله.</string>
     <string name="settings_tmdb_token_rejected_badge">مرفوض</string>
     <string name="weather_stale">بيانات قديمة</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">مُعَدّ · يثري الخلفيات والشعارات والتقييمات والملخّصات.</string>
     <string name="settings_tmdb_token_desc_unset">اختياري · يستخدم صور المشاهدة التالية فقط دون رمز.</string>
     <string name="settings_tmdb_token_dialog_hint">الصق رمز وصول القراءة الاختياري لـ TMDB v4. اتركه فارغاً لاستخدام صور المشاهدة التالية فقط.</string>
-    <string name="settings_simkl_sync_now">مزامنة Simkl الآن</string>
-    <string name="settings_simkl_sync_desc">بدء مزامنة فورية لأفلامك ومسلسلاتك والأنمي من Simkl.</string>
-    <string name="settings_simkl_syncing">جارٍ مزامنة Simkl…</string>
-    <string name="settings_simkl_sync_success">اكتملت مزامنة Simkl: تم تحديث %1$d عنصر.</string>
-    <string name="settings_simkl_sync_no_account">حساب Simkl غير متصل. استخدم «ربط حساب Simkl (PIN)» أولاً.</string>
-    <string name="settings_simkl_sync_error">فشلت مزامنة Simkl: %1$s</string>
     <string name="settings_auto_update_check_title">التحقّق من التحديثات عند التشغيل</string>
     <string name="settings_auto_update_check_desc">يتحقّق من وجود إصدارات موقّعة جديدة مرة واحدة كل 24 ساعة كحد أقصى.</string>
     <string name="update_banner_title">يتوفر الإصدار الجديد %1$s</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">قم بتثبيت PureG Launcher على زر الصفحة الرئيسية</string>
     <string name="onboarding_all_languages_btn">جميع لغات Android TV الـ 43</string>
     <string name="about_tmdb_disclaimer">يستخدم هذا المنتج واجهة برمجة تطبيقات TMDB، لكنه غير معتمد ولا مصادق عليه من قِبل TMDB.</string>
-    <string name="settings_simkl_connect_title">ربط حساب Simkl (PIN)</string>
-    <string name="settings_simkl_disconnect_title">فصل حساب Simkl</string>
-    <string name="settings_simkl_connect_desc">زامن أفلامك ومسلسلاتك والأنمي قيد المشاهدة عبر رمز PIN لتلفاز Simkl.</string>
-    <string name="settings_simkl_connected_desc">متصل · اضغط للفصل ومسح ذاكرة Simkl المحلية.</string>
-    <string name="settings_simkl_missing_client_id">ربط Simkl غير متوفر في هذا الإصدار.</string>
-    <string name="settings_simkl_playback_target_title">فتح عناوين Simkl في</string>
-    <string name="settings_simkl_target_auto">تلقائي</string>
-    <string name="settings_simkl_target_search">بحث Android TV</string>
-    <string name="settings_simkl_pin_dialog_title">ربط Simkl عبر PIN</string>
-    <string name="settings_simkl_pin_loading">جارٍ طلب رمز PIN…</string>
-    <string name="settings_simkl_pin_instructions">افتح %1$s على هاتفك أو المتصفّح وأدخل هذا الرمز:</string>
-    <string name="settings_simkl_pin_waiting">بانتظار التأكيد (%1$ds)… اضغط رجوع للإلغاء.</string>
-    <string name="settings_simkl_pin_expired">انتهت صلاحية رمز PIN. حاول مجدداً.</string>
-    <string name="settings_simkl_pin_error">تعذّر الاتصال بـ Simkl. تحقّق من الشبكة وحاول مجدداً.</string>
-    <string name="settings_simkl_pin_error_http">تعذّر الوصول إلى Simkl (HTTP %1$d). تحقّق من الشبكة وحاول مجدداً.</string>
-    <string name="settings_simkl_pin_retry">PIN جديد</string>
-    <string name="settings_simkl_qr_desc">رمز QR لفتح صفحة PIN الخاصة بـ Simkl</string>
-    <string name="settings_simkl_qr_hint">وجّه كاميرا هاتفك نحو الرمز</string>
-    <string name="settings_simkl_qr_loading">جارٍ إنشاء QR…</string>
     <string name="settings_dominant_icon_accent_title">إبراز اللون السائد للأيقونة</string>
     <string name="settings_dominant_icon_accent_desc">يُكيّف إطار تركيز البطاقة مع ألوان أيقونة التطبيق</string>
     <string name="settings_media_island_title">جزيرة الوسائط الديناميكية</string>
     <string name="settings_media_island_desc">يعرض أزرار تحكّم مدمجة في الوسط أثناء تشغيل الوسائط</string>
-    <string name="settings_topbar_vpn_badge_title">درع VPN السريع في الشريط العلوي</string>
+    <string name="settings_topbar_vpn_badge_title">اختصار VPN في الشريط العلوي</string>
     <string name="settings_topbar_vpn_badge_desc">يعرض درع حالة VPN بجانب الإعدادات</string>
     <string name="settings_expressive_focus_scale_title">تكبير واضح عند تركيز D-Pad</string>
     <string name="settings_expressive_focus_scale_desc">يكبّر البطاقات والشرائح المركّز عليها برفق دون قصّ إطار التركيز</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">متوازن</string>
     <string name="settings_memory_profile_ultra_light">خفيف جداً</string>
     <string name="settings_acc_icons_title">أيقونات وبطاقات التطبيقات</string>
-    <string name="settings_acc_motion_title">الحركة وتركيز D-Pad</string>
     <string name="settings_acc_dream_title">شاشة التوقف (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">بطاقة العرض والتنسيق وTMDB</string>
-    <string name="settings_acc_wn_simkl_title">حساب Simkl والتشغيل</string>
+    <string name="settings_acc_wn_hero_title">العرض والبطاقات</string>
     <string name="settings_acc_debloat_title">جسر PureG Clean Bridge</string>
     <string name="settings_acc_ram_title">الذاكرة والأداء</string>
     <string name="settings_acc_launcher_title">زر الرئيسية والمشغّل الأصلي</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">تخزين محلي أولاً، دون أي تتبّع وبشفافية كاملة في الأذونات (قابلة للقراءة دون اتصال)</string>
     <string name="about_privacy_policy_open_badge">قراءة</string>
     <string name="privacy_policy_section_local_title">1. تخزين محلي صارم ودون تتبّع</string>
-    <string name="privacy_policy_section_local_body">لا يجمع PureG Launcher البيانات الشخصية ولا يبيعها ولا يشاركها، ولا يتضمّن إعلانات أو Firebase Analytics أو قياسات عن بُعد. تبقى التفضيلات والمجلّدات والتطبيقات المخفية وتعيينات جهاز التحكّم على تلفازك. تُحفظ رموز Simkl وTMDB الاختيارية مشفّرة عبر Android Keystore (AES-GCM).</string>
+    <string name="privacy_policy_section_local_body">لا يجمع PureG Launcher البيانات الشخصية ولا يبيعها ولا يشاركها، ولا يحتوي على إعلانات أو Firebase Analytics أو قياسات عن بُعد. تبقى التفضيلات والمجلدات والتطبيقات المخفية وتعيينات الريموت على التلفاز فقط. يُخزَّن رمز TMDB الاختياري مشفّرًا عبر Android Keystore (AES-GCM).</string>
     <string name="privacy_policy_section_network_title">2. اتصالات خارجية اختيارية (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">تحدث الطلبات الخارجية فقط للميزات التي تفعّلها: Open-Meteo لتوقعات الطقس للمدينة التي تختارها يدوياً (دون تحديد موقع تلقائي عبر GPS أو IP)، وSimkl (اختياري عبر OAuth2 PIN) لمتابعة المشاهدة، وTMDB (رمز شخصي اختياري) لإثراء الأغلفة والصور، ورابط رسالة .txt شخصي اختياري.</string>
+    <string name="privacy_policy_section_network_body">تتم الطلبات الخارجية فقط للميزات التي تفعّلها: Open-Meteo لطقس المدينة المختارة يدويًا (بدون GPS أو موقع IP)، وTMDB (رمز شخصي اختياري) للأغلفة، ورابط .txt شخصي اختياري للرسائل.</string>
     <string name="privacy_policy_section_permissions_title">3. الأذونات الحساسة</string>
     <string name="privacy_policy_section_permissions_body">خدمة AccessibilityService اختيارية وتصرح بـ canRetrieveWindowContent=false، وتُستخدم حصراً لاكتشاف زر الرئيسية وأزرار جهاز التحكّم المعاد تعيينها دون قراءة محتوى الشاشة. تقرأ NotificationListenerService بيانات الوسائط قيد التشغيل فقط (العنوان/الفنان) ولا تقرأ الإشعارات الشخصية أبداً. يُستخدم QUERY_ALL_PACKAGES حصراً لسرد وتشغيل تطبيقات التلفاز المثبّتة. يُستخدم REQUEST_DELETE_PACKAGES فقط عندما تختار إلغاء تثبيت تطبيق من قائمة الخيارات.</string>
     <string name="privacy_policy_section_control_title">4. تحكّمك وحذف البيانات</string>
-    <string name="privacy_policy_section_control_body">يمكنك فصل Simkl، أو إزالة رمز TMDB، أو مسح مدينة الطقس، أو إلغاء أذونات Android TV، أو مسح بيانات التطبيق في أي وقت.</string>
+    <string name="privacy_policy_section_control_body">يمكنك إزالة رمز TMDB أو مسح مدينة الطقس أو إلغاء أذونات Android TV أو مسح بيانات التطبيق في أي وقت.</string>
     <string name="privacy_policy_url_label">الرابط العام الرسمي</string>
     <string name="accessibility_disclosure_title">الإفصاح عن خدمة إمكانية الوصول</string>
     <string name="accessibility_disclosure_body">يطلب PureG Launcher إذن إمكانية الوصول الاختياري في Android TV فقط لاكتشاف الضغط على زر الرئيسية (وأي أزرار في جهاز التحكّم تختار إعادة تعيينها) لفتح PureG Launcher.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">هذا الإذن اختياري بالكامل. إذا رفضت، يظل PureG Launcher قابلاً للاستخدام بنسبة 100% ويمكنك تفعيله يدوياً لاحقاً من الإعدادات.</string>
     <string name="accessibility_disclosure_accept">موافقة وفتح الإعدادات</string>
     <string name="accessibility_disclosure_decline">رفض / ليس الآن</string>
-    <string name="settings_simkl_pin_offline_error">لا يوجد اتصال بالإنترنت. تحقّق من الشبكة وحاول مجدداً.</string>
     <string name="dw_city_dialog_no_results_title">لم يتم العثور على مدن</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">في قائمتك</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">اتصل بشبكة Wi-Fi أو Ethernet لاستلام الصور</string>
     <string name="dw_qr_dialog_status_error">تعذر تشغيل الخادم المحلي</string>
     <string name="dw_qr_dialog_cancel">إلغاء</string>
+    <string name="settings_weather_section_title">الطقس</string>
+    <string name="screensaver_open_system_settings">تعيين كشاشة توقف للنظام</string>
+    <string name="settings_acc_wn_metadata_title">البيانات الوصفية</string>
+    <string name="settings_integrations_maintenance_title">التكاملات والصيانة</string>
+    <string name="settings_updates_section_title">التحديثات</string>
 </resources>

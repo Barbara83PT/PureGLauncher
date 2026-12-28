@@ -11,7 +11,6 @@ class Stage3PreferencesFallbackTest {
     @Test
     fun `novas preferencias da Etapa 3 tem defaults retrocompativeis seguros`() {
         val defaults = LauncherPreferences()
-        assertTrue(defaults.watchNextBackdropEdgeToEdge)
         assertTrue(defaults.tmdbEnrichmentEnabled)
         assertTrue(defaults.autoCheckUpdatesOnStartup)
         assertEquals(WatchNextCardFormat.LANDSCAPE, defaults.watchNextCardFormat)

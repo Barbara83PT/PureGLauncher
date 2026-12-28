@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">ਪੋਸਟਰ (2:3)</string>
     <string name="settings_watch_next_hero_title">ਦੇਖਣਾ ਜਾਰੀ ਰੱਖੋ ਵਿੱਚ ਸਿਨੇਮਾ ਹੀਰੋ ਬੈਕਡ੍ਰੌਪ</string>
     <string name="settings_watch_next_hero_desc">ਦੇਖਣਾ ਜਾਰੀ ਰੱਖੋ ਕਾਰਡ ਉੱਤੇ ਫ਼ੋਕਸ ਕਰਦੇ ਸਮੇਂ ਪੂਰੀ-ਸਕ੍ਰੀਨ w1280 ਬੈਕਡ੍ਰੌਪ ਅਤੇ ਸਿਰਲੇਖ ਜਾਣਕਾਰੀ ਦਿਖਾਉਂਦਾ ਹੈ (ਅਲਟਰਾ-ਲਾਈਟ ਮੋਡ ਵਿੱਚ ਬੰਦ)।</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">ਸਿਖਰ ਬਾਰ ਪਿੱਛੇ ਪੂਰੀ-ਚੌੜਾਈ ਆਰਟਵਰਕ</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">ਦੇਖਣਾ ਜਾਰੀ ਰੱਖੋ ਵਿੱਚ ਕਿਸੇ ਚਿੱਟੀ ਪੱਟੀ ਤੋਂ ਬਿਨਾਂ ਨੈਵੀਗੇਸ਼ਨ ਬਾਰ ਦੇ ਪਿੱਛੇ ਉੱਪਰਲੇ ਹਿੱਸੇ ਦਾ 100% ਭਰਦਾ ਹੈ।</string>
     <string name="home_continue_watching_progress">ਜਾਰੀ ਰੱਖੋ · %1$d%%</string>
     <string name="home_continue_watching_play">ਚਲਾਓ</string>
     <string name="settings_tmdb_token_clear">ਸਾਫ਼ ਕਰੋ</string>
     <string name="settings_tmdb_enrichment_title">TMDB ਸੁਧਾਰ</string>
     <string name="settings_tmdb_enrichment_desc">ਆਪਣਾ ਸੁਰੱਖਿਅਤ ਟੋਕਨ ਮਿਟਾਏ ਬਿਨਾਂ TMDB API ਸੁਧਾਰ ਨੂੰ ਰੋਕੋ ਜਾਂ ਮੁੜ-ਚਾਲੂ ਕਰੋ।</string>
-    <string name="settings_tmdb_token_title">TMDB ਰੀਡ ਐਕਸੈਸ ਟੋਕਨ</string>
+    <string name="settings_tmdb_token_title">TMDB ਰੀਡ ਟੋਕਨ (ਵਿਕਲਪਿਕ)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB ਨੇ ਇਹ ਟੋਕਨ ਅਸਵੀਕਾਰ ਕਰ ਦਿੱਤਾ। ਬਦਲਣ ਲਈ ਖੋਲ੍ਹੋ।</string>
     <string name="settings_tmdb_token_rejected_badge">ਅਸਵੀਕਾਰ</string>
     <string name="weather_stale">ਪੁਰਾਣਾ ਡਾਟਾ</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">ਕੌਂਫ਼ਿਗਰ ਕੀਤਾ · ਬੈਕਡ੍ਰੌਪ, ਲੋਗੋ, ਰੇਟਿੰਗਾਂ ਅਤੇ ਸਾਰ ਨੂੰ ਸਮ੍ਰਿੱਧ ਕਰਦਾ ਹੈ।</string>
     <string name="settings_tmdb_token_desc_unset">ਵਿਕਲਪਿਕ · ਟੋਕਨ ਤੋਂ ਬਿਨਾਂ ਅੱਗੇ ਦੇਖੋ ਆਰਟਵਰਕ ਵਰਤਦਾ ਹੈ।</string>
     <string name="settings_tmdb_token_dialog_hint">ਆਪਣਾ ਵਿਕਲਪਿਕ TMDB v4 ਰੀਡ ਐਕਸੈਸ ਟੋਕਨ ਪੇਸਟ ਕਰੋ। ਸਿਰਫ਼ ਅੱਗੇ ਦੇਖੋ ਆਰਟਵਰਕ ਵਰਤਣ ਲਈ ਖਾਲੀ ਛੱਡੋ।</string>
-    <string name="settings_simkl_sync_now">ਹੁਣੇ Simkl ਸਿੰਕ ਕਰੋ</string>
-    <string name="settings_simkl_sync_desc">ਆਪਣੀਆਂ Simkl ਫ਼ਿਲਮਾਂ, ਸ਼ੋਅ ਅਤੇ ਐਨੀਮੇ ਦਾ ਤੁਰੰਤ ਸਿੰਕ ਸ਼ੁਰੂ ਕਰੋ।</string>
-    <string name="settings_simkl_syncing">Simkl ਸਿੰਕ ਹੋ ਰਿਹਾ ਹੈ…</string>
-    <string name="settings_simkl_sync_success">Simkl ਸਿੰਕ ਪੂਰਾ ਹੋਇਆ: %1$d ਆਈਟਮਾਂ ਅੱਪਡੇਟ ਹੋਈਆਂ।</string>
-    <string name="settings_simkl_sync_no_account">Simkl ਖਾਤਾ ਕਨੈਕਟ ਨਹੀਂ ਹੈ। ਪਹਿਲਾਂ \"Simkl ਖਾਤਾ ਕਨੈਕਟ ਕਰੋ (PIN)\" ਦੀ ਵਰਤੋਂ ਕਰੋ।</string>
-    <string name="settings_simkl_sync_error">Simkl ਸਿੰਕ ਅਸਫਲ ਰਿਹਾ: %1$s</string>
     <string name="settings_auto_update_check_title">ਸ਼ੁਰੂਆਤ ਸਮੇਂ ਅੱਪਡੇਟ ਜਾਂਚੋ</string>
     <string name="settings_auto_update_check_desc">ਹਰ 24 ਘੰਟਿਆਂ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ ਇੱਕ ਵਾਰ ਨਵੇਂ ਦਸਤਖ਼ਤ ਕੀਤੇ ਸੰਸਕਰਣਾਂ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ।</string>
     <string name="update_banner_title">ਨਵਾਂ ਸੰਸਕਰਣ %1$s ਉਪਲਬਧ</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">PureG Launcher ਨੂੰ ਹੋਮ ਬਟਨ \'ਤੇ ਪਿੰਨ ਕਰੋ</string>
     <string name="onboarding_all_languages_btn">ਸਾਰੀਆਂ 43 Android TV ਭਾਸ਼ਾਵਾਂ</string>
     <string name="about_tmdb_disclaimer">ਇਹ ਉਤਪਾਦ TMDB API ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ, ਪਰ ਇਹ TMDB ਵੱਲੋਂ ਸਮਰਥਿਤ ਜਾਂ ਪ੍ਰਮਾਣਿਤ ਨਹੀਂ ਹੈ।</string>
-    <string name="settings_simkl_connect_title">Simkl ਖਾਤਾ ਕਨੈਕਟ ਕਰੋ (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Simkl ਖਾਤਾ ਡਿਸਕਨੈਕਟ ਕਰੋ</string>
-    <string name="settings_simkl_connect_desc">Simkl TV PIN ਰਾਹੀਂ ਆਪਣੀਆਂ ਚੱਲ ਰਹੀਆਂ ਫ਼ਿਲਮਾਂ, ਸ਼ੋਅ ਅਤੇ ਐਨੀਮੇ ਸਿੰਕ ਕਰੋ।</string>
-    <string name="settings_simkl_connected_desc">ਕਨੈਕਟ ਕੀਤਾ · ਡਿਸਕਨੈਕਟ ਕਰਨ ਅਤੇ ਸਥਾਨਕ Simkl ਕੈਸ਼ ਸਾਫ਼ ਕਰਨ ਲਈ ਕਲਿੱਕ ਕਰੋ।</string>
-    <string name="settings_simkl_missing_client_id">ਇਸ ਬਿਲਡ ਵਿੱਚ Simkl ਕਨੈਕਸ਼ਨ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।</string>
-    <string name="settings_simkl_playback_target_title">Simkl ਸਿਰਲੇਖ ਇਸ ਵਿੱਚ ਖੋਲ੍ਹੋ</string>
-    <string name="settings_simkl_target_auto">ਸਵੈਚਲਿਤ</string>
-    <string name="settings_simkl_target_search">Android TV ਖੋਜ</string>
-    <string name="settings_simkl_pin_dialog_title">PIN ਰਾਹੀਂ Simkl ਕਨੈਕਟ ਕਰੋ</string>
-    <string name="settings_simkl_pin_loading">PIN ਕੋਡ ਦੀ ਬੇਨਤੀ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ…</string>
-    <string name="settings_simkl_pin_instructions">ਆਪਣੇ ਫ਼ੋਨ ਜਾਂ ਬ੍ਰਾਊਜ਼ਰ ਉੱਤੇ %1$s ਖੋਲ੍ਹੋ ਅਤੇ ਇਹ ਕੋਡ ਦਰਜ ਕਰੋ:</string>
-    <string name="settings_simkl_pin_waiting">ਪੁਸ਼ਟੀ ਦੀ ਉਡੀਕ ਹੈ (%1$ds)… ਰੱਦ ਕਰਨ ਲਈ ਬੈਕ ਦਬਾਓ।</string>
-    <string name="settings_simkl_pin_expired">PIN ਕੋਡ ਦੀ ਮਿਆਦ ਖ਼ਤਮ ਹੋ ਗਈ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
-    <string name="settings_simkl_pin_error">Simkl ਨਾਲ ਕਨੈਕਟ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਆਪਣਾ ਨੈੱਟਵਰਕ ਜਾਂਚੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
-    <string name="settings_simkl_pin_error_http">Simkl ਤੱਕ ਪਹੁੰਚ ਨਹੀਂ ਹੋ ਸਕੀ (HTTP %1$d)। ਆਪਣਾ ਨੈੱਟਵਰਕ ਜਾਂਚੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
-    <string name="settings_simkl_pin_retry">ਨਵਾਂ PIN</string>
-    <string name="settings_simkl_qr_desc">Simkl PIN ਪੰਨਾ ਖੋਲ੍ਹਣ ਲਈ QR ਕੋਡ</string>
-    <string name="settings_simkl_qr_hint">ਆਪਣੇ ਫ਼ੋਨ ਦਾ ਕੈਮਰਾ ਕੋਡ ਵੱਲ ਕਰੋ</string>
-    <string name="settings_simkl_qr_loading">QR ਬਣਾਇਆ ਜਾ ਰਿਹਾ ਹੈ…</string>
     <string name="settings_dominant_icon_accent_title">ਮੁੱਖ ਆਈਕਨ ਰੰਗ ਹਾਈਲਾਈਟ</string>
     <string name="settings_dominant_icon_accent_desc">ਕਾਰਡ ਫ਼ੋਕਸ ਰਿੰਗ ਨੂੰ ਐਪ ਆਈਕਨ ਦੇ ਰੰਗ ਪੈਲੇਟ ਅਨੁਸਾਰ ਢਾਲਦਾ ਹੈ</string>
     <string name="settings_media_island_title">ਡਾਇਨਾਮਿਕ ਮੀਡੀਆ ਆਈਲੈਂਡ</string>
     <string name="settings_media_island_desc">ਮੀਡੀਆ ਚੱਲਦੇ ਸਮੇਂ ਵਿਚਕਾਰ ਕੰਪੈਕਟ ਪਲੇਬੈਕ ਨਿਯੰਤਰਣ ਦਿਖਾਉਂਦਾ ਹੈ</string>
-    <string name="settings_topbar_vpn_badge_title">ਸਿਖਰ ਬਾਰ ਵਿੱਚ ਤੇਜ਼ VPN ਸ਼ੀਲਡ</string>
+    <string name="settings_topbar_vpn_badge_title">ਉੱਪਰਲੀ ਪੱਟੀ ਵਿੱਚ VPN ਸ਼ਾਰਟਕੱਟ</string>
     <string name="settings_topbar_vpn_badge_desc">ਸੈਟਿੰਗਾਂ ਦੇ ਨਾਲ VPN ਸਥਿਤੀ ਸ਼ੀਲਡ ਦਿਖਾਉਂਦਾ ਹੈ</string>
     <string name="settings_expressive_focus_scale_title">D-Pad ਫ਼ੋਕਸ ਉੱਤੇ ਸਪੱਸ਼ਟ ਸਕੇਲ</string>
     <string name="settings_expressive_focus_scale_desc">ਫ਼ੋਕਸ ਰਿੰਗ ਕੱਟੇ ਬਿਨਾਂ ਫ਼ੋਕਸ ਕੀਤੇ ਕਾਰਡਾਂ ਅਤੇ ਚਿੱਪਾਂ ਨੂੰ ਹਲਕਾ ਜਿਹਾ ਵੱਡਾ ਕਰਦਾ ਹੈ</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">ਸੰਤੁਲਿਤ</string>
     <string name="settings_memory_profile_ultra_light">ਅਲਟਰਾ-ਲਾਈਟ</string>
     <string name="settings_acc_icons_title">ਐਪ ਆਈਕਨ ਅਤੇ ਟਾਈਲਾਂ</string>
-    <string name="settings_acc_motion_title">ਮੋਸ਼ਨ ਅਤੇ D-Pad ਫ਼ੋਕਸ</string>
     <string name="settings_acc_dream_title">ਸਕ੍ਰੀਨਸੇਵਰ (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">ਹੀਰੋ ਕਾਰਡ, ਫ਼ਾਰਮੈਟ ਅਤੇ TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Simkl ਖਾਤਾ ਅਤੇ ਪਲੇਬੈਕ</string>
+    <string name="settings_acc_wn_hero_title">ਪੇਸ਼ਕਾਰੀ ਅਤੇ ਕਾਰਡ</string>
     <string name="settings_acc_debloat_title">PureG Clean ਬ੍ਰਿਜ</string>
     <string name="settings_acc_ram_title">ਮੈਮੋਰੀ ਅਤੇ ਕਾਰਗੁਜ਼ਾਰੀ</string>
     <string name="settings_acc_launcher_title">ਹੋਮ ਬਟਨ ਅਤੇ ਸਟਾਕ ਲਾਂਚਰ</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">ਲੋਕਲ-ਫਸਟ ਸਟੋਰੇਜ, ਜ਼ੀਰੋ ਟਰੈਕਿੰਗ ਅਤੇ ਪਾਰਦਰਸ਼ੀ ਇਜਾਜ਼ਤਾਂ (ਆਫ਼ਲਾਈਨ ਪੜ੍ਹਨਯੋਗ)</string>
     <string name="about_privacy_policy_open_badge">ਪੜ੍ਹੋ</string>
     <string name="privacy_policy_section_local_title">1. ਪੂਰੀ ਤਰ੍ਹਾਂ ਸਥਾਨਕ ਸਟੋਰੇਜ ਅਤੇ ਜ਼ੀਰੋ ਟਰੈਕਿੰਗ</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher ਕੋਈ ਵੀ ਨਿੱਜੀ ਡਾਟਾ ਇਕੱਠਾ, ਵਿਕਰੀ ਜਾਂ ਸਾਂਝਾ ਨਹੀਂ ਕਰਦਾ, ਅਤੇ ਇਸ ਵਿੱਚ ਕੋਈ ਵਿਗਿਆਪਨ, Firebase Analytics ਜਾਂ ਟੈਲੀਮੈਟਰੀ ਨਹੀਂ ਹੈ। ਤਰਜੀਹਾਂ, ਫੋਲਡਰ, ਲੁਕਵੇਂ ਐਪਸ ਅਤੇ ਰਿਮੋਟ ਮੈਪਿੰਗ ਤੁਹਾਡੇ ਟੀਵੀ ਉੱਤੇ ਹੀ ਰਹਿੰਦੇ ਹਨ। ਵਿਕਲਪਿਕ Simkl ਅਤੇ TMDB ਟੋਕਨ Android Keystore (AES-GCM) ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਐਨਕ੍ਰਿਪਟ ਕੀਤੇ ਰੂਪ ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਕੀਤੇ ਜਾਂਦੇ ਹਨ।</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher ਨਿੱਜੀ ਡੇਟਾ ਇਕੱਠਾ, ਵੇਚਦਾ ਜਾਂ ਸਾਂਝਾ ਨਹੀਂ ਕਰਦਾ ਅਤੇ ਇਸ ਵਿੱਚ ਵਿਗਿਆਪਨ, Firebase Analytics ਜਾਂ ਟੈਲੀਮੈਟਰੀ ਨਹੀਂ ਹੈ। ਤਰਜੀਹਾਂ, ਫੋਲਡਰ, ਲੁਕੇ ਐਪ ਅਤੇ ਰਿਮੋਟ ਮੈਪਿੰਗ ਸਿਰਫ਼ ਟੀਵੀ ਉੱਤੇ ਰਹਿੰਦੇ ਹਨ। ਵਿਕਲਪਿਕ TMDB ਟੋਕਨ Android Keystore (AES-GCM) ਨਾਲ ਐਨਕ੍ਰਿਪਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।</string>
     <string name="privacy_policy_section_network_title">2. ਵਿਕਲਪਿਕ ਬਾਹਰੀ ਕਨੈਕਸ਼ਨ (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">ਬਾਹਰੀ ਬੇਨਤੀਆਂ ਸਿਰਫ਼ ਤੁਹਾਡੇ ਵੱਲੋਂ ਚਾਲੂ ਕੀਤੀਆਂ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਲਈ ਹੁੰਦੀਆਂ ਹਨ: ਤੁਹਾਡੇ ਵੱਲੋਂ ਹੱਥੀਂ ਚੁਣੇ ਗਏ ਸ਼ਹਿਰ ਦੇ ਮੌਸਮ ਦੀ ਭਵਿੱਖਬਾਣੀ ਲਈ Open-Meteo (ਕੋਈ ਸਵੈਚਲਿਤ GPS ਜਾਂ IP ਸਥਾਨ ਨਹੀਂ), ਦੇਖਣਾ ਜਾਰੀ ਰੱਖੋ ਲਈ Simkl (ਵਿਕਲਪਿਕ OAuth2 PIN), ਆਰਟਵਰਕ ਸੁਧਾਰ ਲਈ TMDB (ਵਿਕਲਪਿਕ ਨਿੱਜੀ ਟੋਕਨ), ਅਤੇ ਇੱਕ ਵਿਕਲਪਿਕ ਨਿੱਜੀ .txt ਸੁਨੇਹਾ URL।</string>
+    <string name="privacy_policy_section_network_body">ਬਾਹਰੀ ਬੇਨਤੀਆਂ ਸਿਰਫ਼ ਤੁਹਾਡੇ ਵੱਲੋਂ ਚਾਲੂ ਕੀਤੀਆਂ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਲਈ ਹੁੰਦੀਆਂ ਹਨ: ਹੱਥੀਂ ਚੁਣੇ ਸ਼ਹਿਰ ਦੇ ਮੌਸਮ ਲਈ Open-Meteo (GPS ਜਾਂ IP ਟਿਕਾਣਾ ਨਹੀਂ), ਕਵਰ ਚਿੱਤਰਾਂ ਲਈ TMDB (ਵਿਕਲਪਿਕ ਨਿੱਜੀ ਟोकਨ), ਅਤੇ ਸੁਨੇਹਿਆਂ ਲਈ ਵਿਕਲਪਿਕ .txt URL।</string>
     <string name="privacy_policy_section_permissions_title">3. ਸੰਵੇਦਨਸ਼ੀਲ ਇਜਾਜ਼ਤਾਂ</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService ਵਿਕਲਪਿਕ ਹੈ, canRetrieveWindowContent=false ਘੋਸ਼ਿਤ ਕਰਦਾ ਹੈ, ਅਤੇ ਸਕ੍ਰੀਨ ਸਮੱਗਰੀ ਪੜ੍ਹੇ ਬਿਨਾਂ ਸਿਰਫ਼ ਹੋਮ ਬਟਨ ਅਤੇ ਰੀਮੈਪ ਕੀਤੀਆਂ ਰਿਮੋਟ ਕੁੰਜੀਆਂ ਦੀ ਪਛਾਣ ਕਰਨ ਲਈ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ। NotificationListenerService ਸਿਰਫ਼ ਸਰਗਰਮ ਮੀਡੀਆ ਪਲੇਬੈਕ ਮੈਟਾਡਾਟਾ (ਸਿਰਲੇਖ/ਕਲਾਕਾਰ) ਪੜ੍ਹਦਾ ਹੈ ਅਤੇ ਕਦੇ ਵੀ ਨਿੱਜੀ ਸੂਚਨਾਵਾਂ ਨਹੀਂ ਪੜ੍ਹਦਾ। QUERY_ALL_PACKAGES ਦੀ ਵਰਤੋਂ ਸਿਰਫ਼ ਇੰਸਟਾਲ ਕੀਤੇ ਟੀਵੀ ਐਪਸ ਦੀ ਸੂਚੀ ਬਣਾਉਣ ਅਤੇ ਚਲਾਉਣ ਲਈ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। REQUEST_DELETE_PACKAGES ਦੀ ਵਰਤੋਂ ਸਿਰਫ਼ ਉਦੋਂ ਕੀਤੀ ਜਾਂਦੀ ਹੈ ਜਦੋਂ ਤੁਸੀਂ ਸੰਦਰਭ ਮੀਨੂ ਤੋਂ ਕਿਸੇ ਐਪ ਨੂੰ ਅਣਇੰਸਟਾਲ ਕਰਨਾ ਚੁਣਦੇ ਹੋ।</string>
     <string name="privacy_policy_section_control_title">4. ਤੁਹਾਡਾ ਨਿਯੰਤਰਣ ਅਤੇ ਡਾਟਾ ਮਿਟਾਉਣਾ</string>
-    <string name="privacy_policy_section_control_body">ਤੁਸੀਂ ਕਿਸੇ ਵੀ ਸਮੇਂ Simkl ਨੂੰ ਡਿਸਕਨੈਕਟ ਕਰ ਸਕਦੇ ਹੋ, ਆਪਣਾ TMDB ਟੋਕਨ ਹਟਾ ਸਕਦੇ ਹੋ, ਮੌਸਮ ਦਾ ਸ਼ਹਿਰ ਸਾਫ਼ ਕਰ ਸਕਦੇ ਹੋ, Android TV ਇਜਾਜ਼ਤਾਂ ਰੱਦ ਕਰ ਸਕਦੇ ਹੋ ਜਾਂ ਐਪ ਡਾਟਾ ਸਾਫ਼ ਕਰ ਸਕਦੇ ਹੋ।</string>
+    <string name="privacy_policy_section_control_body">ਤੁਸੀਂ ਕਿਸੇ ਵੀ ਸਮੇਂ TMDB ਟੋਕਨ ਹਟਾ ਸਕਦੇ ਹੋ, ਮੌਸਮ ਸ਼ਹਿਰ ਸਾਫ਼ ਕਰ ਸਕਦੇ ਹੋ, Android TV ਇਜਾਜ਼ਤਾਂ ਰੱਦ ਕਰ ਸਕਦੇ ਹੋ ਜਾਂ ਐਪ ਡੇਟਾ ਮਿਟਾ ਸਕਦੇ ਹੋ।</string>
     <string name="privacy_policy_url_label">ਅਧਿਕਾਰਤ ਜਨਤਕ URL</string>
     <string name="accessibility_disclosure_title">ਐਕਸੈਸਿਬਿਲਟੀ ਸੇਵਾ ਖੁਲਾਸਾ</string>
     <string name="accessibility_disclosure_body">PureG Launcher ਵਿਕਲਪਿਕ Android TV ਐਕਸੈਸਿਬਿਲਟੀ ਇਜਾਜ਼ਤ ਸਿਰਫ਼ ਇਹ ਪਛਾਣਨ ਲਈ ਮੰਗਦਾ ਹੈ ਕਿ ਤੁਸੀਂ ਹੋਮ ਬਟਨ (ਅਤੇ ਰਿਮੋਟ ਦੀਆਂ ਜਿਹੜੀਆਂ ਕੁੰਜੀਆਂ ਤੁਸੀਂ ਰੀਮੈਪ ਕਰਨੀਆਂ ਚੁਣਦੇ ਹੋ) ਕਦੋਂ ਦਬਾਉਂਦੇ ਹੋ, ਤਾਂ ਜੋ PureG Launcher ਖੋਲ੍ਹਿਆ ਜਾ ਸਕੇ।</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">ਇਹ ਇਜਾਜ਼ਤ ਪੂਰੀ ਤਰ੍ਹਾਂ ਵਿਕਲਪਿਕ ਹੈ। ਜੇ ਤੁਸੀਂ ਅਸਵੀਕਾਰ ਕਰਦੇ ਹੋ, ਤਾਂ PureG Launcher 100% ਵਰਤੋਂ ਯੋਗ ਰਹਿੰਦਾ ਹੈ ਅਤੇ ਤੁਸੀਂ ਇਸਨੂੰ ਬਾਅਦ ਵਿੱਚ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਹੱਥੀਂ ਚਾਲੂ ਕਰ ਸਕਦੇ ਹੋ।</string>
     <string name="accessibility_disclosure_accept">ਸਵੀਕਾਰ ਕਰੋ ਅਤੇ ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ</string>
     <string name="accessibility_disclosure_decline">ਅਸਵੀਕਾਰ ਕਰੋ / ਹੁਣੇ ਨਹੀਂ</string>
-    <string name="settings_simkl_pin_offline_error">ਕੋਈ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਨਹੀਂ। ਆਪਣਾ ਨੈੱਟਵਰਕ ਜਾਂਚੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
     <string name="dw_city_dialog_no_results_title">ਕੋਈ ਸ਼ਹਿਰ ਨਹੀਂ ਮਿਲਿਆ</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">ਤੁਹਾਡੀ ਕਤਾਰ ਵਿੱਚ</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">ਫ਼ੋਟੋਆਂ ਲੈਣ ਲਈ Wi-Fi ਜਾਂ Ethernet ਨਾਲ ਜੁੜੋ</string>
     <string name="dw_qr_dialog_status_error">ਲੋਕਲ ਸਰਵਰ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕਿਆ</string>
     <string name="dw_qr_dialog_cancel">ਰੱਦ ਕਰੋ</string>
+    <string name="settings_weather_section_title">ਮੌਸਮ</string>
+    <string name="screensaver_open_system_settings">ਸਿਸਟਮ ਸਕ੍ਰੀਨਸੇਵਰ ਵਜੋਂ ਸੈੱਟ ਕਰੋ</string>
+    <string name="settings_acc_wn_metadata_title">ਮੈਟਾਡੇਟਾ</string>
+    <string name="settings_integrations_maintenance_title">ਏਕੀਕਰਣ ਅਤੇ ਰੱਖ-ਰਖਾਅ</string>
+    <string name="settings_updates_section_title">ਅੱਪਡੇਟ</string>
 </resources>

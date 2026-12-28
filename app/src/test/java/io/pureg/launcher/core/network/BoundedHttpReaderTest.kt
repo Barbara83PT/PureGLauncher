@@ -75,7 +75,7 @@ class BoundedHttpReaderTest {
 
     @Test
     fun `tetos por defeito sao generosos para JSON e pequenos para feeds`() {
-        // JSON Simkl/TMDB: teto generoso para não truncar bibliotecas grandes.
+        // JSON TMDB: teto generoso para não truncar respostas grandes.
         assertTrue(BoundedHttpReader.MAX_JSON_BYTES >= 2 * 1024 * 1024)
         assertTrue(BoundedHttpReader.MAX_JSON_BYTES <= 8 * 1024 * 1024)
         // Feed de texto: continua pequeno (512 KB, como antes).

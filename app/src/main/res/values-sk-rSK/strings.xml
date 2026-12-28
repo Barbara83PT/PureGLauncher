@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">Plagát (2:3)</string>
     <string name="settings_watch_next_hero_title">Filmové pozadia Hero v Pokračovať v pozeraní</string>
     <string name="settings_watch_next_hero_desc">Zobraziť celoobrazovkové pozadie w1280 a informácie o titule pri výbere karty v Pokračovať v pozeraní (vypnuté v Ultraľahkom režime).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">Grafika na celú šírku za hornou lištou</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">Vyplní 100% hornej oblasti za navigačnou lištou bez bieleho pruhu v sekcii Pokračovať v pozeraní.</string>
     <string name="home_continue_watching_progress">Pokračovať · %1$d%%</string>
     <string name="home_continue_watching_play">Prehrať</string>
     <string name="settings_tmdb_token_clear">Vymazať</string>
     <string name="settings_tmdb_enrichment_title">Obohacovanie TMDB</string>
     <string name="settings_tmdb_enrichment_desc">Pozastavte alebo obnovte obohacovanie cez TMDB API bez vymazania uloženého tokenu.</string>
-    <string name="settings_tmdb_token_title">TMDB token na čítanie</string>
+    <string name="settings_tmdb_token_title">Token na čítanie TMDB (voliteľný)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB tento token odmietlo. Otvorte pre jeho nahradenie.</string>
     <string name="settings_tmdb_token_rejected_badge">Odmietnuté</string>
     <string name="weather_stale">staršie údaje</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">Nastavené · obohacuje pozadia, logá, hodnotenia a popisy.</string>
     <string name="settings_tmdb_token_desc_unset">Voliteľný · bez tokenu používa grafiku z Pokračovať v pozeraní.</string>
     <string name="settings_tmdb_token_dialog_hint">Vložte voliteľný TMDB v4 token na čítanie. Nechajte prázdne, ak chcete používať len grafiku z Pokračovať v pozeraní.</string>
-    <string name="settings_simkl_sync_now">Synchronizovať Simkl teraz</string>
-    <string name="settings_simkl_sync_desc">Spustiť okamžitú synchronizáciu filmov, seriálov a anime zo Simkl.</string>
-    <string name="settings_simkl_syncing">Synchronizácia Simkl…</string>
-    <string name="settings_simkl_sync_success">Synchronizácia Simkl dokončená: aktualizovaných %1$d položiek.</string>
-    <string name="settings_simkl_sync_no_account">Účet Simkl nie je pripojený. Najprv použite „Pripojiť účet Simkl (PIN)“.</string>
-    <string name="settings_simkl_sync_error">Synchronizácia Simkl zlyhala: %1$s</string>
     <string name="settings_auto_update_check_title">Kontrolovať aktualizácie pri spustení</string>
     <string name="settings_auto_update_check_desc">Hľadá nové podpísané verzie najviac raz za 24 hod.</string>
     <string name="update_banner_title">Dostupná nová verzia %1$s</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">Pripnite PureG Launcher na tlačidlo Domov</string>
     <string name="onboarding_all_languages_btn">Všetkých 43 jazykov Android TV</string>
     <string name="about_tmdb_disclaimer">Tento produkt používa rozhranie TMDB API, ale nie je schválený ani certifikovaný spoločnosťou TMDB.</string>
-    <string name="settings_simkl_connect_title">Pripojiť účet Simkl (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Odpojiť účet Simkl</string>
-    <string name="settings_simkl_connect_desc">Synchronizujte rozpozerané filmy, seriály a anime cez Simkl TV PIN.</string>
-    <string name="settings_simkl_connected_desc">Pripojené · kliknutím odpojíte a vymažete lokálnu vyrovnávaciu pamäť Simkl.</string>
-    <string name="settings_simkl_missing_client_id">Pripojenie k Simkl nie je v tejto verzii dostupné.</string>
-    <string name="settings_simkl_playback_target_title">Otvárať tituly Simkl v</string>
-    <string name="settings_simkl_target_auto">Automaticky</string>
-    <string name="settings_simkl_target_search">Vyhľadávanie Android TV</string>
-    <string name="settings_simkl_pin_dialog_title">Pripojiť Simkl cez PIN</string>
-    <string name="settings_simkl_pin_loading">Vyžiadanie PIN kódu…</string>
-    <string name="settings_simkl_pin_instructions">Otvorte %1$s v telefóne alebo prehliadači a zadajte tento kód:</string>
-    <string name="settings_simkl_pin_waiting">Čakanie na potvrdenie (%1$ds)… Stlačením Späť zrušíte.</string>
-    <string name="settings_simkl_pin_expired">Platnosť PIN kódu vypršala. Skúste to znova.</string>
-    <string name="settings_simkl_pin_error">Nepodarilo sa pripojiť k Simkl. Skontrolujte sieť a skúste to znova.</string>
-    <string name="settings_simkl_pin_error_http">Nepodarilo sa spojiť so Simkl (HTTP %1$d). Skontrolujte sieť a skúste to znova.</string>
-    <string name="settings_simkl_pin_retry">Nový PIN</string>
-    <string name="settings_simkl_qr_desc">QR kód na otvorenie stránky Simkl PIN</string>
-    <string name="settings_simkl_qr_hint">Namierte fotoaparát telefónu na kód</string>
-    <string name="settings_simkl_qr_loading">Generovanie QR kódu…</string>
     <string name="settings_dominant_icon_accent_title">Zvýraznenie dominantnou farbou ikony</string>
     <string name="settings_dominant_icon_accent_desc">Prispôsobí rámček fokusu karty farebnej palete ikony aplikácie</string>
     <string name="settings_media_island_title">Dynamický mediálny ostrov</string>
     <string name="settings_media_island_desc">Zobrazuje kompaktné ovládanie prehrávania v strede počas prehrávania médií</string>
-    <string name="settings_topbar_vpn_badge_title">Rýchly štít VPN v hornej lište</string>
+    <string name="settings_topbar_vpn_badge_title">Skratka VPN v hornej lište</string>
     <string name="settings_topbar_vpn_badge_desc">Zobrazí štít stavu VPN vedľa Nastavení</string>
     <string name="settings_expressive_focus_scale_title">Výrazné zväčšenie pri fokuse D-Pad</string>
     <string name="settings_expressive_focus_scale_desc">Jemne zväčší vybrané karty a prvky bez orezania rámčeka fokusu</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">Vyvážený</string>
     <string name="settings_memory_profile_ultra_light">Ultraľahký</string>
     <string name="settings_acc_icons_title">Ikony a dlaždice aplikácií</string>
-    <string name="settings_acc_motion_title">Pohyb a fokus D-Pad</string>
     <string name="settings_acc_dream_title">Šetrič obrazovky (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">Karta Hero, formát a TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Účet Simkl a prehrávanie</string>
+    <string name="settings_acc_wn_hero_title">Zobrazenie a karty</string>
     <string name="settings_acc_debloat_title">Prepojenie PureG Clean</string>
     <string name="settings_acc_ram_title">Pamäť a výkon</string>
     <string name="settings_acc_launcher_title">Tlačidlo Domov a pôvodný launcher</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">Lokálne ukladanie, nulové sledovanie a transparentné povolenia (čitateľné offline)</string>
     <string name="about_privacy_policy_open_badge">Čítať</string>
     <string name="privacy_policy_section_local_title">1. Výhradne lokálne úložisko a nulové sledovanie</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher nezhromažďuje, nepredáva ani nezdieľa osobné údaje a neobsahuje žiadne reklamy, Firebase Analytics ani telemetriu. Predvoľby, priečinky, skryté aplikácie a mapovania ovládača zostávajú vo vašej TV. Voliteľné tokeny Simkl a TMDB sú uložené zašifrované pomocou Android Keystore (AES-GCM).</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher nezhromažďuje, nepredáva ani nezdieľa osobné údaje a neobsahuje reklamy, Firebase Analytics ani telemetriu. Predvoľby, priečinky, skryté aplikácie a mapovania zostávajú v TV. Voliteľný token TMDB je šifrovaný pomocou Android Keystore (AES-GCM).</string>
     <string name="privacy_policy_section_network_title">2. Voliteľné externé pripojenia (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">Externé požiadavky prebiehajú iba pri funkciách, ktoré povolíte: Open-Meteo pre predpoveď počasia manuálne vybraného mesta (bez automatickej polohy GPS alebo IP), Simkl (voliteľný OAuth2 PIN) pre Pokračovať v pozeraní, TMDB (voliteľný osobný token) na obohatenie grafík a voliteľná osobná adresa URL súboru .txt so správami.</string>
+    <string name="privacy_policy_section_network_body">Externé požiadavky prebiehajú iba pre zapnuté funkcie: Open-Meteo pre počasie ručne vybraného mesta (bez GPS a IP polohy), TMDB (voliteľný osobný token) pre obaly a voliteľnú URL súboru .txt pre správy.</string>
     <string name="privacy_policy_section_permissions_title">3. Citlivé povolenia</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService je voliteľný, deklaruje canRetrieveWindowContent=false a slúži výhradne na detekciu tlačidla Domov a premapovaných tlačidiel ovládača bez čítania obsahu obrazovky. NotificationListenerService číta iba metadáta aktívneho prehrávania médií (názov/interpret) a nikdy nečíta osobné oznámenia. QUERY_ALL_PACKAGES slúži výhradne na zobrazenie a spúšťanie nainštalovaných TV aplikácií. REQUEST_DELETE_PACKAGES sa používa len vtedy, keď sa rozhodnete odinštalovať aplikáciu z kontextovej ponuky.</string>
     <string name="privacy_policy_section_control_title">4. Vaša kontrola a mazanie údajov</string>
-    <string name="privacy_policy_section_control_body">Kedykoľvek môžete odpojiť Simkl, odstrániť token TMDB, vymazať mesto pre počasie, zrušiť povolenia Android TV alebo vymazať údaje aplikácie.</string>
+    <string name="privacy_policy_section_control_body">Token TMDB môžete kedykoľvek odstrániť, vymazať mesto počasia, odvolať povolenia Android TV alebo vymazať údaje aplikácie.</string>
     <string name="privacy_policy_url_label">Oficiálna verejná adresa URL</string>
     <string name="accessibility_disclosure_title">Informácie o službe Prístupnosti</string>
     <string name="accessibility_disclosure_body">PureG Launcher žiada o voliteľné povolenie Prístupnosti Android TV výhradne na rozpoznanie stlačenia tlačidla Domov (a ďalších tlačidiel ovládača, ktoré si premapujete), aby mohol otvoriť PureG Launcher.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">Toto povolenie je úplne voliteľné. Ak ho odmietnete, PureG Launcher zostane 100% použiteľný a môžete ho neskôr zapnúť manuálne v Nastaveniach.</string>
     <string name="accessibility_disclosure_accept">Prijať a otvoriť nastavenia</string>
     <string name="accessibility_disclosure_decline">Odmietnuť / Teraz nie</string>
-    <string name="settings_simkl_pin_offline_error">Žiadne internetové pripojenie. Skontrolujte sieť a skúste to znova.</string>
     <string name="dw_city_dialog_no_results_title">Nenašli sa žiadne mestá</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">Vo vašom zozname</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">Pripojte sa k Wi-Fi alebo Ethernetu pre príjem fotiek</string>
     <string name="dw_qr_dialog_status_error">Nepodarilo sa spustiť lokálny server</string>
     <string name="dw_qr_dialog_cancel">Zrušiť</string>
+    <string name="settings_weather_section_title">Počasie</string>
+    <string name="screensaver_open_system_settings">Nastaviť ako systémový šetrič obrazovky</string>
+    <string name="settings_acc_wn_metadata_title">Metadáta</string>
+    <string name="settings_integrations_maintenance_title">Integrácie a údržba</string>
+    <string name="settings_updates_section_title">Aktualizácie</string>
 </resources>

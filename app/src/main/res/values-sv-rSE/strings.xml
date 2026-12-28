@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">Affisch (2:3)</string>
     <string name="settings_watch_next_hero_title">Bio-bakgrunder i Fortsätt titta</string>
     <string name="settings_watch_next_hero_desc">Visa helskärmsbakgrund (w1280) och titelinfo när du fokuserar ett kort i Fortsätt titta (av i Ultralätt läge).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">Heltäckande bild bakom toppraden</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">Fyller 100% av överkanten bakom navigeringsraden utan vit remsa i Fortsätt titta.</string>
     <string name="home_continue_watching_progress">Fortsätt · %1$d%%</string>
     <string name="home_continue_watching_play">Spela</string>
     <string name="settings_tmdb_token_clear">Rensa</string>
     <string name="settings_tmdb_enrichment_title">TMDB-berikning</string>
     <string name="settings_tmdb_enrichment_desc">Pausa eller återuppta TMDB-API-berikning utan att radera din sparade token.</string>
-    <string name="settings_tmdb_token_title">TMDB-lästoken</string>
+    <string name="settings_tmdb_token_title">TMDB-lästoken (valfritt)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB avvisade denna token. Öppna för att ersätta den.</string>
     <string name="settings_tmdb_token_rejected_badge">Avvisad</string>
     <string name="weather_stale">äldre data</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">Konfigurerad · berikar bakgrunder, logotyper, betyg och handling.</string>
     <string name="settings_tmdb_token_desc_unset">Valfri · använder bilder från Fortsätt titta utan token.</string>
     <string name="settings_tmdb_token_dialog_hint">Klistra in din valfria TMDB v4-lästoken. Lämna tomt för att bara använda bilder från Fortsätt titta.</string>
-    <string name="settings_simkl_sync_now">Synkronisera Simkl nu</string>
-    <string name="settings_simkl_sync_desc">Starta en direkt synkronisering av dina filmer, serier och anime från Simkl.</string>
-    <string name="settings_simkl_syncing">Synkroniserar Simkl…</string>
-    <string name="settings_simkl_sync_success">Simkl synkroniserat: %1$d objekt uppdaterade.</string>
-    <string name="settings_simkl_sync_no_account">Simkl-konto ej anslutet. Använd \"Anslut Simkl-konto (PIN)\" först.</string>
-    <string name="settings_simkl_sync_error">Simkl-synkronisering misslyckades: %1$s</string>
     <string name="settings_auto_update_check_title">Sök efter uppdateringar vid start</string>
     <string name="settings_auto_update_check_desc">Söker efter nya signerade versioner högst en gång per dygn.</string>
     <string name="update_banner_title">Ny version %1$s tillgänglig</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">Fäst PureG Launcher till hemknappen</string>
     <string name="onboarding_all_languages_btn">Alla 43 Android TV-språk</string>
     <string name="about_tmdb_disclaimer">Denna produkt använder TMDB-API:t men är varken godkänd eller certifierad av TMDB.</string>
-    <string name="settings_simkl_connect_title">Anslut Simkl-konto (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Koppla från Simkl-konto</string>
-    <string name="settings_simkl_connect_desc">Synkronisera filmer, serier och anime du tittar på via Simkl TV-PIN.</string>
-    <string name="settings_simkl_connected_desc">Ansluten · klicka för att koppla från och rensa lokal Simkl-cache.</string>
-    <string name="settings_simkl_missing_client_id">Simkl-anslutning är inte tillgänglig i den här versionen.</string>
-    <string name="settings_simkl_playback_target_title">Öppna Simkl-titlar i</string>
-    <string name="settings_simkl_target_auto">Automatiskt</string>
-    <string name="settings_simkl_target_search">Android TV-sök</string>
-    <string name="settings_simkl_pin_dialog_title">Anslut Simkl via PIN</string>
-    <string name="settings_simkl_pin_loading">Begär PIN-kod…</string>
-    <string name="settings_simkl_pin_instructions">Öppna %1$s på mobilen eller i webbläsaren och ange denna kod:</string>
-    <string name="settings_simkl_pin_waiting">Väntar på bekräftelse (%1$ds)… Tryck Tillbaka för att avbryta.</string>
-    <string name="settings_simkl_pin_expired">PIN-koden har gått ut. Försök igen.</string>
-    <string name="settings_simkl_pin_error">Kunde inte ansluta till Simkl. Kontrollera nätverket och försök igen.</string>
-    <string name="settings_simkl_pin_error_http">Kunde inte nå Simkl (HTTP %1$d). Kontrollera nätverket och försök igen.</string>
-    <string name="settings_simkl_pin_retry">Ny PIN</string>
-    <string name="settings_simkl_qr_desc">QR-kod för att öppna Simkl-PIN-sidan</string>
-    <string name="settings_simkl_qr_hint">Rikta mobilkameran mot koden</string>
-    <string name="settings_simkl_qr_loading">Skapar QR…</string>
     <string name="settings_dominant_icon_accent_title">Accentfärg från appikon</string>
     <string name="settings_dominant_icon_accent_desc">Anpassar kortets fokusring efter appikonens färgpalett</string>
     <string name="settings_media_island_title">Dynamisk mediaö</string>
     <string name="settings_media_island_desc">Visar kompakta uppspelningskontroller i mitten medan media spelas</string>
-    <string name="settings_topbar_vpn_badge_title">VPN-snabbsköld i toppraden</string>
+    <string name="settings_topbar_vpn_badge_title">VPN-genväg i övre fältet</string>
     <string name="settings_topbar_vpn_badge_desc">Visar VPN-statusskölden bredvid Inställningar</string>
     <string name="settings_expressive_focus_scale_title">Tydlig skalning vid D-Pad-fokus</string>
     <string name="settings_expressive_focus_scale_desc">Förstorar fokuserade kort och brickor mjukt utan att beskära fokusringen</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">Balanserad</string>
     <string name="settings_memory_profile_ultra_light">Ultralätt</string>
     <string name="settings_acc_icons_title">Appikoner &amp; rutor</string>
-    <string name="settings_acc_motion_title">Rörelse &amp; D-Pad-fokus</string>
     <string name="settings_acc_dream_title">Skärmsläckare (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">Hero-kort, format &amp; TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Simkl-konto &amp; uppspelning</string>
+    <string name="settings_acc_wn_hero_title">Presentation och kort</string>
     <string name="settings_acc_debloat_title">PureG Clean-brygga</string>
     <string name="settings_acc_ram_title">Minne &amp; prestanda</string>
     <string name="settings_acc_launcher_title">Hem-knapp &amp; standardlauncher</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">Lokal lagring, noll spårning och transparent behörighetsanvändning (läsbar offline)</string>
     <string name="about_privacy_policy_open_badge">Läs</string>
     <string name="privacy_policy_section_local_title">1. Strikt lokal lagring och noll spårning</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher samlar inte in, säljer eller delar personuppgifter och innehåller ingen reklam, Firebase Analytics eller telemetri. Inställningar, mappar, dolda appar och knappmappningar stannar på din TV. Valfria Simkl- och TMDB-tokens lagras krypterade med Android Keystore (AES-GCM).</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher samlar inte in, säljer eller delar personuppgifter och saknar reklam, Firebase Analytics och telemetri. Inställningar, mappar, dolda appar och knappmappningar stannar på TV:n. Valfri TMDB-token lagras krypterad med Android Keystore (AES-GCM).</string>
     <string name="privacy_policy_section_network_title">2. Valfria externa anslutningar (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">Externa förfrågningar sker endast för funktioner du aktiverar: Open-Meteo för väderprognos för staden du valt manuellt (ingen automatisk GPS- eller IP-position), Simkl (valfri OAuth2-PIN) för Fortsätt titta, TMDB (valfri personlig token) för omslag samt en valfri personlig .txt-meddelande-URL.</string>
+    <string name="privacy_policy_section_network_body">Externa förfrågningar sker endast för aktiverade funktioner: Open-Meteo för väder i manuellt vald stad (ingen GPS- eller IP-plats), TMDB (valfri personlig token) för omslag och en valfri personlig .txt-URL för meddelanden.</string>
     <string name="privacy_policy_section_permissions_title">3. Känsliga behörigheter</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService är valfri, deklarerar canRetrieveWindowContent=false och används enbart för att känna av Hem-knappen och ommappade fjärrknappar utan att läsa skärminnehåll. NotificationListenerService läser endast metadata för aktiv mediauppspelning (titel/artist) och aldrig personliga aviseringar. QUERY_ALL_PACKAGES används uteslutande för att lista och starta installerade TV-appar. REQUEST_DELETE_PACKAGES används bara när du väljer att avinstallera en app från snabbmenyn.</string>
     <string name="privacy_policy_section_control_title">4. Din kontroll och borttagning av data</string>
-    <string name="privacy_policy_section_control_body">Du kan när som helst koppla från Simkl, ta bort din TMDB-token, rensa väderstad, återkalla Android TV-behörigheter eller rensa appdata.</string>
+    <string name="privacy_policy_section_control_body">Du kan när som helst ta bort din TMDB-token, rensa väderstad, återkalla Android TV-behörigheter eller rensa appdata.</string>
     <string name="privacy_policy_url_label">Officiell offentlig URL</string>
     <string name="accessibility_disclosure_title">Information om tillgänglighetstjänst</string>
     <string name="accessibility_disclosure_body">PureG Launcher begär valfri tillgänglighetsbehörighet på Android TV enbart för att upptäcka när du trycker på Hem-knappen (och fjärrknappar du väljer att mappa om) så att PureG Launcher kan öppnas.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">Denna behörighet är helt valfri. Om du avböjer förblir PureG Launcher 100% användbar och du kan aktivera den manuellt senare i Inställningar.</string>
     <string name="accessibility_disclosure_accept">Acceptera och öppna inställningar</string>
     <string name="accessibility_disclosure_decline">Avböj / Inte nu</string>
-    <string name="settings_simkl_pin_offline_error">Ingen internetanslutning. Kontrollera nätverket och försök igen.</string>
     <string name="dw_city_dialog_no_results_title">Inga städer hittades</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">I din kö</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">Anslut till Wi-Fi eller Ethernet för att ta emot foton</string>
     <string name="dw_qr_dialog_status_error">Kunde inte starta lokal server</string>
     <string name="dw_qr_dialog_cancel">Avbryt</string>
+    <string name="settings_weather_section_title">Väder</string>
+    <string name="screensaver_open_system_settings">Ange som systemskärmsläckare</string>
+    <string name="settings_acc_wn_metadata_title">Metadatan</string>
+    <string name="settings_integrations_maintenance_title">Integrationer och underhåll</string>
+    <string name="settings_updates_section_title">Uppdateringar</string>
 </resources>

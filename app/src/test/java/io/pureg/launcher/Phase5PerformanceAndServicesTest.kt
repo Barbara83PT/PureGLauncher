@@ -88,9 +88,9 @@ class Phase5PerformanceAndServicesTest {
         assertEquals(2, decryptCalls.get())
 
         // Token legado aciona migração única
-        assertEquals("plain_legacy_raw", cache.getOrDecrypt("simkl", "legacy_raw"))
+        assertEquals("plain_legacy_raw", cache.getOrDecrypt("tmdb_legacy", "legacy_raw"))
         assertEquals(1, migrationCalls.get())
-        assertEquals("plain_legacy_raw", cache.getOrDecrypt("simkl", "legacy_raw"))
+        assertEquals("plain_legacy_raw", cache.getOrDecrypt("tmdb_legacy", "legacy_raw"))
         assertEquals(1, migrationCalls.get())
     }
 

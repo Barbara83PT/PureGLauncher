@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">Juliste (2:3)</string>
     <string name="settings_watch_next_hero_title">Elokuvataustat Jatka katselua -näkymässä</string>
     <string name="settings_watch_next_hero_desc">Näytä koko näytön w1280-taustakuva ja nimiketiedot, kun kohdistat Jatka katselua -korttiin (pois käytöstä Ultrakevyessä tilassa).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">Täysleveä kuva yläpalkin takana</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">Täyttää 100% yläosasta navigointipalkin takana ilman valkoista raitaa Jatka katselua -näkymässä.</string>
     <string name="home_continue_watching_progress">Jatka · %1$d%%</string>
     <string name="home_continue_watching_play">Toista</string>
     <string name="settings_tmdb_token_clear">Tyhjennä</string>
     <string name="settings_tmdb_enrichment_title">TMDB-rikastus</string>
     <string name="settings_tmdb_enrichment_desc">Keskeytä tai jatka TMDB-API-rikastusta poistamatta tallennettua tunnusta.</string>
-    <string name="settings_tmdb_token_title">TMDB-lukutunnus</string>
+    <string name="settings_tmdb_token_title">TMDB-lukutunnus (valinnainen)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB hylkäsi tämän tunnuksen. Avaa vaihtaaksesi sen.</string>
     <string name="settings_tmdb_token_rejected_badge">Hylätty</string>
     <string name="weather_stale">vanhempaa tietoa</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">Määritetty · rikastaa taustat, logot, arvosanat ja kuvaukset.</string>
     <string name="settings_tmdb_token_desc_unset">Valinnainen · käyttää Katso seuraavaksi -kuvitusta ilman tunnusta.</string>
     <string name="settings_tmdb_token_dialog_hint">Liitä valinnainen TMDB v4 -lukutunnus. Jätä tyhjäksi käyttääksesi vain Katso seuraavaksi -kuvitusta.</string>
-    <string name="settings_simkl_sync_now">Synkronoi Simkl nyt</string>
-    <string name="settings_simkl_sync_desc">Käynnistä Simkl-elokuvien, -sarjojen ja -animen välitön synkronointi.</string>
-    <string name="settings_simkl_syncing">Synkronoidaan Simkliä…</string>
-    <string name="settings_simkl_sync_success">Simkl synkronoitu: %1$d kohdetta päivitetty.</string>
-    <string name="settings_simkl_sync_no_account">Simkl-tiliä ei ole yhdistetty. Käytä ensin kohtaa \"Yhdistä Simkl-tili (PIN)\".</string>
-    <string name="settings_simkl_sync_error">Simkl-synkronointi epäonnistui: %1$s</string>
     <string name="settings_auto_update_check_title">Tarkista päivitykset käynnistyksessä</string>
     <string name="settings_auto_update_check_desc">Tarkistaa uudet allekirjoitetut versiot enintään kerran 24 tunnissa.</string>
     <string name="update_banner_title">Uusi versio %1$s saatavilla</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">Kiinnitä PureG Launcher Koti-painikkeeseen</string>
     <string name="onboarding_all_languages_btn">Kaikki 43 Android TV-kieltä</string>
     <string name="about_tmdb_disclaimer">Tämä tuote käyttää TMDB-rajapintaa, mutta TMDB ei suosittele eikä sertifioi sitä.</string>
-    <string name="settings_simkl_connect_title">Yhdistä Simkl-tili (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Katkaise Simkl-tili</string>
-    <string name="settings_simkl_connect_desc">Synkronoi kesken olevat elokuvat, sarjat ja anime Simkl TV-PINillä.</string>
-    <string name="settings_simkl_connected_desc">Yhdistetty · katkaise yhteys ja tyhjennä paikallinen Simkl-välimuisti napsauttamalla.</string>
-    <string name="settings_simkl_missing_client_id">Simkl-yhteys ei ole käytettävissä tässä versiossa.</string>
-    <string name="settings_simkl_playback_target_title">Avaa Simkl-nimikkeet kohteessa</string>
-    <string name="settings_simkl_target_auto">Automaattinen</string>
-    <string name="settings_simkl_target_search">Android TV -haku</string>
-    <string name="settings_simkl_pin_dialog_title">Yhdistä Simkl PIN-koodilla</string>
-    <string name="settings_simkl_pin_loading">Haetaan PIN-koodia…</string>
-    <string name="settings_simkl_pin_instructions">Avaa %1$s puhelimessa tai selaimessa ja syötä tämä koodi:</string>
-    <string name="settings_simkl_pin_waiting">Odotetaan vahvistusta (%1$ds)… Peruuta painamalla Takaisin.</string>
-    <string name="settings_simkl_pin_expired">PIN-koodi vanheni. Yritä uudelleen.</string>
-    <string name="settings_simkl_pin_error">Yhteyttä Simkliin ei saatu. Tarkista verkko ja yritä uudelleen.</string>
-    <string name="settings_simkl_pin_error_http">Simkl ei vastaa (HTTP %1$d). Tarkista verkko ja yritä uudelleen.</string>
-    <string name="settings_simkl_pin_retry">Uusi PIN</string>
-    <string name="settings_simkl_qr_desc">QR-koodi Simkl-PIN-sivun avaamiseen</string>
-    <string name="settings_simkl_qr_hint">Osoita puhelimen kamera koodiin</string>
-    <string name="settings_simkl_qr_loading">Luodaan QR-koodia…</string>
     <string name="settings_dominant_icon_accent_title">Kuvakkeen päävärin korostus</string>
     <string name="settings_dominant_icon_accent_desc">Mukauttaa kortin korostuskehyksen sovelluskuvakkeen väripalettiin</string>
     <string name="settings_media_island_title">Dynaaminen mediasaareke</string>
     <string name="settings_media_island_desc">Näyttää kompaktit toistosäätimet keskellä median soidessa</string>
-    <string name="settings_topbar_vpn_badge_title">VPN-pikakilpi yläpalkissa</string>
+    <string name="settings_topbar_vpn_badge_title">VPN-pikakuvake yläpalkissa</string>
     <string name="settings_topbar_vpn_badge_desc">Näyttää VPN-tilakilven Asetusten vieressä</string>
     <string name="settings_expressive_focus_scale_title">Selkeä skaalaus D-Pad-kohdistuksessa</string>
     <string name="settings_expressive_focus_scale_desc">Suurentaa kohdistettuja kortteja ja merkkejä pehmeästi leikkaamatta kehystä</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">Tasapainoinen</string>
     <string name="settings_memory_profile_ultra_light">Ultrakevyt</string>
     <string name="settings_acc_icons_title">Sovelluskuvakkeet ja ruudut</string>
-    <string name="settings_acc_motion_title">Liike ja D-Pad-kohdistus</string>
     <string name="settings_acc_dream_title">Näytönsäästäjä (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">Hero-kortti, muoto ja TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Simkl-tili ja toisto</string>
+    <string name="settings_acc_wn_hero_title">Esitystapa ja kortit</string>
     <string name="settings_acc_debloat_title">PureG Clean -silta</string>
     <string name="settings_acc_ram_title">Muisti ja suorituskyky</string>
     <string name="settings_acc_launcher_title">Koti-painike ja oletuskäynnistin</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">Paikallinen tallennus, ei seurantaa ja läpinäkyvä lupien käyttö (luettavissa offline-tilassa)</string>
     <string name="about_privacy_policy_open_badge">Lue</string>
     <string name="privacy_policy_section_local_title">1. Täysin paikallinen tallennus ja nollaseuranta</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher ei kerää, myy eikä jaa henkilötietoja, eikä sisällä mainoksia, Firebase Analyticsia tai telemetriaa. Asetukset, kansiot, piilotetut sovellukset ja näppäinmääritykset pysyvät televisiossasi. Valinnaiset Simkl- ja TMDB-tunnukset tallennetaan salattuina Android Keystore (AES-GCM) -suojauksella.</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher ei kerää, myy eikä jaa henkilötietoja eikä sisällä mainoksia, Firebase Analyticsia tai telemetriaa. Asetukset, kansiot, piilotetut sovellukset ja näppäinmääritykset pysyvät televisiossa. Valinnainen TMDB-tunnus tallennetaan salattuna Android Keystorella (AES-GCM).</string>
     <string name="privacy_policy_section_network_title">2. Valinnaiset ulkoiset yhteydet (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">Ulkoisia pyyntöjä tehdään vain käyttöön ottamillesi ominaisuuksille: Open-Meteo manuaalisesti valitsemasi kaupungin sääennusteeseen (ei automaattista GPS- tai IP-paikannusta), Simkl (valinnainen OAuth2-PIN) Jatka katselua -osioon, TMDB (valinnainen oma tunnus) kansikuviin sekä valinnainen oma .txt-viesti-URL.</string>
+    <string name="privacy_policy_section_network_body">Ulkoisia pyyntöjä tehdään vain käytössä oleville ominaisuuksille: Open-Meteo käsin valitun kaupungin säälle (ei GPS- tai IP-paikannusta), TMDB (valinnainen oma tunnus) kansikuville ja valinnainen oma .txt-URL viesteille.</string>
     <string name="privacy_policy_section_permissions_title">3. Arkaluonteiset luvat</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService on valinnainen, ilmoittaa canRetrieveWindowContent=false ja sitä käytetään vain Koti-painikkeen sekä uudelleen määritettyjen painikkeiden tunnistamiseen lukematta ruudun sisältöä. NotificationListenerService lukee vain aktiivisen mediatoiston metatiedot (otsikko/artisti) eikä koskaan henkilökohtaisia ilmoituksia. QUERY_ALL_PACKAGES on vain asennettujen TV-sovellusten listaamiseen ja käynnistämiseen. REQUEST_DELETE_PACKAGES on käytössä vain, kun poistat sovelluksen pikavalikosta.</string>
     <string name="privacy_policy_section_control_title">4. Hallinta ja tietojen poistaminen</string>
-    <string name="privacy_policy_section_control_body">Voit milloin tahansa katkaista Simkl-yhteyden, poistaa TMDB-tunnuksen, tyhjentää sääkaupungin, perua Android TV:n luvat tai tyhjentää sovelluksen tiedot.</string>
+    <string name="privacy_policy_section_control_body">Voit milloin tahansa poistaa TMDB-tunnuksen, tyhjentää sääkaupungin, peruuttaa Android TV -käyttöluvat tai tyhjentää sovelluksen tiedot.</string>
     <string name="privacy_policy_url_label">Virallinen julkinen URL</string>
     <string name="accessibility_disclosure_title">Esteettömyyspalvelun ilmoitus</string>
     <string name="accessibility_disclosure_body">PureG Launcher pyytää valinnaisen Android TV:n esteettömyysluvan vain tunnistaakseen Koti-painikkeen (ja uudelleen määrittämäsi kaukosäätimen painikkeet) avatakseen PureG Launcherin.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">Tämä lupa on täysin valinnainen. Jos hylkäät sen, PureG Launcher pysyy 100% käytettävissä ja voit ottaa sen myöhemmin käyttöön Asetuksista.</string>
     <string name="accessibility_disclosure_accept">Hyväksy ja avaa asetukset</string>
     <string name="accessibility_disclosure_decline">Hylkää / Ei nyt</string>
-    <string name="settings_simkl_pin_offline_error">Ei internetyhteyttä. Tarkista verkko ja yritä uudelleen.</string>
     <string name="dw_city_dialog_no_results_title">Kaupunkeja ei löytynyt</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">Jonossasi</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">Yhdistä Wi-Fi- tai Ethernet-verkkoon kuvien vastaanottoa varten</string>
     <string name="dw_qr_dialog_status_error">Paikallisen palvelimen käynnistys epäonnistui</string>
     <string name="dw_qr_dialog_cancel">Peruuta</string>
+    <string name="settings_weather_section_title">Sää</string>
+    <string name="screensaver_open_system_settings">Aseta järjestelmän näytönsäästäjäksi</string>
+    <string name="settings_acc_wn_metadata_title">Metatiedot</string>
+    <string name="settings_integrations_maintenance_title">Integraatiot ja ylläpito</string>
+    <string name="settings_updates_section_title">Päivitykset</string>
 </resources>

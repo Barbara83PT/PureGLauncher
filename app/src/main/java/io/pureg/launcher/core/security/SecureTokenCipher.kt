@@ -26,7 +26,7 @@ interface TokenKeyProvider {
 }
 
 /**
- * Cifra e decifra tokens sensíveis (`simklAccessToken`, `tmdbReadAccessToken`) com `AES/GCM/NoPadding`.
+ * Cifra e decifra tokens sensíveis (`tmdbReadAccessToken`) com `AES/GCM/NoPadding`.
  *
  * Características de resiliência:
  * - Formato versionado em texto: `enc:v1:<slot>:<iv_base64>:<ciphertext_base64>`;

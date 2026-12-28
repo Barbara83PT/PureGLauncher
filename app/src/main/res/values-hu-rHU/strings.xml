@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">Poszter (2:3)</string>
     <string name="settings_watch_next_hero_title">Mozi Hero hátterek a Megtekintés folytatása nézetben</string>
     <string name="settings_watch_next_hero_desc">Teljes képernyős w1280 háttér és címadatok megjelenítése egy Megtekintés folytatása kártya kijelölésekor (Ultrakönnyű módban kikapcsolva).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">Teljes szélességű háttérkép a felső sáv mögött</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">A navigációs sáv mögötti felső terület 100%-át kitölti fehér sáv nélkül a Megtekintés folytatása nézetben.</string>
     <string name="home_continue_watching_progress">Folytatás · %1$d%%</string>
     <string name="home_continue_watching_play">Lejátszás</string>
     <string name="settings_tmdb_token_clear">Törlés</string>
     <string name="settings_tmdb_enrichment_title">TMDB gazdagítás</string>
     <string name="settings_tmdb_enrichment_desc">Szüneteltesd vagy folytasd a TMDB API gazdagítást a mentett token törlése nélkül.</string>
-    <string name="settings_tmdb_token_title">TMDB olvasási token</string>
+    <string name="settings_tmdb_token_title">TMDB olvasási token (opcionális)</string>
     <string name="settings_tmdb_token_rejected_desc">A TMDB elutasította ezt a tokent. Nyisd meg a cseréhez.</string>
     <string name="settings_tmdb_token_rejected_badge">Elutasítva</string>
     <string name="weather_stale">régebbi adatok</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">Beállítva · gazdagítja a háttereket, logókat, értékeléseket és leírásokat.</string>
     <string name="settings_tmdb_token_desc_unset">Opcionális · token nélkül a Megtekintés folytatása képeit használja.</string>
     <string name="settings_tmdb_token_dialog_hint">Illeszd be az opcionális TMDB v4 olvasási tokent. Hagyd üresen, ha csak a Megtekintés folytatása képeit szeretnéd használni.</string>
-    <string name="settings_simkl_sync_now">Simkl szinkronizálása most</string>
-    <string name="settings_simkl_sync_desc">Azonnali szinkronizálás indítása a Simkl filmjeihez, sorozataihoz és animéihez.</string>
-    <string name="settings_simkl_syncing">Simkl szinkronizálása…</string>
-    <string name="settings_simkl_sync_success">Simkl-szinkronizálás kész: %1$d elem frissítve.</string>
-    <string name="settings_simkl_sync_no_account">Nincs csatlakoztatva Simkl-fiók. Először használd a „Simkl-fiók csatlakoztatása (PIN)” opciót.</string>
-    <string name="settings_simkl_sync_error">Simkl-szinkronizálási hiba: %1$s</string>
     <string name="settings_auto_update_check_title">Frissítések keresése indításkor</string>
     <string name="settings_auto_update_check_desc">Legfeljebb 24 óránként egyszer ellenőrzi az új, aláírt verziókat.</string>
     <string name="update_banner_title">Új verzió érhető el: %1$s</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">Rögzítse az PureG Launcher-et a Kezdőlap gombra</string>
     <string name="onboarding_all_languages_btn">Mind a 43 Android TV nyelv</string>
     <string name="about_tmdb_disclaimer">Ez a termék a TMDB API-t használja, de a TMDB nem hagyta jóvá és nem tanúsította.</string>
-    <string name="settings_simkl_connect_title">Simkl-fiók csatlakoztatása (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Simkl-fiók leválasztása</string>
-    <string name="settings_simkl_connect_desc">Szinkronizáld a nézett filmeket, sorozatokat és animéket Simkl TV PIN segítségével.</string>
-    <string name="settings_simkl_connected_desc">Csatlakoztatva · kattints a leválasztáshoz és a helyi Simkl-gyorsítótár törléséhez.</string>
-    <string name="settings_simkl_missing_client_id">A Simkl-kapcsolat ebben a buildben nem érhető el.</string>
-    <string name="settings_simkl_playback_target_title">Simkl-címek megnyitása ebben</string>
-    <string name="settings_simkl_target_auto">Automatikus</string>
-    <string name="settings_simkl_target_search">Android TV keresés</string>
-    <string name="settings_simkl_pin_dialog_title">Simkl csatlakoztatása PIN-nel</string>
-    <string name="settings_simkl_pin_loading">PIN-kód lekérése…</string>
-    <string name="settings_simkl_pin_instructions">Nyisd meg a(z) %1$s oldalt a telefonodon vagy böngészőben, és add meg ezt a kódot:</string>
-    <string name="settings_simkl_pin_waiting">Várakozás a megerősítésre (%1$ds)… Nyomd meg a Vissza gombot a megszakításhoz.</string>
-    <string name="settings_simkl_pin_expired">A PIN-kód lejárt. Próbáld újra.</string>
-    <string name="settings_simkl_pin_error">Nem sikerült csatlakozni a Simkl szolgáltatáshoz. Ellenőrizd a hálózatot, és próbáld újra.</string>
-    <string name="settings_simkl_pin_error_http">Nem érhető el a Simkl (HTTP %1$d). Ellenőrizd a hálózatot, és próbáld újra.</string>
-    <string name="settings_simkl_pin_retry">Új PIN</string>
-    <string name="settings_simkl_qr_desc">QR-kód a Simkl PIN oldal megnyitásához</string>
-    <string name="settings_simkl_qr_hint">Irányítsd a telefonod kameráját a kódra</string>
-    <string name="settings_simkl_qr_loading">QR-kód generálása…</string>
     <string name="settings_dominant_icon_accent_title">Domináns ikonszín-kiemelés</string>
     <string name="settings_dominant_icon_accent_desc">A kártya fókuszkeretét az alkalmazásikon színpalettájához igazítja</string>
     <string name="settings_media_island_title">Dinamikus médiasziget</string>
     <string name="settings_media_island_desc">Kompakt lejátszásvezérlőket mutat középen médialejátszás közben</string>
-    <string name="settings_topbar_vpn_badge_title">Gyors VPN-pajzs a felső sávban</string>
+    <string name="settings_topbar_vpn_badge_title">VPN-parancsikon a felső sávon</string>
     <string name="settings_topbar_vpn_badge_desc">Megjeleníti a VPN állapotpajzsát a Beállítások mellett</string>
     <string name="settings_expressive_focus_scale_title">Határozott nagyítás D-Pad fókusznál</string>
     <string name="settings_expressive_focus_scale_desc">Finoman nagyítja a kijelölt kártyákat és elemeket a fókuszkeret levágása nélkül</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">Kiegyensúlyozott</string>
     <string name="settings_memory_profile_ultra_light">Ultrakönnyű</string>
     <string name="settings_acc_icons_title">Alkalmazásikonok és csempék</string>
-    <string name="settings_acc_motion_title">Animáció és D-Pad fókusz</string>
     <string name="settings_acc_dream_title">Képernyővédő (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">Hero kártya, formátum és TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Simkl-fiók és lejátszás</string>
+    <string name="settings_acc_wn_hero_title">Megjelenés és kártyák</string>
     <string name="settings_acc_debloat_title">PureG Clean híd</string>
     <string name="settings_acc_ram_title">Memória és teljesítmény</string>
     <string name="settings_acc_launcher_title">Kezdőlap gomb és gyári indító</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">Helyi tárolás, nulla követés és átlátható engedélyhasználat (offline olvasható)</string>
     <string name="about_privacy_policy_open_badge">Olvasás</string>
     <string name="privacy_policy_section_local_title">1. Kizárólag helyi tárolás és nulla követés</string>
-    <string name="privacy_policy_section_local_body">A PureG Launcher nem gyűjt, nem értékesít és nem oszt meg személyes adatokat, és nem tartalmaz hirdetéseket, Firebase Analyticset vagy telemetriát. A beállítások, mappák, rejtett alkalmazások és gombkiosztások a TV-n maradnak. Az opcionális Simkl- és TMDB-tokenek titkosítva tárolódnak az Android Keystore (AES-GCM) segítségével.</string>
+    <string name="privacy_policy_section_local_body">A PureG Launcher nem gyűjt, nem ad el és nem oszt meg személyes adatokat, és nem tartalmaz hirdetéseket, Firebase Analyticsot vagy telemetriát. A beállítások, mappák, rejtett appok és gombtársítások a TV-n maradnak. Az opcionális TMDB-token Android Keystore (AES-GCM) titkosítással tárolódik.</string>
     <string name="privacy_policy_section_network_title">2. Opcionális külső kapcsolatok (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">Külső kérések csak az általad bekapcsolt funkciókhoz történnek: Open-Meteo a kézzel választott város időjárás-előrejelzéséhez (automatikus GPS- vagy IP-helymeghatározás nélkül), Simkl (opcionális OAuth2 PIN) a Megtekintés folytatásához, TMDB (opcionális személyes token) a borítóképek gazdagításához, valamint egy opcionális személyes .txt üzenet URL.</string>
+    <string name="privacy_policy_section_network_body">Külső kérések csak az aktivált funkciókhoz történnek: Open-Meteo a kézzel választott város időjárásához (GPS és IP-helymeghatározás nélkül), TMDB (opcionális saját token) borítókhoz és egy opcionális .txt URL üzenetekhez.</string>
     <string name="privacy_policy_section_permissions_title">3. Érzékeny engedélyek</string>
     <string name="privacy_policy_section_permissions_body">Az AccessibilityService opcionális, canRetrieveWindowContent=false beállítással működik, és kizárólag a Kezdőlap gomb és az átprogramozott távirányító-gombok érzékelésére szolgál a képernyő tartalmának olvasása nélkül. A NotificationListenerService csak az aktív médialejátszás metaadatait (cím/előadó) olvassa, személyes értesítéseket soha. A QUERY_ALL_PACKAGES kizárólag a telepített TV-alkalmazások listázására és indítására szolgál. A REQUEST_DELETE_PACKAGES csak akkor használatos, ha a helyi menüből egy alkalmazás eltávolítását választod.</string>
     <string name="privacy_policy_section_control_title">4. Irányítás és adattörlés</string>
-    <string name="privacy_policy_section_control_body">Bármikor leválaszthatod a Simkl-fiókot, törölheted a TMDB-tokent, kiürítheted az időjárás városát, visszavonhatod az Android TV engedélyeit vagy törölheted az alkalmazás adatait.</string>
+    <string name="privacy_policy_section_control_body">Bármikor eltávolíthatja a TMDB-tokent, törölheti az időjárás városát, visszavonhatja az Android TV engedélyeket vagy törölheti az alkalmazás adatait.</string>
     <string name="privacy_policy_url_label">Hivatalos nyilvános URL</string>
     <string name="accessibility_disclosure_title">Kisegítő szolgáltatás tájékoztató</string>
     <string name="accessibility_disclosure_body">A PureG Launcher kizárólag azért kér opcionális Android TV kisegítő lehetőségek engedélyt, hogy érzékelje a Kezdőlap gomb (valamint az átprogramozni kívánt távirányító-gombok) megnyomását, és megnyissa a PureG Launcher felületét.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">Ez az engedély teljesen opcionális. Elutasítása esetén a PureG Launcher 100%-ban használható marad, és később a Beállításokban manuálisan is bekapcsolható.</string>
     <string name="accessibility_disclosure_accept">Elfogadás és beállítások megnyitása</string>
     <string name="accessibility_disclosure_decline">Elutasítás / Most nem</string>
-    <string name="settings_simkl_pin_offline_error">Nincs internetkapcsolat. Ellenőrizd a hálózatot, és próbáld újra.</string>
     <string name="dw_city_dialog_no_results_title">Nem található város</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">A listádon</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">Csatlakozz Wi-Fi-hez vagy Ethernethez a fogadáshoz</string>
     <string name="dw_qr_dialog_status_error">Nem sikerült elindítani a helyi szervert</string>
     <string name="dw_qr_dialog_cancel">Mégse</string>
+    <string name="settings_weather_section_title">Időjárás</string>
+    <string name="screensaver_open_system_settings">Beállítás rendszer-képernyővédőként</string>
+    <string name="settings_acc_wn_metadata_title">Metaadatok</string>
+    <string name="settings_integrations_maintenance_title">Integrációk és karbantartás</string>
+    <string name="settings_updates_section_title">Frissítések</string>
 </resources>

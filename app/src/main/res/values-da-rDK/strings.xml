@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">Plakat (2:3)</string>
     <string name="settings_watch_next_hero_title">Biograf-baggrunde i Fortsæt med at se</string>
     <string name="settings_watch_next_hero_desc">Vis fuldskærms w1280-baggrund og titelinfo ved fokus på et kort i Fortsæt med at se (deaktiveret i Ultralet tilstand).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">Fuld grafik bag topbjælken</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">Fylder 100% af toppen bag navigationslinjen uden hvid stribe i Fortsæt med at se.</string>
     <string name="home_continue_watching_progress">Fortsæt · %1$d%%</string>
     <string name="home_continue_watching_play">Afspil</string>
     <string name="settings_tmdb_token_clear">Ryd</string>
     <string name="settings_tmdb_enrichment_title">TMDB-berigelse</string>
     <string name="settings_tmdb_enrichment_desc">Sæt TMDB-API-berigelse på pause eller genoptag uden at slette dit gemte token.</string>
-    <string name="settings_tmdb_token_title">TMDB-læsetoken</string>
+    <string name="settings_tmdb_token_title">TMDB-læsetoken (valgfrit)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB afviste dette token. Åbn for at erstatte det.</string>
     <string name="settings_tmdb_token_rejected_badge">Afvist</string>
     <string name="weather_stale">ældre data</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">Konfigureret · beriger baggrunde, logoer, bedømmelser og beskrivelser.</string>
     <string name="settings_tmdb_token_desc_unset">Valgfri · bruger grafik fra Se næste uden token.</string>
     <string name="settings_tmdb_token_dialog_hint">Indsæt dit valgfrie TMDB v4-læsetoken. Lad feltet stå tomt for kun at bruge grafik fra Se næste.</string>
-    <string name="settings_simkl_sync_now">Synkroniser Simkl nu</string>
-    <string name="settings_simkl_sync_desc">Start en øjeblikkelig synkronisering af dine film, serier og anime fra Simkl.</string>
-    <string name="settings_simkl_syncing">Synkroniserer Simkl…</string>
-    <string name="settings_simkl_sync_success">Simkl synkroniseret: %1$d elementer opdateret.</string>
-    <string name="settings_simkl_sync_no_account">Simkl-konto ikke tilsluttet. Brug \"Tilslut Simkl-konto (PIN)\" først.</string>
-    <string name="settings_simkl_sync_error">Simkl-synkronisering mislykkedes: %1$s</string>
     <string name="settings_auto_update_check_title">Søg efter opdateringer ved opstart</string>
     <string name="settings_auto_update_check_desc">Søger højst én gang i døgnet efter nye signerede versioner.</string>
     <string name="update_banner_title">Ny version %1$s tilgængelig</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">Fastgør PureG Launcher til knappen Hjem</string>
     <string name="onboarding_all_languages_btn">Alle 43 Android TV-sprog</string>
     <string name="about_tmdb_disclaimer">Dette produkt bruger TMDB-API\'et, men er ikke godkendt eller certificeret af TMDB.</string>
-    <string name="settings_simkl_connect_title">Tilslut Simkl-konto (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Frakobl Simkl-konto</string>
-    <string name="settings_simkl_connect_desc">Synkroniser dine igangværende film, serier og anime via Simkl TV-PIN.</string>
-    <string name="settings_simkl_connected_desc">Tilsluttet · klik for at frakoble og rydde lokal Simkl-cache.</string>
-    <string name="settings_simkl_missing_client_id">Simkl-forbindelse er ikke tilgængelig i denne version.</string>
-    <string name="settings_simkl_playback_target_title">Åbn Simkl-titler i</string>
-    <string name="settings_simkl_target_auto">Automatisk</string>
-    <string name="settings_simkl_target_search">Android TV-søgning</string>
-    <string name="settings_simkl_pin_dialog_title">Tilslut Simkl via PIN</string>
-    <string name="settings_simkl_pin_loading">Anmoder om PIN-kode…</string>
-    <string name="settings_simkl_pin_instructions">Åbn %1$s på din telefon eller i browseren, og indtast denne kode:</string>
-    <string name="settings_simkl_pin_waiting">Venter på bekræftelse (%1$ds)… Tryk Tilbage for at annullere.</string>
-    <string name="settings_simkl_pin_expired">PIN-koden er udløbet. Prøv igen.</string>
-    <string name="settings_simkl_pin_error">Kunne ikke forbinde til Simkl. Tjek dit netværk, og prøv igen.</string>
-    <string name="settings_simkl_pin_error_http">Kunne ikke nå Simkl (HTTP %1$d). Tjek dit netværk, og prøv igen.</string>
-    <string name="settings_simkl_pin_retry">Ny PIN</string>
-    <string name="settings_simkl_qr_desc">QR-kode til at åbne Simkl-PIN-siden</string>
-    <string name="settings_simkl_qr_hint">Ret mobilens kamera mod koden</string>
-    <string name="settings_simkl_qr_loading">Opretter QR…</string>
     <string name="settings_dominant_icon_accent_title">Accentfarve fra appikon</string>
     <string name="settings_dominant_icon_accent_desc">Tilpasser kortets fokusring til appikonets farvepalet</string>
     <string name="settings_media_island_title">Dynamisk medieø</string>
     <string name="settings_media_island_desc">Viser kompakte afspilningsknapper i midten, mens der afspilles medier</string>
-    <string name="settings_topbar_vpn_badge_title">VPN-hurtigskjold i topbjælken</string>
+    <string name="settings_topbar_vpn_badge_title">VPN-genvej i øverste bjælke</string>
     <string name="settings_topbar_vpn_badge_desc">Viser VPN-statusskjoldet ved siden af Indstillinger</string>
     <string name="settings_expressive_focus_scale_title">Tydelig skalering ved D-Pad-fokus</string>
     <string name="settings_expressive_focus_scale_desc">Forstørrer fokuserede kort og mærker nænsomt uden at beskære fokusringen</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">Afbalanceret</string>
     <string name="settings_memory_profile_ultra_light">Ultralet</string>
     <string name="settings_acc_icons_title">Appikoner &amp; felter</string>
-    <string name="settings_acc_motion_title">Bevægelse &amp; D-Pad-fokus</string>
     <string name="settings_acc_dream_title">Pauseskærm (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">Hero-kort, format &amp; TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Simkl-konto &amp; afspilning</string>
+    <string name="settings_acc_wn_hero_title">Præsentation og kort</string>
     <string name="settings_acc_debloat_title">PureG Clean-bro</string>
     <string name="settings_acc_ram_title">Hukommelse &amp; ydeevne</string>
     <string name="settings_acc_launcher_title">Hjem-knap &amp; standardlauncher</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">Lokal lagring, nul sporing og gennemsigtig brug af tilladelser (kan læses offline)</string>
     <string name="about_privacy_policy_open_badge">Læs</string>
     <string name="privacy_policy_section_local_title">1. Strengt lokal lagring og nul sporing</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher indsamler, sælger eller deler ikke persondata og indeholder ingen reklamer, Firebase Analytics eller telemetri. Indstillinger, mapper, skjulte apps og tastetildelinger forbliver på dit TV. Valgfrie Simkl- og TMDB-tokens lagres krypteret med Android Keystore (AES-GCM).</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher indsamler, sælger eller deler ikke persondata og indeholder ingen reklamer, Firebase Analytics eller telemetri. Præferencer, mapper, skjulte apps og tastetildelinger forbliver på dit TV. Valgfri TMDB-token gemmes krypteret med Android Keystore (AES-GCM).</string>
     <string name="privacy_policy_section_network_title">2. Valgfrie eksterne forbindelser (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">Eksterne forespørgsler sker kun for funktioner, du aktiverer: Open-Meteo til vejrudsigt for den by, du manuelt vælger (ingen automatisk GPS- eller IP-lokation), Simkl (tilvalg via OAuth2-PIN) til Fortsæt med at se, TMDB (valgfrit personligt token) til grafik og en valgfri personlig .txt-besked-URL.</string>
+    <string name="privacy_policy_section_network_body">Eksterne forespørgsler sker kun for aktiverede funktioner: Open-Meteo til vejr for den manuelt valgte by (ingen GPS eller IP-placering), TMDB (valgfri personlig token) til omslag og en valgfri personlig .txt-URL til beskeder.</string>
     <string name="privacy_policy_section_permissions_title">3. Følsomme tilladelser</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService er valgfri, erklærer canRetrieveWindowContent=false og bruges udelukkende til at registrere Hjem-knappen og tilpassede fjernbetjeningstaster uden at læse skærmindhold. NotificationListenerService læser kun metadata for aktiv medieafspilning (titel/kunstner) og aldrig personlige notifikationer. QUERY_ALL_PACKAGES bruges udelukkende til at vise og starte installerede TV-apps. REQUEST_DELETE_PACKAGES bruges kun, når du vælger at afinstallere en app fra genvejsmenuen.</string>
     <string name="privacy_policy_section_control_title">4. Din kontrol og sletning af data</string>
-    <string name="privacy_policy_section_control_body">Du kan til enhver tid frakoble Simkl, fjerne dit TMDB-token, rydde din vejrby, tilbagekalde Android TV-tilladelser eller rydde appdata.</string>
+    <string name="privacy_policy_section_control_body">Du kan til enhver tid fjerne din TMDB-token, rydde vejrby, tilbagekalde Android TV-tilladelser eller slette appdata.</string>
     <string name="privacy_policy_url_label">Officiel offentlig URL</string>
     <string name="accessibility_disclosure_title">Oplysning om tilgængelighedstjeneste</string>
     <string name="accessibility_disclosure_body">PureG Launcher anmoder om valgfri Android TV-tilgængelighedstilladelse udelukkende for at registrere, når du trykker på Hjem-knappen (og fjernbetjeningstaster, du vælger at ændre), så PureG Launcher kan åbnes.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">Denne tilladelse er helt valgfri. Hvis du afviser, er PureG Launcher stadig 100% brugbar, og du kan aktivere den manuelt senere i Indstillinger.</string>
     <string name="accessibility_disclosure_accept">Accepter og åbn indstillinger</string>
     <string name="accessibility_disclosure_decline">Afvis / Ikke nu</string>
-    <string name="settings_simkl_pin_offline_error">Ingen internetforbindelse. Tjek dit netværk, og prøv igen.</string>
     <string name="dw_city_dialog_no_results_title">Ingen byer fundet</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">I din kø</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">Forbind til Wi-Fi eller Ethernet for at modtage fotos</string>
     <string name="dw_qr_dialog_status_error">Kunne ikke starte lokal server</string>
     <string name="dw_qr_dialog_cancel">Annuller</string>
+    <string name="settings_weather_section_title">Vejr</string>
+    <string name="screensaver_open_system_settings">Indstil som systempauseskærm</string>
+    <string name="settings_acc_wn_metadata_title">Metadatabeskrivelse</string>
+    <string name="settings_integrations_maintenance_title">Integrationer og vedligeholdelse</string>
+    <string name="settings_updates_section_title">Opdateringer</string>
 </resources>

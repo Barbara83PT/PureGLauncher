@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">Poster (2:3)</string>
     <string name="settings_watch_next_hero_title">Cinema Hero backdrops in Continue Watching</string>
     <string name="settings_watch_next_hero_desc">Show a full-screen w1280 backdrop and title info when focusing a Continue Watching card (disabled in Ultra-Light mode).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">Full-width artwork behind top bar</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">Fills 100% of the top area behind the navigation bar without a white strip in Continue Watching.</string>
     <string name="home_continue_watching_progress">Continue · %1$d%%</string>
     <string name="home_continue_watching_play">Play</string>
     <string name="settings_tmdb_token_clear">Clear</string>
     <string name="settings_tmdb_enrichment_title">TMDB Enrichment</string>
     <string name="settings_tmdb_enrichment_desc">Pause or resume TMDB API enrichment without deleting your saved token.</string>
-    <string name="settings_tmdb_token_title">TMDB Read Access Token</string>
+    <string name="settings_tmdb_token_title">TMDB Read Access Token (Optional)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB rejected this token. Open to replace it.</string>
     <string name="settings_tmdb_token_rejected_badge">Rejected</string>
     <string name="weather_stale">older data</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">Configured · enriches backdrops, logos, ratings, and synopsis.</string>
     <string name="settings_tmdb_token_desc_unset">Optional · uses Watch Next artwork without a token.</string>
     <string name="settings_tmdb_token_dialog_hint">Paste your optional TMDB v4 Read Access Token. Leave empty to use Watch Next artwork only.</string>
-    <string name="settings_simkl_sync_now">Sync Simkl now</string>
-    <string name="settings_simkl_sync_desc">Trigger an immediate sync of your Simkl movies, shows, and anime.</string>
-    <string name="settings_simkl_syncing">Syncing Simkl…</string>
-    <string name="settings_simkl_sync_success">Simkl sync completed: %1$d items updated.</string>
-    <string name="settings_simkl_sync_no_account">Simkl account not connected. Use "Connect Simkl account (PIN)" first.</string>
-    <string name="settings_simkl_sync_error">Simkl sync failed: %1$s</string>
     <string name="settings_auto_update_check_title">Check for updates on startup</string>
     <string name="settings_auto_update_check_desc">Checks for new signed versions at most once every 24h.</string>
     <string name="update_banner_title">New version %1$s available</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">Pin PureG Launcher to the Home button</string>
     <string name="onboarding_all_languages_btn">All 43 Android TV languages</string>
     <string name="about_tmdb_disclaimer">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
-    <string name="settings_simkl_connect_title">Connect Simkl account (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Disconnect Simkl account</string>
-    <string name="settings_simkl_connect_desc">Sync your watching movies, shows, and anime via Simkl TV PIN.</string>
-    <string name="settings_simkl_connected_desc">Connected · click to disconnect and clear local Simkl cache.</string>
-    <string name="settings_simkl_missing_client_id">Simkl connection is not available in this build.</string>
-    <string name="settings_simkl_playback_target_title">Open Simkl titles in</string>
-    <string name="settings_simkl_target_auto">Auto</string>
-    <string name="settings_simkl_target_search">Android TV Search</string>
-    <string name="settings_simkl_pin_dialog_title">Connect Simkl via PIN</string>
-    <string name="settings_simkl_pin_loading">Requesting PIN code…</string>
-    <string name="settings_simkl_pin_instructions">Open %1$s on your phone or browser and enter this code:</string>
-    <string name="settings_simkl_pin_waiting">Waiting for confirmation (%1$ds)… Press Back to cancel.</string>
-    <string name="settings_simkl_pin_expired">PIN code expired. Try again.</string>
-    <string name="settings_simkl_pin_error">Could not connect to Simkl. Check your network and try again.</string>
-    <string name="settings_simkl_pin_error_http">Could not reach Simkl (HTTP %1$d). Check your network and try again.</string>
-    <string name="settings_simkl_pin_retry">New PIN</string>
-    <string name="settings_simkl_qr_desc">QR Code to open the Simkl PIN page</string>
-    <string name="settings_simkl_qr_hint">Point your phone camera at the code</string>
-    <string name="settings_simkl_qr_loading">Generating QR…</string>
     <string name="settings_dominant_icon_accent_title">Dominant Icon Accent Highlight</string>
     <string name="settings_dominant_icon_accent_desc">Adapts the card focus ring to the app icon palette</string>
     <string name="settings_media_island_title">Dynamic Media Island</string>
     <string name="settings_media_island_desc">Shows compact playback controls in the centre while media is playing</string>
-    <string name="settings_topbar_vpn_badge_title">VPN Quick Shield in Top Bar</string>
+    <string name="settings_topbar_vpn_badge_title">VPN shortcut in top bar</string>
     <string name="settings_topbar_vpn_badge_desc">Displays the VPN status shield next to Settings</string>
     <string name="settings_expressive_focus_scale_title">Marked Scale on D-Pad Focus</string>
     <string name="settings_expressive_focus_scale_desc">Gently enlarges focused cards and chips without clipping focus rings</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">Balanced</string>
     <string name="settings_memory_profile_ultra_light">Ultra-Light</string>
     <string name="settings_acc_icons_title">App Icons &amp; Tiles</string>
-    <string name="settings_acc_motion_title">Motion &amp; D-Pad Focus</string>
     <string name="settings_acc_dream_title">Screensaver (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">Hero Card, Format &amp; TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Simkl Account &amp; Playback</string>
+    <string name="settings_acc_wn_hero_title">Presentation &amp; Cards</string>
     <string name="settings_acc_debloat_title">PureG Clean Bridge</string>
     <string name="settings_acc_ram_title">Memory &amp; Performance</string>
     <string name="settings_acc_launcher_title">Home Button &amp; Stock Launcher</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">Local-first storage, zero tracking and transparent permission usage (readable offline)</string>
     <string name="about_privacy_policy_open_badge">Read</string>
     <string name="privacy_policy_section_local_title">1. Strictly Local Storage &amp; Zero Tracking</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher does not collect, sell or share personal data, and includes no ads, Firebase Analytics or telemetry. Preferences, folders, hidden apps and remote mappings stay on your TV. Optional Simkl and TMDB tokens are stored encrypted using Android Keystore (AES-GCM).</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher does not collect, sell or share personal data, and includes no ads, Firebase Analytics or telemetry. Preferences, folders, hidden apps and remote mappings stay on your TV. The optional TMDB token is stored encrypted using Android Keystore (AES-GCM).</string>
     <string name="privacy_policy_section_network_title">2. Optional External Connections (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">External requests only occur for features you enable: Open-Meteo for weather forecasts of the city you manually select (no automatic GPS or IP location), Simkl (opt-in OAuth2 PIN) for Continue Watching, TMDB (opt-in personal token) for artwork enrichment, and an optional personal .txt message URL.</string>
+    <string name="privacy_policy_section_network_body">External requests only occur for features you enable: Open-Meteo for weather forecasts of the city you manually select (no automatic GPS or IP location), TMDB (opt-in personal token) for artwork enrichment, and an optional personal .txt message URL.</string>
     <string name="privacy_policy_section_permissions_title">3. Sensitive Permissions</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService is optional, declares canRetrieveWindowContent=false, and is used strictly to detect the Home button and remapped remote keys without reading screen content. NotificationListenerService only reads active media playback metadata (title/artist) and never reads personal notifications. QUERY_ALL_PACKAGES is used exclusively to list and launch installed TV apps. REQUEST_DELETE_PACKAGES is only used when you choose to uninstall an app from the context menu.</string>
     <string name="privacy_policy_section_control_title">4. Your Control &amp; Data Deletion</string>
-    <string name="privacy_policy_section_control_body">You can disconnect Simkl, remove your TMDB token, clear your weather city, revoke Android TV permissions or clear app data at any time.</string>
+    <string name="privacy_policy_section_control_body">You can remove your TMDB token, clear your weather city, revoke Android TV permissions or clear app data at any time.</string>
     <string name="privacy_policy_url_label">Official public URL</string>
     <string name="accessibility_disclosure_title">Accessibility Service Disclosure</string>
     <string name="accessibility_disclosure_body">PureG Launcher requests optional Android TV Accessibility permission solely to detect when you press the Home button (and any remote keys you choose to remap) so it can open PureG Launcher.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">This permission is completely optional. If you decline, PureG Launcher stays 100% usable and you can enable it manually later in Settings.</string>
     <string name="accessibility_disclosure_accept">Accept and open settings</string>
     <string name="accessibility_disclosure_decline">Decline / Not now</string>
-    <string name="settings_simkl_pin_offline_error">No internet connection. Check your network and try again.</string>
     <string name="dw_city_dialog_no_results_title">No cities found</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">In your queue</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">Connect to Wi-Fi or Ethernet to receive photos</string>
     <string name="dw_qr_dialog_status_error">Could not start local upload server</string>
     <string name="dw_qr_dialog_cancel">Cancel</string>
+    <string name="settings_weather_section_title">Weather</string>
+    <string name="screensaver_open_system_settings">Set as system screensaver</string>
+    <string name="settings_acc_wn_metadata_title">Metadata</string>
+    <string name="settings_integrations_maintenance_title">Integrations &amp; Maintenance</string>
+    <string name="settings_updates_section_title">Updates</string>
 </resources>

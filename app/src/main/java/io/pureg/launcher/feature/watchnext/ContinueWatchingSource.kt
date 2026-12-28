@@ -3,7 +3,7 @@ package io.pureg.launcher.feature.watchnext
 import kotlin.math.roundToInt
 
 /**
- * Abstração de origem de dados para "Continuar a Ver" (Fase 1: WatchNext; Fase 2: SIMKL).
+ * Abstração de origem de dados para "Continuar a Ver" (canais nativos WatchNext Android TV).
  */
 interface ContinueWatchingSource {
     val sourceType: ContinueWatchingSourceType

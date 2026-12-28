@@ -627,15 +627,9 @@ class MainActivity : ComponentActivity() {
                     onWatchNextIncludeAppChannelsToggle = viewModel::setWatchNextIncludeAppChannels,
                     onWatchNextServiceToggle = viewModel::setWatchNextPackageEnabled,
                     onContinueWatchingHeroToggle = viewModel::setContinueWatchingHeroEnabled,
-                    onWatchNextBackdropEdgeToEdgeToggle = viewModel::setWatchNextBackdropEdgeToEdge,
                     onWatchNextCardFormatChange = viewModel::setWatchNextCardFormat,
                     onTmdbReadAccessTokenSave = viewModel::setTmdbReadAccessToken,
                     onTmdbEnrichmentEnabled = viewModel::setTmdbEnrichmentEnabled,
-                    onSimklAuthorized = viewModel::setSimklAccessToken,
-                    onSimklDisconnect = viewModel::disconnectSimkl,
-                    onSimklPlaybackTargetChange = viewModel::setSimklPlaybackTarget,
-                    onSimklSyncNow = viewModel::syncSimklNow,
-                    onClearSimklManualSyncState = viewModel::clearSimklManualSyncState,
                     onAutoCheckUpdatesOnStartupToggle = viewModel::setAutoCheckUpdatesOnStartup,
                     updaterGateway = appContainer.updaterGateway,
                     onPlayContinueWatching = { item ->
@@ -1232,15 +1226,9 @@ private fun PureGLauncherShell(
     onWatchNextIncludeAppChannelsToggle: (Boolean) -> Unit,
     onWatchNextServiceToggle: (String, Boolean) -> Unit,
     onContinueWatchingHeroToggle: (Boolean) -> Unit,
-    onWatchNextBackdropEdgeToEdgeToggle: (Boolean) -> Unit,
     onWatchNextCardFormatChange: (io.pureg.launcher.feature.watchnext.WatchNextCardFormat) -> Unit,
     onTmdbReadAccessTokenSave: (String) -> Unit,
     onTmdbEnrichmentEnabled: (Boolean) -> Unit,
-    onSimklAuthorized: (String) -> Unit,
-    onSimklDisconnect: () -> Unit,
-    onSimklPlaybackTargetChange: (io.pureg.launcher.feature.watchnext.SimklPlaybackTarget) -> Unit,
-    onSimklSyncNow: () -> Unit,
-    onClearSimklManualSyncState: () -> Unit,
     onAutoCheckUpdatesOnStartupToggle: (Boolean) -> Unit,
     updaterGateway: UpdaterGateway? = null,
     onPlayContinueWatching: (io.pureg.launcher.feature.watchnext.ContinueWatchingItem) -> Unit,
@@ -1429,8 +1417,7 @@ private fun PureGLauncherShell(
                 .fillMaxSize()
                 .graphicsLayer { alpha = shellUiAlpha },
         ) {
-            val isEdgeToEdgeWatchNext = activeDestination == LauncherDestination.WATCH_NEXT &&
-                uiState.watchNextBackdropEdgeToEdge
+            val isEdgeToEdgeWatchNext = activeDestination == LauncherDestination.WATCH_NEXT
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1530,15 +1517,9 @@ private fun PureGLauncherShell(
                         onWatchNextIncludeAppChannelsToggle = onWatchNextIncludeAppChannelsToggle,
                         onWatchNextServiceToggle = onWatchNextServiceToggle,
                         onContinueWatchingHeroToggle = onContinueWatchingHeroToggle,
-                        onWatchNextBackdropEdgeToEdgeToggle = onWatchNextBackdropEdgeToEdgeToggle,
                         onWatchNextCardFormatChange = onWatchNextCardFormatChange,
                         onTmdbReadAccessTokenSave = onTmdbReadAccessTokenSave,
                         onTmdbEnrichmentEnabled = onTmdbEnrichmentEnabled,
-                        onSimklAuthorized = onSimklAuthorized,
-                        onSimklDisconnect = onSimklDisconnect,
-                        onSimklPlaybackTargetChange = onSimklPlaybackTargetChange,
-                        onSimklSyncNow = onSimklSyncNow,
-                        onClearSimklManualSyncState = onClearSimklManualSyncState,
                         onAutoCheckUpdatesOnStartupToggle = onAutoCheckUpdatesOnStartupToggle,
                         updaterGateway = updaterGateway,
                         onConsumeSettingsNavigationTarget = onConsumeSettingsNavigationTarget,

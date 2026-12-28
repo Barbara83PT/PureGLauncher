@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">Afiș (2:3)</string>
     <string name="settings_watch_next_hero_title">Fundaluri cinema Hero în Continuă vizionarea</string>
     <string name="settings_watch_next_hero_desc">Afișează un fundal w1280 pe tot ecranul și detalii la focus în Continuă vizionarea (dezactivat în modul Ultra-ușor).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">Imagine completă în spatele barei de sus</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">Umple 100% din zona de sus din spatele barei de navigare fără bandă albă în Continuă vizionarea.</string>
     <string name="home_continue_watching_progress">Continuă · %1$d%%</string>
     <string name="home_continue_watching_play">Redă</string>
     <string name="settings_tmdb_token_clear">Șterge</string>
     <string name="settings_tmdb_enrichment_title">Îmbogățire TMDB</string>
     <string name="settings_tmdb_enrichment_desc">Pune în pauză sau reia îmbogățirea prin API TMDB fără a șterge tokenul salvat.</string>
-    <string name="settings_tmdb_token_title">Token de acces în citire TMDB</string>
+    <string name="settings_tmdb_token_title">Token de citire TMDB (opțional)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB a respins acest token. Deschide pentru a-l înlocui.</string>
     <string name="settings_tmdb_token_rejected_badge">Respins</string>
     <string name="weather_stale">date mai vechi</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">Configurat · îmbogățește fundaluri, sigle, evaluări și rezumate.</string>
     <string name="settings_tmdb_token_desc_unset">Opțional · folosește doar imaginile din Continuă vizionarea fără token.</string>
     <string name="settings_tmdb_token_dialog_hint">Lipește tokenul tău opțional de acces în citire TMDB v4. Lasă gol pentru a folosi doar imaginile din Continuă vizionarea.</string>
-    <string name="settings_simkl_sync_now">Sincronizează Simkl acum</string>
-    <string name="settings_simkl_sync_desc">Pornește o sincronizare imediată a filmelor, serialelor și anime-urilor din Simkl.</string>
-    <string name="settings_simkl_syncing">Se sincronizează Simkl…</string>
-    <string name="settings_simkl_sync_success">Sincronizare Simkl finalizată: %1$d elemente actualizate.</string>
-    <string name="settings_simkl_sync_no_account">Contul Simkl nu este conectat. Folosește mai întâi «Conectează contul Simkl (PIN)».</string>
-    <string name="settings_simkl_sync_error">Sincronizarea Simkl a eșuat: %1$s</string>
     <string name="settings_auto_update_check_title">Verifică actualizări la pornire</string>
     <string name="settings_auto_update_check_desc">Verifică versiuni noi semnate cel mult o dată la 24 h.</string>
     <string name="update_banner_title">Versiune nouă %1$s disponibilă</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">Fixați PureG Launcher la butonul Acasă</string>
     <string name="onboarding_all_languages_btn">Toate cele 43 de limbi Android TV</string>
     <string name="about_tmdb_disclaimer">Acest produs utilizează API-ul TMDB, dar nu este aprobat sau certificat de TMDB.</string>
-    <string name="settings_simkl_connect_title">Conectează contul Simkl (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Deconectează contul Simkl</string>
-    <string name="settings_simkl_connect_desc">Sincronizează filmele, serialele și anime-urile în curs prin cod PIN Simkl TV.</string>
-    <string name="settings_simkl_connected_desc">Conectat · apasă pentru a deconecta și a șterge cache-ul local Simkl.</string>
-    <string name="settings_simkl_missing_client_id">Conexiunea Simkl nu este disponibilă în această versiune.</string>
-    <string name="settings_simkl_playback_target_title">Deschide titlurile Simkl în</string>
-    <string name="settings_simkl_target_auto">Automat</string>
-    <string name="settings_simkl_target_search">Căutare Android TV</string>
-    <string name="settings_simkl_pin_dialog_title">Conectează Simkl prin PIN</string>
-    <string name="settings_simkl_pin_loading">Se solicită codul PIN…</string>
-    <string name="settings_simkl_pin_instructions">Deschide %1$s pe telefon sau în browser și introdu acest cod:</string>
-    <string name="settings_simkl_pin_waiting">Se așteaptă confirmarea (%1$ds)… Apasă Înapoi pentru a anula.</string>
-    <string name="settings_simkl_pin_expired">Codul PIN a expirat. Încearcă din nou.</string>
-    <string name="settings_simkl_pin_error">Nu s-a putut conecta la Simkl. Verifică rețeaua și încearcă din nou.</string>
-    <string name="settings_simkl_pin_error_http">Nu s-a putut contacta Simkl (HTTP %1$d). Verifică rețeaua și încearcă din nou.</string>
-    <string name="settings_simkl_pin_retry">PIN nou</string>
-    <string name="settings_simkl_qr_desc">Cod QR pentru a deschide pagina de PIN Simkl</string>
-    <string name="settings_simkl_qr_hint">Îndreaptă camera telefonului spre cod</string>
-    <string name="settings_simkl_qr_loading">Se generează codul QR…</string>
     <string name="settings_dominant_icon_accent_title">Evidențiere prin culoarea dominantă</string>
     <string name="settings_dominant_icon_accent_desc">Adaptează conturul de focus al cardului la paleta pictogramei aplicației</string>
     <string name="settings_media_island_title">Insulă media dinamică</string>
     <string name="settings_media_island_desc">Afișează comenzi compacte în centru în timpul redării media</string>
-    <string name="settings_topbar_vpn_badge_title">Scut VPN rapid în bara de sus</string>
+    <string name="settings_topbar_vpn_badge_title">Comandă rapidă VPN în bara de sus</string>
     <string name="settings_topbar_vpn_badge_desc">Afișează scutul de stare VPN lângă Setări</string>
     <string name="settings_expressive_focus_scale_title">Mărire accentuată la focus D-Pad</string>
     <string name="settings_expressive_focus_scale_desc">Mărește discret cardurile și etichetele focalizate fără a tăia conturul de focus</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">Echilibrat</string>
     <string name="settings_memory_profile_ultra_light">Ultra-ușor</string>
     <string name="settings_acc_icons_title">Pictograme și dale aplicații</string>
-    <string name="settings_acc_motion_title">Animații și focus D-Pad</string>
     <string name="settings_acc_dream_title">Protecție ecran (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">Card Hero, format și TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Cont Simkl și redare</string>
+    <string name="settings_acc_wn_hero_title">Prezentare și carduri</string>
     <string name="settings_acc_debloat_title">Punte PureG Clean</string>
     <string name="settings_acc_ram_title">Memorie și performanță</string>
     <string name="settings_acc_launcher_title">Butonul Acasă și lansatorul original</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">Stocare locală, zero urmărire și utilizare transparentă a permisiunilor (lizibilă offline)</string>
     <string name="about_privacy_policy_open_badge">Citește</string>
     <string name="privacy_policy_section_local_title">1. Stocare strict locală și zero urmărire</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher nu colectează, nu vinde și nu partajează date personale și nu include reclame, Firebase Analytics sau telemetrie. Preferințele, folderele, aplicațiile ascunse și mapările telecomenzii rămân pe televizor. Tokenurile opționale Simkl și TMDB sunt stocate criptat folosind Android Keystore (AES-GCM).</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher nu colectează, nu vinde și nu partajează date personale și nu include reclame, Firebase Analytics sau telemetrie. Preferințele, folderele, aplicațiile ascunse și mapările rămân pe TV. Tokenul opțional TMDB este stocat criptat cu Android Keystore (AES-GCM).</string>
     <string name="privacy_policy_section_network_title">2. Conexiuni externe opționale (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">Solicitările externe au loc doar pentru funcțiile activate: Open-Meteo pentru prognoza meteo a orașului ales manual (fără GPS sau localizare IP), Simkl (OAuth2 PIN opțional) pentru Continuă vizionarea, TMDB (token personal opțional) pentru imagini și metadate, și un URL personal .txt opțional pentru mesaje.</string>
+    <string name="privacy_policy_section_network_body">Solicitările externe au loc doar pentru funcțiile activate: Open-Meteo pentru prognoza orașului ales manual (fără GPS sau locație IP), TMDB (token personal opțional) pentru coperți și un URL personal .txt opțional pentru mesaje.</string>
     <string name="privacy_policy_section_permissions_title">3. Permisiuni sensibile</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService este opțional, declară canRetrieveWindowContent=false și este folosit strict pentru a detecta butonul Acasă și tastele remapate, fără a citi conținutul ecranului. NotificationListenerService citește doar metadatele redării media active (titlu/artist) și niciodată notificările personale. QUERY_ALL_PACKAGES este folosit exclusiv pentru a lista și lansa aplicațiile instalate pe TV. REQUEST_DELETE_PACKAGES este folosit doar când alegi să dezinstalezi o aplicație din meniul contextual.</string>
     <string name="privacy_policy_section_control_title">4. Controlul tău și ștergerea datelor</string>
-    <string name="privacy_policy_section_control_body">Poți deconecta Simkl, șterge tokenul TMDB, elimina orașul pentru vreme, revoca permisiunile Android TV sau șterge datele aplicației oricând.</string>
+    <string name="privacy_policy_section_control_body">Poți elimina tokenul TMDB, șterge orașul meteo, revoca permisiunile Android TV sau șterge datele aplicației oricând.</string>
     <string name="privacy_policy_url_label">URL public oficial</string>
     <string name="accessibility_disclosure_title">Informare privind serviciul de accesibilitate</string>
     <string name="accessibility_disclosure_body">PureG Launcher solicită permisiunea opțională de Accesibilitate Android TV exclusiv pentru a detecta apăsarea butonului Acasă (și a tastelor telecomenzii pe care alegi să le remapezi) pentru a deschide PureG Launcher.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">Această permisiune este complet opțională. Dacă refuzi, PureG Launcher rămâne 100% utilizabil și o poți activa manual mai târziu din Setări.</string>
     <string name="accessibility_disclosure_accept">Acceptă și deschide setările</string>
     <string name="accessibility_disclosure_decline">Refuză / Nu acum</string>
-    <string name="settings_simkl_pin_offline_error">Fără conexiune la internet. Verifică rețeaua și încearcă din nou.</string>
     <string name="dw_city_dialog_no_results_title">Niciun oraș găsit</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">În lista ta</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">Conectează-te la Wi-Fi sau Ethernet pentru a primi fotografii</string>
     <string name="dw_qr_dialog_status_error">Nu s-a putut porni serverul local</string>
     <string name="dw_qr_dialog_cancel">Anulează</string>
+    <string name="settings_weather_section_title">Meteo</string>
+    <string name="screensaver_open_system_settings">Setează ca protector de ecran al sistemului</string>
+    <string name="settings_acc_wn_metadata_title">Metadate</string>
+    <string name="settings_integrations_maintenance_title">Integrări și întreținere</string>
+    <string name="settings_updates_section_title">Actualizări</string>
 </resources>

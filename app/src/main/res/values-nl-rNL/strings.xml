@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">Filmposter (2:3)</string>
     <string name="settings_watch_next_hero_title">Bioscoop-achtergronden in Verder kijken</string>
     <string name="settings_watch_next_hero_desc">Toon een volledig w1280-achtergrondbeeld en titelinfo bij focus op een Verder kijken-kaart (uit in Ultralicht-modus).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">Volledige achtergrond achter bovenbalk</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">Vult 100% van de bovenkant achter de navigatiebalk zonder witte balk in Verder kijken.</string>
     <string name="home_continue_watching_progress">Verder · %1$d%%</string>
     <string name="home_continue_watching_play">Afspelen</string>
     <string name="settings_tmdb_token_clear">Wissen</string>
     <string name="settings_tmdb_enrichment_title">TMDB-verrijking</string>
     <string name="settings_tmdb_enrichment_desc">Pauzeer of hervat TMDB-API-verrijking zonder je opgeslagen token te wissen.</string>
-    <string name="settings_tmdb_token_title">TMDB-leestoken</string>
+    <string name="settings_tmdb_token_title">TMDB-leestoken (optioneel)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB heeft dit token geweigerd. Open om het te vervangen.</string>
     <string name="settings_tmdb_token_rejected_badge">Geweigerd</string>
     <string name="weather_stale">oudere gegevens</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">Ingesteld · verrijkt achtergronden, logo\'s, beoordelingen en beschrijvingen.</string>
     <string name="settings_tmdb_token_desc_unset">Optioneel · gebruikt afbeeldingen van Verder kijken zonder token.</string>
     <string name="settings_tmdb_token_dialog_hint">Plak je optionele TMDB v4 Read Access Token. Laat leeg om alleen afbeeldingen van Verder kijken te gebruiken.</string>
-    <string name="settings_simkl_sync_now">Simkl nu synchroniseren</string>
-    <string name="settings_simkl_sync_desc">Start direct een synchronisatie van je Simkl-films, -series en -anime.</string>
-    <string name="settings_simkl_syncing">Simkl synchroniseren…</string>
-    <string name="settings_simkl_sync_success">Simkl gesynchroniseerd: %1$d items bijgewerkt.</string>
-    <string name="settings_simkl_sync_no_account">Simkl-account niet gekoppeld. Gebruik eerst \"Simkl-account koppelen (PIN)\".</string>
-    <string name="settings_simkl_sync_error">Simkl-synchronisatie mislukt: %1$s</string>
     <string name="settings_auto_update_check_title">Bij opstarten zoeken naar updates</string>
     <string name="settings_auto_update_check_desc">Controleert hoogstens één keer per 24 uur op nieuwe ondertekende versies.</string>
     <string name="update_banner_title">Nieuwe versie %1$s beschikbaar</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">Pin PureG Launcher op de Home-knop</string>
     <string name="onboarding_all_languages_btn">Alle 43 Android TV-talen</string>
     <string name="about_tmdb_disclaimer">Dit product gebruikt de TMDB-API, maar wordt niet onderschreven of gecertificeerd door TMDB.</string>
-    <string name="settings_simkl_connect_title">Simkl-account koppelen (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Simkl-account ontkoppelen</string>
-    <string name="settings_simkl_connect_desc">Synchroniseer je films, series en anime via Simkl TV-PIN.</string>
-    <string name="settings_simkl_connected_desc">Gekoppeld · klik om te ontkoppelen en de lokale Simkl-cache te wissen.</string>
-    <string name="settings_simkl_missing_client_id">Simkl-koppeling is niet beschikbaar in deze versie.</string>
-    <string name="settings_simkl_playback_target_title">Simkl-titels openen in</string>
-    <string name="settings_simkl_target_auto">Automatisch</string>
-    <string name="settings_simkl_target_search">Android TV-zoeken</string>
-    <string name="settings_simkl_pin_dialog_title">Simkl koppelen via PIN</string>
-    <string name="settings_simkl_pin_loading">PIN-code aanvragen…</string>
-    <string name="settings_simkl_pin_instructions">Open %1$s op je telefoon of in een browser en voer deze code in:</string>
-    <string name="settings_simkl_pin_waiting">Wachten op bevestiging (%1$ds)… Druk op Terug om te annuleren.</string>
-    <string name="settings_simkl_pin_expired">PIN-code verlopen. Probeer opnieuw.</string>
-    <string name="settings_simkl_pin_error">Kan niet verbinden met Simkl. Controleer je netwerk en probeer opnieuw.</string>
-    <string name="settings_simkl_pin_error_http">Kan Simkl niet bereiken (HTTP %1$d). Controleer je netwerk en probeer opnieuw.</string>
-    <string name="settings_simkl_pin_retry">Nieuwe PIN</string>
-    <string name="settings_simkl_qr_desc">QR-code om de Simkl-PIN-pagina te openen</string>
-    <string name="settings_simkl_qr_hint">Richt de camera van je telefoon op de code</string>
-    <string name="settings_simkl_qr_loading">QR genereren…</string>
     <string name="settings_dominant_icon_accent_title">Accentkleur van app-pictogram</string>
     <string name="settings_dominant_icon_accent_desc">Past de focusring van de kaart aan de kleur van het app-pictogram aan</string>
     <string name="settings_media_island_title">Dynamisch media-eiland</string>
     <string name="settings_media_island_desc">Toont compacte afspeelknoppen in het midden tijdens het afspelen van media</string>
-    <string name="settings_topbar_vpn_badge_title">VPN-snelschild in bovenbalk</string>
+    <string name="settings_topbar_vpn_badge_title">VPN-snelkoppeling in bovenbalk</string>
     <string name="settings_topbar_vpn_badge_desc">Toont het VPN-statusschild naast Instellingen</string>
     <string name="settings_expressive_focus_scale_title">Duidelijke schaling bij D-Pad-focus</string>
     <string name="settings_expressive_focus_scale_desc">Vergroot gefocuste kaarten en chips subtiel zonder de focusring af te snijden</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">Gebalanceerd</string>
     <string name="settings_memory_profile_ultra_light">Ultralicht</string>
     <string name="settings_acc_icons_title">App-pictogrammen &amp; tegels</string>
-    <string name="settings_acc_motion_title">Beweging &amp; D-Pad-focus</string>
     <string name="settings_acc_dream_title">Schermbeveiliging (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">Hero-kaart, formaat &amp; TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Simkl-account &amp; afspelen</string>
+    <string name="settings_acc_wn_hero_title">Presentatie en kaarten</string>
     <string name="settings_acc_debloat_title">PureG Clean-koppeling</string>
     <string name="settings_acc_ram_title">Geheugen &amp; prestaties</string>
     <string name="settings_acc_launcher_title">Home-knop &amp; standaardlauncher</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">Lokale opslag, nul tracking en transparant gebruik van machtigingen (offline leesbaar)</string>
     <string name="about_privacy_policy_open_badge">Lezen</string>
     <string name="privacy_policy_section_local_title">1. Strikt lokale opslag &amp; nul tracking</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher verzamelt, verkoopt of deelt geen persoonsgegevens en bevat geen advertenties, Firebase Analytics of telemetrie. Voorkeuren, mappen, verborgen apps en toetsinstellingen blijven op je tv. Optionele Simkl- en TMDB-tokens worden versleuteld opgeslagen met Android Keystore (AES-GCM).</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher verzamelt, verkoopt of deelt geen persoonsgegevens en bevat geen advertenties, Firebase Analytics of telemetrie. Voorkeuren, mappen, verborgen apps en toetstoewijzingen blijven op uw tv. De optionele TMDB-token wordt versleuteld opgeslagen met Android Keystore (AES-GCM).</string>
     <string name="privacy_policy_section_network_title">2. Optionele externe verbindingen (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">Externe verzoeken gebeuren alleen voor functies die je inschakelt: Open-Meteo voor het weer van je handmatig gekozen stad (geen automatische GPS- of IP-locatie), Simkl (opt-in OAuth2-PIN) voor Verder kijken, TMDB (optioneel persoonlijk token) voor omslagen en een optionele persoonlijke .txt-berichten-URL.</string>
+    <string name="privacy_policy_section_network_body">Externe verzoeken vinden alleen plaats voor ingeschakelde functies: Open-Meteo voor het weer van de handmatig gekozen stad (geen gps of ip-locatie), TMDB (optionele persoonlijke token) voor hoezen en een optionele persoonlijke .txt-URL voor berichten.</string>
     <string name="privacy_policy_section_permissions_title">3. Gevoelige machtigingen</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService is optioneel, declareert canRetrieveWindowContent=false en dient uitsluitend om de Home-knop en aangepaste knoppen te detecteren zonder scherminhoud te lezen. NotificationListenerService leest alleen actieve media-metadata (titel/artiest) en nooit persoonlijke meldingen. QUERY_ALL_PACKAGES wordt uitsluitend gebruikt om geïnstalleerde tv-apps te tonen en te starten. REQUEST_DELETE_PACKAGES wordt alleen gebruikt wanneer je een app verwijdert via het contextmenu.</string>
     <string name="privacy_policy_section_control_title">4. Jouw controle &amp; gegevens wissen</string>
-    <string name="privacy_policy_section_control_body">Je kunt op elk moment Simkl ontkoppelen, je TMDB-token verwijderen, je weerstad wissen, Android TV-machtigingen intrekken of app-gegevens wissen.</string>
+    <string name="privacy_policy_section_control_body">U kunt uw TMDB-token verwijderen, de weerstad wissen, Android TV-machtigingen intrekken of app-gegevens op elk moment wissen.</string>
     <string name="privacy_policy_url_label">Officiële openbare URL</string>
     <string name="accessibility_disclosure_title">Verklaring Toegankelijkheidsservice</string>
     <string name="accessibility_disclosure_body">PureG Launcher vraagt optionele Android TV-toegankelijkheidsmachtiging uitsluitend om te detecteren wanneer je op de Home-knop (en zelf toegewezen knoppen) drukt om PureG Launcher te openen.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">Deze machtiging is volledig optioneel. Als je weigert, blijft PureG Launcher 100% bruikbaar en kun je deze later handmatig inschakelen in Instellingen.</string>
     <string name="accessibility_disclosure_accept">Accepteren en instellingen openen</string>
     <string name="accessibility_disclosure_decline">Weigeren / Niet nu</string>
-    <string name="settings_simkl_pin_offline_error">Geen internetverbinding. Controleer je netwerk en probeer opnieuw.</string>
     <string name="dw_city_dialog_no_results_title">Geen steden gevonden</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">In je wachtrij</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">Maak verbinding met wifi of ethernet om foto’s te ontvangen</string>
     <string name="dw_qr_dialog_status_error">Kan lokale uploadserver niet starten</string>
     <string name="dw_qr_dialog_cancel">Annuleren</string>
+    <string name="settings_weather_section_title">Weer</string>
+    <string name="screensaver_open_system_settings">Instellen als systeemschermbeveiliging</string>
+    <string name="settings_acc_wn_metadata_title">Metagegevens</string>
+    <string name="settings_integrations_maintenance_title">Integraties en onderhoud</string>
+    <string name="settings_updates_section_title">Bijwerken</string>
 </resources>

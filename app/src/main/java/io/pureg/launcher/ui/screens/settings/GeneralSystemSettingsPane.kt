@@ -1,8 +1,5 @@
 package io.pureg.launcher.ui.screens.settings
 
-import android.os.Build
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -10,23 +7,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
 import io.pureg.launcher.core.system.LocaleHelper
 import io.pureg.launcher.core.system.SystemIntentHelper
 import io.pureg.launcher.ui.LauncherUiState
-import io.pureg.launcher.ui.components.PureGSectionCard
 import io.pureg.launcher.ui.screens.LocalSettingsTopBarFocusRequester
 import io.pureg.launcher.ui.screens.SettingsActionCard
 import io.pureg.launcher.ui.screens.SettingsSectionGroup
-import io.pureg.launcher.ui.screens.SettingsToggleCard
 import io.pureg.launcher.ui.screens.settingsRightPanelItemFocus
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
  * Painel modular **Geral & Sistema** (`GENERAL_SYSTEM`):
- * Idioma logo no topo, Botão Home & Remapeamento de Teclas, Acesso a Notificações Multimédia,
- * Movimento / Escala de Foco, Definições Android e Repor Launcher.
+ * Idioma logo no topo, Botão Home & Launcher Original (inclui Remapear teclas e Voltar à Launcher Stock),
+ * e Acesso a Notificações Multimédia.
  */
 @Composable
 internal fun GeneralSystemSettingsPane(
@@ -37,7 +31,6 @@ internal fun GeneralSystemSettingsPane(
     onOpenLanguageDialog: () -> Unit,
     onOpenHomeButtonDialog: () -> Unit,
     onOpenRemoteRemapDialog: () -> Unit,
-    onExpressiveFocusScaleEnabled: (Boolean) -> Unit,
     onOpenRestoreStockDialog: () -> Unit,
     onActionUnavailable: () -> Unit,
 ) {
@@ -76,7 +69,7 @@ internal fun GeneralSystemSettingsPane(
         )
     }
 
-    // 2. Botão Home & Comando
+    // 2. Botão Home & Launcher Original (inclui Remapear teclas e Voltar à Launcher Stock)
     val homeConfig = uiState.homeButtonConfig
     val hasCompanionAdb = uiState.debloatCapability.isCompanionReady
     val homeActive = homeConfig.isResolvedAsDefaultHome || homeConfig.isEffectivelyActive
@@ -105,30 +98,6 @@ internal fun GeneralSystemSettingsPane(
                 trailingBadge = if (homeActive) stringResource(R.string.common_active) else null,
                 onClick = onOpenHomeButtonDialog,
             )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                BuildConfig.ENABLE_GITHUB_UPDATER &&
-                !homeConfig.isServiceOperational &&
-                !homeConfig.isResolvedAsDefaultHome
-            ) {
-                PureGSectionCard(
-                    title = stringResource(R.string.home_button_restricted_tip_title),
-                    description = stringResource(R.string.home_button_restricted_tip_desc_api33),
-                    iconRes = R.drawable.ic_shield_clean,
-                    accentColor = scheme.warning,
-                    descriptionMaxLines = 3,
-                )
-                SettingsActionCard(
-                    title = stringResource(R.string.home_button_open_app_details),
-                    subtitle = stringResource(R.string.home_button_open_app_details_desc),
-                    iconRes = R.drawable.ic_shield_clean,
-                    accentColor = scheme.primary,
-                    onClick = {
-                        if (!SystemIntentHelper.openAppDetailsSettings(context)) {
-                            onActionUnavailable()
-                        }
-                    },
-                )
-            }
             SettingsActionCard(
                 title = stringResource(R.string.settings_remote_remap_title),
                 subtitle = stringResource(R.string.settings_remote_remap_desc),
@@ -136,10 +105,16 @@ internal fun GeneralSystemSettingsPane(
                 accentColor = scheme.primary,
                 onClick = onOpenRemoteRemapDialog,
             )
+            SettingsActionCard(
+                title = stringResource(R.string.settings_restore_stock_title),
+                subtitle = stringResource(R.string.settings_restore_stock_open_picker),
+                iconRes = R.drawable.ic_restore,
+                onClick = onOpenRestoreStockDialog,
+            )
         }
     }
 
-    // 3. Notificações Multimédia & Sistema Android (retirado de Rede)
+    // 3. Notificações Multimédia
     SettingsSectionGroup(title = stringResource(R.string.settings_media_access_title)) {
         CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
             SettingsActionCard(
@@ -161,25 +136,6 @@ internal fun GeneralSystemSettingsPane(
                         onActionUnavailable()
                     }
                 },
-            )
-        }
-    }
-
-    // 4. Movimento & Repor Launcher
-    SettingsSectionGroup(title = stringResource(R.string.settings_acc_motion_title)) {
-        CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-            SettingsToggleCard(
-                title = stringResource(R.string.settings_expressive_focus_scale_title),
-                subtitle = stringResource(R.string.settings_expressive_focus_scale_desc),
-                checked = uiState.expressiveFocusScaleEnabled,
-                onCheckedChange = onExpressiveFocusScaleEnabled,
-                iconRes = R.drawable.ic_remote,
-            )
-            SettingsActionCard(
-                title = stringResource(R.string.settings_restore_stock_title),
-                subtitle = stringResource(R.string.settings_restore_stock_open_picker),
-                iconRes = R.drawable.ic_restore,
-                onClick = onOpenRestoreStockDialog,
                 modifier = Modifier.settingsRightPanelItemFocus(
                     isFirstItem = false,
                     isLastItem = true,

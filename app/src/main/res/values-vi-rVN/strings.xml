@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">Áp phích (2:3)</string>
     <string name="settings_watch_next_hero_title">Ảnh nền điện ảnh trong Tiếp tục xem</string>
     <string name="settings_watch_next_hero_desc">Hiển thị ảnh nền toàn màn hình w1280 và thông tin phim khi chọn thẻ Tiếp tục xem (tắt ở chế độ Siêu nhẹ).</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">Ảnh nền toàn chiều rộng sau thanh trên cùng</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">Phủ kín 100% vùng trên sau thanh điều hướng mà không có dải trắng trong Tiếp tục xem.</string>
     <string name="home_continue_watching_progress">Tiếp tục · %1$d%%</string>
     <string name="home_continue_watching_play">Phát</string>
     <string name="settings_tmdb_token_clear">Xóa</string>
     <string name="settings_tmdb_enrichment_title">Bổ sung dữ liệu TMDB</string>
     <string name="settings_tmdb_enrichment_desc">Tạm dừng hoặc tiếp tục bổ sung dữ liệu từ API TMDB mà không xóa token đã lưu.</string>
-    <string name="settings_tmdb_token_title">Token đọc TMDB</string>
+    <string name="settings_tmdb_token_title">Mã đọc TMDB (tùy chọn)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB đã từ chối token này. Mở để thay thế.</string>
     <string name="settings_tmdb_token_rejected_badge">Bị từ chối</string>
     <string name="weather_stale">dữ liệu cũ</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">Đã cấu hình · bổ sung ảnh nền, logo, xếp hạng và tóm tắt.</string>
     <string name="settings_tmdb_token_desc_unset">Tùy chọn · dùng ảnh Xem tiếp khi không có token.</string>
     <string name="settings_tmdb_token_dialog_hint">Dán Token đọc TMDB v4 tùy chọn của bạn. Để trống để chỉ dùng ảnh Xem tiếp.</string>
-    <string name="settings_simkl_sync_now">Đồng bộ Simkl ngay</string>
-    <string name="settings_simkl_sync_desc">Đồng bộ ngay phim, chương trình và anime từ Simkl.</string>
-    <string name="settings_simkl_syncing">Đang đồng bộ Simkl…</string>
-    <string name="settings_simkl_sync_success">Đồng bộ Simkl xong: đã cập nhật %1$d mục.</string>
-    <string name="settings_simkl_sync_no_account">Chưa kết nối tài khoản Simkl. Hãy dùng \"Kết nối tài khoản Simkl (PIN)\" trước.</string>
-    <string name="settings_simkl_sync_error">Đồng bộ Simkl thất bại: %1$s</string>
     <string name="settings_auto_update_check_title">Kiểm tra cập nhật khi khởi động</string>
     <string name="settings_auto_update_check_desc">Kiểm tra phiên bản đã ký mới tối đa một lần mỗi 24 giờ.</string>
     <string name="update_banner_title">Đã có phiên bản mới %1$s</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">Ghim PureG Launcher vào nút Home</string>
     <string name="onboarding_all_languages_btn">Tất cả 43 ngôn ngữ Android TV</string>
     <string name="about_tmdb_disclaimer">Sản phẩm này sử dụng API TMDB nhưng không được TMDB xác nhận hay chứng nhận.</string>
-    <string name="settings_simkl_connect_title">Kết nối tài khoản Simkl (PIN)</string>
-    <string name="settings_simkl_disconnect_title">Ngắt kết nối tài khoản Simkl</string>
-    <string name="settings_simkl_connect_desc">Đồng bộ phim, chương trình và anime đang xem qua Simkl TV PIN.</string>
-    <string name="settings_simkl_connected_desc">Đã kết nối · nhấn để ngắt kết nối và xóa bộ nhớ đệm Simkl cục bộ.</string>
-    <string name="settings_simkl_missing_client_id">Kết nối Simkl không khả dụng trong bản dựng này.</string>
-    <string name="settings_simkl_playback_target_title">Mở nội dung Simkl bằng</string>
-    <string name="settings_simkl_target_auto">Tự động</string>
-    <string name="settings_simkl_target_search">Tìm kiếm Android TV</string>
-    <string name="settings_simkl_pin_dialog_title">Kết nối Simkl qua PIN</string>
-    <string name="settings_simkl_pin_loading">Đang yêu cầu mã PIN…</string>
-    <string name="settings_simkl_pin_instructions">Mở %1$s trên điện thoại hoặc trình duyệt và nhập mã này:</string>
-    <string name="settings_simkl_pin_waiting">Đang chờ xác nhận (%1$ds)… Nhấn Quay lại để hủy.</string>
-    <string name="settings_simkl_pin_expired">Mã PIN đã hết hạn. Vui lòng thử lại.</string>
-    <string name="settings_simkl_pin_error">Không thể kết nối Simkl. Kiểm tra mạng và thử lại.</string>
-    <string name="settings_simkl_pin_error_http">Không thể truy cập Simkl (HTTP %1$d). Kiểm tra mạng và thử lại.</string>
-    <string name="settings_simkl_pin_retry">Mã PIN mới</string>
-    <string name="settings_simkl_qr_desc">Mã QR mở trang nhập PIN Simkl</string>
-    <string name="settings_simkl_qr_hint">Hướng camera điện thoại vào mã</string>
-    <string name="settings_simkl_qr_loading">Đang tạo mã QR…</string>
     <string name="settings_dominant_icon_accent_title">Viền tiêu điểm theo màu chủ đạo biểu tượng</string>
     <string name="settings_dominant_icon_accent_desc">Điều chỉnh viền tiêu điểm của thẻ theo màu chủ đạo của biểu tượng ứng dụng</string>
     <string name="settings_media_island_title">Đảo phương tiện động</string>
     <string name="settings_media_island_desc">Hiển thị điều khiển phát gọn nhẹ ở chính giữa khi đang phát phương tiện</string>
-    <string name="settings_topbar_vpn_badge_title">Khiên VPN nhanh trên thanh trên cùng</string>
+    <string name="settings_topbar_vpn_badge_title">Lối tắt VPN trên thanh trên</string>
     <string name="settings_topbar_vpn_badge_desc">Hiển thị biểu tượng khiên trạng thái VPN bên cạnh Cài đặt</string>
     <string name="settings_expressive_focus_scale_title">Phóng to rõ nét khi chọn bằng D-Pad</string>
     <string name="settings_expressive_focus_scale_desc">Phóng to nhẹ thẻ và nhãn đang chọn mà không cắt mất viền tiêu điểm</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">Cân bằng</string>
     <string name="settings_memory_profile_ultra_light">Siêu nhẹ</string>
     <string name="settings_acc_icons_title">Biểu tượng &amp; Ô ứng dụng</string>
-    <string name="settings_acc_motion_title">Chuyển động &amp; Tiêu điểm D-Pad</string>
     <string name="settings_acc_dream_title">Trình bảo vệ màn hình (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">Thẻ nổi bật, Định dạng &amp; TMDB</string>
-    <string name="settings_acc_wn_simkl_title">Tài khoản Simkl &amp; Phát lại</string>
+    <string name="settings_acc_wn_hero_title">Trình bày và thẻ</string>
     <string name="settings_acc_debloat_title">Cầu nối PureG Clean Bridge</string>
     <string name="settings_acc_ram_title">Bộ nhớ &amp; Hiệu năng</string>
     <string name="settings_acc_launcher_title">Nút Trang chủ &amp; Trình khởi chạy gốc</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">Lưu trữ cục bộ, không theo dõi và minh bạch quyền truy cập (đọc được ngoại tuyến)</string>
     <string name="about_privacy_policy_open_badge">Đọc</string>
     <string name="privacy_policy_section_local_title">1. Chỉ lưu trữ cục bộ và không theo dõi</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher không thu thập, bán hay chia sẻ dữ liệu cá nhân, và không chứa quảng cáo, Firebase Analytics hay đo từ xa. Tùy chọn, thư mục, ứng dụng đã ẩn và phím gán điều khiển chỉ lưu trên TV của bạn. Token Simkl và TMDB tùy chọn được mã hóa bằng Android Keystore (AES-GCM).</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher không thu thập, bán hoặc chia sẻ dữ liệu cá nhân và không có quảng cáo, Firebase Analytics hay đo từ xa. Tùy chọn, thư mục, ứng dụng ẩn và gán phím điều khiển chỉ lưu trên TV. Mã TMDB tùy chọn được mã hóa bằng Android Keystore (AES-GCM).</string>
     <string name="privacy_policy_section_network_title">2. Kết nối bên ngoài tùy chọn (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">Kết nối bên ngoài chỉ diễn ra cho tính năng bạn bật: Open-Meteo cho dự báo thời tiết thành phố bạn tự chọn (không định vị GPS hay IP tự động), Simkl (PIN OAuth2 tự chọn) cho Tiếp tục xem, TMDB (token cá nhân tự chọn) để làm đẹp ảnh bìa và URL tin nhắn .txt cá nhân tùy chọn.</string>
+    <string name="privacy_policy_section_network_body">Yêu cầu bên ngoài chỉ gửi cho tính năng bạn bật: Open-Meteo cho thời tiết của thành phố tự chọn (không GPS hay vị trí IP), TMDB (mã cá nhân tùy chọn) cho ảnh bìa và URL tệp .txt cá nhân tùy chọn cho tin nhắn.</string>
     <string name="privacy_policy_section_permissions_title">3. Quyền nhạy cảm</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService là tùy chọn, khai báo canRetrieveWindowContent=false và chỉ dùng để phát hiện nút Trang chủ cùng phím điều khiển được gán lại mà không đọc nội dung màn hình. NotificationListenerService chỉ đọc siêu dữ liệu phát phương tiện đang hoạt động (tên bài/nghệ sĩ) và không bao giờ đọc thông báo cá nhân. QUERY_ALL_PACKAGES chỉ dùng để liệt kê và mở ứng dụng TV đã cài đặt. REQUEST_DELETE_PACKAGES chỉ dùng khi bạn chọn gỡ cài đặt ứng dụng từ menu ngữ cảnh.</string>
     <string name="privacy_policy_section_control_title">4. Quyền kiểm soát và xóa dữ liệu</string>
-    <string name="privacy_policy_section_control_body">Bạn có thể ngắt kết nối Simkl, xóa token TMDB, xóa thành phố thời tiết, thu hồi quyền Android TV hoặc xóa dữ liệu ứng dụng bất cứ lúc nào.</string>
+    <string name="privacy_policy_section_control_body">Bạn có thể xóa mã TMDB, xóa thành phố thời tiết, thu hồi quyền Android TV hoặc xóa dữ liệu ứng dụng bất cứ lúc nào.</string>
     <string name="privacy_policy_url_label">Liên kết công khai chính thức</string>
     <string name="accessibility_disclosure_title">Công bố Dịch vụ Trợ năng</string>
     <string name="accessibility_disclosure_body">PureG Launcher yêu cầu quyền Trợ năng tùy chọn của Android TV chỉ để phát hiện khi bạn nhấn nút Trang chủ (và các phím điều khiển bạn gán lại) nhằm mở PureG Launcher.</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">Quyền này hoàn toàn tùy chọn. Nếu từ chối, PureG Launcher vẫn sử dụng được 100% và bạn có thể bật thủ công sau trong Cài đặt.</string>
     <string name="accessibility_disclosure_accept">Chấp nhận và mở cài đặt</string>
     <string name="accessibility_disclosure_decline">Từ chối / Để sau</string>
-    <string name="settings_simkl_pin_offline_error">Không có kết nối Internet. Kiểm tra mạng và thử lại.</string>
     <string name="dw_city_dialog_no_results_title">Không tìm thấy thành phố</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">Trong hàng đợi của bạn</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">Kết nối Wi-Fi hoặc Ethernet để nhận ảnh</string>
     <string name="dw_qr_dialog_status_error">Không thể khởi động máy chủ nội bộ</string>
     <string name="dw_qr_dialog_cancel">Hủy</string>
+    <string name="settings_weather_section_title">Thời tiết</string>
+    <string name="screensaver_open_system_settings">Đặt làm trình bảo vệ màn hình hệ thống</string>
+    <string name="settings_acc_wn_metadata_title">Siêu dữ liệu</string>
+    <string name="settings_integrations_maintenance_title">Tích hợp và bảo trì</string>
+    <string name="settings_updates_section_title">Cập nhật</string>
 </resources>

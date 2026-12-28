@@ -276,14 +276,12 @@
     <string name="settings_watch_next_card_format_poster">โปสเตอร์ (2:3)</string>
     <string name="settings_watch_next_hero_title">ภาพพื้นหลังโรงภาพยนตร์ในหน้าดูต่อ</string>
     <string name="settings_watch_next_hero_desc">แสดงภาพพื้นหลังเต็มจอ w1280 พร้อมรายละเอียดเมื่อโฟกัสการ์ดในหน้าดูต่อ (ปิดใช้ในโหมดเบาพิเศษ)</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_title">ภาพพื้นหลังเต็มความกว้างหลังแถบด้านบน</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">เติมภาพเต็ม 100% ด้านบนหลังแถบนำทางโดยไม่มีแถบสีขาวในหน้าดูต่อ</string>
     <string name="home_continue_watching_progress">ดูต่อ · %1$d%%</string>
     <string name="home_continue_watching_play">เล่น</string>
     <string name="settings_tmdb_token_clear">ล้าง</string>
     <string name="settings_tmdb_enrichment_title">ข้อมูลเสริมจาก TMDB</string>
     <string name="settings_tmdb_enrichment_desc">หยุดชั่วคราวหรือเปิดใช้ข้อมูลเสริมจาก TMDB API ต่อโดยไม่ลบโทเค็นที่บันทึกไว้</string>
-    <string name="settings_tmdb_token_title">โทเค็นแบบอ่าน TMDB</string>
+    <string name="settings_tmdb_token_title">โทเค็นอ่าน TMDB (ไม่บังคับ)</string>
     <string name="settings_tmdb_token_rejected_desc">TMDB ปฏิเสธโทเค็นนี้ เปิดเพื่อเปลี่ยนใหม่</string>
     <string name="settings_tmdb_token_rejected_badge">ถูกปฏิเสธ</string>
     <string name="weather_stale">ข้อมูลเก่า</string>
@@ -295,12 +293,6 @@
     <string name="settings_tmdb_token_desc_configured">ตั้งค่าแล้ว · เพิ่มภาพพื้นหลัง โลโก้ คะแนน และเรื่องย่อ</string>
     <string name="settings_tmdb_token_desc_unset">ไม่บังคับ · ใช้ภาพจากดูต่อโดยไม่ต้องใช้โทเค็น</string>
     <string name="settings_tmdb_token_dialog_hint">วางโทเค็นการเข้าถึงแบบอ่าน TMDB v4 (ไม่บังคับ) หรือเว้นว่างเพื่อใช้เฉพาะภาพจากดูต่อ</string>
-    <string name="settings_simkl_sync_now">ซิงค์ Simkl ตอนนี้</string>
-    <string name="settings_simkl_sync_desc">ซิงค์ภาพยนตร์ ซีรีส์ และอนิเมะจาก Simkl ทันที</string>
-    <string name="settings_simkl_syncing">กำลังซิงค์ Simkl…</string>
-    <string name="settings_simkl_sync_success">ซิงค์ Simkl เสร็จสิ้น: อัปเดตแล้ว %1$d รายการ</string>
-    <string name="settings_simkl_sync_no_account">ยังไม่ได้เชื่อมต่อบัญชี Simkl โปรดใช้ \"เชื่อมต่อบัญชี Simkl (PIN)\" ก่อน</string>
-    <string name="settings_simkl_sync_error">ซิงค์ Simkl ล้มเหลว: %1$s</string>
     <string name="settings_auto_update_check_title">ตรวจสอบการอัปเดตเมื่อเริ่มต้น</string>
     <string name="settings_auto_update_check_desc">ตรวจสอบเวอร์ชันที่ลงนามใหม่อย่างมากที่สุดทุก 24 ชั่วโมง</string>
     <string name="update_banner_title">มีเวอร์ชันใหม่ %1$s พร้อมใช้งาน</string>
@@ -401,30 +393,11 @@
     <string name="onboarding_home_title">ปักหมุด PureG Launcher ไว้ที่ปุ่มโฮม</string>
     <string name="onboarding_all_languages_btn">ภาษา Android TV ทั้งหมด 43 ภาษา</string>
     <string name="about_tmdb_disclaimer">ผลิตภัณฑ์นี้ใช้ TMDB API แต่ไม่ได้รับการรับรองหรือสนับสนุนโดย TMDB</string>
-    <string name="settings_simkl_connect_title">เชื่อมต่อบัญชี Simkl (PIN)</string>
-    <string name="settings_simkl_disconnect_title">ยกเลิกการเชื่อมต่อบัญชี Simkl</string>
-    <string name="settings_simkl_connect_desc">ซิงค์ภาพยนตร์ ซีรีส์ และอนิเมะที่กำลังดูผ่าน Simkl TV PIN</string>
-    <string name="settings_simkl_connected_desc">เชื่อมต่อแล้ว · คลิกเพื่อยกเลิกการเชื่อมต่อและล้างแคช Simkl ในเครื่อง</string>
-    <string name="settings_simkl_missing_client_id">การเชื่อมต่อ Simkl ไม่พร้อมใช้งานในรุ่นนี้</string>
-    <string name="settings_simkl_playback_target_title">เปิดเรื่องจาก Simkl ใน</string>
-    <string name="settings_simkl_target_auto">อัตโนมัติ</string>
-    <string name="settings_simkl_target_search">ค้นหาบน Android TV</string>
-    <string name="settings_simkl_pin_dialog_title">เชื่อมต่อ Simkl ด้วย PIN</string>
-    <string name="settings_simkl_pin_loading">กำลังขอรหัส PIN…</string>
-    <string name="settings_simkl_pin_instructions">เปิด %1$s บนโทรศัพท์หรือเบราว์เซอร์แล้วป้อนรหัสนี้:</string>
-    <string name="settings_simkl_pin_waiting">กำลังรอการยืนยัน (%1$ds)… กดย้อนกลับเพื่อยกเลิก</string>
-    <string name="settings_simkl_pin_expired">รหัส PIN หมดอายุแล้ว โปรดลองอีกครั้ง</string>
-    <string name="settings_simkl_pin_error">ไม่สามารถเชื่อมต่อ Simkl ได้ โปรดตรวจสอบเครือข่ายแล้วลองอีกครั้ง</string>
-    <string name="settings_simkl_pin_error_http">ไม่สามารถติดต่อ Simkl ได้ (HTTP %1$d) โปรดตรวจสอบเครือข่ายแล้วลองอีกครั้ง</string>
-    <string name="settings_simkl_pin_retry">ขอ PIN ใหม่</string>
-    <string name="settings_simkl_qr_desc">โค้ด QR สำหรับเปิดหน้าป้อน PIN ของ Simkl</string>
-    <string name="settings_simkl_qr_hint">ส่องกล้องโทรศัพท์ไปที่โค้ดนี้</string>
-    <string name="settings_simkl_qr_loading">กำลังสร้างโค้ด QR…</string>
     <string name="settings_dominant_icon_accent_title">เน้นกรอบโฟกัสตามสีหลักของไอคอน</string>
     <string name="settings_dominant_icon_accent_desc">ปรับสีกรอบโฟกัสของการ์ดให้เข้ากับโทนสีหลักของไอคอนแอป</string>
     <string name="settings_media_island_title">แถบสื่อแบบไดนามิก</string>
     <string name="settings_media_island_desc">แสดงตัวควบคุมการเล่นแบบกะทัดรัดตรงกลางขณะกำลังเล่นสื่อ</string>
-    <string name="settings_topbar_vpn_badge_title">ปุ่มโล่ VPN ด่วนบนแถบด้านบน</string>
+    <string name="settings_topbar_vpn_badge_title">ทางลัด VPN บนแถบด้านบน</string>
     <string name="settings_topbar_vpn_badge_desc">แสดงไอคอนโล่สถานะ VPN ถัดจากการตั้งค่า</string>
     <string name="settings_expressive_focus_scale_title">ขยายขนาดเด่นชัดเมื่อโฟกัส D-Pad</string>
     <string name="settings_expressive_focus_scale_desc">ขยายการ์ดและชิปที่โฟกัสอย่างนุ่มนวลโดยไม่ตัดขอบกรอบโฟกัส</string>
@@ -463,10 +436,8 @@
     <string name="settings_memory_profile_balanced">สมดุล</string>
     <string name="settings_memory_profile_ultra_light">เบาพิเศษ</string>
     <string name="settings_acc_icons_title">ไอคอนและไทล์แอป</string>
-    <string name="settings_acc_motion_title">การเคลื่อนไหวและโฟกัส D-Pad</string>
     <string name="settings_acc_dream_title">โปรแกรมรักษาหน้าจอ (PureG Dream)</string>
-    <string name="settings_acc_wn_hero_title">การ์ดหลัก รูปแบบ และ TMDB</string>
-    <string name="settings_acc_wn_simkl_title">บัญชี Simkl และการเล่น</string>
+    <string name="settings_acc_wn_hero_title">การแสดงผลและการ์ด</string>
     <string name="settings_acc_debloat_title">การเชื่อมต่อ PureG Clean Bridge</string>
     <string name="settings_acc_ram_title">หน่วยความจำและประสิทธิภาพ</string>
     <string name="settings_acc_launcher_title">ปุ่มหน้าหลักและตัวเปิดแอปเดิม</string>
@@ -477,13 +448,13 @@
     <string name="about_privacy_policy_card_desc">จัดเก็บข้อมูลในเครื่องเป็นหลัก ไม่มีการติดตาม และใช้สิทธิ์อย่างโปร่งใส (อ่านแบบออฟไลน์ได้)</string>
     <string name="about_privacy_policy_open_badge">อ่าน</string>
     <string name="privacy_policy_section_local_title">1. จัดเก็บในเครื่องเท่านั้นและไม่ติดตาม</string>
-    <string name="privacy_policy_section_local_body">PureG Launcher ไม่เก็บ ขาย หรือแชร์ข้อมูลส่วนบุคคล ไม่มีโฆษณา Firebase Analytics หรือการส่งข้อมูลวิเคราะห์ การตั้งค่า โฟลเดอร์ แอปที่ซ่อน และการตั้งค่าปุ่มรีโมตจะอยู่บนทีวีของคุณเท่านั้น โทเค็น Simkl และ TMDB (ถ้าใช้) จะถูกเข้ารหัสด้วย Android Keystore (AES-GCM)</string>
+    <string name="privacy_policy_section_local_body">PureG Launcher ไม่เก็บ ขาย หรือแชร์ข้อมูลส่วนบุคคล และไม่มีโฆษณา Firebase Analytics หรือการเก็บข้อมูลระยะไกล การตั้งค่า โฟลเดอร์ แอปที่ซ่อน และการตั้งค่าปุ่มรีโมตจะอยู่บนทีวีเท่านั้น โทเค็น TMDB (ไม่บังคับ) จะถูกเข้ารหัสด้วย Android Keystore (AES-GCM)</string>
     <string name="privacy_policy_section_network_title">2. การเชื่อมต่อภายนอกแบบไม่บังคับ (HTTPS)</string>
-    <string name="privacy_policy_section_network_body">การเชื่อมต่อภายนอกจะเกิดขึ้นเฉพาะฟีเจอร์ที่คุณเปิดใช้เท่านั้น ได้แก่ Open-Meteo สำหรับพยากรณ์อากาศของเมืองที่คุณเลือกเอง (ไม่ใช้ GPS หรือตำแหน่ง IP อัตโนมัติ), Simkl (PIN แบบ OAuth2 ตามความสมัครใจ) สำหรับดูต่อ, TMDB (โทเค็นส่วนตัวตามความสมัครใจ) สำหรับภาพปก และ URL ไฟล์ .txt ข้อความส่วนตัวแบบไม่บังคับ</string>
+    <string name="privacy_policy_section_network_body">การส่งคำขอภายนอกจะเกิดขึ้นเฉพาะฟีเจอร์ที่คุณเปิดใช้: Open-Meteo สำหรับพยากรณ์อากาศของเมืองที่เลือกเอง (ไม่มี GPS หรือตำแหน่ง IP) TMDB (โทเค็นส่วนตัวไม่บังคับ) สำหรับภาพปก และ URL ไฟล์ .txt ส่วนตัว (ไม่บังคับ) สำหรับข้อความ</string>
     <string name="privacy_policy_section_permissions_title">3. สิทธิ์ที่มีความละเอียดอ่อน</string>
     <string name="privacy_policy_section_permissions_body">AccessibilityService เป็นสิทธิ์ไม่บังคับและประกาศ canRetrieveWindowContent=false ใช้เพื่อตรวจจับปุ่มหน้าหลักและปุ่มรีโมตที่กำหนดเองเท่านั้นโดยไม่อ่านเนื้อหาบนหน้าจอ NotificationListenerService อ่านเฉพาะข้อมูลเมตาของสื่อที่กำลังเล่น (ชื่อเพลง/ศิลปิน) และไม่อ่านการแจ้งเตือนส่วนตัว QUERY_ALL_PACKAGES ใช้เพื่อแสดงรายชื่อและเปิดแอปที่ติดตั้งบนทีวีเท่านั้น REQUEST_DELETE_PACKAGES ใช้เฉพาะเมื่อคุณเลือกถอนการติดตั้งแอปจากเมนูบริบท</string>
     <string name="privacy_policy_section_control_title">4. การควบคุมและการลบข้อมูลของคุณ</string>
-    <string name="privacy_policy_section_control_body">คุณสามารถยกเลิกการเชื่อมต่อ Simkl ลบโทเค็น TMDB ล้างเมืองพยากรณ์อากาศ เพิกถอนสิทธิ์ Android TV หรือล้างข้อมูลแอปได้ทุกเมื่อ</string>
+    <string name="privacy_policy_section_control_body">คุณสามารถลบโทเค็น TMDB ล้างเมืองสภาพอากาศ เพิกถอนสิทธิ์ Android TV หรือล้างข้อมูลแอปได้ทุกเมื่อ</string>
     <string name="privacy_policy_url_label">ลิงก์สาธารณะอย่างเป็นทางการ</string>
     <string name="accessibility_disclosure_title">คำชี้แจงบริการการช่วยเหลือพิเศษ</string>
     <string name="accessibility_disclosure_body">PureG Launcher ขอสิทธิ์การช่วยเหลือพิเศษของ Android TV แบบไม่บังคับ เพื่อตรวจจับเมื่อคุณกดปุ่มหน้าหลัก (และปุ่มรีโมตที่คุณกำหนดเอง) สำหรับเปิด PureG Launcher เท่านั้น</string>
@@ -492,7 +463,6 @@
     <string name="accessibility_disclosure_optional_note" formatted="false">สิทธิ์นี้ไม่บังคับ หากคุณปฏิเสธ PureG Launcher ยังใช้งานได้ 100% และคุณสามารถเปิดใช้เองได้ภายหลังในการตั้งค่า</string>
     <string name="accessibility_disclosure_accept">ยอมรับและเปิดการตั้งค่า</string>
     <string name="accessibility_disclosure_decline">ปฏิเสธ / ไว้ทีหลัง</string>
-    <string name="settings_simkl_pin_offline_error">ไม่มีการเชื่อมต่ออินเทอร์เน็ต โปรดตรวจสอบเครือข่ายแล้วลองอีกครั้ง</string>
     <string name="dw_city_dialog_no_results_title">ไม่พบเมืองที่ค้นหา</string>
     <string name="top_bar_vpn_label">VPN</string>
     <string name="watch_next_queue_title">ในคิวของคุณ</string>
@@ -596,4 +566,9 @@
     <string name="dw_qr_dialog_status_no_network">เชื่อมต่อ Wi-Fi หรือ Ethernet เพื่อรับรูปภาพ</string>
     <string name="dw_qr_dialog_status_error">ไม่สามารถเริ่มเซิร์ฟเวอร์ภายในได้</string>
     <string name="dw_qr_dialog_cancel">ยกเลิก</string>
+    <string name="settings_weather_section_title">สภาพอากาศ</string>
+    <string name="screensaver_open_system_settings">ตั้งเป็นโปรแกรมรักษาหน้าจอระบบ</string>
+    <string name="settings_acc_wn_metadata_title">ข้อมูลเมตา</string>
+    <string name="settings_integrations_maintenance_title">การผสานรวมและการดูแลรักษา</string>
+    <string name="settings_updates_section_title">อัปเดต</string>
 </resources>

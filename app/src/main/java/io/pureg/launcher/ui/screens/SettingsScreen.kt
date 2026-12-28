@@ -80,17 +80,14 @@ import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.wallpaper.ui.CustomPhotoQrDialog
-import io.pureg.launcher.feature.watchnext.SimklPlaybackTarget
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.ui.LauncherUiState
-import io.pureg.launcher.ui.SimklManualSyncState
 import io.pureg.launcher.ui.about.DonationDialog
 import io.pureg.launcher.ui.about.PrivacyPolicyDialog
 import io.pureg.launcher.ui.components.LanguageSelectorDialog
 import io.pureg.launcher.ui.components.PersonalMessageUrlDialog
 import io.pureg.launcher.ui.components.PureGScreensaverOverlay
 import io.pureg.launcher.ui.components.RemoteRemapDialog
-import io.pureg.launcher.ui.components.SimklPinDialog
 import io.pureg.launcher.ui.components.TmdbTokenDialog
 import io.pureg.launcher.ui.components.WeatherCityDialog
 import io.pureg.launcher.ui.components.applyHorizontalFocus
@@ -120,8 +117,7 @@ import io.pureg.launcher.ui.themes.nothing.NothingSettingsScreen
 /** Chaves dos itens focáveis da secção "Continuar a Ver" das Definições (ordem PureG Pro). */
 internal object WatchNextFocusKeys {
     const val HERO = "wn_hero_toggle"
-    const val SIMKL_ACCOUNT = "wn_simkl_account"
-    const val SIMKL_PLAYBACK_TARGET = "wn_simkl_playback_target"
+    const val CARD_FORMAT = "wn_card_format"
     const val ACCESS = "wn_access"
     const val CHANNELS = "wn_channels"
     const val ADVANCED_TMDB = "wn_advanced_tmdb"
@@ -151,18 +147,11 @@ internal object SettingsDetailPanePolicy {
 
 /**
  * Estrutura pura (testável) dos itens focáveis de **Continuar a Ver** na ordem final:
- * `Hero → Simkl → Acesso READ_TV_LISTINGS → Canais → Serviços → Avançado (TMDB)`.
+ * `Hero → Formato → Acesso READ_TV_LISTINGS → Canais → Serviços → Metadados (TMDB)`.
  */
 internal fun buildWatchNextFocusItems(serviceCount: Int): List<WatchNextFocusItem> = buildList {
     add(WatchNextFocusItem(key = WatchNextFocusKeys.HERO, isFirstItem = true, isLastItem = false))
-    add(WatchNextFocusItem(key = WatchNextFocusKeys.SIMKL_ACCOUNT, isFirstItem = false, isLastItem = false))
-    add(
-        WatchNextFocusItem(
-            key = WatchNextFocusKeys.SIMKL_PLAYBACK_TARGET,
-            isFirstItem = false,
-            isLastItem = false,
-        ),
-    )
+    add(WatchNextFocusItem(key = WatchNextFocusKeys.CARD_FORMAT, isFirstItem = false, isLastItem = false))
     add(WatchNextFocusItem(key = WatchNextFocusKeys.ACCESS, isFirstItem = false, isLastItem = false))
     add(WatchNextFocusItem(key = WatchNextFocusKeys.CHANNELS, isFirstItem = false, isLastItem = false))
     repeat(serviceCount) { index ->
@@ -233,15 +222,9 @@ fun SettingsScreen(
     onWatchNextIncludeAppChannelsToggle: (Boolean) -> Unit,
     onWatchNextServiceToggle: (String, Boolean) -> Unit,
     onContinueWatchingHeroToggle: (Boolean) -> Unit,
-    onWatchNextBackdropEdgeToEdgeToggle: (Boolean) -> Unit = {},
     onWatchNextCardFormatChange: (WatchNextCardFormat) -> Unit = {},
     onTmdbReadAccessTokenSave: (String) -> Unit,
     onTmdbEnrichmentEnabled: (Boolean) -> Unit = {},
-    onSimklAuthorized: (String) -> Unit,
-    onSimklDisconnect: () -> Unit,
-    onSimklPlaybackTargetChange: (SimklPlaybackTarget) -> Unit,
-    onSimklSyncNow: () -> Unit = {},
-    onClearSimklManualSyncState: () -> Unit = {},
     onAutoCheckUpdatesOnStartupToggle: (Boolean) -> Unit = {},
     updaterGateway: UpdaterGateway? = null,
     onConsumeSettingsNavigationTarget: () -> Unit,
@@ -301,7 +284,6 @@ fun SettingsScreen(
     var showRestoreStockDialog by remember { mutableStateOf(false) }
     var showUpdaterDialog by remember { mutableStateOf(false) }
     var showTmdbTokenDialog by remember { mutableStateOf(false) }
-    var showSimklPinDialog by remember { mutableStateOf(false) }
     var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
     var showDonationDialog by remember { mutableStateOf(false) }
 
@@ -331,30 +313,6 @@ fun SettingsScreen(
     LaunchedEffect(updaterGateway, uiState.autoCheckUpdatesOnStartup) {
         if (updaterGateway != null && updaterGateway.isSupported) {
             updaterGateway.onSettingsPanelOpened(uiState.autoCheckUpdatesOnStartup)
-        }
-    }
-
-    LaunchedEffect(uiState.simklManualSyncState) {
-        val syncState = uiState.simklManualSyncState
-        val toastMessage = when (syncState) {
-            SimklManualSyncState.Idle,
-            SimklManualSyncState.Syncing -> null
-            is SimklManualSyncState.Success ->
-                resources.getString(R.string.settings_simkl_sync_success, syncState.itemCount)
-            SimklManualSyncState.NotConnected ->
-                resources.getString(R.string.settings_simkl_sync_no_account)
-            SimklManualSyncState.MissingClientId ->
-                resources.getString(R.string.settings_simkl_missing_client_id)
-            is SimklManualSyncState.Error -> {
-                val detail = syncState.httpCode?.let { "HTTP $it" }
-                    ?: syncState.detail
-                    ?: "Network"
-                resources.getString(R.string.settings_simkl_sync_error, detail)
-            }
-        }
-        if (toastMessage != null) {
-            Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
-            onClearSimklManualSyncState()
         }
     }
 
@@ -458,7 +416,6 @@ fun SettingsScreen(
         showRestoreStockDialog ||
         showUpdaterDialog ||
         showTmdbTokenDialog ||
-        showSimklPinDialog ||
         showPrivacyPolicyDialog ||
         showDonationDialog
 
@@ -510,7 +467,7 @@ fun SettingsScreen(
     }
 
     LaunchedEffect(selectedCategory) {
-        if (pendingThemeFocusMode == null && !pendingFocusAboutAnchor) {
+        if (!pendingFocusAboutAnchor) {
             detailScrollState.scrollTo(0)
         }
     }
@@ -600,7 +557,6 @@ fun SettingsScreen(
                         when (selectedCategory) {
                             SettingsSection.APPEARANCE -> AppearanceSettingsPane(
                                 uiState = uiState,
-                                personalMessageState = personalMessageState,
                                 rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                                 activeCategoryRequester = activeCategoryRequester,
                                 onFirstItemPlaced = { firstDetailItemPlaced = true },
@@ -615,11 +571,10 @@ fun SettingsScreen(
                                 onAppIconShapeChange = onAppIconShapeChange,
                                 onAppIconSizeChange = onAppIconSizeChange,
                                 onDominantIconAccentEnabled = onDominantIconAccentEnabled,
+                                onExpressiveFocusScaleEnabled = onExpressiveFocusScaleEnabled,
                                 onShowHomeAppLabels = onShowHomeAppLabels,
                                 onMediaIslandEnabled = onMediaIslandEnabled,
                                 onTopBarVpnBadgeEnabled = onTopBarVpnBadgeEnabled,
-                                onPersonalMessageEnabledToggle = onPersonalMessageEnabledToggle,
-                                onOpenPersonalMessageUrlDialog = { showPersonalMessageUrlDialog = true },
                             )
 
                             SettingsSection.BACKGROUND_LOCK -> WallpaperLockSettingsPane(
@@ -661,6 +616,7 @@ fun SettingsScreen(
                                 onDreamWeekdayToggle = onDreamWeekdayToggle,
                                 onDreamWeatherToggle = onDreamWeatherToggle,
                                 onDreamNowPlayingToggle = onDreamNowPlayingToggle,
+                                onActionUnavailable = onActionUnavailable,
                             )
 
                             SettingsSection.WATCH_NEXT -> WatchNextSettingsPane(
@@ -669,13 +625,7 @@ fun SettingsScreen(
                                 activeCategoryRequester = activeCategoryRequester,
                                 onFirstItemPlaced = { firstDetailItemPlaced = true },
                                 onContinueWatchingHeroToggle = onContinueWatchingHeroToggle,
-                                onWatchNextBackdropEdgeToEdgeToggle = onWatchNextBackdropEdgeToEdgeToggle,
                                 onWatchNextCardFormatChange = onWatchNextCardFormatChange,
-                                onSimklDisconnect = onSimklDisconnect,
-                                onOpenSimklPinDialog = { showSimklPinDialog = true },
-                                onSimklSyncNow = onSimklSyncNow,
-                                onSimklPlaybackTargetChange = onSimklPlaybackTargetChange,
-                                onActionUnavailable = onActionUnavailable,
                                 onWatchNextRequestPermission = onWatchNextRequestPermission,
                                 onWatchNextIncludeAppChannelsToggle = onWatchNextIncludeAppChannelsToggle,
                                 onWatchNextServiceToggle = onWatchNextServiceToggle,
@@ -691,13 +641,13 @@ fun SettingsScreen(
                                 onOpenLanguageDialog = { showLanguageDialog = true },
                                 onOpenHomeButtonDialog = { showHomeButtonDialog = true },
                                 onOpenRemoteRemapDialog = { showRemoteRemapDialog = true },
-                                onExpressiveFocusScaleEnabled = onExpressiveFocusScaleEnabled,
                                 onOpenRestoreStockDialog = { showRestoreStockDialog = true },
                                 onActionUnavailable = onActionUnavailable,
                             )
 
                             SettingsSection.ADVANCED_ABOUT -> AdvancedAboutSettingsPane(
                                 uiState = uiState,
+                                personalMessageState = personalMessageState,
                                 editionLabel = editionLabel,
                                 updaterNotice = updaterNotice,
                                 updaterSupported = updaterGateway?.isSupported == true,
@@ -708,6 +658,8 @@ fun SettingsScreen(
                                 onFirstItemPlaced = { firstDetailItemPlaced = true },
                                 onMemoryProfileModeChange = onMemoryProfileModeChange,
                                 onOpenDebloatSheet = { showDebloatSheet = true },
+                                onPersonalMessageEnabledToggle = onPersonalMessageEnabledToggle,
+                                onOpenPersonalMessageUrlDialog = { showPersonalMessageUrlDialog = true },
                                 onOpenUpdaterDialog = { showUpdaterDialog = true },
                                 onAutoCheckUpdatesOnStartupToggle = onAutoCheckUpdatesOnStartupToggle,
                                 onOpenDonationDialog = { showDonationDialog = true },
@@ -743,10 +695,12 @@ fun SettingsScreen(
             firstDetailItemPlaced = firstDetailItemPlaced,
             detailScrollState = detailScrollState,
             onSelectCategory = { category ->
+                if (category != selectedCategory) pendingThemeFocusMode = null
                 selectedCategory = category
                 pendingMoveRightToPanel = true
             },
             onFocusCategory = { category ->
+                if (category != selectedCategory) pendingThemeFocusMode = null
                 selectedCategory = category
             },
             onRightPanelFocusChange = { isRightPanelFocused = it },
@@ -779,10 +733,12 @@ fun SettingsScreen(
             firstDetailItemPlaced = firstDetailItemPlaced,
             detailScrollState = detailScrollState,
             onSelectCategory = { category ->
+                if (category != selectedCategory) pendingThemeFocusMode = null
                 selectedCategory = category
                 pendingMoveRightToPanel = true
             },
             onFocusCategory = { category ->
+                if (category != selectedCategory) pendingThemeFocusMode = null
                 selectedCategory = category
             },
             onRightPanelFocusChange = { isRightPanelFocused = it },
@@ -812,10 +768,12 @@ fun SettingsScreen(
             firstDetailItemPlaced = firstDetailItemPlaced,
             detailScrollState = detailScrollState,
             onSelectCategory = { category ->
+                if (category != selectedCategory) pendingThemeFocusMode = null
                 selectedCategory = category
                 pendingMoveRightToPanel = true
             },
             onFocusCategory = { category ->
+                if (category != selectedCategory) pendingThemeFocusMode = null
                 selectedCategory = category
             },
             onRightPanelFocusChange = { isRightPanelFocused = it },
@@ -1095,18 +1053,6 @@ fun SettingsScreen(
                 showTmdbTokenDialog = false
             },
             onDismiss = { showTmdbTokenDialog = false },
-            onClosedFocusRequester = activeCategoryRequester,
-        )
-    }
-
-    if (showSimklPinDialog) {
-        SimklPinDialog(
-            clientId = BuildConfig.SIMKL_CLIENT_ID,
-            onAuthorized = { token ->
-                onSimklAuthorized(token)
-                showSimklPinDialog = false
-            },
-            onDismiss = { showSimklPinDialog = false },
             onClosedFocusRequester = activeCategoryRequester,
         )
     }

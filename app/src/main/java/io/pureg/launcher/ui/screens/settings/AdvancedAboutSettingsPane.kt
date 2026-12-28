@@ -33,6 +33,7 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.MemoryProfileMode
+import io.pureg.launcher.feature.personalmessage.PersonalMessageUiState
 import io.pureg.launcher.feature.updater.UpdaterUiNotice
 import io.pureg.launcher.ui.LauncherUiState
 import io.pureg.launcher.ui.about.CreditsConfig
@@ -46,13 +47,16 @@ import io.pureg.launcher.ui.screens.settingsRightPanelItemFocus
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
- * Painel modular **Avançado & Sobre** (`ADVANCED_ABOUT`):
- * RAM/Desempenho, DNS Privado, ferramentas exclusivas `github` (Debloat, Atualizações, Laboratório Dev),
- * e Sobre / Política de Privacidade / Créditos integrados diretamente (sem modal gigante de 640 dp).
+ * Painel modular **Avançado & Sobre** (`ADVANCED_ABOUT`) em 4 subcabeçalhos claros:
+ * 1) Memória & Desempenho
+ * 2) Integrações & Manutenção (Clean Bridge, Mensagem Diária, Limpar cache e reiniciar)
+ * 3) Atualizações (GitHub)
+ * 4) Sobre, Privacidade e Créditos
  */
 @Composable
 internal fun AdvancedAboutSettingsPane(
     uiState: LauncherUiState,
+    personalMessageState: PersonalMessageUiState,
     editionLabel: String,
     updaterNotice: UpdaterUiNotice?,
     updaterSupported: Boolean,
@@ -63,6 +67,8 @@ internal fun AdvancedAboutSettingsPane(
     onFirstItemPlaced: () -> Unit,
     onMemoryProfileModeChange: (MemoryProfileMode) -> Unit,
     onOpenDebloatSheet: () -> Unit,
+    onPersonalMessageEnabledToggle: (Boolean) -> Unit,
+    onOpenPersonalMessageUrlDialog: () -> Unit,
     onOpenUpdaterDialog: () -> Unit,
     onAutoCheckUpdatesOnStartupToggle: (Boolean) -> Unit,
     onOpenDonationDialog: () -> Unit,
@@ -72,7 +78,7 @@ internal fun AdvancedAboutSettingsPane(
     val dummyFirstRequester = remember { FocusRequester() }
     val profile = uiState.memoryProfile
 
-    // 1. RAM & Desempenho (título limpo sem métricas cruas de MB)
+    // 1. MEMÓRIA & DESEMPENHO
     SettingsSectionGroup(
         title = stringResource(R.string.settings_acc_ram_title),
         showTopDivider = false,
@@ -99,66 +105,104 @@ internal fun AdvancedAboutSettingsPane(
         )
     }
 
-    // 2. Ferramentas avançadas da edição GitHub
-    if (BuildConfig.ENABLE_COMPANION_BRIDGE || BuildConfig.ENABLE_GITHUB_UPDATER) {
-        SettingsSectionGroup(title = stringResource(R.string.settings_section_advanced_title)) {
-            CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
-                if (BuildConfig.ENABLE_COMPANION_BRIDGE) {
-                    SettingsActionCard(
-                        title = stringResource(R.string.settings_acc_debloat_title),
-                        subtitle = stringResource(R.string.settings_summary_bridge_ready),
-                        iconRes = R.drawable.ic_verified_user,
-                        onClick = onOpenDebloatSheet,
-                    )
-                }
-                if (BuildConfig.ENABLE_GITHUB_UPDATER && updaterSupported) {
-                    val hasUpdate = updaterNotice?.isUpdateAvailable == true
-                    val updateSubtitle = updaterNotice?.availableVersionTag?.let { tag ->
-                        stringResource(R.string.update_banner_title, tag)
-                    } ?: stringResource(R.string.settings_updater_desc)
-                    SettingsActionCard(
-                        title = stringResource(R.string.settings_updater_title),
-                        subtitle = updateSubtitle,
-                        iconRes = R.drawable.ic_refresh,
-                        accentColor = if (hasUpdate) scheme.secondary else scheme.primary,
-                        trailingBadge = updaterNotice?.availableVersionTag?.takeIf { hasUpdate },
-                        onClick = onOpenUpdaterDialog,
-                    )
-                    SettingsToggleCard(
-                        title = stringResource(R.string.settings_auto_update_check_title),
-                        subtitle = stringResource(R.string.settings_auto_update_check_desc),
-                        checked = uiState.autoCheckUpdatesOnStartup,
-                        onCheckedChange = onAutoCheckUpdatesOnStartupToggle,
-                        iconRes = R.drawable.ic_refresh,
-                    )
-                }
-                val cacheContext = LocalContext.current
-                val cacheScope = rememberCoroutineScope()
-                val cacheClearedMsg = stringResource(R.string.settings_clear_cache_restart_done)
+    // 2. INTEGRAÇÕES & MANUTENÇÃO (Ligação PureG Clean Bridge, Mensagem Diária, Limpar cache e reiniciar)
+    val pmSubtitle = when {
+        !personalMessageState.isEnabled ->
+            stringResource(R.string.settings_personal_message_desc_disabled)
+        personalMessageState.feedUrl.isBlank() ->
+            stringResource(R.string.settings_personal_message_desc_unset)
+        else ->
+            stringResource(
+                R.string.settings_personal_message_desc_configured,
+                personalMessageState.stats.promptsCount,
+                personalMessageState.stats.totalMessagesCount,
+            )
+    }
+    SettingsSectionGroup(title = stringResource(R.string.settings_integrations_maintenance_title)) {
+        CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+            if (BuildConfig.ENABLE_COMPANION_BRIDGE) {
                 SettingsActionCard(
-                    title = stringResource(R.string.settings_clear_cache_restart_title),
-                    subtitle = stringResource(R.string.settings_clear_cache_restart_desc),
-                    iconRes = R.drawable.ic_shield_clean,
-                    accentColor = if (scheme.profile.isNothing) scheme.onSurfaceVariant else scheme.tertiary,
-                    onClick = {
-                        cacheScope.launch {
-                            withContext(Dispatchers.IO) {
-                                runCatching {
-                                    val loader = coil3.SingletonImageLoader.get(cacheContext)
-                                    loader.memoryCache?.clear()
-                                    loader.diskCache?.clear()
-                                }
-                            }
-                            Toast.makeText(cacheContext, cacheClearedMsg, Toast.LENGTH_SHORT).show()
-                            (cacheContext as? Activity)?.recreate()
-                        }
+                    title = stringResource(R.string.settings_acc_debloat_title),
+                    subtitle = stringResource(R.string.settings_summary_bridge_ready),
+                    iconRes = R.drawable.ic_verified_user,
+                    onClick = onOpenDebloatSheet,
+                )
+            }
+            SettingsToggleCard(
+                title = stringResource(R.string.settings_personal_message_title),
+                subtitle = pmSubtitle,
+                checked = personalMessageState.isEnabled,
+                onCheckedChange = onPersonalMessageEnabledToggle,
+                iconRes = R.drawable.ic_message_envelope,
+            )
+            if (personalMessageState.isEnabled) {
+                val hasUrl = personalMessageState.feedUrl.isNotBlank()
+                SettingsActionCard(
+                    title = stringResource(R.string.settings_personal_message_url_title),
+                    subtitle = if (hasUrl) {
+                        stringResource(R.string.settings_personal_message_url_desc_set)
+                    } else {
+                        stringResource(R.string.settings_personal_message_url_desc_unset)
                     },
+                    iconRes = R.drawable.ic_message_envelope,
+                    accentColor = if (hasUrl) scheme.secondary else scheme.primary,
+                    trailingBadge = if (hasUrl) stringResource(R.string.common_active) else null,
+                    onClick = onOpenPersonalMessageUrlDialog,
+                )
+            }
+            val cacheContext = LocalContext.current
+            val cacheScope = rememberCoroutineScope()
+            val cacheClearedMsg = stringResource(R.string.settings_clear_cache_restart_done)
+            SettingsActionCard(
+                title = stringResource(R.string.settings_clear_cache_restart_title),
+                subtitle = stringResource(R.string.settings_clear_cache_restart_desc),
+                iconRes = R.drawable.ic_shield_clean,
+                accentColor = if (scheme.profile.isNothing) scheme.onSurfaceVariant else scheme.tertiary,
+                onClick = {
+                    cacheScope.launch {
+                        withContext(Dispatchers.IO) {
+                            runCatching {
+                                val loader = coil3.SingletonImageLoader.get(cacheContext)
+                                loader.memoryCache?.clear()
+                                loader.diskCache?.clear()
+                            }
+                        }
+                        Toast.makeText(cacheContext, cacheClearedMsg, Toast.LENGTH_SHORT).show()
+                        (cacheContext as? Activity)?.recreate()
+                    }
+                },
+            )
+        }
+    }
+
+    // 3. ATUALIZAÇÕES (GitHub)
+    if (BuildConfig.ENABLE_GITHUB_UPDATER && updaterSupported) {
+        SettingsSectionGroup(title = stringResource(R.string.settings_updates_section_title)) {
+            CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+                val hasUpdate = updaterNotice?.isUpdateAvailable == true
+                val updateSubtitle = updaterNotice?.availableVersionTag?.let { tag ->
+                    stringResource(R.string.update_banner_title, tag)
+                } ?: stringResource(R.string.settings_updater_desc)
+                SettingsActionCard(
+                    title = stringResource(R.string.settings_updater_title),
+                    subtitle = updateSubtitle,
+                    iconRes = R.drawable.ic_refresh,
+                    accentColor = if (hasUpdate) scheme.secondary else scheme.primary,
+                    trailingBadge = updaterNotice?.availableVersionTag?.takeIf { hasUpdate },
+                    onClick = onOpenUpdaterDialog,
+                )
+                SettingsToggleCard(
+                    title = stringResource(R.string.settings_auto_update_check_title),
+                    subtitle = stringResource(R.string.settings_auto_update_check_desc),
+                    checked = uiState.autoCheckUpdatesOnStartup,
+                    onCheckedChange = onAutoCheckUpdatesOnStartupToggle,
+                    iconRes = R.drawable.ic_refresh,
                 )
             }
         }
     }
 
-    // 4. Sobre, Privacidade & Créditos integrados diretamente (sem modal de 640 dp)
+    // 4. SOBRE, PRIVACIDADE E CRÉDITOS
     SettingsSectionGroup(title = stringResource(R.string.settings_about_privacy_credits_title)) {
         CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
             Row(

@@ -101,10 +101,10 @@ class Fase3SettingsAndSideSheetContractTest {
 
         val wn = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/WatchNextSettingsPane.kt").readText()
         assertTrue(wn.contains("R.drawable.ic_auto_awesome"))
-        assertTrue(wn.contains("R.drawable.ic_wallpaper"))
         assertTrue(wn.contains("R.drawable.ic_verified_user"))
-        assertTrue(wn.contains("showTmdbAdvanced"))
-        assertTrue(wn.contains("R.string.settings_section_advanced_title"))
+        assertTrue(wn.contains("R.string.settings_acc_wn_metadata_title"))
+        assertTrue(wn.contains("R.string.settings_tmdb_token_title"))
+        assertFalse(wn.contains("settings_watch_next_backdrop_edge_to_edge_title"))
 
         val general = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/GeneralSystemSettingsPane.kt").readText()
         val langIdx = general.indexOf("R.string.settings_language_title")

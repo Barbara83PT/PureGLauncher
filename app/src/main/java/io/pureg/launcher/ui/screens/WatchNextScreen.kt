@@ -332,29 +332,17 @@ fun WatchNextScreen(
                         ?: activeQueueEntry?.second?.let { enrichedPosterUrls[it.id] }
                 }
                 val handleOpenProgram: (WatchNextProgramItem) -> Unit = { program ->
-                    val simklMatch = uiState.continueWatchingItems.firstOrNull {
-                        it.source == io.pureg.launcher.feature.watchnext.ContinueWatchingSourceType.SIMKL &&
-                            it.id == program.id
-                    }
-                    if (simklMatch != null) {
-                        onPlayContinueWatching(simklMatch)
-                    } else {
-                        onOpenProgram(program)
-                    }
+                    onOpenProgram(program)
                 }
                 val playCallback: (ContinueWatchingItem) -> Unit = { item ->
-                    if (item.source == io.pureg.launcher.feature.watchnext.ContinueWatchingSourceType.SIMKL) {
-                        onPlayContinueWatching(item)
+                    val matchingProgram = activeQueueEntry?.second
+                        ?: focusedProgram
+                        ?: shelves.asSequence().flatMap { it.items.asSequence() }
+                            .firstOrNull { it.id == item.id }
+                    if (matchingProgram != null) {
+                        onOpenProgram(matchingProgram)
                     } else {
-                        val matchingProgram = activeQueueEntry?.second
-                            ?: focusedProgram
-                            ?: shelves.asSequence().flatMap { it.items.asSequence() }
-                                .firstOrNull { it.id == item.id }
-                        if (matchingProgram != null) {
-                            onOpenProgram(matchingProgram)
-                        } else {
-                            onPlayContinueWatching(item)
-                        }
+                        onPlayContinueWatching(item)
                     }
                 }
 
@@ -1256,7 +1244,7 @@ internal fun WatchNextArtworkImage(
 
 /**
  * Ícone circular de serviço para os cabeçalhos das prateleiras de «Continuar a Ver».
- * Se a app não estiver instalada na TV (ex.: prateleira Simkl) ou falhar a descodificação,
+ * Se a app não estiver instalada na TV ou falhar a descodificação,
  * apresenta automaticamente um emblema limpo com a inicial da app em vez de um círculo vazio.
  */
 @Composable
