@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">日落</string>
     <string name="dw_period_night">夜間</string>
     <string name="dw_weather_partly_cloudy">部分時間多雲</string>
-    <string name="dw_weather_storm_dry">乾雷暴</string>
-    <string name="dw_weather_storm_wet">暴雨雷電</string>
+    <string name="dw_weather_light_rain">微雨</string>
+    <string name="dw_weather_heavy_rain">大雨</string>
+    <string name="dw_weather_showers">驟雨</string>
+    <string name="dw_weather_thunderstorm_hail">雷暴伴冰雹</string>
     <string name="dw_moon_new">新月</string>
     <string name="dw_moon_waxing_crescent">眉月</string>
     <string name="dw_moon_first_quarter">上弦月</string>

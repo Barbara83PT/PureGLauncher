@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Matahari terbenam</string>
     <string name="dw_period_night">Malam</string>
     <string name="dw_weather_partly_cloudy">Berawan Sebagian</string>
-    <string name="dw_weather_storm_dry">Badai Kering</string>
-    <string name="dw_weather_storm_wet">Badai Hujan</string>
+    <string name="dw_weather_light_rain">Hujan Ringan</string>
+    <string name="dw_weather_heavy_rain">Hujan Deras</string>
+    <string name="dw_weather_showers">Hujan Lokal</string>
+    <string name="dw_weather_thunderstorm_hail">Badai Petir &amp; Es</string>
     <string name="dw_moon_new">Bulan Baru</string>
     <string name="dw_moon_waxing_crescent">Sabit Awal</string>
     <string name="dw_moon_first_quarter">Kuartal Pertama</string>

@@ -21,12 +21,15 @@ object OpenMeteoParser {
     ) {
         DomainWeatherCondition.CLEAR -> WeatherCondition.CLEAR
         DomainWeatherCondition.PARTLY_CLOUDY -> WeatherCondition.PARTLY_CLOUDY
-        DomainWeatherCondition.CLOUDY -> WeatherCondition.CLOUDY
+        DomainWeatherCondition.OVERCAST -> WeatherCondition.CLOUDY
         DomainWeatherCondition.FOG -> WeatherCondition.FOG
-        DomainWeatherCondition.RAIN -> WeatherCondition.RAIN
+        DomainWeatherCondition.LIGHT_RAIN,
+        DomainWeatherCondition.HEAVY_RAIN,
+        DomainWeatherCondition.SHOWERS,
+        -> WeatherCondition.RAIN
         DomainWeatherCondition.SNOW -> WeatherCondition.SNOW
-        DomainWeatherCondition.STORM_DRY,
-        DomainWeatherCondition.STORM_WET,
+        DomainWeatherCondition.THUNDERSTORM,
+        DomainWeatherCondition.THUNDERSTORM_HAIL,
         -> WeatherCondition.STORM
     }
 }

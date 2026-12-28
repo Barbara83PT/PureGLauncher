@@ -287,6 +287,12 @@ class CustomPhotoTest {
         assertEquals("Trovoada seca não deve desenhar chuva (Estático)", 0f, dryStormStatic.rainFarAlpha, 0.001f)
         assertTrue(dryStormStatic.staticLightningBoltAlpha in 0.25f..0.45f)
 
+        val hailAnim = resolveCustomPhotoOverlaySpec(WeatherCondition.STORM, CustomPhotoWeatherIntensity.NORMAL, isNight = true, isAnimated = true, hasHail = true)
+        val hailStatic = resolveCustomPhotoOverlaySpec(WeatherCondition.STORM, CustomPhotoWeatherIntensity.NORMAL, isNight = true, isAnimated = false, hasHail = true)
+        assertTrue("Modo B em trovoada com granizo ativa granizo em Animado", hailAnim.hailFarAlpha > 0.4f && hailAnim.hailNearAlpha > 0.35f)
+        assertTrue("Modo B em trovoada com granizo ativa granizo em Estático", hailStatic.hailFarAlpha > 0.35f)
+        assertTrue(hailAnim.needLightning && hailStatic.staticLightningBoltAlpha > 0.25f)
+
         val fog = resolveCustomPhotoOverlaySpec(WeatherCondition.FOG, CustomPhotoWeatherIntensity.NORMAL, isNight = false, isAnimated = false)
         assertTrue(fog.lowMistAlpha >= 0.6f)
 

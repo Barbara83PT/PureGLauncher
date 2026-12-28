@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Apus</string>
     <string name="dw_period_night">Noapte</string>
     <string name="dw_weather_partly_cloudy">Parțial noros</string>
-    <string name="dw_weather_storm_dry">Furtună uscată</string>
-    <string name="dw_weather_storm_wet">Furtună cu ploaie</string>
+    <string name="dw_weather_light_rain">Ploaie slabă</string>
+    <string name="dw_weather_heavy_rain">Ploaie torențială</string>
+    <string name="dw_weather_showers">Averse</string>
+    <string name="dw_weather_thunderstorm_hail">Furtună cu grindină</string>
     <string name="dw_moon_new">Lună nouă</string>
     <string name="dw_moon_waxing_crescent">Semilună în creștere</string>
     <string name="dw_moon_first_quarter">Primul pătrar</string>

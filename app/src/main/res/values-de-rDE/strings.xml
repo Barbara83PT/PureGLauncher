@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Sonnenuntergang</string>
     <string name="dw_period_night">Nacht</string>
     <string name="dw_weather_partly_cloudy">Teilweise bewölkt</string>
-    <string name="dw_weather_storm_dry">Trockengewitter</string>
-    <string name="dw_weather_storm_wet">Gewitter mit Regen</string>
+    <string name="dw_weather_light_rain">Leichter Regen</string>
+    <string name="dw_weather_heavy_rain">Starker Regen</string>
+    <string name="dw_weather_showers">Schauer</string>
+    <string name="dw_weather_thunderstorm_hail">Gewitter mit Hagel</string>
     <string name="dw_moon_new">Neumond</string>
     <string name="dw_moon_waxing_crescent">Zunehmende Sichel</string>
     <string name="dw_moon_first_quarter">Erstes Viertel</string>

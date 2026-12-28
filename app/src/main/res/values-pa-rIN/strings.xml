@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">ਸੂਰਜ ਡੁੱਬਣਾ</string>
     <string name="dw_period_night">ਰਾਤ</string>
     <string name="dw_weather_partly_cloudy">ਅੰਸ਼ਕ ਬੱਦਲਵਾਈ</string>
-    <string name="dw_weather_storm_dry">ਸੁੱਕਾ ਤੂਫ਼ਾਨ</string>
-    <string name="dw_weather_storm_wet">ਮੀਂਹ ਵਾਲਾ ਤੂਫ਼ਾਨ</string>
+    <string name="dw_weather_light_rain">ਹਲਕੀ ਬਾਰਿਸ਼</string>
+    <string name="dw_weather_heavy_rain">ਭਾਰੀ ਬਾਰਿਸ਼</string>
+    <string name="dw_weather_showers">ਬੁਛਾੜਾਂ</string>
+    <string name="dw_weather_thunderstorm_hail">ਗੜਿਆਂ ਸਮੇਤ ਤੂਫ਼ਾਨ</string>
     <string name="dw_moon_new">ਨਵਾਂ ਚੰਨ</string>
     <string name="dw_moon_waxing_crescent">ਵਧਦਾ ਅਰਧ-ਚੰਨ</string>
     <string name="dw_moon_first_quarter">ਪਹਿਲੀ ਚੌਥਾਈ</string>

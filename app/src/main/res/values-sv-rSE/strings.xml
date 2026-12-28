@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Solnedgång</string>
     <string name="dw_period_night">Natt</string>
     <string name="dw_weather_partly_cloudy">Halvklart</string>
-    <string name="dw_weather_storm_dry">Torr storm</string>
-    <string name="dw_weather_storm_wet">Regnstorm</string>
+    <string name="dw_weather_light_rain">Lätt regn</string>
+    <string name="dw_weather_heavy_rain">Kraftigt regn</string>
+    <string name="dw_weather_showers">Skurar</string>
+    <string name="dw_weather_thunderstorm_hail">Åskväder med hagel</string>
     <string name="dw_moon_new">Nymåne</string>
     <string name="dw_moon_waxing_crescent">Tilltagande månskära</string>
     <string name="dw_moon_first_quarter">Första kvarteret</string>

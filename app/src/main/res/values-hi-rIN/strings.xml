@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">सूर्यास्त</string>
     <string name="dw_period_night">रात</string>
     <string name="dw_weather_partly_cloudy">आंशिक रूप से बादल</string>
-    <string name="dw_weather_storm_dry">सूखा तूफ़ान</string>
-    <string name="dw_weather_storm_wet">बारिश वाला तूफ़ान</string>
+    <string name="dw_weather_light_rain">हल्की बारिश</string>
+    <string name="dw_weather_heavy_rain">भारी बारिश</string>
+    <string name="dw_weather_showers">बौछारें</string>
+    <string name="dw_weather_thunderstorm_hail">ओलों के साथ आंधी</string>
     <string name="dw_moon_new">अमावस्या</string>
     <string name="dw_moon_waxing_crescent">शुक्ल पक्ष बाल चंद्र</string>
     <string name="dw_moon_first_quarter">प्रथम चतुर्थांश</string>

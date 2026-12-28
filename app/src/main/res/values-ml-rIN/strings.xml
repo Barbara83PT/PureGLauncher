@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">സൂര്യാസ്തമയം</string>
     <string name="dw_period_night">രാത്രി</string>
     <string name="dw_weather_partly_cloudy">ഭാഗികമായി മേഘാവൃതം</string>
-    <string name="dw_weather_storm_dry">വരണ്ട കൊടുങ്കാറ്റ്</string>
-    <string name="dw_weather_storm_wet">മഴക്കൊടുങ്കാറ്റ്</string>
+    <string name="dw_weather_light_rain">നേരിയ മഴ</string>
+    <string name="dw_weather_heavy_rain">കനത്ത മഴ</string>
+    <string name="dw_weather_showers">ചാറ്റൽമഴ</string>
+    <string name="dw_weather_thunderstorm_hail">ആലിപ്പഴം വീഴുന്ന കൊടുങ്കാറ്റ്</string>
     <string name="dw_moon_new">അമാവാസി</string>
     <string name="dw_moon_waxing_crescent">വളരുന്ന ചന്ദ്രക്കല</string>
     <string name="dw_moon_first_quarter">ആദ്യ പാദം</string>

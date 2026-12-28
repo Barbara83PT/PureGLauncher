@@ -445,12 +445,14 @@ fun DayPeriod.labelRes(): Int = when (this) {
 fun WeatherCondition.labelRes(): Int = when (this) {
     WeatherCondition.CLEAR -> R.string.weather_condition_clear
     WeatherCondition.PARTLY_CLOUDY -> R.string.dw_weather_partly_cloudy
-    WeatherCondition.CLOUDY -> R.string.weather_condition_cloudy
+    WeatherCondition.OVERCAST -> R.string.weather_condition_cloudy
     WeatherCondition.FOG -> R.string.weather_condition_fog
-    WeatherCondition.RAIN -> R.string.weather_condition_rain
+    WeatherCondition.LIGHT_RAIN -> R.string.dw_weather_light_rain
+    WeatherCondition.HEAVY_RAIN -> R.string.dw_weather_heavy_rain
+    WeatherCondition.SHOWERS -> R.string.dw_weather_showers
     WeatherCondition.SNOW -> R.string.weather_condition_snow
-    WeatherCondition.STORM_DRY -> R.string.dw_weather_storm_dry
-    WeatherCondition.STORM_WET -> R.string.dw_weather_storm_wet
+    WeatherCondition.THUNDERSTORM -> R.string.weather_condition_storm
+    WeatherCondition.THUNDERSTORM_HAIL -> R.string.dw_weather_thunderstorm_hail
 }
 
 @StringRes

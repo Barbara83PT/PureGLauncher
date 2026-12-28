@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Napnyugta</string>
     <string name="dw_period_night">Éjszaka</string>
     <string name="dw_weather_partly_cloudy">Részben felhős</string>
-    <string name="dw_weather_storm_dry">Száraz vihar</string>
-    <string name="dw_weather_storm_wet">Esős vihar</string>
+    <string name="dw_weather_light_rain">Gyenge eső</string>
+    <string name="dw_weather_heavy_rain">Erős eső</string>
+    <string name="dw_weather_showers">Záporok</string>
+    <string name="dw_weather_thunderstorm_hail">Zivatar jégesővel</string>
     <string name="dw_moon_new">Újhold</string>
     <string name="dw_moon_waxing_crescent">Növekvő holdsarló</string>
     <string name="dw_moon_first_quarter">Első negyed</string>

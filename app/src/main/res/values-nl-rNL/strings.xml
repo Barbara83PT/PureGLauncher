@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Zonsondergang</string>
     <string name="dw_period_night">Nacht</string>
     <string name="dw_weather_partly_cloudy">Half bewolkt</string>
-    <string name="dw_weather_storm_dry">Droge storm</string>
-    <string name="dw_weather_storm_wet">Natte storm</string>
+    <string name="dw_weather_light_rain">Lichte regen</string>
+    <string name="dw_weather_heavy_rain">Zware regen</string>
+    <string name="dw_weather_showers">Buien</string>
+    <string name="dw_weather_thunderstorm_hail">Onweer met hagel</string>
     <string name="dw_moon_new">Nieuwe maan</string>
     <string name="dw_moon_waxing_crescent">Wassende sikkel</string>
     <string name="dw_moon_first_quarter">Eerste kwartier</string>

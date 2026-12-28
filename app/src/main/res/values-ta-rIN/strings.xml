@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">சூரிய அஸ்தமனம்</string>
     <string name="dw_period_night">இரவு</string>
     <string name="dw_weather_partly_cloudy">பகுதி மேகமூட்டம்</string>
-    <string name="dw_weather_storm_dry">வறண்ட புயல்</string>
-    <string name="dw_weather_storm_wet">மழைப் புயல்</string>
+    <string name="dw_weather_light_rain">லேசான மழை</string>
+    <string name="dw_weather_heavy_rain">கனமழை</string>
+    <string name="dw_weather_showers">தூறல்</string>
+    <string name="dw_weather_thunderstorm_hail">ஆலங்கட்டி இடிமழை</string>
     <string name="dw_moon_new">அமாவாசை</string>
     <string name="dw_moon_waxing_crescent">வளர்பிறை</string>
     <string name="dw_moon_first_quarter">முதல் கால்பிறை</string>

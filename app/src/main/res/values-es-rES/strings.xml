@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Atardecer</string>
     <string name="dw_period_night">Noche</string>
     <string name="dw_weather_partly_cloudy">Parcialmente nublado</string>
-    <string name="dw_weather_storm_dry">Tormenta seca</string>
-    <string name="dw_weather_storm_wet">Tormenta con lluvia</string>
+    <string name="dw_weather_light_rain">Lluvia débil</string>
+    <string name="dw_weather_heavy_rain">Lluvia fuerte</string>
+    <string name="dw_weather_showers">Chubascos</string>
+    <string name="dw_weather_thunderstorm_hail">Tormenta con granizo</string>
     <string name="dw_moon_new">Luna nueva</string>
     <string name="dw_moon_waxing_crescent">Luna creciente</string>
     <string name="dw_moon_first_quarter">Cuarto creciente</string>

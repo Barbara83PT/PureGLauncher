@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">غروب</string>
     <string name="dw_period_night">شب</string>
     <string name="dw_weather_partly_cloudy">نیمه‌ابری</string>
-    <string name="dw_weather_storm_dry">طوفان خشک</string>
-    <string name="dw_weather_storm_wet">طوفان بارانی</string>
+    <string name="dw_weather_light_rain">باران خفیف</string>
+    <string name="dw_weather_heavy_rain">باران شدید</string>
+    <string name="dw_weather_showers">رگبار</string>
+    <string name="dw_weather_thunderstorm_hail">رعدوبرق و تگرگ</string>
     <string name="dw_moon_new">ماه نو</string>
     <string name="dw_moon_waxing_crescent">هلال فزاینده</string>
     <string name="dw_moon_first_quarter">تربیع اول</string>

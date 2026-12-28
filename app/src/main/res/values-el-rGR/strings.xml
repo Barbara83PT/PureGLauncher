@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Δύση</string>
     <string name="dw_period_night">Νύχτα</string>
     <string name="dw_weather_partly_cloudy">Μερική συννεφιά</string>
-    <string name="dw_weather_storm_dry">Ξηρή καταιγίδα</string>
-    <string name="dw_weather_storm_wet">Βροχερή καταιγίδα</string>
+    <string name="dw_weather_light_rain">Ασθενής βροχή</string>
+    <string name="dw_weather_heavy_rain">Ισχυρή βροχή</string>
+    <string name="dw_weather_showers">Μπόρες</string>
+    <string name="dw_weather_thunderstorm_hail">Καταιγίδα με χαλάζι</string>
     <string name="dw_moon_new">Νέα Σελήνη</string>
     <string name="dw_moon_waxing_crescent">Αύξων μηνίσκος</string>
     <string name="dw_moon_first_quarter">Πρώτο τέταρτο</string>

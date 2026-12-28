@@ -103,31 +103,65 @@ enum class DayPeriod(val assetKey: String) {
 }
 
 /**
- * Estados meteorológicos mapeados a partir da API Open-Meteo (WMO + nebulosidade + precipitação).
+ * 10 estados meteorológicos visuais mapeados a partir dos 28 códigos WMO da API Open-Meteo.
  */
 enum class WeatherCondition(val assetKey: String) {
     CLEAR("clear"),
     PARTLY_CLOUDY("partly_cloudy"),
-    CLOUDY("cloudy"),
+    OVERCAST("overcast"),
     FOG("fog"),
-    RAIN("rain"),
+    LIGHT_RAIN("light_rain"),
+    HEAVY_RAIN("heavy_rain"),
+    SHOWERS("showers"),
     SNOW("snow"),
-    STORM_DRY("storm_dry"),
-    STORM_WET("storm_wet"),
+    THUNDERSTORM("thunderstorm"),
+    THUNDERSTORM_HAIL("thunderstorm_hail"),
     ;
 
     val isStorm: Boolean
-        get() = this == STORM_DRY || this == STORM_WET
+        get() = this == THUNDERSTORM || this == THUNDERSTORM_HAIL
+
+    val hasHail: Boolean
+        get() = this == THUNDERSTORM_HAIL
 
     val isPrecipitation: Boolean
-        get() = this == RAIN || this == SNOW || this == STORM_WET
+        get() = this == LIGHT_RAIN ||
+            this == HEAVY_RAIN ||
+            this == SHOWERS ||
+            this == SNOW ||
+            this == THUNDERSTORM ||
+            this == THUNDERSTORM_HAIL
 
     val occludesCelestials: Boolean
-        get() = this == FOG ||
-            this == RAIN ||
+        get() = this == OVERCAST ||
+            this == FOG ||
+            this == LIGHT_RAIN ||
+            this == HEAVY_RAIN ||
             this == SNOW ||
-            this == STORM_DRY ||
-            this == STORM_WET
+            this == THUNDERSTORM ||
+            this == THUNDERSTORM_HAIL
+
+    val allowsStars: Boolean
+        get() = this == CLEAR || this == PARTLY_CLOUDY
+
+    companion object {
+        /**
+         * Resolve valores guardados no DataStore/preferências mantendo retrocompatibilidade
+         * com os nomes legados (`CLOUDY`, `RAIN`, `STORM_DRY`, `STORM_WET`, `STORM`).
+         */
+        fun fromStored(raw: String?): WeatherCondition {
+            val normalized = raw?.trim()?.uppercase() ?: return CLEAR
+            return when (normalized) {
+                "CLOUDY" -> OVERCAST
+                "RAIN" -> LIGHT_RAIN
+                "STORM", "STORM_DRY", "STORM_WET" -> THUNDERSTORM
+                else -> entries.firstOrNull {
+                    it.name.equals(normalized, ignoreCase = true) ||
+                        it.assetKey.equals(normalized, ignoreCase = true)
+                } ?: CLEAR
+            }
+        }
+    }
 }
 
 /**

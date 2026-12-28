@@ -2,6 +2,12 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.20] - 2026-12-28
+
+- **Novo motor meteorológico (10 climas / 28 códigos WMO + 10 fases animadas):** mapeamento completo dos 28 códigos Open-Meteo WMO para 10 climas visuais (`CLEAR`, `PARTLY_CLOUDY`, `OVERCAST`, `FOG`, `LIGHT_RAIN`, `HEAVY_RAIN`, `SHOWERS`, `SNOW`, `THUNDERSTORM`, `THUNDERSTORM_HAIL`) com retrocompatibilidade automática de preferências antigas; hierarquia física em dois `Canvas` isolados (estrelas e Sol/Lua sempre atrás das nuvens com oclusão real e máscara circular limpa, esteira contínua unidirecional para nuvens e neblina, gradientes com `isDither = true`, *color grading* por fase, granizo dedicado pré-alocado em `THUNDERSTORM_HAIL`, relâmpago multi-pulso com clarão reativo em `Animado`, estrelas cadentes espaçadas fora da zona da Lua e corona/raios solares difusos); alinhado no Modo A, Modo B (Foto Personalizada) e Screensaver (`PureGDreamService`), nos perfis `Estático` (≤ 2 GB) e `Animado` (> 2 GB), com paridade nos 43 locales.
+- **Auto-Updater (`ACTION_VIEW` via `FileProvider`):** instalação OTA passa a invocar o instalador nativo do sistema via `FileProvider` dedicado ao flavor GitHub, mantendo `PackageInstaller.Session` como fallback automático em caso de indisponibilidade.
+- **Arranque limpo dos Favoritos:** eliminado o flash inicial de «Sem Aplicações Fixadas» no arranque a frio nos 3 temas (Material, Glass e Nothing) até o DataStore e o catálogo de apps terminarem a primeira leitura.
+
 ## [1.0.0.19] - 2026-12-28
 
 - **Auto-Updater (`ACTION_VIEW` via `FileProvider`):** a instalação OTA passa a invocar o instalador nativo do sistema através de um `FileProvider` dedicado exclusivamente ao flavor GitHub (com `ClipData` e permissões URI), mantendo `PackageInstaller.Session` como fallback automático em caso de indisponibilidade.

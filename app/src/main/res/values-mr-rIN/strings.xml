@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">सूर्यास्त</string>
     <string name="dw_period_night">रात्र</string>
     <string name="dw_weather_partly_cloudy">अंशतः ढगाळ</string>
-    <string name="dw_weather_storm_dry">कोरडे वादळ</string>
-    <string name="dw_weather_storm_wet">पावसाळी वादळ</string>
+    <string name="dw_weather_light_rain">हलका पाऊस</string>
+    <string name="dw_weather_heavy_rain">मुसळधार पाऊस</string>
+    <string name="dw_weather_showers">सरी</string>
+    <string name="dw_weather_thunderstorm_hail">गारपिटीसह वादळ</string>
     <string name="dw_moon_new">अमावास्या</string>
     <string name="dw_moon_waxing_crescent">वाढती चंद्रकोर</string>
     <string name="dw_moon_first_quarter">प्रथम चतुर्थांश</string>

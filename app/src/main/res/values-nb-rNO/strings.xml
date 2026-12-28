@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Solnedgang</string>
     <string name="dw_period_night">Natt</string>
     <string name="dw_weather_partly_cloudy">Delvis skyet</string>
-    <string name="dw_weather_storm_dry">Tørr storm</string>
-    <string name="dw_weather_storm_wet">Våt storm</string>
+    <string name="dw_weather_light_rain">Lett regn</string>
+    <string name="dw_weather_heavy_rain">Kraftig regn</string>
+    <string name="dw_weather_showers">Regnbyger</string>
+    <string name="dw_weather_thunderstorm_hail">Tordenvær med hagl</string>
     <string name="dw_moon_new">Nymåne</string>
     <string name="dw_moon_waxing_crescent">Tiltagende månesigd</string>
     <string name="dw_moon_first_quarter">Første kvarter</string>

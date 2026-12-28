@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">ಸೂರ್ಯಾಸ್ತ</string>
     <string name="dw_period_night">ರಾತ್ರಿ</string>
     <string name="dw_weather_partly_cloudy">ಭಾಗಶಃ ಮೋಡ ಕವಿದ ವಾತಾವರಣ</string>
-    <string name="dw_weather_storm_dry">ಶುಷ್ಕ ಬಿರುಗಾಳಿ</string>
-    <string name="dw_weather_storm_wet">ಮಳೆ ಸಹಿತ ಬಿರುಗಾಳಿ</string>
+    <string name="dw_weather_light_rain">ಸಣ್ಣ ಮಳೆ</string>
+    <string name="dw_weather_heavy_rain">ಭಾರೀ ಮಳೆ</string>
+    <string name="dw_weather_showers">ಮಳೆ ಹನಿಗಳು</string>
+    <string name="dw_weather_thunderstorm_hail">ಆಲಿಕಲ್ಲು ಸಹಿತ ಗುಡುಗು</string>
     <string name="dw_moon_new">ಅಮಾವಾಸ್ಯೆ</string>
     <string name="dw_moon_waxing_crescent">ಬೆಳೆಯುವ ಬಾಲಚಂದ್ರ</string>
     <string name="dw_moon_first_quarter">ಮೊದಲ ಚತುರ್ಥಾಂಶ</string>

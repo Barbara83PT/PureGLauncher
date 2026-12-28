@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Auringonlasku</string>
     <string name="dw_period_night">Yö</string>
     <string name="dw_weather_partly_cloudy">Puolipilvistä</string>
-    <string name="dw_weather_storm_dry">Kuiva myrsky</string>
-    <string name="dw_weather_storm_wet">Sateinen myrsky</string>
+    <string name="dw_weather_light_rain">Heikko sade</string>
+    <string name="dw_weather_heavy_rain">Rankkasade</string>
+    <string name="dw_weather_showers">Sadekuurot</string>
+    <string name="dw_weather_thunderstorm_hail">Ukkonen ja rakeita</string>
     <string name="dw_moon_new">Uusikuu</string>
     <string name="dw_moon_waxing_crescent">Kasvava sirppi</string>
     <string name="dw_moon_first_quarter">Ensimmäinen neljännes</string>

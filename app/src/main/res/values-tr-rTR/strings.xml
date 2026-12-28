@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Gün batımı</string>
     <string name="dw_period_night">Gece</string>
     <string name="dw_weather_partly_cloudy">Parçalı Bulutlu</string>
-    <string name="dw_weather_storm_dry">Kuru Fırtına</string>
-    <string name="dw_weather_storm_wet">Yağışlı Fırtına</string>
+    <string name="dw_weather_light_rain">Hafif Yağmur</string>
+    <string name="dw_weather_heavy_rain">Şiddetli Yağmur</string>
+    <string name="dw_weather_showers">Sağanak</string>
+    <string name="dw_weather_thunderstorm_hail">Dolu ve Fırtına</string>
     <string name="dw_moon_new">Yeni Ay</string>
     <string name="dw_moon_waxing_crescent">İlk Hilal</string>
     <string name="dw_moon_first_quarter">İlk Dördün</string>

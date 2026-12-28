@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PureG Launcher · 28 Códigos WMO do Open-Meteo (6 Famílias)</title>
+  <link rel="stylesheet" href="wmo_catalog.css" />
+</head>
+<body class="phase-meio_dia mode-animated">
+  <div class="page-wrap">
+    <nav class="top-nav" aria-label="Navegação da pré-visualização meteorológica">
+      <div class="nav-links">
+        <a class="nav-link" href="index.html">Simulador Principal (index.html)</a>
+        <a class="nav-link active" href="wmo_28.html" aria-current="page">28 Códigos WMO</a>
+        <a class="nav-link" href="wmo_10_recommended.html">10 Climas Recomendados</a>
+      </div>
+      <span class="nav-status" id="phaseStatusBadge">Fase: Dia / Meio-dia · Animado (&gt; 2 GB)</span>
+    </nav>
+
+    <header class="board-header">
+      <div>
+        <div class="board-kicker">PureG Launcher · Catálogo Meteorológico Open-Meteo · 100% Offline · Zero Efeito de Vidro</div>
+        <h1 class="board-title">Os 28 Códigos WMO do Open-Meteo (6 Famílias)</h1>
+        <p class="board-subtitle">
+          Receitas visuais de composição aplicadas diretamente às 10 fases de céu reais e aos ficheiros <code>.webp</code> de <code>app/src/main/assets/minimal_sky/</code>, com enquadramento 16:9 limpo no terço superior para legibilidade do relógio e navegação Google TV.
+        </p>
+      </div>
+      <span class="count-pill">6 Famílias · 28 Códigos WMO</span>
+    </header>
+
+    <section class="controls-bar" id="globalControls" aria-label="Controlos globais de fase e animação"></section>
+
+    <main id="catalogRoot"></main>
+  </div>
+
+  <script src="wmo_catalog.js"></script>
+  <script>
+    window.PureGWmoCatalog.init('wmo28');
+  </script>
+</body>
+</html>

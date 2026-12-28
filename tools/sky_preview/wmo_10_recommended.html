@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PureG Launcher · Proposta Recomendada (10 Climas Agrupados)</title>
+  <link rel="stylesheet" href="wmo_catalog.css" />
+</head>
+<body class="phase-meio_dia mode-animated">
+  <div class="page-wrap">
+    <nav class="top-nav" aria-label="Navegação da pré-visualização meteorológica">
+      <div class="nav-links">
+        <a class="nav-link" href="index.html">Simulador Principal (index.html)</a>
+        <a class="nav-link" href="wmo_28.html">28 Códigos WMO</a>
+        <a class="nav-link active" href="wmo_10_recommended.html" aria-current="page">10 Climas Recomendados</a>
+      </div>
+      <span class="nav-status" id="phaseStatusBadge">Fase: Dia / Meio-dia · Animado (&gt; 2 GB)</span>
+    </nav>
+
+    <header class="board-header">
+      <div>
+        <div class="board-kicker">PureG Launcher · Proposta Final Consolidada · 100% Offline · Zero Efeito de Vidro</div>
+        <h1 class="board-title">Proposta Recomendada — 10 Climas Agrupados</h1>
+        <p class="board-subtitle">
+          Consolidação dos 28 códigos WMO do Open-Meteo em 10 estados meteorológicos claramente distintos sobre as 10 fases de céu reais de <code>minimal_sky/</code>, prontos para validação nos perfis Estático (≤ 2 GB) e Animado (&gt; 2 GB).
+        </p>
+      </div>
+      <span class="count-pill">10 Climas · 28 Códigos WMO Absorvidos</span>
+    </header>
+
+    <section class="controls-bar" id="globalControls" aria-label="Controlos globais de fase e animação"></section>
+
+    <main id="catalogRoot"></main>
+  </div>
+
+  <script src="wmo_catalog.js"></script>
+  <script>
+    window.PureGWmoCatalog.init('wmo10');
+  </script>
+</body>
+</html>

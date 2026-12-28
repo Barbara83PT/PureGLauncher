@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Закат</string>
     <string name="dw_period_night">Ночь</string>
     <string name="dw_weather_partly_cloudy">Переменная облачность</string>
-    <string name="dw_weather_storm_dry">Сухая гроза</string>
-    <string name="dw_weather_storm_wet">Гроза с ливнем</string>
+    <string name="dw_weather_light_rain">Небольшой дождь</string>
+    <string name="dw_weather_heavy_rain">Сильный дождь</string>
+    <string name="dw_weather_showers">Ливни</string>
+    <string name="dw_weather_thunderstorm_hail">Гроза с градом</string>
     <string name="dw_moon_new">Новолуние</string>
     <string name="dw_moon_waxing_crescent">Растущий серп</string>
     <string name="dw_moon_first_quarter">Первая четверть</string>

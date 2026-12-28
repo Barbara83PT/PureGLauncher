@@ -136,7 +136,7 @@ class OpenMeteoClientParserTest {
               "hourly": {
                 "time": ["2026-11-26T10:00", "2026-11-26T11:00", "2026-11-26T12:00"],
                 "temperature_2m": [16.0, 17.0, 18.0],
-                "weather_code": [1, 1, 1],
+                "weather_code": [10, 10, 10],
                 "cloud_cover": [10, 45, 85],
                 "precipitation_probability": [0, 5, 10],
                 "is_day": [1, 1, 1]
@@ -158,14 +158,14 @@ class OpenMeteoClientParserTest {
         assertEquals(CoreWeatherCondition.CLEAR, parsed!!.hourly[0].condition)
         assertEquals(CoreWeatherCondition.PARTLY_CLOUDY, parsed.hourly[1].condition)
         assertEquals(CoreWeatherCondition.CLOUDY, parsed.hourly[2].condition)
-        assertEquals(CoreWeatherCondition.CLEAR, parsed.daily[0].condition)
+        assertEquals(CoreWeatherCondition.PARTLY_CLOUDY, parsed.daily[0].condition)
 
         val legacyJsonWithoutClouds = jsonWithHourlyClouds.replace(""""cloud_cover": [10, 45, 85],""", "")
         val parsedLegacy = OpenMeteoClient.parseExtendedForecastJson(legacyJsonWithoutClouds, nowEpochMillis = nowMs)
         assertNotNull(parsedLegacy)
         assertEquals(3, parsedLegacy!!.hourly.size)
-        assertEquals(CoreWeatherCondition.CLEAR, parsedLegacy.hourly[0].condition)
-        assertEquals(CoreWeatherCondition.CLEAR, parsedLegacy.hourly[1].condition)
-        assertEquals(CoreWeatherCondition.CLEAR, parsedLegacy.hourly[2].condition)
+        assertEquals(CoreWeatherCondition.CLOUDY, parsedLegacy.hourly[0].condition)
+        assertEquals(CoreWeatherCondition.CLOUDY, parsedLegacy.hourly[1].condition)
+        assertEquals(CoreWeatherCondition.CLOUDY, parsedLegacy.hourly[2].condition)
     }
 }

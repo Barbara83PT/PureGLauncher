@@ -1,0 +1,1501 @@
+:root {
+  --bg: #080b12;
+  --bg-elev: #0f1522;
+  --panel: rgba(15, 22, 36, 0.90);
+  --border: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --chip: rgba(255, 255, 255, 0.05);
+  --chip-hover: rgba(255, 255, 255, 0.11);
+  --accent: #3b82f6;
+  --accent-bright: #93c5fd;
+  --accent-soft: rgba(59, 130, 246, 0.18);
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --dim: #64748b;
+  --ok: #4ade80;
+
+  /* Calibração de luz por fase (padrão: Dia / Meio-dia) */
+  --phase-sky-opacity: 1;
+  --phase-tint-mult: 1;
+  --phase-tint-filter: none;
+  --phase-sunbreak-mult: 1;
+  --phase-sunbreak-filter: none;
+  --phase-cloud-filter: none;
+  --phase-mist-filter: none;
+  --phase-precip-mult: 1;
+  --phase-precip-filter: none;
+  --phase-snow-mult: 1;
+  --phase-snow-filter: none;
+  --phase-hail-mult: 1;
+  --phase-hail-filter: none;
+
+  /* Efeitos animados por fase (desativados em Estático) */
+  --fx-corona-mult: 0.84;
+  --fx-corona-color-a: rgba(255, 250, 228, 0.62);
+  --fx-corona-color-b: rgba(218, 238, 255, 0.34);
+  --fx-corona-dur-a: 7.2s;
+  --fx-corona-dur-b: 12.4s;
+  --fx-rays-mult: 0.78;
+  --fx-rays-color: rgba(255, 246, 216, 0.22);
+  --fx-horizon-opacity: 0;
+  --fx-horizon-bg: none;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page-wrap {
+  max-width: 1620px;
+  margin: 0 auto;
+  padding: 20px 28px 56px;
+}
+
+/* Barra de navegação superior */
+.top-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.nav-link:hover {
+  background: var(--chip-hover);
+  color: var(--text);
+}
+
+.nav-link.active {
+  background: rgba(59, 130, 246, 0.22);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #f8fafc;
+}
+
+.nav-status {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--ok);
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(74, 222, 128, 0.08);
+  border: 1px solid rgba(74, 222, 128, 0.24);
+}
+
+/* Cabeçalho da página */
+.board-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.board-kicker {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+  margin-bottom: 6px;
+}
+
+.board-title {
+  font-size: clamp(21px, 2.2vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #f8fafc;
+  line-height: 1.15;
+}
+
+.board-subtitle {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 6px;
+  line-height: 1.45;
+  max-width: 860px;
+}
+
+.count-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+/* Barra global de controlos (sticky) */
+.controls-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  margin-bottom: 26px;
+  border-radius: 12px;
+  background: rgba(11, 16, 28, 0.92);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.control-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.control-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-right: 4px;
+}
+
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  gap: 3px;
+}
+
+.seg-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.seg-btn:hover {
+  color: #f8fafc;
+}
+
+.seg-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.phase-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.phase-chip {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--chip);
+  color: #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease;
+}
+
+.phase-chip:hover {
+  background: var(--chip-hover);
+  color: #ffffff;
+}
+
+.phase-chip.active {
+  background: #2563eb;
+  border-color: #60a5fa;
+  color: #ffffff;
+}
+
+.phase-chip[data-phase="transparente"] {
+  border-style: dashed;
+}
+
+/* Secções por família (wmo_28) */
+.family-section {
+  margin-bottom: 36px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.family-section:last-of-type {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.family-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  gap: 10px;
+}
+
+.family-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 11px;
+}
+
+.family-index {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: #60a5fa;
+  text-transform: uppercase;
+}
+
+.family-title {
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #f1f5f9;
+}
+
+.family-meta {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--dim);
+}
+
+/* Grelhas 16:9 */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 18px;
+}
+
+.cards-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cards-grid.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 780px;
+}
+
+.cards-grid.recommended-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 22px;
+}
+
+@media (max-width: 1240px) {
+  .cards-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .cards-grid,
+  .cards-grid.cols-3,
+  .cards-grid.recommended-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .page-wrap {
+    padding: 14px 14px 40px;
+  }
+  .cards-grid,
+  .cards-grid.cols-3,
+  .cards-grid.cols-2,
+  .cards-grid.recommended-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Cartão */
+.wmo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  cursor: pointer;
+  outline: none;
+}
+
+.wmo-card:hover .wmo-frame,
+.wmo-card:focus-visible .wmo-frame {
+  border-color: rgba(96, 165, 250, 0.72);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.58), 0 0 0 2px rgba(59, 130, 246, 0.25);
+  transform: translateY(-2px);
+}
+
+/* Moldura 16:9 pura (zero texto dentro no modo normal) */
+.wmo-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: #121722;
+  background-image:
+    linear-gradient(45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.05) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.05) 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.44);
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.layer-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* =====================================================================
+   HIERARQUIA FÍSICA DE CAMADAS (z-index rigoroso em cartões e modal 16:9)
+   Grupo base isolado (.sky-backdrop-stack, z-index: 1, isolation: isolate):
+     1. Céu base (.sky-base)
+     2. Estrelas + estrelas cadentes (.phase-sky-canvas) + horizonte (.fx-horizon-glow)
+     3. Sol / Lua (.celestial-layer) + corona (.fx-corona) + raios (.fx-sun-rays-wrap)
+   Camadas climáticas por cima (mix-blend-mode: normal nas nuvens/neblina):
+     4. atmo-tint (.atmo-tint) / 5. sunBreak (.sun-break)
+     6. Nuvens altas (.cloud-wrap) / 7. Nuvens tempestade (.cloud-wrap.storm-wrap)
+     8. Clarão elétrico (.lightning-sheet, .lightning-glow) / 9. Raio (.lightning-fork-wrap)
+     10. Neblina (.mist-wrap)
+     11. Chuva / Neve (.precip-wrap) / 12. Granizo (.precip-wrap.hail-wrap)
+   ===================================================================== */
+
+.sky-backdrop-stack {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  isolation: isolate;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Em Transparente, o xadrez fica dentro do grupo isolado para que o
+   mix-blend-mode: screen do Sol/Lua se misture sem círculo preto,
+   mantendo as nuvens (z-index 6-7) estritamente por cima com oclusão real. */
+body.phase-transparente .sky-backdrop-stack {
+  background-color: #121722;
+  background-image:
+    linear-gradient(45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.05) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.05) 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+
+.sky-base {
+  z-index: 1;
+  opacity: var(--phase-sky-opacity);
+  transition: opacity 220ms ease;
+}
+
+.phase-sky-canvas {
+  z-index: 2;
+  opacity: var(--star-vis, 0);
+  transition: opacity 260ms ease;
+}
+
+.fx-horizon-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  background: var(--fx-horizon-bg);
+  opacity: calc(var(--horizon-vis, 0.7) * var(--fx-horizon-opacity));
+  will-change: transform, opacity;
+  transition: opacity 260ms ease;
+}
+
+.celestial-layer {
+  z-index: 3;
+  mix-blend-mode: screen;
+  opacity: var(--celestial-opacity, 0);
+  background: transparent;
+  transition: opacity 240ms ease;
+}
+
+.fx-corona {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  background: transparent;
+  transform-origin: var(--astro-x, 68%) var(--astro-y, 22%);
+  will-change: transform, opacity;
+}
+
+.fx-corona-a {
+  --corona-base: calc(var(--corona-vis, 0.6) * var(--fx-corona-mult));
+  opacity: var(--corona-base);
+  background: radial-gradient(
+    circle closest-side at var(--astro-x, 68%) var(--astro-y, 22%),
+    var(--fx-corona-color-a) 0%,
+    transparent 62%
+  );
+}
+
+.fx-corona-b {
+  --corona-base: calc(var(--corona-vis, 0.6) * var(--fx-corona-mult) * 0.88);
+  opacity: var(--corona-base);
+  background: radial-gradient(
+    circle closest-side at var(--astro-x, 68%) var(--astro-y, 22%),
+    var(--fx-corona-color-b) 0%,
+    transparent 68%
+  );
+}
+
+.celestial-sprite {
+  position: absolute;
+  width: var(--celestial-size, 20%);
+  aspect-ratio: 1 / 1;
+  left: var(--astro-x, 68%);
+  top: var(--astro-y, 22%);
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  background: transparent;
+  box-shadow: none;
+  filter: blur(var(--celestial-blur, 0px)) contrast(var(--celestial-contrast, 1));
+  -webkit-mask-image: radial-gradient(
+    circle at center,
+    #000 26%,
+    rgba(0, 0, 0, 0.55) 46%,
+    transparent 68%
+  );
+  mask-image: radial-gradient(
+    circle at center,
+    #000 26%,
+    rgba(0, 0, 0, 0.55) 46%,
+    transparent 68%
+  );
+}
+
+.celestial-sprite.is-moon {
+  -webkit-mask-image: radial-gradient(
+    circle at center,
+    #000 38%,
+    rgba(0, 0, 0, 0.62) 47%,
+    transparent 62%
+  );
+  mask-image: radial-gradient(
+    circle at center,
+    #000 38%,
+    rgba(0, 0, 0, 0.62) 47%,
+    transparent 62%
+  );
+}
+
+/* Raios atmosféricos subtis e largos (atrás das nuvens, apenas em modo Animado + fases solares) */
+.fx-sun-rays-wrap {
+  z-index: 3;
+  mix-blend-mode: screen;
+  opacity: calc(var(--rays-vis, 0) * var(--fx-rays-mult));
+  -webkit-mask-image: radial-gradient(
+    circle closest-side at var(--astro-x, 68%) var(--astro-y, 22%),
+    rgba(0, 0, 0, 0.78) 0%,
+    rgba(0, 0, 0, 0.36) 38%,
+    transparent 66%
+  );
+  mask-image: radial-gradient(
+    circle closest-side at var(--astro-x, 68%) var(--astro-y, 22%),
+    rgba(0, 0, 0, 0.78) 0%,
+    rgba(0, 0, 0, 0.36) 38%,
+    transparent 66%
+  );
+  transition: opacity 260ms ease;
+}
+
+body.mode-static .fx-sun-rays-wrap {
+  opacity: 0 !important;
+}
+
+.fx-sun-rays {
+  position: absolute;
+  width: 150%;
+  aspect-ratio: 1 / 1;
+  left: var(--astro-x, 68%);
+  top: var(--astro-y, 22%);
+  transform: translate(-50%, -50%) rotate(0deg);
+  background: repeating-conic-gradient(
+    from 0deg,
+    transparent 0deg 20deg,
+    var(--fx-rays-color) 28deg 38deg,
+    transparent 48deg 66deg,
+    var(--fx-rays-color) 76deg 84deg,
+    transparent 94deg 120deg
+  );
+  filter: blur(8px);
+  will-change: transform;
+}
+
+.atmo-tint {
+  z-index: 4;
+  opacity: calc(var(--tint-base-opacity, 1) * var(--phase-tint-mult));
+  filter: var(--phase-tint-filter);
+  transition: opacity 220ms ease, filter 220ms ease;
+}
+
+.sun-break {
+  z-index: 5;
+  mix-blend-mode: screen;
+  opacity: calc(var(--layer-opacity, 0) * var(--phase-sunbreak-mult));
+  filter: var(--phase-sunbreak-filter);
+  transition: opacity 220ms ease, filter 220ms ease;
+}
+
+/* =====================================================================
+   NUVENS E NEBLINA — ESTEIRA CONTÍNUA UNIDIRECIONAL (DUAL-PASS CONVEYOR)
+   Nuvens deslizam sempre à frente do Sol/Lua (oclusão natural, sem buraco artificial)
+   ===================================================================== */
+
+.cloud-wrap {
+  z-index: 6;
+  mix-blend-mode: normal;
+  filter: var(--phase-cloud-filter);
+  transition: filter 220ms ease;
+}
+
+.cloud-wrap.storm-wrap {
+  z-index: 7;
+  mix-blend-mode: normal;
+}
+
+.conveyor-track {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: normal;
+  opacity: var(--layer-opacity, 1);
+  filter: var(--card-filter, none);
+  transform: var(--card-transform, none);
+  overflow: hidden;
+}
+
+.conveyor-pane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: normal;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Modo Estático: painel A assenta a 100% sem falhas laterais; painel B oculto */
+body.mode-static .conveyor-pane.pane-a {
+  width: 100%;
+  left: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+  transform: none;
+}
+
+body.mode-static .conveyor-pane.pane-b {
+  display: none;
+}
+
+/* Modo Animado: duas passagens desfasadas 50% com esbatimento lateral alargado, sempre para a frente */
+body.mode-animated .conveyor-pane {
+  width: 152%;
+  height: 104%;
+  top: -2%;
+  left: 0;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.45) 16%,
+    black 34%,
+    black 66%,
+    rgba(0, 0, 0, 0.45) 84%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.45) 16%,
+    black 34%,
+    black 66%,
+    rgba(0, 0, 0, 0.45) 84%,
+    transparent 100%
+  );
+  animation: conveyorForward var(--conveyor-dur, 110s) linear infinite;
+}
+
+.cloud-wrap .conveyor-pane {
+  filter: blur(0.9px);
+}
+
+.mist-wrap .conveyor-pane {
+  filter: blur(1.2px);
+}
+
+body.mode-animated .conveyor-pane.pane-a {
+  animation-delay: var(--conveyor-delay, 0s);
+}
+
+body.mode-animated .conveyor-pane.pane-b {
+  opacity: var(--pane-b-opacity, 1);
+  animation-delay: calc(var(--conveyor-delay, 0s) - var(--conveyor-dur, 110s) * 0.5);
+}
+
+.lightning-sheet {
+  z-index: 8;
+  mix-blend-mode: screen;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 110% 80% at 50% 24%,
+    rgba(214, 234, 255, 0.85) 0%,
+    rgba(156, 198, 255, 0.36) 52%,
+    transparent 88%
+  );
+  will-change: opacity;
+}
+
+body.mode-static .lightning-sheet {
+  opacity: 0 !important;
+}
+
+.lightning-glow {
+  z-index: 8;
+  mix-blend-mode: screen;
+  opacity: var(--layer-opacity, 0);
+  will-change: opacity;
+}
+
+.lightning-fork-wrap {
+  z-index: 9;
+  mix-blend-mode: screen;
+}
+
+.lightning-fork {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: var(--layer-opacity, 0);
+  transform: var(--card-transform, none);
+  filter: brightness(1.08) contrast(1.06);
+  transform-origin: 50% 35%;
+  will-change: opacity, transform, filter;
+}
+
+.mist-wrap {
+  z-index: 10;
+  mix-blend-mode: normal;
+  filter: var(--phase-mist-filter);
+  transition: filter 220ms ease;
+}
+
+.precip-wrap {
+  z-index: 11;
+  overflow: hidden;
+}
+
+.precip-wrap.rain-wrap {
+  opacity: var(--phase-precip-mult);
+  filter: var(--phase-precip-filter);
+}
+
+.precip-wrap.snow-wrap {
+  opacity: var(--phase-snow-mult);
+  filter: var(--phase-snow-filter);
+}
+
+.precip-wrap.hail-wrap {
+  z-index: 12;
+  opacity: var(--phase-hail-mult);
+  filter: var(--phase-hail-filter);
+}
+
+.precip-tile {
+  position: absolute;
+  inset: -18%;
+  width: 136%;
+  height: 136%;
+  background-repeat: repeat;
+  opacity: var(--layer-opacity, 0);
+  transform: var(--card-transform, none);
+  will-change: background-position;
+}
+
+/* =====================================================================
+   CALIBRAÇÃO DE LUZ POR FASE (10 Fases reais + Transparente)
+   ===================================================================== */
+
+body.phase-noite {
+  --phase-sky-opacity: 1;
+  --phase-tint-mult: 0.56;
+  --phase-tint-filter: brightness(0.48) saturate(0.92);
+  --phase-sunbreak-mult: 0.28;
+  --phase-sunbreak-filter: hue-rotate(15deg) brightness(0.80);
+  --phase-cloud-filter: brightness(0.46) contrast(1.06) sepia(0.20) hue-rotate(192deg) saturate(1.24);
+  --phase-mist-filter: brightness(0.42) contrast(1.04) sepia(0.20) hue-rotate(190deg) saturate(1.16);
+  --phase-precip-mult: 0.80;
+  --phase-precip-filter: brightness(0.82);
+  --phase-snow-mult: 0.74;
+  --phase-snow-filter: brightness(0.70) sepia(0.14) hue-rotate(185deg) saturate(1.15);
+  --phase-hail-mult: 0.84;
+  --phase-hail-filter: brightness(0.86) saturate(1.08);
+  --phase-breakthrough-mult: 0.72;
+  --phase-breakthrough-core: rgba(214, 232, 255, 0.76);
+  --phase-breakthrough-halo: rgba(140, 178, 235, 0.30);
+  --fx-corona-mult: 0.68;
+  --fx-corona-color-a: rgba(220, 236, 255, 0.50);
+  --fx-corona-color-b: rgba(138, 178, 240, 0.28);
+  --fx-corona-dur-a: 11.5s;
+  --fx-corona-dur-b: 16.0s;
+  --fx-rays-mult: 0;
+  --fx-horizon-opacity: 0.34;
+  --fx-horizon-bg: radial-gradient(ellipse 96% 44% at 50% 100%, rgba(56, 86, 148, 0.26) 0%, rgba(30, 52, 98, 0.14) 55%, transparent 86%);
+}
+
+body.phase-alvorada {
+  --phase-sky-opacity: 1;
+  --phase-tint-mult: 0.66;
+  --phase-tint-filter: brightness(0.56) saturate(0.95);
+  --phase-sunbreak-mult: 0.42;
+  --phase-sunbreak-filter: sepia(0.18) hue-rotate(-10deg);
+  --phase-cloud-filter: brightness(0.56) contrast(1.05) sepia(0.20) hue-rotate(196deg) saturate(1.20);
+  --phase-mist-filter: brightness(0.54) contrast(1.04) sepia(0.18) hue-rotate(192deg) saturate(1.14);
+  --phase-precip-mult: 0.80;
+  --phase-precip-filter: brightness(0.80);
+  --phase-snow-mult: 0.78;
+  --phase-snow-filter: brightness(0.76) sepia(0.10) hue-rotate(185deg);
+  --phase-hail-mult: 0.86;
+  --phase-hail-filter: brightness(0.88);
+  --phase-breakthrough-mult: 0.72;
+  --phase-breakthrough-core: rgba(226, 234, 255, 0.76);
+  --phase-breakthrough-halo: rgba(164, 184, 232, 0.28);
+  --fx-corona-mult: 0.50;
+  --fx-corona-color-a: rgba(224, 234, 255, 0.42);
+  --fx-corona-color-b: rgba(162, 184, 236, 0.22);
+  --fx-corona-dur-a: 14.0s;
+  --fx-corona-dur-b: 17.5s;
+  --fx-rays-mult: 0;
+  --fx-horizon-opacity: 0.48;
+  --fx-horizon-bg: radial-gradient(ellipse 85% 42% at 32% 100%, rgba(255, 168, 134, 0.26) 0%, rgba(168, 138, 214, 0.14) 52%, transparent 82%);
+}
+
+body.phase-amanhecer {
+  --phase-sky-opacity: 1;
+  --phase-tint-mult: 0.56;
+  --phase-tint-filter: brightness(0.94) sepia(0.16) hue-rotate(-12deg) saturate(1.12);
+  --phase-sunbreak-mult: 1.08;
+  --phase-sunbreak-filter: sepia(0.28) hue-rotate(-14deg) saturate(1.25);
+  --phase-cloud-filter: brightness(0.90) contrast(1.03) sepia(0.24) hue-rotate(-14deg) saturate(1.18);
+  --phase-mist-filter: brightness(0.92) sepia(0.22) hue-rotate(-12deg) saturate(1.12);
+  --phase-precip-mult: 0.86;
+  --phase-precip-filter: brightness(0.94) sepia(0.12);
+  --phase-snow-mult: 0.88;
+  --phase-snow-filter: brightness(0.92) sepia(0.12) hue-rotate(-8deg);
+  --phase-hail-mult: 0.94;
+  --phase-hail-filter: brightness(0.98);
+  --phase-breakthrough-mult: 1.12;
+  --phase-breakthrough-core: rgba(255, 224, 168, 0.96);
+  --phase-breakthrough-halo: rgba(255, 178, 108, 0.42);
+  --fx-corona-mult: 1.0;
+  --fx-corona-color-a: rgba(255, 220, 152, 0.72);
+  --fx-corona-color-b: rgba(255, 160, 96, 0.42);
+  --fx-corona-dur-a: 7.0s;
+  --fx-corona-dur-b: 12.0s;
+  --fx-rays-mult: 1.0;
+  --fx-rays-color: rgba(255, 210, 140, 0.28);
+  --fx-horizon-opacity: 0.68;
+  --fx-horizon-bg: radial-gradient(ellipse 92% 48% at 24% 100%, rgba(255, 188, 118, 0.34) 0%, rgba(255, 142, 128, 0.16) 54%, transparent 84%);
+}
+
+body.phase-manha_cedo {
+  --phase-sky-opacity: 1;
+  --phase-tint-mult: 0.78;
+  --phase-tint-filter: brightness(0.98) sepia(0.08) hue-rotate(-6deg);
+  --phase-sunbreak-mult: 1.02;
+  --phase-cloud-filter: brightness(0.97) sepia(0.08) hue-rotate(-6deg) saturate(1.05);
+  --phase-mist-filter: brightness(0.98) sepia(0.06);
+  --phase-precip-mult: 0.94;
+  --phase-snow-mult: 0.95;
+  --phase-hail-mult: 0.96;
+  --phase-breakthrough-mult: 1.02;
+  --phase-breakthrough-core: rgba(255, 242, 208, 0.94);
+  --phase-breakthrough-halo: rgba(255, 220, 168, 0.36);
+  --fx-corona-mult: 0.90;
+  --fx-corona-color-a: rgba(255, 238, 194, 0.66);
+  --fx-corona-color-b: rgba(255, 210, 150, 0.36);
+  --fx-corona-dur-a: 7.2s;
+  --fx-corona-dur-b: 12.2s;
+  --fx-rays-mult: 0.88;
+  --fx-rays-color: rgba(255, 232, 184, 0.24);
+  --fx-horizon-opacity: 0.32;
+  --fx-horizon-bg: radial-gradient(ellipse 85% 40% at 30% 100%, rgba(255, 214, 162, 0.22) 0%, transparent 80%);
+}
+
+body.phase-manha {
+  --phase-sky-opacity: 1;
+  --phase-tint-mult: 0.92;
+  --phase-cloud-filter: brightness(1.0);
+  --phase-mist-filter: brightness(1.0);
+  --phase-precip-mult: 0.98;
+  --phase-snow-mult: 0.98;
+  --phase-hail-mult: 1.0;
+  --phase-breakthrough-mult: 1.0;
+  --fx-corona-mult: 0.86;
+  --fx-corona-color-a: rgba(255, 250, 228, 0.62);
+  --fx-corona-color-b: rgba(218, 238, 255, 0.34);
+  --fx-corona-dur-a: 7.4s;
+  --fx-corona-dur-b: 12.6s;
+  --fx-rays-mult: 0.82;
+  --fx-rays-color: rgba(255, 246, 218, 0.22);
+  --fx-horizon-opacity: 0;
+}
+
+body.phase-meio_dia {
+  --phase-sky-opacity: 1;
+  --phase-tint-mult: 0.94;
+  --phase-breakthrough-mult: 1.0;
+  --fx-corona-mult: 0.84;
+  --fx-corona-color-a: rgba(255, 252, 236, 0.64);
+  --fx-corona-color-b: rgba(214, 238, 255, 0.34);
+  --fx-corona-dur-a: 7.2s;
+  --fx-corona-dur-b: 12.4s;
+  --fx-rays-mult: 0.76;
+  --fx-rays-color: rgba(255, 250, 228, 0.21);
+  --fx-horizon-opacity: 0;
+}
+
+body.phase-tarde {
+  --phase-sky-opacity: 1;
+  --phase-tint-mult: 0.90;
+  --phase-cloud-filter: brightness(0.98) sepia(0.05) hue-rotate(-4deg);
+  --phase-mist-filter: brightness(0.98);
+  --phase-precip-mult: 0.96;
+  --phase-snow-mult: 0.96;
+  --phase-hail-mult: 0.98;
+  --phase-breakthrough-mult: 1.02;
+  --phase-breakthrough-core: rgba(255, 248, 226, 0.94);
+  --phase-breakthrough-halo: rgba(242, 232, 204, 0.36);
+  --fx-corona-mult: 0.88;
+  --fx-corona-color-a: rgba(255, 244, 212, 0.64);
+  --fx-corona-color-b: rgba(246, 222, 178, 0.36);
+  --fx-corona-dur-a: 7.4s;
+  --fx-corona-dur-b: 12.6s;
+  --fx-rays-mult: 0.86;
+  --fx-rays-color: rgba(255, 240, 202, 0.23);
+  --fx-horizon-opacity: 0.18;
+  --fx-horizon-bg: radial-gradient(ellipse 84% 38% at 72% 100%, rgba(255, 222, 174, 0.18) 0%, transparent 78%);
+}
+
+body.phase-fim_tarde {
+  --phase-sky-opacity: 1;
+  --phase-tint-mult: 0.72;
+  --phase-tint-filter: brightness(0.94) sepia(0.14) hue-rotate(-10deg) saturate(1.10);
+  --phase-sunbreak-mult: 1.08;
+  --phase-sunbreak-filter: sepia(0.24) hue-rotate(-12deg) saturate(1.22);
+  --phase-cloud-filter: brightness(0.92) sepia(0.18) hue-rotate(-12deg) saturate(1.15);
+  --phase-mist-filter: brightness(0.92) sepia(0.15) hue-rotate(-10deg);
+  --phase-precip-mult: 0.90;
+  --phase-precip-filter: brightness(0.92) sepia(0.10);
+  --phase-snow-mult: 0.90;
+  --phase-snow-filter: brightness(0.90) sepia(0.10);
+  --phase-hail-mult: 0.94;
+  --phase-breakthrough-mult: 1.10;
+  --phase-breakthrough-core: rgba(255, 224, 166, 0.95);
+  --phase-breakthrough-halo: rgba(255, 186, 118, 0.40);
+  --fx-corona-mult: 0.98;
+  --fx-corona-color-a: rgba(255, 218, 148, 0.70);
+  --fx-corona-color-b: rgba(255, 168, 102, 0.40);
+  --fx-corona-dur-a: 7.0s;
+  --fx-corona-dur-b: 12.0s;
+  --fx-rays-mult: 0.98;
+  --fx-rays-color: rgba(255, 210, 138, 0.28);
+  --fx-horizon-opacity: 0.56;
+  --fx-horizon-bg: radial-gradient(ellipse 90% 45% at 76% 100%, rgba(255, 182, 114, 0.30) 0%, rgba(255, 138, 112, 0.14) 55%, transparent 84%);
+}
+
+body.phase-por_do_sol {
+  --phase-sky-opacity: 1;
+  --phase-tint-mult: 0.54;
+  --phase-tint-filter: brightness(0.88) sepia(0.22) hue-rotate(-18deg) saturate(1.22);
+  --phase-sunbreak-mult: 1.14;
+  --phase-sunbreak-filter: sepia(0.35) hue-rotate(-20deg) saturate(1.38);
+  --phase-cloud-filter: brightness(0.82) contrast(1.06) sepia(0.30) hue-rotate(-18deg) saturate(1.28);
+  --phase-mist-filter: brightness(0.84) sepia(0.26) hue-rotate(-16deg) saturate(1.20);
+  --phase-precip-mult: 0.84;
+  --phase-precip-filter: brightness(0.88) sepia(0.16) hue-rotate(-12deg);
+  --phase-snow-mult: 0.84;
+  --phase-snow-filter: brightness(0.86) sepia(0.18) hue-rotate(-14deg);
+  --phase-hail-mult: 0.92;
+  --phase-hail-filter: brightness(0.96) sepia(0.08);
+  --phase-breakthrough-mult: 1.18;
+  --phase-breakthrough-core: rgba(255, 206, 138, 0.98);
+  --phase-breakthrough-halo: rgba(255, 146, 82, 0.46);
+  --fx-corona-mult: 1.05;
+  --fx-corona-color-a: rgba(255, 200, 126, 0.74);
+  --fx-corona-color-b: rgba(255, 132, 82, 0.44);
+  --fx-corona-dur-a: 6.8s;
+  --fx-corona-dur-b: 11.8s;
+  --fx-rays-mult: 1.05;
+  --fx-rays-color: rgba(255, 194, 120, 0.30);
+  --fx-horizon-opacity: 0.76;
+  --fx-horizon-bg: radial-gradient(ellipse 95% 50% at 78% 100%, rgba(255, 168, 96, 0.38) 0%, rgba(244, 118, 124, 0.18) 54%, transparent 86%);
+}
+
+body.phase-crepusculo {
+  --phase-sky-opacity: 1;
+  --phase-tint-mult: 0.64;
+  --phase-tint-filter: brightness(0.58) saturate(1.05);
+  --phase-sunbreak-mult: 0.40;
+  --phase-sunbreak-filter: sepia(0.16) hue-rotate(-8deg);
+  --phase-cloud-filter: brightness(0.54) contrast(1.06) sepia(0.22) hue-rotate(196deg) saturate(1.24);
+  --phase-mist-filter: brightness(0.52) contrast(1.04) sepia(0.22) hue-rotate(194deg) saturate(1.18);
+  --phase-precip-mult: 0.78;
+  --phase-precip-filter: brightness(0.78);
+  --phase-snow-mult: 0.76;
+  --phase-snow-filter: brightness(0.74) sepia(0.12) hue-rotate(188deg);
+  --phase-hail-mult: 0.86;
+  --phase-hail-filter: brightness(0.88);
+  --phase-breakthrough-mult: 0.78;
+  --phase-breakthrough-core: rgba(222, 232, 255, 0.82);
+  --phase-breakthrough-halo: rgba(154, 178, 238, 0.32);
+  --fx-corona-mult: 0.54;
+  --fx-corona-color-a: rgba(218, 230, 255, 0.42);
+  --fx-corona-color-b: rgba(146, 152, 232, 0.24);
+  --fx-corona-dur-a: 14.8s;
+  --fx-corona-dur-b: 18.2s;
+  --fx-rays-mult: 0;
+  --fx-horizon-opacity: 0.54;
+  --fx-horizon-bg: radial-gradient(ellipse 92% 48% at 64% 96%, rgba(138, 126, 224, 0.24) 0%, rgba(86, 118, 210, 0.16) 54%, transparent 84%);
+}
+
+body.phase-transparente {
+  --phase-sky-opacity: 0;
+  --phase-tint-mult: 0.30;
+  --phase-tint-filter: none;
+  --phase-sunbreak-mult: 1;
+  --phase-cloud-filter: none;
+  --phase-mist-filter: none;
+  --phase-precip-mult: 1;
+  --phase-snow-mult: 1;
+  --phase-hail-mult: 1;
+  --phase-breakthrough-mult: 1.0;
+  --phase-breakthrough-core: rgba(255, 250, 234, 0.88);
+  --phase-breakthrough-halo: rgba(212, 234, 255, 0.34);
+  --fx-corona-mult: 0.72;
+  --fx-corona-color-a: rgba(255, 248, 224, 0.52);
+  --fx-corona-color-b: rgba(206, 232, 255, 0.28);
+  --fx-corona-dur-a: 9.8s;
+  --fx-corona-dur-b: 15.6s;
+  --fx-rays-mult: 0.68;
+  --fx-rays-color: rgba(255, 246, 216, 0.16);
+  --fx-horizon-opacity: 0;
+}
+
+body.phase-transparente.transparent-moon {
+  --phase-breakthrough-core: rgba(218, 234, 255, 0.80);
+  --phase-breakthrough-halo: rgba(146, 184, 242, 0.30);
+  --fx-corona-mult: 0.58;
+  --fx-corona-color-a: rgba(220, 236, 255, 0.44);
+  --fx-corona-color-b: rgba(142, 180, 238, 0.24);
+  --fx-corona-dur-a: 14.5s;
+  --fx-corona-dur-b: 18.0s;
+  --fx-rays-mult: 0;
+}
+
+.transparent-astro-group.hidden {
+  display: none;
+}
+
+/* =====================================================================
+   ANIMAÇÕES (ATIVAS APENAS EM body.mode-animated)
+   ===================================================================== */
+
+@keyframes skyBreathe {
+  0%, 100% {
+    transform: scale(1.00);
+  }
+  50% {
+    transform: scale(1.032);
+  }
+}
+
+@keyframes coronaPulseA {
+  0%, 100% {
+    transform: scale(0.96) translate3d(0%, 0%, 0);
+    opacity: calc(var(--corona-base, 0.6) * 0.72);
+  }
+  50% {
+    transform: scale(1.07) translate3d(0.5%, -0.4%, 0);
+    opacity: calc(var(--corona-base, 0.6) * 1.16);
+  }
+}
+
+@keyframes coronaPulseB {
+  0%, 100% {
+    transform: scale(1.05) translate3d(-0.4%, 0.4%, 0);
+    opacity: calc(var(--corona-base, 0.5) * 0.76);
+  }
+  50% {
+    transform: scale(0.96) translate3d(0.4%, -0.3%, 0);
+    opacity: calc(var(--corona-base, 0.5) * 1.12);
+  }
+}
+
+@keyframes sunRaysDrift {
+  0% {
+    transform: translate(-50%, -50%) rotate(-10deg) scale(0.99);
+  }
+  50% {
+    transform: translate(-50%, -50%) rotate(10deg) scale(1.05);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(-10deg) scale(0.99);
+  }
+}
+
+@keyframes horizonWave {
+  0%, 100% {
+    transform: scaleX(1.00) translateY(0%);
+    filter: brightness(0.92);
+  }
+  50% {
+    transform: scaleX(1.06) translateY(-1.8%);
+    filter: brightness(1.12);
+  }
+}
+
+@keyframes sunBreakPulse {
+  0%, 100% {
+    transform: scale(1.00);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+/* Esteira contínua 100% unidirecional (esquerda -> direita), zero vai-e-vem */
+@keyframes conveyorForward {
+  0% {
+    transform: translate3d(-66%, 0, 0);
+  }
+  100% {
+    transform: translate3d(66%, 0, 0);
+  }
+}
+
+@keyframes rainFall {
+  0% {
+    background-position: var(--rain-x0, 0px) var(--rain-y0, 0px);
+  }
+  100% {
+    background-position: calc(var(--rain-x0, 0px) + var(--rain-dx, 0px)) calc(var(--rain-y0, 0px) + var(--rain-dy, 420px));
+  }
+}
+
+@keyframes snowFall {
+  0% {
+    background-position: var(--snow-x0, 0px) var(--snow-y0, 0px);
+  }
+  25% {
+    background-position: calc(var(--snow-x0, 0px) + var(--snow-sway, 24px)) calc(var(--snow-y0, 0px) + var(--snow-dy, 400px) * 0.25);
+  }
+  50% {
+    background-position: calc(var(--snow-x0, 0px) + var(--snow-dx, 0px) * 0.5) calc(var(--snow-y0, 0px) + var(--snow-dy, 400px) * 0.5);
+  }
+  75% {
+    background-position: calc(var(--snow-x0, 0px) + var(--snow-dx, 0px) * 0.75 - var(--snow-sway, 24px)) calc(var(--snow-y0, 0px) + var(--snow-dy, 400px) * 0.75);
+  }
+  100% {
+    background-position: calc(var(--snow-x0, 0px) + var(--snow-dx, 0px)) calc(var(--snow-y0, 0px) + var(--snow-dy, 400px));
+  }
+}
+
+@keyframes hailFall {
+  0% {
+    background-position: var(--hail-x0, 0px) var(--hail-y0, 0px);
+  }
+  100% {
+    background-position: calc(var(--hail-x0, 0px) + var(--hail-dx, -80px)) calc(var(--hail-y0, 0px) + var(--hail-dy, 420px));
+  }
+}
+
+body.mode-animated .wmo-frame.is-clear-breathe .sky-base {
+  animation: skyBreathe 18s ease-in-out infinite;
+}
+
+body.mode-animated .fx-corona-a {
+  animation: coronaPulseA var(--fx-corona-dur-a, 7.2s) ease-in-out infinite;
+}
+
+body.mode-animated .fx-corona-b {
+  animation: coronaPulseB var(--fx-corona-dur-b, 12.4s) ease-in-out infinite;
+}
+
+body.mode-animated .fx-sun-rays {
+  animation: sunRaysDrift 24s ease-in-out infinite;
+}
+
+body.mode-animated .fx-horizon-glow {
+  animation: horizonWave 13s ease-in-out infinite;
+}
+
+body.mode-animated .sun-break {
+  animation: sunBreakPulse 14s ease-in-out infinite;
+}
+
+body.mode-animated .rain-tile {
+  animation: rainFall var(--rain-dur, 1.3s) linear infinite;
+}
+
+body.mode-animated .snow-tile {
+  animation: snowFall var(--snow-dur, 8s) linear infinite;
+}
+
+body.mode-animated .hail-tile {
+  animation: hailFall var(--hail-dur, 0.52s) linear infinite;
+}
+
+/* Rodapé do cartão */
+.wmo-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 2px;
+}
+
+.wmo-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wmo-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.30);
+  padding: 2px 7px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+
+.wmo-badge.sub-code {
+  font-size: 10px;
+  font-weight: 600;
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.12);
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+.wmo-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wmo-desc {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.wmo-badges-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+/* =====================================================================
+   MODAL ECRÃ CHEIO (16:9 TV)
+   ===================================================================== */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(3, 6, 12, 0.88);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.modal-backdrop.hidden {
+  display: none;
+}
+
+.modal-dialog {
+  width: min(1320px, 96vw);
+  max-height: 95vh;
+  overflow-y: auto;
+  background: #0b101b;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 16px 18px 18px;
+  box-shadow: 0 32px 84px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.modal-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.modal-btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f5f9;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 130ms ease, border-color 130ms ease;
+}
+
+.modal-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.modal-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.modal-btn.active {
+  background: #2563eb;
+  border-color: #60a5fa;
+  color: #ffffff;
+}
+
+.modal-stage-wrap {
+  position: relative;
+  background: #03050a;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 7px;
+}
+
+.modal-stage-wrap .wmo-frame {
+  border-radius: 7px;
+  cursor: default;
+}
+
+.modal-stage-wrap .wmo-frame:hover {
+  transform: none;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.44);
+}
+
+/* Sobreposição de Relógio TV no terço superior */
+.tv-clock-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 3.4% 4.2%;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.tv-clock-overlay.visible {
+  opacity: 1;
+}
+
+.tv-clock-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.tv-nav-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(10, 16, 28, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+}
+
+.tv-nav-item {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.78);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.tv-nav-item.active {
+  background: rgba(255, 255, 255, 0.92);
+  color: #0b1220;
+}
+
+.tv-clock-readout {
+  text-align: right;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.62);
+}
+
+.tv-clock-time {
+  font-size: clamp(28px, 3.6vw, 52px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.tv-clock-weather {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(241, 245, 249, 0.94);
+  margin-top: 6px;
+}
+
+.tv-clock-hint {
+  align-self: flex-start;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: rgba(241, 245, 249, 0.78);
+  background: rgba(8, 12, 22, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 4px 10px;
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+}
+
+.modal-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.modal-counter {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+}

@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">సూర్యాస్తమయం</string>
     <string name="dw_period_night">రాత్రి</string>
     <string name="dw_weather_partly_cloudy">పాక్షికంగా మేఘావృతం</string>
-    <string name="dw_weather_storm_dry">పొడి తుఫాను</string>
-    <string name="dw_weather_storm_wet">వర్షపు తుఫాను</string>
+    <string name="dw_weather_light_rain">తేలికపాటి వర్షం</string>
+    <string name="dw_weather_heavy_rain">భారీ వర్షం</string>
+    <string name="dw_weather_showers">జల్లులు</string>
+    <string name="dw_weather_thunderstorm_hail">వడగండ్ల వాన</string>
     <string name="dw_moon_new">అమావాస్య</string>
     <string name="dw_moon_waxing_crescent">శుక్లపక్ష నెలవంక</string>
     <string name="dw_moon_first_quarter">శుక్ల అష్టమి</string>

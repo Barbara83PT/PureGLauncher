@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Sunset</string>
     <string name="dw_period_night">Night</string>
     <string name="dw_weather_partly_cloudy">Partly Cloudy</string>
-    <string name="dw_weather_storm_dry">Dry Storm</string>
-    <string name="dw_weather_storm_wet">Wet Storm</string>
+    <string name="dw_weather_light_rain">Light Rain</string>
+    <string name="dw_weather_heavy_rain">Heavy Rain</string>
+    <string name="dw_weather_showers">Showers</string>
+    <string name="dw_weather_thunderstorm_hail">Thunderstorm &amp; Hail</string>
     <string name="dw_moon_new">New Moon</string>
     <string name="dw_moon_waxing_crescent">Waxing Crescent</string>
     <string name="dw_moon_first_quarter">First Quarter</string>

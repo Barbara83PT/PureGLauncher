@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Pôr do Sol</string>
     <string name="dw_period_night">Noite</string>
     <string name="dw_weather_partly_cloudy">Poucas nuvens</string>
-    <string name="dw_weather_storm_dry">Trovoada Seca</string>
-    <string name="dw_weather_storm_wet">Trovoada c/ Chuva</string>
+    <string name="dw_weather_light_rain">Chuva Fraca</string>
+    <string name="dw_weather_heavy_rain">Chuva Forte</string>
+    <string name="dw_weather_showers">Aguaceiros</string>
+    <string name="dw_weather_thunderstorm_hail">Trovoada c/ Granizo</string>
     <string name="dw_moon_new">Lua Nova</string>
     <string name="dw_moon_waxing_crescent">Crescente Côncava</string>
     <string name="dw_moon_first_quarter">Quarto Crescente</string>

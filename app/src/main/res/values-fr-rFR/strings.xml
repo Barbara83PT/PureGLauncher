@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Coucher du soleil</string>
     <string name="dw_period_night">Nuit</string>
     <string name="dw_weather_partly_cloudy">Partiellement nuageux</string>
-    <string name="dw_weather_storm_dry">Orage sec</string>
-    <string name="dw_weather_storm_wet">Orage pluvieux</string>
+    <string name="dw_weather_light_rain">Pluie faible</string>
+    <string name="dw_weather_heavy_rain">Pluie forte</string>
+    <string name="dw_weather_showers">Averses</string>
+    <string name="dw_weather_thunderstorm_hail">Orage et grêle</string>
     <string name="dw_moon_new">Nouvelle lune</string>
     <string name="dw_moon_waxing_crescent">Premier croissant</string>
     <string name="dw_moon_first_quarter">Premier quartier</string>

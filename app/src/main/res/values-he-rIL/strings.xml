@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">שקיעה</string>
     <string name="dw_period_night">לילה</string>
     <string name="dw_weather_partly_cloudy">מעונן חלקית</string>
-    <string name="dw_weather_storm_dry">סופה יבשה</string>
-    <string name="dw_weather_storm_wet">סופה גשומה</string>
+    <string name="dw_weather_light_rain">גשם קל</string>
+    <string name="dw_weather_heavy_rain">גשם כבד</string>
+    <string name="dw_weather_showers">ממטרים</string>
+    <string name="dw_weather_thunderstorm_hail">סופת רעמים וברד</string>
     <string name="dw_moon_new">מולד הירח</string>
     <string name="dw_moon_waxing_crescent">סהר מתמלא</string>
     <string name="dw_moon_first_quarter">רבע ראשון</string>

@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Západ slnka</string>
     <string name="dw_period_night">Noc</string>
     <string name="dw_weather_partly_cloudy">Polooblačno</string>
-    <string name="dw_weather_storm_dry">Suchá búrka</string>
-    <string name="dw_weather_storm_wet">Búrka s dažďom</string>
+    <string name="dw_weather_light_rain">Slabý dážď</string>
+    <string name="dw_weather_heavy_rain">Silný dážď</string>
+    <string name="dw_weather_showers">Prehánky</string>
+    <string name="dw_weather_thunderstorm_hail">Búrka s krupobitím</string>
     <string name="dw_moon_new">Nov</string>
     <string name="dw_moon_waxing_crescent">Dorastajúci kosáčik</string>
     <string name="dw_moon_first_quarter">Prvá štvrť</string>

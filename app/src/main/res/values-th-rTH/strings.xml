@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">พระอาทิตย์ตก</string>
     <string name="dw_period_night">กลางคืน</string>
     <string name="dw_weather_partly_cloudy">มีเมฆบางส่วน</string>
-    <string name="dw_weather_storm_dry">พายุฟ้าคะนอง (ไม่มีฝน)</string>
-    <string name="dw_weather_storm_wet">พายุฝนฟ้าคะนอง</string>
+    <string name="dw_weather_light_rain">ฝนตกปรอยๆ</string>
+    <string name="dw_weather_heavy_rain">ฝนตกหนัก</string>
+    <string name="dw_weather_showers">ฝนฟ้าคะนองเป็นแห่งๆ</string>
+    <string name="dw_weather_thunderstorm_hail">พายุฝนฟ้าคะนองและลูกเห็บ</string>
     <string name="dw_moon_new">จันทร์ดับ</string>
     <string name="dw_moon_waxing_crescent">จันทร์เสี้ยวข้างขึ้น</string>
     <string name="dw_moon_first_quarter">ข้างขึ้นครึ่งดวง</string>

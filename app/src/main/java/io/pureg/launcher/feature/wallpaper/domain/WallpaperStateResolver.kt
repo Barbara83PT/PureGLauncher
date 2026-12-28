@@ -130,34 +130,42 @@ object WallpaperStateResolver {
     private fun classifyCloudCover(clouds: Int): WeatherCondition = when {
         clouds < CLOUD_COVER_CLEAR_MAX_EXCLUSIVE -> WeatherCondition.CLEAR
         clouds <= CLOUD_COVER_PARTLY_CLOUDY_MAX_PERCENT -> WeatherCondition.PARTLY_CLOUDY
-        else -> WeatherCondition.CLOUDY
+        else -> WeatherCondition.OVERCAST
     }
 
     /**
-     * Fonte única de verdade para mapear código WMO + nebulosidade opcional + precipitação
-     * para a condição meteorológica do domínio.
+     * Fonte única de verdade para mapear os 28 códigos WMO do Open-Meteo (e fallback seguro
+     * para códigos desconhecidos) nos 10 climas visuais finais do domínio:
+     * 1. CLEAR: WMO 0
+     * 2. PARTLY_CLOUDY: WMO 1, 2
+     * 3. OVERCAST: WMO 3
+     * 4. FOG: WMO 45, 48
+     * 5. LIGHT_RAIN: WMO 51, 53, 55, 56, 57, 61, 66
+     * 6. HEAVY_RAIN: WMO 63, 65, 67
+     * 7. SHOWERS: WMO 80, 81, 82
+     * 8. SNOW: WMO 71, 73, 75, 77, 85, 86
+     * 9. THUNDERSTORM: WMO 95
+     * 10. THUNDERSTORM_HAIL: WMO 96, 99
      */
     fun mapWeatherConditionNullable(
         wmoCode: Int,
         cloudCoverPercent: Int?,
+        @Suppress("UNUSED_PARAMETER")
         precipitationMm: Double = 0.0,
     ): WeatherCondition {
         val clouds = cloudCoverPercent?.coerceIn(0, 100)
         return when (wmoCode) {
-            96, 99 -> WeatherCondition.STORM_WET
-            95 -> if (precipitationMm > 0.0) WeatherCondition.STORM_WET else WeatherCondition.STORM_DRY
-            in 71..77, 85, 86 -> WeatherCondition.SNOW
-            in 51..67, in 80..82 -> WeatherCondition.RAIN
-            45, 48 -> WeatherCondition.FOG
             0 -> WeatherCondition.CLEAR
-            1 -> if (clouds == null) WeatherCondition.CLEAR else classifyCloudCover(clouds)
-            2 -> if (clouds != null && clouds > CLOUD_COVER_PARTLY_CLOUDY_MAX_PERCENT) {
-                WeatherCondition.CLOUDY
-            } else {
-                WeatherCondition.PARTLY_CLOUDY
-            }
-            3 -> WeatherCondition.CLOUDY
-            else -> if (clouds != null) classifyCloudCover(clouds) else WeatherCondition.CLOUDY
+            1, 2 -> WeatherCondition.PARTLY_CLOUDY
+            3 -> WeatherCondition.OVERCAST
+            45, 48 -> WeatherCondition.FOG
+            51, 53, 55, 56, 57, 61, 66 -> WeatherCondition.LIGHT_RAIN
+            63, 65, 67 -> WeatherCondition.HEAVY_RAIN
+            80, 81, 82 -> WeatherCondition.SHOWERS
+            71, 73, 75, 77, 85, 86 -> WeatherCondition.SNOW
+            95 -> WeatherCondition.THUNDERSTORM
+            96, 99 -> WeatherCondition.THUNDERSTORM_HAIL
+            else -> if (clouds != null) classifyCloudCover(clouds) else WeatherCondition.OVERCAST
         }
     }
 
@@ -372,14 +380,16 @@ object WallpaperStateResolver {
     }
 
     private fun defaultCloudCoverFor(condition: WeatherCondition): Int = when (condition) {
-        WeatherCondition.CLEAR -> 10
+        WeatherCondition.CLEAR -> 8
         WeatherCondition.PARTLY_CLOUDY -> 45
-        WeatherCondition.CLOUDY -> 85
+        WeatherCondition.SHOWERS -> 70
+        WeatherCondition.OVERCAST -> 88
         WeatherCondition.FOG,
-        WeatherCondition.RAIN,
+        WeatherCondition.LIGHT_RAIN,
+        WeatherCondition.HEAVY_RAIN,
         WeatherCondition.SNOW,
-        WeatherCondition.STORM_DRY,
-        WeatherCondition.STORM_WET,
+        WeatherCondition.THUNDERSTORM,
+        WeatherCondition.THUNDERSTORM_HAIL,
         -> 95
     }
 }

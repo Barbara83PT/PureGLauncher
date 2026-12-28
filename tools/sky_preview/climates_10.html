@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PureG Launcher · 10 Climas Finais</title>
+  <link rel="stylesheet" href="wmo_catalog.css" />
+</head>
+<body class="phase-meio_dia mode-animated">
+  <div class="page-wrap">
+    <header class="board-header">
+      <div>
+        <div class="board-kicker">PureG Launcher · 10 Climas Finais · 10 Fases Reais · 100% Offline</div>
+        <h1 class="board-title">Os 10 Climas Meteorológicos Finais</h1>
+        <p class="board-subtitle">
+          Vista dedicada exclusivamente aos 10 climas finais consolidados (28 códigos WMO absorvidos), com oclusão natural do Sol/Lua atrás das nuvens, chuva calibrada, granizo dedicado e modos Estático (≤ 2 GB) e Animado (&gt; 2 GB).
+        </p>
+      </div>
+      <div class="control-group">
+        <span class="nav-status" id="phaseStatusBadge">Fase: Dia / Meio-dia · Animado (&gt; 2 GB)</span>
+        <span class="count-pill">10 Climas · 28 WMO</span>
+      </div>
+    </header>
+
+    <section class="controls-bar" id="globalControls" aria-label="Controlos globais de fase e animação"></section>
+
+    <main id="catalogRoot"></main>
+  </div>
+
+  <script src="wmo_catalog.js"></script>
+  <script>
+    window.PureGWmoCatalog.init('wmo10');
+  </script>
+</body>
+</html>

@@ -30,24 +30,56 @@ class WallpaperStateResolverTest {
     )
 
     @Test
-    fun `mapeamento WMO cobre trovoada seca vs molhada, nuvens, nevoeiro, chuva e neve`() {
+    fun `mapeamento completo dos 28 codigos WMO Open-Meteo para os 10 climas finais e fallback seguro`() {
+        // 1. CLEAR: WMO 0
         assertEquals(WeatherCondition.CLEAR, WallpaperStateResolver.mapWeatherCondition(0, 0, 0.0))
-        assertEquals(WeatherCondition.CLEAR, WallpaperStateResolver.mapWeatherCondition(1, 20, 0.0))
-        assertEquals(WeatherCondition.PARTLY_CLOUDY, WallpaperStateResolver.mapWeatherCondition(1, 45, 0.0))
-        assertEquals(WeatherCondition.CLOUDY, WallpaperStateResolver.mapWeatherCondition(1, 85, 0.0))
-        assertEquals(WeatherCondition.PARTLY_CLOUDY, WallpaperStateResolver.mapWeatherCondition(2, 50, 0.0))
-        assertEquals(WeatherCondition.CLOUDY, WallpaperStateResolver.mapWeatherCondition(2, 75, 0.0))
-        assertEquals(WeatherCondition.CLOUDY, WallpaperStateResolver.mapWeatherCondition(3, 90, 0.0))
-        assertEquals(WeatherCondition.FOG, WallpaperStateResolver.mapWeatherCondition(45, 100, 0.0))
-        assertEquals(WeatherCondition.FOG, WallpaperStateResolver.mapWeatherCondition(48, 95, 0.0))
-        assertEquals(WeatherCondition.RAIN, WallpaperStateResolver.mapWeatherCondition(51, 80, 0.4))
-        assertEquals(WeatherCondition.RAIN, WallpaperStateResolver.mapWeatherCondition(82, 95, 4.2))
-        assertEquals(WeatherCondition.SNOW, WallpaperStateResolver.mapWeatherCondition(71, 90, 1.0))
-        assertEquals(WeatherCondition.SNOW, WallpaperStateResolver.mapWeatherCondition(86, 95, 2.5))
-        assertEquals(WeatherCondition.STORM_DRY, WallpaperStateResolver.mapWeatherCondition(95, 85, 0.0))
-        assertEquals(WeatherCondition.STORM_WET, WallpaperStateResolver.mapWeatherCondition(95, 95, 3.1))
-        assertEquals(WeatherCondition.STORM_WET, WallpaperStateResolver.mapWeatherCondition(96, 95, 0.0))
-        assertEquals(WeatherCondition.STORM_WET, WallpaperStateResolver.mapWeatherCondition(99, 100, 10.0))
+        // 2. PARTLY_CLOUDY: WMO 1, 2
+        listOf(1, 2).forEach { code ->
+            assertEquals("WMO $code", WeatherCondition.PARTLY_CLOUDY, WallpaperStateResolver.mapWeatherCondition(code, 45, 0.0))
+        }
+        // 3. OVERCAST: WMO 3
+        assertEquals(WeatherCondition.OVERCAST, WallpaperStateResolver.mapWeatherCondition(3, 90, 0.0))
+        // 4. FOG: WMO 45, 48
+        listOf(45, 48).forEach { code ->
+            assertEquals("WMO $code", WeatherCondition.FOG, WallpaperStateResolver.mapWeatherCondition(code, 95, 0.0))
+        }
+        // 5. LIGHT_RAIN: WMO 51, 53, 55, 56, 57, 61, 66
+        listOf(51, 53, 55, 56, 57, 61, 66).forEach { code ->
+            assertEquals("WMO $code", WeatherCondition.LIGHT_RAIN, WallpaperStateResolver.mapWeatherCondition(code, 85, 0.5))
+        }
+        // 6. HEAVY_RAIN: WMO 63, 65, 67
+        listOf(63, 65, 67).forEach { code ->
+            assertEquals("WMO $code", WeatherCondition.HEAVY_RAIN, WallpaperStateResolver.mapWeatherCondition(code, 95, 4.5))
+        }
+        // 7. SHOWERS: WMO 80, 81, 82
+        listOf(80, 81, 82).forEach { code ->
+            assertEquals("WMO $code", WeatherCondition.SHOWERS, WallpaperStateResolver.mapWeatherCondition(code, 70, 2.0))
+        }
+        // 8. SNOW: WMO 71, 73, 75, 77, 85, 86
+        listOf(71, 73, 75, 77, 85, 86).forEach { code ->
+            assertEquals("WMO $code", WeatherCondition.SNOW, WallpaperStateResolver.mapWeatherCondition(code, 90, 1.5))
+        }
+        // 9. THUNDERSTORM: WMO 95
+        assertEquals(WeatherCondition.THUNDERSTORM, WallpaperStateResolver.mapWeatherCondition(95, 95, 0.0))
+        assertEquals(WeatherCondition.THUNDERSTORM, WallpaperStateResolver.mapWeatherCondition(95, 95, 3.1))
+        // 10. THUNDERSTORM_HAIL: WMO 96, 99
+        listOf(96, 99).forEach { code ->
+            assertEquals("WMO $code", WeatherCondition.THUNDERSTORM_HAIL, WallpaperStateResolver.mapWeatherCondition(code, 100, 6.0))
+        }
+
+        // Fallback seguro para códigos desconhecidos
+        assertEquals(WeatherCondition.CLEAR, WallpaperStateResolver.mapWeatherConditionNullable(10, 10))
+        assertEquals(WeatherCondition.PARTLY_CLOUDY, WallpaperStateResolver.mapWeatherConditionNullable(10, 50))
+        assertEquals(WeatherCondition.OVERCAST, WallpaperStateResolver.mapWeatherConditionNullable(10, 85))
+        assertEquals(WeatherCondition.OVERCAST, WallpaperStateResolver.mapWeatherConditionNullable(999, null))
+
+        // Retrocompatibilidade de valores antigos no DataStore
+        assertEquals(WeatherCondition.OVERCAST, WeatherCondition.fromStored("CLOUDY"))
+        assertEquals(WeatherCondition.LIGHT_RAIN, WeatherCondition.fromStored("RAIN"))
+        assertEquals(WeatherCondition.THUNDERSTORM, WeatherCondition.fromStored("STORM_DRY"))
+        assertEquals(WeatherCondition.THUNDERSTORM, WeatherCondition.fromStored("STORM_WET"))
+        assertEquals(WeatherCondition.THUNDERSTORM_HAIL, WeatherCondition.fromStored("THUNDERSTORM_HAIL"))
+        assertEquals(WeatherCondition.CLEAR, WeatherCondition.fromStored("unknown"))
     }
 
     @Test
@@ -84,7 +116,7 @@ class WallpaperStateResolverTest {
     }
 
     @Test
-    fun `resolveScene calcula estacao, astronomia local e distingue STORM_DRY vs STORM_WET`() {
+    fun `resolveScene calcula estacao, astronomia local e distingue THUNDERSTORM vs THUNDERSTORM_HAIL`() {
         val clearScene = WallpaperStateResolver.resolveScene(
             snapshot = baseDaySnapshot,
             nowInstant = Instant.parse("2026-07-15T12:30:00Z"),
@@ -98,21 +130,22 @@ class WallpaperStateResolverTest {
         assertTrue(clearScene.sunArcProgress in 0.40f..0.60f)
         assertFalse(clearScene.isStormActive)
 
-        val dryStormScene = WallpaperStateResolver.resolveScene(
-            snapshot = baseDaySnapshot.copy(wmoCode = 95, cloudCoverPercent = 90, precipitationMm = 0.0),
+        val stormScene = WallpaperStateResolver.resolveScene(
+            snapshot = baseDaySnapshot.copy(wmoCode = 95, cloudCoverPercent = 90, precipitationMm = 2.4),
             nowInstant = Instant.parse("2026-07-15T12:30:00Z"),
             fallbackZoneId = ZoneOffset.UTC,
         )
-        assertEquals(WeatherCondition.STORM_DRY, dryStormScene.condition)
-        assertTrue(dryStormScene.isStormActive)
+        assertEquals(WeatherCondition.THUNDERSTORM, stormScene.condition)
+        assertTrue(stormScene.isStormActive)
 
-        val wetStormScene = WallpaperStateResolver.resolveScene(
-            snapshot = baseDaySnapshot.copy(wmoCode = 95, cloudCoverPercent = 95, precipitationMm = 2.4),
+        val hailStormScene = WallpaperStateResolver.resolveScene(
+            snapshot = baseDaySnapshot.copy(wmoCode = 99, cloudCoverPercent = 98, precipitationMm = 6.0),
             nowInstant = Instant.parse("2026-07-15T12:30:00Z"),
             fallbackZoneId = ZoneOffset.UTC,
         )
-        assertEquals(WeatherCondition.STORM_WET, wetStormScene.condition)
-        assertTrue(wetStormScene.isStormActive)
+        assertEquals(WeatherCondition.THUNDERSTORM_HAIL, hailStormScene.condition)
+        assertTrue(hailStormScene.isStormActive)
+        assertTrue(hailStormScene.condition.hasHail)
 
         val previewScene = WallpaperStateResolver.resolveScene(
             snapshot = baseDaySnapshot,
@@ -121,14 +154,14 @@ class WallpaperStateResolverTest {
             previewOverride = WallpaperPreviewOverride(
                 enabled = true,
                 season = Season.AUTUMN,
-                weatherCondition = WeatherCondition.STORM_DRY,
+                weatherCondition = WeatherCondition.THUNDERSTORM,
                 timeOfDayMinutes = 22 * 60 + 30,
                 moonPhaseIndex = 4,
             ),
         )
         assertEquals(Season.AUTUMN, previewScene.season)
         assertEquals(DayPeriod.NIGHT, previewScene.period)
-        assertEquals(WeatherCondition.STORM_DRY, previewScene.condition)
+        assertEquals(WeatherCondition.THUNDERSTORM, previewScene.condition)
         assertEquals(4, previewScene.moonPhaseIndex)
         assertTrue(previewScene.moonIlluminationFraction > 0.9f)
         assertTrue(previewScene.solarElevationDeg < -10f)
@@ -151,7 +184,7 @@ class WallpaperStateResolverTest {
             previewOverride = WallpaperPreviewOverride(
                 enabled = true,
                 season = Season.WINTER,
-                weatherCondition = WeatherCondition.STORM_WET,
+                weatherCondition = WeatherCondition.THUNDERSTORM_HAIL,
                 timeOfDayMinutes = 23 * 60,
                 moonPhaseIndex = 0,
             ),

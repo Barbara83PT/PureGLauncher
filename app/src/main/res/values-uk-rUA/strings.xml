@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Захід сонця</string>
     <string name="dw_period_night">Ніч</string>
     <string name="dw_weather_partly_cloudy">Мінлива хмарність</string>
-    <string name="dw_weather_storm_dry">Суха гроза</string>
-    <string name="dw_weather_storm_wet">Гроза зі зливою</string>
+    <string name="dw_weather_light_rain">Невеликий дощ</string>
+    <string name="dw_weather_heavy_rain">Сильний дощ</string>
+    <string name="dw_weather_showers">Зливи</string>
+    <string name="dw_weather_thunderstorm_hail">Гроза з градом</string>
     <string name="dw_moon_new">Молодик</string>
     <string name="dw_moon_waxing_crescent">Зростаючий серп</string>
     <string name="dw_moon_first_quarter">Перша чверть</string>

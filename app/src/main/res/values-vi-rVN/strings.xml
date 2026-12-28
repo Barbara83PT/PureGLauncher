@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Hoàng hôn</string>
     <string name="dw_period_night">Ban đêm</string>
     <string name="dw_weather_partly_cloudy">Có mây rải rác</string>
-    <string name="dw_weather_storm_dry">Giông khô</string>
-    <string name="dw_weather_storm_wet">Mưa giông</string>
+    <string name="dw_weather_light_rain">Mưa nhẹ</string>
+    <string name="dw_weather_heavy_rain">Mưa lớn</string>
+    <string name="dw_weather_showers">Mưa rào</string>
+    <string name="dw_weather_thunderstorm_hail">Dông kèm mưa đá</string>
     <string name="dw_moon_new">Trăng mới</string>
     <string name="dw_moon_waxing_crescent">Trăng lưỡi liềm đầu tháng</string>
     <string name="dw_moon_first_quarter">Trăng bán nguyệt đầu tháng</string>

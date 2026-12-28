@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">日の入り</string>
     <string name="dw_period_night">夜</string>
     <string name="dw_weather_partly_cloudy">晴れ時々曇り</string>
-    <string name="dw_weather_storm_dry">乾いた雷</string>
-    <string name="dw_weather_storm_wet">雷雨</string>
+    <string name="dw_weather_light_rain">小雨</string>
+    <string name="dw_weather_heavy_rain">大雨</string>
+    <string name="dw_weather_showers">にわか雨</string>
+    <string name="dw_weather_thunderstorm_hail">雷雨とひょう</string>
     <string name="dw_moon_new">新月</string>
     <string name="dw_moon_waxing_crescent">三日月</string>
     <string name="dw_moon_first_quarter">上弦の月</string>

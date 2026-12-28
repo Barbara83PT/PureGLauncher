@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Zachód słońca</string>
     <string name="dw_period_night">Noc</string>
     <string name="dw_weather_partly_cloudy">Częściowe zachmurzenie</string>
-    <string name="dw_weather_storm_dry">Sucha burza</string>
-    <string name="dw_weather_storm_wet">Burza z deszczem</string>
+    <string name="dw_weather_light_rain">Lekki deszcz</string>
+    <string name="dw_weather_heavy_rain">Ulewny deszcz</string>
+    <string name="dw_weather_showers">Przelotne opady</string>
+    <string name="dw_weather_thunderstorm_hail">Burza z gradem</string>
     <string name="dw_moon_new">Nów</string>
     <string name="dw_moon_waxing_crescent">Przybywający sierp</string>
     <string name="dw_moon_first_quarter">Pierwsza kwadra</string>

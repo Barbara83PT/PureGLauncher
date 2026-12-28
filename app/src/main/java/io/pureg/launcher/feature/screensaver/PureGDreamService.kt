@@ -428,7 +428,7 @@ class PureGDreamService : DreamService() {
         tier: SkyDecodeTier,
     ): Bitmap? {
         val coreCondition = scene.condition.toCoreCondition()
-        val isDryStorm = scene.condition == DomainWeatherCondition.STORM_DRY
+        val hasHail = scene.condition == DomainWeatherCondition.THUNDERSTORM_HAIL
         val elev = scene.solarElevationDeg
         val isNight = if (elev.isFinite()) elev <= -4.5f else scene.period == DayPeriod.NIGHT
         val nightDimmingAlpha = resolveCustomPhotoNightDimmingAlpha(
@@ -447,7 +447,8 @@ class PureGDreamService : DreamService() {
             intensity = prefs.customPhotoWeatherIntensity,
             isNight = isNight,
             isAnimated = false,
-            isDryStorm = isDryStorm,
+            isDryStorm = false,
+            hasHail = hasHail,
         )
 
         return withContext(Dispatchers.IO) {
@@ -1083,12 +1084,15 @@ class PureGDreamService : DreamService() {
 private fun DomainWeatherCondition.toCoreCondition(): CoreWeatherCondition = when (this) {
     DomainWeatherCondition.CLEAR -> CoreWeatherCondition.CLEAR
     DomainWeatherCondition.PARTLY_CLOUDY -> CoreWeatherCondition.PARTLY_CLOUDY
-    DomainWeatherCondition.CLOUDY -> CoreWeatherCondition.CLOUDY
+    DomainWeatherCondition.OVERCAST -> CoreWeatherCondition.CLOUDY
     DomainWeatherCondition.FOG -> CoreWeatherCondition.FOG
-    DomainWeatherCondition.RAIN -> CoreWeatherCondition.RAIN
+    DomainWeatherCondition.LIGHT_RAIN,
+    DomainWeatherCondition.HEAVY_RAIN,
+    DomainWeatherCondition.SHOWERS,
+    -> CoreWeatherCondition.RAIN
     DomainWeatherCondition.SNOW -> CoreWeatherCondition.SNOW
-    DomainWeatherCondition.STORM_DRY,
-    DomainWeatherCondition.STORM_WET,
+    DomainWeatherCondition.THUNDERSTORM,
+    DomainWeatherCondition.THUNDERSTORM_HAIL,
     -> CoreWeatherCondition.STORM
 }
 

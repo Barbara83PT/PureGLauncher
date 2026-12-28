@@ -238,8 +238,10 @@
     <string name="dw_period_sunset">Matahari terbenam</string>
     <string name="dw_period_night">Malam</string>
     <string name="dw_weather_partly_cloudy">Separa Mendung</string>
-    <string name="dw_weather_storm_dry">Ribut Kering</string>
-    <string name="dw_weather_storm_wet">Ribut Hujan</string>
+    <string name="dw_weather_light_rain">Hujan Renyai</string>
+    <string name="dw_weather_heavy_rain">Hujan Lebat</string>
+    <string name="dw_weather_showers">Hujan Sekejap</string>
+    <string name="dw_weather_thunderstorm_hail">Ribut Petir &amp; Hujan Batu</string>
     <string name="dw_moon_new">Anak Bulan</string>
     <string name="dw_moon_waxing_crescent">Bulan Sabit Awal</string>
     <string name="dw_moon_first_quarter">Suku Pertama</string>
