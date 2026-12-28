@@ -2,6 +2,13 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.18] - 2026-12-28
+
+- **Segurança e integridade:** sanitização unificada de *deep links* em «Continuar a Ver» (bloqueio de *intent injection*, limpeza de `selector` e permissões URI e suporte seguro a `android-app://`), rejeição de transferências truncadas no Auto-Updater antes da verificação SHA-256 e validação estrita de tags `v*` e assinatura no pipeline de release.
+- **Memória (≤ 2 GB RAM) e estabilidade:** libertação automática dos bitmaps de wallpaper e backdrop em `ON_STOP` (reduzindo 25–60 MB em segundo plano), ativação de bitmaps `HARDWARE` no Coil com cache unificada, reação imediata a alterações de hora/fuso horário/idioma do sistema, limpeza thread-safe no `NowPlayingRepository` e concorrência multi-socket limitada com timeout no servidor de envio de fotos via QR.
+- **Navegação D-pad, RTL e astronomia:** correção de foco após deslocação horizontal e acesso direto à barra de ações em «Continuar a Ver» nos 3 temas, correção do modo «Mover aplicação» em idiomas RTL, polimento de foco nos diálogos e nas Definições, e suporte rigoroso a Sol da Meia-Noite e Noite Polar em latitudes altas.
+- **Internacionalização (43 idiomas):** eliminação de 314 vazamentos de Português nos 40 locales não-PT, tradução de mais de 8 300 entradas em falta nos 41 locales (incluindo `pt-rBR` e atualização dos nomes oficiais dos temas `PureG Material`, `PureG Glass` e `PureG Nothing`) e guardas bloqueantes anti-vazamento em `tools/i18n_sync.py`.
+
 ## [1.0.0.17] - 2026-12-27
 
 - **Novo motor de Céu Dinâmico Full HD (Modo A):** arquitetura fotográfica limpa e 100% offline com 25 assets WebP (2,8 MB no total), 10 fases contínuas de céu ao longo de 24h, Sol ótico com `sunBreakthrough` através de nuvens/neblina, 7 fases lunares reais com `moonBreakthrough` em noites nubladas, transições sincronizadas sem *pop-in* e zero efeitos de vidro.

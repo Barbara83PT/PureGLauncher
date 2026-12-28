@@ -23,10 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -138,12 +134,13 @@ fun WatchNextScreen(
     var focusedProgram by remember { mutableStateOf<WatchNextProgramItem?>(null) }
     var activeHeroItem by remember { mutableStateOf<ContinueWatchingItem?>(null) }
     val enrichedPosterUrls = uiState.watchNextPosterUrls
-    // Dono do requester de descida da TopBar (WatchNext): PRIMEIRO item visível da
-    // grelha ativa. Um único estado partilhado mantém as grelhas dos vários perfis
-    // sincronizadas; after scroll, o item 0 pode sair da composição e perder o foco.
-    val watchNextGridState = rememberLazyGridState()
-    val firstVisibleWatchNextIndex by remember(watchNextGridState) {
-        derivedStateOf { watchNextGridState.firstVisibleItemIndex }
+    val canTriggerPermissionGrant = watchNext.needsPermissionPrompt &&
+        (watchNext.canRequestRuntimePermission || uiState.debloatCapability.isCompanionReady)
+    val showTopActionsRow = canTriggerPermissionGrant || shelves.isEmpty()
+    val contentUpFocusRequester = if (showTopActionsRow && topActionsFocusRequester != null) {
+        topActionsFocusRequester
+    } else {
+        topBarFocusRequester
     }
 
     val candidateProgram = focusedProgram ?: shelves.firstOrNull()?.items?.firstOrNull()
@@ -232,9 +229,7 @@ fun WatchNextScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val canTriggerPermissionGrant = watchNext.needsPermissionPrompt &&
-                    (watchNext.canRequestRuntimePermission || uiState.debloatCapability.isCompanionReady)
-                if (canTriggerPermissionGrant || shelves.isEmpty()) {
+                if (showTopActionsRow) {
                     val headerActionNavModifier = Modifier.focusProperties {
                         if (topBarFocusRequester != null) {
                             up = topBarFocusRequester
@@ -376,10 +371,8 @@ fun WatchNextScreen(
                             onProgramFocused = { focusedProgram = it },
                             onOpenProgram = handleOpenProgram,
                             onResumePreview = { previewItem?.let(playCallback) },
-                            gridState = watchNextGridState,
-                            firstVisibleWatchNextIndex = firstVisibleWatchNextIndex,
                             firstContentFocusRequester = firstContentFocusRequester,
-                            upFocusRequester = topBarFocusRequester,
+                            upFocusRequester = contentUpFocusRequester,
                             modifier = Modifier.fillMaxWidth().weight(1f),
                         )
                     }
@@ -394,10 +387,8 @@ fun WatchNextScreen(
                             onActiveQueueIndexChange = { activeQueueIndex = it },
                             onProgramFocused = { focusedProgram = it },
                             onOpenProgram = handleOpenProgram,
-                            gridState = watchNextGridState,
-                            firstVisibleWatchNextIndex = firstVisibleWatchNextIndex,
                             firstContentFocusRequester = firstContentFocusRequester,
-                            upFocusRequester = topBarFocusRequester,
+                            upFocusRequester = contentUpFocusRequester,
                             navTitle = stringResource(R.string.nav_watch_next),
                             queueTitle = stringResource(R.string.watch_next_queue_title),
                             countLabel = if (flatQueueEntries.size == 1) {
@@ -419,7 +410,7 @@ fun WatchNextScreen(
                             onProgramFocused = { focusedProgram = it },
                             onOpenProgram = handleOpenProgram,
                             modifier = Modifier.fillMaxWidth().weight(1f),
-                            upFocusRequester = topBarFocusRequester,
+                            upFocusRequester = contentUpFocusRequester,
                             firstContentFocusRequester = firstContentFocusRequester,
                         )
                     }

@@ -192,11 +192,30 @@ class NowPlayingRepository(
         if (!closed.compareAndSet(false, true)) return
         PureGMediaNotificationListener.setConnectionListener(null)
         mainHandler.removeCallbacksAndMessages(null)
-        unregisterSessionListenerLocked()
-        clearControllersLocked()
-        artworkCache.clear()
         _nowPlaying.value = null
-        workerScope.cancel()
+        workerScope.launch {
+            try {
+                coordinator.runSerialized {
+                    unregisterSessionListenerLocked()
+                    clearControllersLocked()
+                    artworkCache.clear()
+                    coordinator.clearLabelCache()
+                }
+            } finally {
+                workerScope.cancel()
+            }
+        }
+    }
+
+    /**
+     * Invalida a cache de rótulos de aplicações (ex.: após `ACTION_LOCALE_CHANGED`) e
+     * recalcula o estado multimédia atual para refletir o novo idioma sem esperar por outra música.
+     */
+    fun invalidateLabelCacheAndRefresh() {
+        coordinator.clearLabelCache()
+        if (!closed.get()) {
+            scheduleRecompute()
+        }
     }
 
     /**

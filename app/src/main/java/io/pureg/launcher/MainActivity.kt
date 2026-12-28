@@ -1,8 +1,10 @@
 package io.pureg.launcher
 
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.view.KeyEvent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -276,6 +278,44 @@ class MainActivity : ComponentActivity() {
         return intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)
     }
 
+    private var systemStateReceiverRegistered = false
+    private val systemStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_TIME_CHANGED,
+                Intent.ACTION_TIMEZONE_CHANGED,
+                -> viewModel.onSystemTimeOrTimezoneChanged()
+
+                Intent.ACTION_LOCALE_CHANGED -> viewModel.onSystemLocaleChanged()
+            }
+        }
+    }
+
+    private fun registerSystemStateReceiver() {
+        if (systemStateReceiverRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_LOCALE_CHANGED)
+        }
+        runCatching {
+            ContextCompat.registerReceiver(
+                this,
+                systemStateReceiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }.onSuccess {
+            systemStateReceiverRegistered = true
+        }
+    }
+
+    private fun unregisterSystemStateReceiver() {
+        if (!systemStateReceiverRegistered) return
+        runCatching { unregisterReceiver(systemStateReceiver) }
+        systemStateReceiverRegistered = false
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val existing = activeInstanceRef?.get()
@@ -302,6 +342,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         activeInstanceRef = WeakReference(this)
+        registerSystemStateReceiver()
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -1043,6 +1084,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        unregisterSystemStateReceiver()
         screenActiveHandler.removeCallbacksAndMessages(null)
         if (activeInstanceRef?.get() === this) {
             activeInstanceRef = null
@@ -1308,15 +1350,18 @@ private fun PureGLauncherShell(
             uiState.personalMessageState.isEnabled
         val homeWeatherFocusRequester = remember { FocusRequester() }
         val watchNextHasShelves = uiState.watchNextShelves.isNotEmpty()
+        val watchNextCanTriggerPermissionGrant = uiState.watchNextData.needsPermissionPrompt &&
+            (uiState.watchNextData.canRequestRuntimePermission || uiState.debloatCapability.isCompanionReady)
+        val watchNextShowTopActions = watchNextCanTriggerPermissionGrant || !watchNextHasShelves
         // BAIXO na barra superior acompanha a navegação espacial: só desce ao conteúdo
         // quando existe um alvo único e previsível. Aplica-se o mesmo destino aos grupos
         // de abas e ao botão de Definições para o anel de foco ser sempre o visível.
         val activeDownFocusRequester = when (activeDestination) {
             LauncherDestination.HOME -> homeWeatherFocusRequester
-            LauncherDestination.WATCH_NEXT -> if (watchNextHasShelves) {
-                watchNextContentFocusRequester
-            } else {
+            LauncherDestination.WATCH_NEXT -> if (watchNextShowTopActions) {
                 watchNextActionsFocusRequester
+            } else {
+                watchNextContentFocusRequester
             }
             LauncherDestination.APPS -> appsFirstFilterFocusRequester
             LauncherDestination.SETTINGS -> settingsMenuFocusRequester
@@ -1327,10 +1372,10 @@ private fun PureGLauncherShell(
             } else {
                 homeWeatherFocusRequester
             }
-            LauncherDestination.WATCH_NEXT -> if (watchNextHasShelves) {
-                watchNextContentFocusRequester
-            } else {
+            LauncherDestination.WATCH_NEXT -> if (watchNextShowTopActions) {
                 watchNextActionsFocusRequester
+            } else {
+                watchNextContentFocusRequester
             }
             else -> activeDownFocusRequester
         }

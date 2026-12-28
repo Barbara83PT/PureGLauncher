@@ -134,7 +134,7 @@ class Ciclo1NavigationRegressionTest {
         assertTrue(TvFocusDefaults.SCALE_ULTRA_BANNER in 1.0f..1.1f)
         assertTrue(TvFocusDefaults.SCALE_HIGHLIGHT_BANNER > TvFocusDefaults.SCALE_HIGHLIGHT_ROW)
         // Nenhuma palette declara escalas por tipo (órfãs removidas).
-        for (rel in listOf("ui/theme/GlassPalette.kt", "ui/theme/MaterialPalette.kt", "ui/theme/NothingPalette.kt")) {
+        for (rel in listOf("ui/theme/GlassPalette.kt", "ui/theme/NothingPalette.kt")) {
             assertFalse(
                 "$rel não pode declarar focusScaleCard/Chip/Tile",
                 read(rel).contains("focusScaleCard"),

@@ -130,6 +130,7 @@ internal class AppTileDpadKeyHandler {
         isBeingMoved: Boolean,
         gridColumns: Int,
         isLongPress: Boolean = false,
+        isRtl: Boolean = false,
     ): AppTileKeyOutcome {
         if (DpadConfirmKeys.isConfirmKeyCode(keyCode)) {
             return handleConfirmKey(
@@ -152,9 +153,10 @@ internal class AppTileDpadKeyHandler {
         }
 
         if (isBeingMoved && action == DpadKeyAction.Down) {
+            val horizontalSign = if (isRtl) -1 else 1
             val delta = when (keyCode) {
-                AndroidKeyEvent.KEYCODE_DPAD_LEFT -> -1
-                AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> 1
+                AndroidKeyEvent.KEYCODE_DPAD_LEFT -> -horizontalSign
+                AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> horizontalSign
                 AndroidKeyEvent.KEYCODE_DPAD_UP -> if (gridColumns > 1) -gridColumns else null
                 AndroidKeyEvent.KEYCODE_DPAD_DOWN -> if (gridColumns > 1) gridColumns else null
                 else -> return AppTileKeyOutcome(consumed = false)
@@ -172,6 +174,7 @@ internal class AppTileDpadKeyHandler {
         event: KeyEvent,
         isBeingMoved: Boolean,
         gridColumns: Int,
+        isRtl: Boolean = false,
     ): AppTileKeyOutcome {
         val native = event.nativeKeyEvent
         return handleKeyEvent(
@@ -181,6 +184,7 @@ internal class AppTileDpadKeyHandler {
             isBeingMoved = isBeingMoved,
             gridColumns = gridColumns,
             isLongPress = native.isLongPress,
+            isRtl = isRtl,
         )
     }
 

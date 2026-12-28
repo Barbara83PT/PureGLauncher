@@ -23,11 +23,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [UpdateCheckThrottle.AUTO_CHECK_INTERVAL_MILLIS] (persistida entre sessões) quando
  * ativada nas Definições. Ações manuais nunca passam pelo throttle.
  */
-class FlavorUpdaterGateway(application: Application) : UpdaterGateway {
+class FlavorUpdaterGateway(
+    application: Application,
+    private val preferencesRepository: LauncherPreferencesRepository,
+) : UpdaterGateway {
     val controller: GitHubUpdaterController = GitHubUpdaterController(application.applicationContext)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val startupCheckTriggered = AtomicBoolean(false)
-    private val preferencesRepository = LauncherPreferencesRepository(application)
 
     override val isSupported: Boolean = true
 
@@ -150,5 +152,10 @@ class FlavorUpdaterGateway(application: Application) : UpdaterGateway {
     override fun controllerOrNull(): Any = controller
 }
 
-fun createFlavorUpdaterGateway(application: Application): UpdaterGateway =
-    FlavorUpdaterGateway(application)
+fun createFlavorUpdaterGateway(
+    application: Application,
+    preferencesRepository: LauncherPreferencesRepository,
+): UpdaterGateway = FlavorUpdaterGateway(
+    application = application,
+    preferencesRepository = preferencesRepository,
+)

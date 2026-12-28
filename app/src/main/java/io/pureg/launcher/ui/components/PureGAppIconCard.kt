@@ -39,10 +39,12 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -159,6 +161,7 @@ fun PureGAppIconCard(
     val isBannerMode = metrics.shape == AppIconShape.BANNER || metrics.shape == AppIconShape.SOFT_RECTANGLE
     val preferBanner = isBannerMode && app.hasTvBanner
     val padNonAdaptiveIcon = !isBannerMode
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     val scheme = LocalPureGVisualScheme.current
     // Ícones sempre com as cores originais, em todos os temas.
@@ -259,6 +262,7 @@ fun PureGAppIconCard(
                             event = keyEvent,
                             isBeingMoved = isBeingMoved,
                             gridColumns = gridColumns,
+                            isRtl = isRtl,
                         )
                         dispatchPressEffect(outcome.pressEffect)
                         when (val action = outcome.action) {

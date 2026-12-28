@@ -284,72 +284,16 @@ class GitHubReleaseClient {
                         )
                 }
 
-                val contentLength = conn.contentLengthLong.takeIf { it > 0 } ?: asset.sizeBytes
-                val digest = MessageDigest.getInstance("SHA-256")
-                var bytesCopied = 0L
-                var lastReportedPercent = -1
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-
                 conn.inputStream.use { input ->
-                    FileOutputStream(partFile).use { output ->
-                        while (true) {
-                            currentCoroutineContext().ensureActive()
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            output.write(buffer, 0, read)
-                            digest.update(buffer, 0, read)
-                            bytesCopied += read
-                            if (contentLength > 0L) {
-                                val pct = ((bytesCopied * 100L) / contentLength).toInt().coerceIn(0, 100)
-                                if (pct != lastReportedPercent) {
-                                    lastReportedPercent = pct
-                                    onProgress(pct)
-                                }
-                            }
-                        }
-                        output.flush()
-                    }
-                }
-
-                if (bytesCopied <= 0L) {
-                    partFile.delete()
-                    return@runSuspendCatching AssetDownloadResult.Failure(
-                        UpdaterErrorKind.NETWORK_OR_IO,
-                        detail = "EmptyBody",
+                    copyAndVerifyAssetStream(
+                        input = input,
+                        asset = asset,
+                        httpContentLength = conn.contentLengthLong,
+                        partFile = partFile,
+                        destFile = destFile,
+                        onProgress = onProgress,
                     )
                 }
-
-                val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
-                when (val shaLookup = resolveExpectedSha256(asset)) {
-                    is ChecksumLookupResult.NetworkOrIoError -> {
-                        // Fail-closed: se a release declarou checksumUrl mas falhou rede/IO, aborta.
-                        partFile.delete()
-                        return@runSuspendCatching AssetDownloadResult.Failure(
-                            UpdaterErrorKind.NETWORK_OR_IO,
-                            detail = shaLookup.detail,
-                        )
-                    }
-                    is ChecksumLookupResult.Found -> {
-                        if (actualSha256 != shaLookup.sha256Hex) {
-                            partFile.delete()
-                            return@runSuspendCatching AssetDownloadResult.Failure(UpdaterErrorKind.SHA256_MISMATCH)
-                        }
-                    }
-                    ChecksumLookupResult.NotPublished -> {
-                        // Release sem hash publicado: a verificação criptográfica do certificado
-                        // em ApkSelfInstaller garante a integridade final do APK.
-                    }
-                }
-
-                if (destFile.exists()) {
-                    destFile.delete()
-                }
-                if (!partFile.renameTo(destFile)) {
-                    partFile.copyTo(destFile, overwrite = true)
-                    partFile.delete()
-                }
-                onProgress(100)
-                AssetDownloadResult.Success(file = destFile, sha256Hex = actualSha256)
             } finally {
                 activeConnection?.disconnect()
             }
@@ -360,6 +304,105 @@ class GitHubReleaseClient {
                 detail = exc.javaClass.simpleName,
             )
         }
+    }
+
+    internal suspend fun copyAndVerifyAssetStream(
+        input: java.io.InputStream,
+        asset: GitHubReleaseAsset,
+        httpContentLength: Long,
+        partFile: File,
+        destFile: File,
+        onProgress: (Int) -> Unit = {},
+        checksumFetcher: ((String) -> Result<String>)? = null,
+    ): AssetDownloadResult {
+        val contentLength = httpContentLength.takeIf { it > 0L } ?: asset.sizeBytes
+        val digest = MessageDigest.getInstance("SHA-256")
+        var bytesCopied = 0L
+        var lastReportedPercent = -1
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+
+        FileOutputStream(partFile).use { output ->
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val read = input.read(buffer)
+                if (read < 0) break
+                output.write(buffer, 0, read)
+                digest.update(buffer, 0, read)
+                bytesCopied += read
+                if (contentLength > 0L) {
+                    val pct = ((bytesCopied * 100L) / contentLength).toInt().coerceIn(0, 100)
+                    if (pct != lastReportedPercent) {
+                        lastReportedPercent = pct
+                        onProgress(pct)
+                    }
+                }
+            }
+            output.flush()
+        }
+
+        if (bytesCopied <= 0L) {
+            partFile.delete()
+            return AssetDownloadResult.Failure(
+                UpdaterErrorKind.NETWORK_OR_IO,
+                detail = "EmptyBody",
+            )
+        }
+
+        if (!isDownloadSizeComplete(
+                bytesCopied = bytesCopied,
+                httpContentLength = httpContentLength,
+                expectedAssetSizeBytes = asset.sizeBytes,
+            )
+        ) {
+            partFile.delete()
+            return AssetDownloadResult.Failure(
+                UpdaterErrorKind.NETWORK_OR_IO,
+                detail = "TruncatedDownload",
+            )
+        }
+
+        val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
+        when (val shaLookup = resolveExpectedSha256(asset, checksumFetcher = checksumFetcher)) {
+            is ChecksumLookupResult.NetworkOrIoError -> {
+                // Fail-closed: se a release declarou checksumUrl mas falhou rede/IO, aborta.
+                partFile.delete()
+                return AssetDownloadResult.Failure(
+                    UpdaterErrorKind.NETWORK_OR_IO,
+                    detail = shaLookup.detail,
+                )
+            }
+            is ChecksumLookupResult.Found -> {
+                if (actualSha256 != shaLookup.sha256Hex) {
+                    partFile.delete()
+                    return AssetDownloadResult.Failure(UpdaterErrorKind.SHA256_MISMATCH)
+                }
+            }
+            ChecksumLookupResult.NotPublished -> {
+                // Release sem hash publicado: a verificação criptográfica do certificado
+                // em ApkSelfInstaller garante a integridade final do APK.
+            }
+        }
+
+        if (destFile.exists()) {
+            destFile.delete()
+        }
+        if (!partFile.renameTo(destFile)) {
+            partFile.copyTo(destFile, overwrite = true)
+            partFile.delete()
+        }
+        onProgress(100)
+        return AssetDownloadResult.Success(file = destFile, sha256Hex = actualSha256)
+    }
+
+    internal fun isDownloadSizeComplete(
+        bytesCopied: Long,
+        httpContentLength: Long,
+        expectedAssetSizeBytes: Long,
+    ): Boolean {
+        if (bytesCopied <= 0L) return false
+        if (httpContentLength > 0L && bytesCopied != httpContentLength) return false
+        if (expectedAssetSizeBytes > 0L && bytesCopied != expectedAssetSizeBytes) return false
+        return true
     }
 
     internal sealed interface ChecksumLookupResult {

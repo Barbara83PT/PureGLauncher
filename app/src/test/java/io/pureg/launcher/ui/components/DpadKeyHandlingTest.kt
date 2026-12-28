@@ -238,4 +238,51 @@ class DpadKeyHandlingTest {
         assertFalse(menuWhileMoving.consumed)
         assertNull(menuWhileMoving.action)
     }
+
+    @Test
+    fun `mosaico em modo mover inverte delta horizontal em RTL preservando vertical`() {
+        val handler = AppTileDpadKeyHandler()
+
+        val rtlLeft = handler.handleKeyEvent(
+            keyCode = KeyEvent.KEYCODE_DPAD_LEFT,
+            action = DpadKeyAction.Down,
+            repeatCount = 0,
+            isBeingMoved = true,
+            gridColumns = 5,
+            isRtl = true,
+        )
+        assertTrue(rtlLeft.consumed)
+        assertEquals(AppTileKeyAction.MoveDelta(1), rtlLeft.action)
+
+        val rtlRight = handler.handleKeyEvent(
+            keyCode = KeyEvent.KEYCODE_DPAD_RIGHT,
+            action = DpadKeyAction.Down,
+            repeatCount = 0,
+            isBeingMoved = true,
+            gridColumns = 5,
+            isRtl = true,
+        )
+        assertTrue(rtlRight.consumed)
+        assertEquals(AppTileKeyAction.MoveDelta(-1), rtlRight.action)
+
+        val rtlUp = handler.handleKeyEvent(
+            keyCode = KeyEvent.KEYCODE_DPAD_UP,
+            action = DpadKeyAction.Down,
+            repeatCount = 0,
+            isBeingMoved = true,
+            gridColumns = 5,
+            isRtl = true,
+        )
+        assertEquals(AppTileKeyAction.MoveDelta(-5), rtlUp.action)
+
+        val rtlDown = handler.handleKeyEvent(
+            keyCode = KeyEvent.KEYCODE_DPAD_DOWN,
+            action = DpadKeyAction.Down,
+            repeatCount = 0,
+            isBeingMoved = true,
+            gridColumns = 5,
+            isRtl = true,
+        )
+        assertEquals(AppTileKeyAction.MoveDelta(5), rtlDown.action)
+    }
 }

@@ -68,6 +68,22 @@ import kotlin.math.sin
 import kotlin.math.tan
 import kotlin.random.Random
 
+/**
+ * Política pura de retenção de bitmaps de wallpaper segundo o ciclo de vida da Activity:
+ * em `ON_STOP` (ex.: Netflix/YouTube em primeiro plano) liberta as referências de `ImageBitmap`
+ * para devolver 25–60 MB ao GC em boxes `<= 2 GB RAM`; em `ON_START` reativa o carregamento.
+ */
+internal object WallpaperLifecycleAssetPolicy {
+    fun shouldHoldAssetsForEvent(event: Lifecycle.Event): Boolean? = when (event) {
+        Lifecycle.Event.ON_START -> true
+        Lifecycle.Event.ON_STOP -> false
+        else -> null
+    }
+
+    fun isInitiallyActive(state: Lifecycle.State): Boolean =
+        state.isAtLeast(Lifecycle.State.STARTED)
+}
+
 /** Limite de 30 FPS para animações meteorológicas no perfil Animado Fluido (UI mantém 60 FPS). */
 internal const val MINIMAL_SKY_ANIMATED_FRAME_NANOS = 33_333_333L
 private const val SKY_TRANSITION_DURATION_MS = 2_500
@@ -893,8 +909,38 @@ fun MinimalSkyWallpaperLayer(
         mutableStateOf(ActiveMinimalSkyBitmaps(tier = motionProfile.decodeTier))
     }
     var readyAssetRequest by remember { mutableStateOf<MinimalSkyAssetRequest?>(null) }
+    var isForegroundStarted by remember(lifecycleOwner) {
+        mutableStateOf(WallpaperLifecycleAssetPolicy.isInitiallyActive(lifecycleOwner.lifecycle.currentState))
+    }
 
-    LaunchedEffect(assetRequest) {
+    DisposableEffect(lifecycleOwner, motionProfile.decodeTier) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (WallpaperLifecycleAssetPolicy.shouldHoldAssetsForEvent(event)) {
+                true -> isForegroundStarted = true
+                false -> {
+                    isForegroundStarted = false
+                    val empty = ActiveMinimalSkyBitmaps(tier = motionProfile.decodeTier)
+                    activeBitmaps = empty
+                    loadedBitmaps = empty
+                    readyAssetRequest = null
+                }
+                null -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    LaunchedEffect(assetRequest, isForegroundStarted) {
+        if (!isForegroundStarted) {
+            val empty = ActiveMinimalSkyBitmaps(tier = assetRequest.tier)
+            activeBitmaps = empty
+            loadedBitmaps = empty
+            readyAssetRequest = null
+            return@LaunchedEffect
+        }
         if (shouldPrioritizePrimarySkyColdStart(
                 tier = assetRequest.tier,
                 hasLoadedPrimarySky = activeBitmaps.primarySky != null,
@@ -930,7 +976,7 @@ fun MinimalSkyWallpaperLayer(
             needWinterSnow = assetRequest.needWinterSnow,
         )
         loadedBitmaps = fullSet
-        activeBitmaps = if (targetState == toState || !isAnimated) {
+        activeBitmaps = if (targetState == toState || !isAnimated || activeBitmaps.primarySky == null) {
             fullSet
         } else {
             mergeBitmapsForTransition(previous = activeBitmaps, target = fullSet)

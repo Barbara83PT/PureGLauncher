@@ -151,9 +151,16 @@ class WatchNextRepository(
     fun openProgram(context: Context, item: WatchNextProgramItem): Boolean {
         val rawUri = item.intentUri?.trim()?.takeIf { it.isNotEmpty() }
         if (rawUri != null) {
-            val baseIntent = buildSafeDeepLinkIntent(rawUri, item.packageName)
+            val baseIntent = buildSafeDeepLinkIntent(
+                rawUri = rawUri,
+                expectedPackage = item.packageName,
+                ownPackageName = context.packageName,
+            )
             if (baseIntent != null) {
-                val pinnedIntent = if (item.packageName.isNotBlank() && baseIntent.component == null) {
+                val pinnedIntent = if (item.packageName.isNotBlank() &&
+                    baseIntent.component == null &&
+                    baseIntent.`package`.isNullOrBlank()
+                ) {
                     Intent(baseIntent).apply { `package` = item.packageName }
                 } else {
                     baseIntent
@@ -172,27 +179,6 @@ class WatchNextRepository(
             }
         }
         return false
-    }
-
-    private fun buildSafeDeepLinkIntent(rawUri: String, expectedPackage: String): Intent? {
-        val parsed = runCatching {
-            if (rawUri.startsWith("intent:", ignoreCase = true)) {
-                Intent.parseUri(rawUri, Intent.URI_INTENT_SCHEME)
-            } else {
-                Intent(Intent.ACTION_VIEW, Uri.parse(rawUri))
-            }
-        }.getOrNull() ?: return null
-
-        val componentPkg = parsed.component?.packageName
-        if (expectedPackage.isNotBlank() && componentPkg != null && componentPkg != expectedPackage) {
-            return null
-        }
-
-        return parsed.apply {
-            selector = null
-            flags = flags and URI_GRANT_FLAGS_MASK.inv()
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
     }
 
     private fun tryStartActivity(context: Context, intent: Intent): Boolean {
@@ -749,6 +735,19 @@ class WatchNextRepository(
         val isLaunchable: Boolean,
     )
 
+    internal enum class DeepLinkScheme {
+        INTENT_URI,
+        ANDROID_APP_URI,
+        VIEW_URI,
+    }
+
+    internal data class ParsedDeepLinkTarget(
+        val scheme: DeepLinkScheme,
+        val componentPackage: String?,
+        val targetPackage: String?,
+        val flags: Int,
+    )
+
     companion object {
         private const val TAG = "PureGWatchNext"
         const val READ_TV_LISTINGS_PERMISSION = "android.permission.READ_TV_LISTINGS"
@@ -765,8 +764,99 @@ class WatchNextRepository(
                 PermissionInfoCompat.getProtection(info) == PermissionInfo.PROTECTION_DANGEROUS
             }.getOrDefault(false)
         }
+        internal fun classifyDeepLinkScheme(rawUri: String): DeepLinkScheme? {
+            val trimmed = rawUri.trim()
+            if (trimmed.isEmpty()) return null
+            return when {
+                trimmed.startsWith("intent:", ignoreCase = true) -> DeepLinkScheme.INTENT_URI
+                trimmed.startsWith("android-app:", ignoreCase = true) -> DeepLinkScheme.ANDROID_APP_URI
+                else -> DeepLinkScheme.VIEW_URI
+            }
+        }
+
+        internal fun isSafeDeepLinkTarget(
+            componentPackage: String?,
+            targetPackage: String?,
+            expectedPackage: String,
+            ownPackageName: String,
+        ): Boolean {
+            val ownPkg = ownPackageName.trim()
+            val expectedPkg = expectedPackage.trim()
+            val compPkg = componentPackage?.trim()?.takeIf { it.isNotEmpty() }
+            val explicitPkg = targetPackage?.trim()?.takeIf { it.isNotEmpty() }
+
+            if (ownPkg.isNotEmpty() && (compPkg == ownPkg || explicitPkg == ownPkg)) {
+                return false
+            }
+            if (expectedPkg.isNotEmpty()) {
+                if (compPkg != null && compPkg != expectedPkg) return false
+                if (explicitPkg != null && explicitPkg != expectedPkg) return false
+            }
+            return true
+        }
+
+        internal fun sanitizeDeepLinkFlags(flags: Int): Int =
+            (flags and URI_GRANT_FLAGS_MASK.inv()) or Intent.FLAG_ACTIVITY_NEW_TASK
+
+        internal fun sanitizeDeepLinkTarget(
+            rawUri: String,
+            expectedPackage: String,
+            ownPackageName: String,
+            parser: (String, DeepLinkScheme) -> ParsedDeepLinkTarget?,
+        ): ParsedDeepLinkTarget? {
+            val scheme = classifyDeepLinkScheme(rawUri) ?: return null
+            val parsed = runCatching { parser(rawUri.trim(), scheme) }.getOrNull() ?: return null
+            if (!isSafeDeepLinkTarget(
+                    componentPackage = parsed.componentPackage,
+                    targetPackage = parsed.targetPackage,
+                    expectedPackage = expectedPackage,
+                    ownPackageName = ownPackageName,
+                )
+            ) {
+                return null
+            }
+            return parsed.copy(flags = sanitizeDeepLinkFlags(parsed.flags))
+        }
+
+        /**
+         * Constrói um [Intent] seguro a partir de um URI de deep link externo (`intent:`,
+         * `android-app:` ou URI genérico): bloqueia redirecionamento para componentes da própria
+         * launcher ([ownPackageName]), valida contra [expectedPackage], limpa `selector` e remove
+         * quaisquer flags `FLAG_GRANT_*_URI_PERMISSION`.
+         */
+        fun buildSafeDeepLinkIntent(
+            rawUri: String,
+            expectedPackage: String,
+            ownPackageName: String,
+        ): Intent? {
+            val trimmed = rawUri.trim()
+            val scheme = classifyDeepLinkScheme(trimmed) ?: return null
+            val parsed = runCatching {
+                when (scheme) {
+                    DeepLinkScheme.INTENT_URI -> Intent.parseUri(trimmed, Intent.URI_INTENT_SCHEME)
+                    DeepLinkScheme.ANDROID_APP_URI -> Intent.parseUri(trimmed, Intent.URI_ANDROID_APP_SCHEME)
+                    DeepLinkScheme.VIEW_URI -> Intent(Intent.ACTION_VIEW, Uri.parse(trimmed))
+                }
+            }.getOrNull() ?: return null
+
+            if (!isSafeDeepLinkTarget(
+                    componentPackage = parsed.component?.packageName,
+                    targetPackage = parsed.`package`,
+                    expectedPackage = expectedPackage,
+                    ownPackageName = ownPackageName,
+                )
+            ) {
+                return null
+            }
+
+            return parsed.apply {
+                selector = null
+                flags = sanitizeDeepLinkFlags(flags)
+            }
+        }
+
         private const val ADB_FAILURE_COOLDOWN_MS = 10L * 60L * 1000L
-        private const val URI_GRANT_FLAGS_MASK =
+        internal const val URI_GRANT_FLAGS_MASK =
             Intent.FLAG_GRANT_READ_URI_PERMISSION or
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
                 Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or

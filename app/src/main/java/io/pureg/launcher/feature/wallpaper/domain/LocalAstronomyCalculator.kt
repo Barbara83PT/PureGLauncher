@@ -6,6 +6,7 @@ import java.time.ZonedDateTime
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
+import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -23,6 +24,8 @@ data class LocalAstronomySnapshot(
     val sunriseMinutesOfDay: Double,
     val sunsetMinutesOfDay: Double,
     val orbitBucketMillis: Long,
+    val isPolarDay: Boolean = false,
+    val isPolarNight: Boolean = false,
 )
 
 /**
@@ -56,6 +59,7 @@ object LocalAstronomyCalculator {
         sunsetMinutesOverride: Double? = null,
         overrideMinutesOfDay: Double? = null,
         moonPhaseOverride: MoonPhaseInfo? = null,
+        isDayHint: Boolean? = null,
     ): LocalAstronomySnapshot {
         val bucketMillis = quantizeToTenMinuteBucket(nowInstant.toEpochMilli())
         val effectiveInstant = if (overrideMinutesOfDay != null || bucketMillis <= 0L) {
@@ -67,7 +71,7 @@ object LocalAstronomyCalculator {
         val dayOfYear = localNow.dayOfYear.coerceIn(1, 366)
         val zoneOffsetMinutes = localNow.offset.totalSeconds / 60.0
         val effectiveLongitude = longitude ?: (zoneOffsetMinutes / 4.0)
-        val clampedLat = latitude.coerceIn(-66.0, 66.0)
+        val clampedLat = latitude.coerceIn(-89.5, 89.5)
 
         val nowMinutes = normalizeMinutes(
             overrideMinutesOfDay
@@ -75,6 +79,79 @@ object LocalAstronomyCalculator {
         )
 
         val (declRad, eqTimeMinutes) = computeSolarDeclinationAndEqTime(dayOfYear, nowMinutes)
+        val latRad = Math.toRadians(clampedLat)
+        val rawCosH0 = computeRawCosHourAngle(latRad = latRad, declRad = declRad)
+        val computedSolarNoon = normalizeMinutes(720.0 - 4.0 * effectiveLongitude - eqTimeMinutes + zoneOffsetMinutes)
+
+        val overrideSpan = if (sunriseMinutesOverride != null && sunsetMinutesOverride != null) {
+            val rawDiff = sunsetMinutesOverride - sunriseMinutesOverride
+            if (rawDiff > 0.0) rawDiff else rawDiff + MINUTES_PER_DAY
+        } else {
+            0.0
+        }
+        val useOverrideBounds = sunriseMinutesOverride != null &&
+            sunsetMinutesOverride != null &&
+            overrideSpan in 60.0..(MINUTES_PER_DAY - 1.0)
+
+        val moonPhase = moonPhaseOverride ?: MoonPhaseCalculator.calculate(effectiveInstant)
+        val moonPhaseFraction = (moonPhase.moonAgeDays / MoonPhaseCalculator.SYNODIC_MONTH_DAYS)
+            .toFloat()
+            .coerceIn(0f, 1f)
+
+        // Regime polar (|cosH0| >= 1.0 sem janela diurna/noturna finita em override):
+        // respeita snapshot.isDay quando disponível; offline usa o sinal astronómico de rawCosH0.
+        if (!useOverrideBounds && abs(rawCosH0) >= 1.0) {
+            val isPolarDay = when (isDayHint) {
+                true -> true
+                false -> false
+                null -> rawCosH0 <= -1.0
+            }
+            val solarMidnightMin = normalizeMinutes(computedSolarNoon + MINUTES_PER_DAY / 2.0)
+            val isSolarAfternoon = isMinuteBetween(
+                minute = nowMinutes,
+                startInclusive = computedSolarNoon,
+                endExclusive = solarMidnightMin,
+            )
+            val hourAngleRad = Math.toRadians((nowMinutes - computedSolarNoon) / 4.0)
+            val sinElev = (sin(latRad) * sin(declRad) + cos(latRad) * cos(declRad) * cos(hourAngleRad))
+                .coerceIn(-1.0, 1.0)
+            val trueElevDeg = Math.toDegrees(asin(sinElev))
+
+            if (isPolarDay) {
+                val polarElevDeg = trueElevDeg.coerceAtLeast(1.5).toFloat()
+                val elapsedSinceSolarMidnight = circularSpan(solarMidnightMin, nowMinutes)
+                val sunArc = (elapsedSinceSolarMidnight / MINUTES_PER_DAY).toFloat().coerceIn(0.05f, 0.95f)
+                return LocalAstronomySnapshot(
+                    solarElevationDeg = polarElevDeg,
+                    isSolarAfternoon = isSolarAfternoon,
+                    sunArcProgress = sunArc,
+                    moonArcProgress = 0.50f,
+                    moonPhaseFraction = moonPhaseFraction,
+                    sunriseMinutesOfDay = 0.0,
+                    sunsetMinutesOfDay = MINUTES_PER_DAY,
+                    orbitBucketMillis = bucketMillis,
+                    isPolarDay = true,
+                    isPolarNight = false,
+                )
+            } else {
+                val polarNightElevDeg = trueElevDeg.coerceAtMost(-0.5).toFloat()
+                val elapsedSinceSolarNoon = circularSpan(computedSolarNoon, nowMinutes)
+                val moonArc = (elapsedSinceSolarNoon / MINUTES_PER_DAY).toFloat().coerceIn(0.02f, 0.98f)
+                return LocalAstronomySnapshot(
+                    solarElevationDeg = polarNightElevDeg,
+                    isSolarAfternoon = isSolarAfternoon,
+                    sunArcProgress = if (isSolarAfternoon) 1.12f else -0.12f,
+                    moonArcProgress = moonArc,
+                    moonPhaseFraction = moonPhaseFraction,
+                    sunriseMinutesOfDay = computedSolarNoon,
+                    sunsetMinutesOfDay = computedSolarNoon,
+                    orbitBucketMillis = bucketMillis,
+                    isPolarDay = false,
+                    isPolarNight = true,
+                )
+            }
+        }
+
         val computedBounds = computeLocalSunBoundsMinutes(
             latitudeDeg = clampedLat,
             longitudeDeg = effectiveLongitude,
@@ -83,50 +160,42 @@ object LocalAstronomyCalculator {
             eqTimeMinutes = eqTimeMinutes,
         )
 
-        val useOverrideBounds = sunriseMinutesOverride != null &&
-            sunsetMinutesOverride != null &&
-            (sunsetMinutesOverride - sunriseMinutesOverride) >= 120.0
-
-        val sunriseMin = if (useOverrideBounds) sunriseMinutesOverride!! else computedBounds.first
-        val sunsetMin = if (useOverrideBounds) sunsetMinutesOverride!! else computedBounds.second
-        val daySpan = (sunsetMin - sunriseMin).coerceAtLeast(120.0)
-        val nightSpan = (MINUTES_PER_DAY - daySpan).coerceAtLeast(120.0)
+        val sunriseMin: Double
+        val sunsetMin: Double
+        if (useOverrideBounds) {
+            sunriseMin = normalizeMinutes(sunriseMinutesOverride!!)
+            sunsetMin = sunriseMin + overrideSpan
+        } else {
+            sunriseMin = computedBounds.first
+            sunsetMin = computedBounds.second
+        }
+        val daySpan = (sunsetMin - sunriseMin).coerceIn(60.0, MINUTES_PER_DAY - 1.0)
+        val nightSpan = (MINUTES_PER_DAY - daySpan).coerceAtLeast(1.0)
 
         val declDeg = Math.toDegrees(declRad)
-        val maxElevDeg = (90.0 - abs(clampedLat - declDeg)).coerceIn(22.0, 88.0)
-        val minElevDeg = (-90.0 + abs(clampedLat + declDeg)).coerceIn(-85.0, -18.0)
+        val maxElevDeg = (90.0 - abs(clampedLat - declDeg)).coerceIn(3.0, 88.0)
+        val minElevDeg = (-90.0 + abs(clampedLat + declDeg)).coerceIn(-85.0, -3.0)
 
-        val solarNoonMin = (sunriseMin + sunsetMin) / 2.0
+        val solarNoonMin = normalizeMinutes(sunriseMin + daySpan / 2.0)
         val solarMidnightMin = normalizeMinutes(solarNoonMin + MINUTES_PER_DAY / 2.0)
 
         val solarElevationDeg: Float
         val sunArcProgress: Float
-        val isDayArc = nowMinutes in sunriseMin..sunsetMin
+        val elapsedSinceSunrise = circularSpan(sunriseMin, nowMinutes)
+        val isDayArc = elapsedSinceSunrise <= daySpan
 
         if (isDayArc) {
-            val dayProgress = ((nowMinutes - sunriseMin) / daySpan).coerceIn(0.0, 1.0)
+            val dayProgress = (elapsedSinceSunrise / daySpan).coerceIn(0.0, 1.0)
             solarElevationDeg = (sin(dayProgress * PI) * maxElevDeg).toFloat()
             sunArcProgress = dayProgress.toFloat()
         } else {
-            val elapsedNight = if (nowMinutes > sunsetMin) {
-                nowMinutes - sunsetMin
-            } else {
-                (MINUTES_PER_DAY - sunsetMin) + nowMinutes
-            }
+            val elapsedNight = circularSpan(sunsetMin, nowMinutes)
             val nightProgress = (elapsedNight / nightSpan).coerceIn(0.0, 1.0)
             solarElevationDeg = (-sin(nightProgress * PI) * abs(minElevDeg)).toFloat()
 
             // Extensão suave do progresso solar no crepúsculo para orientar o brilho do horizonte
-            val minsBeforeSunrise = if (nowMinutes < sunriseMin) {
-                sunriseMin - nowMinutes
-            } else {
-                (MINUTES_PER_DAY - nowMinutes) + sunriseMin
-            }
-            val minsAfterSunset = if (nowMinutes > sunsetMin) {
-                nowMinutes - sunsetMin
-            } else {
-                (MINUTES_PER_DAY - sunsetMin) + nowMinutes
-            }
+            val minsBeforeSunrise = circularSpan(nowMinutes, sunriseMin)
+            val minsAfterSunset = elapsedNight
             sunArcProgress = when {
                 minsBeforeSunrise <= TWILIGHT_EXTENSION_MINUTES -> {
                     (-(minsBeforeSunrise / TWILIGHT_EXTENSION_MINUTES) * 0.12).toFloat()
@@ -149,7 +218,7 @@ object LocalAstronomyCalculator {
         // Arco noturno contínuo da Lua (esquerda -> direita desde 30 min antes do pôr do sol até 30 min após o nascer)
         val moonNightStart = normalizeMinutes(sunsetMin - 30.0)
         val moonNightEnd = normalizeMinutes(sunriseMin + 30.0)
-        val totalMoonNightSpan = circularSpan(moonNightStart, moonNightEnd).coerceAtLeast(120.0)
+        val totalMoonNightSpan = circularSpan(moonNightStart, moonNightEnd).coerceAtLeast(60.0)
         val inMoonNight = isMinuteBetween(nowMinutes, moonNightStart, moonNightEnd)
         val moonArcProgress = if (inMoonNight) {
             val elapsed = circularSpan(moonNightStart, nowMinutes)
@@ -157,11 +226,6 @@ object LocalAstronomyCalculator {
         } else {
             0.50f
         }
-
-        val moonPhase = moonPhaseOverride ?: MoonPhaseCalculator.calculate(effectiveInstant)
-        val moonPhaseFraction = (moonPhase.moonAgeDays / MoonPhaseCalculator.SYNODIC_MONTH_DAYS)
-            .toFloat()
-            .coerceIn(0f, 1f)
 
         return LocalAstronomySnapshot(
             solarElevationDeg = solarElevationDeg,
@@ -172,6 +236,8 @@ object LocalAstronomyCalculator {
             sunriseMinutesOfDay = sunriseMin,
             sunsetMinutesOfDay = sunsetMin,
             orbitBucketMillis = bucketMillis,
+            isPolarDay = false,
+            isPolarNight = false,
         )
     }
 
@@ -200,6 +266,15 @@ object LocalAstronomyCalculator {
         return decl to eqTime
     }
 
+    internal fun computeRawCosHourAngle(
+        latRad: Double,
+        declRad: Double,
+    ): Double {
+        val zenithSin = sin(Math.toRadians(SUNRISE_ZENITH_ELEVATION_DEG))
+        val denom = (cos(latRad) * cos(declRad)).let { if (abs(it) < 1e-6) 1e-6 else it }
+        return (zenithSin - sin(latRad) * sin(declRad)) / denom
+    }
+
     internal fun computeLocalSunBoundsMinutes(
         latitudeDeg: Double,
         longitudeDeg: Double,
@@ -207,15 +282,14 @@ object LocalAstronomyCalculator {
         declRad: Double,
         eqTimeMinutes: Double,
     ): Pair<Double, Double> {
-        val latRad = Math.toRadians(latitudeDeg)
-        val zenithSin = sin(Math.toRadians(SUNRISE_ZENITH_ELEVATION_DEG))
-        val cosH0 = ((zenithSin - sin(latRad) * sin(declRad)) / (cos(latRad) * cos(declRad)))
-            .coerceIn(-0.96, 0.96)
+        val latRad = Math.toRadians(latitudeDeg.coerceIn(-89.5, 89.5))
+        val cosH0 = computeRawCosHourAngle(latRad = latRad, declRad = declRad)
+            .coerceIn(-0.999, 0.999)
         val hourAngleDeg = Math.toDegrees(acos(cosH0))
-        val halfDayMinutes = hourAngleDeg * 4.0
-        val solarNoon = 720.0 - 4.0 * longitudeDeg - eqTimeMinutes + zoneOffsetMinutes
-        val sunrise = (solarNoon - halfDayMinutes).coerceIn(180.0, 660.0)
-        val sunset = (solarNoon + halfDayMinutes).coerceIn(780.0, 1320.0)
+        val halfDayMinutes = (hourAngleDeg * 4.0).coerceIn(30.0, 715.0)
+        val solarNoon = normalizeMinutes(720.0 - 4.0 * longitudeDeg - eqTimeMinutes + zoneOffsetMinutes)
+        val sunrise = normalizeMinutes(solarNoon - halfDayMinutes)
+        val sunset = sunrise + (halfDayMinutes * 2.0)
         return sunrise to sunset
     }
 
@@ -225,7 +299,7 @@ object LocalAstronomyCalculator {
     }
 
     private fun circularSpan(start: Double, end: Double): Double {
-        val diff = end - start
+        val diff = normalizeMinutes(end) - normalizeMinutes(start)
         return if (diff >= 0.0) diff else diff + MINUTES_PER_DAY
     }
 

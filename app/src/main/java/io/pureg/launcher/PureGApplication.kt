@@ -102,7 +102,10 @@ class AppContainer(application: Application) {
         )
     }
     val updaterGateway: UpdaterGateway by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        createFlavorUpdaterGateway(application)
+        createFlavorUpdaterGateway(
+            application = application,
+            preferencesRepository = preferencesRepository,
+        )
     }
 }
 
@@ -166,7 +169,7 @@ class PureGApplication : Application(), SingletonImageLoader.Factory {
                     .build()
             }
             .crossfade(!profile.ultraLightActive)
-            .allowHardware(!profile.ultraLightActive)
+            .allowHardware(true)
             .allowRgb565(profile.preferRgb565)
             .build()
     }

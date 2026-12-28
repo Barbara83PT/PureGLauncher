@@ -199,17 +199,25 @@ object WallpaperStateResolver {
         fallbackZoneId: ZoneId = ZoneId.systemDefault(),
         fallbackIsNight: Boolean = false,
     ): Boolean {
-        if (snapshot == null || snapshot.sunriseEpochMillis <= 0L || snapshot.sunsetEpochMillis <= 0L) {
-            return fallbackIsNight
+        if (snapshot == null) return fallbackIsNight
+        if (snapshot.sunriseEpochMillis <= 0L || snapshot.sunsetEpochMillis <= 0L) {
+            return !snapshot.isDay
         }
+        val durationMinutes = (snapshot.sunsetEpochMillis - snapshot.sunriseEpochMillis) / 60_000.0
+        if (durationMinutes >= MINUTES_PER_DAY - 1.0) return false
+        if (durationMinutes <= 0.0) return !snapshot.isDay
+
         val zoneId = snapshot.timezoneId
             .takeIf { it.isNotBlank() }
             ?.let { runCatching { ZoneId.of(it) }.getOrNull() }
             ?: fallbackZoneId
         val (sunriseMin, sunsetMin) = resolveSunBoundsMinutes(snapshot, zoneId)
+        val daySpan = sunsetMin - sunriseMin
+        if (daySpan >= MINUTES_PER_DAY - 1.0) return false
         val localNow = Instant.ofEpochMilli(nowInstant.toEpochMilli()).atZone(zoneId)
         val nowMinutes = localNow.hour * 60.0 + localNow.minute + (localNow.second / 60.0)
-        return nowMinutes < sunriseMin || nowMinutes >= sunsetMin
+        val elapsedSinceSunrise = circularSpanMinutes(sunriseMin, nowMinutes)
+        return elapsedSinceSunrise >= daySpan
     }
 
     fun resolveDayPeriod(
@@ -234,6 +242,11 @@ object WallpaperStateResolver {
     private fun normalizeMinutesOfDay(minutes: Double): Double {
         val mod = minutes % MINUTES_PER_DAY
         return if (mod < 0.0) mod + MINUTES_PER_DAY else mod
+    }
+
+    private fun circularSpanMinutes(start: Double, end: Double): Double {
+        val diff = normalizeMinutesOfDay(end) - normalizeMinutesOfDay(start)
+        return if (diff >= 0.0) diff else diff + MINUTES_PER_DAY
     }
 
     private fun isInCircularRange(
@@ -295,15 +308,10 @@ object WallpaperStateResolver {
             moonPhase = MoonPhaseCalculator.calculate(nowInstant)
         }
 
-        val period = resolveDayPeriod(
-            nowMinutesOfDay = nowMinutesOfDay,
-            sunriseMinutesOfDay = sunriseMin,
-            sunsetMinutesOfDay = sunsetMin,
-        )
-
         val hasSnapshotSunBounds = snapshot != null &&
             snapshot.sunriseEpochMillis > 0L &&
-            snapshot.sunsetEpochMillis > 0L
+            snapshot.sunsetEpochMillis > 0L &&
+            ((snapshot.sunsetEpochMillis - snapshot.sunriseEpochMillis) / 60_000.0) in 60.0..(MINUTES_PER_DAY - 1.0)
         val localAstronomy = LocalAstronomyCalculator.calculate(
             nowInstant = nowInstant,
             zoneId = zoneId,
@@ -313,7 +321,18 @@ object WallpaperStateResolver {
             sunsetMinutesOverride = if (hasSnapshotSunBounds || previewOverride.enabled) sunsetMin else null,
             overrideMinutesOfDay = if (previewOverride.enabled) nowMinutesOfDay else null,
             moonPhaseOverride = moonPhase,
+            isDayHint = if (previewOverride.enabled) null else snapshot?.isDay,
         )
+
+        val period = when {
+            !previewOverride.enabled && localAstronomy.isPolarDay -> DayPeriod.DAY
+            !previewOverride.enabled && localAstronomy.isPolarNight -> DayPeriod.NIGHT
+            else -> resolveDayPeriod(
+                nowMinutesOfDay = nowMinutesOfDay,
+                sunriseMinutesOfDay = sunriseMin,
+                sunsetMinutesOfDay = sunsetMin,
+            )
+        }
 
         return ResolvedWallpaperScene(
             season = season,
@@ -334,22 +353,22 @@ object WallpaperStateResolver {
         )
     }
 
-    private fun resolveSunBoundsMinutes(
+    internal fun resolveSunBoundsMinutes(
         snapshot: WeatherSnapshot?,
         zoneId: ZoneId,
     ): Pair<Double, Double> {
         if (snapshot == null || snapshot.sunriseEpochMillis <= 0L || snapshot.sunsetEpochMillis <= 0L) {
             return DEFAULT_SUNRISE_MINUTES to DEFAULT_SUNSET_MINUTES
         }
-        val sunriseLocal = Instant.ofEpochMilli(snapshot.sunriseEpochMillis).atZone(zoneId)
-        val sunsetLocal = Instant.ofEpochMilli(snapshot.sunsetEpochMillis).atZone(zoneId)
-        val riseMin = sunriseLocal.hour * 60.0 + sunriseLocal.minute
-        val setMin = sunsetLocal.hour * 60.0 + sunsetLocal.minute
-        return if (setMin - riseMin >= 60.0) {
-            riseMin to setMin
-        } else {
-            DEFAULT_SUNRISE_MINUTES to DEFAULT_SUNSET_MINUTES
+        val durationMinutes = (snapshot.sunsetEpochMillis - snapshot.sunriseEpochMillis) / 60_000.0
+        if (durationMinutes !in 60.0..(MINUTES_PER_DAY - 1.0)) {
+            return DEFAULT_SUNRISE_MINUTES to DEFAULT_SUNSET_MINUTES
         }
+        val sunriseLocal = Instant.ofEpochMilli(snapshot.sunriseEpochMillis).atZone(zoneId)
+        val riseMin = sunriseLocal.hour * 60.0 + sunriseLocal.minute + (sunriseLocal.second / 60.0)
+        // Mantém sunset > 1440 quando o pôr do sol ocorre após a 00:00 local (ex.: Reiquiavique no verão).
+        val setMin = riseMin + durationMinutes
+        return riseMin to setMin
     }
 
     private fun defaultCloudCoverFor(condition: WeatherCondition): Int = when (condition) {

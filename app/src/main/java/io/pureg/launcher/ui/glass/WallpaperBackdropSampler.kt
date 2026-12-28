@@ -26,12 +26,15 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.core.wallpaper.WallpaperSpec
 import io.pureg.launcher.feature.wallpaper.data.CustomPhotoProcessor
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.ResolvedWallpaperScene
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
+import io.pureg.launcher.feature.wallpaper.ui.WallpaperLifecycleAssetPolicy
 import io.pureg.launcher.feature.wallpaper.ui.resolveContinuousSkyPalette
 import io.pureg.launcher.feature.wallpaper.ui.resolveSkyPalette
 import io.pureg.launcher.feature.wallpaper.ui.resolveSkyPhaseBlend
@@ -240,22 +243,47 @@ fun rememberGlassBackdropSnapshot(
     customPhotoNightDimming: Boolean = true,
 ): GlassBackdropSnapshot? {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val fallbackBackgroundArgb = LocalPureGVisualScheme.current.surface.toArgb()
     val recycleScope = rememberCoroutineScope()
     var snapshot by remember { mutableStateOf<GlassBackdropSnapshot?>(null) }
     var versionCounter by remember { mutableIntStateOf(1) }
+    var isForegroundStarted by remember(lifecycleOwner) {
+        mutableStateOf(WallpaperLifecycleAssetPolicy.isInitiallyActive(lifecycleOwner.lifecycle.currentState))
+    }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (WallpaperLifecycleAssetPolicy.shouldHoldAssetsForEvent(event)) {
+                true -> isForegroundStarted = true
+                false -> {
+                    isForegroundStarted = false
+                    val previous = snapshot
+                    snapshot = null
+                    if (previous != null) {
+                        scheduleBackdropSnapshotRecycle(recycleScope, previous)
+                    }
+                }
+                null -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            val previous = snapshot
             snapshot = null
+            if (previous != null) {
+                scheduleBackdropSnapshotRecycle(recycleScope, previous)
+            }
         }
     }
 
     val quantizedElev = quantizeBackdropSolarElevation(dynamicScene?.solarElevationDeg)
     val quantizedScrim = (extraScrimAlpha * 20f).toInt()
+    val effectiveEnabled = enabled && isForegroundStarted
 
     LaunchedEffect(
-        enabled,
+        effectiveEnabled,
         sourceMode,
         customPhotoUpdatedAt,
         customPhotoNightDimming,
@@ -268,7 +296,7 @@ fun rememberGlassBackdropSnapshot(
         staticStyle,
         dayPeriod,
     ) {
-        if (!enabled) {
+        if (!effectiveEnabled) {
             val previous = snapshot
             snapshot = null
             if (previous != null) {

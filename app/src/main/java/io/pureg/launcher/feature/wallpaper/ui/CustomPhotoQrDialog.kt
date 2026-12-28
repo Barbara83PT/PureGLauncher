@@ -20,7 +20,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -34,6 +36,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
@@ -44,6 +49,7 @@ import com.google.zxing.common.BitMatrix
 import io.pureg.launcher.R
 import io.pureg.launcher.core.qr.SimklQrWriter
 import io.pureg.launcher.feature.wallpaper.data.UploadServerState
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -66,17 +72,34 @@ fun CustomPhotoQrDialog(
     onClosedFocusRequester: FocusRequester? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val cancelFocusRequester = remember { FocusRequester() }
+    val latestOnStopServer by rememberUpdatedState(onStopServer)
+    val latestOnDismiss by rememberUpdatedState(onDismiss)
 
     DisposableEffect(Unit) {
         onStartServer()
         onDispose {
-            onStopServer()
-            runCatching { onClosedFocusRequester?.requestFocus() }
+            latestOnStopServer()
+            onClosedFocusRequester.requestFocusAfterDismiss()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                latestOnStopServer()
+                latestOnDismiss()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
 
     LaunchedEffect(Unit) {
+        withFrameNanos { }
         runCatching { cancelFocusRequester.requestFocus() }
     }
 

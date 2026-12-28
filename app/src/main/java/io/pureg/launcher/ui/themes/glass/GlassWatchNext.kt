@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -87,8 +86,6 @@ fun GlassWatchNextSheet(
     onProgramFocused: (WatchNextProgramItem) -> Unit,
     onOpenProgram: (WatchNextProgramItem) -> Unit,
     onResumePreview: () -> Unit,
-    gridState: LazyGridState,
-    firstVisibleWatchNextIndex: Int,
     firstContentFocusRequester: FocusRequester?,
     upFocusRequester: FocusRequester?,
     modifier: Modifier = Modifier,
@@ -210,6 +207,9 @@ fun GlassWatchNextSheet(
                     contentType = { _, _ -> "glass_service_shelf" },
                 ) { shelfIdx, shelf ->
                     val rowState = rememberLazyListState()
+                    val firstVisibleItemIndex by remember(rowState) {
+                        derivedStateOf { rowState.firstVisibleItemIndex }
+                    }
                     val shelfCountText = if (shelf.items.size == 1) {
                         stringResource(R.string.watch_next_queue_count_one)
                     } else {
@@ -302,7 +302,7 @@ fun GlassWatchNextSheet(
                                     modifier = Modifier
                                         .then(
                                             if (shelfIdx == firstVisibleShelfIndex &&
-                                                itemIdx == 0 &&
+                                                itemIdx == firstVisibleItemIndex &&
                                                 firstContentFocusRequester != null
                                             ) {
                                                 Modifier.focusRequester(firstContentFocusRequester)

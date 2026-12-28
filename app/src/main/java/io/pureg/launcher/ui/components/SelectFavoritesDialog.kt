@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,6 +81,7 @@ fun SelectFavoritesDialog(
     }
 
     LaunchedEffect(sortedApps.isNotEmpty()) {
+        withFrameNanos { }
         runCatching {
             if (sortedApps.isNotEmpty()) {
                 firstAppFocusRequester.requestFocus()
@@ -183,7 +185,8 @@ private fun ColumnScope.SelectFavoritesContent(
     onToggle: (InstalledApp) -> Unit,
 ) {
     val scheme = LocalPureGVisualScheme.current
-    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+    val performanceProfile = LocalPerformanceProfile.current
+    val ultraLight = performanceProfile.ultraLightActive
     if (sortedApps.isEmpty()) {
         Column(
             modifier = Modifier
@@ -261,7 +264,8 @@ private fun ColumnScope.SelectFavoritesContent(
                                 preferBanner = false,
                                 targetWidthPx = 96,
                                 targetHeightPx = 96,
-                                preferRgb565 = false,
+                                preferRgb565 = performanceProfile.preferRgb565,
+                                padNonAdaptiveIcon = true,
                             ),
                             contentDescription = app.label,
                             contentScale = ContentScale.Fit,

@@ -247,4 +247,123 @@ class WallpaperStateResolverTest {
         assertEquals(Season.WINTER, configuredSouth.season)
         assertTrue(configuredSouth.isSouthernHemisphere)
     }
+
+    @Test
+    fun `Reiquiavique no verao com por do sol apos meia-noite mantem dia as 21h e noite apenas apos 00h03`() {
+        // Reiquiavique (64.15°N, UTC): nascer às 02:55 e pôr do sol às 00:03 do dia seguinte
+        val reykjavikSummer = WeatherSnapshot(
+            cityName = "Reykjavik",
+            latitude = 64.1466,
+            longitude = -21.9426,
+            wmoCode = 0,
+            cloudCoverPercent = 10,
+            precipitationMm = 0.0,
+            isDay = true,
+            temperatureCelsius = 13.0,
+            sunriseEpochMillis = Instant.parse("2026-06-21T02:55:00Z").toEpochMilli(),
+            sunsetEpochMillis = Instant.parse("2026-06-22T00:03:00Z").toEpochMilli(),
+            timezoneId = "Atlantic/Reykjavik",
+            updatedAtMillis = 1_000L,
+        )
+
+        val (riseMin, setMin) = WallpaperStateResolver.resolveSunBoundsMinutes(
+            reykjavikSummer,
+            ZoneId.of("Atlantic/Reykjavik"),
+        )
+        assertEquals(175.0, riseMin, 0.5)
+        assertEquals(1443.0, setMin, 0.5)
+
+        val at21h = Instant.parse("2026-06-21T21:00:00Z")
+        val scene21h = WallpaperStateResolver.resolveScene(
+            snapshot = reykjavikSummer,
+            nowInstant = at21h,
+            fallbackZoneId = ZoneOffset.UTC,
+        )
+        assertEquals(DayPeriod.DAY, scene21h.period)
+        assertTrue("Sol às 21h em Reiquiavique deve estar acima do horizonte", scene21h.solarElevationDeg > 0f)
+        assertFalse(WallpaperStateResolver.resolveAstronomicalIsNight(reykjavikSummer, at21h, ZoneOffset.UTC))
+
+        val at00h01 = Instant.parse("2026-06-22T00:01:00Z")
+        assertFalse(WallpaperStateResolver.resolveAstronomicalIsNight(reykjavikSummer, at00h01, ZoneOffset.UTC))
+
+        val at01h30 = Instant.parse("2026-06-22T01:30:00Z")
+        val scene01h30 = WallpaperStateResolver.resolveScene(
+            snapshot = reykjavikSummer.copy(isDay = false),
+            nowInstant = at01h30,
+            fallbackZoneId = ZoneOffset.UTC,
+        )
+        assertEquals(DayPeriod.NIGHT, scene01h30.period)
+        assertTrue(WallpaperStateResolver.resolveAstronomicalIsNight(reykjavikSummer, at01h30, ZoneOffset.UTC))
+    }
+
+    @Test
+    fun `Tromso respeita Sol da Meia-Noite no verao e Noite Polar no inverno sem NaN nem Sol falso`() {
+        val tromsoZone = ZoneId.of("Europe/Oslo")
+
+        // 1. Sol da Meia-Noite (21 junho às 00:10 locais em Tromsø 69.65°N)
+        val summerMidnight = Instant.parse("2026-06-20T22:10:00Z")
+        val polarDaySnapshot = WeatherSnapshot(
+            cityName = "Tromso",
+            latitude = 69.6492,
+            longitude = 18.9553,
+            wmoCode = 0,
+            cloudCoverPercent = 15,
+            precipitationMm = 0.0,
+            isDay = true,
+            temperatureCelsius = 11.0,
+            sunriseEpochMillis = 0L,
+            sunsetEpochMillis = 0L,
+            timezoneId = "Europe/Oslo",
+            updatedAtMillis = 1_000L,
+        )
+        val polarDayAstro = LocalAstronomyCalculator.calculate(
+            nowInstant = summerMidnight,
+            zoneId = tromsoZone,
+            latitude = 69.6492,
+            longitude = 18.9553,
+            isDayHint = true,
+        )
+        assertTrue(polarDayAstro.isPolarDay)
+        assertFalse(polarDayAstro.isPolarNight)
+        assertTrue(polarDayAstro.solarElevationDeg.isFinite())
+        assertTrue("Sol da Meia-Noite deve manter elevação > 0°", polarDayAstro.solarElevationDeg > 0f)
+
+        val polarDayScene = WallpaperStateResolver.resolveScene(
+            snapshot = polarDaySnapshot,
+            nowInstant = summerMidnight,
+            fallbackZoneId = tromsoZone,
+        )
+        assertEquals(DayPeriod.DAY, polarDayScene.period)
+        assertTrue(polarDayScene.solarElevationDeg > 0f)
+
+        // 2. Noite Polar (21 dezembro às 12:00 locais em Tromsø 69.65°N)
+        val winterNoon = Instant.parse("2026-12-21T11:00:00Z")
+        val polarNightSnapshot = polarDaySnapshot.copy(
+            isDay = false,
+            temperatureCelsius = -5.0,
+        )
+        val polarNightAstro = LocalAstronomyCalculator.calculate(
+            nowInstant = winterNoon,
+            zoneId = tromsoZone,
+            latitude = 69.6492,
+            longitude = 18.9553,
+            isDayHint = false,
+        )
+        assertTrue(polarNightAstro.isPolarNight)
+        assertFalse(polarNightAstro.isPolarDay)
+        assertTrue(polarNightAstro.solarElevationDeg.isFinite())
+        assertTrue(
+            "Noite Polar ao meio-dia nunca pode desenhar Sol acima do horizonte (obtido=${polarNightAstro.solarElevationDeg})",
+            polarNightAstro.solarElevationDeg <= 0f,
+        )
+
+        val polarNightScene = WallpaperStateResolver.resolveScene(
+            snapshot = polarNightSnapshot,
+            nowInstant = winterNoon,
+            fallbackZoneId = tromsoZone,
+        )
+        assertEquals(DayPeriod.NIGHT, polarNightScene.period)
+        assertTrue(polarNightScene.solarElevationDeg <= 0f)
+        assertTrue(WallpaperStateResolver.resolveAstronomicalIsNight(polarNightSnapshot, winterNoon, tromsoZone))
+    }
 }

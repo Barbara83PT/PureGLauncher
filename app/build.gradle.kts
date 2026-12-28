@@ -8,6 +8,64 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val resolvedReleaseSigning: Properties? = run {
+    val envStore = System.getenv("PURE_G_KEYSTORE")?.takeIf { it.isNotBlank() }
+    val envStorePass = System.getenv("PURE_G_KEYSTORE_PASS")?.takeIf { it.isNotBlank() }
+    val envAlias = System.getenv("PURE_G_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+    val envKeyPass = System.getenv("PURE_G_KEY_PASS")?.takeIf { it.isNotBlank() } ?: envStorePass
+
+    if (envStore != null && envStorePass != null && envAlias != null && envKeyPass != null) {
+        val envStoreFile = File(envStore).let {
+            if (it.isAbsolute) it else rootProject.file(envStore)
+        }
+        if (envStoreFile.exists()) {
+            return@run Properties().apply {
+                setProperty("storeFile", envStoreFile.canonicalPath)
+                setProperty("storePassword", envStorePass)
+                setProperty("keyAlias", envAlias)
+                setProperty("keyPassword", envKeyPass)
+            }
+        }
+    }
+
+    val candidates = listOfNotNull(
+        System.getenv("PURE_G_SIGNING_PROPS")?.takeIf { it.isNotBlank() }?.let { path ->
+            File(path).let { if (it.isAbsolute) it else rootProject.file(path) }
+        },
+        File(
+            System.getProperty("user.home"),
+            ".pureg-assinaturas/pureg-launcher/signing.properties",
+        ),
+        rootProject.file("signing.properties"),
+    )
+    val propsFile = candidates.firstOrNull { it.exists() } ?: return@run null
+    val loaded = Properties().apply {
+        propsFile.inputStream().use { load(it) }
+    }
+    val rawStore = loaded.getProperty("storeFile")?.trim().orEmpty()
+    val storePassword = loaded.getProperty("storePassword")?.trim().orEmpty()
+    val keyAlias = loaded.getProperty("keyAlias")?.trim().orEmpty()
+    val keyPassword = loaded.getProperty("keyPassword")?.trim()?.ifEmpty { null } ?: storePassword
+    if (rawStore.isEmpty() || storePassword.isEmpty() || keyAlias.isEmpty()) {
+        return@run null
+    }
+    val rawFile = File(rawStore)
+    val resolvedStore = if (rawFile.isAbsolute) {
+        rawFile
+    } else {
+        File(propsFile.parentFile, rawStore)
+    }
+    if (!resolvedStore.exists()) {
+        return@run null
+    }
+    Properties().apply {
+        setProperty("storeFile", resolvedStore.canonicalPath)
+        setProperty("storePassword", storePassword)
+        setProperty("keyAlias", keyAlias)
+        setProperty("keyPassword", keyPassword)
+    }
+}
+
 android {
     namespace = "io.pureg.launcher"
     compileSdk = 36
@@ -16,8 +74,8 @@ android {
         applicationId = "io.pureg.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.0.0.17"
+        versionCode = 18
+        versionName = "1.0.0.18"
         // Rótulo por omissão (release): recurso localizado; Debug sobrepõe com texto fixo.
         manifestPlaceholders["appLabel"] = "@string/app_name"
 
@@ -69,64 +127,6 @@ android {
                 "\"https://github.com/$cleanYourTvRepo/releases\"",
             )
             buildConfigField("String", "GITHUB_UPDATE_REPO", "\"$updateRepo\"")
-        }
-    }
-
-    val resolvedReleaseSigning: Properties? = run {
-        val envStore = System.getenv("PURE_G_KEYSTORE")?.takeIf { it.isNotBlank() }
-        val envStorePass = System.getenv("PURE_G_KEYSTORE_PASS")?.takeIf { it.isNotBlank() }
-        val envAlias = System.getenv("PURE_G_KEY_ALIAS")?.takeIf { it.isNotBlank() }
-        val envKeyPass = System.getenv("PURE_G_KEY_PASS")?.takeIf { it.isNotBlank() } ?: envStorePass
-
-        if (envStore != null && envStorePass != null && envAlias != null && envKeyPass != null) {
-            val envStoreFile = File(envStore).let {
-                if (it.isAbsolute) it else rootProject.file(envStore)
-            }
-            if (envStoreFile.exists()) {
-                return@run Properties().apply {
-                    setProperty("storeFile", envStoreFile.canonicalPath)
-                    setProperty("storePassword", envStorePass)
-                    setProperty("keyAlias", envAlias)
-                    setProperty("keyPassword", envKeyPass)
-                }
-            }
-        }
-
-        val candidates = listOfNotNull(
-            System.getenv("PURE_G_SIGNING_PROPS")?.takeIf { it.isNotBlank() }?.let { path ->
-                File(path).let { if (it.isAbsolute) it else rootProject.file(path) }
-            },
-            File(
-                System.getProperty("user.home"),
-                ".pureg-assinaturas/pureg-launcher/signing.properties",
-            ),
-            rootProject.file("signing.properties"),
-        )
-        val propsFile = candidates.firstOrNull { it.exists() } ?: return@run null
-        val loaded = Properties().apply {
-            propsFile.inputStream().use { load(it) }
-        }
-        val rawStore = loaded.getProperty("storeFile")?.trim().orEmpty()
-        val storePassword = loaded.getProperty("storePassword")?.trim().orEmpty()
-        val keyAlias = loaded.getProperty("keyAlias")?.trim().orEmpty()
-        val keyPassword = loaded.getProperty("keyPassword")?.trim()?.ifEmpty { null } ?: storePassword
-        if (rawStore.isEmpty() || storePassword.isEmpty() || keyAlias.isEmpty()) {
-            return@run null
-        }
-        val rawFile = File(rawStore)
-        val resolvedStore = if (rawFile.isAbsolute) {
-            rawFile
-        } else {
-            File(propsFile.parentFile, rawStore)
-        }
-        if (!resolvedStore.exists()) {
-            return@run null
-        }
-        Properties().apply {
-            setProperty("storeFile", resolvedStore.canonicalPath)
-            setProperty("storePassword", storePassword)
-            setProperty("keyAlias", keyAlias)
-            setProperty("keyPassword", keyPassword)
         }
     }
 
@@ -232,6 +232,24 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(platform(libs.androidx.compose.bom))
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+gradle.taskGraph.whenReady {
+    val requestingReleaseBuild = allTasks.any { task ->
+        task.project == project &&
+            task.name.endsWith("Release") &&
+            (
+                task.name.startsWith("assemble") ||
+                    task.name.startsWith("bundle") ||
+                    task.name.startsWith("package")
+                )
+    }
+    if (requestingReleaseBuild && resolvedReleaseSigning == null) {
+        throw GradleException(
+            "Assinatura Release em falta: configura PURE_G_KEYSTORE/PURE_G_KEYSTORE_PASS/PURE_G_KEY_ALIAS " +
+                "ou signing.properties antes de compilar variantes Release.",
+        )
+    }
 }
 
 tasks.register<Exec>("checkI18nParity") {

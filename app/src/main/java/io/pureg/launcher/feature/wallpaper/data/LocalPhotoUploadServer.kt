@@ -5,12 +5,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.FilterInputStream
@@ -28,6 +31,7 @@ import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Estado ao vivo do servidor HTTP local temporário para envio de fotos pelo telemóvel.
@@ -57,11 +61,25 @@ sealed interface UploadServerState {
  *   devolve `{ "ok": true }` e encerra automaticamente;
  * - Timeout automático de 5 minutos e encerramento seguro via [stop].
  */
-class LocalPhotoUploadServer(
-    private val context: Context,
+class LocalPhotoUploadServer internal constructor(
+    private val appContext: Context?,
     private val onPhotoProcessed: suspend (CustomPhotoProcessor.ProcessResult.Success) -> Unit,
+    private val localIpProvider: () -> String? = ::findLocalPrivateIpv4,
+    private val preferredPort: Int = PREFERRED_PORT,
+    private val bindAddress: InetAddress? = null,
+    private val headerTimeoutMs: Int = CLIENT_HEADER_TIMEOUT_MS,
+    private val bodyTimeoutMs: Int = CLIENT_BODY_TIMEOUT_MS,
+    private val maxConcurrentClients: Int = MAX_CONCURRENT_CLIENTS,
+    private val photoStreamProcessor: (suspend (InputStream) -> CustomPhotoProcessor.ProcessResult)? = null,
 ) {
-    private val appContext = context.applicationContext
+    constructor(
+        context: Context,
+        onPhotoProcessed: suspend (CustomPhotoProcessor.ProcessResult.Success) -> Unit,
+    ) : this(
+        appContext = context.applicationContext,
+        onPhotoProcessed = onPhotoProcessed,
+    )
+
     private val _state = MutableStateFlow<UploadServerState>(UploadServerState.Idle)
     val state: StateFlow<UploadServerState> = _state.asStateFlow()
 
@@ -80,7 +98,7 @@ class LocalPhotoUploadServer(
         }
 
         acceptJob = scope.launch {
-            val localIp = findLocalPrivateIpv4()
+            val localIp = localIpProvider()
             if (localIp == null) {
                 _state.value = UploadServerState.Error(UploadServerState.ServerError.NO_NETWORK)
                 return@launch
@@ -94,6 +112,8 @@ class LocalPhotoUploadServer(
 
             val token = generateSessionToken()
             val url = "http://$localIp:${socket.localPort}/?t=$token"
+            val clientSemaphore = Semaphore(maxConcurrentClients.coerceAtLeast(1))
+            val uploadCompleted = AtomicBoolean(false)
             synchronized(lock) {
                 serverSocket = socket
             }
@@ -109,7 +129,7 @@ class LocalPhotoUploadServer(
             }
 
             try {
-                while (isActive && !socket.isClosed) {
+                while (isActive && !socket.isClosed && !uploadCompleted.get()) {
                     val client = try {
                         socket.accept()
                     } catch (_: SocketTimeoutException) {
@@ -118,13 +138,26 @@ class LocalPhotoUploadServer(
                         break
                     }
 
-                    val completed = handleClient(
-                        client = client,
-                        expectedToken = token,
-                        sessionUrl = url,
-                    )
-                    if (completed) {
-                        break
+                    scope.launch {
+                        if (uploadCompleted.get()) {
+                            runCatching { client.close() }
+                            return@launch
+                        }
+                        clientSemaphore.withPermit {
+                            if (uploadCompleted.get()) {
+                                runCatching { client.close() }
+                                return@withPermit
+                            }
+                            val completed = handleClient(
+                                client = client,
+                                expectedToken = token,
+                                sessionUrl = url,
+                            )
+                            if (completed && uploadCompleted.compareAndSet(false, true)) {
+                                timeoutJob?.cancel()
+                                closeSocketQuietly()
+                            }
+                        }
                     }
                 }
             } finally {
@@ -135,6 +168,7 @@ class LocalPhotoUploadServer(
     }
 
     fun stop() {
+        val scopeToCancel: CoroutineScope?
         synchronized(lock) {
             timeoutJob?.cancel()
             timeoutJob = null
@@ -142,8 +176,10 @@ class LocalPhotoUploadServer(
             acceptJob = null
             runCatching { serverSocket?.close() }
             serverSocket = null
+            scopeToCancel = serverScope
             serverScope = null
         }
+        scopeToCancel?.cancel()
         if (_state.value !is UploadServerState.Applied) {
             _state.value = UploadServerState.Idle
         }
@@ -160,7 +196,13 @@ class LocalPhotoUploadServer(
         val preferred = runCatching {
             ServerSocket().apply {
                 reuseAddress = true
-                bind(java.net.InetSocketAddress(PREFERRED_PORT))
+                bind(
+                    if (bindAddress != null) {
+                        java.net.InetSocketAddress(bindAddress, preferredPort)
+                    } else {
+                        java.net.InetSocketAddress(preferredPort)
+                    },
+                )
                 soTimeout = ACCEPT_POLL_MS
             }
         }.getOrNull()
@@ -169,7 +211,13 @@ class LocalPhotoUploadServer(
         return runCatching {
             ServerSocket().apply {
                 reuseAddress = true
-                bind(java.net.InetSocketAddress(0))
+                bind(
+                    if (bindAddress != null) {
+                        java.net.InetSocketAddress(bindAddress, 0)
+                    } else {
+                        java.net.InetSocketAddress(0)
+                    },
+                )
                 soTimeout = ACCEPT_POLL_MS
             }
         }.getOrNull()
@@ -186,11 +234,18 @@ class LocalPhotoUploadServer(
     ): Boolean {
         return client.use { sock ->
             runCatching {
-                sock.soTimeout = CLIENT_READ_TIMEOUT_MS
+                // Timeout curto para leitura dos cabeçalhos HTTP (evita que sockets preconnect
+                // ociosos do browser bloqueiem o servidor); o corpo de upload eleva para bodyTimeoutMs.
+                sock.soTimeout = headerTimeoutMs
                 val input = BufferedInputStream(sock.getInputStream(), 16 * 1024)
                 val output = sock.getOutputStream()
 
-                val request = readHttpRequestHead(input) ?: run {
+                val request = try {
+                    readHttpRequestHead(input)
+                } catch (_: SocketTimeoutException) {
+                    return@runCatching false
+                }
+                if (request == null) {
                     writeResponse(output, 400, "Bad Request", MIME_JSON, """{"ok":false,"error":"bad_request"}""")
                     return@runCatching false
                 }
@@ -209,6 +264,7 @@ class LocalPhotoUploadServer(
                     }
 
                     request.method == "POST" && request.path == "/upload" -> {
+                        sock.soTimeout = bodyTimeoutMs
                         handlePhotoUpload(
                             request = request,
                             input = input,
@@ -245,7 +301,13 @@ class LocalPhotoUploadServer(
 
         _state.value = UploadServerState.Receiving(sessionUrl)
         val boundedStream = BoundedInputStream(input, contentLength)
-        return when (val result = CustomPhotoProcessor.processFromStream(appContext, boundedStream)) {
+        val result = if (photoStreamProcessor != null) {
+            photoStreamProcessor.invoke(boundedStream)
+        } else {
+            val ctx = appContext ?: return false
+            CustomPhotoProcessor.processFromStream(ctx, boundedStream)
+        }
+        return when (result) {
             is CustomPhotoProcessor.ProcessResult.Success -> {
                 onPhotoProcessed(result)
                 writeResponse(output, 200, "OK", MIME_JSON, """{"ok":true}""")
@@ -406,8 +468,10 @@ class LocalPhotoUploadServer(
     companion object {
         const val PREFERRED_PORT = 8765
         const val SESSION_TIMEOUT_MILLIS = 5L * 60L * 1000L
+        internal const val MAX_CONCURRENT_CLIENTS = 4
+        internal const val CLIENT_HEADER_TIMEOUT_MS = 5_000
+        internal const val CLIENT_BODY_TIMEOUT_MS = 30_000
         private const val ACCEPT_POLL_MS = 1000
-        private const val CLIENT_READ_TIMEOUT_MS = 30_000
         private const val MAX_HEADER_BYTES = 8 * 1024
         private const val TOKEN_LENGTH = 10
         private const val TOKEN_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"

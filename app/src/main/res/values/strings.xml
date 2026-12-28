@@ -275,7 +275,7 @@
     <string name="settings_watch_next_hero_title">Cinema Hero backdrops in Continue Watching</string>
     <string name="settings_watch_next_hero_desc">Show a full-screen w1280 backdrop and title info when focusing a Continue Watching card (disabled in Ultra-Light mode).</string>
     <string name="settings_watch_next_backdrop_edge_to_edge_title">Full-width artwork behind top bar</string>
-    <string name="settings_watch_next_backdrop_edge_to_edge_desc">Fills 100% of the top area behind the navigation bar without a white strip in Continue Watching.</string>
+    <string name="settings_watch_next_backdrop_edge_to_edge_desc" formatted="false">Fills 100% of the top area behind the navigation bar without a white strip in Continue Watching.</string>
     <string name="home_continue_watching_progress">Continue · %1$d%%</string>
     <string name="home_continue_watching_play">Play</string>
     <string name="settings_tmdb_token_clear">Clear</string>
@@ -487,7 +487,7 @@
     <string name="accessibility_disclosure_body">PureG Launcher requests optional Android TV Accessibility permission solely to detect when you press the Home button (and any remote keys you choose to remap) so it can open PureG Launcher.</string>
     <string name="accessibility_disclosure_privacy_title">Zero screen reading or data collection</string>
     <string name="accessibility_disclosure_privacy_body">This service runs with canRetrieveWindowContent=false: it cannot read text, passwords, messages or any content displayed on your TV screen, and it never collects or shares data.</string>
-    <string name="accessibility_disclosure_optional_note">This permission is completely optional. If you decline, PureG Launcher stays 100% usable and you can enable it manually later in Settings.</string>
+    <string name="accessibility_disclosure_optional_note" formatted="false">This permission is completely optional. If you decline, PureG Launcher stays 100% usable and you can enable it manually later in Settings.</string>
     <string name="accessibility_disclosure_accept">Accept and open settings</string>
     <string name="accessibility_disclosure_decline">Decline / Not now</string>
     <string name="settings_simkl_pin_offline_error">No internet connection. Check your network and try again.</string>

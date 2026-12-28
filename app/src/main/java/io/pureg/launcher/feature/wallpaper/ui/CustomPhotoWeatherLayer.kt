@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
@@ -318,6 +320,7 @@ fun CustomPhotoWeatherLayer(
 ) {
     val context = LocalContext.current
     val profile = LocalPerformanceProfile.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val latestOnPhotoInvalid by rememberUpdatedState(onPhotoInvalid)
 
     val motionProfile = remember(
@@ -333,11 +336,37 @@ fun CustomPhotoWeatherLayer(
     }
     val isAnimated = motionProfile.isAnimated
 
+    var isForegroundStarted by remember(lifecycleOwner) {
+        mutableStateOf(WallpaperLifecycleAssetPolicy.isInitiallyActive(lifecycleOwner.lifecycle.currentState))
+    }
+
+    var photoOverlays by remember {
+        mutableStateOf(ActiveCustomPhotoOverlays(tier = motionProfile.decodeTier))
+    }
+
+    DisposableEffect(lifecycleOwner, motionProfile.decodeTier) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (WallpaperLifecycleAssetPolicy.shouldHoldAssetsForEvent(event)) {
+                true -> isForegroundStarted = true
+                false -> {
+                    isForegroundStarted = false
+                    photoOverlays = ActiveCustomPhotoOverlays(tier = motionProfile.decodeTier)
+                }
+                null -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     val photoBitmap by rememberCustomPhotoImageBitmap(
         photoUpdatedAt = photoUpdatedAt,
         maxWidthPx = if (isAnimated) 1920 else profile.maxWallpaperWidthPx.coerceAtMost(1280),
         maxHeightPx = if (isAnimated) 1080 else profile.maxWallpaperHeightPx.coerceAtMost(720),
         preferRgb565 = !isAnimated || profile.preferRgb565,
+        isForegroundStarted = isForegroundStarted,
         onInvalid = { latestOnPhotoInvalid() },
     )
 
@@ -382,10 +411,8 @@ fun CustomPhotoWeatherLayer(
     val needRainCurtains = overlaySpec.rainFarAlpha > 0.008f || overlaySpec.rainNearAlpha > 0.008f
     val needWinterSnow = overlaySpec.snowFarAlpha > 0.008f || overlaySpec.snowNearAlpha > 0.008f
 
-    var photoOverlays by remember {
-        mutableStateOf(ActiveCustomPhotoOverlays(tier = motionProfile.decodeTier))
-    }
     LaunchedEffect(
+        isForegroundStarted,
         motionProfile.decodeTier,
         needUpperClouds,
         needStormCanopy,
@@ -394,6 +421,10 @@ fun CustomPhotoWeatherLayer(
         needRainCurtains,
         needWinterSnow,
     ) {
+        if (!isForegroundStarted) {
+            photoOverlays = ActiveCustomPhotoOverlays(tier = motionProfile.decodeTier)
+            return@LaunchedEffect
+        }
         photoOverlays = MinimalSkyAssetCache.loadCustomPhotoOverlays(
             context = context,
             tier = motionProfile.decodeTier,
@@ -415,7 +446,6 @@ fun CustomPhotoWeatherLayer(
             overlaySpec.sunGlowStrength > 0.01f
         )
 
-    val lifecycleOwner = LocalLifecycleOwner.current
     var elapsedSeconds by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(hasActiveAnimation, lifecycleOwner) {
@@ -744,13 +774,18 @@ private fun rememberCustomPhotoImageBitmap(
     maxWidthPx: Int,
     maxHeightPx: Int,
     preferRgb565: Boolean,
+    isForegroundStarted: Boolean,
     onInvalid: () -> Unit,
 ): androidx.compose.runtime.State<ImageBitmap?> {
     val context = LocalContext.current
     val state = remember { mutableStateOf<ImageBitmap?>(null) }
     val latestOnInvalid by rememberUpdatedState(onInvalid)
 
-    LaunchedEffect(photoUpdatedAt, maxWidthPx, maxHeightPx, preferRgb565) {
+    LaunchedEffect(photoUpdatedAt, maxWidthPx, maxHeightPx, preferRgb565, isForegroundStarted) {
+        if (!isForegroundStarted) {
+            state.value = null
+            return@LaunchedEffect
+        }
         val loaded = withContext(Dispatchers.IO) {
             val file = CustomPhotoProcessor.customPhotoFile(context)
             if (!CustomPhotoProcessor.isCustomPhotoFileValid(file)) {

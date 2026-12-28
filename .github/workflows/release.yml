@@ -15,6 +15,13 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Validar tag oficial de release (refs/tags/v*)
+        run: |
+          if [[ "${GITHUB_REF}" != refs/tags/v* ]]; then
+            echo "::error::O workflow de release oficial só pode executar numa tag v* (referência atual: ${GITHUB_REF})."
+            exit 1
+          fi
+
       - name: Obter código-fonte
         uses: actions/checkout@v6
 
@@ -166,6 +173,7 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Publicar release no GitHub
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}

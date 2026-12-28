@@ -101,6 +101,9 @@ fun MaterialWatchNextContent(
             key = { _, shelf -> "mtl_shelf:${shelf.packageName}" },
         ) { shelfIndex, shelf ->
             val rowState = rememberLazyListState()
+            val firstVisibleItemIndex by remember(rowState) {
+                derivedStateOf { rowState.firstVisibleItemIndex }
+            }
             val shelfCountText = if (shelf.items.size == 1) {
                 stringResource(io.pureg.launcher.R.string.watch_next_queue_count_one)
             } else {
@@ -206,7 +209,7 @@ fun MaterialWatchNextContent(
                         val focusModifier = Modifier
                             .then(
                                 if (shelfIndex == firstVisibleShelfIndex &&
-                                    itemIndex == 0 &&
+                                    itemIndex == firstVisibleItemIndex &&
                                     firstContentFocusRequester != null
                                 ) {
                                     Modifier.focusRequester(firstContentFocusRequester)

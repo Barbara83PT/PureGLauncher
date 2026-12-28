@@ -568,4 +568,79 @@ class GitHubUpdaterTest {
         )
         assertEquals(GitHubReleaseClient.ChecksumLookupResult.Found(validHash), okLookup)
     }
+
+    @Test
+    fun `copyAndVerifyAssetStream rejeita download truncado e apaga ficheiro part`() = kotlinx.coroutines.test.runTest {
+        val client = GitHubReleaseClient()
+        val tmpDir = java.nio.file.Files.createTempDirectory("pureg_updater_test").toFile()
+        try {
+            val payload = ByteArray(400) { (it % 127).toByte() }
+
+            // 1. Truncado face a Content-Length HTTP (sem hash publicado)
+            val partHttp = java.io.File(tmpDir, "http.apk.part")
+            val destHttp = java.io.File(tmpDir, "http.apk")
+            val assetNoHash = GitHubReleaseAsset(
+                name = "PureGLauncher-github-release.apk",
+                apiUrl = "https://api.github.com/repos/Barbara83PT/PureGLauncher/releases/assets/901",
+                sizeBytes = 0L,
+                contentType = "application/vnd.android.package-archive",
+                expectedSha256 = null,
+                checksumUrl = null,
+            )
+            val truncatedByHttp = client.copyAndVerifyAssetStream(
+                input = java.io.ByteArrayInputStream(payload),
+                asset = assetNoHash,
+                httpContentLength = 1_000L,
+                partFile = partHttp,
+                destFile = destHttp,
+            )
+            assertEquals(
+                GitHubReleaseClient.AssetDownloadResult.Failure(
+                    UpdaterErrorKind.NETWORK_OR_IO,
+                    detail = "TruncatedDownload",
+                ),
+                truncatedByHttp,
+            )
+            assertFalse(partHttp.exists())
+            assertFalse(destHttp.exists())
+
+            // 2. Truncado face a asset.sizeBytes quando servidor nao envia Content-Length (-1)
+            val partAsset = java.io.File(tmpDir, "asset.apk.part")
+            val destAsset = java.io.File(tmpDir, "asset.apk")
+            val assetWithSize = assetNoHash.copy(sizeBytes = 1_000L)
+            val truncatedByAssetSize = client.copyAndVerifyAssetStream(
+                input = java.io.ByteArrayInputStream(payload),
+                asset = assetWithSize,
+                httpContentLength = -1L,
+                partFile = partAsset,
+                destFile = destAsset,
+            )
+            assertEquals(
+                GitHubReleaseClient.AssetDownloadResult.Failure(
+                    UpdaterErrorKind.NETWORK_OR_IO,
+                    detail = "TruncatedDownload",
+                ),
+                truncatedByAssetSize,
+            )
+            assertFalse(partAsset.exists())
+            assertFalse(destAsset.exists())
+
+            // 3. Download completo com tamanho exato -> Success
+            val partOk = java.io.File(tmpDir, "ok.apk.part")
+            val destOk = java.io.File(tmpDir, "ok.apk")
+            val complete = client.copyAndVerifyAssetStream(
+                input = java.io.ByteArrayInputStream(payload),
+                asset = assetNoHash.copy(sizeBytes = payload.size.toLong()),
+                httpContentLength = payload.size.toLong(),
+                partFile = partOk,
+                destFile = destOk,
+            )
+            assertTrue(complete is GitHubReleaseClient.AssetDownloadResult.Success)
+            assertTrue(destOk.exists())
+            assertEquals(payload.size.toLong(), destOk.length())
+            assertFalse(partOk.exists())
+        } finally {
+            tmpDir.deleteRecursively()
+        }
+    }
 }

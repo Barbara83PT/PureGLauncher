@@ -409,6 +409,7 @@ fun SettingsScreen(
     val detailScrollState = rememberScrollState()
 
     val hasModalOpen = showWeatherDialog ||
+        showCustomPhotoQrDialog ||
         showPersonalMessageUrlDialog ||
         showLanguageDialog ||
         showScreensaverPreviewOverlay ||

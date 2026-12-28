@@ -9,7 +9,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Set, Tuple
 
 # Lista completa dos 43 locales oficiais suportados pelo Android TV / Google TV
 # (BCP-47 tag -> nome da pasta Android values-*)
@@ -61,13 +61,174 @@ ANDROID_TV_OFFICIAL_LOCALES: List[Tuple[str, str]] = [
 
 FORMAT_SPEC_REGEX = re.compile(r"%(?:\d+\$)?[sdfox]")
 
+# Chaves cujos valores são marcas próprias, formatos técnicos ou URLs universais
+UNIVERSAL_KEYS: Set[str] = {
+    "app_name",
+    "app_version_badge_format",
+    "apps_cat_sideload",
+    "apps_sort_az",
+    "apps_tab_play_store",
+    "apps_tab_sideload",
+    "apps_tab_with_count",
+    "companion_dialog_title",
+    "edition_github",
+    "now_playing_source_format",
+    "personal_message_url_input_placeholder",
+    "settings_acc_debloat_title",
+    "settings_icon_shape_banner",
+    "settings_icon_shape_squircle",
+    "settings_menu_theme_google_tv",
+    "settings_menu_theme_liquid_glass",
+    "settings_menu_theme_nothing_os",
+    "settings_static_wp_brand",
+    "top_bar_vpn_label",
+    "updater_step_verify",
+    "watch_next_episode_format",
+    "weather_temp_format",
+}
 
-def parse_strings_xml(path: Path) -> Dict[str, str]:
+# Valores curtos universais/internacionais que coincidem legitimamente entre idiomas
+UNIVERSAL_VALUES: Set[str] = {
+    "OK",
+    "Auto",
+    "Simkl",
+    "GitHub",
+    "PureG",
+    "VPN",
+    "SHA-256",
+    "16:9",
+    "A–Z",
+    "Sideload",
+    "Euro",
+    "Normal",
+    "Manual",
+    "Streaming & TV",
+    "App:",
+    "TV / Input",
+}
+
+# Cognatos ortográficos legítimos idênticos a pt-PT em línguas irmãs (nunca aplicável a outros idiomas)
+_ES_PT_COGNATES: Set[str] = {
+    "Abrir",
+    "Abrir PureG Clean Debloat",
+    "Animado",
+    "Anterior",
+    "Atmosférico (Glass)",
+    "Automático",
+    "Bloqueado",
+    "Cancelar",
+    "Compacta",
+    "Completa (PureG Clean Debloat)",
+    "Continuar · %1$d%%",
+    "D-PAD ↑↓ navegar",
+    "Desagrupar",
+    "Desinstalar",
+    "Dólar",
+    "Equilibrada",
+    "Equilibrado",
+    "Estático",
+    "Fina",
+    "Foto personalizada aplicada",
+    "Grande",
+    "Idioma",
+    "Instalar",
+    "Mover",
+    "Música",
+    "Nublado",
+    "Ocultar",
+    "Primavera",
+    "Próximas horas",
+    "Póster (2:3)",
+    "Redondo",
+    "SHA-256 verificado",
+    "Sistema",
+    "T%1$s · E%2$s",
+    "Todas",
+    "★ Favorito / Streamer 4K",
+    "%1$d%% iluminada",
+}
+
+PT_COGNATE_ALLOWLIST: Dict[str, Set[str]] = {
+    "values-es-rES": _ES_PT_COGNATES,
+    "values-b+es+419": _ES_PT_COGNATES,
+    "values-it-rIT": {
+        "Categoria",
+        "Completa (PureG Clean Debloat)",
+        "Grande",
+        "Inverno",
+        "Neve",
+        "Pausa",
+        "Primavera",
+        "Sistema",
+    },
+    "values-fr-rFR": {"Grande", "Subtil"},
+    "values-fr-rCA": {"Grande", "Subtil"},
+    "values-ro-rRO": {"Anterior", "Subtil"},
+    "values-da-rDK": {"Subtil"},
+    "values-nb-rNO": {"Subtil"},
+    "values-sv-rSE": {"Pausa", "Subtil"},
+    "values-pl-rPL": {"Menu / Lista"},
+}
+
+# Cognatos legítimos idênticos a EN em idiomas europeus específicos
+_FR_EN_COGNATES: Set[str] = {
+    "Applications",
+    "Dollar",
+    "Fine",
+    "Guide / EPG",
+    "Long",
+    "Mobile",
+    "Pause",
+    "Services",
+    "Source",
+    "Surprise",
+    "Version",
+}
+
+EN_COGNATE_ALLOWLIST: Dict[str, Set[str]] = {
+    "values-de-rDE": {
+        "Apps",
+        "Details: %1$s",
+        "Dollar",
+        "Pause",
+        "System",
+        "Tools",
+        "Version",
+        "Winter",
+    },
+    "values-nl-rNL": {
+        "Apps",
+        "Compact",
+        "ContentResolver: %1$d items (watch_next=%2$d, preview=%3$d)",
+        "Details: %1$s",
+        "Dollar",
+        "Games",
+        "Home",
+        "Later",
+        "Storm",
+        "Winter",
+    },
+    "values-fr-rFR": _FR_EN_COGNATES,
+    "values-fr-rCA": _FR_EN_COGNATES,
+    "values-da-rDK": {"Apps", "Dollar", "Download", "Pause", "Storm", "System", "Version"},
+    "values-nb-rNO": {"Dollar", "Full (PureG Clean Debloat)", "Pause", "Storm", "System"},
+    "values-sv-rSE": {"Dollar", "Guide / EPG", "Storm", "System", "Version"},
+    "values-it-rIT": {"Home", "Mobile"},
+    "values-es-rES": {"Apps"},
+    "values-b+es+419": {"Apps"},
+    "values-pt-rBR": {"Apps"},
+    "values-pl-rPL": {"System"},
+    "values-ro-rRO": {"Static"},
+}
+
+
+def parse_strings_xml_with_attrs(path: Path) -> Tuple[Dict[str, str], Dict[str, Dict[str, str]]]:
     tree = ET.parse(path)
     root = tree.getroot()
     if root.tag != "resources":
         raise ValueError(f"Raiz inválida em {path}: {root.tag}")
     entries: Dict[str, str] = {}
+    attrs_map: Dict[str, Dict[str, str]] = {}
     for elem in root.findall("string"):
         name = elem.attrib.get("name", "").strip()
         if not name:
@@ -76,6 +237,14 @@ def parse_strings_xml(path: Path) -> Dict[str, str]:
             raise ValueError(f"Chave duplicada '{name}' em {path}")
         text = "".join(elem.itertext())
         entries[name] = text
+        extra_attrs = {k: v for k, v in elem.attrib.items() if k != "name"}
+        if extra_attrs:
+            attrs_map[name] = extra_attrs
+    return entries, attrs_map
+
+
+def parse_strings_xml(path: Path) -> Dict[str, str]:
+    entries, _ = parse_strings_xml_with_attrs(path)
     return entries
 
 
@@ -83,13 +252,21 @@ def extract_format_specs(value: str) -> List[str]:
     return sorted(FORMAT_SPEC_REGEX.findall(value))
 
 
-def write_strings_xml(path: Path, ordered_keys: List[str], values: Dict[str, str]) -> None:
+def write_strings_xml(
+    path: Path,
+    ordered_keys: List[str],
+    values: Dict[str, str],
+    attrs_map: Dict[str, Dict[str, str]] | None = None,
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     root = ET.Element("resources")
     for key in ordered_keys:
         if key not in values:
             continue
-        el = ET.SubElement(root, "string", {"name": key})
+        el_attrs = {"name": key}
+        if attrs_map and key in attrs_map:
+            el_attrs.update(attrs_map[key])
+        el = ET.SubElement(root, "string", el_attrs)
         el.text = values[key]
     ET.indent(root, space="    ")
     xml_bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)
@@ -102,8 +279,16 @@ def check_resource_set(res_dir: Path, filename: str) -> List[str]:
     if not base_file.is_file():
         return [f"Ficheiro base em falta: {base_file}"]
 
-    base_entries = parse_strings_xml(base_file)
+    base_entries, base_attrs = parse_strings_xml_with_attrs(base_file)
     base_keys = set(base_entries.keys())
+    non_translatable = {
+        k for k, attrs in base_attrs.items() if attrs.get("translatable") == "false"
+    }
+
+    pt_pt_file = res_dir / "values-pt-rPT" / filename
+    pt_pt_entries: Dict[str, str] = (
+        parse_strings_xml(pt_pt_file) if pt_pt_file.is_file() else {}
+    )
 
     for values_dir in sorted(res_dir.glob("values-*")):
         if not values_dir.is_dir():
@@ -111,8 +296,9 @@ def check_resource_set(res_dir: Path, filename: str) -> List[str]:
         target_file = values_dir / filename
         if not target_file.is_file():
             continue
+        folder_name = values_dir.name
         try:
-            target_entries = parse_strings_xml(target_file)
+            target_entries, _ = parse_strings_xml_with_attrs(target_file)
         except Exception as exc:
             errors.append(str(exc))
             continue
@@ -125,15 +311,41 @@ def check_resource_set(res_dir: Path, filename: str) -> List[str]:
         if extra:
             errors.append(f"{target_file}: chaves extra: {extra}")
 
+        is_pt_locale = folder_name.startswith("values-pt")
+        pt_allowed_values = PT_COGNATE_ALLOWLIST.get(folder_name, set())
+        en_allowed_values = EN_COGNATE_ALLOWLIST.get(folder_name, set())
+
         for key in sorted(base_keys & target_keys):
-            if not target_entries[key].strip():
+            val = target_entries[key]
+            if not val.strip():
                 errors.append(f"{target_file}: valor vazio para '{key}'")
-            base_specs = extract_format_specs(base_entries[key])
-            target_specs = extract_format_specs(target_entries[key])
+                continue
+            base_val = base_entries[key]
+            base_specs = extract_format_specs(base_val)
+            target_specs = extract_format_specs(val)
             if base_specs != target_specs:
                 errors.append(
                     f"{target_file}: placeholders incompatíveis em '{key}' "
                     f"(esperado {base_specs}, encontrado {target_specs})",
+                )
+
+            if key in non_translatable or key in UNIVERSAL_KEYS or val in UNIVERSAL_VALUES:
+                continue
+
+            # Guarda anti-vazamento PT: falha se um locale não-PT repetir texto de values-pt-rPT
+            if not is_pt_locale and key in pt_pt_entries:
+                pt_val = pt_pt_entries[key]
+                if val == pt_val and val != base_val and val not in pt_allowed_values:
+                    errors.append(
+                        f"{target_file}: possível vazamento em Português em '{key}' "
+                        f"(valor idêntico a values-pt-rPT: {val!r})",
+                    )
+
+            # Guarda anti-EN por traduzir: falha se um locale não-EN copiar o texto de values/strings.xml
+            if val == base_val and val not in en_allowed_values:
+                errors.append(
+                    f"{target_file}: chave traduzível idêntica a EN em '{key}' "
+                    f"(valor: {val!r})",
                 )
     return errors
 
@@ -146,7 +358,7 @@ def scaffold_all(
     update_locales_config: bool,
 ) -> int:
     base_file = base_res_dir / "values" / filename
-    base_entries = parse_strings_xml(base_file)
+    base_entries, base_attrs = parse_strings_xml_with_attrs(base_file)
     ordered_keys = list(base_entries.keys())
 
     count = 0
@@ -179,7 +391,7 @@ def scaffold_all(
                     merged[key] = val
 
         all_keys = ordered_keys + [k for k in merged.keys() if k not in base_entries]
-        write_strings_xml(target_file, all_keys, merged)
+        write_strings_xml(target_file, all_keys, merged, base_attrs)
         count += 1
 
     if update_locales_config:
@@ -234,13 +446,13 @@ def main() -> int:
             section_map = translations.get("main")
             if not section_map:
                 continue
-            base_entries = parse_strings_xml(main_res / "values" / "strings.xml")
+            base_entries, base_attrs = parse_strings_xml_with_attrs(main_res / "values" / "strings.xml")
             target_file = main_res / folder / "strings.xml"
             existing = parse_strings_xml(target_file) if target_file.is_file() else dict(base_entries)
             for k, v in section_map.items():
                 if k in base_entries and isinstance(v, str) and v.strip():
                     existing[k] = v
-            write_strings_xml(target_file, list(base_entries.keys()), existing)
+            write_strings_xml(target_file, list(base_entries.keys()), existing, base_attrs)
         print("Traduções importadas com sucesso.")
         return 0
 

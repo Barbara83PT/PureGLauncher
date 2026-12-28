@@ -121,9 +121,6 @@ fun PureGTheme(
             nothingDotDensity = nothingDotDensity,
         )
     }
-    val materialPalette = remember(dayPeriod) {
-        resolveMaterialPalette(period = dayPeriod)
-    }
     val nothingPalette = remember(dayPeriod) {
         resolveNothingPalette(period = dayPeriod)
     }
@@ -147,7 +144,6 @@ fun PureGTheme(
         LocalPerformanceProfile provides performanceProfile,
         LocalExpressiveVisualConfig provides effectiveVisualConfig,
         LocalPureGThemeMode provides themeModeState,
-        LocalMaterialPalette provides materialPalette,
         LocalNothingPalette provides nothingPalette,
         LocalNothingDotMatrixClockEnabled provides nothingDotMatrixClockEnabled,
         LocalGlassPalette provides resolvedGlassPalette,

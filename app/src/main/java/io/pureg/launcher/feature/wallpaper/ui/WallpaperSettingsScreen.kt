@@ -154,6 +154,8 @@ fun WallpaperSettingsScreen(
                     )
                     if (topBarFocusRequester != null) {
                         up = topBarFocusRequester
+                    } else if (embedInParentScroll) {
+                        up = backToLeftFocusRequester
                     }
                 },
         )

@@ -1259,6 +1259,18 @@ class LauncherViewModel(
         }
     }
 
+    fun onSystemTimeOrTimezoneChanged() {
+        activeDateFlow.value = LocalDate.now()
+        tickWallpaperClock()
+    }
+
+    fun onSystemLocaleChanged() {
+        activeDateFlow.value = LocalDate.now()
+        tickWallpaperClock()
+        container.installedAppsRepository.refresh()
+        container.nowPlayingRepository.invalidateLabelCacheAndRefresh()
+    }
+
     fun setDynamicWallpaperEnabled(enabled: Boolean) {
         viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             container.preferencesRepository.setDynamicWallpaperEnabled(enabled)
@@ -1837,14 +1849,31 @@ class LauncherViewModel(
     fun openContinueWatchingItem(context: Context, item: ContinueWatchingItem): Boolean {
         val intentUri = item.playbackIntentUri?.trim().orEmpty()
         if (intentUri.isNotEmpty()) {
-            val launched = runCatching {
-                val intent = android.content.Intent.parseUri(intentUri, android.content.Intent.URI_INTENT_SCHEME).apply {
-                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            val baseIntent = WatchNextRepository.buildSafeDeepLinkIntent(
+                rawUri = intentUri,
+                expectedPackage = item.packageName,
+                ownPackageName = context.packageName,
+            )
+            if (baseIntent != null) {
+                val pinnedIntent = if (item.packageName.isNotBlank() &&
+                    baseIntent.component == null &&
+                    baseIntent.`package`.isNullOrBlank()
+                ) {
+                    android.content.Intent(baseIntent).apply { `package` = item.packageName }
+                } else {
+                    baseIntent
                 }
-                context.startActivity(intent)
-                true
-            }.getOrDefault(false)
-            if (launched) return true
+                val launched = runCatching {
+                    context.startActivity(pinnedIntent)
+                    true
+                }.getOrDefault(false) || (
+                    pinnedIntent !== baseIntent && runCatching {
+                        context.startActivity(baseIntent)
+                        true
+                    }.getOrDefault(false)
+                    )
+                if (launched) return true
+            }
         }
         if (item.source == ContinueWatchingSourceType.SIMKL || item.simklId != null) {
             return SimklPlaybackResolver.openSimklItem(

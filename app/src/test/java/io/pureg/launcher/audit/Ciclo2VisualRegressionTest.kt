@@ -111,7 +111,7 @@ class Ciclo2VisualRegressionTest {
         val type = read("ui/theme/Type.kt")
         assertTrue(type.contains("bodySmall = TextStyle("))
         assertTrue(type.contains("labelSmall = TextStyle("))
-        for (rel in listOf("ui/theme/GlassPalette.kt", "ui/theme/MaterialPalette.kt", "ui/theme/NothingPalette.kt")) {
+        for (rel in listOf("ui/theme/GlassPalette.kt", "ui/theme/NothingPalette.kt")) {
             assertFalse("$rel sem focusScale orfao", read(rel).contains("focusScaleCard"))
         }
     }
