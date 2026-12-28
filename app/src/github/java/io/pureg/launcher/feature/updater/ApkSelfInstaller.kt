@@ -19,7 +19,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * Instalador interno exclusivo do flavor `github`:
@@ -70,91 +69,178 @@ object ApkSelfInstaller {
      * com o mesmo `applicationId` mas assinado por outra chave é rejeitado antes de chegar ao
      * `PackageInstaller`. Fail-closed quando não é possível ler as assinaturas.
      *
-     * Em builds **não-debug** (`!BuildConfig.DEBUG`) exige ainda que o certificado corresponda
-     * à fingerprint de release PureG Dev fixada abaixo — defesa em profundidade caso a app
-     * instalada tenha sido substituída/subvertida. Builds debug continuam a validar apenas
-     * contra o certificado da app instalada, para não partir o desenvolvimento local.
+     * Compatibilidade multi-versão / multi-OEM:
+     * - Em API 28+ tenta primeiro `GET_SIGNING_CERTIFICATES` (comportamento moderno intacto).
+     * - Se `getPackageArchiveInfo` / `getPackageInfo` devolver `null` ou não preencher
+     *   `signingInfo` (bug conhecido do Android 9 API 28 e de várias ROMs OEM de TV/box),
+     *   faz fallback seguro para `GET_SIGNING_CERTIFICATES or GET_SIGNATURES` e, se ainda
+     *   assim `signingInfo` vier vazio, lê `pkgInfo.signatures`.
+     * - Nunca enfraquece a segurança: mantém fail-closed, validação de `packageName`,
+     *   comparação SHA-256 exata contra a app instalada e fingerprint fixa em release.
      */
     fun verifyApkPackageMatches(context: Context, apkFile: File): Boolean {
-        if (!apkFile.isFile) return false
+        if (!apkFile.isFile) {
+            Log.w(TAG, "Validação do APK rejeitada: ficheiro inexistente (${apkFile.name}).")
+            return false
+        }
         val pm = context.packageManager
 
-        val archive = packageArchiveInfoSigning(pm, apkFile) ?: return false
-        if (archive.packageName != context.packageName) return false
+        val archiveResult = readArchiveSigningCerts(pm, apkFile, context.packageName)
+        if (archiveResult is SigningReadResult.Failed) {
+            Log.w(TAG, "Validação do APK rejeitada: ${archiveResult.reason} (${apkFile.name}).")
+            return false
+        }
+        val apkCerts = (archiveResult as SigningReadResult.Ok).certs
 
-        val apkCerts = signingCertificates(archive)
-        val installedCerts = runCatching {
-            signingCertificates(installedPackageInfo(pm, context.packageName))
-        }.getOrNull().orEmpty()
+        val installedResult = readInstalledSigningCerts(pm, context.packageName)
+        if (installedResult is SigningReadResult.Failed) {
+            Log.w(TAG, "Validação do APK rejeitada: ${installedResult.reason}.")
+            return false
+        }
+        val installedCerts = (installedResult as SigningReadResult.Ok).certs
 
-        if (apkCerts.isEmpty() || installedCerts.isEmpty() || apkCerts != installedCerts) return false
-
-        // Fingerprint fixa de release: só em builds de produção, nunca em debug.
-        if (!io.pureg.launcher.BuildConfig.DEBUG) {
-            val expected = RELEASE_CERT_SHA256_HEX
-            if (expected.isNotBlank() && expected !in apkCerts) return false
+        val expectedReleaseCert = if (!io.pureg.launcher.BuildConfig.DEBUG) {
+            RELEASE_CERT_SHA256_HEX
+        } else {
+            ""
+        }
+        val outcome = ApkSigningVerificationSpec.verify(
+            apkCerts = apkCerts,
+            installedCerts = installedCerts,
+            requiredReleaseCertSha256 = expectedReleaseCert,
+        )
+        if (outcome != ApkSigningVerificationSpec.Outcome.VALID) {
+            Log.w(TAG, "Validação do APK rejeitada: $outcome (${apkFile.name}).")
+            return false
         }
         return true
+    }
+
+    private sealed interface SigningReadResult {
+        data class Ok(val certs: Set<String>) : SigningReadResult
+        data class Failed(val reason: String) : SigningReadResult
+    }
+
+    private fun readArchiveSigningCerts(
+        pm: PackageManager,
+        apkFile: File,
+        expectedPackageName: String,
+    ): SigningReadResult {
+        val attempts = ApkSigningVerificationSpec.signingReadAttempts(Build.VERSION.SDK_INT)
+        var lastReason = "ArchiveInfoNull"
+        for (attempt in attempts) {
+            val archive = packageArchiveInfoSigning(pm, apkFile, attempt)
+            if (archive == null) {
+                lastReason = "ArchiveInfoNull($attempt)"
+                continue
+            }
+            if (archive.packageName != expectedPackageName) {
+                return SigningReadResult.Failed("PackageNameMismatch(${archive.packageName})")
+            }
+            val certs = signingCertificates(archive)
+            if (certs.isNotEmpty()) {
+                return SigningReadResult.Ok(certs)
+            }
+            lastReason = "EmptyApkCerts($attempt)"
+        }
+        return SigningReadResult.Failed(lastReason)
+    }
+
+    private fun readInstalledSigningCerts(
+        pm: PackageManager,
+        packageName: String,
+    ): SigningReadResult {
+        val attempts = ApkSigningVerificationSpec.signingReadAttempts(Build.VERSION.SDK_INT)
+        var lastReason = "InstalledInfoNull"
+        for (attempt in attempts) {
+            val pkgInfo = installedPackageInfo(pm, packageName, attempt)
+            if (pkgInfo == null) {
+                lastReason = "InstalledInfoNull($attempt)"
+                continue
+            }
+            val certs = signingCertificates(pkgInfo)
+            if (certs.isNotEmpty()) {
+                return SigningReadResult.Ok(certs)
+            }
+            lastReason = "EmptyInstalledCerts($attempt)"
+        }
+        return SigningReadResult.Failed(lastReason)
     }
 
     private fun packageArchiveInfoSigning(
         pm: PackageManager,
         apkFile: File,
+        attempt: ApkSigningVerificationSpec.ReadMode,
     ): PackageInfo? = runCatching {
+        val flags = signingFlagsFor(attempt)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             pm.getPackageArchiveInfo(
                 apkFile.absolutePath,
-                PackageManager.PackageInfoFlags.of(
-                    PackageManager.GET_SIGNING_CERTIFICATES.toLong(),
-                ),
+                PackageManager.PackageInfoFlags.of(flags.toLong()),
             )
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            @Suppress("DEPRECATION", "InlinedApi")
-            pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
         } else {
             @Suppress("DEPRECATION")
-            pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNATURES)
+            pm.getPackageArchiveInfo(apkFile.absolutePath, flags)
         }
     }.getOrNull()
 
-    private fun installedPackageInfo(pm: PackageManager, packageName: String): PackageInfo? =
-        runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getPackageInfo(
-                    packageName,
-                    PackageManager.PackageInfoFlags.of(
-                        PackageManager.GET_SIGNING_CERTIFICATES.toLong(),
-                    ),
-                )
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                @Suppress("DEPRECATION", "InlinedApi")
-                pm.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getPackageInfo(packageName, PackageManager.GET_SIGNATURES)
+    private fun installedPackageInfo(
+        pm: PackageManager,
+        packageName: String,
+        attempt: ApkSigningVerificationSpec.ReadMode,
+    ): PackageInfo? = runCatching {
+        val flags = signingFlagsFor(attempt)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(
+                packageName,
+                PackageManager.PackageInfoFlags.of(flags.toLong()),
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(packageName, flags)
+        }
+    }.getOrNull()
+
+    private fun signingFlagsFor(mode: ApkSigningVerificationSpec.ReadMode): Int =
+        when (mode) {
+            ApkSigningVerificationSpec.ReadMode.MODERN_ONLY -> {
+                @Suppress("InlinedApi")
+                PackageManager.GET_SIGNING_CERTIFICATES
             }
-        }.getOrNull()
+            ApkSigningVerificationSpec.ReadMode.MODERN_AND_LEGACY -> {
+                @Suppress("DEPRECATION", "InlinedApi")
+                (PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES)
+            }
+            ApkSigningVerificationSpec.ReadMode.LEGACY_ONLY -> {
+                @Suppress("DEPRECATION")
+                PackageManager.GET_SIGNATURES
+            }
+        }
 
     private fun signingCertificates(pkgInfo: PackageInfo?): Set<String> {
         if (pkgInfo == null) return emptySet()
-        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val signingInfo = pkgInfo.signingInfo ?: return emptySet()
-            if (signingInfo.hasMultipleSigners()) {
-                signingInfo.apkContentsSigners.orEmpty()
+        val modernBytes: List<ByteArray> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val signingInfo = pkgInfo.signingInfo
+            if (signingInfo != null) {
+                val raw = if (signingInfo.hasMultipleSigners()) {
+                    signingInfo.apkContentsSigners.orEmpty()
+                } else {
+                    signingInfo.signingCertificateHistory.orEmpty()
+                        .ifEmpty { signingInfo.apkContentsSigners.orEmpty() }
+                }
+                raw.map { it.toByteArray() }
             } else {
-                signingInfo.signingCertificateHistory.orEmpty()
+                emptyList()
             }
         } else {
-            @Suppress("DEPRECATION")
-            pkgInfo.signatures.orEmpty()
+            emptyList()
         }
-        return signatures
-            .map { sig ->
-                MessageDigest.getInstance("SHA-256")
-                    .digest(sig.toByteArray())
-                    .joinToString("") { byte -> "%02x".format(byte) }
-            }
-            .toSet()
+        @Suppress("DEPRECATION")
+        val legacyBytes: List<ByteArray> = pkgInfo.signatures.orEmpty().map { it.toByteArray() }
+        return ApkSigningVerificationSpec.extractSha256Certs(
+            modernCertBytes = modernBytes,
+            legacyCertBytes = legacyBytes,
+        )
     }
 
     internal fun createSessionParams(

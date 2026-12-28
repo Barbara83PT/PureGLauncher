@@ -175,17 +175,98 @@ class PackageInstallerSessionTest {
     fun `instalador github valida o certificado do APK descarregado e falha fechado`() {
         val githubInstaller = appFile("src/github/java/io/pureg/launcher/feature/updater/ApkSelfInstaller.kt")
             .readText()
+        val specSrc = appFile("src/github/java/io/pureg/launcher/feature/updater/PackageInstallerSpec.kt")
+            .readText()
         assertTrue(githubInstaller.contains("GET_SIGNING_CERTIFICATES"))
+        assertTrue(githubInstaller.contains("GET_SIGNATURES"))
         assertTrue(githubInstaller.contains("signingCertificates("))
-        // Comparação dos certificados do APK com os da app instalada (fail-closed).
-        assertTrue(githubInstaller.contains("apkCerts != installedCerts"))
-        assertTrue(githubInstaller.contains("MessageDigest.getInstance(\"SHA-256\")"))
+        assertTrue(githubInstaller.contains("ApkSigningVerificationSpec.verify("))
+        assertTrue(githubInstaller.contains("ApkSigningVerificationSpec.signingReadAttempts("))
+        assertTrue(specSrc.contains("apkCerts != installedCerts"))
+        assertTrue(specSrc.contains("MessageDigest.getInstance(\"SHA-256\")"))
         // Fingerprint de release fixada apenas em builds não-debug.
         assertTrue(githubInstaller.contains("RELEASE_CERT_SHA256_HEX"))
         assertTrue(githubInstaller.contains("BuildConfig.DEBUG"))
         assertFalse(
             "não pode voltar a comparar apenas o packageName sem certificado",
             githubInstaller.contains("getPackageArchiveInfo(apkFile.absolutePath, 0L)"),
+        )
+    }
+
+    @Test
+    fun `ApkSigningVerificationSpec usa fallback seguro para Android 9 e ROMs OEM mantendo fail-closed`() {
+        // API 26-27 usa apenas GET_SIGNATURES
+        assertEquals(
+            listOf(ApkSigningVerificationSpec.ReadMode.LEGACY_ONLY),
+            ApkSigningVerificationSpec.signingReadAttempts(26),
+        )
+        assertEquals(
+            listOf(ApkSigningVerificationSpec.ReadMode.LEGACY_ONLY),
+            ApkSigningVerificationSpec.signingReadAttempts(27),
+        )
+        // API 28-36 tenta moderno primeiro e só cai para combinado/legado se vier nulo ou vazio
+        for (api in listOf(28, 29, 30, 31, 33, 34, 35, 36)) {
+            assertEquals(
+                listOf(
+                    ApkSigningVerificationSpec.ReadMode.MODERN_ONLY,
+                    ApkSigningVerificationSpec.ReadMode.MODERN_AND_LEGACY,
+                    ApkSigningVerificationSpec.ReadMode.LEGACY_ONLY,
+                ),
+                ApkSigningVerificationSpec.signingReadAttempts(api),
+            )
+        }
+
+        val certA = "cert-a".toByteArray()
+        val certB = "cert-b".toByteArray()
+        val shaA = ApkSigningVerificationSpec.sha256Hex(certA)
+        val shaB = ApkSigningVerificationSpec.sha256Hex(certB)
+
+        // Prioriza signingInfo moderno sobre signatures legado
+        assertEquals(
+            setOf(shaA),
+            ApkSigningVerificationSpec.extractSha256Certs(
+                modernCertBytes = listOf(certA),
+                legacyCertBytes = listOf(certB),
+            ),
+        )
+        // Quando signingInfo vem null/vazio (bug Android 9), cai para signatures legado
+        assertEquals(
+            setOf(shaA),
+            ApkSigningVerificationSpec.extractSha256Certs(
+                modernCertBytes = emptyList(),
+                legacyCertBytes = listOf(certA),
+            ),
+        )
+        // Ambos vazios -> conjunto vazio (fail-closed)
+        assertTrue(
+            ApkSigningVerificationSpec.extractSha256Certs(emptyList(), emptyList()).isEmpty(),
+        )
+
+        // Validação fail-closed
+        assertEquals(
+            ApkSigningVerificationSpec.Outcome.EMPTY_APK_CERTS,
+            ApkSigningVerificationSpec.verify(emptySet(), setOf(shaA), shaA),
+        )
+        assertEquals(
+            ApkSigningVerificationSpec.Outcome.EMPTY_INSTALLED_CERTS,
+            ApkSigningVerificationSpec.verify(setOf(shaA), emptySet(), shaA),
+        )
+        assertEquals(
+            ApkSigningVerificationSpec.Outcome.CERT_MISMATCH,
+            ApkSigningVerificationSpec.verify(setOf(shaB), setOf(shaA), shaB),
+        )
+        assertEquals(
+            ApkSigningVerificationSpec.Outcome.RELEASE_CERT_MISMATCH,
+            ApkSigningVerificationSpec.verify(setOf(shaB), setOf(shaB), shaA),
+        )
+        assertEquals(
+            ApkSigningVerificationSpec.Outcome.VALID,
+            ApkSigningVerificationSpec.verify(setOf(shaA), setOf(shaA), shaA),
+        )
+        // Debug (sem fingerprint fixa) continua a exigir igualdade exata com a app instalada
+        assertEquals(
+            ApkSigningVerificationSpec.Outcome.VALID,
+            ApkSigningVerificationSpec.verify(setOf(shaB), setOf(shaB), ""),
         )
     }
 

@@ -2,6 +2,10 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.23] - 2026-12-28
+
+- **Auto-Updater (compatibilidade Android 9 / API 28 e ROMs OEM):** adicionada estratégia progressiva de leitura de certificados em `ApkSigningVerificationSpec` / `ApkSelfInstaller` (`GET_SIGNING_CERTIFICATES` → `GET_SIGNING_CERTIFICATES | GET_SIGNATURES` → `GET_SIGNATURES`), corrigindo o bug do framework Android 9 onde `getPackageArchiveInfo()` devolvia `signingInfo = null` e abortava silenciosamente a atualização OTA, preservando verificação *fail-closed* e o comportamento imediato em Android 10–16+, com registo explícito do motivo em logcat caso a validação falhe.
+
 ## [1.0.0.22] - 2026-12-28
 
 - **Ilha «Tocar Agora» (correção de `BAL_BLOCK` no Android 14+ e foco):** prioridade ao lançamento direto pela `Activity` visível (`NowPlayingSourceLauncher`), mantendo `sessionActivity` como fallback com `MODE_BACKGROUND_ACTIVITY_START_ALLOWED` (API 34+); sincronização de foco após expansão (`withFrameNanos`), restauro para `collapsedFocusRequester` em falha e feedback de erro em `onVpnClick`;

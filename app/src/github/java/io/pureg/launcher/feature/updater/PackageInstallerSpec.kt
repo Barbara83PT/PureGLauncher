@@ -3,6 +3,7 @@ package io.pureg.launcher.feature.updater
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import java.security.MessageDigest
 
 /**
  * Especificação pura (testável na JVM sem dependências de instalação de APK)
@@ -187,5 +188,78 @@ object ActionViewInstallSpec {
     ): Boolean = when (launchActionView()) {
         ActionViewLaunchResult.Launched -> true
         is ActionViewLaunchResult.FallbackRequired -> launchSessionFallback()
+    }
+}
+
+/**
+ * Especificação pura (testável na JVM) para leitura e verificação fail-closed de certificados
+ * de assinatura entre API 26 e API 36+, incluindo fallback para o bug do Android 9 (API 28)
+ * e ROMs OEM em que `getPackageArchiveInfo(..., GET_SIGNING_CERTIFICATES)` devolve
+ * `signingInfo == null`.
+ */
+object ApkSigningVerificationSpec {
+    const val API_P = 28
+
+    enum class ReadMode {
+        MODERN_ONLY,
+        MODERN_AND_LEGACY,
+        LEGACY_ONLY,
+    }
+
+    enum class Outcome {
+        VALID,
+        EMPTY_APK_CERTS,
+        EMPTY_INSTALLED_CERTS,
+        CERT_MISMATCH,
+        RELEASE_CERT_MISMATCH,
+    }
+
+    /**
+     * Em API 28+ tenta primeiro `GET_SIGNING_CERTIFICATES` (zero alteração onde já funciona);
+     * se falhar ou vier vazio, recua para `GET_SIGNING_CERTIFICATES | GET_SIGNATURES` e, em
+     * último recurso, `GET_SIGNATURES` (para ROMs que rejeitam ou ignoram a flag moderna em
+     * `getPackageArchiveInfo`).
+     */
+    fun signingReadAttempts(sdkInt: Int): List<ReadMode> =
+        if (sdkInt >= API_P) {
+            listOf(
+                ReadMode.MODERN_ONLY,
+                ReadMode.MODERN_AND_LEGACY,
+                ReadMode.LEGACY_ONLY,
+            )
+        } else {
+            listOf(ReadMode.LEGACY_ONLY)
+        }
+
+    fun sha256Hex(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(bytes)
+            .joinToString("") { byte -> "%02x".format(byte) }
+
+    /**
+     * Dá prioridade a `signingInfo` (`modernCertBytes`); só recorre a `signatures`
+     * (`legacyCertBytes`) quando `modernCertBytes` está vazio.
+     */
+    fun extractSha256Certs(
+        modernCertBytes: List<ByteArray>,
+        legacyCertBytes: List<ByteArray>,
+    ): Set<String> {
+        val chosen = modernCertBytes.ifEmpty { legacyCertBytes }
+        return chosen.map(::sha256Hex).toSet()
+    }
+
+    fun verify(
+        apkCerts: Set<String>,
+        installedCerts: Set<String>,
+        requiredReleaseCertSha256: String,
+    ): Outcome {
+        if (apkCerts.isEmpty()) return Outcome.EMPTY_APK_CERTS
+        if (installedCerts.isEmpty()) return Outcome.EMPTY_INSTALLED_CERTS
+        if (apkCerts != installedCerts) return Outcome.CERT_MISMATCH
+        val expected = requiredReleaseCertSha256.trim().lowercase()
+        if (expected.isNotEmpty() && expected !in apkCerts) {
+            return Outcome.RELEASE_CERT_MISMATCH
+        }
+        return Outcome.VALID
     }
 }
