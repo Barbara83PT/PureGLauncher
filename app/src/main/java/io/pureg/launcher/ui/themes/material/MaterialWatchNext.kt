@@ -99,6 +99,7 @@ fun MaterialWatchNextContent(
         itemsIndexed(
             items = shelves,
             key = { _, shelf -> "mtl_shelf:${shelf.packageName}" },
+            contentType = { _, _ -> "material_service_shelf" },
         ) { shelfIndex, shelf ->
             val rowState = rememberLazyListState()
             val firstVisibleItemIndex by remember(rowState) {
@@ -204,6 +205,7 @@ fun MaterialWatchNextContent(
                     itemsIndexed(
                         items = shelf.items,
                         key = { _, program -> "mtl:${shelf.packageName}:${program.id}" },
+                        contentType = { _, _ -> "material_watch_next_card" },
                     ) { itemIndex, program ->
                         val globalIdx = globalIndexByKey[shelf.packageName to program.id] ?: 0
                         val focusModifier = Modifier

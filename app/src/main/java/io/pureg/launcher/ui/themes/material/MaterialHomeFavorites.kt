@@ -164,6 +164,7 @@ fun MaterialHomeFavoritesShelf(
                 itemsIndexed(
                     items = favoriteApps,
                     key = { _, app -> app.packageName },
+                    contentType = { _, _ -> "material_favorite_app" },
                 ) { index, app ->
                     val upTarget = if (
                         hasTopRightCard &&
@@ -211,7 +212,7 @@ fun MaterialHomeFavoritesShelf(
                 }
 
                 if (moveMode == null) {
-                    item(key = "home_manage_favorites") {
+                    item(key = "home_manage_favorites", contentType = "material_manage_favorites") {
                         val upTarget = if (hasTopRightCard && topRightCardFocusRequester != null) {
                             topRightCardFocusRequester
                         } else {

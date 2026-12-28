@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -203,7 +204,7 @@ internal data class SinglePlateCloudTransform(
 
 /**
  * Estado ótico e posicional do Sol (`sprite_01_sun_day` + `sprite_02_sun_golden` + camadas óticas
- * `sunCore`, `sunCorona`, `sunHalo`, `sunBreakthrough` e brilhos laterais de horizonte).
+ * `sunCore`, dupla corona DSLR puramente circular com `isDither = true` e brilhos laterais de horizonte).
  */
 internal data class SolarWindowSpec(
     val isVisible: Boolean,
@@ -638,8 +639,8 @@ internal fun samplePaletteColorAtY(palette: SkyPalette, yFraction: Float): Color
  * **Modo A — Janela Meteorológica (Céu Dinâmico 10 Fases)** 100% atmosférico à distância
  * (sem gotas de chuva no vidro nem geada):
  * - 10 chapas fotográficas Full HD (`sky_01_noite` a `sky_06b_crepusculo`) com crossfade smoothstep;
- * - Sol (`sprite_01_sun_day` + `sprite_02_sun_golden` + camadas óticas `sunCore`, `sunCorona`,
- *   `sunHalo`, `sunBreakthrough` e brilhos de horizonte) + 7 fases lunares reais normalizadas;
+ * - Sol (`sprite_01_sun_day` + `sprite_02_sun_golden` + núcleo compacto e dupla corona DSLR circular
+ *   `isDither = true` + brilhos de horizonte) + 7 fases lunares reais normalizadas;
  * - Overlays fotográficos RGBA (`pack_06_upper_clouds`, `pack_07_storm_canopy`, `pack_05_low_mist`,
  *   `pack_08_forked_lightning`, `pack_rain_curtains` e `pack_winter_snow_sky`);
  * - Perfis de RAM: `> 2 GB` Animado Fluido (1080p nativo `ARGB_8888`, 30 FPS, tiling parallax 2
@@ -936,24 +937,21 @@ fun MinimalSkyWallpaperLayer(
     val hailParticles = remember { buildPreallocatedHailParticles() }
     val skewMatrix = remember { Matrix() }
     val ditherPaint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.DITHER_FLAG) }
-    val maskPaint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
+    val maskPaint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.DITHER_FLAG) }
     val layerPaint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
+    val solarShaderCache = remember { SolarCoronaShaderCache() }
+    val weatherScratch = remember { WeatherDrawScratch() }
 
-    // Relógio contínuo 30 FPS apenas no perfil Animado quando existem elementos animados visíveis
-    val targetRecipe = remember(effectiveCondition) { resolveWeatherClimateRecipe(effectiveCondition) }
-    val hasMovingElements = needRainCurtains || needWinterSnow || needUpperClouds ||
-        needStormCanopy || needLowMist || targetRecipe.hailFarAlpha > 0.008f ||
-        targetState.starVisibility > 0.01f || targetState.solarSpec.isVisible ||
-        targetState.moonAlpha > 0.01f || targetRecipe.clearBreathe
-    val needsContinuousClock = isAnimated && hasMovingElements
-    var elapsedSeconds by remember { mutableFloatStateOf(0f) }
+    // Acumulador monotónico em Double (zero módulo global e zero perda de precisão após 24h+ na TV).
+    // Chaveada apenas em (isAnimated, lifecycleOwner) para nunca reiniciar quando muda minuto/clima/fase.
+    var elapsedSeconds by remember { mutableDoubleStateOf(0.0) }
 
-    LaunchedEffect(needsContinuousClock, lifecycleOwner) {
-        if (!needsContinuousClock) {
-            elapsedSeconds = 0f
+    LaunchedEffect(isAnimated, lifecycleOwner) {
+        if (!isAnimated) {
+            elapsedSeconds = 0.0
             return@LaunchedEffect
         }
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             var lastNanos = 0L
             var lastEmitNanos = 0L
             while (true) {
@@ -962,8 +960,8 @@ fun MinimalSkyWallpaperLayer(
                         lastNanos = frameNanos
                         lastEmitNanos = frameNanos
                     } else if ((frameNanos - lastEmitNanos) >= MINIMAL_SKY_ANIMATED_FRAME_NANOS) {
-                        val dt = ((frameNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.1f)
-                        elapsedSeconds = (elapsedSeconds + dt) % 14_400f
+                        val dt = ((frameNanos - lastNanos) / 1_000_000_000.0).coerceIn(0.0, 0.1)
+                        elapsedSeconds += dt
                         lastNanos = frameNanos
                         lastEmitNanos = frameNanos
                     }
@@ -1080,7 +1078,7 @@ fun MinimalSkyWallpaperLayer(
             .fillMaxSize()
             .background(targetState.palette.stop0),
     ) {
-        // CANVAS 1 (GRUPO BASE ISOLADO): Céu base + Estrelas/Estrelas Cadentes + Sol/Lua/Corona/Raios
+        // CANVAS 1 (GRUPO BASE ISOLADO): Céu base + Estrelas/Estrelas Cadentes + Sol/Lua/Coronas DSLR
         // Separado do Canvas 2 para que BlendMode.Screen nunca vaze visualmente por cima das nuvens.
         Canvas(modifier = Modifier.fillMaxSize()) {
             val state = if (isAnimated) {
@@ -1089,10 +1087,10 @@ fun MinimalSkyWallpaperLayer(
                 targetState
             }
             val palette = state.palette
-            val timeSec = if (isAnimated) elapsedSeconds else 0f
+            val timeSec = if (isAnimated) elapsedSeconds else 0.0
             val bitmaps = activeBitmaps
             val recipe = resolveWeatherClimateRecipe(state.condition)
-            val phaseLight = resolvePhaseLightCalibration(
+            val phaseLight = weatherScratch.getPhaseLightCalibration(
                 solarElevationDeg = state.solarElevationDeg,
                 isSolarAfternoon = state.isSolarAfternoon,
             )
@@ -1103,7 +1101,8 @@ fun MinimalSkyWallpaperLayer(
 
             // 1. Céus Base (10 fases Full HD com crossfade ~1.4s + respiração atmosférica subtil em limpo/parcial)
             val breatheScale = if (isAnimated && recipe.clearBreathe) {
-                1.0f + 0.014f * (1f - cos(timeSec * (2f * PI.toFloat() / 18f)))
+                val breathePhase = computePeriodicPhase(timeSec, 18.0)
+                1.0f + 0.014f * (1f - cos(breathePhase * 2f * PI.toFloat()))
             } else {
                 1.0f
             }
@@ -1162,28 +1161,41 @@ fun MinimalSkyWallpaperLayer(
 
             val horizonAlpha = (recipe.horizonVis * phaseLight.horizonGlowAlpha).coerceIn(0f, 0.72f)
             if (horizonAlpha > 0.01f) {
-                val wave = if (isAnimated) 0.92f + 0.14f * sin(timeSec * (2f * PI.toFloat() / 13f)) else 1.0f
+                val wave = if (isAnimated) {
+                    val hPhase = computePeriodicPhase(timeSec, 13.0)
+                    0.92f + 0.14f * sin(hPhase * 2f * PI.toFloat())
+                } else {
+                    1.0f
+                }
                 val hCenter = Offset(size.width * state.horizonGlowX, size.height * 1.02f)
                 val hRadius = max(size.width * 0.70f, size.height * 0.62f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        0.00f to phaseLight.horizonGlowColorA.copy(alpha = (horizonAlpha * 0.42f * wave).coerceIn(0f, 0.48f)),
-                        0.52f to phaseLight.horizonGlowColorB.copy(alpha = (horizonAlpha * 0.18f * wave).coerceIn(0f, 0.24f)),
-                        0.86f to Color.Transparent,
+                val hPeak = (horizonAlpha * 0.42f * wave).coerceIn(0f, 0.48f)
+                if (hRadius > 0.5f && hPeak > 0.004f) {
+                    val hShader = weatherScratch.getTransformedHorizonGlowShader(
+                        colorA = phaseLight.horizonGlowColorA,
+                        colorB = phaseLight.horizonGlowColorB,
+                        cx = hCenter.x,
+                        cy = hCenter.y,
+                        radius = hRadius,
+                    )
+                    drawDitheredSolarCorona(
                         center = hCenter,
                         radius = hRadius,
-                    ),
-                    radius = hRadius,
-                    center = hCenter,
-                    blendMode = BlendMode.Screen,
-                )
+                        alpha = hPeak,
+                        shader = hShader,
+                        screenXfermode = weatherScratch.screenXfermode,
+                        ditherPaint = ditherPaint,
+                    )
+                }
             }
 
             // 3. Sol / Lua (presentes em TODOS os 10 climas, estritamente atrás das nuvens,
-            // com máscara radial circular limpa para zero bordas quadradas + corona dupla + raios solares animados)
+            // com máscara radial exponencial limpa e dupla corona DSLR circular com isDither = true)
             drawHorizonEdgeGlows(
                 dawnAlpha = state.solarSpec.dawnHorizonGlowAlpha,
                 sunsetAlpha = state.solarSpec.sunsetHorizonGlowAlpha,
+                ditherPaint = ditherPaint,
+                scratch = weatherScratch,
             )
             if (state.solarSpec.isVisible) {
                 drawPhotographicSunLayers(
@@ -1191,11 +1203,12 @@ fun MinimalSkyWallpaperLayer(
                     sunDayBitmap = bitmaps.sunDay,
                     sunGoldenBitmap = bitmaps.sunGolden,
                     phaseLight = phaseLight,
-                    raysVis = recipe.raysVis,
                     timeSec = timeSec,
                     isAnimated = isAnimated,
+                    ditherPaint = ditherPaint,
                     maskPaint = maskPaint,
                     layerPaint = layerPaint,
+                    shaderCache = solarShaderCache,
                 )
             }
             if (state.moonAlpha > 0.01f && state.moonPhaseIndex > 0) {
@@ -1212,8 +1225,11 @@ fun MinimalSkyWallpaperLayer(
                     loadedMoon = bitmaps.moon,
                     timeSec = timeSec,
                     isAnimated = isAnimated,
+                    ditherPaint = ditherPaint,
                     maskPaint = maskPaint,
                     layerPaint = layerPaint,
+                    shaderCache = solarShaderCache,
+                    scratch = weatherScratch,
                 )
             }
         }
@@ -1225,11 +1241,11 @@ fun MinimalSkyWallpaperLayer(
             } else {
                 targetState
             }
-            val timeSec = if (isAnimated) elapsedSeconds else 0f
+            val timeSec = if (isAnimated) elapsedSeconds else 0.0
             val bitmaps = activeBitmaps
             val overlays = state.overlays
             val recipe = resolveWeatherClimateRecipe(state.condition)
-            val phaseLight = resolvePhaseLightCalibration(
+            val phaseLight = weatherScratch.getPhaseLightCalibration(
                 solarElevationDeg = state.solarElevationDeg,
                 isSolarAfternoon = state.isSolarAfternoon,
             )
@@ -1247,27 +1263,39 @@ fun MinimalSkyWallpaperLayer(
                     alpha = overlays.weatherTintAlpha,
                     diagonal = state.condition == DomainWeatherCondition.SHOWERS,
                     ditherPaint = ditherPaint,
+                    scratch = weatherScratch,
                 )
             }
             val sunBreakEff = (overlays.sunBreakAlpha * phaseLight.sunBreakMultiplier).coerceIn(0f, 0.72f)
             if (sunBreakEff > 0.008f) {
-                val pulse = if (isAnimated) 1.0f + 0.045f * sin(timeSec * (2f * PI.toFloat() / 14f)) else 1.0f
+                val pulse = if (isAnimated) {
+                    val sbPhase = computePeriodicPhase(timeSec, 14.0)
+                    1.0f + 0.045f * sin(sbPhase * 2f * PI.toFloat())
+                } else {
+                    1.0f
+                }
                 val sbCenter = Offset(size.width * 0.18f, size.height * 0.42f)
                 val sbRadius = max(size.width * 0.44f, size.height * 0.54f) * pulse
                 val sbCore = if (warmEdge > 0.10f) Color(0xFFFFE0B4) else Color(0xFFF2F8FF)
                 val sbMid = if (warmEdge > 0.10f) Color(0xFFFFB87A) else Color(0xFFBAD4F2)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        0.00f to sbCore.copy(alpha = (0.66f * sunBreakEff).coerceIn(0f, 0.62f)),
-                        0.48f to sbMid.copy(alpha = (0.24f * sunBreakEff).coerceIn(0f, 0.30f)),
-                        0.78f to Color.Transparent,
+                val sbPeak = (0.66f * sunBreakEff).coerceIn(0f, 0.62f)
+                if (sbRadius > 0.5f && sbPeak > 0.004f) {
+                    val sbShader = weatherScratch.getTransformedSunBreakShader(
+                        core = sbCore,
+                        mid = sbMid,
+                        cx = sbCenter.x,
+                        cy = sbCenter.y,
+                        radius = sbRadius,
+                    )
+                    drawDitheredSolarCorona(
                         center = sbCenter,
                         radius = sbRadius,
-                    ),
-                    radius = sbRadius,
-                    center = sbCenter,
-                    blendMode = BlendMode.Screen,
-                )
+                        alpha = sbPeak,
+                        shader = sbShader,
+                        screenXfermode = weatherScratch.screenXfermode,
+                        ditherPaint = ditherPaint,
+                    )
+                }
             }
 
             // 5. Nuvens (cumulus + stormCloud) em esteira contínua unidirecional (BlendMode.SrcOver)
@@ -1289,6 +1317,8 @@ fun MinimalSkyWallpaperLayer(
                     rightSideMask = false,
                     maskPaint = maskPaint,
                     layerPaint = layerPaint,
+                    tintSlot = TintFilterSlot.UPPER_CLOUDS,
+                    scratch = weatherScratch,
                 )
             }
 
@@ -1307,12 +1337,14 @@ fun MinimalSkyWallpaperLayer(
                     alpha = denseAlpha,
                     tintColor = denseTint,
                     durationSec = recipe.stormCloudDurationSec,
-                    timeSec = timeSec + 17f,
+                    timeSec = timeSec + 17.0,
                     isAnimated = isAnimated,
                     paneBAlphaMultiplier = 0.92f,
                     rightSideMask = recipe.stormCloudRightMask,
                     maskPaint = maskPaint,
                     layerPaint = layerPaint,
+                    tintSlot = TintFilterSlot.STORM_CANOPY,
+                    scratch = weatherScratch,
                 )
             }
 
@@ -1329,6 +1361,8 @@ fun MinimalSkyWallpaperLayer(
                     flipX = if (isAnimated) lightningFlipX else recipe.staticLightningFlipX,
                     coreColor = recipe.lightningTintCore,
                     haloColor = recipe.lightningTintHalo,
+                    ditherPaint = ditherPaint,
+                    scratch = weatherScratch,
                 )
             }
 
@@ -1341,12 +1375,14 @@ fun MinimalSkyWallpaperLayer(
                     alpha = overlays.lowMistAlpha,
                     tintColor = mistTint,
                     durationSec = recipe.mistDurationSec,
-                    timeSec = timeSec + 29f,
+                    timeSec = timeSec + 29.0,
                     isAnimated = isAnimated,
                     paneBAlphaMultiplier = 0.90f,
                     rightSideMask = false,
                     maskPaint = maskPaint,
                     layerPaint = layerPaint,
+                    tintSlot = TintFilterSlot.LOW_MIST,
+                    scratch = weatherScratch,
                 )
             }
 
@@ -1399,7 +1435,7 @@ fun MinimalSkyWallpaperLayer(
                             speedYPerSec = 0f,
                             skewDeg = recipe.rainSkewDeg,
                             alpha = effectiveFar,
-                            timeSec = 0f,
+                            timeSec = 0.0,
                             phaseOffsetX = 48f,
                             phaseOffsetY = 24f,
                             matrix = skewMatrix,
@@ -1416,20 +1452,9 @@ fun MinimalSkyWallpaperLayer(
                         drawRainBlock()
                         maskPaint.reset()
                         maskPaint.isAntiAlias = true
-                        maskPaint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
-                        maskPaint.shader = android.graphics.LinearGradient(
-                            0f,
-                            0f,
-                            size.width,
-                            0f,
-                            intArrayOf(
-                                android.graphics.Color.argb(40, 0, 0, 0),
-                                android.graphics.Color.argb(235, 0, 0, 0),
-                                android.graphics.Color.argb(248, 0, 0, 0),
-                            ),
-                            floatArrayOf(0f, 0.50f, 1f),
-                            android.graphics.Shader.TileMode.CLAMP,
-                        )
+                        maskPaint.isDither = true
+                        maskPaint.xfermode = weatherScratch.dstInXfermode
+                        maskPaint.shader = weatherScratch.getTransformedRainRightMaskShader(size.width)
                         native.drawRect(0f, 0f, size.width, size.height, maskPaint)
                         maskPaint.shader = null
                         maskPaint.xfermode = null
@@ -1445,7 +1470,7 @@ fun MinimalSkyWallpaperLayer(
                 val effectiveFar = (overlays.snowFarAlpha * phaseLight.snowMultiplier).coerceIn(0f, 1f)
                 val effectiveNear = (overlays.snowNearAlpha * phaseLight.snowMultiplier).coerceIn(0f, 1f)
                 if (isAnimated) {
-                    val swayFar = sin(timeSec * (2f * PI.toFloat() / 9.0f)) * 26f
+                    val swayFar = sin(computePeriodicPhase(timeSec, 9.0) * 2f * PI.toFloat()) * 26f
                     drawParallaxTiledPrecipitation(
                         tile = snowBmp,
                         tileSizePx = 440f * scaleH,
@@ -1460,7 +1485,7 @@ fun MinimalSkyWallpaperLayer(
                         colorFilter = phaseLight.snowColorFilter,
                     )
                     if (effectiveNear > 0.008f) {
-                        val swayNear = sin(timeSec * (2f * PI.toFloat() / 6.4f) + 1.2f) * 38f
+                        val swayNear = sin(computePeriodicPhase(timeSec, 6.4) * 2f * PI.toFloat() + 1.2f) * 38f
                         drawParallaxTiledPrecipitation(
                             tile = snowBmp,
                             tileSizePx = 760f * scaleH,
@@ -1483,7 +1508,7 @@ fun MinimalSkyWallpaperLayer(
                         speedYPerSec = 0f,
                         skewDeg = SNOW_NATURAL_SKEW_DEG,
                         alpha = effectiveFar,
-                        timeSec = 0f,
+                        timeSec = 0.0,
                         phaseOffsetX = 96f,
                         phaseOffsetY = 40f,
                         matrix = skewMatrix,
@@ -2379,36 +2404,40 @@ private fun DrawScope.drawAtmosphericSkyGradient(
 private fun DrawScope.drawHorizonEdgeGlows(
     dawnAlpha: Float,
     sunsetAlpha: Float,
+    ditherPaint: android.graphics.Paint,
+    scratch: WeatherDrawScratch,
 ) {
     if (dawnAlpha > 0.004f) {
-        val center = Offset(0f, size.height * 0.88f)
+        val cx = 0f
+        val cy = size.height * 0.88f
         val radius = max(size.width * 0.58f, size.height * 0.72f)
-        drawRect(
-            brush = Brush.radialGradient(
-                0.00f to Color(0xFFFFE4A5).copy(alpha = (0.88f * dawnAlpha).coerceIn(0f, 0.60f)),
-                0.30f to Color(0xFFFFA862).copy(alpha = (0.52f * dawnAlpha).coerceIn(0f, 0.40f)),
-                0.60f to Color(0xFFFF766C).copy(alpha = (0.22f * dawnAlpha).coerceIn(0f, 0.22f)),
-                0.85f to Color.Transparent,
-                center = center,
+        val peak = (0.88f * dawnAlpha).coerceIn(0f, 0.60f)
+        if (radius > 0.5f && peak > 0.004f) {
+            drawDitheredSolarCorona(
+                center = Offset(cx, cy),
                 radius = radius,
-            ),
-            blendMode = BlendMode.Screen,
-        )
+                alpha = peak,
+                shader = scratch.getTransformedDawnEdgeShader(cx, cy, radius),
+                screenXfermode = scratch.screenXfermode,
+                ditherPaint = ditherPaint,
+            )
+        }
     }
     if (sunsetAlpha > 0.004f) {
-        val center = Offset(size.width, size.height * 0.88f)
+        val cx = size.width
+        val cy = size.height * 0.88f
         val radius = max(size.width * 0.60f, size.height * 0.74f)
-        drawRect(
-            brush = Brush.radialGradient(
-                0.00f to Color(0xFFFFD680).copy(alpha = (0.90f * sunsetAlpha).coerceIn(0f, 0.60f)),
-                0.32f to Color(0xFFFF8042).copy(alpha = (0.56f * sunsetAlpha).coerceIn(0f, 0.42f)),
-                0.62f to Color(0xFFEB4C62).copy(alpha = (0.24f * sunsetAlpha).coerceIn(0f, 0.24f)),
-                0.86f to Color.Transparent,
-                center = center,
+        val peak = (0.90f * sunsetAlpha).coerceIn(0f, 0.60f)
+        if (radius > 0.5f && peak > 0.004f) {
+            drawDitheredSolarCorona(
+                center = Offset(cx, cy),
                 radius = radius,
-            ),
-            blendMode = BlendMode.Screen,
-        )
+                alpha = peak,
+                shader = scratch.getTransformedSunsetEdgeShader(cx, cy, radius),
+                screenXfermode = scratch.screenXfermode,
+                ditherPaint = ditherPaint,
+            )
+        }
     }
 }
 
@@ -2417,121 +2446,120 @@ private fun DrawScope.drawPhotographicSunLayers(
     sunDayBitmap: ImageBitmap?,
     sunGoldenBitmap: ImageBitmap?,
     phaseLight: PhaseLightCalibration,
-    raysVis: Float,
-    timeSec: Float,
+    timeSec: Double,
     isAnimated: Boolean,
+    ditherPaint: android.graphics.Paint,
     maskPaint: android.graphics.Paint,
     layerPaint: android.graphics.Paint,
+    shaderCache: SolarCoronaShaderCache,
 ) {
     val center = Offset(spec.xNorm * size.width, spec.yNorm * size.height)
     val refScale = (size.height / 1080f).coerceAtLeast(0.55f)
     val gw = spec.goldenWeight.coerceIn(0f, 1f)
 
-    // Corona dupla animada (escala 0.96 <-> 1.07 e opacidade orgânica ~7.2s e ~12.4s em Animado)
-    val pulseA = if (isAnimated) sin(timeSec * (2f * PI.toFloat() / 7.2f)) else 0f
-    val pulseB = if (isAnimated) sin(timeSec * (2f * PI.toFloat() / 12.4f) + 1.4f) else 0f
-    val coronaScaleA = 1.015f + 0.055f * pulseA
-    val coronaScaleB = 1.005f - 0.045f * pulseB
-    val coronaAlphaMultA = 0.94f + 0.20f * pulseA
-    val coronaAlphaMultB = 0.94f - 0.16f * pulseB
-
+    // Dupla corona atmosférica DSLR puramente circular (isDither = true, decaimento exponencial
+    // suave 0.00 -> 1.0, 0.15 -> 0.55, 0.35 -> 0.22, 0.62 -> 0.06, 1.00 -> 0.0, zero alocações/frame)
+    val pulse = resolveSolarAtmospherePulse(timeSec = timeSec, isAnimated = isAnimated)
     val coronaBase = (spec.edgeFade * spec.haloVisibility * phaseLight.coronaMultiplier).coerceIn(0f, 0.96f)
     if (coronaBase > 0.005f) {
-        val radiusB = 360f * refScale * (1.22f - spec.elevationNorm * 0.28f) * coronaScaleB
-        drawCircle(
-            brush = Brush.radialGradient(
-                0.00f to phaseLight.coronaColorB.copy(alpha = (0.34f * coronaBase * coronaAlphaMultB).coerceIn(0f, 0.48f)),
-                0.42f to phaseLight.coronaColorB.copy(alpha = (0.14f * coronaBase * coronaAlphaMultB).coerceIn(0f, 0.24f)),
-                0.68f to Color.Transparent,
+        // Difusão atmosférica exterior ampla (respiração lenta dessincronizada ~16.2s + leve variação de calor)
+        val radiusOuter = SUN_OUTER_CORONA_BASE_RADIUS_PX * refScale *
+            (1.22f - spec.elevationNorm * 0.24f) * pulse.outerScale
+        val alphaOuter = (0.26f * coronaBase * pulse.outerAlphaMult).coerceIn(0f, 0.34f)
+        if (radiusOuter > 0.5f && alphaOuter > 0.004f) {
+            val outerShader = shaderCache.getTransformedOuterCoronaShader(
+                baseColor = phaseLight.coronaColorB,
+                warmColor = phaseLight.coronaOuterWarmColor,
+                warmthFactor = pulse.outerWarmth,
+                centerX = center.x,
+                centerY = center.y,
+                radius = radiusOuter,
+            )
+            drawDitheredSolarCorona(
                 center = center,
-                radius = radiusB,
-            ),
-            radius = radiusB,
-            center = center,
-            blendMode = BlendMode.Screen,
-        )
+                radius = radiusOuter,
+                alpha = alphaOuter,
+                shader = outerShader,
+                screenXfermode = shaderCache.screenXfermode,
+                ditherPaint = ditherPaint,
+            )
+        }
 
-        val radiusA = 185f * refScale * (1.16f - spec.elevationNorm * 0.22f) * coronaScaleA
-        drawCircle(
-            brush = Brush.radialGradient(
-                0.00f to phaseLight.coronaColorA.copy(alpha = (0.58f * coronaBase * coronaAlphaMultA).coerceIn(0f, 0.68f)),
-                0.38f to phaseLight.coronaColorA.copy(alpha = (0.22f * coronaBase * coronaAlphaMultA).coerceIn(0f, 0.34f)),
-                0.64f to Color.Transparent,
+        // Corona interior quente (branco-dourado de dia / âmbar nas horas douradas, pulso lento ~10.2s)
+        val radiusInner = SUN_INNER_CORONA_BASE_RADIUS_PX * refScale *
+            (1.16f - spec.elevationNorm * 0.22f) * pulse.innerScale
+        val alphaInner = (0.52f * coronaBase * pulse.innerAlphaMult).coerceIn(0f, 0.62f)
+        if (radiusInner > 0.5f && alphaInner > 0.004f) {
+            val innerShader = shaderCache.getTransformedInnerCoronaShader(
+                color = phaseLight.coronaColorA,
+                centerX = center.x,
+                centerY = center.y,
+                radius = radiusInner,
+            )
+            drawDitheredSolarCorona(
                 center = center,
-                radius = radiusA,
-            ),
-            radius = radiusA,
-            center = center,
-            blendMode = BlendMode.Screen,
-        )
-    }
-
-    // Raios atmosféricos muito largos e difusos (apenas Animado + fases solares + climas abertos/aguaceiros)
-    if (isAnimated && raysVis > 0.01f && phaseLight.raysMultiplier > 0.01f) {
-        drawAnimatedSunRays(
-            center = center,
-            color = phaseLight.raysColor,
-            alpha = (raysVis * phaseLight.raysMultiplier * spec.edgeFade * 0.24f).coerceIn(0f, 0.28f),
-            timeSec = timeSec,
-        )
+                radius = radiusInner,
+                alpha = alphaInner,
+                shader = innerShader,
+                screenXfermode = shaderCache.screenXfermode,
+                ditherPaint = ditherPaint,
+            )
+        }
     }
 
     val discVis = (spec.edgeFade * spec.discVisibility).coerceIn(0f, 1f)
     if (discVis <= 0.005f) return
 
-    // Sprites fotográficos do Sol com máscara radial circular limpa (zero bordas quadradas)
+    // Sprites fotográficos do Sol mais compactos (~25%–26% menores) com máscara radial exponencial
     val sunScale = 1.14f - spec.elevationNorm * 0.24f
-    val dayAlpha = (spec.dayWeight * discVis).coerceIn(0f, 1f)
+    val dayAlpha = (spec.dayWeight * discVis * SUN_DAY_SPRITE_ALPHA).coerceIn(0f, 1f)
     if (sunDayBitmap != null && dayAlpha > 0.005f) {
         drawCircularMaskedCelestialSprite(
             bitmap = sunDayBitmap,
             center = center,
-            sidePx = 360f * refScale * sunScale,
+            sidePx = SUN_DAY_BASE_SIDE_PX * refScale * sunScale,
             alpha = dayAlpha,
             isMoon = false,
             maskPaint = maskPaint,
             layerPaint = layerPaint,
+            maskSlot = CelestialMaskSlot.SUN_DAY,
+            shaderCache = shaderCache,
         )
     }
-    val goldenAlpha = (spec.goldenWeight * discVis).coerceIn(0f, 1f)
+    val goldenAlpha = (spec.goldenWeight * discVis * SUN_GOLDEN_SPRITE_ALPHA).coerceIn(0f, 1f)
     if (sunGoldenBitmap != null && goldenAlpha > 0.005f) {
         drawCircularMaskedCelestialSprite(
             bitmap = sunGoldenBitmap,
             center = center,
-            sidePx = 500f * refScale * sunScale,
+            sidePx = SUN_GOLDEN_BASE_SIDE_PX * refScale * sunScale,
             alpha = goldenAlpha,
             isMoon = false,
             maskPaint = maskPaint,
             layerPaint = layerPaint,
+            maskSlot = CelestialMaskSlot.SUN_GOLDEN,
+            shaderCache = shaderCache,
         )
     }
 
-    // Núcleo solar incandescente (sunCore) — garante presença limpa contra céu claro
+    // Núcleo solar incandescente compacto (~25% menor, isDither = true, sem rebordo circular duro)
     val coreScale = 1.16f - spec.elevationNorm * 0.24f
-    val coreRadius = 38f * refScale * coreScale
-    val coreMid = Color(
-        red = (248 + gw * 7f) / 255f,
-        green = (252 - gw * 22f) / 255f,
-        blue = (255 - gw * 95f) / 255f,
-    )
-    val coreEdge = Color(
-        red = (225 + gw * 30f) / 255f,
-        green = (244 - gw * 56f) / 255f,
-        blue = (255 - gw * 165f) / 255f,
-    )
-    drawCircle(
-        brush = Brush.radialGradient(
-            0.00f to Color.White.copy(alpha = discVis),
-            0.28f to coreMid.copy(alpha = 0.96f * discVis),
-            0.48f to coreEdge.copy(alpha = 0.68f * discVis),
-            0.68f to Color.Transparent,
+    val coreRadius = SUN_CORE_BASE_RADIUS_PX * refScale * coreScale
+    if (coreRadius > 0.5f) {
+        val coreShader = shaderCache.getTransformedCoreShader(
+            goldenWeight = gw,
+            centerX = center.x,
+            centerY = center.y,
+            radius = coreRadius,
+        )
+        drawDitheredSolarCorona(
             center = center,
             radius = coreRadius,
-        ),
-        radius = coreRadius,
-        center = center,
-        blendMode = BlendMode.Screen,
-    )
+            alpha = discVis,
+            shader = coreShader,
+            screenXfermode = shaderCache.screenXfermode,
+            ditherPaint = ditherPaint,
+        )
+    }
 }
 
 private fun DrawScope.drawSunBreakthrough(
@@ -2622,10 +2650,13 @@ private fun DrawScope.drawPhotographicMoonWithOcclusion(
     isSouthernHemisphere: Boolean,
     localSkyColor: Color,
     loadedMoon: LoadedMoonBitmap?,
-    timeSec: Float,
+    timeSec: Double,
     isAnimated: Boolean,
+    ditherPaint: android.graphics.Paint,
     maskPaint: android.graphics.Paint,
     layerPaint: android.graphics.Paint,
+    shaderCache: SolarCoronaShaderCache,
+    scratch: WeatherDrawScratch,
 ) {
     if (alpha <= 0.005f) return
 
@@ -2645,8 +2676,8 @@ private fun DrawScope.drawPhotographicMoonWithOcclusion(
         center = center,
     )
 
-    // 2. Luar atmosférico frio com respiração suave (~14s em Animado, zero bordas quadradas)
-    val moonPulse = if (isAnimated) sin(timeSec * (2f * PI.toFloat() / 14.5f)) else 0f
+    // 2. Luar atmosférico frio com respiração suave (~14s em Animado, zero alocações/frame)
+    val moonPulse = if (isAnimated) sin(computePeriodicPhase(timeSec, 14.5) * 2f * PI.toFloat()) else 0f
     val clampedIllum = illumination.coerceIn(0.08f, 1f)
     val haloScale = (loadedMoon?.haloScale ?: 1f) * (1.0f + 0.055f * moonPulse)
     val haloShiftX = (orientation.effectiveHaloXFraction - 0.50f) * spriteSizePx * 0.45f
@@ -2654,24 +2685,24 @@ private fun DrawScope.drawPhotographicMoonWithOcclusion(
     val glowRadius = discRadiusPx * 3.4f * haloScale
     val glowPeak = (0.24f * alpha * (0.24f + 0.76f * clampedIllum) * (0.94f + 0.14f * moonPulse))
         .coerceIn(0f, 0.28f)
-    drawCircle(
-        brush = Brush.radialGradient(
-            0.00f to Color(0xFFD2E4FF).copy(alpha = glowPeak),
-            0.28f to Color(0xFFA5C8F8).copy(alpha = glowPeak * 0.48f),
-            0.54f to Color(0xFF78A0E1).copy(alpha = glowPeak * 0.14f),
-            0.68f to Color.Transparent,
+    if (glowRadius > 0.5f && glowPeak > 0.004f) {
+        drawDitheredSolarCorona(
             center = haloCenter,
             radius = glowRadius,
-        ),
-        radius = glowRadius,
-        center = haloCenter,
-        blendMode = BlendMode.Screen,
-    )
+            alpha = glowPeak,
+            shader = scratch.getTransformedMoonHaloShader(haloCenter.x, haloCenter.y, glowRadius),
+            screenXfermode = scratch.screenXfermode,
+            ditherPaint = ditherPaint,
+        )
+    }
 
     // 3. Sprite fotográfico real da fase lunar com máscara radial circular limpa (zero bordas quadradas)
     if (loadedMoon != null) {
         val moonTint = if (warmth > 0.04f) {
-            ColorFilter.tint(lerp(Color.White, Color(0xFFFFE1B8), warmth * 0.42f), BlendMode.Modulate)
+            scratch.getModulateColorFilter(
+                TintFilterSlot.MOON,
+                lerp(Color.White, Color(0xFFFFE1B8), warmth * 0.42f),
+            )
         } else {
             null
         }
@@ -2690,6 +2721,8 @@ private fun DrawScope.drawPhotographicMoonWithOcclusion(
                 colorFilter = moonTint,
                 maskPaint = maskPaint,
                 layerPaint = layerPaint,
+                maskSlot = CelestialMaskSlot.MOON,
+                shaderCache = shaderCache,
             )
         }
     }
@@ -2755,36 +2788,66 @@ internal fun DrawScope.drawPhotographicLightning(
     flipX: Boolean,
     coreColor: Color = Color(0xFFC6E2FF),
     haloColor: Color = Color(0xFF84B2FA),
+    ditherPaint: android.graphics.Paint? = null,
+    scratch: WeatherDrawScratch? = null,
 ) {
     // Clarão reativo subtil (0.08–0.16) que ilumina brevemente nuvens e precipitação
     val clampedReactive = reactiveFlashAlpha.coerceIn(0f, 0.18f)
     if (clampedReactive > 0.004f) {
-        drawRect(
-            brush = Brush.radialGradient(
-                0.00f to coreColor.copy(alpha = clampedReactive),
-                0.54f to haloColor.copy(alpha = clampedReactive * 0.46f),
-                0.88f to Color.Transparent,
-                center = Offset(size.width * (0.50f + offsetXFraction * 0.5f), size.height * 0.24f),
-                radius = max(size.width * 0.85f, size.height * 0.72f),
-            ),
-            blendMode = BlendMode.Screen,
-        )
+        val rCx = size.width * (0.50f + offsetXFraction * 0.5f)
+        val rCy = size.height * 0.24f
+        val rRadius = max(size.width * 0.85f, size.height * 0.72f)
+        if (ditherPaint != null && scratch != null && rRadius > 0.5f) {
+            drawDitheredScreenRectGlow(
+                width = size.width,
+                height = size.height,
+                alpha = clampedReactive,
+                shader = scratch.getTransformedLightningReactiveShader(coreColor, haloColor, rCx, rCy, rRadius),
+                screenXfermode = scratch.screenXfermode,
+                ditherPaint = ditherPaint,
+            )
+        } else {
+            drawRect(
+                brush = Brush.radialGradient(
+                    0.00f to coreColor.copy(alpha = clampedReactive),
+                    0.54f to haloColor.copy(alpha = clampedReactive * 0.46f),
+                    0.88f to Color.Transparent,
+                    center = Offset(rCx, rCy),
+                    radius = rRadius,
+                ),
+                blendMode = BlendMode.Screen,
+            )
+        }
     }
 
     val clampedAmbient = ambientAlpha.coerceIn(0f, 1f)
     if (clampedAmbient > 0.01f) {
         val glowCenterX = (0.50f + offsetXFraction * 0.9f).coerceIn(0.18f, 0.82f) * size.width
-        drawRect(
-            brush = Brush.radialGradient(
-                0.00f to coreColor.copy(alpha = (clampedAmbient * 0.56f).coerceIn(0f, 0.58f)),
-                0.44f to haloColor.copy(alpha = (clampedAmbient * 0.24f).coerceIn(0f, 0.28f)),
-                0.74f to Color.Transparent,
-                center = Offset(glowCenterX, size.height * 0.28f),
-                radius = size.width * 0.48f,
-            ),
-            size = Size(size.width, size.height * 0.78f),
-            blendMode = BlendMode.Screen,
-        )
+        val glowCenterY = size.height * 0.28f
+        val glowRadius = size.width * 0.48f
+        val glowPeak = (clampedAmbient * 0.56f).coerceIn(0f, 0.58f)
+        if (ditherPaint != null && scratch != null && glowRadius > 0.5f) {
+            drawDitheredScreenRectGlow(
+                width = size.width,
+                height = size.height * 0.78f,
+                alpha = glowPeak,
+                shader = scratch.getTransformedLightningAmbientShader(coreColor, haloColor, glowCenterX, glowCenterY, glowRadius),
+                screenXfermode = scratch.screenXfermode,
+                ditherPaint = ditherPaint,
+            )
+        } else {
+            drawRect(
+                brush = Brush.radialGradient(
+                    0.00f to coreColor.copy(alpha = glowPeak),
+                    0.44f to haloColor.copy(alpha = (clampedAmbient * 0.24f).coerceIn(0f, 0.28f)),
+                    0.74f to Color.Transparent,
+                    center = Offset(glowCenterX, glowCenterY),
+                    radius = glowRadius,
+                ),
+                size = Size(size.width, size.height * 0.78f),
+                blendMode = BlendMode.Screen,
+            )
+        }
     }
 
     val clampedBolt = boltAlpha.coerceIn(0f, 1f)
@@ -2833,7 +2896,7 @@ internal fun DrawScope.drawParallaxTiledPrecipitation(
     speedYPerSec: Float,
     skewDeg: Float,
     alpha: Float,
-    timeSec: Float,
+    timeSec: Double,
     phaseOffsetX: Float,
     phaseOffsetY: Float,
     matrix: Matrix,
@@ -2845,10 +2908,11 @@ internal fun DrawScope.drawParallaxTiledPrecipitation(
     if (clampedAlpha <= 0.005f || tileSizePx < 32f || size.width <= 0f || size.height <= 0f) return
 
     val tileSide = tileSizePx.roundToInt().coerceAtLeast(32)
-    val rawOffsetX = (phaseOffsetX + timeSec * speedXPerSec) % tileSide
-    val rawOffsetY = (phaseOffsetY + timeSec * speedYPerSec) % tileSide
-    val startX = (if (rawOffsetX > 0f) rawOffsetX - tileSide else rawOffsetX) - tileSide
-    val startY = (if (rawOffsetY > 0f) rawOffsetY - tileSide else rawOffsetY) - tileSide
+    val tileSideD = tileSide.toDouble()
+    val wrappedX = (((phaseOffsetX.toDouble() + timeSec * speedXPerSec.toDouble()) % tileSideD) + tileSideD) % tileSideD
+    val wrappedY = (((phaseOffsetY.toDouble() + timeSec * speedYPerSec.toDouble()) % tileSideD) + tileSideD) % tileSideD
+    val startX = (wrappedX - tileSideD).toFloat() - tileSide
+    val startY = (wrappedY - tileSideD).toFloat() - tileSide
     val endX = size.width + tileSide
     val endY = size.height + tileSide
 
@@ -2905,7 +2969,7 @@ internal fun DrawScope.drawParallaxTiledPrecipitation(
 private fun DrawScope.drawMinimalSkyStars(
     stars: List<SkyStar>,
     visibility: Float,
-    timeSec: Float,
+    timeSec: Double,
     twinkleEnabled: Boolean,
 ) {
     val w = size.width
@@ -2915,7 +2979,8 @@ private fun DrawScope.drawMinimalSkyStars(
         val horizonFade = 1f - ((star.yFraction - 0.44f) / 0.36f).coerceIn(0f, 1f)
         if (horizonFade <= 0.02f) continue
         val twinkle = if (twinkleEnabled) {
-            0.76f + 0.24f * sin(timeSec * star.twinkleSpeed + star.twinklePhase)
+            val angle = ((timeSec * star.twinkleSpeed.toDouble() + star.twinklePhase.toDouble()) % (2.0 * PI))
+            0.76f + 0.24f * sin(angle).toFloat()
         } else {
             0.90f
         }

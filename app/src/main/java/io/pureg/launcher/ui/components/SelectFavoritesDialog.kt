@@ -216,7 +216,11 @@ private fun ColumnScope.SelectFavoritesContent(
             verticalArrangement = Arrangement.spacedBy(6.dp),
             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
         ) {
-            items(sortedApps, key = { it.packageName }) { app ->
+            items(
+                items = sortedApps,
+                key = { it.packageName },
+                contentType = { "favorite_option_row" },
+            ) { app ->
                 val isFirstApp = sortedApps.firstOrNull()?.packageName == app.packageName
                 val isSelected = app.packageName in selectedPackages
                 val rowRadius = if (scheme.profile.isGlass) 16.dp else scheme.chipRadius

@@ -347,6 +347,7 @@ fun GlassHomeDock(
                             itemsIndexed(
                                 items = favoriteApps,
                                 key = { _, app -> app.packageName },
+                                contentType = { _, _ -> "glass_favorite_app" },
                             ) { index, app ->
                                 val upTarget = if (
                                     hasTopRightCard &&

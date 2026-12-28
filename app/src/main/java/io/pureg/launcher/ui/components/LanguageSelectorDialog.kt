@@ -111,6 +111,7 @@ fun LanguageSelectorDialog(
             itemsIndexed(
                 items = entries,
                 key = { _, entry -> entry.tag.ifEmpty { "auto" } },
+                contentType = { _, _ -> "language_option_row" },
             ) { index, entry ->
                 val isSelected = entry.tag == normalizedSelectedTag
                 LanguageDialogOptionItem(

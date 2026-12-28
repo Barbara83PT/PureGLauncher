@@ -243,6 +243,7 @@ fun CitySearchAutocompleteSection(
                     itemsIndexed(
                         items = suggestions,
                         key = { idx, city -> "${city.name}_${city.admin1}_${city.country}_$idx" },
+                        contentType = { _, _ -> "city_suggestion_row" },
                     ) { idx, city ->
                         val isSelectedCurrent = currentCity.isNotBlank() &&
                             city.name.equals(currentCity.trim(), ignoreCase = true)

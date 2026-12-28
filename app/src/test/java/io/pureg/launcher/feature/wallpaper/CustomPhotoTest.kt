@@ -10,6 +10,8 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperUiState
 import io.pureg.launcher.feature.wallpaper.ui.NIGHT_DIMMING_ALPHA
+import io.pureg.launcher.feature.wallpaper.ui.computeConveyorPaneGeometry
+import io.pureg.launcher.feature.wallpaper.ui.computePeriodicPhase
 import io.pureg.launcher.feature.wallpaper.ui.resolveCustomPhotoNightDimmingAlpha
 import io.pureg.launcher.feature.wallpaper.ui.resolveCustomPhotoOverlaySpec
 import io.pureg.launcher.feature.wallpaper.ui.resolveCustomPhotoSolarGlowOriginX
@@ -348,5 +350,22 @@ class CustomPhotoTest {
             .substringBefore("private val customPhotoUploadServer")
         assertTrue("Fallback de foto inválida deve limpar metadados", fallbackBlock.contains("clearCustomPhotoMetadata()"))
         assertTrue("Fallback de foto inválida deve sinalizar aviso breve", fallbackBlock.contains("customPhotoFallbackErrorNonceFlow"))
+    }
+
+    @Test
+    fun `Mode B continuous clock and conveyor never reset on weather changes or wrap inside viewport`() {
+        val customSrc = listOf(
+            File("app/src/main/java/io/pureg/launcher/feature/wallpaper/ui/CustomPhotoWeatherLayer.kt"),
+            File("src/main/java/io/pureg/launcher/feature/wallpaper/ui/CustomPhotoWeatherLayer.kt"),
+        ).first { it.exists() }.readText()
+        assertFalse("Modo B não deve aplicar módulo fixo global % 14_400f", customSrc.contains("% 14_400f"))
+        assertTrue("Modo B deve usar acumulador monotónico Double", customSrc.contains("mutableDoubleStateOf(0.0)"))
+        assertTrue("Modo B deve chavear o relógio apenas em (isAnimated, lifecycleOwner)", customSrc.contains("LaunchedEffect(isAnimated, lifecycleOwner)"))
+        assertTrue("Modo B deve pausar o relógio em ON_STOP", customSrc.contains("repeatOnLifecycle(Lifecycle.State.STARTED)"))
+
+        val start = computeConveyorPaneGeometry(1280f, computePeriodicPhase(0.0, 150.0))
+        val end = computeConveyorPaneGeometry(1280f, 1f)
+        assertTrue(start.rightPx <= 0.01f)
+        assertTrue(end.leftPx >= 1279.99f)
     }
 }

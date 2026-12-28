@@ -417,6 +417,7 @@ fun WeatherForecastSideSheet(
                                     items(
                                         count = state.hourly.size,
                                         key = { idx -> "hour_$idx" },
+                                        contentType = { "hourly_forecast_card" },
                                     ) { idx ->
                                         val hour = state.hourly[idx]
                                         HourlyForecastCard(
@@ -472,6 +473,7 @@ fun WeatherForecastSideSheet(
                             items(
                                 count = dayPairs.size,
                                 key = { idx -> "day_pair_$idx" },
+                                contentType = { "daily_forecast_pair" },
                             ) { pairIdx ->
                                 val pair = dayPairs[pairIdx]
                                 Row(

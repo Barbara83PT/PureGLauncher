@@ -81,11 +81,58 @@ class DynamicMediaIslandEqualizerTest {
     }
 
     @Test
+    fun `marquee GPU desativa scroll para texto curto e faz loop continuo sem saltos para texto longo`() {
+        assertEquals(48f, MARQUEE_GAP_DP, 0.001f)
+        assertTrue(MARQUEE_VELOCITY_DP_PER_SEC in 28f..34f)
+        assertEquals(14f, MARQUEE_FADE_EDGE_DP, 0.001f)
+        assertEquals(1500L, MARQUEE_INITIAL_PAUSE_MS)
+
+        // Texto curto (<= container): estático, zero scroll, zero fade
+        val exactFit = computeMarqueeLoopSpec(textWidthPx = 120, containerWidthPx = 120, gapPx = 48f)
+        assertFalse(exactFit.shouldScroll)
+        assertEquals(0f, exactFit.cycleDistancePx, 0.0001f)
+
+        val shortText = computeMarqueeLoopSpec(textWidthPx = 80, containerWidthPx = 150, gapPx = 48f)
+        assertFalse(shortText.shouldScroll)
+        assertEquals(0f, shortText.cycleDistancePx, 0.0001f)
+
+        // Texto longo (> container): loop contínuo = textWidth + gap
+        val longText = computeMarqueeLoopSpec(textWidthPx = 300, containerWidthPx = 140, gapPx = 48f)
+        assertTrue(longText.shouldScroll)
+        assertEquals(348f, longText.cycleDistancePx, 0.0001f)
+        assertEquals(48f, longText.gapPx, 0.0001f)
+
+        // Velocidade constante linear subpixel + wrap contínuo sem salto
+        val v = 64f
+        assertEquals(0f, computeMarqueeOffsetPx(0f, v, longText.cycleDistancePx), 0.0001f)
+        assertEquals(32f, computeMarqueeOffsetPx(0.5f, v, longText.cycleDistancePx), 0.0001f)
+        val justAfterCycle = computeMarqueeOffsetPx(longText.cycleDistancePx / v + 0.1f, v, longText.cycleDistancePx)
+        assertEquals(6.4f, justAfterCycle, 0.001f)
+
+        // Progresso do fade inicial: 0 no início (primeira letra nítida), 1 após avançar fadeEdgePx
+        assertEquals(0f, computeMarqueeFadeProgress(0f, fadeEdgePx = 28f), 0.0001f)
+        assertEquals(0.5f, computeMarqueeFadeProgress(14f, fadeEdgePx = 28f), 0.0001f)
+        assertEquals(1f, computeMarqueeFadeProgress(40f, fadeEdgePx = 28f), 0.0001f)
+
+        // Reset ao mudar de faixa
+        val trackA = "Track A" to "Artist A · App"
+        val trackB = "Track B" to "Artist B · App"
+        assertTrue(shouldResetMarqueeOnTrackChange(null, trackA))
+        assertFalse(shouldResetMarqueeOnTrackChange(trackA, trackA))
+        assertTrue(shouldResetMarqueeOnTrackChange(trackA, trackB))
+    }
+
+    @Test
     fun `contrato estrutural sem InfiniteTransition nem accentSequence inseguro`() {
         val root = generateSequence(File(".").canonicalFile) { it.parentFile }
             .first { File(it, "app/src/main/java/io/pureg/launcher/ui/components/DynamicMediaIsland.kt").exists() }
         val src = File(root, "app/src/main/java/io/pureg/launcher/ui/components/DynamicMediaIsland.kt").readText()
-        assertTrue(src.contains("basicMarquee("))
+        assertFalse("basicMarquee deve ser substituído por SmoothGpuMarqueeText", src.contains("basicMarquee("))
+        assertTrue(src.contains("SmoothGpuMarqueeText("))
+        assertTrue(src.contains("Constraints.Infinity"))
+        assertTrue(src.contains("CompositingStrategy.Offscreen"))
+        assertTrue(src.contains("BlendMode.DstIn"))
+        assertTrue(src.contains("repeatOnLifecycle(Lifecycle.State.STARTED)"))
         assertTrue(src.contains("barFractionStates[index].value"))
         assertTrue(src.contains("lockedCollapsedWidthPx"))
         assertTrue(src.contains("220.dp"))

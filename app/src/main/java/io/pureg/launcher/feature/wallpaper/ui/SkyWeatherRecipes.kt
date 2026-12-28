@@ -1,6 +1,7 @@
 package io.pureg.launcher.feature.wallpaper.ui
 
 import android.graphics.LinearGradient
+import android.graphics.Matrix as AndroidMatrix
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
@@ -39,7 +40,6 @@ import kotlin.random.Random
 internal data class WeatherClimateRecipe(
     val celestialVis: Float,
     val coronaVis: Float,
-    val raysVis: Float,
     val horizonVis: Float,
     val starVis: Float,
     val clearBreathe: Boolean,
@@ -90,13 +90,12 @@ internal data class PhaseLightCalibration(
     val snowMultiplier: Float,
     val hailMultiplier: Float,
     val coronaMultiplier: Float,
-    val raysMultiplier: Float,
     val horizonGlowAlpha: Float,
     val horizonGlowColorA: Color,
     val horizonGlowColorB: Color,
     val coronaColorA: Color,
     val coronaColorB: Color,
-    val raysColor: Color,
+    val coronaOuterWarmColor: Color,
     val precipColorFilter: ColorFilter,
     val snowColorFilter: ColorFilter,
     val hailColorFilter: ColorFilter,
@@ -126,7 +125,7 @@ internal data class ShootingStarState(
     val dx: Float,
     val dy: Float,
     val tailFraction: Float,
-    val startTimeSec: Float,
+    val startTimeSec: Double,
     val durationSec: Float,
     val peakAlpha: Float,
 )
@@ -168,7 +167,6 @@ internal fun resolveWeatherClimateRecipe(condition: DomainWeatherCondition): Wea
         DomainWeatherCondition.CLEAR -> WeatherClimateRecipe(
             celestialVis = 1.00f,
             coronaVis = 0.98f,
-            raysVis = 0.88f,
             horizonVis = 1.00f,
             starVis = 1.00f,
             clearBreathe = true,
@@ -211,7 +209,6 @@ internal fun resolveWeatherClimateRecipe(condition: DomainWeatherCondition): Wea
         DomainWeatherCondition.PARTLY_CLOUDY -> WeatherClimateRecipe(
             celestialVis = 0.92f,
             coronaVis = 0.88f,
-            raysVis = 0.92f,
             horizonVis = 0.86f,
             starVis = 0.78f,
             clearBreathe = true,
@@ -254,7 +251,6 @@ internal fun resolveWeatherClimateRecipe(condition: DomainWeatherCondition): Wea
         DomainWeatherCondition.OVERCAST -> WeatherClimateRecipe(
             celestialVis = 0.62f,
             coronaVis = 0.34f,
-            raysVis = 0f,
             horizonVis = 0.36f,
             starVis = 0f,
             clearBreathe = false,
@@ -297,7 +293,6 @@ internal fun resolveWeatherClimateRecipe(condition: DomainWeatherCondition): Wea
         DomainWeatherCondition.FOG -> WeatherClimateRecipe(
             celestialVis = 0.56f,
             coronaVis = 0.34f,
-            raysVis = 0f,
             horizonVis = 0.36f,
             starVis = 0f,
             clearBreathe = false,
@@ -340,7 +335,6 @@ internal fun resolveWeatherClimateRecipe(condition: DomainWeatherCondition): Wea
         DomainWeatherCondition.LIGHT_RAIN -> WeatherClimateRecipe(
             celestialVis = 0.52f,
             coronaVis = 0.28f,
-            raysVis = 0f,
             horizonVis = 0.22f,
             starVis = 0f,
             clearBreathe = false,
@@ -384,7 +378,6 @@ internal fun resolveWeatherClimateRecipe(condition: DomainWeatherCondition): Wea
             // Redução de ~35% face ao difuso (0.44 * 0.65 ≈ 0.29) para teto mais carregado
             celestialVis = 0.29f,
             coronaVis = 0.18f,
-            raysVis = 0f,
             horizonVis = 0.16f,
             starVis = 0f,
             clearBreathe = false,
@@ -427,7 +420,6 @@ internal fun resolveWeatherClimateRecipe(condition: DomainWeatherCondition): Wea
         DomainWeatherCondition.SHOWERS -> WeatherClimateRecipe(
             celestialVis = 0.76f,
             coronaVis = 0.72f,
-            raysVis = 0.82f,
             horizonVis = 0.62f,
             starVis = 0f,
             clearBreathe = false,
@@ -470,7 +462,6 @@ internal fun resolveWeatherClimateRecipe(condition: DomainWeatherCondition): Wea
         DomainWeatherCondition.SNOW -> WeatherClimateRecipe(
             celestialVis = 0.54f,
             coronaVis = 0.28f,
-            raysVis = 0f,
             horizonVis = 0.24f,
             starVis = 0f,
             clearBreathe = false,
@@ -514,7 +505,6 @@ internal fun resolveWeatherClimateRecipe(condition: DomainWeatherCondition): Wea
             // Redução de ~35% (0.40 * 0.65 ≈ 0.26) para tempestade carregada
             celestialVis = 0.26f,
             coronaVis = 0.14f,
-            raysVis = 0f,
             horizonVis = 0.14f,
             starVis = 0f,
             clearBreathe = false,
@@ -558,7 +548,6 @@ internal fun resolveWeatherClimateRecipe(condition: DomainWeatherCondition): Wea
             // Redução de ~35% (0.36 * 0.65 ≈ 0.23) para tempestade severa com granizo
             celestialVis = 0.23f,
             coronaVis = 0.12f,
-            raysVis = 0f,
             horizonVis = 0.12f,
             starVis = 0f,
             clearBreathe = false,
@@ -607,7 +596,6 @@ internal fun resolvePhaseLightCalibration(
     solarElevationDeg: Float,
     isSolarAfternoon: Boolean,
 ): PhaseLightCalibration {
-    val isNight = solarElevationDeg <= -6f
     val nightFactor = recipeSmoothstep(-2f, -12f, solarElevationDeg)
     val warmBell = recipeSmoothstep(-5f, 3f, solarElevationDeg) *
         (1f - recipeSmoothstep(8f, 22f, solarElevationDeg))
@@ -618,7 +606,6 @@ internal fun resolvePhaseLightCalibration(
     val snowMult = recipeLerp(0.96f, 0.74f, nightFactor)
     val hailMult = recipeLerp(0.98f, 0.84f, nightFactor)
     val coronaMult = recipeLerp(0.86f, 0.64f, nightFactor) * recipeLerp(1.0f, 1.16f, warmBell)
-    val raysMult = if (isNight) 0f else recipeLerp(0.78f, 1.04f, warmBell) * (1f - nightFactor)
 
     // Color grading subtil por fase via ColorMatrix (dourado no pôr/nascer do sol, azulado à noite)
     val precipR = recipeLerp(1.00f, 0.76f, nightFactor) + warmBell * 0.14f
@@ -680,17 +667,34 @@ internal fun resolvePhaseLightCalibration(
         warmBell * 0.45f,
     )
 
-    val coronaColorA = when {
-        nightFactor > 0.55f -> Color(0xFFDCEBFF)
-        warmBell > 0.25f -> Color(0xFFFFC87E)
-        else -> Color(0xFFFFFBE8)
-    }
-    val coronaColorB = when {
-        nightFactor > 0.55f -> Color(0xFF8AB2F0)
-        warmBell > 0.25f -> Color(0xFFFF8852)
-        else -> Color(0xFFD6EEFF)
-    }
-    val raysColor = if (warmBell > 0.25f) Color(0xFFFFC478) else Color(0xFFFFF6D8)
+    // Coronas contínuas interpoladas suavemente (branco-dourado de dia / âmbar no Amanhecer, Fim de Tarde e Pôr do Sol)
+    val coronaColorA = androidx.compose.ui.graphics.lerp(
+        androidx.compose.ui.graphics.lerp(
+            Color(0xFFFFF0CA),
+            Color(0xFFDCEBFF),
+            nightFactor,
+        ),
+        if (isSolarAfternoon) Color(0xFFFFB054) else Color(0xFFFFC06A),
+        warmBell,
+    )
+    val coronaColorB = androidx.compose.ui.graphics.lerp(
+        androidx.compose.ui.graphics.lerp(
+            Color(0xFFF6E7C8),
+            Color(0xFF8AB2F0),
+            nightFactor,
+        ),
+        if (isSolarAfternoon) Color(0xFFFF884E) else Color(0xFFFFA064),
+        warmBell,
+    )
+    val coronaOuterWarmColor = androidx.compose.ui.graphics.lerp(
+        androidx.compose.ui.graphics.lerp(
+            Color(0xFFFFDCA0),
+            Color(0xFF9AC0F5),
+            nightFactor,
+        ),
+        if (isSolarAfternoon) Color(0xFFFF6E3A) else Color(0xFFFF844C),
+        warmBell,
+    )
 
     val horizonGlowAlpha = when {
         warmBell > 0.12f -> (0.26f + warmBell * 0.44f).coerceIn(0f, 0.72f)
@@ -715,13 +719,12 @@ internal fun resolvePhaseLightCalibration(
         snowMultiplier = snowMult,
         hailMultiplier = hailMult,
         coronaMultiplier = coronaMult,
-        raysMultiplier = raysMult,
         horizonGlowAlpha = horizonGlowAlpha,
         horizonGlowColorA = horizonGlowColorA,
         horizonGlowColorB = horizonGlowColorB,
         coronaColorA = coronaColorA,
         coronaColorB = coronaColorB,
-        raysColor = raysColor,
+        coronaOuterWarmColor = coronaOuterWarmColor,
         precipColorFilter = precipColorFilter,
         snowColorFilter = snowColorFilter,
         hailColorFilter = hailColorFilter,
@@ -800,7 +803,7 @@ internal fun doesSegmentIntersectMoonZone(
  * nascer ou cruzar diretamente sobre o disco da Lua.
  */
 internal fun spawnShootingStarAvoidingMoon(
-    nowSec: Float,
+    nowSec: Double,
     moonX: Float,
     moonY: Float,
     moonVisible: Boolean,
@@ -848,7 +851,7 @@ internal fun spawnShootingStarAvoidingMoon(
 
 /**
  * Desenha um gradiente vertical ou diagonal com `isDither = true` (anti-banding 4K TV),
- * reutilizando [ditherPaint] pré-alocado.
+ * reutilizando [ditherPaint] e o `LinearGradient` em cache via [scratch] (zero alocações/frame).
  */
 internal fun DrawScope.drawDitheredLinearTint(
     topColor: Color,
@@ -856,6 +859,7 @@ internal fun DrawScope.drawDitheredLinearTint(
     alpha: Float,
     diagonal: Boolean,
     ditherPaint: Paint,
+    scratch: WeatherDrawScratch? = null,
 ) {
     val clamped = alpha.coerceIn(0f, 1f)
     if (clamped <= 0.004f || size.width <= 0f || size.height <= 0f) return
@@ -863,42 +867,112 @@ internal fun DrawScope.drawDitheredLinearTint(
         ditherPaint.reset()
         ditherPaint.isAntiAlias = true
         ditherPaint.isDither = true
-        ditherPaint.shader = LinearGradient(
-            0f,
-            0f,
-            if (diagonal) size.width * 0.65f else 0f,
-            size.height,
-            topColor.copy(alpha = clamped * 0.92f).toArgb(),
-            bottomColor.copy(alpha = clamped).toArgb(),
-            Shader.TileMode.CLAMP,
-        )
+        val topArgb = topColor.copy(alpha = clamped * 0.92f).toArgb()
+        val bottomArgb = bottomColor.copy(alpha = clamped).toArgb()
+        ditherPaint.shader = if (scratch != null) {
+            scratch.getDitheredTintShader(
+                topArgb = topArgb,
+                bottomArgb = bottomArgb,
+                diagonal = diagonal,
+                width = size.width,
+                height = size.height,
+            )
+        } else {
+            LinearGradient(
+                0f,
+                0f,
+                if (diagonal) size.width * 0.65f else 0f,
+                size.height,
+                topArgb,
+                bottomArgb,
+                Shader.TileMode.CLAMP,
+            )
+        }
         canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, ditherPaint)
         ditherPaint.shader = null
     }
 }
 
+internal const val CONVEYOR_PANE_WIDTH_FACTOR = 1.6f
+internal const val CONVEYOR_OVERLAP_FRACTION = 0.5f * (CONVEYOR_PANE_WIDTH_FACTOR - 1.0f) / CONVEYOR_PANE_WIDTH_FACTOR // 0.1875f
+
+internal data class ConveyorPaneGeometry(
+    val paneWidthPx: Float,
+    val travelDistancePx: Float,
+    val leftPx: Float,
+    val rightPx: Float,
+    val phase: Float,
+)
+
+/**
+ * Calcula a fase normalizada `[0, 1)` de uma camada periódica a partir de um acumulador
+ * monotónico em `Double` (sem perda de precisão nem módulo global fixo após 24h+ na TV).
+ */
+internal fun computePeriodicPhase(
+    elapsedSeconds: Double,
+    periodSeconds: Double,
+    phaseOffset: Double = 0.0,
+): Float {
+    if (periodSeconds <= 0.0) return 0f
+    val wrapped = (((elapsedSeconds / periodSeconds) + phaseOffset) % 1.0 + 1.0) % 1.0
+    return wrapped.toFloat()
+}
+
+/**
+ * Calcula a geometria de uma folha da esteira contínua com `P = 1.6 * W` e `D = W + P`:
+ * - Em `phase = 0f`: ocupa `[-P, 0]` (100% fora do ecrã à esquerda);
+ * - Em `phase = 1f`: ocupa `[W, W + P]` (100% fora do ecrã à direita).
+ * Assim, o wrap `0.9999f -> 0.0000f` acontece sempre fora do ecrã.
+ */
+internal fun computeConveyorPaneGeometry(
+    viewportWidthPx: Float,
+    phase: Float,
+    paneWidthFactor: Float = CONVEYOR_PANE_WIDTH_FACTOR,
+): ConveyorPaneGeometry {
+    val safeW = viewportWidthPx.coerceAtLeast(1f)
+    val safeFactor = paneWidthFactor.coerceAtLeast(1.5f)
+    val paneW = safeW * safeFactor
+    val travelD = safeW + paneW
+    val clampedPhase = phase.coerceIn(0f, 1f)
+    val leftX = -paneW + clampedPhase * travelD
+    return ConveyorPaneGeometry(
+        paneWidthPx = paneW,
+        travelDistancePx = travelD,
+        leftPx = leftX,
+        rightPx = leftX + paneW,
+        phase = clampedPhase,
+    )
+}
+
 /**
  * Desenha uma placa fotográfica (nuvens ou neblina) em **esteira contínua unidirecional**
  * (*dual-pass feathered conveyor*, esquerda → direita, zero vai-e-vem) com `BlendMode.SrcOver`.
+ * - Duas folhas `P = 1.6 * W` desfasadas em `0.5` percorrem `D = W + P`, garantindo wrap 100%
+ *   fora do ecrã e cobertura contínua sem buracos nem saltos.
  * - No modo **Estático (`isAnimated == false`)**, desenha a 100% da largura sem falhas laterais.
  * - Opcionalmente aplica [rightSideMask] (Aguaceiros: aberta à esquerda, cortina à direita).
+ * - Quando [scratch] é fornecido, reutiliza `ColorFilter`, `PorterDuffXfermode` e máscaras
+ *   `LinearGradient` unitárias via `setLocalMatrix` (zero alocações por frame).
  */
 internal fun DrawScope.drawConveyorWeatherPlate(
     bitmap: ImageBitmap,
     alpha: Float,
     tintColor: Color,
     durationSec: Float,
-    timeSec: Float,
+    timeSec: Double,
     isAnimated: Boolean,
     paneBAlphaMultiplier: Float = 1f,
     rightSideMask: Boolean = false,
     maskPaint: Paint,
     layerPaint: Paint,
+    tintSlot: TintFilterSlot = TintFilterSlot.UPPER_CLOUDS,
+    scratch: WeatherDrawScratch? = null,
 ) {
     val clampedAlpha = alpha.coerceIn(0f, 1f)
     if (clampedAlpha <= 0.004f || size.width <= 0f || size.height <= 0f) return
     val colorFilter = if (tintColor != Color.White) {
-        ColorFilter.tint(tintColor, BlendMode.Modulate)
+        scratch?.getModulateColorFilter(tintSlot, tintColor)
+            ?: ColorFilter.tint(tintColor, BlendMode.Modulate)
     } else {
         null
     }
@@ -912,17 +986,26 @@ internal fun DrawScope.drawConveyorWeatherPlate(
                 blendMode = BlendMode.SrcOver,
             )
         } else {
-            val paneW = ceil(size.width * 1.52f).toInt().coerceAtLeast(1)
             val paneH = ceil(size.height * 1.04f).toInt().coerceAtLeast(1)
             val top = ((size.height - paneH) * 0.5f).roundToInt()
 
-            val progressA = ((timeSec / durationSec) % 1f + 1f) % 1f
-            val progressB = (progressA + 0.5f) % 1f
-            val travelSpan = size.width * 1.32f
+            val progressA = computePeriodicPhase(
+                elapsedSeconds = timeSec,
+                periodSeconds = durationSec.toDouble(),
+                phaseOffset = 0.0,
+            )
+            val progressB = computePeriodicPhase(
+                elapsedSeconds = timeSec,
+                periodSeconds = durationSec.toDouble(),
+                phaseOffset = 0.5,
+            )
+            val geomA = computeConveyorPaneGeometry(size.width, progressA)
+            val geomB = computeConveyorPaneGeometry(size.width, progressB)
+            val paneW = ceil(geomA.paneWidthPx).toInt().coerceAtLeast(1)
 
             drawFeatheredConveyorPane(
                 bitmap = bitmap,
-                left = (-size.width * 0.66f + progressA * travelSpan).roundToInt(),
+                left = geomA.leftPx.roundToInt(),
                 top = top,
                 paneW = paneW,
                 paneH = paneH,
@@ -930,12 +1013,13 @@ internal fun DrawScope.drawConveyorWeatherPlate(
                 colorFilter = colorFilter,
                 maskPaint = maskPaint,
                 layerPaint = layerPaint,
+                scratch = scratch,
             )
             val paneBAlpha = (clampedAlpha * paneBAlphaMultiplier).coerceIn(0f, 1f)
             if (paneBAlpha > 0.004f) {
                 drawFeatheredConveyorPane(
                     bitmap = bitmap,
-                    left = (-size.width * 0.66f + progressB * travelSpan).roundToInt(),
+                    left = geomB.leftPx.roundToInt(),
                     top = top,
                     paneW = paneW,
                     paneH = paneH,
@@ -943,6 +1027,7 @@ internal fun DrawScope.drawConveyorWeatherPlate(
                     colorFilter = colorFilter,
                     maskPaint = maskPaint,
                     layerPaint = layerPaint,
+                    scratch = scratch,
                 )
             }
         }
@@ -960,20 +1045,21 @@ internal fun DrawScope.drawConveyorWeatherPlate(
         drawBlock()
         maskPaint.reset()
         maskPaint.isAntiAlias = true
-        maskPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        maskPaint.shader = LinearGradient(
-            0f,
-            0f,
-            size.width,
-            0f,
-            intArrayOf(
-                android.graphics.Color.argb(46, 0, 0, 0),
-                android.graphics.Color.argb(245, 0, 0, 0),
-                android.graphics.Color.argb(255, 0, 0, 0),
-            ),
-            floatArrayOf(0f, 0.46f, 1f),
-            Shader.TileMode.CLAMP,
-        )
+        maskPaint.isDither = true
+        maskPaint.xfermode = scratch?.dstInXfermode ?: PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+        maskPaint.shader = if (scratch != null) {
+            scratch.getTransformedCloudRightMaskShader(size.width)
+        } else {
+            LinearGradient(
+                0f,
+                0f,
+                size.width,
+                0f,
+                CLOUD_RIGHT_MASK_COLORS,
+                CLOUD_RIGHT_MASK_STOPS,
+                Shader.TileMode.CLAMP,
+            )
+        }
         native.drawRect(0f, 0f, size.width, size.height, maskPaint)
         maskPaint.shader = null
         maskPaint.xfermode = null
@@ -991,6 +1077,7 @@ private fun DrawScope.drawFeatheredConveyorPane(
     colorFilter: ColorFilter?,
     maskPaint: Paint,
     layerPaint: Paint,
+    scratch: WeatherDrawScratch? = null,
 ) {
     val leftF = left.toFloat()
     val rightF = (left + paneW).toFloat()
@@ -1017,23 +1104,21 @@ private fun DrawScope.drawFeatheredConveyorPane(
         )
         maskPaint.reset()
         maskPaint.isAntiAlias = true
-        maskPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        maskPaint.shader = LinearGradient(
-            leftF,
-            0f,
-            rightF,
-            0f,
-            intArrayOf(
-                android.graphics.Color.TRANSPARENT,
-                android.graphics.Color.argb(115, 0, 0, 0),
-                android.graphics.Color.BLACK,
-                android.graphics.Color.BLACK,
-                android.graphics.Color.argb(115, 0, 0, 0),
-                android.graphics.Color.TRANSPARENT,
-            ),
-            floatArrayOf(0f, 0.16f, 0.34f, 0.66f, 0.84f, 1f),
-            Shader.TileMode.CLAMP,
-        )
+        maskPaint.isDither = true
+        maskPaint.xfermode = scratch?.dstInXfermode ?: PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+        maskPaint.shader = if (scratch != null) {
+            scratch.getTransformedFeatheredPaneMaskShader(leftF, paneW.toFloat())
+        } else {
+            LinearGradient(
+                leftF,
+                0f,
+                rightF,
+                0f,
+                CONVEYOR_PANE_MASK_COLORS,
+                CONVEYOR_PANE_MASK_STOPS,
+                Shader.TileMode.CLAMP,
+            )
+        }
         native.drawRect(leftF, 0f, rightF, size.height, maskPaint)
         maskPaint.shader = null
         maskPaint.xfermode = null
@@ -1042,8 +1127,9 @@ private fun DrawScope.drawFeatheredConveyorPane(
 }
 
 /**
- * Desenha um sprite circular (Sol ou Lua) com máscara radial suave (`DST_IN`) para eliminar
- * completamente qualquer borda quadrada antes de o compor com `BlendMode.Screen`.
+ * Desenha um sprite circular (Sol ou Lua) com máscara radial suave (`DST_IN`, `isDither = true`)
+ * para eliminar qualquer borda quadrada ou rebordo circular duro antes de compor com `Screen`.
+ * Quando [shaderCache] é fornecido, reutiliza o `RadialGradient` unitário sem alocações por frame.
  */
 internal fun DrawScope.drawCircularMaskedCelestialSprite(
     bitmap: ImageBitmap,
@@ -1054,6 +1140,8 @@ internal fun DrawScope.drawCircularMaskedCelestialSprite(
     colorFilter: ColorFilter? = null,
     maskPaint: Paint,
     layerPaint: Paint,
+    maskSlot: CelestialMaskSlot = if (isMoon) CelestialMaskSlot.MOON else CelestialMaskSlot.SUN_DAY,
+    shaderCache: SolarCoronaShaderCache? = null,
 ) {
     val clamped = alpha.coerceIn(0f, 1f)
     if (clamped <= 0.004f || sidePx < 4f) return
@@ -1066,7 +1154,7 @@ internal fun DrawScope.drawCircularMaskedCelestialSprite(
     drawIntoCanvas { canvas ->
         val native = canvas.nativeCanvas
         layerPaint.reset()
-        layerPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
+        layerPaint.xfermode = shaderCache?.screenXfermode ?: PorterDuffXfermode(PorterDuff.Mode.SCREEN)
         val saveCount = native.saveLayer(leftF, topF, rightF, bottomF, layerPaint)
         layerPaint.xfermode = null
 
@@ -1082,31 +1170,22 @@ internal fun DrawScope.drawCircularMaskedCelestialSprite(
 
         maskPaint.reset()
         maskPaint.isAntiAlias = true
-        maskPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        val stops = if (isMoon) floatArrayOf(0f, 0.38f, 0.47f, 0.62f) else floatArrayOf(0f, 0.26f, 0.46f, 0.68f)
-        val colors = if (isMoon) {
-            intArrayOf(
-                android.graphics.Color.BLACK,
-                android.graphics.Color.BLACK,
-                android.graphics.Color.argb(158, 0, 0, 0),
-                android.graphics.Color.TRANSPARENT,
-            )
+        maskPaint.isDither = true
+        maskPaint.xfermode = shaderCache?.dstInXfermode ?: PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+        maskPaint.shader = if (shaderCache != null) {
+            shaderCache.getTransformedMaskShader(maskSlot, center.x, center.y, half)
         } else {
-            intArrayOf(
-                android.graphics.Color.BLACK,
-                android.graphics.Color.BLACK,
-                android.graphics.Color.argb(140, 0, 0, 0),
-                android.graphics.Color.TRANSPARENT,
+            val stops = if (isMoon) MOON_SPRITE_MASK_STOPS else SUN_SPRITE_MASK_STOPS
+            val colors = if (isMoon) MOON_SPRITE_MASK_COLORS else SUN_SPRITE_MASK_COLORS
+            RadialGradient(
+                center.x,
+                center.y,
+                half,
+                colors,
+                stops,
+                Shader.TileMode.CLAMP,
             )
         }
-        maskPaint.shader = RadialGradient(
-            center.x,
-            center.y,
-            half,
-            colors,
-            stops,
-            Shader.TileMode.CLAMP,
-        )
         native.drawRect(leftF, topF, rightF, bottomF, maskPaint)
         maskPaint.shader = null
         maskPaint.xfermode = null
@@ -1125,7 +1204,7 @@ internal fun DrawScope.drawPreallocatedHail(
     nearAlpha: Float,
     phaseMultiplier: Float,
     reactiveFlashBoost: Float,
-    timeSec: Float,
+    timeSec: Double,
     isAnimated: Boolean,
 ) {
     val effectiveFar = (farAlpha * phaseMultiplier).coerceIn(0f, 1f)
@@ -1143,10 +1222,15 @@ internal fun DrawScope.drawPreallocatedHail(
         val layerAlpha = if (p.isNear) effectiveNear else effectiveFar
         if (layerAlpha <= 0.005f) continue
 
-        val speedY = (if (p.isNear) 0.92f else 0.64f) * p.speedScale
-        val rawY = if (isAnimated) (p.yNorm + timeSec * speedY) % 1f else p.yNorm
+        val speedY = ((if (p.isNear) 0.92f else 0.64f) * p.speedScale).toDouble()
+        val rawY = if (isAnimated) {
+            ((((p.yNorm.toDouble() + timeSec * speedY) % 1.0) + 1.0) % 1.0).toFloat()
+        } else {
+            p.yNorm
+        }
         val rawX = if (isAnimated) {
-            (((p.xNorm + timeSec * speedY * slopeX * (h / max(1f, w))) % 1f) + 1f) % 1f
+            val drift = timeSec * speedY * slopeX.toDouble() * (h.toDouble() / max(1.0, w.toDouble()))
+            ((((p.xNorm.toDouble() + drift) % 1.0) + 1.0) % 1.0).toFloat()
         } else {
             p.xNorm
         }
@@ -1181,10 +1265,10 @@ internal fun DrawScope.drawPreallocatedHail(
  */
 internal fun DrawScope.drawActiveShootingStar(
     meteor: ShootingStarState,
-    timeSec: Float,
+    timeSec: Double,
     starVisibility: Float,
 ) {
-    val u = (timeSec - meteor.startTimeSec) / meteor.durationSec
+    val u = ((timeSec - meteor.startTimeSec) / meteor.durationSec.toDouble()).toFloat()
     if (u < 0f || u >= 1f) return
     val headU = u.coerceIn(0f, 1f)
     val tailU = (headU - meteor.tailFraction).coerceAtLeast(0f)
@@ -1227,43 +1311,678 @@ internal fun DrawScope.drawActiveShootingStar(
     )
 }
 
-/**
- * Desenha raios atmosféricos muito largos e difusos a oscilar devagar (apenas em `Animado`).
- */
-internal fun DrawScope.drawAnimatedSunRays(
-    center: Offset,
-    color: Color,
-    alpha: Float,
-    timeSec: Float,
-) {
-    val clamped = alpha.coerceIn(0f, 0.34f)
-    if (clamped <= 0.006f) return
-    val radius = max(size.width, size.height) * 0.62f
-    val baseAngle = sin(timeSec * (2f * PI.toFloat() / 24f)) * 10f
-    val beamCount = 6
-    val beamSpread = 0.22f
+/** Dimensões compactas e naturais do Sol (~25%–26% menores face às escalas anteriores 360/500/38). */
+internal const val SUN_DAY_BASE_SIDE_PX = 270f
+internal const val SUN_GOLDEN_BASE_SIDE_PX = 368f
+internal const val SUN_CORE_BASE_RADIUS_PX = 28.5f
+internal const val SUN_DAY_SPRITE_ALPHA = 0.88f
+internal const val SUN_GOLDEN_SPRITE_ALPHA = 0.78f
 
-    for (i in 0 until beamCount) {
-        val angleDeg = baseAngle + i * (360f / beamCount) + 12f
-        val rad = angleDeg * (PI / 180.0)
-        val end = Offset(
-            x = center.x + (cos(rad) * radius).toFloat(),
-            y = center.y + (sin(rad) * radius).toFloat(),
+/** Períodos lentos e dessincronizados da dupla corona DSLR (apenas `Animado > 2 GB`). */
+internal const val SUN_INNER_CORONA_PERIOD_SEC = 10.2f
+internal const val SUN_OUTER_CORONA_PERIOD_SEC = 16.2f
+internal const val SUN_INNER_CORONA_BASE_RADIUS_PX = 235f
+internal const val SUN_OUTER_CORONA_BASE_RADIUS_PX = 560f
+
+/** Paragens exponenciais DSLR suaves (0..1) usadas nas duas coronas concêntricas. */
+internal val SUN_CORONA_EXPONENTIAL_STOPS: List<Float> = listOf(0.00f, 0.15f, 0.35f, 0.62f, 1.00f)
+internal val SUN_CORONA_EXPONENTIAL_ALPHAS: List<Float> = listOf(1.00f, 0.55f, 0.22f, 0.06f, 0.00f)
+
+private val SUN_CORONA_STOPS_ARRAY = floatArrayOf(0.00f, 0.15f, 0.35f, 0.62f, 1.00f)
+private val SUN_CORONA_ALPHA_BYTES = intArrayOf(255, 140, 56, 15, 0)
+private val SUN_CORE_STOPS_ARRAY = floatArrayOf(0.00f, 0.20f, 0.42f, 0.68f, 1.00f)
+
+private val MOON_SPRITE_MASK_STOPS = floatArrayOf(0.00f, 0.38f, 0.47f, 0.62f)
+private val MOON_SPRITE_MASK_COLORS = intArrayOf(
+    0xFF000000.toInt(),
+    0xFF000000.toInt(),
+    0x9E000000.toInt(), // alpha 158
+    0x00000000,
+)
+
+// Máscara exponencial suave desde o centro para dissolver o rebordo circular do sprite dourado
+private val SUN_SPRITE_MASK_STOPS = floatArrayOf(0.00f, 0.12f, 0.24f, 0.40f, 0.62f, 0.90f)
+private val SUN_SPRITE_MASK_COLORS = intArrayOf(
+    0xFF000000.toInt(),
+    0xBC000000.toInt(), // alpha 188
+    0x66000000,         // alpha 102
+    0x2C000000,         // alpha 44
+    0x0C000000,         // alpha 12
+    0x00000000,
+)
+
+internal enum class CelestialMaskSlot {
+    SUN_DAY,
+    SUN_GOLDEN,
+    MOON,
+}
+
+/**
+ * Estado da respiração atmosférica dessincronizada das duas coronas solares circulares.
+ * No perfil `Estático (<= 2 GB)` permanece 100% parado (`1.0f`, calor neutro `0.5f`).
+ */
+internal data class SolarAtmospherePulseState(
+    val innerScale: Float,
+    val innerAlphaMult: Float,
+    val outerScale: Float,
+    val outerAlphaMult: Float,
+    val outerWarmth: Float,
+)
+
+internal fun resolveSolarAtmospherePulse(
+    timeSec: Double,
+    isAnimated: Boolean,
+): SolarAtmospherePulseState {
+    if (!isAnimated) {
+        return SolarAtmospherePulseState(
+            innerScale = 1.00f,
+            innerAlphaMult = 1.00f,
+            outerScale = 1.00f,
+            outerAlphaMult = 1.00f,
+            outerWarmth = 0.50f,
         )
-        drawLine(
-            brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                0.00f to color.copy(alpha = clamped * 0.80f),
-                0.42f to color.copy(alpha = clamped * 0.32f),
-                0.76f to Color.Transparent,
-                start = center,
-                end = end,
-            ),
-            start = center,
-            end = end,
-            strokeWidth = radius * beamSpread,
-            cap = StrokeCap.Round,
-            blendMode = BlendMode.Screen,
+    }
+    val twoPi = 2.0 * PI
+    val innerPhase = ((timeSec / SUN_INNER_CORONA_PERIOD_SEC.toDouble()) % 1.0 + 1.0) % 1.0
+    val outerPhase = ((timeSec / SUN_OUTER_CORONA_PERIOD_SEC.toDouble()) % 1.0 + 1.0) % 1.0
+    val pulseInner = sin(twoPi * innerPhase).toFloat()
+    val pulseOuter = sin(twoPi * outerPhase + 1.85).toFloat()
+    val warmWave = (0.5 + 0.5 * sin(twoPi * outerPhase + 0.45)).toFloat()
+    return SolarAtmospherePulseState(
+        innerScale = 1.01f + 0.04f * pulseInner,
+        innerAlphaMult = 1.00f + 0.10f * pulseInner,
+        outerScale = 1.00f + 0.045f * pulseOuter,
+        outerAlphaMult = 1.00f + 0.12f * pulseOuter,
+        outerWarmth = warmWave.coerceIn(0f, 1f),
+    )
+}
+
+internal fun resolveSolarAtmospherePulse(
+    timeSec: Float,
+    isAnimated: Boolean,
+): SolarAtmospherePulseState = resolveSolarAtmospherePulse(
+    timeSec = timeSec.toDouble(),
+    isAnimated = isAnimated,
+)
+
+/**
+ * Cache pré-alocado de `RadialGradient` unitários (corona interior, difusão exterior com variação
+ * subtil de calor, núcleo incandescente e máscaras `DST_IN`) para garantir zero alocações por
+ * frame em `onDraw` e `isDither = true` consistente na TV.
+ */
+internal class SolarCoronaShaderCache {
+    val screenXfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
+    val dstInXfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+
+    private val localMatrix = AndroidMatrix()
+    private val coronaColors = IntArray(SUN_CORONA_STOPS_ARRAY.size)
+    private val coreColors = IntArray(SUN_CORE_STOPS_ARRAY.size)
+
+    private var innerBaseArgb: Int = 0
+    private var innerShader: RadialGradient? = null
+
+    private var outerBaseArgb: Int = 0
+    private var outerWarmArgb: Int = 0
+    private val outerShaders = arrayOfNulls<RadialGradient>(WARMTH_STEPS + 1)
+
+    private val coreShaders = arrayOfNulls<RadialGradient>(WARMTH_STEPS + 1)
+
+    private var sunDayMaskShader: RadialGradient? = null
+    private var sunGoldenMaskShader: RadialGradient? = null
+    private var moonMaskShader: RadialGradient? = null
+
+    fun getTransformedInnerCoronaShader(
+        color: Color,
+        centerX: Float,
+        centerY: Float,
+        radius: Float,
+    ): RadialGradient {
+        val rgb = color.toArgb() and 0x00FFFFFF
+        var shader = innerShader
+        if (shader == null || innerBaseArgb != rgb) {
+            fillExponentialColors(rgb)
+            shader = RadialGradient(0f, 0f, 1f, coronaColors, SUN_CORONA_STOPS_ARRAY, Shader.TileMode.CLAMP)
+            innerBaseArgb = rgb
+            innerShader = shader
+        }
+        applyTransform(shader, centerX, centerY, radius)
+        return shader
+    }
+
+    fun getTransformedOuterCoronaShader(
+        baseColor: Color,
+        warmColor: Color,
+        warmthFactor: Float,
+        centerX: Float,
+        centerY: Float,
+        radius: Float,
+    ): RadialGradient {
+        val baseRgb = baseColor.toArgb() and 0x00FFFFFF
+        val warmRgb = warmColor.toArgb() and 0x00FFFFFF
+        if (outerBaseArgb != baseRgb || outerWarmArgb != warmRgb) {
+            outerBaseArgb = baseRgb
+            outerWarmArgb = warmRgb
+            outerShaders.fill(null)
+        }
+        val step = (warmthFactor.coerceIn(0f, 1f) * WARMTH_STEPS).roundToInt().coerceIn(0, WARMTH_STEPS)
+        var shader = outerShaders[step]
+        if (shader == null) {
+            val blendT = (step.toFloat() / WARMTH_STEPS) * 0.65f
+            val rgb = lerpRgb(baseRgb, warmRgb, blendT)
+            fillExponentialColors(rgb)
+            shader = RadialGradient(0f, 0f, 1f, coronaColors, SUN_CORONA_STOPS_ARRAY, Shader.TileMode.CLAMP)
+            outerShaders[step] = shader
+        }
+        applyTransform(shader, centerX, centerY, radius)
+        return shader
+    }
+
+    fun getTransformedCoreShader(
+        goldenWeight: Float,
+        centerX: Float,
+        centerY: Float,
+        radius: Float,
+    ): RadialGradient {
+        val step = (goldenWeight.coerceIn(0f, 1f) * WARMTH_STEPS).roundToInt().coerceIn(0, WARMTH_STEPS)
+        var shader = coreShaders[step]
+        if (shader == null) {
+            val gw = step.toFloat() / WARMTH_STEPS
+            val midR = (248f + gw * 7f).roundToInt().coerceIn(0, 255)
+            val midG = (252f - gw * 22f).roundToInt().coerceIn(0, 255)
+            val midB = (255f - gw * 95f).roundToInt().coerceIn(0, 255)
+            val edgeR = (225f + gw * 30f).roundToInt().coerceIn(0, 255)
+            val edgeG = (244f - gw * 56f).roundToInt().coerceIn(0, 255)
+            val edgeB = (255f - gw * 165f).roundToInt().coerceIn(0, 255)
+            coreColors[0] = android.graphics.Color.WHITE
+            coreColors[1] = android.graphics.Color.argb(194, midR, midG, midB)
+            coreColors[2] = android.graphics.Color.argb(92, edgeR, edgeG, edgeB)
+            coreColors[3] = android.graphics.Color.argb(26, edgeR, edgeG, edgeB)
+            coreColors[4] = android.graphics.Color.argb(0, edgeR, edgeG, edgeB)
+            shader = RadialGradient(0f, 0f, 1f, coreColors, SUN_CORE_STOPS_ARRAY, Shader.TileMode.CLAMP)
+            coreShaders[step] = shader
+        }
+        applyTransform(shader, centerX, centerY, radius)
+        return shader
+    }
+
+    fun getTransformedMaskShader(
+        slot: CelestialMaskSlot,
+        centerX: Float,
+        centerY: Float,
+        halfSize: Float,
+    ): RadialGradient {
+        val shader = when (slot) {
+            CelestialMaskSlot.SUN_DAY -> sunDayMaskShader ?: RadialGradient(
+                0f,
+                0f,
+                1f,
+                SUN_SPRITE_MASK_COLORS,
+                SUN_SPRITE_MASK_STOPS,
+                Shader.TileMode.CLAMP,
+            ).also { sunDayMaskShader = it }
+            CelestialMaskSlot.SUN_GOLDEN -> sunGoldenMaskShader ?: RadialGradient(
+                0f,
+                0f,
+                1f,
+                SUN_SPRITE_MASK_COLORS,
+                SUN_SPRITE_MASK_STOPS,
+                Shader.TileMode.CLAMP,
+            ).also { sunGoldenMaskShader = it }
+            CelestialMaskSlot.MOON -> moonMaskShader ?: RadialGradient(
+                0f,
+                0f,
+                1f,
+                MOON_SPRITE_MASK_COLORS,
+                MOON_SPRITE_MASK_STOPS,
+                Shader.TileMode.CLAMP,
+            ).also { moonMaskShader = it }
+        }
+        applyTransform(shader, centerX, centerY, halfSize)
+        return shader
+    }
+
+    private fun fillExponentialColors(rgb: Int) {
+        val r = (rgb shr 16) and 0xFF
+        val g = (rgb shr 8) and 0xFF
+        val b = rgb and 0xFF
+        for (i in SUN_CORONA_ALPHA_BYTES.indices) {
+            coronaColors[i] = android.graphics.Color.argb(SUN_CORONA_ALPHA_BYTES[i], r, g, b)
+        }
+    }
+
+    private fun applyTransform(shader: RadialGradient, centerX: Float, centerY: Float, radius: Float) {
+        localMatrix.setScale(radius, radius)
+        localMatrix.postTranslate(centerX, centerY)
+        shader.setLocalMatrix(localMatrix)
+    }
+
+    private fun lerpRgb(a: Int, b: Int, t: Float): Int {
+        val ar = (a shr 16) and 0xFF
+        val ag = (a shr 8) and 0xFF
+        val ab = a and 0xFF
+        val br = (b shr 16) and 0xFF
+        val bg = (b shr 8) and 0xFF
+        val bb = b and 0xFF
+        val r = (ar + (br - ar) * t).roundToInt().coerceIn(0, 255)
+        val g = (ag + (bg - ag) * t).roundToInt().coerceIn(0, 255)
+        val bl = (ab + (bb - ab) * t).roundToInt().coerceIn(0, 255)
+        return (r shl 16) or (g shl 8) or bl
+    }
+
+    private companion object {
+        const val WARMTH_STEPS = 16
+    }
+}
+
+/**
+ * Desenha uma corona atmosférica puramente circular com decaimento exponencial DSLR,
+ * `isDither = true` e `BlendMode.Screen` (zero arestas, zero alocações por frame).
+ */
+internal fun DrawScope.drawDitheredSolarCorona(
+    center: Offset,
+    radius: Float,
+    alpha: Float,
+    shader: RadialGradient,
+    screenXfermode: PorterDuffXfermode,
+    ditherPaint: Paint,
+) {
+    val clamped = alpha.coerceIn(0f, 1f)
+    if (clamped <= 0.004f || radius <= 0.5f) return
+    drawIntoCanvas { canvas ->
+        ditherPaint.reset()
+        ditherPaint.isAntiAlias = true
+        ditherPaint.isDither = true
+        ditherPaint.xfermode = screenXfermode
+        ditherPaint.shader = shader
+        ditherPaint.alpha = (clamped * 255f).roundToInt().coerceIn(0, 255)
+        canvas.nativeCanvas.drawCircle(center.x, center.y, radius, ditherPaint)
+        ditherPaint.shader = null
+        ditherPaint.xfermode = null
+    }
+}
+
+private val CLOUD_RIGHT_MASK_STOPS = floatArrayOf(0f, 0.46f, 1f)
+private val CLOUD_RIGHT_MASK_COLORS = intArrayOf(
+    0x2E000000,         // alpha 46
+    0xF5000000.toInt(), // alpha 245
+    0xFF000000.toInt(), // alpha 255
+)
+private val RAIN_RIGHT_MASK_STOPS = floatArrayOf(0f, 0.50f, 1f)
+private val RAIN_RIGHT_MASK_COLORS = intArrayOf(
+    0x28000000,         // alpha 40
+    0xEB000000.toInt(), // alpha 235
+    0xF8000000.toInt(), // alpha 248
+)
+// Zona de sobreposição real para P = 1.6*W e desfasamento 0.5: O/P = 0.3/1.6 = 0.1875
+private val CONVEYOR_PANE_MASK_STOPS = floatArrayOf(0f, 0.09375f, 0.1875f, 0.8125f, 0.90625f, 1f)
+private val CONVEYOR_PANE_MASK_COLORS = intArrayOf(
+    0x00000000,
+    0x80000000.toInt(), // alpha 128
+    0xFF000000.toInt(),
+    0xFF000000.toInt(),
+    0x80000000.toInt(), // alpha 128
+    0x00000000,
+)
+
+private val HORIZON_GLOW_STOPS = floatArrayOf(0.00f, 0.52f, 0.86f)
+private val SUN_BREAK_STOPS = floatArrayOf(0.00f, 0.48f, 0.78f)
+private val DAWN_EDGE_STOPS = floatArrayOf(0.00f, 0.30f, 0.60f, 0.85f)
+private val DAWN_EDGE_COLORS = intArrayOf(
+    0xFFFFE4A5.toInt(),
+    0x97FFA862.toInt(), // alpha 151 (0.52/0.88)
+    0x40FF766C,         // alpha 64 (0.22/0.88)
+    0x00FF766C,
+)
+private val SUNSET_EDGE_STOPS = floatArrayOf(0.00f, 0.32f, 0.62f, 0.86f)
+private val SUNSET_EDGE_COLORS = intArrayOf(
+    0xFFFFD680.toInt(),
+    0x9FFF8042.toInt(), // alpha 159 (0.56/0.90)
+    0x44EB4C62,         // alpha 68 (0.24/0.90)
+    0x00EB4C62,
+)
+private val MOON_HALO_STOPS = floatArrayOf(0.00f, 0.28f, 0.54f, 0.68f)
+private val MOON_HALO_COLORS = intArrayOf(
+    0xFFD2E4FF.toInt(),
+    0x7AA5C8F8,         // alpha 122 (0.48)
+    0x2478A0E1,         // alpha 36 (0.14)
+    0x0078A0E1,
+)
+private val LIGHTNING_REACTIVE_STOPS = floatArrayOf(0.00f, 0.54f, 0.88f)
+private val LIGHTNING_AMBIENT_STOPS = floatArrayOf(0.00f, 0.44f, 0.74f)
+
+internal enum class TintFilterSlot {
+    UPPER_CLOUDS,
+    STORM_CANOPY,
+    LOW_MIST,
+    MOON,
+}
+
+/**
+ * Pool pré-alocado de `Shader`s, `ColorFilter`s, `PorterDuffXfermode`s e `PhaseLightCalibration`
+ * partilhado pelos `Canvas` do céu dinâmico e da foto personalizada, garantindo zero alocações
+ * por frame durante a animação a 30/60 FPS na Android TV.
+ */
+internal class WeatherDrawScratch {
+    val screenXfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
+    val dstInXfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+
+    private val localMatrix = AndroidMatrix()
+    private val threeColorBuf = IntArray(3)
+
+    // Calibração cromática (evita recriar 6 ColorMatrix + FloatArray(20) + ColorFilter por frame)
+    private var cachedPhaseElevHalfDeg: Int = Int.MIN_VALUE
+    private var cachedPhaseIsAfternoon: Boolean = false
+    private var cachedPhaseCalibration: PhaseLightCalibration? = null
+
+    // Máscaras unitárias reutilizadas via setLocalMatrix
+    private var featheredPaneMaskShader: LinearGradient? = null
+    private var cloudRightMaskShader: LinearGradient? = null
+    private var rainRightMaskShader: LinearGradient? = null
+
+    // Cache do gradiente linear de atmosfera (atmo-tint)
+    private var lastTintTopArgb: Int = 0
+    private var lastTintBottomArgb: Int = 0
+    private var lastTintDiagonal: Boolean = false
+    private var lastTintW: Float = -1f
+    private var lastTintH: Float = -1f
+    private var cachedTintShader: LinearGradient? = null
+
+    // Cache por slot de ColorFilter.tint(..., BlendMode.Modulate)
+    private val filterArgbs = IntArray(TintFilterSlot.entries.size) { Int.MIN_VALUE }
+    private val filterCache = arrayOfNulls<ColorFilter>(TintFilterSlot.entries.size)
+
+    // Shaders radiais unitários reutilizados via setLocalMatrix + paint.alpha (isDither = true)
+    private var horizonColorA: Int = 0
+    private var horizonColorB: Int = 0
+    private var horizonShader: RadialGradient? = null
+
+    private var sunBreakColorA: Int = 0
+    private var sunBreakColorB: Int = 0
+    private var sunBreakShader: RadialGradient? = null
+
+    private var dawnEdgeShader: RadialGradient? = null
+    private var sunsetEdgeShader: RadialGradient? = null
+    private var moonHaloShader: RadialGradient? = null
+
+    private var lightningReactiveCore: Int = 0
+    private var lightningReactiveHalo: Int = 0
+    private var lightningReactiveShader: RadialGradient? = null
+
+    private var lightningAmbientCore: Int = 0
+    private var lightningAmbientHalo: Int = 0
+    private var lightningAmbientShader: RadialGradient? = null
+
+    fun getPhaseLightCalibration(
+        solarElevationDeg: Float,
+        isSolarAfternoon: Boolean,
+    ): PhaseLightCalibration {
+        val quant = (solarElevationDeg * 2f).roundToInt()
+        val cached = cachedPhaseCalibration
+        if (cached != null && cachedPhaseElevHalfDeg == quant && cachedPhaseIsAfternoon == isSolarAfternoon) {
+            return cached
+        }
+        val computed = resolvePhaseLightCalibration(
+            solarElevationDeg = quant * 0.5f,
+            isSolarAfternoon = isSolarAfternoon,
         )
+        cachedPhaseElevHalfDeg = quant
+        cachedPhaseIsAfternoon = isSolarAfternoon
+        cachedPhaseCalibration = computed
+        return computed
+    }
+
+    fun getModulateColorFilter(slot: TintFilterSlot, color: Color): ColorFilter {
+        val idx = slot.ordinal
+        val argb = color.toArgb()
+        val existing = filterCache[idx]
+        if (existing != null && filterArgbs[idx] == argb) {
+            return existing
+        }
+        val created = ColorFilter.tint(color, BlendMode.Modulate)
+        filterArgbs[idx] = argb
+        filterCache[idx] = created
+        return created
+    }
+
+    fun getTransformedFeatheredPaneMaskShader(left: Float, width: Float): LinearGradient {
+        val shader = featheredPaneMaskShader ?: LinearGradient(
+            0f,
+            0f,
+            1f,
+            0f,
+            CONVEYOR_PANE_MASK_COLORS,
+            CONVEYOR_PANE_MASK_STOPS,
+            Shader.TileMode.CLAMP,
+        ).also { featheredPaneMaskShader = it }
+        localMatrix.setScale(width.coerceAtLeast(1f), 1f)
+        localMatrix.postTranslate(left, 0f)
+        shader.setLocalMatrix(localMatrix)
+        return shader
+    }
+
+    fun getTransformedCloudRightMaskShader(width: Float): LinearGradient {
+        val shader = cloudRightMaskShader ?: LinearGradient(
+            0f,
+            0f,
+            1f,
+            0f,
+            CLOUD_RIGHT_MASK_COLORS,
+            CLOUD_RIGHT_MASK_STOPS,
+            Shader.TileMode.CLAMP,
+        ).also { cloudRightMaskShader = it }
+        localMatrix.setScale(width.coerceAtLeast(1f), 1f)
+        shader.setLocalMatrix(localMatrix)
+        return shader
+    }
+
+    fun getTransformedRainRightMaskShader(width: Float): LinearGradient {
+        val shader = rainRightMaskShader ?: LinearGradient(
+            0f,
+            0f,
+            1f,
+            0f,
+            RAIN_RIGHT_MASK_COLORS,
+            RAIN_RIGHT_MASK_STOPS,
+            Shader.TileMode.CLAMP,
+        ).also { rainRightMaskShader = it }
+        localMatrix.setScale(width.coerceAtLeast(1f), 1f)
+        shader.setLocalMatrix(localMatrix)
+        return shader
+    }
+
+    fun getDitheredTintShader(
+        topArgb: Int,
+        bottomArgb: Int,
+        diagonal: Boolean,
+        width: Float,
+        height: Float,
+    ): LinearGradient {
+        val existing = cachedTintShader
+        if (existing != null &&
+            lastTintTopArgb == topArgb &&
+            lastTintBottomArgb == bottomArgb &&
+            lastTintDiagonal == diagonal &&
+            lastTintW == width &&
+            lastTintH == height
+        ) {
+            return existing
+        }
+        val created = LinearGradient(
+            0f,
+            0f,
+            if (diagonal) width * 0.65f else 0f,
+            height,
+            topArgb,
+            bottomArgb,
+            Shader.TileMode.CLAMP,
+        )
+        lastTintTopArgb = topArgb
+        lastTintBottomArgb = bottomArgb
+        lastTintDiagonal = diagonal
+        lastTintW = width
+        lastTintH = height
+        cachedTintShader = created
+        return created
+    }
+
+    fun getTransformedHorizonGlowShader(
+        colorA: Color,
+        colorB: Color,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+    ): RadialGradient {
+        val rgbA = colorA.toArgb() and 0x00FFFFFF
+        val rgbB = colorB.toArgb() and 0x00FFFFFF
+        var shader = horizonShader
+        if (shader == null || horizonColorA != rgbA || horizonColorB != rgbB) {
+            threeColorBuf[0] = (0xFF shl 24) or rgbA
+            threeColorBuf[1] = (109 shl 24) or rgbB
+            threeColorBuf[2] = rgbB
+            shader = RadialGradient(0f, 0f, 1f, threeColorBuf, HORIZON_GLOW_STOPS, Shader.TileMode.CLAMP)
+            horizonColorA = rgbA
+            horizonColorB = rgbB
+            horizonShader = shader
+        }
+        applyRadialTransform(shader, cx, cy, radius)
+        return shader
+    }
+
+    fun getTransformedSunBreakShader(
+        core: Color,
+        mid: Color,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+    ): RadialGradient {
+        val rgbA = core.toArgb() and 0x00FFFFFF
+        val rgbB = mid.toArgb() and 0x00FFFFFF
+        var shader = sunBreakShader
+        if (shader == null || sunBreakColorA != rgbA || sunBreakColorB != rgbB) {
+            threeColorBuf[0] = (0xFF shl 24) or rgbA
+            threeColorBuf[1] = (93 shl 24) or rgbB
+            threeColorBuf[2] = rgbB
+            shader = RadialGradient(0f, 0f, 1f, threeColorBuf, SUN_BREAK_STOPS, Shader.TileMode.CLAMP)
+            sunBreakColorA = rgbA
+            sunBreakColorB = rgbB
+            sunBreakShader = shader
+        }
+        applyRadialTransform(shader, cx, cy, radius)
+        return shader
+    }
+
+    fun getTransformedDawnEdgeShader(cx: Float, cy: Float, radius: Float): RadialGradient {
+        val shader = dawnEdgeShader ?: RadialGradient(
+            0f,
+            0f,
+            1f,
+            DAWN_EDGE_COLORS,
+            DAWN_EDGE_STOPS,
+            Shader.TileMode.CLAMP,
+        ).also { dawnEdgeShader = it }
+        applyRadialTransform(shader, cx, cy, radius)
+        return shader
+    }
+
+    fun getTransformedSunsetEdgeShader(cx: Float, cy: Float, radius: Float): RadialGradient {
+        val shader = sunsetEdgeShader ?: RadialGradient(
+            0f,
+            0f,
+            1f,
+            SUNSET_EDGE_COLORS,
+            SUNSET_EDGE_STOPS,
+            Shader.TileMode.CLAMP,
+        ).also { sunsetEdgeShader = it }
+        applyRadialTransform(shader, cx, cy, radius)
+        return shader
+    }
+
+    fun getTransformedMoonHaloShader(cx: Float, cy: Float, radius: Float): RadialGradient {
+        val shader = moonHaloShader ?: RadialGradient(
+            0f,
+            0f,
+            1f,
+            MOON_HALO_COLORS,
+            MOON_HALO_STOPS,
+            Shader.TileMode.CLAMP,
+        ).also { moonHaloShader = it }
+        applyRadialTransform(shader, cx, cy, radius)
+        return shader
+    }
+
+    fun getTransformedLightningReactiveShader(
+        core: Color,
+        halo: Color,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+    ): RadialGradient {
+        val rgbA = core.toArgb() and 0x00FFFFFF
+        val rgbB = halo.toArgb() and 0x00FFFFFF
+        var shader = lightningReactiveShader
+        if (shader == null || lightningReactiveCore != rgbA || lightningReactiveHalo != rgbB) {
+            threeColorBuf[0] = (0xFF shl 24) or rgbA
+            threeColorBuf[1] = (117 shl 24) or rgbB
+            threeColorBuf[2] = rgbB
+            shader = RadialGradient(0f, 0f, 1f, threeColorBuf, LIGHTNING_REACTIVE_STOPS, Shader.TileMode.CLAMP)
+            lightningReactiveCore = rgbA
+            lightningReactiveHalo = rgbB
+            lightningReactiveShader = shader
+        }
+        applyRadialTransform(shader, cx, cy, radius)
+        return shader
+    }
+
+    fun getTransformedLightningAmbientShader(
+        core: Color,
+        halo: Color,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+    ): RadialGradient {
+        val rgbA = core.toArgb() and 0x00FFFFFF
+        val rgbB = halo.toArgb() and 0x00FFFFFF
+        var shader = lightningAmbientShader
+        if (shader == null || lightningAmbientCore != rgbA || lightningAmbientHalo != rgbB) {
+            threeColorBuf[0] = (0xFF shl 24) or rgbA
+            threeColorBuf[1] = (109 shl 24) or rgbB
+            threeColorBuf[2] = rgbB
+            shader = RadialGradient(0f, 0f, 1f, threeColorBuf, LIGHTNING_AMBIENT_STOPS, Shader.TileMode.CLAMP)
+            lightningAmbientCore = rgbA
+            lightningAmbientHalo = rgbB
+            lightningAmbientShader = shader
+        }
+        applyRadialTransform(shader, cx, cy, radius)
+        return shader
+    }
+
+    private fun applyRadialTransform(shader: RadialGradient, cx: Float, cy: Float, radius: Float) {
+        localMatrix.setScale(radius, radius)
+        localMatrix.postTranslate(cx, cy)
+        shader.setLocalMatrix(localMatrix)
+    }
+}
+
+internal fun DrawScope.drawDitheredScreenRectGlow(
+    width: Float,
+    height: Float,
+    alpha: Float,
+    shader: RadialGradient,
+    screenXfermode: PorterDuffXfermode,
+    ditherPaint: Paint,
+) {
+    val clamped = alpha.coerceIn(0f, 1f)
+    if (clamped <= 0.004f || width <= 0f || height <= 0f) return
+    drawIntoCanvas { canvas ->
+        ditherPaint.reset()
+        ditherPaint.isAntiAlias = true
+        ditherPaint.isDither = true
+        ditherPaint.xfermode = screenXfermode
+        ditherPaint.shader = shader
+        ditherPaint.alpha = (clamped * 255f).roundToInt().coerceIn(0, 255)
+        canvas.nativeCanvas.drawRect(0f, 0f, width, height, ditherPaint)
+        ditherPaint.shader = null
+        ditherPaint.xfermode = null
     }
 }
 

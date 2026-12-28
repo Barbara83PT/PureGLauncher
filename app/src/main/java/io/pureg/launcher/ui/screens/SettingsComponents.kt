@@ -898,6 +898,7 @@ internal fun SettingsAppIconShapePreviewRow(
             itemsIndexed(
                 items = options,
                 key = { _, option -> option.name },
+                contentType = { _, _ -> "icon_shape_preview" },
             ) { index, shapeOption ->
                 val isSelected = shapeOption == selectedShape
                 AppIconVisualPreviewCard(
@@ -963,6 +964,7 @@ internal fun SettingsAppIconSizePreviewRow(
             itemsIndexed(
                 items = options,
                 key = { _, option -> option.name },
+                contentType = { _, _ -> "icon_size_preview" },
             ) { index, sizeOption ->
                 val isSelected = sizeOption == selectedSize
                 val sizeScale = when (sizeOption) {

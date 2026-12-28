@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -633,7 +634,11 @@ fun RemoteRemapDialog(
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                                 ) {
-                                    items(visibleMappings, key = { it.storageKey }) { item ->
+                                    items(
+                                        items = visibleMappings,
+                                        key = { it.storageKey },
+                                        contentType = { "remap_mapping_row" },
+                                    ) { item ->
                                         val isSelected = selectedMapping?.storageKey == item.storageKey
                                         DisposableEffect(item.storageKey, isSelected) {
                                             if (isSelected) {
@@ -1003,8 +1008,11 @@ fun RemoteRemapDialog(
                                         verticalArrangement = Arrangement.spacedBy(6.dp),
                                         contentPadding = PaddingValues(vertical = 2.dp),
                                     ) {
-                                        items(systemActions.indices.toList(), key = { systemActions[it].first.rawValue }) { idx ->
-                                            val (action, label) = systemActions[idx]
+                                        itemsIndexed(
+                                            items = systemActions,
+                                            key = { _, entry -> entry.first.rawValue },
+                                            contentType = { _, _ -> "remap_system_action" },
+                                        ) { idx, (action, label) ->
                                             RemapActionOptionRow(
                                                 title = label,
                                                 selected = activeAction == action,
@@ -1039,8 +1047,11 @@ fun RemoteRemapDialog(
                                         verticalArrangement = Arrangement.spacedBy(6.dp),
                                         contentPadding = PaddingValues(vertical = 2.dp),
                                     ) {
-                                        items(sortedApps.indices.toList(), key = { sortedApps[it].packageName }) { idx ->
-                                            val app = sortedApps[idx]
+                                        itemsIndexed(
+                                            items = sortedApps,
+                                            key = { _, app -> app.packageName },
+                                            contentType = { _, _ -> "remap_app_action" },
+                                        ) { idx, app ->
                                             val appAction = RemoteKeyAction.LaunchApp(app.packageName)
                                             val iconReq = remember(app.packageName, app.activityName, preferRgb565) {
                                                 AppIconRequest(

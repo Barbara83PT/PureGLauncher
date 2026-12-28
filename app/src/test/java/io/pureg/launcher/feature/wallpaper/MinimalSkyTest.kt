@@ -7,8 +7,17 @@ import io.pureg.launcher.feature.wallpaper.domain.LocalAstronomyCalculator
 import io.pureg.launcher.feature.wallpaper.domain.SkyMotionMode
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.wallpaper.domain.WeatherCondition
+import io.pureg.launcher.feature.wallpaper.ui.CONVEYOR_OVERLAP_FRACTION
+import io.pureg.launcher.feature.wallpaper.ui.CONVEYOR_PANE_WIDTH_FACTOR
 import io.pureg.launcher.feature.wallpaper.ui.MINIMAL_SKY_ANIMATED_FRAME_NANOS
 import io.pureg.launcher.feature.wallpaper.ui.MoonPhaseSprite
+import io.pureg.launcher.feature.wallpaper.ui.SUN_CORE_BASE_RADIUS_PX
+import io.pureg.launcher.feature.wallpaper.ui.SUN_CORONA_EXPONENTIAL_ALPHAS
+import io.pureg.launcher.feature.wallpaper.ui.SUN_CORONA_EXPONENTIAL_STOPS
+import io.pureg.launcher.feature.wallpaper.ui.SUN_DAY_BASE_SIDE_PX
+import io.pureg.launcher.feature.wallpaper.ui.SUN_GOLDEN_BASE_SIDE_PX
+import io.pureg.launcher.feature.wallpaper.ui.SUN_INNER_CORONA_PERIOD_SEC
+import io.pureg.launcher.feature.wallpaper.ui.SUN_OUTER_CORONA_PERIOD_SEC
 import io.pureg.launcher.feature.wallpaper.ui.SkyDecodeTier
 import io.pureg.launcher.feature.wallpaper.ui.SkyPhaseAsset
 import io.pureg.launcher.feature.wallpaper.ui.SunSpriteAsset
@@ -16,6 +25,8 @@ import io.pureg.launcher.feature.wallpaper.ui.TOP_READABILITY_SCRIM_HEIGHT_FRACT
 import io.pureg.launcher.feature.wallpaper.ui.WeatherOverlayAsset
 import io.pureg.launcher.feature.wallpaper.ui.buildPreallocatedHailParticles
 import io.pureg.launcher.feature.wallpaper.ui.buildSkyStars
+import io.pureg.launcher.feature.wallpaper.ui.computeConveyorPaneGeometry
+import io.pureg.launcher.feature.wallpaper.ui.computePeriodicPhase
 import io.pureg.launcher.feature.wallpaper.ui.defaultCloudCoverFor
 import io.pureg.launcher.feature.wallpaper.ui.doesSegmentIntersectMoonZone
 import io.pureg.launcher.feature.wallpaper.ui.resolveContinuousSkyPalette
@@ -28,9 +39,11 @@ import io.pureg.launcher.feature.wallpaper.ui.resolveMoonNightVisibility
 import io.pureg.launcher.feature.wallpaper.ui.resolveMoonOcclusionRadiusPx
 import io.pureg.launcher.feature.wallpaper.ui.resolveMoonOrientationSpec
 import io.pureg.launcher.feature.wallpaper.ui.resolveMoonSpriteSizePx
+import io.pureg.launcher.feature.wallpaper.ui.resolvePhaseLightCalibration
 import io.pureg.launcher.feature.wallpaper.ui.resolveSinglePlateCloudTransform
 import io.pureg.launcher.feature.wallpaper.ui.resolveSkyPalette
 import io.pureg.launcher.feature.wallpaper.ui.resolveSkyPhaseBlend
+import io.pureg.launcher.feature.wallpaper.ui.resolveSolarAtmospherePulse
 import io.pureg.launcher.feature.wallpaper.ui.resolveSolarWindowSpec
 import io.pureg.launcher.feature.wallpaper.ui.resolveTopReadabilityScrimAlpha
 import io.pureg.launcher.feature.wallpaper.ui.resolveWeatherClimateRecipe
@@ -582,7 +595,7 @@ class MinimalSkyTest {
         val moonY = 0.24f
         repeat(100) { idx ->
             val meteor = spawnShootingStarAvoidingMoon(
-                nowSec = idx.toFloat(),
+                nowSec = idx.toDouble(),
                 moonX = moonX,
                 moonY = moonY,
                 moonVisible = true,
@@ -602,6 +615,126 @@ class MinimalSkyTest {
             )
             assertTrue(meteor.durationSec in 0.70f..1.10f)
         }
+    }
+
+    @Test
+    fun `solar halo removes geometric rays, compacts sun scale, and uses smooth dithered DSLR coronas`() {
+        // Escala solar compacta (~22%–28% mais pequena que os valores anteriores 360/500/38)
+        assertTrue(SUN_DAY_BASE_SIDE_PX / 360f in 0.72f..0.78f)
+        assertTrue(SUN_GOLDEN_BASE_SIDE_PX / 500f in 0.72f..0.78f)
+        assertTrue(SUN_CORE_BASE_RADIUS_PX / 38f in 0.72f..0.78f)
+
+        // Curva exponencial suave DSLR para as duas coronas circulares
+        assertEquals(listOf(0.00f, 0.15f, 0.35f, 0.62f, 1.00f), SUN_CORONA_EXPONENTIAL_STOPS)
+        assertEquals(listOf(1.00f, 0.55f, 0.22f, 0.06f, 0.00f), SUN_CORONA_EXPONENTIAL_ALPHAS)
+
+        // Períodos lentos e dessincronizados (9s–11s interior, 15s–17s exterior)
+        assertTrue(SUN_INNER_CORONA_PERIOD_SEC in 9f..11f)
+        assertTrue(SUN_OUTER_CORONA_PERIOD_SEC in 15f..17f)
+
+        // Perfil Estático (<= 2 GB) permanece 100% parado em qualquer instante
+        val staticEarly = resolveSolarAtmospherePulse(timeSec = 0f, isAnimated = false)
+        val staticLater = resolveSolarAtmospherePulse(timeSec = 7.4f, isAnimated = false)
+        assertEquals(1f, staticEarly.innerScale, 0.0001f)
+        assertEquals(1f, staticEarly.innerAlphaMult, 0.0001f)
+        assertEquals(1f, staticEarly.outerScale, 0.0001f)
+        assertEquals(1f, staticEarly.outerAlphaMult, 0.0001f)
+        assertEquals(0.5f, staticEarly.outerWarmth, 0.0001f)
+        assertEquals(staticEarly, staticLater)
+
+        // Perfil Animado (> 2 GB) respira suavemente dentro dos limites esperados e varia calor
+        var minInnerScale = Float.MAX_VALUE
+        var maxInnerScale = Float.MIN_VALUE
+        var minOuterWarmth = Float.MAX_VALUE
+        var maxOuterWarmth = Float.MIN_VALUE
+        for (step in 0..400) {
+            val t = step * 0.1f
+            val p = resolveSolarAtmospherePulse(timeSec = t, isAnimated = true)
+            assertTrue("Escala interior fora do intervalo: ${p.innerScale}", p.innerScale in 0.969f..1.051f)
+            assertTrue("Escala exterior fora do intervalo: ${p.outerScale}", p.outerScale in 0.954f..1.046f)
+            minInnerScale = minOf(minInnerScale, p.innerScale)
+            maxInnerScale = maxOf(maxInnerScale, p.innerScale)
+            minOuterWarmth = minOf(minOuterWarmth, p.outerWarmth)
+            maxOuterWarmth = maxOf(maxOuterWarmth, p.outerWarmth)
+        }
+        assertTrue(maxInnerScale - minInnerScale > 0.07f)
+        assertTrue(maxOuterWarmth - minOuterWarmth > 0.90f)
+
+        // Calibração cromática: branco-dourado quente de dia vs âmbar nas horas douradas
+        val dayLight = resolvePhaseLightCalibration(solarElevationDeg = 45f, isSolarAfternoon = false)
+        val sunsetLight = resolvePhaseLightCalibration(solarElevationDeg = 3f, isSolarAfternoon = true)
+        assertTrue("Corona interior de dia deve ser quente (R >= G > B)", dayLight.coronaColorA.red >= dayLight.coronaColorA.green && dayLight.coronaColorA.green > dayLight.coronaColorA.blue)
+        assertTrue("Corona interior no pôr do sol deve ser mais âmbar que de dia", sunsetLight.coronaColorA.blue < dayLight.coronaColorA.blue - 0.35f)
+        assertNotEquals(sunsetLight.coronaColorB, sunsetLight.coronaOuterWarmColor)
+
+        // Contrato de código: zero raios geométricos/sweepGradient e Sol atrás das nuvens com isDither = true
+        val root = sequenceOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
+        val recipesSrc = File(root, "io/pureg/launcher/feature/wallpaper/ui/SkyWeatherRecipes.kt").readText()
+        val layerSrc = File(root, "io/pureg/launcher/feature/wallpaper/ui/MinimalSkyWallpaperLayer.kt").readText()
+        assertFalse(recipesSrc.contains("drawAnimatedSunRays"))
+        assertFalse(layerSrc.contains("drawAnimatedSunRays"))
+        assertFalse(recipesSrc.contains("sweepGradient", ignoreCase = true))
+        assertFalse(layerSrc.contains("sweepGradient", ignoreCase = true))
+        assertTrue(recipesSrc.contains("ditherPaint.isDither = true"))
+        assertTrue(recipesSrc.contains("maskPaint.isDither = true"))
+        val sunCallIdx = layerSrc.indexOf("drawPhotographicSunLayers(")
+        val cloudCallIdx = layerSrc.indexOf("drawConveyorWeatherPlate(")
+        assertTrue("Sol e coronas devem ser desenhados antes das nuvens", sunCallIdx in 1 until cloudCallIdx)
+    }
+
+    @Test
+    fun `conveyor wraps strictly off-screen, covers viewport continuously, and stays smooth across periods`() {
+        val viewportW = 1920f
+        assertTrue(CONVEYOR_PANE_WIDTH_FACTOR >= 1.5f)
+        assertEquals(0.1875f, CONVEYOR_OVERLAP_FRACTION, 0.0001f)
+
+        // Em p = 0f está 100% fora do ecrã à esquerda; em p = 1f está 100% fora do ecrã à direita
+        val atZero = computeConveyorPaneGeometry(viewportW, 0f)
+        val atOne = computeConveyorPaneGeometry(viewportW, 1f)
+        assertTrue("Em p=0 o painel tem de estar à esquerda de 0: right=${atZero.rightPx}", atZero.rightPx <= 0.01f)
+        assertTrue("Em p=1 o painel tem de estar à direita de W: left=${atOne.leftPx}", atOne.leftPx >= viewportW - 0.01f)
+
+        // Para qualquer fase p in [0, 1), as duas folhas desfasadas em 0.5 cobrem continuamente [0, W] sem lacunas
+        for (i in 0 until 1000) {
+            val p0 = i / 1000f
+            val p1 = (p0 + 0.5f) % 1f
+            val g0 = computeConveyorPaneGeometry(viewportW, p0)
+            val g1 = computeConveyorPaneGeometry(viewportW, p1)
+            val (first, second) = if (g0.leftPx <= g1.leftPx) g0 to g1 else g1 to g0
+            val overlap = first.rightPx - second.leftPx
+            assertTrue("Sobreposição insuficiente na fase $p0: $overlap", overlap >= viewportW * 0.29f)
+            val coversViewport = (g0.leftPx <= 0f && g0.rightPx >= viewportW) ||
+                (g1.leftPx <= 0f && g1.rightPx >= viewportW) ||
+                (first.leftPx <= 0f && second.rightPx >= viewportW && first.rightPx >= second.leftPx)
+            assertTrue("Lacuna detetada na cobertura [0, W] em p=$p0", coversViewport)
+        }
+
+        // Acumulador monotónico em Double: sem saltos ao cruzar múltiplos períodos (60s..86400s)
+        val periods = listOf(60.0, 75.0, 110.0, 140.0, 3600.0)
+        val dt = 1.0 / 30.0
+        for (period in periods) {
+            val expectedStep = (dt / period).toFloat()
+            for (anchor in listOf(period - 0.05, 3600.0 - 0.05, 14_400.0 - 0.05, 86_400.0 - 0.05)) {
+                var prev = computePeriodicPhase(anchor, period)
+                repeat(4) { step ->
+                    val curr = computePeriodicPhase(anchor + (step + 1) * dt, period)
+                    val delta = ((curr - prev) + 1f) % 1f
+                    assertTrue(
+                        "Salto irregular para período=${period}s perto de ${anchor}s: delta=$delta vs esperado=$expectedStep",
+                        abs(delta - expectedStep) < 0.0002f,
+                    )
+                    prev = curr
+                }
+            }
+        }
+
+        // Contrato estrutural: sem módulo fixo % 14_400f nem chave dependente do clima no relógio
+        val root = sequenceOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
+        val skySrc = File(root, "io/pureg/launcher/feature/wallpaper/ui/MinimalSkyWallpaperLayer.kt").readText()
+        assertFalse(skySrc.contains("% 14_400f"))
+        assertTrue(skySrc.contains("mutableDoubleStateOf(0.0)"))
+        assertTrue(skySrc.contains("LaunchedEffect(isAnimated, lifecycleOwner)"))
+        assertTrue(skySrc.contains("repeatOnLifecycle(Lifecycle.State.STARTED)"))
     }
 
     private fun relativeLuma(color: Color): Float =

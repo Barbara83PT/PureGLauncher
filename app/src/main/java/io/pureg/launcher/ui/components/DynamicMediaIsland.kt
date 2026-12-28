@@ -4,20 +4,15 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.MarqueeAnimationMode
-import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,9 +54,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -70,13 +67,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
@@ -152,6 +152,46 @@ fun DynamicMediaIsland(
             "${state.artist} · ${state.appLabel}"
         } else {
             state.appLabel
+        }
+    }
+
+    // Relógio linear único partilhado entre título e subtítulo (zero drift e pausa imediata em ON_STOP).
+    // O State<Float> é passado por referência para ser lido apenas em graphicsLayer / drawWithCache.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val trackKey = remember(state.title, subtitle) { state.title to subtitle }
+    val marqueeScrollSeconds = remember { mutableFloatStateOf(0f) }
+    var lastMarqueeTrackKey by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var marqueeInitialPauseDone by remember { mutableStateOf(false) }
+    val shouldRunMarquee = state.isPlaying && !ultraLight
+
+    LaunchedEffect(trackKey, shouldRunMarquee, lifecycleOwner) {
+        if (shouldResetMarqueeOnTrackChange(lastMarqueeTrackKey, trackKey)) {
+            lastMarqueeTrackKey = trackKey
+            marqueeScrollSeconds.floatValue = 0f
+            marqueeInitialPauseDone = false
+        }
+        if (!shouldRunMarquee) {
+            marqueeScrollSeconds.floatValue = 0f
+            marqueeInitialPauseDone = false
+            return@LaunchedEffect
+        }
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            if (!marqueeInitialPauseDone) {
+                delay(MARQUEE_INITIAL_PAUSE_MS)
+                marqueeInitialPauseDone = true
+            }
+            var lastNanos = 0L
+            while (true) {
+                withFrameNanos { frameNanos ->
+                    if (lastNanos == 0L) {
+                        lastNanos = frameNanos
+                    } else {
+                        val dtSec = ((frameNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.1f)
+                        lastNanos = frameNanos
+                        marqueeScrollSeconds.floatValue += dtSec
+                    }
+                }
+            }
         }
     }
 
@@ -261,7 +301,7 @@ fun DynamicMediaIsland(
                         modifier = Modifier.weight(1f, fill = false),
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        IslandTrackText(
+                        SmoothGpuMarqueeText(
                             text = state.title,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontSize = 14.sp,
@@ -269,16 +309,18 @@ fun DynamicMediaIsland(
                                 fontWeight = FontWeight.SemiBold,
                             ),
                             color = if (collapsedFocused) focusSurfaceTitleColor else scheme.onSurface,
-                            shouldMarquee = state.isPlaying && !ultraLight,
+                            shouldMarquee = shouldRunMarquee,
+                            scrollSecondsState = marqueeScrollSeconds,
                         )
-                        IslandTrackText(
+                        SmoothGpuMarqueeText(
                             text = subtitle,
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontSize = 12.sp,
                                 lineHeight = 14.sp,
                             ),
                             color = if (collapsedFocused) focusSurfaceSecondaryColor else scheme.onSurfaceVariant,
-                            shouldMarquee = state.isPlaying && !ultraLight,
+                            shouldMarquee = shouldRunMarquee,
+                            scrollSecondsState = marqueeScrollSeconds,
                         )
                     }
                     IslandEqualizerBars(
@@ -316,7 +358,7 @@ fun DynamicMediaIsland(
                     modifier = Modifier.weight(1f, fill = false),
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    IslandTrackText(
+                    SmoothGpuMarqueeText(
                         text = state.title,
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontSize = 14.sp,
@@ -324,16 +366,18 @@ fun DynamicMediaIsland(
                             fontWeight = FontWeight.SemiBold,
                         ),
                         color = focusSurfaceTitleColor,
-                        shouldMarquee = state.isPlaying && !ultraLight,
+                        shouldMarquee = shouldRunMarquee,
+                        scrollSecondsState = marqueeScrollSeconds,
                     )
-                    IslandTrackText(
+                    SmoothGpuMarqueeText(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontSize = 12.sp,
                             lineHeight = 14.sp,
                         ),
                         color = focusSurfaceSecondaryColor,
-                        shouldMarquee = state.isPlaying && !ultraLight,
+                        shouldMarquee = shouldRunMarquee,
+                        scrollSecondsState = marqueeScrollSeconds,
                     )
                 }
 
@@ -514,13 +558,69 @@ private fun IslandArtwork(
     }
 }
 
-private const val MARQUEE_INITIAL_DELAY_MS = 1800
-private const val MARQUEE_REPEAT_DELAY_MS = 2200
-private val MARQUEE_VELOCITY = 32.dp
-private val MARQUEE_SPACING = 30.dp
-private val MARQUEE_START_FADE_ACTIVE = 8.dp
-private val MARQUEE_END_FADE = 12.dp
-private const val MARQUEE_FADE_IN_MS = 180
+internal const val MARQUEE_GAP_DP = 48f
+internal const val MARQUEE_VELOCITY_DP_PER_SEC = 32f
+internal const val MARQUEE_FADE_EDGE_DP = 14f
+internal const val MARQUEE_INITIAL_PAUSE_MS = 1500L
+
+internal data class MarqueeLoopSpec(
+    val shouldScroll: Boolean,
+    val cycleDistancePx: Float,
+    val gapPx: Float,
+)
+
+internal fun shouldResetMarqueeOnTrackChange(
+    previousTrackKey: Pair<String, String>?,
+    currentTrackKey: Pair<String, String>,
+): Boolean = previousTrackKey != currentTrackKey
+
+internal fun computeMarqueeLoopSpec(
+    textWidthPx: Int,
+    containerWidthPx: Int,
+    gapPx: Float,
+): MarqueeLoopSpec {
+    if (textWidthPx <= 0 || containerWidthPx <= 0 || textWidthPx <= containerWidthPx) {
+        return MarqueeLoopSpec(
+            shouldScroll = false,
+            cycleDistancePx = 0f,
+            gapPx = 0f,
+        )
+    }
+    val safeGap = gapPx.coerceAtLeast(0f)
+    return MarqueeLoopSpec(
+        shouldScroll = true,
+        cycleDistancePx = textWidthPx.toFloat() + safeGap,
+        gapPx = safeGap,
+    )
+}
+
+internal fun computeMarqueeOffsetPx(
+    elapsedScrollSeconds: Float,
+    velocityPxPerSec: Float,
+    cycleDistancePx: Float,
+): Float {
+    if (cycleDistancePx <= 0f || velocityPxPerSec <= 0f || elapsedScrollSeconds <= 0f) {
+        return 0f
+    }
+    val raw = (elapsedScrollSeconds * velocityPxPerSec) % cycleDistancePx
+    return if (raw < 0f) raw + cycleDistancePx else raw
+}
+
+internal fun computeMarqueeFadeProgress(
+    offsetPx: Float,
+    fadeEdgePx: Float,
+): Float {
+    if (fadeEdgePx <= 0f || offsetPx <= 0f) return 0f
+    return (offsetPx / fadeEdgePx).coerceIn(0f, 1f)
+}
+
+private class MarqueeLayoutStateHolder(
+    var spec: MarqueeLoopSpec = MarqueeLoopSpec(
+        shouldScroll = false,
+        cycleDistancePx = 0f,
+        gapPx = 0f,
+    ),
+)
 
 internal const val EQUALIZER_BAR_COUNT = 4
 internal const val EQUALIZER_MIN_FRACTION = 0.22f
@@ -618,19 +718,23 @@ internal fun computeOrganicEqualizerFraction(
 }
 
 /**
- * Texto de uma linha otimizado para TV:
+ * Marquee 100% acelerado por GPU (zero recomposições por frame e zero `IntOffset` snapping):
  * - Quando [shouldMarquee] é falso (pausa ou `ultraLight`), usa [TextOverflow.Ellipsis] estático;
- * - Quando [shouldMarquee] é verdadeiro e o texto não cabe na largura disponível, aplica
- *   `basicMarquee` confortável de sofá com *fade* horizontal nas pontas (mantendo a primeira
- *   letra 100% nítida durante a pausa inicial antes de arrancar);
- * - Quando o texto cabe inteiramente, nunca ativa *marquee* nem *fade*.
+ * - Mede a largura natural do texto via `Layout` com `Constraints.Infinity` na horizontal;
+ * - Se couber (`textWidthPx <= containerWidthPx`), renderiza estático alinhado à esquerda (zero
+ *   animação, zero fade, zero camada offscreen);
+ * - Se transbordar (`textWidthPx > containerWidthPx`), desenha duas cópias separadas por `48.dp`
+ *   em loop contínuo infinito com `translationX` subpixel (`Float`) e *fading edge* suave de
+ *   `14.dp` (`BlendMode.DstIn` sobre `CompositingStrategy.Offscreen`), mantendo a extremidade
+ *   inicial 100% nítida durante a pausa coordenada de leitura (~1.5s).
  */
 @Composable
-private fun IslandTrackText(
+internal fun SmoothGpuMarqueeText(
     text: String,
     style: TextStyle,
     color: Color,
     shouldMarquee: Boolean,
+    scrollSecondsState: State<Float>,
     modifier: Modifier = Modifier,
 ) {
     if (!shouldMarquee) {
@@ -646,48 +750,16 @@ private fun IslandTrackText(
         return
     }
 
-    val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    val measuredWidthPx = remember(text, style, textMeasurer, density.density, density.fontScale, layoutDirection) {
-        textMeasurer.measure(
-            text = text,
-            style = style,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Clip,
-        ).size.width
-    }
+    val isRtl = layoutDirection == LayoutDirection.Rtl
+    val gapPx = with(density) { MARQUEE_GAP_DP.dp.toPx() }
+    val velocityPxPerSec = with(density) { MARQUEE_VELOCITY_DP_PER_SEC.dp.toPx() }
+    val fadeEdgePx = with(density) { MARQUEE_FADE_EDGE_DP.dp.toPx() }
+    val layoutState = remember { MarqueeLayoutStateHolder() }
 
-    BoxWithConstraints(modifier = modifier) {
-        val availableWidthPx = constraints.maxWidth
-        val isOverflowing = availableWidthPx > 0 && measuredWidthPx > availableWidthPx
-
-        if (!isOverflowing) {
-            Text(
-                text = text,
-                style = style,
-                color = color,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-            )
-        } else {
-            var marqueeStarted by remember(text, availableWidthPx) { mutableStateOf(false) }
-            LaunchedEffect(text, availableWidthPx) {
-                marqueeStarted = false
-                delay(MARQUEE_INITIAL_DELAY_MS.toLong())
-                marqueeStarted = true
-            }
-            val startFadeDp by animateDpAsState(
-                targetValue = if (marqueeStarted) MARQUEE_START_FADE_ACTIVE else 0.dp,
-                animationSpec = tween(durationMillis = MARQUEE_FADE_IN_MS),
-                label = "island_marquee_start_fade",
-            )
-            val isRtl = layoutDirection == LayoutDirection.Rtl
-            val leftFadeDp = if (isRtl) MARQUEE_END_FADE else startFadeDp
-            val rightFadeDp = if (isRtl) startFadeDp else MARQUEE_END_FADE
-
+    Layout(
+        content = {
             Text(
                 text = text,
                 style = style,
@@ -695,46 +767,161 @@ private fun IslandTrackText(
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Clip,
-                modifier = Modifier
-                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                    .drawWithCache {
-                        val widthPx = size.width
-                        val rawLeft = leftFadeDp.toPx()
-                        val rawRight = rightFadeDp.toPx()
-                        val totalFade = rawLeft + rawRight
-                        val scale = if (totalFade > widthPx * 0.85f && totalFade > 0f) {
-                            (widthPx * 0.85f) / totalFade
-                        } else {
-                            1f
-                        }
-                        val leftStop = ((rawLeft * scale) / widthPx).coerceIn(0f, 0.45f)
-                        val rightStop = (1f - (rawRight * scale) / widthPx).coerceIn(0.55f, 1f)
-                        val brush = if (widthPx > 0f && (leftStop > 0f || rightStop < 1f)) {
-                            Brush.horizontalGradient(
-                                0f to if (leftStop > 0f) Color.Transparent else Color.Black,
-                                leftStop to Color.Black,
-                                rightStop to Color.Black,
-                                1f to if (rightStop < 1f) Color.Transparent else Color.Black,
+                modifier = Modifier.graphicsLayer {
+                    val spec = layoutState.spec
+                    if (spec.shouldScroll) {
+                        val offsetPx = computeMarqueeOffsetPx(
+                            elapsedScrollSeconds = scrollSecondsState.value,
+                            velocityPxPerSec = velocityPxPerSec,
+                            cycleDistancePx = spec.cycleDistancePx,
+                        )
+                        translationX = if (isRtl) offsetPx else -offsetPx
+                    } else {
+                        translationX = 0f
+                    }
+                },
+            )
+            Text(
+                text = text,
+                style = style,
+                color = color,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                modifier = Modifier.graphicsLayer {
+                    val spec = layoutState.spec
+                    if (spec.shouldScroll) {
+                        alpha = 1f
+                        val offsetPx = computeMarqueeOffsetPx(
+                            elapsedScrollSeconds = scrollSecondsState.value,
+                            velocityPxPerSec = velocityPxPerSec,
+                            cycleDistancePx = spec.cycleDistancePx,
+                        )
+                        val baseOffset = if (isRtl) -spec.cycleDistancePx else spec.cycleDistancePx
+                        translationX = baseOffset + if (isRtl) offsetPx else -offsetPx
+                    } else {
+                        alpha = 0f
+                        translationX = 0f
+                    }
+                },
+            )
+        },
+        modifier = modifier
+            .graphicsLayer {
+                val activeScroll = layoutState.spec.shouldScroll
+                clip = activeScroll
+                compositingStrategy = if (activeScroll) {
+                    CompositingStrategy.Offscreen
+                } else {
+                    CompositingStrategy.Auto
+                }
+            }
+            .drawWithCache {
+                val widthPx = size.width
+                val heightPx = size.height
+                val clampedFadePx = fadeEdgePx.coerceAtMost(widthPx * 0.45f).coerceAtLeast(0f)
+                val leftFadeBrush = if (clampedFadePx > 0f) {
+                    Brush.horizontalGradient(
+                        0f to Color.Transparent,
+                        1f to Color.Black,
+                        startX = 0f,
+                        endX = clampedFadePx,
+                    )
+                } else {
+                    null
+                }
+                val rightFadeBrush = if (clampedFadePx > 0f && widthPx > 0f) {
+                    Brush.horizontalGradient(
+                        0f to Color.Black,
+                        1f to Color.Transparent,
+                        startX = widthPx - clampedFadePx,
+                        endX = widthPx,
+                    )
+                } else {
+                    null
+                }
+                onDrawWithContent {
+                    drawContent()
+                    val spec = layoutState.spec
+                    if (!spec.shouldScroll || clampedFadePx <= 0f || widthPx <= 0f) {
+                        return@onDrawWithContent
+                    }
+                    val offsetPx = computeMarqueeOffsetPx(
+                        elapsedScrollSeconds = scrollSecondsState.value,
+                        velocityPxPerSec = velocityPxPerSec,
+                        cycleDistancePx = spec.cycleDistancePx,
+                    )
+                    val leadingFadeProgress = computeMarqueeFadeProgress(offsetPx, clampedFadePx)
+                    if (!isRtl) {
+                        if (rightFadeBrush != null) {
+                            drawRect(
+                                brush = rightFadeBrush,
+                                topLeft = Offset(widthPx - clampedFadePx, 0f),
+                                size = Size(clampedFadePx, heightPx),
+                                blendMode = BlendMode.DstIn,
                             )
-                        } else {
-                            null
                         }
-                        onDrawWithContent {
-                            drawContent()
-                            if (brush != null) {
-                                drawRect(brush = brush, blendMode = BlendMode.DstIn)
+                        if (leftFadeBrush != null && leadingFadeProgress > 0.005f) {
+                            val shiftX = -clampedFadePx * (1f - leadingFadeProgress)
+                            withTransform({ translate(left = shiftX) }) {
+                                drawRect(
+                                    brush = leftFadeBrush,
+                                    topLeft = Offset.Zero,
+                                    size = Size(clampedFadePx, heightPx),
+                                    blendMode = BlendMode.DstIn,
+                                )
+                            }
+                        }
+                    } else {
+                        if (leftFadeBrush != null) {
+                            drawRect(
+                                brush = leftFadeBrush,
+                                topLeft = Offset.Zero,
+                                size = Size(clampedFadePx, heightPx),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                        if (rightFadeBrush != null && leadingFadeProgress > 0.005f) {
+                            val shiftX = clampedFadePx * (1f - leadingFadeProgress)
+                            withTransform({ translate(left = shiftX) }) {
+                                drawRect(
+                                    brush = rightFadeBrush,
+                                    topLeft = Offset(widthPx - clampedFadePx, 0f),
+                                    size = Size(clampedFadePx, heightPx),
+                                    blendMode = BlendMode.DstIn,
+                                )
                             }
                         }
                     }
-                    .basicMarquee(
-                        iterations = Int.MAX_VALUE,
-                        animationMode = MarqueeAnimationMode.Immediately,
-                        repeatDelayMillis = MARQUEE_REPEAT_DELAY_MS,
-                        initialDelayMillis = MARQUEE_INITIAL_DELAY_MS,
-                        spacing = MarqueeSpacing(MARQUEE_SPACING),
-                        velocity = MARQUEE_VELOCITY,
-                    ),
-            )
+                }
+            },
+    ) { measurables, constraints ->
+        val unboundedConstraints = constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity)
+        val firstPlaceable = measurables[0].measure(unboundedConstraints)
+        val containerWidth = if (constraints.hasBoundedWidth) {
+            constraints.maxWidth.coerceAtLeast(0)
+        } else {
+            firstPlaceable.width
+        }
+        val spec = computeMarqueeLoopSpec(
+            textWidthPx = firstPlaceable.width,
+            containerWidthPx = containerWidth,
+            gapPx = gapPx,
+        )
+        layoutState.spec = spec
+        val secondPlaceable = if (spec.shouldScroll) {
+            measurables[1].measure(unboundedConstraints)
+        } else {
+            null
+        }
+        val layoutWidth = if (spec.shouldScroll) {
+            containerWidth
+        } else {
+            firstPlaceable.width.coerceAtMost(containerWidth)
+        }
+        layout(layoutWidth, firstPlaceable.height) {
+            firstPlaceable.placeRelative(0, 0)
+            secondPlaceable?.placeRelative(0, 0)
         }
     }
 }
@@ -761,30 +948,33 @@ private fun IslandEqualizerBars(
     // evitando recomposição por frame quando há média em reprodução (PERF-12).
     val barFractionStates: List<State<Float>> = mutableBarStates
 
-    LaunchedEffect(isPlaying, animate) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(isPlaying, animate, lifecycleOwner) {
         if (isPlaying && animate) {
-            var startNanos = 0L
-            var lastNanos = 0L
-            while (true) {
-                withFrameNanos { frameNanos ->
-                    if (startNanos == 0L) {
-                        startNanos = frameNanos
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                var startNanos = 0L
+                var lastNanos = 0L
+                while (true) {
+                    withFrameNanos { frameNanos ->
+                        if (startNanos == 0L) {
+                            startNanos = frameNanos
+                            lastNanos = frameNanos
+                        }
+                        val elapsedSec = (frameNanos - startNanos) / 1_000_000_000.0
+                        val dtSec = ((frameNanos - lastNanos) / 1_000_000_000.0).coerceIn(0.0, 0.1)
                         lastNanos = frameNanos
-                    }
-                    val elapsedSec = (frameNanos - startNanos) / 1_000_000_000.0
-                    val dtSec = ((frameNanos - lastNanos) / 1_000_000_000.0).coerceIn(0.0, 0.1)
-                    lastNanos = frameNanos
-                    val smoothing = (1.0 - exp(-EQUALIZER_SMOOTH_RATE * dtSec)).toFloat()
-                    for (index in mutableBarStates.indices) {
-                        val target = computeOrganicEqualizerFraction(
-                            barIndex = index,
-                            elapsedSeconds = elapsedSec,
-                            isPlaying = true,
-                            animate = true,
-                        )
-                        val current = mutableBarStates[index].floatValue
-                        mutableBarStates[index].floatValue = (current + (target - current) * smoothing)
-                            .coerceIn(EQUALIZER_MIN_FRACTION, EQUALIZER_MAX_FRACTION)
+                        val smoothing = (1.0 - exp(-EQUALIZER_SMOOTH_RATE * dtSec)).toFloat()
+                        for (index in mutableBarStates.indices) {
+                            val target = computeOrganicEqualizerFraction(
+                                barIndex = index,
+                                elapsedSeconds = elapsedSec,
+                                isPlaying = true,
+                                animate = true,
+                            )
+                            val current = mutableBarStates[index].floatValue
+                            mutableBarStates[index].floatValue = (current + (target - current) * smoothing)
+                                .coerceIn(EQUALIZER_MIN_FRACTION, EQUALIZER_MAX_FRACTION)
+                        }
                     }
                 }
             }

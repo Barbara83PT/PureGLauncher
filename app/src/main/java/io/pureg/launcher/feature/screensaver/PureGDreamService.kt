@@ -61,6 +61,8 @@ import io.pureg.launcher.feature.wallpaper.ui.resolveSkyPhaseBlend
 import io.pureg.launcher.feature.wallpaper.ui.resolveSolarWindowSpec
 import io.pureg.launcher.feature.wallpaper.ui.resolveWeatherPhotoOverlays
 import io.pureg.launcher.feature.weather.WeatherState
+import io.pureg.launcher.ui.components.resolveAmbientPillMaxWidthsDp
+import io.pureg.launcher.ui.components.resolveAmbientScreensaverStyle
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.resolveDesignProfile
 import io.pureg.launcher.ui.theme.resolveVisualScheme
@@ -926,36 +928,38 @@ class PureGDreamService : DreamService() {
         period: DayPeriod,
     ) {
         val scheme = resolveVisualScheme(profile, period)
+        val style = resolveAmbientScreensaverStyle(profile = profile, scheme = scheme)
         val strokePx = dpToPx(1f).toInt().coerceAtLeast(1)
 
-        val surfaceColor = when {
-            profile.isGlass && scheme.isDay -> 0xB3FFFFFF.toInt()
-            profile.isGlass -> 0xC2121826.toInt()
-            profile.isNothing && scheme.isDay -> 0xD1FAFAFC.toInt()
-            profile.isNothing -> 0xBD0B0B0D.toInt()
-            scheme.isDay -> 0xC2FFFFFF.toInt()
-            else -> 0xBF1E1F20.toInt()
-        }
-        val borderColor = when {
-            profile.isGlass && scheme.isDay -> 0xCCFFFFFF.toInt()
-            profile.isGlass -> 0x33FFFFFF
-            scheme.isDay -> 0x1F000000
-            else -> scheme.outlineVariant.copy(alpha = 0.55f).toArgb()
-        }
-        val plaqueRadiusDp = when {
-            profile.isNothing -> 14f
-            profile.isGlass -> 28f
-            else -> 18f
-        }
-        val pillRadiusDp = 999f
-        val badgeBgColor = scheme.primaryContainer.toArgb()
-        val badgeBorderColor = scheme.primary.copy(alpha = 0.45f).toArgb()
-        val badgeRadiusDp = if (profile.isNothing) 8f else 999f
+        val surfaceColor = style.surfaceColorArgb
+        val borderColor = style.borderColorArgb
+        val plaqueRadiusDp = style.plaqueRadiusDp
+        val pillRadiusDp = style.pillRadiusDp
+        val badgeBgColor = style.badgeBgColorArgb
+        val badgeBorderColor = style.badgeBorderColorArgb
+        val badgeRadiusDp = style.badgeRadiusDp
 
-        val primaryTextColor = scheme.onSurface.toArgb()
-        val weekdayTextColor = scheme.onSurfaceVariant.toArgb()
-        val subtitleTextColor = scheme.onSurfaceVariant.toArgb()
-        musicBadge?.imageTintList = ColorStateList.valueOf(scheme.onPrimaryContainer.toArgb())
+        val primaryTextColor = style.primaryTextColorArgb
+        val weekdayTextColor = style.secondaryTextColorArgb
+        val subtitleTextColor = style.secondaryTextColorArgb
+        musicBadge?.imageTintList = ColorStateList.valueOf(style.badgeIconTintArgb)
+
+        // Proteção contra sobreposição entre pílula meteorológica e pílula de música
+        val dm = resources.displayMetrics
+        val availableWidthDp = if (dm.density > 0f) dm.widthPixels / dm.density else 960f
+        val pillMaxWidths = resolveAmbientPillMaxWidthsDp(
+            availableWidthDp = availableWidthDp,
+            hasWeather = true,
+            hasMedia = true,
+        )
+        weatherText?.apply {
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            maxWidth = dpToPx((pillMaxWidths.weatherMaxWidthDp - 48f).coerceAtLeast(120f)).roundToInt()
+        }
+        val mediaTextMaxPx = dpToPx((pillMaxWidths.mediaMaxWidthDp - 78f).coerceAtLeast(140f)).roundToInt()
+        nowPlayingTitle?.maxWidth = mediaTextMaxPx
+        nowPlayingSubtitle?.maxWidth = mediaTextMaxPx
 
         clockText?.setTextColor(primaryTextColor)
         weekdayText?.setTextColor(weekdayTextColor)
@@ -994,11 +998,11 @@ class PureGDreamService : DreamService() {
         }
 
         when {
-            profile == PureGDesignProfile.NOTHING_DOT -> {
+            style.showNothingDot -> {
                 nothingDot?.visibility = View.VISIBLE
                 nothingDot?.background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(scheme.primary.toArgb())
+                    setColor(style.nothingDotColorArgb)
                 }
                 val dotFont = ResourcesCompat.getFont(this, R.font.tiny5_regular) ?: Typeface.MONOSPACE
                 val bodyFont = ResourcesCompat.getFont(this, R.font.space_grotesk_medium) ?: Typeface.SANS_SERIF

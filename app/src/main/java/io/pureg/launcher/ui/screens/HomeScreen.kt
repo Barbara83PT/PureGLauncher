@@ -912,6 +912,7 @@ private fun HomeFavoritesShelf(
                     itemsIndexed(
                         items = favoriteApps,
                         key = { _, app -> app.packageName },
+                        contentType = { _, _ -> "favorite_app" },
                     ) { index, app ->
                         val upTarget = if (
                             hasTopRightCard &&

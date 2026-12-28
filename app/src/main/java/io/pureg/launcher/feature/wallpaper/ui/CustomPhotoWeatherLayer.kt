@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -456,24 +457,16 @@ fun CustomPhotoWeatherLayer(
         )
     }
 
-    val hasActiveAnimation = isAnimated && (
-        needRainCurtains ||
-            needWinterSnow ||
-            needUpperClouds ||
-            needStormCanopy ||
-            needLowMist ||
-            overlaySpec.hailFarAlpha > 0.008f ||
-            overlaySpec.sunGlowStrength > 0.01f
-        )
+    // Acumulador monotónico em Double (zero módulo global e zero perda de precisão após 24h+ na TV).
+    // Chaveada apenas em (isAnimated, lifecycleOwner) para nunca reiniciar quando muda clima/minuto/fase.
+    var elapsedSeconds by remember { mutableDoubleStateOf(0.0) }
 
-    var elapsedSeconds by remember { mutableFloatStateOf(0f) }
-
-    LaunchedEffect(hasActiveAnimation, lifecycleOwner) {
-        if (!hasActiveAnimation) {
-            elapsedSeconds = 0f
+    LaunchedEffect(isAnimated, lifecycleOwner) {
+        if (!isAnimated) {
+            elapsedSeconds = 0.0
             return@LaunchedEffect
         }
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             var lastNanos = 0L
             var lastEmitNanos = 0L
             while (true) {
@@ -482,8 +475,8 @@ fun CustomPhotoWeatherLayer(
                         lastNanos = frameNanos
                         lastEmitNanos = frameNanos
                     } else if ((frameNanos - lastEmitNanos) >= MINIMAL_SKY_ANIMATED_FRAME_NANOS) {
-                        val dt = ((frameNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.1f)
-                        elapsedSeconds = (elapsedSeconds + dt) % 14_400f
+                        val dt = ((frameNanos - lastNanos) / 1_000_000_000.0).coerceIn(0.0, 0.1)
+                        elapsedSeconds += dt
                         lastNanos = frameNanos
                         lastEmitNanos = frameNanos
                     }
@@ -540,8 +533,9 @@ fun CustomPhotoWeatherLayer(
     val beamPath = remember { Path() }
     val skewMatrix = remember { Matrix() }
     val ditherPaint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.DITHER_FLAG) }
-    val maskPaint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
+    val maskPaint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.DITHER_FLAG) }
     val layerPaint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
+    val weatherScratch = remember { WeatherDrawScratch() }
 
     Box(
         modifier = modifier
@@ -616,7 +610,7 @@ fun CustomPhotoWeatherLayer(
                 )
             }
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val timeSec = if (isAnimated) elapsedSeconds else 0f
+                val timeSec = if (isAnimated) elapsedSeconds else 0.0
                 val reactiveFlash = if (isAnimated) lightningReactiveFlash.value else 0f
 
                 // 3.1 Tonalidade atmosférica atenuada com isDither = true
@@ -627,6 +621,7 @@ fun CustomPhotoWeatherLayer(
                         alpha = overlaySpec.moodTintAlpha,
                         diagonal = false,
                         ditherPaint = ditherPaint,
+                        scratch = weatherScratch,
                     )
                 }
 
@@ -645,6 +640,8 @@ fun CustomPhotoWeatherLayer(
                         rightSideMask = false,
                         maskPaint = maskPaint,
                         layerPaint = layerPaint,
+                        tintSlot = TintFilterSlot.UPPER_CLOUDS,
+                        scratch = weatherScratch,
                     )
                 }
 
@@ -656,12 +653,14 @@ fun CustomPhotoWeatherLayer(
                         alpha = overlaySpec.stormCanopyAlpha,
                         tintColor = stormTint,
                         durationSec = effectiveRecipe.stormCloudDurationSec,
-                        timeSec = timeSec + 17f,
+                        timeSec = timeSec + 17.0,
                         isAnimated = isAnimated,
                         paneBAlphaMultiplier = 0.90f,
                         rightSideMask = effectiveRecipe.stormCloudRightMask,
                         maskPaint = maskPaint,
                         layerPaint = layerPaint,
+                        tintSlot = TintFilterSlot.STORM_CANOPY,
+                        scratch = weatherScratch,
                     )
                 }
 
@@ -680,6 +679,8 @@ fun CustomPhotoWeatherLayer(
                         flipX = if (isAnimated) lightningFlipX else effectiveRecipe.staticLightningFlipX,
                         coreColor = effectiveRecipe.lightningTintCore,
                         haloColor = effectiveRecipe.lightningTintHalo,
+                        ditherPaint = ditherPaint,
+                        scratch = weatherScratch,
                     )
                 }
 
@@ -692,12 +693,14 @@ fun CustomPhotoWeatherLayer(
                         alpha = overlaySpec.lowMistAlpha,
                         tintColor = mistTint,
                         durationSec = effectiveRecipe.mistDurationSec,
-                        timeSec = timeSec + 29f,
+                        timeSec = timeSec + 29.0,
                         isAnimated = isAnimated,
                         paneBAlphaMultiplier = 0.88f,
                         rightSideMask = false,
                         maskPaint = maskPaint,
                         layerPaint = layerPaint,
+                        tintSlot = TintFilterSlot.LOW_MIST,
+                        scratch = weatherScratch,
                     )
                 }
 
@@ -746,7 +749,7 @@ fun CustomPhotoWeatherLayer(
                             speedYPerSec = 0f,
                             skewDeg = effectiveRecipe.rainSkewDeg,
                             alpha = overlaySpec.rainFarAlpha,
-                            timeSec = 0f,
+                            timeSec = 0.0,
                             phaseOffsetX = 48f,
                             phaseOffsetY = 24f,
                             matrix = skewMatrix,
@@ -759,7 +762,7 @@ fun CustomPhotoWeatherLayer(
                 val snowBmp = photoOverlays.winterSnow
                 if (snowBmp != null && overlaySpec.snowFarAlpha > 0.008f) {
                     if (isAnimated) {
-                        val swayFar = sin(timeSec * (2f * PI.toFloat() / 9.0f)) * 24f
+                        val swayFar = sin(computePeriodicPhase(timeSec, 9.0) * 2f * PI.toFloat()) * 24f
                         drawParallaxTiledPrecipitation(
                             tile = snowBmp,
                             tileSizePx = 440f * scaleH,
@@ -774,7 +777,7 @@ fun CustomPhotoWeatherLayer(
                             colorFilter = phaseLight.snowColorFilter,
                         )
                         if (overlaySpec.snowNearAlpha > 0.008f) {
-                            val swayNear = sin(timeSec * (2f * PI.toFloat() / 6.4f) + 1.2f) * 34f
+                            val swayNear = sin(computePeriodicPhase(timeSec, 6.4) * 2f * PI.toFloat() + 1.2f) * 34f
                             drawParallaxTiledPrecipitation(
                                 tile = snowBmp,
                                 tileSizePx = 760f * scaleH,
@@ -797,7 +800,7 @@ fun CustomPhotoWeatherLayer(
                             speedYPerSec = 0f,
                             skewDeg = SNOW_NATURAL_SKEW_DEG,
                             alpha = overlaySpec.snowFarAlpha,
-                            timeSec = 0f,
+                            timeSec = 0.0,
                             phaseOffsetX = 96f,
                             phaseOffsetY = 40f,
                             matrix = skewMatrix,
