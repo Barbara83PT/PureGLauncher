@@ -1,5 +1,6 @@
 package io.pureg.launcher.feature.updater
 
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -62,23 +63,45 @@ class PackageInstallerSessionTest {
     }
 
     @Test
-    fun `manifesto main nao declara REQUEST_INSTALL_PACKAGES e github declara receiver fechado`() {
+    fun `manifesto main nao declara REQUEST_INSTALL_PACKAGES nem FileProvider e github declara FileProvider e receiver fechados`() {
         val mainManifest = appFile("src/main/AndroidManifest.xml").readText()
         assertFalse(
             "AndroidManifest principal não pode declarar REQUEST_INSTALL_PACKAGES",
             mainManifest.contains("REQUEST_INSTALL_PACKAGES"),
         )
+        assertFalse(
+            "AndroidManifest principal não precisa declarar FileProvider do updater",
+            mainManifest.contains("FileProvider"),
+        )
 
         val githubManifest = appFile("src/github/AndroidManifest.xml").readText()
         assertTrue(githubManifest.contains("REQUEST_INSTALL_PACKAGES"))
+        assertTrue(githubManifest.contains("androidx.core.content.FileProvider"))
+        assertTrue(githubManifest.contains("""android:authorities="${'$'}{applicationId}.fileprovider""""))
+        assertTrue(githubManifest.contains("""android:grantUriPermissions="true""""))
+        assertTrue(githubManifest.contains("@xml/updater_file_paths"))
         assertTrue(githubManifest.contains("ApkInstallResultReceiver"))
         assertTrue(githubManifest.contains("""android:exported="false""""))
+
+        val pathsXml = appFile("src/github/res/xml/updater_file_paths.xml").readText()
+        assertTrue(pathsXml.contains("<cache-path"))
+        assertTrue(pathsXml.contains("""path="updates/""""))
     }
 
     @Test
-    fun `instalador github usa PackageInstaller Session com streaming 64KB fsync e abandon`() {
+    fun `instalador github usa ACTION_VIEW via FileProvider com ClipData e mantem PackageInstaller Session como fallback`() {
         val githubInstaller = appFile("src/github/java/io/pureg/launcher/feature/updater/ApkSelfInstaller.kt")
             .readText()
+        // Fluxo primário ACTION_VIEW + FileProvider + ClipData + flags obrigatórias
+        assertTrue(githubInstaller.contains("Intent(Intent.ACTION_VIEW)"))
+        assertTrue(githubInstaller.contains("setDataAndType(apkUri, ActionViewInstallSpec.APK_MIME_TYPE)"))
+        assertTrue(githubInstaller.contains("Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION"))
+        assertTrue(githubInstaller.contains("ClipData.newRawUri(ActionViewInstallSpec.CLIP_DATA_LABEL, apkUri)"))
+        assertTrue(githubInstaller.contains("FileProvider.getUriForFile("))
+        assertTrue(githubInstaller.contains("ActivityNotFoundException"))
+        assertTrue(githubInstaller.contains("SecurityException"))
+        assertTrue(githubInstaller.contains("ActionViewInstallSpec.dispatchInstallWithFallback"))
+        // Fluxo fallback PackageInstaller.Session preservado na íntegra
         assertTrue(githubInstaller.contains("PackageInstaller.SessionParams"))
         assertTrue(githubInstaller.contains("setRequireUserAction"))
         assertTrue(githubInstaller.contains("PackageInstaller.SessionParams.USER_ACTION_REQUIRED"))
@@ -86,7 +109,66 @@ class PackageInstallerSessionTest {
         assertTrue(githubInstaller.contains("session.fsync("))
         assertTrue(githubInstaller.contains("session.commit("))
         assertTrue(githubInstaller.contains("session?.abandon()"))
-        assertFalse(githubInstaller.contains("FileProvider"))
+    }
+
+    @Test
+    fun `ActionViewInstallSpec define MIME type flags ClipData e authority corretos`() {
+        assertEquals(
+            "io.pureg.launcher.fileprovider",
+            ActionViewInstallSpec.fileProviderAuthority("io.pureg.launcher"),
+        )
+        assertEquals(
+            "io.pureg.launcher.debug.fileprovider",
+            ActionViewInstallSpec.fileProviderAuthority("io.pureg.launcher.debug"),
+        )
+
+        val uri = "content://io.pureg.launcher.fileprovider/updater_apks/pureg-update.apk"
+        val desc = ActionViewInstallSpec.describeViewIntent(uri)
+        assertEquals("android.intent.action.VIEW", desc.action)
+        assertEquals("application/vnd.android.package-archive", desc.mimeType)
+        assertEquals(uri, desc.uriString)
+        assertEquals("apk", desc.clipDataLabel)
+        assertEquals(uri, desc.clipDataUriString)
+        assertTrue((desc.flags and ActionViewInstallSpec.FLAG_ACTIVITY_NEW_TASK) != 0)
+        assertTrue((desc.flags and ActionViewInstallSpec.FLAG_GRANT_READ_URI_PERMISSION) != 0)
+    }
+
+    @Test
+    fun `dispatchInstallWithFallback usa ACTION_VIEW primeiro e cai para PackageInstaller Session em erro`() = runTest {
+        var fallbackCalls = 0
+        val primaryOk = ActionViewInstallSpec.dispatchInstallWithFallback(
+            launchActionView = { ActionViewInstallSpec.ActionViewLaunchResult.Launched },
+            launchSessionFallback = {
+                fallbackCalls++
+                true
+            },
+        )
+        assertTrue(primaryOk)
+        assertEquals(0, fallbackCalls)
+
+        val fallbackOnNotFound = ActionViewInstallSpec.dispatchInstallWithFallback(
+            launchActionView = {
+                ActionViewInstallSpec.ActionViewLaunchResult.FallbackRequired("ActivityNotFoundException")
+            },
+            launchSessionFallback = {
+                fallbackCalls++
+                true
+            },
+        )
+        assertTrue(fallbackOnNotFound)
+        assertEquals(1, fallbackCalls)
+
+        val fallbackOnSecurity = ActionViewInstallSpec.dispatchInstallWithFallback(
+            launchActionView = {
+                ActionViewInstallSpec.ActionViewLaunchResult.FallbackRequired("SecurityException")
+            },
+            launchSessionFallback = {
+                fallbackCalls++
+                false
+            },
+        )
+        assertFalse(fallbackOnSecurity)
+        assertEquals(2, fallbackCalls)
     }
 
     @Test

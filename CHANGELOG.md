@@ -2,6 +2,11 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.19] - 2026-12-28
+
+- **Auto-Updater (`ACTION_VIEW` via `FileProvider`):** a instalação OTA passa a invocar o instalador nativo do sistema através de um `FileProvider` dedicado exclusivamente ao flavor GitHub (com `ClipData` e permissões URI), mantendo `PackageInstaller.Session` como fallback automático em caso de indisponibilidade.
+- **Arranque limpo dos Favoritos:** eliminado o flash inicial de «Sem Aplicações Fixadas» no arranque a frio nos 3 temas (Material, Glass e Nothing), reservando a altura real da dock até a primeira leitura do DataStore e do catálogo de aplicações instaladas ficar concluída.
+
 ## [1.0.0.18] - 2026-12-28
 
 - **Segurança e integridade:** sanitização unificada de *deep links* em «Continuar a Ver» (bloqueio de *intent injection*, limpeza de `selector` e permissões URI e suporte seguro a `android-app://`), rejeição de transferências truncadas no Auto-Updater antes da verificação SHA-256 e validação estrita de tags `v*` e assinatura no pipeline de release.

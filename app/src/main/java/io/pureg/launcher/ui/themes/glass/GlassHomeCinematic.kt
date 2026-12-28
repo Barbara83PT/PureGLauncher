@@ -241,6 +241,7 @@ fun GlassHomeClockBlock(
 @Composable
 fun GlassHomeDock(
     favoriteApps: List<InstalledApp>,
+    isFavoritesLoaded: Boolean = true,
     iconMetrics: AppIconMetrics,
     showLabels: Boolean = true,
     moveMode: AppMoveModeState?,
@@ -298,7 +299,18 @@ fun GlassHomeDock(
             }
         }
 
-        if (favoriteApps.isEmpty()) {
+        val dockPlaceholderHeight =
+            (iconMetrics.rowCardWidth / iconMetrics.shape.aspectRatio) +
+                (if (showLabels) 26.dp else 0.dp) +
+                48.dp
+
+        if (!isFavoritesLoaded) {
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(dockPlaceholderHeight),
+            )
+        } else if (favoriteApps.isEmpty()) {
             FavoritesEmptyState(
                 onBrowseApps = onBrowseApps,
                 firstFocusRequester = firstFavoriteFocusRequester,

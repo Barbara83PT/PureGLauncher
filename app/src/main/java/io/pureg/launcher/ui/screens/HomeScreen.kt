@@ -234,6 +234,7 @@ fun HomeScreen(
                 MaterialHomeFavoritesShelf(
                     hasDynamicScene = hasDynamicScene,
                     favoriteApps = uiState.favoriteApps,
+                    isFavoritesLoaded = uiState.isFavoritesLoaded,
                     iconMetrics = uiState.appIconMetrics,
                     showLabels = uiState.showHomeAppLabels,
                     moveMode = moveMode,
@@ -254,6 +255,7 @@ fun HomeScreen(
             } else if (scheme.profile.isGlass) {
                 GlassHomeDock(
                     favoriteApps = uiState.favoriteApps,
+                    isFavoritesLoaded = uiState.isFavoritesLoaded,
                     iconMetrics = uiState.appIconMetrics,
                     showLabels = uiState.showHomeAppLabels,
                     moveMode = moveMode,
@@ -275,6 +277,7 @@ fun HomeScreen(
                 HomeFavoritesShelf(
                     hasDynamicScene = hasDynamicScene,
                     favoriteApps = uiState.favoriteApps,
+                    isFavoritesLoaded = uiState.isFavoritesLoaded,
                     iconMetrics = uiState.appIconMetrics,
                     showLabels = uiState.showHomeAppLabels,
                     moveMode = moveMode,
@@ -453,8 +456,10 @@ private fun HomeZenTopStrip(
             if (topBarFocusRequester != null) {
                 up = topBarFocusRequester
             }
-            if (favoritesFocusRequester != null) {
+            if (uiState.isFavoritesLoaded && favoritesFocusRequester != null) {
                 down = favoritesFocusRequester
+            } else if (!uiState.isFavoritesLoaded) {
+                down = FocusRequester.Cancel
             }
             if (cardMessage != null && topRightCardFocusRequester != null) {
                 applyHorizontalFocus(layoutDirection = layoutDirection, end = topRightCardFocusRequester)
@@ -670,8 +675,10 @@ private fun HomeZenTopStrip(
                             up = topBarFocusRequester
                         }
                         applyHorizontalFocus(layoutDirection = layoutDirection, start = resolvedWeatherFocusRequester)
-                        if (favoritesFocusRequester != null) {
+                        if (uiState.isFavoritesLoaded && favoritesFocusRequester != null) {
                             down = favoritesFocusRequester
+                        } else if (!uiState.isFavoritesLoaded) {
+                            down = FocusRequester.Cancel
                         }
                     },
             )
@@ -805,6 +812,7 @@ private fun formatWeatherCompact(state: WeatherState): String {
 private fun HomeFavoritesShelf(
     hasDynamicScene: Boolean,
     favoriteApps: List<InstalledApp>,
+    isFavoritesLoaded: Boolean,
     iconMetrics: AppIconMetrics,
     moveMode: io.pureg.launcher.ui.AppMoveModeState?,
     favoritesRowState: androidx.compose.foundation.lazy.LazyListState,
@@ -859,7 +867,18 @@ private fun HomeFavoritesShelf(
             }
         }
 
-        if (favoriteApps.isEmpty()) {
+        val dockPlaceholderHeight =
+            (iconMetrics.rowCardWidth / iconMetrics.shape.aspectRatio) +
+                (if (showLabels) 26.dp else 0.dp) +
+                24.dp
+
+        if (!isFavoritesLoaded) {
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(dockPlaceholderHeight),
+            )
+        } else if (favoriteApps.isEmpty()) {
             val emptyUpTarget = weatherFocusRequester ?: if (hasTopRightCard && topRightCardFocusRequester != null) {
                 topRightCardFocusRequester
             } else {

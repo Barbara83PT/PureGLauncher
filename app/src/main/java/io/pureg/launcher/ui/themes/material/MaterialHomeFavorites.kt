@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -71,6 +72,7 @@ import io.pureg.launcher.ui.theme.PureGVisualScheme
 fun MaterialHomeFavoritesShelf(
     hasDynamicScene: Boolean,
     favoriteApps: List<InstalledApp>,
+    isFavoritesLoaded: Boolean = true,
     iconMetrics: AppIconMetrics,
     showLabels: Boolean = true,
     moveMode: AppMoveModeState?,
@@ -126,7 +128,18 @@ fun MaterialHomeFavoritesShelf(
             }
         }
 
-        if (favoriteApps.isEmpty()) {
+        val dockPlaceholderHeight =
+            (iconMetrics.rowCardWidth / iconMetrics.shape.aspectRatio) +
+                (if (showLabels) 26.dp else 0.dp) +
+                28.dp
+
+        if (!isFavoritesLoaded) {
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(dockPlaceholderHeight),
+            )
+        } else if (favoriteApps.isEmpty()) {
             val emptyUp = weatherFocusRequester ?: if (hasTopRightCard && topRightCardFocusRequester != null) {
                 topRightCardFocusRequester
             } else {

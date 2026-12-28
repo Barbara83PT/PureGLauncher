@@ -130,3 +130,62 @@ object ApkInstallResultBus {
         _events.tryEmit(outcome)
     }
 }
+
+/**
+ * Especificação pura (testável na JVM) para o lançamento primário de instalação via
+ * `Intent.ACTION_VIEW` com `FileProvider` e fallback automático para `PackageInstaller.Session`.
+ */
+object ActionViewInstallSpec {
+    const val ACTION_VIEW = "android.intent.action.VIEW"
+    const val APK_MIME_TYPE = "application/vnd.android.package-archive"
+    const val FILE_PROVIDER_AUTHORITY_SUFFIX = ".fileprovider"
+    const val CLIP_DATA_LABEL = "apk"
+
+    /** Equivalente a `Intent.FLAG_ACTIVITY_NEW_TASK`. */
+    const val FLAG_ACTIVITY_NEW_TASK = 0x10000000
+
+    /** Equivalente a `Intent.FLAG_GRANT_READ_URI_PERMISSION`. */
+    const val FLAG_GRANT_READ_URI_PERMISSION = 0x00000001
+
+    const val REQUIRED_INTENT_FLAGS = FLAG_ACTIVITY_NEW_TASK or FLAG_GRANT_READ_URI_PERMISSION
+
+    data class ViewIntentDescriptor(
+        val action: String,
+        val uriString: String,
+        val mimeType: String,
+        val flags: Int,
+        val clipDataLabel: String,
+        val clipDataUriString: String,
+    )
+
+    sealed interface ActionViewLaunchResult {
+        data object Launched : ActionViewLaunchResult
+        data class FallbackRequired(val reason: String) : ActionViewLaunchResult
+    }
+
+    fun fileProviderAuthority(packageName: String): String =
+        "$packageName$FILE_PROVIDER_AUTHORITY_SUFFIX"
+
+    fun describeViewIntent(apkUriString: String): ViewIntentDescriptor =
+        ViewIntentDescriptor(
+            action = ACTION_VIEW,
+            uriString = apkUriString,
+            mimeType = APK_MIME_TYPE,
+            flags = REQUIRED_INTENT_FLAGS,
+            clipDataLabel = CLIP_DATA_LABEL,
+            clipDataUriString = apkUriString,
+        )
+
+    /**
+     * Tenta lançar o instalador via `ACTION_VIEW` e, perante qualquer falha de resolução
+     * ou permissão/atividade (`FallbackRequired`), cai automaticamente para o fluxo
+     * de `PackageInstaller.Session`.
+     */
+    suspend fun dispatchInstallWithFallback(
+        launchActionView: suspend () -> ActionViewLaunchResult,
+        launchSessionFallback: suspend () -> Boolean,
+    ): Boolean = when (launchActionView()) {
+        ActionViewLaunchResult.Launched -> true
+        is ActionViewLaunchResult.FallbackRequired -> launchSessionFallback()
+    }
+}

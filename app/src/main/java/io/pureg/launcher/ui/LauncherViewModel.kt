@@ -193,6 +193,12 @@ data class LauncherUiState(
     val appLaunchCounts: Map<String, Int>,
     val appFolders: List<AppFolder>,
     val isLoadingApps: Boolean,
+    /**
+     * `true` apenas após a 1.ª emissão real das preferências de favoritos (DataStore)
+     * e conclusão do 1.º varrimento do catálogo de apps instaladas — evita o flash
+     * transitório de «Sem Aplicações Fixadas» no arranque a frio.
+     */
+    val isFavoritesLoaded: Boolean = false,
     val contextMenuTarget: AppContextMenuTarget?,
     val moveFolderTarget: InstalledApp?,
     val moveModeState: AppMoveModeState?,
@@ -247,6 +253,12 @@ internal object AppsCatalogLogic {
 
     fun quantizeOrbitBucketMillis(clockMillis: Long): Long =
         LocalAstronomyCalculator.quantizeToTenMinuteBucket(clockMillis)
+
+    fun isFavoritesCatalogReady(
+        hasPreferencesLoaded: Boolean,
+        hasCompletedInitialAppsScan: Boolean,
+        isLoadingApps: Boolean,
+    ): Boolean = hasPreferencesLoaded && hasCompletedInitialAppsScan && !isLoadingApps
 
     fun policyKeyFrom(prefs: LauncherPreferences): AppsPolicyKey = AppsPolicyKey(
         favoritePackages = prefs.favoritePackages,
@@ -426,10 +438,20 @@ class LauncherViewModel(
         AppsCatalogLogic.buildCatalogSnapshot(rawApps = rawApps, policy = policy)
     }
 
+    private val appsLoadStatusFlow = combine(
+        container.installedAppsRepository.isLoading,
+        container.installedAppsRepository.hasCompletedInitialScanFlow,
+    ) { isLoading, hasCompletedInitialScan ->
+        AppsLoadStatus(
+            isLoading = isLoading,
+            hasCompletedInitialScan = hasCompletedInitialScan,
+        )
+    }
+
     private val coreStateFlow = combine(
         currentDestination,
         container.preferencesRepository.preferences,
-        container.installedAppsRepository.isLoading,
+        appsLoadStatusFlow,
         appsCatalogUiFlow,
         interactionState,
         tokenEncryptErrorNonceFlow,
@@ -437,7 +459,7 @@ class LauncherViewModel(
     ) { values ->
         val destination = values[0] as LauncherDestination
         val prefs = values[1] as LauncherPreferences
-        val isLoadingApps = values[2] as Boolean
+        val appsLoadStatus = values[2] as AppsLoadStatus
         val catalog = values[3] as AppsCatalogLogic.AppsCatalogSnapshot
         val interaction = values[4] as AppInteractionState
         val tokenEncryptErrorNonce = values[5] as Int
@@ -446,7 +468,12 @@ class LauncherViewModel(
             destination = destination,
             prefs = prefs,
             wallpaperSpec = WallpaperSpec.DEFAULT_STATIC_GRADIENT,
-            isLoadingApps = isLoadingApps,
+            isLoadingApps = appsLoadStatus.isLoading,
+            isFavoritesLoaded = AppsCatalogLogic.isFavoritesCatalogReady(
+                hasPreferencesLoaded = true,
+                hasCompletedInitialAppsScan = appsLoadStatus.hasCompletedInitialScan,
+                isLoadingApps = appsLoadStatus.isLoading,
+            ),
             catalog = catalog,
             interaction = interaction,
             tokenEncryptErrorNonce = tokenEncryptErrorNonce,
@@ -755,6 +782,7 @@ class LauncherViewModel(
             appLaunchCounts = prefs.appLaunchCounts,
             appFolders = prefs.appFolders,
             isLoadingApps = core.isLoadingApps,
+            isFavoritesLoaded = core.isFavoritesLoaded,
             contextMenuTarget = refreshedContextMenu,
             moveFolderTarget = refreshedMoveFolderTarget,
             moveModeState = activeMoveMode,
@@ -1034,6 +1062,7 @@ class LauncherViewModel(
             appLaunchCounts = emptyMap(),
             appFolders = emptyList(),
             isLoadingApps = true,
+            isFavoritesLoaded = false,
             contextMenuTarget = null,
             moveFolderTarget = null,
             moveModeState = null,
@@ -2129,11 +2158,17 @@ class LauncherViewModel(
         }
     }
 
+    private data class AppsLoadStatus(
+        val isLoading: Boolean,
+        val hasCompletedInitialScan: Boolean,
+    )
+
     private data class CoreSnapshot(
         val destination: LauncherDestination,
         val prefs: LauncherPreferences,
         val wallpaperSpec: WallpaperSpec,
         val isLoadingApps: Boolean,
+        val isFavoritesLoaded: Boolean,
         val catalog: AppsCatalogLogic.AppsCatalogSnapshot,
         val interaction: AppInteractionState,
         val tokenEncryptErrorNonce: Int = 0,

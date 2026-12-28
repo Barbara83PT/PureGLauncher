@@ -106,6 +106,9 @@ class InstalledAppsRepository internal constructor(
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    private val _hasCompletedInitialScan = MutableStateFlow(false)
+    val hasCompletedInitialScanFlow: StateFlow<Boolean> = _hasCompletedInitialScan.asStateFlow()
+
     private val refreshMutex = Mutex()
     private val closed = AtomicBoolean(false)
     private val scheduler = DebouncedRefreshScheduler(
@@ -178,11 +181,13 @@ class InstalledAppsRepository internal constructor(
                 // Falha transitória do PackageManager: preserva a última lista boa
                 // em vez de esvaziar a grelha de apps e os favoritos.
                 _isLoading.value = false
+                _hasCompletedInitialScan.value = true
                 return@withLock
             }
             _rawApps.value = scanned
             _isLoading.value = false
             hasCompletedInitialScan = true
+            _hasCompletedInitialScan.value = true
             lastCompletedScanAtMillis = System.currentTimeMillis()
         }
     }

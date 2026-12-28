@@ -82,9 +82,23 @@ class GitHubUpdaterController(context: Context) {
     }
 
     fun refreshCapabilities() {
-        _uiState.update {
-            it.copy(
-                canRequestPackageInstalls = ApkSelfInstaller.canRequestPackageInstalls(appContext),
+        val canInstall = ApkSelfInstaller.canRequestPackageInstalls(appContext)
+        _uiState.update { state ->
+            val downloadedPath = state.downloadedApkPath
+            val apkStillPresent = !downloadedPath.isNullOrBlank() && File(downloadedPath).isFile
+            val nextPhase = if (state.phase == UpdatePhase.READY_TO_INSTALL && !apkStillPresent) {
+                if (state.latestRelease?.isNewerThanCurrent == true) {
+                    UpdatePhase.UPDATE_AVAILABLE
+                } else {
+                    UpdatePhase.IDLE
+                }
+            } else {
+                state.phase
+            }
+            state.copy(
+                phase = nextPhase,
+                downloadedApkPath = if (apkStillPresent) downloadedPath else null,
+                canRequestPackageInstalls = canInstall,
             )
         }
     }
