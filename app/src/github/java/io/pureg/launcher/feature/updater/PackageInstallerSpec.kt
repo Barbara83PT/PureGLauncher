@@ -133,8 +133,10 @@ object ApkInstallResultBus {
 }
 
 /**
- * Especificação pura (testável na JVM) para o lançamento primário de instalação via
- * `Intent.ACTION_VIEW` com `FileProvider` e fallback automático para `PackageInstaller.Session`.
+ * Especificação pura (testável na JVM) para a estratégia de instalação OTA:
+ * `PackageInstaller.Session` (`PACKAGE_SOURCE_STORE` em API 33+) como fluxo primário
+ * para preservar `ACCESS_RESTRICTED_SETTINGS`, e `Intent.ACTION_VIEW` via `FileProvider`
+ * como fallback automático caso a sessão falhe.
  */
 object ActionViewInstallSpec {
     const val ACTION_VIEW = "android.intent.action.VIEW"
@@ -176,6 +178,20 @@ object ActionViewInstallSpec {
             clipDataLabel = CLIP_DATA_LABEL,
             clipDataUriString = apkUriString,
         )
+
+    /**
+     * Tenta instalar primeiro via `PackageInstaller.Session` (que define
+     * `PACKAGE_SOURCE_STORE` em API 33+ para não repor `ACCESS_RESTRICTED_SETTINGS`).
+     * Apenas se a sessão falhar recua para `ACTION_VIEW` via `FileProvider`.
+     */
+    suspend fun dispatchSessionFirstWithFallback(
+        launchSession: suspend () -> Boolean,
+        launchActionViewFallback: suspend () -> ActionViewLaunchResult,
+    ): Boolean = if (launchSession()) {
+        true
+    } else {
+        launchActionViewFallback() == ActionViewLaunchResult.Launched
+    }
 
     /**
      * Tenta lançar o instalador via `ACTION_VIEW` e, perante qualquer falha de resolução

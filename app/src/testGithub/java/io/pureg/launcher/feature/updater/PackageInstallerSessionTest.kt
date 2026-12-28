@@ -89,19 +89,11 @@ class PackageInstallerSessionTest {
     }
 
     @Test
-    fun `instalador github usa ACTION_VIEW via FileProvider com ClipData e mantem PackageInstaller Session como fallback`() {
+    fun `instalador github usa PackageInstaller Session com PACKAGE_SOURCE_STORE como primario e ACTION_VIEW como fallback`() {
         val githubInstaller = appFile("src/github/java/io/pureg/launcher/feature/updater/ApkSelfInstaller.kt")
             .readText()
-        // Fluxo primário ACTION_VIEW + FileProvider + ClipData + flags obrigatórias
-        assertTrue(githubInstaller.contains("Intent(Intent.ACTION_VIEW)"))
-        assertTrue(githubInstaller.contains("setDataAndType(apkUri, ActionViewInstallSpec.APK_MIME_TYPE)"))
-        assertTrue(githubInstaller.contains("Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION"))
-        assertTrue(githubInstaller.contains("ClipData.newRawUri(ActionViewInstallSpec.CLIP_DATA_LABEL, apkUri)"))
-        assertTrue(githubInstaller.contains("FileProvider.getUriForFile("))
-        assertTrue(githubInstaller.contains("ActivityNotFoundException"))
-        assertTrue(githubInstaller.contains("SecurityException"))
-        assertTrue(githubInstaller.contains("ActionViewInstallSpec.dispatchInstallWithFallback"))
-        // Fluxo fallback PackageInstaller.Session preservado na íntegra
+        // Fluxo primário PackageInstaller.Session com PACKAGE_SOURCE_STORE preservado na íntegra
+        assertTrue(githubInstaller.contains("ActionViewInstallSpec.dispatchSessionFirstWithFallback"))
         assertTrue(githubInstaller.contains("PackageInstaller.SessionParams"))
         assertTrue(githubInstaller.contains("setRequireUserAction"))
         assertTrue(githubInstaller.contains("PackageInstaller.SessionParams.USER_ACTION_REQUIRED"))
@@ -109,6 +101,14 @@ class PackageInstallerSessionTest {
         assertTrue(githubInstaller.contains("session.fsync("))
         assertTrue(githubInstaller.contains("session.commit("))
         assertTrue(githubInstaller.contains("session?.abandon()"))
+        // Fluxo fallback ACTION_VIEW + FileProvider + ClipData + flags obrigatórias
+        assertTrue(githubInstaller.contains("Intent(Intent.ACTION_VIEW)"))
+        assertTrue(githubInstaller.contains("setDataAndType(apkUri, ActionViewInstallSpec.APK_MIME_TYPE)"))
+        assertTrue(githubInstaller.contains("Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION"))
+        assertTrue(githubInstaller.contains("ClipData.newRawUri(ActionViewInstallSpec.CLIP_DATA_LABEL, apkUri)"))
+        assertTrue(githubInstaller.contains("FileProvider.getUriForFile("))
+        assertTrue(githubInstaller.contains("ActivityNotFoundException"))
+        assertTrue(githubInstaller.contains("SecurityException"))
     }
 
     @Test
@@ -131,6 +131,40 @@ class PackageInstallerSessionTest {
         assertEquals(uri, desc.clipDataUriString)
         assertTrue((desc.flags and ActionViewInstallSpec.FLAG_ACTIVITY_NEW_TASK) != 0)
         assertTrue((desc.flags and ActionViewInstallSpec.FLAG_GRANT_READ_URI_PERMISSION) != 0)
+    }
+
+    @Test
+    fun `dispatchSessionFirstWithFallback usa PackageInstaller Session primeiro e cai para ACTION_VIEW em erro`() = runTest {
+        var fallbackCalls = 0
+        val primaryOk = ActionViewInstallSpec.dispatchSessionFirstWithFallback(
+            launchSession = { true },
+            launchActionViewFallback = {
+                fallbackCalls++
+                ActionViewInstallSpec.ActionViewLaunchResult.Launched
+            },
+        )
+        assertTrue(primaryOk)
+        assertEquals(0, fallbackCalls)
+
+        val fallbackOk = ActionViewInstallSpec.dispatchSessionFirstWithFallback(
+            launchSession = { false },
+            launchActionViewFallback = {
+                fallbackCalls++
+                ActionViewInstallSpec.ActionViewLaunchResult.Launched
+            },
+        )
+        assertTrue(fallbackOk)
+        assertEquals(1, fallbackCalls)
+
+        val fallbackFailed = ActionViewInstallSpec.dispatchSessionFirstWithFallback(
+            launchSession = { false },
+            launchActionViewFallback = {
+                fallbackCalls++
+                ActionViewInstallSpec.ActionViewLaunchResult.FallbackRequired("NoActionViewHandler")
+            },
+        )
+        assertFalse(fallbackFailed)
+        assertEquals(2, fallbackCalls)
     }
 
     @Test

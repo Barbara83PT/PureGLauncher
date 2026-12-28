@@ -22,11 +22,11 @@ import java.io.File
 
 /**
  * Instalador interno exclusivo do flavor `github`:
- * - Fluxo primário: lança o APK verificado via `Intent.ACTION_VIEW` com `FileProvider`
- *   e `ClipData` para propagação segura da permissão de leitura URI em todas as versões Android TV;
- * - Fallback automático: se não existir handler `ACTION_VIEW` ou ocorrer `ActivityNotFoundException` /
- *   `SecurityException`, recua transparentemente para `PackageInstaller.Session` (definindo
- *   `PACKAGE_SOURCE_STORE` em API 33+ para preservar `ACCESS_RESTRICTED_SETTINGS`).
+ * - Fluxo primário: `PackageInstaller.Session` com `PACKAGE_SOURCE_STORE` em API 33+
+ *   para evitar que o instalador do sistema grave `packageSource=3` (`LOCAL_FILE`) e
+ *   volte a bloquear `ACCESS_RESTRICTED_SETTINGS` (acessibilidade) após atualizações OTA;
+ * - Fallback automático: se a criação ou submissão da sessão falhar, recua para
+ *   `Intent.ACTION_VIEW` via `FileProvider` com `ClipData` e permissões URI.
  */
 object ApkSelfInstaller {
     private const val TAG = "PureGApkSelfInstaller"
@@ -380,9 +380,9 @@ object ApkSelfInstaller {
                 return@withContext false
             }
 
-            ActionViewInstallSpec.dispatchInstallWithFallback(
-                launchActionView = { launchViaActionView(context, apkFile) },
-                launchSessionFallback = { launchViaPackageInstallerSession(context, apkFile) },
+            ActionViewInstallSpec.dispatchSessionFirstWithFallback(
+                launchSession = { launchViaPackageInstallerSession(context, apkFile) },
+                launchActionViewFallback = { launchViaActionView(context, apkFile) },
             )
         }
 

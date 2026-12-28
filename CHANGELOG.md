@@ -2,6 +2,10 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.28] - 2026-12-28
+
+- **Auto-Updater (preservação de `ACCESS_RESTRICTED_SETTINGS` no Android 13/14+):** invertida a prioridade de instalação OTA em `ApkSelfInstaller.kt` e `PackageInstallerSpec.kt` para usar `PackageInstaller.Session` com `PACKAGE_SOURCE_STORE` como fluxo primário (evitando que o instalador do sistema grave `packageSource=3` / `LOCAL_FILE` e volte a bloquear a Acessibilidade), mantendo `Intent.ACTION_VIEW` via `FileProvider` como *fallback* automático caso a sessão falhe, com testes unitários atualizados em `PackageInstallerSessionTest.kt`.
+
 ## [1.0.0.27] - 2026-12-28
 
 - **Atualizações GitHub em fluxo único:** entrada direta no progresso com barra de download (MB/velocidade), etapas `VERIFYING_SHA256` e `WAITING_INSTALLER`, minimização para segundo plano sem perder estado e cancelamento limpo;
