@@ -2,6 +2,10 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.30] - 2026-12-28
+
+- **Estabilidade do servidor local de fotos e CI:** corrigida condição de corrida em `LocalPhotoUploadServer` (publicando `UploadServerState.Applied` antes de enviar `HTTP/1.1 200 OK`) e reforçada a visibilidade thread-safe em `LocalPhotoUploadServerTest`.
+
 ## [1.0.0.29] - 2026-12-28
 
 - **Instalação direta do PureG Clean Debloat na Bridge:** transferência e instalação em fluxo único dentro do painel *Ligação PureG Clean Bridge* via GitHub Releases público (`Barbara83PT/PureGCleanDebloat`) com barra de progresso, validação *fail-closed* (SHA-256, `packageName`, assinatura compatível com Android 8–16+), fallback em Código QR (`PureGQrWriter`), revalidação automática no `ON_RESUME` e correção do subtítulo dinâmico da Bridge;

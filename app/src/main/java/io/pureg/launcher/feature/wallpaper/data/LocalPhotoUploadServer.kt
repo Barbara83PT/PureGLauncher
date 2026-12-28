@@ -310,8 +310,8 @@ class LocalPhotoUploadServer internal constructor(
         return when (result) {
             is CustomPhotoProcessor.ProcessResult.Success -> {
                 onPhotoProcessed(result)
-                writeResponse(output, 200, "OK", MIME_JSON, """{"ok":true}""")
                 _state.value = UploadServerState.Applied(result.updatedAtMillis)
+                writeResponse(output, 200, "OK", MIME_JSON, """{"ok":true}""")
                 true
             }
 

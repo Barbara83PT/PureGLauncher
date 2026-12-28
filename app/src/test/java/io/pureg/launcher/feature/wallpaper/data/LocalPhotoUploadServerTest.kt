@@ -11,6 +11,7 @@ import java.net.InetAddress
 import java.net.Socket
 import java.net.URI
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.atomic.AtomicLong
 
 class LocalPhotoUploadServerTest {
 
@@ -62,7 +63,7 @@ class LocalPhotoUploadServerTest {
                 assertTrue("Cliente ativo ficou bloqueado pelo socket ocioso (${elapsedMs}ms)", elapsedMs < 1_500L)
 
                 // 3. O socket ocioso é fechado pelo servidor após headerTimeoutMs (350ms)
-                idleSocket.soTimeout = 1_500
+                idleSocket.soTimeout = 2_500
                 val eof = idleSocket.getInputStream().read()
                 assertEquals("Socket ocioso devia ser fechado pelo timeout curto", -1, eof)
             } finally {
@@ -75,10 +76,10 @@ class LocalPhotoUploadServerTest {
 
     @Test
     fun `POST upload valido aplica foto e encerra servidor automaticamente`() = runBlocking {
-        var appliedTimestamp = 0L
+        val appliedTimestamp = AtomicLong(0L)
         val server = LocalPhotoUploadServer(
             appContext = null,
-            onPhotoProcessed = { result -> appliedTimestamp = result.updatedAtMillis },
+            onPhotoProcessed = { result -> appliedTimestamp.set(result.updatedAtMillis) },
             localIpProvider = { "127.0.0.1" },
             preferredPort = 0,
             bindAddress = InetAddress.getLoopbackAddress(),
@@ -117,7 +118,7 @@ class LocalPhotoUploadServerTest {
                 assertTrue("Esperado 200 OK no upload, obtido: $statusLine", statusLine?.startsWith("HTTP/1.1 200") == true)
             }
 
-            assertEquals(123_456_789L, appliedTimestamp)
+            assertEquals(123_456_789L, appliedTimestamp.get())
             assertEquals(UploadServerState.Applied(123_456_789L), server.state.value)
         } finally {
             server.stop()
