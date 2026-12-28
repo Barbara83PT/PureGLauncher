@@ -3,6 +3,7 @@ package io.pureg.launcher.ui.themes.nothing
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -107,10 +108,22 @@ internal fun NothingWatchNextContent(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        val headerPlateBg = scheme.surfaceContainerLow.copy(alpha = 0.78f)
         NothingSectionHeader(
             title = navTitle,
             titleSp = 22,
-            modifier = Modifier.padding(start = 48.dp, end = 48.dp, top = 4.dp),
+            modifier = Modifier
+                .padding(start = 48.dp, end = 48.dp, top = 4.dp)
+                .then(
+                    if (scheme.isDay) {
+                        Modifier
+                            .background(headerPlateBg, nothingChipShape(scheme))
+                            .border(1.dp, scheme.sheetBorder, nothingChipShape(scheme))
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    } else {
+                        Modifier
+                    },
+                ),
             endContent = {
                 NothingTechChip(text = countLabel)
             },
@@ -130,8 +143,12 @@ internal fun NothingWatchNextContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .verticalFadingEdges(topHeight = 18.dp, bottomHeight = 20.dp, enabled = !ultraLight),
-            contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
+                .verticalFadingEdges(
+                    topHeight = 18.dp,
+                    bottomHeight = if (scheme.isDay) 0.dp else 20.dp,
+                    enabled = !ultraLight,
+                ),
+            contentPadding = PaddingValues(top = 6.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             itemsIndexed(
@@ -171,6 +188,14 @@ internal fun NothingWatchNextContent(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Row(
+                            modifier = if (scheme.isDay) {
+                                Modifier
+                                    .background(headerPlateBg, nothingChipShape(scheme))
+                                    .border(1.dp, scheme.sheetBorder, nothingChipShape(scheme))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            } else {
+                                Modifier
+                            },
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
@@ -187,11 +212,21 @@ internal fun NothingWatchNextContent(
                         NothingTechChip(text = shelfCountText)
                     }
 
+                    val canScrollBackward by remember(rowState) {
+                        derivedStateOf { rowState.canScrollBackward }
+                    }
+                    val canScrollForward by remember(rowState) {
+                        derivedStateOf { rowState.canScrollForward }
+                    }
                     LazyRow(
                         state = rowState,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalFadingEdges(startWidth = 22.dp, endWidth = 22.dp, enabled = !ultraLight),
+                            .horizontalFadingEdges(
+                                startWidth = if (canScrollBackward) 34.dp else 8.dp,
+                                endWidth = if (canScrollForward) 44.dp else 8.dp,
+                                enabled = !ultraLight,
+                            ),
                         contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -287,7 +322,7 @@ private fun NothingWatchNextCard(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .width(if (isPoster) 136.dp else 208.dp)
+            .width(if (isPoster) 136.dp else 204.dp)
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(

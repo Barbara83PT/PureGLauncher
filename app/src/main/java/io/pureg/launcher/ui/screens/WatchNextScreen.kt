@@ -216,6 +216,7 @@ fun WatchNextScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
         // 1. Cabeçalho fixo com ações e barra técnica opcional (oculta por defeito)
+        if (!scheme.profile.isMaterial || showTopActionsRow) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -285,6 +286,7 @@ fun WatchNextScreen(
                     }
                 }
             }
+        }
         }
 
         // 2. Conteúdo principal: filas independentes por serviço ou estado vazio/permissão

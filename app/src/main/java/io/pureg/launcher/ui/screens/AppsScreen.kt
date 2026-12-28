@@ -88,6 +88,7 @@ import io.pureg.launcher.ui.theme.TvFocusDefaults
 import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
 import io.pureg.launcher.ui.themes.glass.GlassAppsGridContainer
 import io.pureg.launcher.ui.themes.glass.GlassHiddenAppsBanner
+import io.pureg.launcher.ui.themes.material.resolveMaterialAppLabelStyle
 import io.pureg.launcher.ui.themes.nothing.NothingAppsGridPanel
 import io.pureg.launcher.ui.themes.nothing.NothingAppsHeaderRow
 
@@ -551,7 +552,18 @@ fun AppsScreen(
                                 key = { _, app -> "hidden_${app.packageName}" },
                                 contentType = { _, _ -> "hidden_app_tile" },
                             ) { index, app ->
-                                val useDayMaterialHiddenPlate = scheme.profile.isMaterial && scheme.isDay
+                                val hasDynamicScene = uiState.dynamicWallpaperUiState.isEnabled &&
+                                    uiState.dynamicWallpaperUiState.scene != null
+                                val materialHiddenLabelStyle = if (scheme.profile.isMaterial) {
+                                    resolveMaterialAppLabelStyle(
+                                        isDay = scheme.isDay,
+                                        hasDynamicScene = hasDynamicScene,
+                                        schemeOnSurface = scheme.onSurface,
+                                        dynamicWallpaper = uiState.dynamicWallpaperUiState,
+                                    )
+                                } else {
+                                    null
+                                }
                                 PureGAppIconCard(
                                     app = app,
                                     metrics = iconMetrics,
@@ -561,10 +573,18 @@ fun AppsScreen(
                                     onLongClick = { onOpenAppMenu(app) },
                                     showFavoriteBadge = false,
                                     fillAvailableWidth = true,
-                                    labelColorOverride = scheme.onSurface,
-                                    focusedLabelColorOverride = scheme.onSurface,
-                                    labelBackdropColor = if (useDayMaterialHiddenPlate) Color.White.copy(alpha = 0.76f) else null,
-                                    labelBackdropBorderColor = if (useDayMaterialHiddenPlate) Color.Black.copy(alpha = 0.08f) else null,
+                                    labelColorOverride = if (materialHiddenLabelStyle != null) {
+                                        materialHiddenLabelStyle.labelColorOverride
+                                    } else {
+                                        scheme.onSurface
+                                    },
+                                    focusedLabelColorOverride = if (materialHiddenLabelStyle != null) {
+                                        materialHiddenLabelStyle.labelColorOverride
+                                    } else {
+                                        scheme.onSurface
+                                    },
+                                    labelBackdropColor = materialHiddenLabelStyle?.labelBackdropColor,
+                                    labelBackdropBorderColor = materialHiddenLabelStyle?.labelBackdropBorderColor,
                                     surfaceModifier = tileFocusModifier(app, index, hiddenTileModifier(index)),
                                 )
                             }
@@ -646,7 +666,18 @@ fun AppsScreen(
                     }
 
                     val renderEntryTile: @Composable (Int, AppsGridEntry, Modifier, Boolean, Boolean, Int) -> Unit = { idx, entry, mod, fillWidth, useSchemeLabels, cols ->
-                        val useDayMaterialPlate = scheme.profile.isMaterial && scheme.isDay && !useSchemeLabels
+                        val hasDynamicSceneForLabels = uiState.dynamicWallpaperUiState.isEnabled &&
+                            uiState.dynamicWallpaperUiState.scene != null
+                        val materialLabelStyle = if (scheme.profile.isMaterial) {
+                            resolveMaterialAppLabelStyle(
+                                isDay = scheme.isDay,
+                                hasDynamicScene = hasDynamicSceneForLabels,
+                                schemeOnSurface = scheme.onSurface,
+                                dynamicWallpaper = uiState.dynamicWallpaperUiState,
+                            )
+                        } else {
+                            null
+                        }
                         val firstItemModifier = if (idx == firstVisibleNormalIndex) {
                             mod
                                 .focusRequester(firstGridItemFocusRequester)
@@ -686,10 +717,22 @@ fun AppsScreen(
                                     onFinishMove = onFinishMoveMode,
                                     showFavoriteBadge = true,
                                     fillAvailableWidth = fillWidth,
-                                    labelColorOverride = if (useSchemeLabels || useDayMaterialPlate) scheme.onSurface else null,
-                                    focusedLabelColorOverride = if (useSchemeLabels || useDayMaterialPlate) scheme.onSurface else null,
-                                    labelBackdropColor = if (useDayMaterialPlate) Color.White.copy(alpha = 0.76f) else null,
-                                    labelBackdropBorderColor = if (useDayMaterialPlate) Color.Black.copy(alpha = 0.08f) else null,
+                                    labelColorOverride = if (materialLabelStyle != null) {
+                                        materialLabelStyle.labelColorOverride
+                                    } else if (useSchemeLabels) {
+                                        scheme.onSurface
+                                    } else {
+                                        null
+                                    },
+                                    focusedLabelColorOverride = if (materialLabelStyle != null) {
+                                        materialLabelStyle.labelColorOverride
+                                    } else if (useSchemeLabels) {
+                                        scheme.onSurface
+                                    } else {
+                                        null
+                                    },
+                                    labelBackdropColor = materialLabelStyle?.labelBackdropColor,
+                                    labelBackdropBorderColor = materialLabelStyle?.labelBackdropBorderColor,
                                     surfaceModifier = tileFocusModifier(app, idx, firstItemModifier),
                                 )
                             }
@@ -1029,32 +1072,48 @@ private fun OrganizerHiddenAppsIconButton(
 ) {
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+    // Material: botão circular tonal idêntico aos 4 botões utilitários da TopBar (40.dp / 20.dp).
     // Nothing: cantos geométricos secos 8.dp (zero pílulas circulares).
-    val hiddenShape = when {
-        scheme.profile.isNothing -> RoundedCornerShape(scheme.chipRadius)
-        scheme.profile.isMaterial -> RoundedCornerShape(scheme.chipRadius)
-        else -> CircleShape
+    val isMaterial = scheme.profile.isMaterial
+    val isNothing = scheme.profile.isNothing
+    val hiddenShape = if (isNothing) {
+        RoundedCornerShape(scheme.chipRadius)
+    } else {
+        CircleShape
+    }
+    val buttonSize = if (isMaterial || isNothing) 40.dp else 38.dp
+    val iconSize = if (isMaterial || isNothing) 20.dp else 18.dp
+    val containerColor = when {
+        isMaterial -> scheme.surfaceContainerLow.copy(alpha = 0.82f)
+        isNothing && scheme.isDay -> Color.White.copy(alpha = 0.66f)
+        isNothing -> scheme.surfaceContainer.copy(alpha = 0.90f)
+        else -> scheme.itemNormalBg
+    }
+    val normalBorder = when {
+        isMaterial -> Border.None
+        isNothing -> Border(BorderStroke(1.dp, scheme.sheetBorder), shape = hiddenShape)
+        else -> Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = hiddenShape)
     }
 
     Surface(
         selected = selected,
         onClick = onClick,
-        modifier = modifier.size(38.dp),
+        modifier = modifier.size(buttonSize),
         shape = SelectableSurfaceDefaults.shape(shape = hiddenShape),
         colors = SelectableSurfaceDefaults.colors(
-            containerColor = scheme.itemNormalBg,
+            containerColor = containerColor,
             contentColor = scheme.onSurface,
-            selectedContainerColor = scheme.itemSelectedBg,
-            selectedContentColor = scheme.itemSelectedText,
+            selectedContainerColor = if (isMaterial) scheme.settingsSelectedBg else scheme.itemSelectedBg,
+            selectedContentColor = if (isMaterial) scheme.settingsSelectedIcon else scheme.itemSelectedText,
             focusedContainerColor = scheme.itemFocusedBg,
             focusedContentColor = scheme.itemFocusedText,
             focusedSelectedContainerColor = scheme.itemFocusedBg,
             focusedSelectedContentColor = scheme.itemFocusedText,
         ),
         border = SelectableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, scheme.itemNormalBorder), shape = hiddenShape),
-            selectedBorder = if (scheme.profile.isMaterial) {
-                Border.None
+            border = normalBorder,
+            selectedBorder = if (isMaterial) {
+                Border(BorderStroke(1.5.dp, scheme.settingsSelectedBorder), shape = hiddenShape)
             } else {
                 Border(BorderStroke(scheme.selectedBorderWidth, scheme.itemSelectedBorder), shape = hiddenShape)
             },
@@ -1074,7 +1133,7 @@ private fun OrganizerHiddenAppsIconButton(
             Icon(
                 painter = painterResource(id = R.drawable.ic_visibility_off),
                 contentDescription = stringResource(R.string.apps_tab_hidden),
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(iconSize),
             )
         }
     }

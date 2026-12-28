@@ -37,7 +37,7 @@ internal fun NothingAppsHeaderRow(
     val scheme = LocalPureGVisualScheme.current
     val tokens = rememberNothingDotTokens()
     val headerBg = if (scheme.isDay) {
-        Color.White.copy(alpha = 0.68f)
+        Color.White.copy(alpha = 0.58f)
     } else {
         Color.Black.copy(alpha = 0.48f)
     }
@@ -85,15 +85,21 @@ internal fun NothingAppsGridPanel(
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val panelShape = nothingPanelShape(scheme)
+    val panelBg = if (scheme.isDay) {
+        scheme.surfaceContainerLow.copy(alpha = 0.72f)
+    } else {
+        scheme.sheetSurface
+    }
+    val dotGridAlpha = if (scheme.isDay) 0.08f else 0.06f
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(scheme.sheetSurface, panelShape)
+            .background(panelBg, panelShape)
             .border(1.dp, scheme.sheetBorder, panelShape)
             .then(
                 Modifier.nothingPanelDotGrid(
                     ultraLightActive = ultraLight,
-                    dotColor = scheme.onSurface.copy(alpha = 0.06f),
+                    dotColor = scheme.onSurface.copy(alpha = dotGridAlpha),
                 ),
             )
             .padding(12.dp),

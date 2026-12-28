@@ -101,12 +101,12 @@ internal fun NothingHomeHero(
         Column(
             modifier = if (useDayClockPlate) {
                 Modifier
-                    .background(scheme.surfaceContainerLow.copy(alpha = 0.84f), heroPlateShape)
+                    .background(scheme.surfaceContainerLow.copy(alpha = 0.72f), heroPlateShape)
                     .border(1.dp, scheme.sheetBorder, heroPlateShape)
                     .then(
                         Modifier.nothingPanelDotGrid(
                             ultraLightActive = ultraLight,
-                            dotColor = scheme.onSurface.copy(alpha = 0.06f),
+                            dotColor = scheme.onSurface.copy(alpha = 0.08f),
                         ),
                     )
                     .padding(horizontal = 20.dp, vertical = 14.dp)
@@ -158,8 +158,12 @@ internal fun NothingHomeHero(
         val moduleInkSecondary = scheme.onSurfaceVariant
         val nothingTokens = rememberNothingDotTokens()
         var weatherModuleFocused by remember { mutableStateOf(false) }
-        val weatherInk = if (weatherModuleFocused) scheme.itemFocusedText else moduleInk
-        val weatherInkSecondary = if (weatherModuleFocused) scheme.itemFocusedText.copy(alpha = 0.82f) else moduleInkSecondary
+        val weatherInk = if (weatherModuleFocused && !scheme.isDay) scheme.itemFocusedText else moduleInk
+        val weatherInkSecondary = if (weatherModuleFocused && !scheme.isDay) {
+            scheme.itemFocusedText.copy(alpha = 0.82f)
+        } else {
+            moduleInkSecondary
+        }
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.Top,
@@ -220,7 +224,7 @@ internal fun NothingHomeHero(
                 } else {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Bottom,
+                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
@@ -251,30 +255,34 @@ internal fun NothingHomeHero(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        if (moonInfo != null) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                MoonPhaseIcon(
-                                    phase = moonInfo.phase,
-                                    tint = weatherInkSecondary,
-                                    isObscuredByClouds = moonInfo.isObscuredByClouds,
-                                    modifier = Modifier.size(13.dp),
-                                )
-                                Text(
-                                    text = "${moonInfo.illuminationPercent}%",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = scheme.displayFont,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFeatureSettings = "tnum",
-                                        letterSpacing = 0.6.sp,
-                                    ),
-                                    color = weatherInkSecondary,
-                                    maxLines = 1,
-                                )
-                            }
+                    }
+                    if (moonInfo != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            MoonPhaseIcon(
+                                phase = moonInfo.phase,
+                                tint = weatherInkSecondary,
+                                isObscuredByClouds = moonInfo.isObscuredByClouds,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = "${stringResource(moonInfo.phase.labelRes)} · ${moonInfo.illuminationPercent}%",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = scheme.displayFont,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum",
+                                    letterSpacing = 0.6.sp,
+                                ),
+                                color = weatherInkSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
@@ -339,6 +347,8 @@ private fun NothingHeroModule(
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val panelShape = nothingPanelShape(scheme)
+    val dotGridAlpha = if (scheme.isDay) 0.08f else 0.06f
+    val dayFocusedBg = scheme.surfaceContainerHighest.copy(alpha = 0.94f)
     val innerContent: @Composable () -> Unit = {
         Column(
             modifier = Modifier
@@ -346,7 +356,7 @@ private fun NothingHeroModule(
                 .then(
                     Modifier.nothingPanelDotGrid(
                         ultraLightActive = ultraLight,
-                        dotColor = scheme.onSurface.copy(alpha = 0.06f),
+                        dotColor = scheme.onSurface.copy(alpha = dotGridAlpha),
                     ),
                 )
                 .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -362,10 +372,10 @@ private fun NothingHeroModule(
             colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
                 containerColor = container,
                 contentColor = scheme.onSurface,
-                focusedContainerColor = scheme.itemFocusedBg,
-                focusedContentColor = scheme.itemFocusedText,
-                pressedContainerColor = scheme.itemFocusedBg,
-                pressedContentColor = scheme.itemFocusedText,
+                focusedContainerColor = if (scheme.isDay) dayFocusedBg else scheme.itemFocusedBg,
+                focusedContentColor = if (scheme.isDay) scheme.onSurface else scheme.itemFocusedText,
+                pressedContainerColor = if (scheme.isDay) dayFocusedBg else scheme.itemFocusedBg,
+                pressedContentColor = if (scheme.isDay) scheme.onSurface else scheme.itemFocusedText,
             ),
             border = androidx.tv.material3.ClickableSurfaceDefaults.border(
                 border = androidx.tv.material3.Border(
@@ -391,7 +401,7 @@ private fun NothingHeroModule(
                 .then(
                     Modifier.nothingPanelDotGrid(
                         ultraLightActive = ultraLight,
-                        dotColor = scheme.onSurface.copy(alpha = 0.06f),
+                        dotColor = scheme.onSurface.copy(alpha = dotGridAlpha),
                     ),
                 )
                 .padding(horizontal = 16.dp, vertical = 14.dp),

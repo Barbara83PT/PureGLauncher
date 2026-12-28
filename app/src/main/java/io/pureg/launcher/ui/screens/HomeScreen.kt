@@ -93,6 +93,7 @@ import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.themes.glass.GlassHomeClockBlock
 import io.pureg.launcher.ui.themes.glass.GlassHomeDock
 import io.pureg.launcher.ui.themes.material.MaterialHomeFavoritesShelf
+import io.pureg.launcher.ui.themes.material.resolveMaterialAppLabelStyle
 import io.pureg.launcher.ui.themes.nothing.NothingFavoritesHeader
 import io.pureg.launcher.ui.themes.nothing.NothingHomeHero
 import io.pureg.launcher.ui.theme.PureGVisualScheme
@@ -173,13 +174,32 @@ fun HomeScreen(
     val resolvedWeatherFocusRequester = weatherFocusRequester ?: remember { FocusRequester() }
 
     val hasDynamicScene = uiState.dynamicWallpaperUiState.isEnabled && uiState.dynamicWallpaperUiState.scene != null
+    val materialLabelStyle = if (scheme.profile.isMaterial) {
+        resolveMaterialAppLabelStyle(
+            isDay = scheme.isDay,
+            hasDynamicScene = hasDynamicScene,
+            schemeOnSurface = scheme.onSurface,
+            dynamicWallpaper = uiState.dynamicWallpaperUiState,
+        )
+    } else {
+        null
+    }
+    val useDarkMaterialDayScrim = materialLabelStyle != null &&
+        scheme.isDay &&
+        hasDynamicScene &&
+        !materialLabelStyle.useLightPill
     val bottomDockScrimAlpha = when {
         scheme.profile.isGlass && scheme.isDay -> 0.14f
+        useDarkMaterialDayScrim -> 0.34f
         hasDynamicScene -> if (scheme.isDay) 0.36f else 0.78f
         !scheme.isDay -> 0.65f
         else -> 0f
     }
-    val bottomDockScrimColor = if (scheme.isDay && !hasDynamicScene) scheme.surface else scheme.readabilityScrim
+    val bottomDockScrimColor = when {
+        useDarkMaterialDayScrim -> Color(0xFF090C11)
+        scheme.isDay && !hasDynamicScene -> scheme.surface
+        else -> scheme.readabilityScrim
+    }
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -245,6 +265,7 @@ fun HomeScreen(
                     onMoveFavoriteDelta = onMoveFavoriteDelta,
                     onFinishMoveMode = onFinishMoveMode,
                     onBrowseApps = { showSelectFavoritesDialog = true },
+                    dynamicWallpaper = uiState.dynamicWallpaperUiState,
                     topBarFocusRequester = topBarFocusRequester,
                     firstFavoriteFocusRequester = firstFavoriteFocusRequester,
                     topRightCardFocusRequester = topRightCardFocusRequester,
@@ -403,6 +424,7 @@ private fun HomeTopHeader(
 
 private fun homeCardContainerColor(scheme: PureGVisualScheme): Color = when {
     scheme.profile.isGlass -> scheme.hudSurface
+    scheme.profile.isNothing && scheme.isDay -> scheme.surfaceContainerLow.copy(alpha = 0.74f)
     scheme.profile.isNothing -> scheme.surfaceContainerLow.copy(alpha = 0.86f)
     else -> scheme.cardSurface.copy(alpha = if (scheme.isDay) 0.90f else 0.82f)
 }
@@ -500,14 +522,14 @@ private fun HomeZenTopStrip(
                 weatherModifier = weatherClockFocusModifier,
             )
         } else {
-            // Stitch Material Tonal: relógio cinematográfico 44.sp + meteorologia logo abaixo à esquerda.
+            // Stitch Material Tonal: relógio cinematográfico 48.sp + meteorologia logo abaixo à esquerda.
             val ultraLight = LocalPerformanceProfile.current.ultraLightActive
             val useDayLightPlate = scheme.isDay && hasDynamicScene
-            val clockShape = RoundedCornerShape(if (useDayLightPlate) 20.dp else scheme.cardRadius)
+            val clockShape = RoundedCornerShape(if (useDayLightPlate) 24.dp else scheme.cardRadius)
             var isClockFocused by remember { mutableStateOf(false) }
-            val clockContainerBg = if (useDayLightPlate) Color.White.copy(alpha = 0.74f) else Color.Transparent
+            val clockContainerBg = if (useDayLightPlate) Color.White.copy(alpha = 0.60f) else Color.Transparent
             val clockFocusedBg = when {
-                useDayLightPlate -> Color.White.copy(alpha = 0.88f)
+                useDayLightPlate -> Color.White.copy(alpha = 0.78f)
                 hasDynamicScene -> scheme.scrim.copy(alpha = 0.42f)
                 else -> scheme.itemFocusedBg
             }
@@ -517,7 +539,7 @@ private fun HomeZenTopStrip(
                 else -> fg
             }
             val clockSub = when {
-                useDayLightPlate -> scheme.onSurfaceVariant
+                useDayLightPlate -> scheme.onSurface.copy(alpha = 0.80f)
                 isClockFocused && !hasDynamicScene -> scheme.itemFocusedText.copy(alpha = 0.85f)
                 else -> sub
             }
@@ -528,7 +550,7 @@ private fun HomeZenTopStrip(
             }
             val clockBorder = if (useDayLightPlate) {
                 Border(
-                    BorderStroke(1.dp, Color.Black.copy(alpha = 0.08f)),
+                    BorderStroke(1.dp, Color.White.copy(alpha = 0.42f)),
                     shape = clockShape,
                 )
             } else {
@@ -536,7 +558,9 @@ private fun HomeZenTopStrip(
             }
             Surface(
                 onClick = onOpenWeatherForecast,
-                modifier = weatherClockFocusModifier.onFocusChanged { isClockFocused = it.isFocused },
+                modifier = weatherClockFocusModifier
+                    .wrapContentWidth(Alignment.Start)
+                    .onFocusChanged { isClockFocused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(shape = clockShape),
                 colors = ClickableSurfaceDefaults.colors(
                     containerColor = clockContainerBg,
@@ -558,10 +582,12 @@ private fun HomeZenTopStrip(
                 ),
             ) {
                 Column(
-                    modifier = Modifier.padding(
-                        horizontal = if (useDayLightPlate) 20.dp else 10.dp,
-                        vertical = if (useDayLightPlate) 14.dp else 6.dp,
-                    ),
+                    modifier = Modifier
+                        .wrapContentWidth(Alignment.Start)
+                        .padding(
+                            horizontal = if (useDayLightPlate) 18.dp else 10.dp,
+                            vertical = if (useDayLightPlate) 12.dp else 6.dp,
+                        ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
@@ -1006,9 +1032,23 @@ private fun HomeManageFavoritesButton(
     var isFocused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(scheme.chipRadius)
     val labelText = stringResource(R.string.home_favorites_manage_short)
-    val restingContainer = if (useLightTrayInk) scheme.surfaceContainerHigh.copy(alpha = 0.72f) else scheme.hudSurface
-    val restingInk = if (useLightTrayInk) scheme.onSurfaceVariant else scheme.wallpaperTextMuted
+    val isNothingDay = scheme.profile.isNothing && scheme.isDay
+    val restingContainer = when {
+        isNothingDay -> Color.White.copy(alpha = 0.64f)
+        useLightTrayInk -> scheme.surfaceContainerHigh.copy(alpha = 0.72f)
+        else -> scheme.hudSurface
+    }
+    val restingInk = when {
+        isNothingDay -> scheme.onSurface
+        useLightTrayInk -> scheme.onSurfaceVariant
+        else -> scheme.wallpaperTextMuted
+    }
     val tintColor = if (isFocused) scheme.itemFocusedText else restingInk
+    val restingBorder = if (isNothingDay) {
+        Border(BorderStroke(1.dp, scheme.sheetBorder), shape = shape)
+    } else {
+        Border.None
+    }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1030,7 +1070,7 @@ private fun HomeManageFavoritesButton(
                 pressedContentColor = scheme.itemFocusedText,
             ),
             border = ClickableSurfaceDefaults.border(
-                border = Border.None,
+                border = restingBorder,
                 focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
             ),
             scale = ClickableSurfaceDefaults.scale(
@@ -1047,7 +1087,7 @@ private fun HomeManageFavoritesButton(
                 Icon(
                     imageVector = Icons.Rounded.Add,
                     contentDescription = labelText,
-                    tint = tintColor,
+                    tint = if (isNothingDay && !isFocused) scheme.accent else tintColor,
                     modifier = Modifier.size(18.dp),
                 )
                 val displayText = labelText.removePrefix("+ ")

@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.PorterDuffXfermode
@@ -61,8 +62,10 @@ import io.pureg.launcher.feature.wallpaper.ui.resolveSkyPhaseBlend
 import io.pureg.launcher.feature.wallpaper.ui.resolveSolarWindowSpec
 import io.pureg.launcher.feature.wallpaper.ui.resolveWeatherPhotoOverlays
 import io.pureg.launcher.feature.weather.WeatherState
+import io.pureg.launcher.ui.components.WeatherGlyphKind
 import io.pureg.launcher.ui.components.resolveAmbientPillMaxWidthsDp
 import io.pureg.launcher.ui.components.resolveAmbientScreensaverStyle
+import io.pureg.launcher.ui.components.resolveWeatherGlyphKind
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.resolveDesignProfile
 import io.pureg.launcher.ui.theme.resolveVisualScheme
@@ -122,7 +125,11 @@ class PureGDreamService : DreamService() {
     private var weekdayText: TextView? = null
     private var weatherPill: LinearLayout? = null
     private var nothingDot: View? = null
+    private var weatherIconView: ImageView? = null
     private var weatherText: TextView? = null
+    private var latestWeatherCondition: CoreWeatherCondition = CoreWeatherCondition.CLEAR
+    private var latestWeatherIsNight: Boolean = false
+    private var lastWeatherIconKey: Triple<PureGDesignProfile, WeatherGlyphKind, Int>? = null
     private var nowPlayingContainer: LinearLayout? = null
     private var musicBadge: ImageView? = null
     private var nowPlayingTitle: TextView? = null
@@ -154,6 +161,20 @@ class PureGDreamService : DreamService() {
         weatherPill = findViewById(R.id.dreamWeatherPill)
         nothingDot = findViewById(R.id.dreamNothingDot)
         weatherText = findViewById(R.id.dreamWeatherText)
+        weatherPill?.let { pill ->
+            val iconSizePx = dpToPx(18f).roundToInt()
+            val iconEndMarginPx = dpToPx(10f).roundToInt()
+            val iconView = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(iconSizePx, iconSizePx).apply {
+                    marginEnd = iconEndMarginPx
+                }
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                visibility = View.GONE
+            }
+            pill.addView(iconView, 1)
+            weatherIconView = iconView
+        }
         nowPlayingContainer = findViewById(R.id.dreamNowPlayingContainer)
         musicBadge = findViewById(R.id.dreamMusicBadge)
         nowPlayingTitle = findViewById(R.id.dreamNowPlayingTitle)
@@ -304,6 +325,8 @@ class PureGDreamService : DreamService() {
         weekdayText = null
         weatherPill = null
         nothingDot = null
+        weatherIconView = null
+        lastWeatherIconKey = null
         weatherText = null
         nowPlayingContainer = null
         musicBadge = null
@@ -884,6 +907,8 @@ class PureGDreamService : DreamService() {
         clockPlaque?.visibility = if (showClock || showWeekday) View.VISIBLE else View.GONE
 
         val temp = weather.temperatureCelsius
+        latestWeatherCondition = weather.condition
+        latestWeatherIsNight = weather.isNight
         if (prefs.dreamShowWeather && weather.isConfigured && temp != null) {
             weatherPill?.visibility = View.VISIBLE
             weatherText?.text = getString(
@@ -891,6 +916,16 @@ class PureGDreamService : DreamService() {
                 temp,
                 getString(weather.conditionLabelRes()),
                 weather.cityName,
+            )
+            val effectivePeriod = prefs.glassDayNightMode.resolveDayPeriod(lastDayPeriod)
+            val activeProfile = resolveDesignProfile(menuThemeMode = prefs.menuThemeMode)
+            updateDreamWeatherIcon(
+                profile = activeProfile,
+                tintArgb = if (activeProfile.isNothing) {
+                    resolveVisualScheme(activeProfile, effectivePeriod).onSurface.toArgb()
+                } else {
+                    resolveVisualScheme(activeProfile, effectivePeriod).primary.toArgb()
+                },
             )
         } else {
             weatherPill?.visibility = View.GONE
@@ -952,11 +987,16 @@ class PureGDreamService : DreamService() {
             hasWeather = true,
             hasMedia = true,
         )
+        val weatherIconReserveDp = if (profile.isNothing) 46f else 28f
         weatherText?.apply {
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
-            maxWidth = dpToPx((pillMaxWidths.weatherMaxWidthDp - 48f).coerceAtLeast(120f)).roundToInt()
+            maxWidth = dpToPx((pillMaxWidths.weatherMaxWidthDp - 48f - weatherIconReserveDp).coerceAtLeast(100f)).roundToInt()
         }
+        updateDreamWeatherIcon(
+            profile = profile,
+            tintArgb = if (profile.isNothing) scheme.onSurface.toArgb() else scheme.primary.toArgb(),
+        )
         val mediaTextMaxPx = dpToPx((pillMaxWidths.mediaMaxWidthDp - 78f).coerceAtLeast(140f)).roundToInt()
         nowPlayingTitle?.maxWidth = mediaTextMaxPx
         nowPlayingSubtitle?.maxWidth = mediaTextMaxPx
@@ -1025,13 +1065,39 @@ class PureGDreamService : DreamService() {
             }
             else -> {
                 nothingDot?.visibility = View.GONE
-                clockText?.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                clockText?.typeface = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    Typeface.create(Typeface.SANS_SERIF, 600, false)
+                } else {
+                    Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                }
                 weekdayText?.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 weatherText?.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 nowPlayingTitle?.typeface = Typeface.create("sans-serif", Typeface.BOLD)
                 nowPlayingSubtitle?.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
             }
         }
+    }
+
+    private fun updateDreamWeatherIcon(
+        profile: PureGDesignProfile,
+        tintArgb: Int,
+    ) {
+        val iconView = weatherIconView ?: return
+        val kind = resolveWeatherGlyphKind(
+            condition = latestWeatherCondition,
+            isNight = latestWeatherIsNight,
+        )
+        val iconKey = Triple(profile, kind, tintArgb)
+        if (iconKey == lastWeatherIconKey && iconView.visibility == View.VISIBLE) return
+        lastWeatherIconKey = iconKey
+        if (kind == WeatherGlyphKind.SUN) {
+            iconView.setImageResource(R.drawable.ic_weather)
+            iconView.imageTintList = ColorStateList.valueOf(tintArgb)
+        } else {
+            iconView.imageTintList = null
+            iconView.setImageDrawable(DreamWeatherGlyphDrawable(kind = kind, tintColor = tintArgb))
+        }
+        iconView.visibility = View.VISIBLE
     }
 
     private fun dpToPx(dp: Float): Float = TypedValue.applyDimension(
@@ -1346,4 +1412,109 @@ private fun drawDreamSolarCornerGlow(
         )
     }
     canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+}
+
+/**
+ * Drawable vetorial leve para o `PureGDreamService` que reutiliza exatamente o mesmo
+ * mapeamento [WeatherGlyphKind] de `WeatherConditionIcon` (sem novos assets).
+ */
+private class DreamWeatherGlyphDrawable(
+    private val kind: WeatherGlyphKind,
+    private val tintColor: Int,
+) : android.graphics.drawable.Drawable() {
+
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = tintColor
+        style = Paint.Style.FILL
+    }
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = tintColor
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        val w = b.width().toFloat()
+        val h = b.height().toFloat()
+        if (w <= 0f || h <= 0f) return
+        val ox = b.left.toFloat()
+        val oy = b.top.toFloat()
+        val stroke = (w * 0.10f).coerceAtLeast(1.8f)
+        strokePaint.strokeWidth = stroke
+
+        fun drawCloud(yOffset: Float) {
+            canvas.drawCircle(ox + w * 0.34f, oy + yOffset + h * 0.08f, w * 0.19f, fillPaint)
+            canvas.drawCircle(ox + w * 0.54f, oy + yOffset, w * 0.24f, fillPaint)
+            canvas.drawCircle(ox + w * 0.72f, oy + yOffset + h * 0.10f, w * 0.17f, fillPaint)
+            strokePaint.strokeWidth = w * 0.16f
+            canvas.drawLine(
+                ox + w * 0.30f,
+                oy + yOffset + h * 0.22f,
+                ox + w * 0.74f,
+                oy + yOffset + h * 0.22f,
+                strokePaint,
+            )
+            strokePaint.strokeWidth = stroke
+        }
+
+        when (kind) {
+            WeatherGlyphKind.SUN -> Unit
+            WeatherGlyphKind.MOON -> {
+                val outer = RectF(ox + w * 0.16f, oy + h * 0.12f, ox + w * 0.84f, oy + h * 0.88f)
+                val inner = RectF(ox + w * 0.36f, oy + h * 0.18f, ox + w * 0.90f, oy + h * 0.78f)
+                val crescent = Path().apply {
+                    arcTo(outer, 36f, 288f, false)
+                    arcTo(inner, 304f, -248f, false)
+                    close()
+                }
+                canvas.drawPath(crescent, fillPaint)
+            }
+            WeatherGlyphKind.CLOUD -> drawCloud(h * 0.44f)
+            WeatherGlyphKind.RAIN -> {
+                drawCloud(h * 0.34f)
+                for (xFrac in listOf(0.32f, 0.52f, 0.70f)) {
+                    canvas.drawLine(
+                        ox + w * xFrac,
+                        oy + h * 0.68f,
+                        ox + w * (xFrac - 0.06f),
+                        oy + h * 0.88f,
+                        strokePaint,
+                    )
+                }
+            }
+            WeatherGlyphKind.STORM -> {
+                drawCloud(h * 0.32f)
+                strokePaint.strokeWidth = stroke * 1.15f
+                canvas.drawLine(ox + w * 0.54f, oy + h * 0.62f, ox + w * 0.44f, oy + h * 0.78f, strokePaint)
+                canvas.drawLine(ox + w * 0.44f, oy + h * 0.78f, ox + w * 0.56f, oy + h * 0.78f, strokePaint)
+                canvas.drawLine(ox + w * 0.56f, oy + h * 0.78f, ox + w * 0.46f, oy + h * 0.94f, strokePaint)
+            }
+            WeatherGlyphKind.SNOW -> {
+                drawCloud(h * 0.34f)
+                for (xFrac in listOf(0.32f, 0.52f, 0.72f)) {
+                    canvas.drawCircle(ox + w * xFrac, oy + h * 0.78f, stroke * 0.85f, fillPaint)
+                }
+            }
+            WeatherGlyphKind.FOG -> {
+                for (yFrac in listOf(0.30f, 0.52f, 0.74f)) {
+                    canvas.drawLine(ox + w * 0.16f, oy + h * yFrac, ox + w * 0.84f, oy + h * yFrac, strokePaint)
+                }
+            }
+        }
+    }
+
+    override fun setAlpha(alpha: Int) {
+        fillPaint.alpha = alpha
+        strokePaint.alpha = alpha
+    }
+
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {
+        fillPaint.colorFilter = colorFilter
+        strokePaint.colorFilter = colorFilter
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
 }

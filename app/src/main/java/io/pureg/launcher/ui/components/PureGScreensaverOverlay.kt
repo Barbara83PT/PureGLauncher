@@ -123,18 +123,18 @@ internal fun resolveAmbientScreensaverStyle(
     scheme: PureGVisualScheme,
 ): AmbientScreensaverStyleSpec {
     val surfaceColorArgb = when {
-        profile.isGlass && scheme.isDay -> 0xB3FFFFFF.toInt()
+        profile.isGlass && scheme.isDay -> 0x78FFFFFF.toInt()
         profile.isGlass -> 0xC2121826.toInt()
-        profile.isNothing && scheme.isDay -> 0xD1FAFAFC.toInt()
+        profile.isNothing && scheme.isDay -> 0x80FAFAFC.toInt()
         profile.isNothing -> 0xBD0B0B0D.toInt()
-        scheme.isDay -> 0xC2FFFFFF.toInt()
-        else -> 0xBF1E1F20.toInt()
+        scheme.isDay -> 0x88FFFFFF.toInt()
+        else -> 0x991E1F20.toInt()
     }
     val borderColorArgb = when {
-        profile.isGlass && scheme.isDay -> 0xCCFFFFFF.toInt()
+        profile.isGlass && scheme.isDay -> 0x73FFFFFF.toInt()
         profile.isGlass -> 0x33FFFFFF
-        scheme.isDay -> 0x1F000000
-        else -> scheme.outlineVariant.copy(alpha = 0.55f).toArgb()
+        scheme.isDay -> 0x1A000000
+        else -> scheme.outlineVariant.copy(alpha = 0.40f).toArgb()
     }
     return AmbientScreensaverStyleSpec(
         surfaceColorArgb = surfaceColorArgb,
@@ -480,7 +480,11 @@ internal fun PureGAmbientScreensaverContent(
                         style = MaterialTheme.typography.displayLarge.copy(
                             fontFamily = clockFont,
                             fontFeatureSettings = "tnum",
-                            fontWeight = if (isNothingDot) FontWeight.Normal else FontWeight.Light,
+                            fontWeight = when {
+                                isNothingDot -> FontWeight.Normal
+                                scheme.profile.isMaterial -> FontWeight.SemiBold
+                                else -> FontWeight.Light
+                            },
                             fontSize = 78.sp,
                             lineHeight = 82.sp,
                             letterSpacing = 1.56.sp,
@@ -537,6 +541,23 @@ internal fun PureGAmbientScreensaverContent(
                                     .padding(end = 10.dp)
                                     .size(8.dp)
                                     .background(Color(style.nothingDotColorArgb), CircleShape),
+                            )
+                            WeatherConditionIcon(
+                                condition = model.weatherCondition,
+                                isNight = model.weatherIsNight,
+                                tint = primaryTextColor,
+                                modifier = Modifier
+                                    .padding(end = 10.dp)
+                                    .size(18.dp),
+                            )
+                        } else if (scheme.profile.isMaterial || scheme.profile.isGlass) {
+                            WeatherConditionIcon(
+                                condition = model.weatherCondition,
+                                isNight = model.weatherIsNight,
+                                tint = scheme.primary,
+                                modifier = Modifier
+                                    .padding(end = 10.dp)
+                                    .size(18.dp),
                             )
                         }
                         Text(

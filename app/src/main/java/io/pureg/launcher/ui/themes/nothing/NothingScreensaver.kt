@@ -32,6 +32,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.ui.components.LockScreenRenderModel
+import io.pureg.launcher.ui.components.WeatherConditionIcon
 import io.pureg.launcher.ui.theme.LocalNothingDotMatrixClockEnabled
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGVisualScheme
@@ -69,7 +70,7 @@ internal fun NothingScreensaver(
             .padding(horizontal = 48.dp, vertical = 32.dp),
     ) {
         val chipShape = nothingChipShape(scheme)
-        val topPlateBg = if (scheme.isDay) Color.White.copy(alpha = 0.74f) else Color.Black.copy(alpha = 0.62f)
+        val topPlateBg = if (scheme.isDay) Color.White.copy(alpha = 0.56f) else Color.Black.copy(alpha = 0.62f)
         val topPlateBorder = if (scheme.isDay) scheme.sheetBorder else Color.White.copy(alpha = 0.16f)
         val topPlateText = if (scheme.isDay) scheme.onSurface else Color.White
         if (model.hasHud) {
@@ -96,7 +97,7 @@ internal fun NothingScreensaver(
                     )
                 }
                 (model.weatherFullLine ?: model.weatherCityText)?.let { weather ->
-                    Box(
+                    Row(
                         modifier = Modifier
                             .weight(1f, fill = false)
                             .widthIn(max = 520.dp)
@@ -104,7 +105,15 @@ internal fun NothingScreensaver(
                             .background(topPlateBg, chipShape)
                             .border(1.dp, topPlateBorder, chipShape)
                             .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        WeatherConditionIcon(
+                            condition = model.weatherCondition,
+                            isNight = model.weatherIsNight,
+                            tint = topPlateText,
+                            modifier = Modifier.size(15.dp),
+                        )
                         NothingMonoLabel(
                             text = weather,
                             color = topPlateText,
@@ -115,7 +124,7 @@ internal fun NothingScreensaver(
             }
         }
         val centerPlateBg = if (scheme.isDay) {
-            Color.White.copy(alpha = 0.72f)
+            Color.White.copy(alpha = 0.50f)
         } else {
             Color.Black.copy(alpha = 0.56f)
         }

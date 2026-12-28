@@ -45,6 +45,8 @@ class LockScreenContractTest {
         assertTrue(dreamSrc.contains("resolveAmbientPillMaxWidthsDp("))
         assertTrue(overlaySrc.contains("repeatOnLifecycle(Lifecycle.State.STARTED)"))
         assertTrue(overlaySrc.contains("SmoothGpuMarqueeText("))
+        assertTrue(overlaySrc.contains("WeatherConditionIcon("))
+        assertTrue(dreamSrc.contains("resolveWeatherGlyphKind("))
         assertFalse("Layout antigo de barra inferior deve estar removido", overlaySrc.contains("BloqueioMaterialTonal"))
 
         val ptStrings = appFile("src/main/res/values-pt-rPT/strings.xml").readText()

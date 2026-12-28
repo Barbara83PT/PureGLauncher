@@ -92,9 +92,13 @@ fun MaterialWatchNextContent(
         state = columnState,
         modifier = modifier
             .fillMaxWidth()
-            .verticalFadingEdges(topHeight = 20.dp, bottomHeight = 22.dp, enabled = !ultraLight),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .verticalFadingEdges(
+                topHeight = 16.dp,
+                bottomHeight = if (scheme.isDay) 0.dp else 22.dp,
+                enabled = !ultraLight,
+            ),
+        contentPadding = PaddingValues(top = 10.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         itemsIndexed(
             items = shelves,
@@ -112,7 +116,7 @@ fun MaterialWatchNextContent(
             }
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
                     modifier = Modifier
@@ -189,7 +193,7 @@ fun MaterialWatchNextContent(
                         maxLines = 1,
                         modifier = Modifier
                             .background(countBgColor, androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
-                            .padding(horizontal = if (scheme.isDay) 0.dp else 10.dp, vertical = if (scheme.isDay) 0.dp else 4.dp),
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                     )
                 }
 
@@ -198,7 +202,7 @@ fun MaterialWatchNextContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalFadingEdges(startWidth = 22.dp, endWidth = 22.dp, enabled = !ultraLight),
-                    contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 48.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

@@ -2,6 +2,10 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.25] - 2026-12-28
+
+- **Refinamento visual dos temas Material, Glass e Nothing (Modos Dia e Noite):** ajustadas opacidades, bordas e contrastes no Início, Aplicações, Continuar a Ver e Protetor de Ecrã; corrigidos *padding* das pílulas e *scrim* inferior em *Continuar a Ver* no Modo Dia; uniformizados os badges de favorito e o botão de apps ocultas; adicionado ícone meteorológico na pílula inferior do protetor de ecrã.
+
 ## [1.0.0.24] - 2026-12-28
 
 - **Remoção completa do Simkl:** eliminada a integração, diálogos, preferências e prateleira Simkl de *Continuar a Ver* (mantendo integralmente o Watch Next nativo e capas de cinema com TMDB opcional), com limpeza de `SIMKL_CLIENT_ID`, ProGuard e renomeação para `PureGQrWriter`;

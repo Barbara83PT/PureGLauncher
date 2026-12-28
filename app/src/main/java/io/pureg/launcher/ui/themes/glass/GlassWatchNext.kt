@@ -3,6 +3,7 @@ package io.pureg.launcher.ui.themes.glass
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -115,6 +116,7 @@ fun GlassWatchNextSheet(
                 .fillMaxWidth()
                 .weight(1f)
                 .background(tokens.glassBg, sheetShape)
+                .border(1.dp, tokens.border, sheetShape)
                 .padding(horizontal = 24.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -275,11 +277,21 @@ fun GlassWatchNextSheet(
                             )
                         }
 
+                        val canScrollBackward by remember(rowState) {
+                            derivedStateOf { rowState.canScrollBackward }
+                        }
+                        val canScrollForward by remember(rowState) {
+                            derivedStateOf { rowState.canScrollForward }
+                        }
                         LazyRow(
                             state = rowState,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .horizontalFadingEdges(startWidth = 18.dp, endWidth = 18.dp, enabled = !ultraLight),
+                                .horizontalFadingEdges(
+                                    startWidth = if (canScrollBackward) 32.dp else 8.dp,
+                                    endWidth = if (canScrollForward) 44.dp else 8.dp,
+                                    enabled = !ultraLight,
+                                ),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -431,7 +443,7 @@ private fun GlassWatchNextCard(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .width(if (isPosterMode) 138.dp else 212.dp)
+            .width(if (isPosterMode) 138.dp else 186.dp)
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(

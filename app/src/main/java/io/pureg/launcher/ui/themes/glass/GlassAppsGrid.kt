@@ -1,6 +1,7 @@
 package io.pureg.launcher.ui.themes.glass
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -101,6 +102,7 @@ fun GlassHiddenAppsBanner(
                 if (ultraLight) tokens.glassStrong else tokens.glassBg,
                 bannerShape,
             )
+            .border(1.dp, tokens.border, bannerShape)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),

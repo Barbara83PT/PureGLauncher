@@ -147,8 +147,14 @@ fun ContinueWatchingHeroBackdrop(
             )
         }
     }
-    val leftScrimBrush = remember(scheme.isDay, scheme.surface) {
-        if (scheme.isDay) {
+    val leftScrimBrush = remember(scheme.profile, scheme.isDay, scheme.surface) {
+        if (scheme.isDay && scheme.profile.isGlass) {
+            Brush.horizontalGradient(
+                0.0f to scheme.surface.copy(alpha = 0.52f),
+                0.48f to scheme.surface.copy(alpha = 0.24f),
+                1.0f to Color.Transparent,
+            )
+        } else if (scheme.isDay) {
             Brush.horizontalGradient(
                 0.0f to scheme.surface.copy(alpha = 0.92f),
                 0.50f to scheme.surface.copy(alpha = 0.68f),
@@ -162,8 +168,14 @@ fun ContinueWatchingHeroBackdrop(
             )
         }
     }
-    val bottomScrimBrush = remember(scheme.isDay, scheme.surface) {
-        if (scheme.isDay) {
+    val bottomScrimBrush = remember(scheme.profile, scheme.isDay, scheme.surface) {
+        if (scheme.isDay && scheme.profile.isGlass) {
+            Brush.verticalGradient(
+                0.0f to Color.Transparent,
+                0.58f to scheme.surface.copy(alpha = 0.16f),
+                1.0f to scheme.surface.copy(alpha = 0.42f),
+            )
+        } else if (scheme.isDay) {
             Brush.verticalGradient(
                 0.0f to Color.Transparent,
                 0.52f to scheme.surface.copy(alpha = 0.44f),

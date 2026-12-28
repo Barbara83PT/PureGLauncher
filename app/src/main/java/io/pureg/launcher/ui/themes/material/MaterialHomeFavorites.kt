@@ -52,6 +52,9 @@ import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.AppIconMetrics
 import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.InstalledApp
+import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
+import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
+import io.pureg.launcher.feature.wallpaper.ui.DynamicWallpaperUiState
 import io.pureg.launcher.ui.AppMoveModeState
 import io.pureg.launcher.ui.components.AppTileDpadKeyHandler
 import io.pureg.launcher.ui.components.AppTileKeyAction
@@ -62,6 +65,56 @@ import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.horizontalFadingEdges
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGVisualScheme
+
+/**
+ * Resolve o estilo das etiquetas das apps no tema Material para evitar «autocolantes»
+ * brancos sobre fundos escuros (Wallpaper Dinâmico ou foto personalizada escura).
+ * Reserva a pílula clara translúcida para fundos estáticos claros (ou fotos muito claras)
+ * no Modo Dia onde texto branco perderia contraste.
+ */
+data class MaterialAppLabelStyle(
+    val useLightPill: Boolean,
+    val labelColorOverride: Color?,
+    val labelBackdropColor: Color?,
+    val labelBackdropBorderColor: Color?,
+)
+
+fun resolveMaterialAppLabelStyle(
+    isDay: Boolean,
+    hasDynamicScene: Boolean,
+    schemeOnSurface: Color,
+    dynamicWallpaper: DynamicWallpaperUiState? = null,
+): MaterialAppLabelStyle {
+    if (!isDay) {
+        return MaterialAppLabelStyle(
+            useLightPill = false,
+            labelColorOverride = null,
+            labelBackdropColor = null,
+            labelBackdropBorderColor = null,
+        )
+    }
+    if (hasDynamicScene) {
+        val isBrightCustomPhoto = dynamicWallpaper != null &&
+            dynamicWallpaper.sourceMode == WallpaperSourceMode.CUSTOM_PHOTO &&
+            !(dynamicWallpaper.customPhotoNightDimming && dynamicWallpaper.scene?.period == DayPeriod.NIGHT) &&
+            dynamicWallpaper.customPhotoBottomLuma >= 0.62f &&
+            ((dynamicWallpaper.customPhotoTopLuma + dynamicWallpaper.customPhotoBottomLuma) * 0.5f) >= 0.58f
+        if (!isBrightCustomPhoto) {
+            return MaterialAppLabelStyle(
+                useLightPill = false,
+                labelColorOverride = null,
+                labelBackdropColor = null,
+                labelBackdropBorderColor = null,
+            )
+        }
+    }
+    return MaterialAppLabelStyle(
+        useLightPill = true,
+        labelColorOverride = schemeOnSurface,
+        labelBackdropColor = Color.White.copy(alpha = 0.62f),
+        labelBackdropBorderColor = Color.Black.copy(alpha = 0.06f),
+    )
+}
 
 /**
  * Lote 1 — Home Material exclusiva (LauncherX): prateleira de favoritas com cartões
@@ -84,6 +137,7 @@ fun MaterialHomeFavoritesShelf(
     onFinishMoveMode: () -> Unit,
     onBrowseApps: () -> Unit,
     modifier: Modifier = Modifier,
+    dynamicWallpaper: DynamicWallpaperUiState? = null,
     topBarFocusRequester: FocusRequester? = null,
     firstFavoriteFocusRequester: FocusRequester? = null,
     topRightCardFocusRequester: FocusRequester? = null,
@@ -190,7 +244,12 @@ fun MaterialHomeFavoritesShelf(
                             }
                             down = FocusRequester.Cancel
                         }
-                    val useDayLabelPlate = scheme.isDay && hasDynamicScene
+                    val labelStyle = resolveMaterialAppLabelStyle(
+                        isDay = scheme.isDay,
+                        hasDynamicScene = hasDynamicScene,
+                        schemeOnSurface = scheme.onSurface,
+                        dynamicWallpaper = dynamicWallpaper,
+                    )
                     PureGAppIconCard(
                         app = app,
                         metrics = iconMetrics,
@@ -203,10 +262,10 @@ fun MaterialHomeFavoritesShelf(
                         onMoveDelta = onMoveFavoriteDelta,
                         onFinishMove = onFinishMoveMode,
                         showLabel = showLabels,
-                        labelColorOverride = if (useDayLabelPlate) scheme.onSurface else null,
-                        focusedLabelColorOverride = if (useDayLabelPlate) scheme.onSurface else null,
-                        labelBackdropColor = if (useDayLabelPlate) Color.White.copy(alpha = 0.76f) else null,
-                        labelBackdropBorderColor = if (useDayLabelPlate) Color.Black.copy(alpha = 0.08f) else null,
+                        labelColorOverride = labelStyle.labelColorOverride,
+                        focusedLabelColorOverride = labelStyle.labelColorOverride,
+                        labelBackdropColor = labelStyle.labelBackdropColor,
+                        labelBackdropBorderColor = labelStyle.labelBackdropBorderColor,
                         surfaceModifier = focusModifier,
                     )
                 }
@@ -218,8 +277,15 @@ fun MaterialHomeFavoritesShelf(
                         } else {
                             weatherFocusRequester ?: topBarFocusRequester
                         }
+                        val manageLabelStyle = resolveMaterialAppLabelStyle(
+                            isDay = scheme.isDay,
+                            hasDynamicScene = hasDynamicScene,
+                            schemeOnSurface = scheme.onSurface,
+                            dynamicWallpaper = dynamicWallpaper,
+                        )
                         MaterialManageFavoritesCard(
                             onClick = onBrowseApps,
+                            useDarkTonalOverBackdrop = hasDynamicScene && !manageLabelStyle.useLightPill,
                             modifier = Modifier.focusProperties {
                                 if (upTarget != null) up = upTarget
                                 down = FocusRequester.Cancel
@@ -391,12 +457,34 @@ private fun MaterialFavoriteCard(
 @Composable
 private fun MaterialManageFavoritesCard(
     onClick: () -> Unit,
+    useDarkTonalOverBackdrop: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val shape = RoundedCornerShape(scheme.cardRadius)
     val label = stringResource(R.string.home_favorites_manage_short)
+    val containerColor = when {
+        !scheme.isDay -> scheme.surfaceContainerLow.copy(alpha = 0.90f)
+        useDarkTonalOverBackdrop -> Color(0xFF1E1F20).copy(alpha = 0.42f)
+        else -> scheme.surfaceContainerHigh.copy(alpha = 0.56f)
+    }
+    val contentColor = when {
+        !scheme.isDay -> scheme.onSurface
+        useDarkTonalOverBackdrop -> Color.White
+        else -> scheme.onSurface
+    }
+    val restingBorder = when {
+        !scheme.isDay -> Border.None
+        useDarkTonalOverBackdrop -> Border(
+            BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
+            shape = shape,
+        )
+        else -> Border(
+            BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
+            shape = shape,
+        )
+    }
     Surface(
         onClick = onClick,
         modifier = modifier
@@ -405,15 +493,15 @@ private fun MaterialManageFavoritesCard(
             .height(84.dp),
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = scheme.surfaceContainerLow.copy(alpha = 0.90f),
-            contentColor = scheme.onSurface,
+            containerColor = containerColor,
+            contentColor = contentColor,
             focusedContainerColor = scheme.itemFocusedBg,
             focusedContentColor = scheme.itemFocusedText,
             pressedContainerColor = scheme.itemFocusedBg,
             pressedContentColor = scheme.itemFocusedText,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border.None,
+            border = restingBorder,
             focusedBorder = Border(
                 BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
                 shape = shape,

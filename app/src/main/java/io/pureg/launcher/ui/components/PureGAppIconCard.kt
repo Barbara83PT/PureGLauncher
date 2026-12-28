@@ -448,6 +448,11 @@ fun PureGAppIconCard(
                 )
             } else if (showFavoriteBadge && app.isFavorite) {
                 val badgePadding = if (metrics.shape == AppIconShape.CIRCLE) 4.dp else 8.dp
+                val badgeBgColor = when {
+                    scheme.profile.isMaterial -> Color(0xFF131314).copy(alpha = 0.88f)
+                    scheme.profile.isGlass -> Color(0xFF101418).copy(alpha = 0.84f)
+                    else -> Color(0xFF0B0B0D).copy(alpha = 0.86f)
+                }
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -455,7 +460,7 @@ fun PureGAppIconCard(
                         .zIndex(1f)
                         .size(20.dp)
                         .background(
-                            color = scheme.surface.copy(alpha = 0.88f),
+                            color = badgeBgColor,
                             shape = CircleShape,
                         )
                         .then(
