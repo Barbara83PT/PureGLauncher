@@ -743,11 +743,11 @@ private fun enrichSchemeRuntimeTokens(scheme: PureGVisualScheme): PureGVisualSch
         else -> Color(0xFFA8C7FA)
     }
     val topBarFloatingBg = when {
-        isGlass && isDay -> Color(0xB3FFFFFF)
+        isGlass && isDay -> Color(0xD9FFFFFF)
         isGlass -> Color(0x75121826)
         isNothing && isDay -> Color(0xF2FAFAFC)
         isNothing -> Color(0xF2121215)
-        isDay -> Color(0xD9F0F4F9)
+        isDay -> Color(0xE8F0F4F9)
         else -> Color(0xD9282A2C)
     }
     val iconBadgeContainer = when {

@@ -894,6 +894,7 @@ internal fun SettingsAppIconShapePreviewRow(
                 .padding(vertical = 4.dp),
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             itemsIndexed(
                 items = options,
@@ -960,6 +961,7 @@ internal fun SettingsAppIconSizePreviewRow(
                 .padding(vertical = 4.dp),
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             itemsIndexed(
                 items = options,
@@ -1010,18 +1012,18 @@ private fun AppIconVisualPreviewCard(
     val ultraLight = io.pureg.launcher.core.performance.LocalPerformanceProfile.current.ultraLightActive
     var isFocused by remember { mutableStateOf(false) }
     val cardShape = previewShape.composeShape()
-    val baseHeight = when (previewShape) {
-        AppIconShape.BANNER, AppIconShape.SOFT_RECTANGLE -> 54f
-        AppIconShape.SQUARE, AppIconShape.SQUIRCLE, AppIconShape.CIRCLE -> 66f
-    }
+    val baseHeight = 60f
     val tileHeight = (baseHeight * sizeScale).dp
-    val tileWidth = (baseHeight * sizeScale * previewShape.aspectRatio).coerceAtLeast(66f * sizeScale).dp
+    val minTileWidth = (baseHeight * sizeScale * previewShape.aspectRatio)
+        .coerceAtLeast(66f * sizeScale)
+        .dp
 
     Surface(
         selected = selected,
         onClick = onClick,
         modifier = modifier
-            .size(width = tileWidth, height = tileHeight)
+            .height(tileHeight)
+            .widthIn(min = minTileWidth)
             .onFocusChanged { isFocused = it.isFocused },
         shape = SelectableSurfaceDefaults.shape(shape = cardShape),
         colors = SelectableSurfaceDefaults.colors(
@@ -1054,8 +1056,8 @@ private fun AppIconVisualPreviewCard(
     ) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 8.dp),
+                .fillMaxHeight()
+                .padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -1070,6 +1072,7 @@ private fun AppIconVisualPreviewCard(
                     else -> scheme.onSurface
                 },
                 maxLines = 1,
+                softWrap = false,
             )
         }
     }

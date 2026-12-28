@@ -123,6 +123,8 @@ import io.pureg.launcher.ui.navigation.LauncherDestination
 import io.pureg.launcher.ui.navigation.TopNavigationBar
 import io.pureg.launcher.ui.screens.AppsScreen
 import io.pureg.launcher.ui.screens.HomeScreen
+import io.pureg.launcher.ui.screens.AppsScreen
+import io.pureg.launcher.ui.screens.SettingsBackPolicy
 import io.pureg.launcher.ui.screens.SettingsScreen
 import io.pureg.launcher.ui.screens.WatchNextScreen
 import io.pureg.launcher.ui.theme.LocalClockTickMillisFlow
@@ -427,6 +429,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 var homeBackReturnNonce by remember { mutableIntStateOf(0) }
+                var lastSettingsCloseUptimeMs by remember { mutableStateOf(0L) }
                 val modalBlurController = remember { ModalBlurController() }
                 val dynamicWallpaper = uiState.dynamicWallpaperUiState
                 val activeScene = dynamicWallpaper.scene.takeIf { dynamicWallpaper.isEnabled }
@@ -495,11 +498,20 @@ class MainActivity : ComponentActivity() {
                         uiState.contextMenuTarget != null -> viewModel.dismissContextMenu()
                         uiState.moveModeState != null -> viewModel.finishMoveMode()
                         activeDestination != LauncherDestination.HOME -> {
+                            if (activeDestination == LauncherDestination.SETTINGS) {
+                                lastSettingsCloseUptimeMs = SystemClock.uptimeMillis()
+                            }
                             viewModel.selectDestination(LauncherDestination.HOME)
                             homeBackReturnNonce += 1
                         }
                         else -> {
-                            showScreensaverOverlay = true
+                            if (!SettingsBackPolicy.shouldIgnoreHomeBackAfterSettingsClose(
+                                    nowUptimeMs = SystemClock.uptimeMillis(),
+                                    lastSettingsCloseUptimeMs = lastSettingsCloseUptimeMs,
+                                )
+                            ) {
+                                showScreensaverOverlay = true
+                            }
                         }
                     }
                 }
@@ -571,9 +583,11 @@ class MainActivity : ComponentActivity() {
                     onMediaSkipPrevious = viewModel::mediaSkipPrevious,
                     onMediaSkipNext = viewModel::mediaSkipNext,
                     onOpenNowPlayingApp = {
-                        if (!viewModel.openNowPlayingApp(this@MainActivity)) {
+                        val opened = viewModel.openNowPlayingApp(this@MainActivity)
+                        if (!opened) {
                             showShortToast(getString(R.string.settings_action_unavailable))
                         }
+                        opened
                     },
                     onOpenSettingsSection = viewModel::openSettingsSection,
                     onOpenWeatherForecast = { viewModel.openWeatherForecast() },
@@ -707,6 +721,11 @@ class MainActivity : ComponentActivity() {
                     onResetOnboardingFlag = {
                         viewModel.setOnboardingCompleted(false)
                         showShortToast(getString(R.string.settings_dev_lab_reset_onboarding_done))
+                    },
+                    onExitSettingsToHome = {
+                        lastSettingsCloseUptimeMs = SystemClock.uptimeMillis()
+                        viewModel.selectDestination(LauncherDestination.HOME)
+                        homeBackReturnNonce += 1
                     },
                     onCustomPhotoInvalid = viewModel::fallbackFromInvalidCustomPhoto,
                 )
@@ -1187,7 +1206,7 @@ private fun PureGLauncherShell(
     onMediaPlayPause: () -> Unit,
     onMediaSkipPrevious: () -> Unit,
     onMediaSkipNext: () -> Unit,
-    onOpenNowPlayingApp: () -> Unit,
+    onOpenNowPlayingApp: () -> Boolean,
     onOpenSettingsSection: (io.pureg.launcher.ui.navigation.SettingsSection) -> Unit = {},
     onOpenWeatherForecast: () -> Unit = {},
     onRefreshWeatherForecast: () -> Unit = {},
@@ -1265,6 +1284,7 @@ private fun PureGLauncherShell(
     onSetFavorites: (List<String>) -> Unit = {},
     onOpenOnboardingNow: () -> Unit = {},
     onResetOnboardingFlag: () -> Unit = {},
+    onExitSettingsToHome: () -> Unit = {},
     onCustomPhotoInvalid: () -> Unit = {},
 ) {
     val shellContext = LocalContext.current
@@ -1554,6 +1574,7 @@ private fun PureGLauncherShell(
                         onActionUnavailable = onActionUnavailable,
                         onOpenOnboardingNow = onOpenOnboardingNow,
                         onResetOnboardingFlag = onResetOnboardingFlag,
+                        onExitToHome = onExitSettingsToHome,
                         menuEntryFocusRequester = settingsMenuFocusRequester,
                         topBarSettingsFocusRequester = settingsIconFocusRequester,
                     )
@@ -1614,11 +1635,15 @@ private fun PureGLauncherShell(
                     if (vpnApp != null) {
                         onLaunchApp(vpnApp)
                     } else {
-                        runCatching {
+                        val opened = runCatching {
                             shellContext.startActivity(
                                 Intent(android.provider.Settings.ACTION_VPN_SETTINGS)
                                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                             )
+                            true
+                        }.getOrDefault(false)
+                        if (!opened) {
+                            onActionUnavailable()
                         }
                     }
                 },

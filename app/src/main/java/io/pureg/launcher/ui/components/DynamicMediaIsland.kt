@@ -89,6 +89,7 @@ import coil3.request.ImageRequest
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.media.NowPlayingState
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalGlassPalette
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
@@ -98,6 +99,12 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+
+internal fun shouldAutoCollapseExpandedIsland(
+    isExpanded: Boolean,
+    containerHasFocus: Boolean,
+    initialFocusAttempted: Boolean,
+): Boolean = isExpanded && initialFocusAttempted && !containerHasFocus
 
 /**
  * Ilha Dinâmica global na barra superior para controlo em tempo real do Spotify
@@ -109,7 +116,7 @@ fun DynamicMediaIsland(
     onPlayPause: () -> Unit,
     onSkipPrevious: () -> Unit,
     onSkipNext: () -> Unit,
-    onOpenApp: () -> Unit,
+    onOpenApp: () -> Boolean,
     collapsedFocusRequester: FocusRequester,
     modifier: Modifier = Modifier,
     leftFocusRequester: FocusRequester? = null,
@@ -120,6 +127,7 @@ fun DynamicMediaIsland(
     var isExpanded by remember { mutableStateOf(false) }
     var containerHasFocus by remember { mutableStateOf(false) }
     var collapsedFocused by remember { mutableStateOf(false) }
+    var initialExpandFocusAttempted by remember { mutableStateOf(false) }
 
     val playPauseFocusRequester = remember { FocusRequester() }
     val previousFocusRequester = remember { FocusRequester() }
@@ -128,15 +136,21 @@ fun DynamicMediaIsland(
 
     LaunchedEffect(isExpanded) {
         if (isExpanded) {
+            initialExpandFocusAttempted = false
+            // Aguarda um frame para garantir que os controlos expandidos estão anexados antes de pedir foco.
+            withFrameNanos { }
             runCatching { playPauseFocusRequester.requestFocus() }
+            initialExpandFocusAttempted = true
+        } else {
+            initialExpandFocusAttempted = false
         }
     }
 
-    LaunchedEffect(isExpanded, containerHasFocus) {
-        if (isExpanded && !containerHasFocus) {
+    LaunchedEffect(isExpanded, containerHasFocus, initialExpandFocusAttempted) {
+        if (shouldAutoCollapseExpandedIsland(isExpanded, containerHasFocus, initialExpandFocusAttempted)) {
             // Aguarda um breve instante para evitar fecho durante a troca de foco para os botões internos
             delay(120L)
-            if (!containerHasFocus) {
+            if (shouldAutoCollapseExpandedIsland(isExpanded, containerHasFocus, initialExpandFocusAttempted)) {
                 isExpanded = false
             }
         }
@@ -456,8 +470,11 @@ fun DynamicMediaIsland(
                         ultraLight = ultraLight,
                         onFocusSurface = true,
                         onClick = {
+                            val launched = onOpenApp()
                             isExpanded = false
-                            onOpenApp()
+                            if (!launched) {
+                                collapsedFocusRequester.requestFocusAfterDismiss()
+                            }
                         },
                         modifier = Modifier
                             .focusRequester(openAppFocusRequester)

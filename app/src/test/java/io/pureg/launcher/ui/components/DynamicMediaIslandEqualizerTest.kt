@@ -140,4 +140,55 @@ class DynamicMediaIslandEqualizerTest {
         assertFalse("Não deve usar monoPalette.accentSequence (apenas 2 cores para 4 barras)", src.contains("monoPalette.accentSequence"))
         assertTrue("Nothing deve permanecer monocromático sem verde", src.contains("isNothing -> listOf("))
     }
+
+    @Test
+    fun `shouldAutoCollapseExpandedIsland aguarda tentativa de foco inicial apos withFrameNanos`() {
+        assertFalse(
+            "Não deve colapsar antes da primeira tentativa de foco",
+            shouldAutoCollapseExpandedIsland(
+                isExpanded = true,
+                containerHasFocus = false,
+                initialFocusAttempted = false,
+            ),
+        )
+        assertFalse(
+            "Não deve colapsar enquanto o contentor tiver foco",
+            shouldAutoCollapseExpandedIsland(
+                isExpanded = true,
+                containerHasFocus = true,
+                initialFocusAttempted = true,
+            ),
+        )
+        assertTrue(
+            "Deve colapsar quando perdeu foco após tentativa inicial",
+            shouldAutoCollapseExpandedIsland(
+                isExpanded = true,
+                containerHasFocus = false,
+                initialFocusAttempted = true,
+            ),
+        )
+        assertFalse(
+            "Não deve colapsar se já estiver fechada",
+            shouldAutoCollapseExpandedIsland(
+                isExpanded = false,
+                containerHasFocus = false,
+                initialFocusAttempted = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `DynamicMediaIsland aguarda frame ao expandir e restaura foco se abrir app falhar`() {
+        val root = generateSequence(File(".").canonicalFile) { it.parentFile }
+            .first { File(it, "app/src/main/java/io/pureg/launcher/ui/components/DynamicMediaIsland.kt").exists() }
+        val src = File(root, "app/src/main/java/io/pureg/launcher/ui/components/DynamicMediaIsland.kt").readText()
+        assertTrue(
+            "Deve aguardar withFrameNanos antes de pedir foco ao playPause",
+            src.contains("withFrameNanos { }") && src.contains("playPauseFocusRequester.requestFocus()"),
+        )
+        assertTrue(
+            "Deve restaurar foco para collapsedFocusRequester quando onOpenApp() devolve false",
+            src.contains("if (!launched)") && src.contains("collapsedFocusRequester.requestFocusAfterDismiss()"),
+        )
+    }
 }

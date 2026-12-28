@@ -97,7 +97,7 @@ fun TopNavigationBar(
     onMediaPlayPause: () -> Unit = {},
     onMediaSkipPrevious: () -> Unit = {},
     onMediaSkipNext: () -> Unit = {},
-    onOpenNowPlayingApp: () -> Unit = {},
+    onOpenNowPlayingApp: () -> Boolean = { true },
     showNotificationsButton: Boolean = true,
     onNotificationsClick: () -> Unit = {},
     notificationsFocusRequester: FocusRequester? = null,
@@ -389,7 +389,7 @@ private fun TopBarUtilityCluster(
     onMediaPlayPause: () -> Unit,
     onMediaSkipPrevious: () -> Unit,
     onMediaSkipNext: () -> Unit,
-    onOpenNowPlayingApp: () -> Unit,
+    onOpenNowPlayingApp: () -> Boolean,
     dynamicIslandFocusRequester: FocusRequester,
     lastPrimaryTabRequester: FocusRequester?,
     rightOfLeftClusterRequester: FocusRequester?,
@@ -657,9 +657,21 @@ private fun TopBarNavigationCluster(
         )
         return
     }
-    val hasOuterCapsule = false
+    // No Modo Dia, envolve os separadores numa cápsula translúcida limpa (tokens do tema)
+    // para manter alto contraste mesmo sobre céu dinâmico escuro (fim de tarde/noite).
+    val hasOuterCapsule = scheme.isDay
+    val capsuleShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
+    val rowModifier = if (hasOuterCapsule) {
+        Modifier
+            .background(scheme.topBarFloatingBackground, capsuleShape)
+            .border(BorderStroke(1.dp, scheme.hudBorder), capsuleShape)
+            .padding(horizontal = 6.dp, vertical = 4.dp)
+    } else {
+        Modifier
+    }
 
     Row(
+        modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -741,11 +753,11 @@ private fun TopBarNavigationTab(
 
     val normalBgColor = Color.Transparent
     val normalTextColor = when {
+        inCapsule -> scheme.onSurface.copy(alpha = 0.80f)
         isNothing && !scheme.isDay -> scheme.wallpaperText.copy(alpha = 0.86f)
         isNothing -> scheme.onSurfaceVariant
-        darkCinemaTopBar && !inCapsule -> scheme.wallpaperText.copy(alpha = 0.90f)
-        inCapsule -> scheme.onSurfaceVariant
-        scheme.profile.isMaterial && scheme.isDay -> scheme.onSurface.copy(alpha = 0.68f)
+        darkCinemaTopBar -> scheme.wallpaperText.copy(alpha = 0.90f)
+        scheme.profile.isMaterial && scheme.isDay -> scheme.onSurface.copy(alpha = 0.80f)
         scheme.profile.isMaterial -> scheme.wallpaperText.copy(alpha = 0.66f)
         else -> scheme.wallpaperText.copy(alpha = 0.88f)
     }
@@ -753,6 +765,8 @@ private fun TopBarNavigationTab(
     val tabShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
     val normalBorder = Border.None
     val selectedBg = when {
+        inCapsule && isNothing -> scheme.surfaceContainerHighest.copy(alpha = 0.72f)
+        inCapsule -> scheme.surfaceContainerHighest.copy(alpha = 0.80f)
         isNothing -> Color.Transparent
         scheme.profile.isMaterial -> Color.Transparent
         else -> scheme.surfaceContainerHighest.copy(alpha = if (scheme.isDay) 0.92f else 0.88f)

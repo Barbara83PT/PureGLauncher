@@ -235,7 +235,7 @@ fun GlassTopBarUtilityCluster(
     onMediaPlayPause: () -> Unit,
     onMediaSkipPrevious: () -> Unit,
     onMediaSkipNext: () -> Unit,
-    onOpenNowPlayingApp: () -> Unit,
+    onOpenNowPlayingApp: () -> Boolean,
     dynamicIslandFocusRequester: FocusRequester,
     lastPrimaryTabRequester: FocusRequester?,
     rightOfLeftClusterRequester: FocusRequester?,

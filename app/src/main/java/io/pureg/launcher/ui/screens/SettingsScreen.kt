@@ -171,6 +171,43 @@ internal fun buildWatchNextFocusItems(serviceCount: Int): List<WatchNextFocusIte
     add(WatchNextFocusItem(key = WatchNextFocusKeys.ADVANCED_TMDB, isFirstItem = false, isLastItem = true))
 }
 
+internal enum class SettingsBackAction {
+    FocusSidebar,
+    ExitToHome,
+}
+
+/**
+ * Política determinística de `KEY_BACK` nas Definições (comum a Material, Glass e Nothing):
+ * - Com modal aberto, deixa o próprio modal consumir `BACK`;
+ * - Com foco confirmado no painel direito (e sem troca de tema pendente), 1.º `BACK` volta à sidebar;
+ * - Na sidebar, na barra superior ou com foco perdido/em transição de tema, fecha imediatamente para `HOME`.
+ */
+internal object SettingsBackPolicy {
+    const val SETTINGS_CLOSE_BACK_GUARD_MS: Long = 350L
+
+    fun resolve(
+        isRightPanelFocused: Boolean,
+        hasModalOpen: Boolean,
+        hasPendingThemeSwitch: Boolean,
+    ): SettingsBackAction? {
+        if (hasModalOpen) return null
+        if (isRightPanelFocused && !hasPendingThemeSwitch) {
+            return SettingsBackAction.FocusSidebar
+        }
+        return SettingsBackAction.ExitToHome
+    }
+
+    fun shouldIgnoreHomeBackAfterSettingsClose(
+        nowUptimeMs: Long,
+        lastSettingsCloseUptimeMs: Long,
+        debounceMs: Long = SETTINGS_CLOSE_BACK_GUARD_MS,
+    ): Boolean {
+        if (lastSettingsCloseUptimeMs <= 0L) return false
+        val elapsed = nowUptimeMs - lastSettingsCloseUptimeMs
+        return elapsed in 0L until debounceMs
+    }
+}
+
 @Composable
 fun SettingsScreen(
     uiState: LauncherUiState,
@@ -240,6 +277,7 @@ fun SettingsScreen(
     onActionUnavailable: () -> Unit,
     onOpenOnboardingNow: () -> Unit = {},
     onResetOnboardingFlag: () -> Unit = {},
+    onExitToHome: () -> Unit = {},
     modifier: Modifier = Modifier,
     menuEntryFocusRequester: FocusRequester? = null,
     topBarSettingsFocusRequester: FocusRequester? = null,
@@ -448,10 +486,27 @@ fun SettingsScreen(
         hadCategoryReturnModalOpen = hasCategoryReturnModalOpen
     }
 
-    // 2 estágios de BACK: sair dos controlos volta à barra lateral de categorias; na barra lateral, BACK fecha as Definições.
-    BackHandler(enabled = isRightPanelFocused && !hasModalOpen) {
-        isRightPanelFocused = false
-        runCatching { activeCategoryRequester.requestFocus() }
+    // Política determinística de BACK em 2 passos:
+    // - Foco no painel direito -> 1.º BACK devolve o foco à categoria ativa na sidebar;
+    // - Foco na sidebar, barra superior ou perdido após troca de tema -> fecha imediatamente para HOME.
+    BackHandler(enabled = !hasModalOpen) {
+        when (
+            SettingsBackPolicy.resolve(
+                isRightPanelFocused = isRightPanelFocused,
+                hasModalOpen = hasModalOpen,
+                hasPendingThemeSwitch = pendingThemeFocusMode != null,
+            )
+        ) {
+            SettingsBackAction.FocusSidebar -> {
+                isRightPanelFocused = false
+                runCatching { activeCategoryRequester.requestFocus() }
+            }
+            SettingsBackAction.ExitToHome -> {
+                isRightPanelFocused = false
+                onExitToHome()
+            }
+            null -> Unit
+        }
     }
 
     LaunchedEffect(selectedCategory) {
@@ -460,16 +515,27 @@ fun SettingsScreen(
         }
     }
 
+    LaunchedEffect(uiState.menuThemeMode) {
+        if (pendingThemeFocusMode == null) {
+            // Sincroniza estado interno de foco ao reconstruir a árvore do novo tema.
+            isRightPanelFocused = false
+        }
+    }
+
     LaunchedEffect(uiState.menuThemeMode, pendingThemeFocusMode) {
         val targetMode = pendingThemeFocusMode ?: return@LaunchedEffect
         if (uiState.menuThemeMode == targetMode) {
             withFrameNanos { }
-            val focused = runCatching {
+            var focused = runCatching {
                 themeModeFocusRequesters.getValue(targetMode).requestFocus()
             }.isSuccess
-            if (focused) {
-                isRightPanelFocused = true
+            if (!focused) {
+                withFrameNanos { }
+                focused = runCatching {
+                    themeModeFocusRequesters.getValue(targetMode).requestFocus()
+                }.isSuccess
             }
+            isRightPanelFocused = focused
             pendingThemeFocusMode = null
         }
     }

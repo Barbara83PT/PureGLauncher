@@ -2,6 +2,12 @@
 
 Todas as alterações relevantes da **PureG Launcher** são documentadas neste ficheiro.
 
+## [1.0.0.22] - 2026-12-28
+
+- **Ilha «Tocar Agora» (correção de `BAL_BLOCK` no Android 14+ e foco):** prioridade ao lançamento direto pela `Activity` visível (`NowPlayingSourceLauncher`), mantendo `sessionActivity` como fallback com `MODE_BACKGROUND_ACTIVITY_START_ALLOWED` (API 34+); sincronização de foco após expansão (`withFrameNanos`), restauro para `collapsedFocusRequester` em falha e feedback de erro em `onVpnClick`;
+- **Tecla Voltar determinística nas Definições (`SettingsBackPolicy`):** 1.º toque no painel direito devolve foco à barra lateral e 1 toque na barra lateral (ou após troca de tema Material/Glass/Nothing) fecha imediatamente para o Início, com guarda de 350 ms para evitar abrir acidentalmente o protetor de ecrã;
+- **Correções visuais de UI:** chips de «Forma dos Ícones» com altura uniforme e largura adaptativa sem corte de texto, diálogo «Divulgação do Serviço de Acessibilidade» compacto e totalmente legível sem truncagem, e cápsula translúcida de alto contraste na barra superior em «Modo de Iluminação: Dia».
+
 ## [1.0.0.21] - 2026-12-28
 
 - **Refinamento visual do Sol (DSLR circular):** removidos os raios geométricos visíveis em TVs grandes (`drawAnimatedSunRays`), substituídos por disco solar ~25% mais compacto e dupla corona atmosférica puramente circular com máscara exponencial, `isDither = true` e `SolarCoronaShaderCache` pré-alocado, preservando oclusão real atrás das nuvens;

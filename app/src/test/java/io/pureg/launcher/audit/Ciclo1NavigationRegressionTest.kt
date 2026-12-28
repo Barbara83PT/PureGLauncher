@@ -67,7 +67,9 @@ class Ciclo1NavigationRegressionTest {
     @Test
     fun `BACK de 2 estagios volta ao rail lateral e deep-link Sobre abre Avancado e Sobre`() {
         val settings = read("ui/screens/SettingsScreen.kt")
-        assertTrue(settings.contains("BackHandler(enabled = isRightPanelFocused && !hasModalOpen)"))
+        assertTrue(settings.contains("BackHandler(enabled = !hasModalOpen)"))
+        assertTrue(settings.contains("SettingsBackAction.FocusSidebar"))
+        assertTrue(settings.contains("SettingsBackAction.ExitToHome"))
         assertTrue(settings.contains("aboutAnchorFocusRequester"))
         assertTrue(settings.contains("target.openAboutModal"))
         assertTrue(settings.contains("SettingsSection.ADVANCED_ABOUT"))

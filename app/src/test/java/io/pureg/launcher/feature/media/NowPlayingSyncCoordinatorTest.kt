@@ -6,7 +6,9 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -100,5 +102,75 @@ class NowPlayingSyncCoordinatorTest {
         }
         assertEquals("bmp_4", afterClear)
         assertEquals(4, computations.get())
+    }
+
+    @Test
+    fun `NowPlayingSourceLauncher prioriza launchIntent direto sobre sessionActivity`() {
+        var directCalls = 0
+        var sessionCalls = 0
+
+        val launched = NowPlayingSourceLauncher.launch(
+            hasPackageLaunchIntent = true,
+            tryDirectLaunch = {
+                directCalls += 1
+                true
+            },
+            hasSessionActivity = true,
+            trySessionActivityLaunch = {
+                sessionCalls += 1
+                true
+            },
+        )
+
+        assertTrue(launched)
+        assertEquals(1, directCalls)
+        assertEquals("Não deve recorrer ao PendingIntent quando o lançamento direto teve sucesso", 0, sessionCalls)
+    }
+
+    @Test
+    fun `NowPlayingSourceLauncher usa sessionActivity como fallback quando nao ha launchIntent ou falha`() {
+        var sessionCalls = 0
+        val fallbackNoIntent = NowPlayingSourceLauncher.launch(
+            hasPackageLaunchIntent = false,
+            tryDirectLaunch = { false },
+            hasSessionActivity = true,
+            trySessionActivityLaunch = {
+                sessionCalls += 1
+                true
+            },
+        )
+        assertTrue(fallbackNoIntent)
+        assertEquals(1, sessionCalls)
+
+        val fallbackAfterFailure = NowPlayingSourceLauncher.launch(
+            hasPackageLaunchIntent = true,
+            tryDirectLaunch = { false },
+            hasSessionActivity = true,
+            trySessionActivityLaunch = {
+                sessionCalls += 1
+                true
+            },
+        )
+        assertTrue(fallbackAfterFailure)
+        assertEquals(2, sessionCalls)
+    }
+
+    @Test
+    fun `NowPlayingSourceLauncher devolve false quando ambas as estrategias falham ou nao existem`() {
+        val noneAvailable = NowPlayingSourceLauncher.launch(
+            hasPackageLaunchIntent = false,
+            tryDirectLaunch = { error("não deve invocar") },
+            hasSessionActivity = false,
+            trySessionActivityLaunch = { error("não deve invocar") },
+        )
+        assertFalse(noneAvailable)
+
+        val bothFailed = NowPlayingSourceLauncher.launch(
+            hasPackageLaunchIntent = true,
+            tryDirectLaunch = { false },
+            hasSessionActivity = true,
+            trySessionActivityLaunch = { false },
+        )
+        assertFalse(bothFailed)
     }
 }

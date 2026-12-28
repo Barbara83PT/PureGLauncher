@@ -71,7 +71,7 @@ fun resolveGlassTvOsTokens(isDay: Boolean): GlassTvOsTokens = if (isDay) {
         isDay = true,
         glassBg = Color(0x9EFFFFFF),
         glassStrong = Color(0xE0F8F8FC),
-        pillBg = Color(0xB3FFFFFF),
+        pillBg = Color(0xD9FFFFFF),
         // Dia: cartão em repouso mais opaco (~70%) para texto legível sobre
         // wallpapers de neve/céu claro sem perder o aspeto de vidro.
         cardRest = Color(0xB3FFFFFF),

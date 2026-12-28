@@ -1,5 +1,6 @@
 package io.pureg.launcher.feature.media
 
+import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -7,6 +8,7 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import io.pureg.launcher.core.coroutines.PureGCoroutineHandlers
@@ -111,6 +113,27 @@ internal class NowPlayingSyncCoordinator(
             val targetH = max(1, (srcHeight * scale).roundToInt())
             return targetW to targetH
         }
+    }
+}
+
+/**
+ * Estratégia determinística e testável em JVM para abrir a aplicação fonte da ilha «Tocar Agora».
+ * No Android 14+ (API 34+), lançar via `Activity` visível evita `BAL_BLOCK` em `PendingIntent`.
+ */
+internal object NowPlayingSourceLauncher {
+    fun launch(
+        hasPackageLaunchIntent: Boolean,
+        tryDirectLaunch: () -> Boolean,
+        hasSessionActivity: Boolean,
+        trySessionActivityLaunch: () -> Boolean,
+    ): Boolean {
+        if (hasPackageLaunchIntent && tryDirectLaunch()) {
+            return true
+        }
+        if (hasSessionActivity && trySessionActivityLaunch()) {
+            return true
+        }
+        return false
     }
 }
 
@@ -293,22 +316,45 @@ class NowPlayingRepository(
 
     fun openSourceApp(context: Context): Boolean {
         val controller = selectedController ?: return false
-        val sessionSent = runCatching {
-            controller.sessionActivity?.send()
-            controller.sessionActivity != null
-        }.getOrDefault(false)
-        if (sessionSent) return true
-
         val packageManager = context.packageManager
-        val launchIntent = packageManager.getLeanbackLaunchIntentForPackage(controller.packageName)
-            ?: packageManager.getLaunchIntentForPackage(controller.packageName)
-            ?: return false
+        val pkg = controller.packageName.trim()
+        val launchIntent = if (pkg.isNotEmpty()) {
+            packageManager.getLeanbackLaunchIntentForPackage(pkg)
+                ?: packageManager.getLaunchIntentForPackage(pkg)
+        } else {
+            null
+        }
+        val sessionActivity = controller.sessionActivity
 
-        return runCatching {
-            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(launchIntent)
-            true
-        }.getOrDefault(false)
+        return NowPlayingSourceLauncher.launch(
+            hasPackageLaunchIntent = launchIntent != null,
+            tryDirectLaunch = {
+                val targetIntent = launchIntent ?: return@launch false
+                runCatching {
+                    targetIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(targetIntent)
+                    true
+                }.getOrDefault(false)
+            },
+            hasSessionActivity = sessionActivity != null,
+            trySessionActivityLaunch = {
+                val pendingIntent = sessionActivity ?: return@launch false
+                runCatching {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        @Suppress("DEPRECATION")
+                        val options = ActivityOptions.makeBasic()
+                            .setPendingIntentBackgroundActivityStartMode(
+                                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+                            )
+                            .toBundle()
+                        pendingIntent.send(context, 0, null, null, null, null, options)
+                    } else {
+                        pendingIntent.send()
+                    }
+                    true
+                }.getOrDefault(false)
+            },
+        )
     }
 
     private fun unregisterSessionListenerLocked() {
