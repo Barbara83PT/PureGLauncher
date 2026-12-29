@@ -1,6 +1,8 @@
 package io.pureg.launcher.feature.updater
 
+import io.pureg.launcher.ui.navigation.LauncherDestination
 import io.pureg.launcher.ui.navigation.SettingsSection
+import io.pureg.launcher.ui.navigation.TopBarSubpaneFocusPolicy
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -118,5 +120,60 @@ class UpdaterInlinePaneStabilityTest {
         )
         val backHandlerCount = Regex("""BackHandler\s*\{""").findAll(updaterSrc).count()
         assertTrue("Deve existir BackHandler no subpainel", backHandlerCount >= 1)
+    }
+
+    @Test
+    fun `TopBar fica bloqueada e imune a auto-selecao com subpainel inline aberto`() {
+        assertFalse(
+            "SETTINGS nunca pode auto-selecionar HOME com subpainel aberto",
+            TopBarSubpaneFocusPolicy.shouldAcceptSelection(
+                isSettingsSubpaneOpen = true,
+                currentDestination = LauncherDestination.SETTINGS,
+                targetDestination = LauncherDestination.HOME,
+            ),
+        )
+        assertFalse(
+            TopBarSubpaneFocusPolicy.shouldAcceptSelection(
+                isSettingsSubpaneOpen = true,
+                currentDestination = LauncherDestination.SETTINGS,
+                targetDestination = LauncherDestination.APPS,
+            ),
+        )
+        assertTrue(
+            TopBarSubpaneFocusPolicy.shouldAcceptSelection(
+                isSettingsSubpaneOpen = false,
+                currentDestination = LauncherDestination.SETTINGS,
+                targetDestination = LauncherDestination.HOME,
+            ),
+        )
+
+        val topbarSrc = readSource("ui/navigation/TopNavigationBar.kt")
+        assertTrue(topbarSrc.contains("isSettingsSubpaneOpen: Boolean = false"))
+        assertTrue("TopBar deve bloquear foco quando o subpainel inline está aberto", topbarSrc.contains("canFocus = !isSettingsSubpaneOpen"))
+        assertTrue("Auto-seleção da TopBar deve ser guardada pela política", topbarSrc.contains("TopBarSubpaneFocusPolicy.shouldAcceptSelection("))
+        assertTrue(topbarSrc.contains("autoSelectEnabled = !isSettingsSubpaneOpen"))
+
+        val glassTopbarSrc = readSource("ui/themes/glass/GlassTopBar.kt")
+        assertTrue(glassTopbarSrc.contains("canFocus = !isSettingsSubpaneOpen"))
+
+        val mainSrc = readSource("MainActivity.kt")
+        assertTrue(mainSrc.contains("onSettingsSubpaneActiveChanged = { isSettingsSubpaneOpen = it }"))
+        assertTrue(mainSrc.contains("isSettingsSubpaneOpen = isSettingsSubpaneOpen &&"))
+        assertTrue(mainSrc.contains("activeDestination == LauncherDestination.SETTINGS"))
+
+        val settingsSrc = readSource("ui/screens/SettingsScreen.kt")
+        assertTrue(settingsSrc.contains("onSettingsSubpaneActiveChanged(true)"))
+        assertTrue(settingsSrc.contains("onSettingsSubpaneActiveChanged(false)"))
+        assertTrue(settingsSrc.contains("settingsSubpaneGuardActive = true"))
+        assertTrue(settingsSrc.contains("SettingsSection.ADVANCED_ABOUT -> Box("))
+        assertTrue("O contentor do subpainel deve ser um focusGroup estável", settingsSrc.contains(".focusGroup()"))
+        assertTrue("A abertura deve usar o callback de foco imediato do chip", settingsSrc.contains("onFirstItemPlaced = {"))
+
+        val updaterSrc = readSource("ui/components/GitHubUpdaterDialog.kt")
+        assertTrue(updaterSrc.contains(".focusGroup()"))
+        assertTrue("Controlos de topo não podem escapar para a TopBar", updaterSrc.contains("up = FocusRequester.Cancel"))
+        assertTrue("Controlos de esquerda não podem escapar para o painel lateral", updaterSrc.contains("left = FocusRequester.Cancel"))
+        assertTrue(updaterSrc.contains("start = FocusRequester.Cancel"))
+        assertFalse("O subpainel não pode encaminhar foco para a barra lateral", updaterSrc.contains("start = activeCategoryRequester"))
     }
 }

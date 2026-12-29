@@ -157,4 +157,78 @@ class CleanYourTvBridgeParserTest {
             ),
         )
     }
+
+    @Test
+    fun `readCompatibleVersionCode le Long sem chamar getInt e mantem fallback Int`() {
+        var getIntCallsOnLong = 0
+        val longValue = CleanYourTvBridgeParser.readCompatibleVersionCode(
+            rawReader = { 1017L },
+            longReader = { 1017L },
+            intReader = {
+                getIntCallsOnLong++
+                1011
+            },
+            key = CleanYourTvBridgeContract.KEY_COMPANION_VERSION_CODE,
+        )
+        assertEquals(1017L, longValue)
+        assertEquals("Long nunca pode invocar getInt", 0, getIntCallsOnLong)
+
+        var getIntCallsOnRawInt = 0
+        val rawIntValue = CleanYourTvBridgeParser.readCompatibleVersionCode(
+            rawReader = { 1011 },
+            longReader = { Long.MIN_VALUE },
+            intReader = {
+                getIntCallsOnRawInt++
+                -1
+            },
+            key = CleanYourTvBridgeContract.KEY_COMPANION_VERSION_CODE,
+        )
+        assertEquals(1011L, rawIntValue)
+        assertEquals("Inspeção de tipo Int dispensa getInt", 0, getIntCallsOnRawInt)
+
+        var getIntCallsOnLongFallback = 0
+        val longFallbackValue = CleanYourTvBridgeParser.readCompatibleVersionCode(
+            rawReader = { null },
+            longReader = { 2004L },
+            intReader = {
+                getIntCallsOnLongFallback++
+                -1
+            },
+            key = CleanYourTvBridgeContract.KEY_COMPANION_VERSION_CODE,
+        )
+        assertEquals(2004L, longFallbackValue)
+        assertEquals("Fallback Long não pode invocar getInt", 0, getIntCallsOnLongFallback)
+
+        var getIntCallsOnLegacyInt = 0
+        val legacyIntValue = CleanYourTvBridgeParser.readCompatibleVersionCode(
+            rawReader = { null },
+            longReader = { Long.MIN_VALUE },
+            intReader = {
+                getIntCallsOnLegacyInt++
+                1011
+            },
+            key = CleanYourTvBridgeContract.KEY_COMPANION_VERSION_CODE,
+        )
+        assertEquals(1011L, legacyIntValue)
+        assertEquals("Fallback Int legado chama getInt uma vez", 1, getIntCallsOnLegacyInt)
+
+        val missingValue = CleanYourTvBridgeParser.readCompatibleVersionCode(
+            rawReader = { null },
+            longReader = { Long.MIN_VALUE },
+            intReader = { -1 },
+            key = CleanYourTvBridgeContract.KEY_COMPANION_VERSION_CODE,
+            fallback = 77L,
+        )
+        assertEquals(77L, missingValue)
+
+        val srcRoot = listOf(File("src"), File("app/src")).first { it.isDirectory }
+        val contract = File(
+            srcRoot,
+            "github/java/io/pureg/launcher/feature/debloat/CleanYourTvBridgeContract.kt",
+        ).readText()
+        assertTrue(contract.contains("is Long -> return rawValue"))
+        assertTrue(contract.contains("is Int -> return rawValue.toLong()"))
+        assertTrue(contract.contains("if (asLong >= 0L) return asLong"))
+        assertTrue(contract.contains("val asInt = intReader(key)"))
+    }
 }

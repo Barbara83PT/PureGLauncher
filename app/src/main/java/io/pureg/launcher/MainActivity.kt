@@ -683,6 +683,7 @@ class MainActivity : ComponentActivity() {
                     onStartCustomPhotoUploadServer = viewModel::startCustomPhotoUploadServer,
                     onStopCustomPhotoUploadServer = viewModel::stopCustomPhotoUploadServer,
                     isScreensaverActive = showScreensaverOverlay,
+                    onOpenScreensaverPreview = { showScreensaverOverlay = true },
                     onDynamicWallpaperRefreshNow = viewModel::refreshDynamicWallpaperNow,
                     onDynamicWallpaperSearchCities = viewModel::searchWallpaperCities,
                     onDynamicWallpaperSelectCity = viewModel::selectWallpaperCity,
@@ -1277,6 +1278,7 @@ private fun PureGLauncherShell(
     onStartCustomPhotoUploadServer: () -> Unit = {},
     onStopCustomPhotoUploadServer: () -> Unit = {},
     isScreensaverActive: Boolean,
+    onOpenScreensaverPreview: () -> Unit = {},
     wallpaperScrimAlphaProvider: () -> Float = { 0f },
     onDynamicWallpaperRefreshNow: () -> Unit,
     onDynamicWallpaperSearchCities: (String) -> Unit,
@@ -1323,7 +1325,14 @@ private fun PureGLauncherShell(
     val dynamicWallpaper = uiState.dynamicWallpaperUiState
     var homeLocalModalActive by remember { mutableStateOf(false) }
     var appsLocalModalActive by remember { mutableStateOf(false) }
+    var isSettingsSubpaneOpen by remember { mutableStateOf(false) }
     val latestDestination by rememberUpdatedState(activeDestination)
+
+    LaunchedEffect(activeDestination) {
+        if (activeDestination != LauncherDestination.SETTINGS && isSettingsSubpaneOpen) {
+            isSettingsSubpaneOpen = false
+        }
+    }
 
     LaunchedEffect(homeBackReturnNonce) {
         if (homeBackReturnNonce > 0) {
@@ -1373,6 +1382,7 @@ private fun PureGLauncherShell(
             isSettingsOpen = activeDestination == LauncherDestination.SETTINGS,
             hasFullscreenOrModalOverlay = hasModalOverlay,
             isPreviewMode = activeScene?.isPreviewMode == true,
+            isScreensaverActive = isScreensaverActive,
         )
         val useCustomPhoto = dynamicWallpaper.isEnabled &&
             dynamicWallpaper.sourceMode == WallpaperSourceMode.CUSTOM_PHOTO
@@ -1619,6 +1629,9 @@ private fun PureGLauncherShell(
                         onExitToHome = onExitSettingsToHome,
                         menuEntryFocusRequester = settingsMenuFocusRequester,
                         topBarSettingsFocusRequester = settingsIconFocusRequester,
+                        onSettingsSubpaneActiveChanged = { isSettingsSubpaneOpen = it },
+                        onOpenScreensaverPreview = onOpenScreensaverPreview,
+                        externalScreensaverActive = isScreensaverActive,
                     )
                 }
             }
@@ -1668,6 +1681,8 @@ private fun PureGLauncherShell(
                     uiState.watchNextShelves.isNotEmpty() &&
                     !uiState.visualConfig.ultraLightActive,
                 hasAvailableUpdateBadge = uiState.startupUpdateNotice.isUpdateAvailable,
+                isSettingsSubpaneOpen = isSettingsSubpaneOpen &&
+                    activeDestination == LauncherDestination.SETTINGS,
                 onVpnClick = {
                     val vpnApp = uiState.allVisibleApps.firstOrNull { app ->
                         val pkg = app.packageName.lowercase()

@@ -147,17 +147,43 @@ internal object CleanYourTvBridgeParser {
         bundle: Bundle,
         key: String = CleanYourTvBridgeContract.KEY_COMPANION_VERSION_CODE,
         fallback: Long = 0L,
+    ): Long = readCompatibleVersionCode(
+        rawReader = { bundleKey ->
+            @Suppress("DEPRECATION")
+            val raw = runCatching { bundle.get(bundleKey) }.getOrNull()
+            raw
+        },
+        longReader = { bundleKey ->
+            runCatching { bundle.getLong(bundleKey, Long.MIN_VALUE) }
+                .getOrDefault(Long.MIN_VALUE)
+        },
+        intReader = { bundleKey ->
+            runCatching { bundle.getInt(bundleKey, -1) }
+                .getOrDefault(-1)
+        },
+        key = key,
+        fallback = fallback,
+    )
+
+    internal fun readCompatibleVersionCode(
+        rawReader: (String) -> Any?,
+        longReader: (String) -> Long,
+        intReader: (String) -> Int,
+        key: String = CleanYourTvBridgeContract.KEY_COMPANION_VERSION_CODE,
+        fallback: Long = 0L,
     ): Long {
-        @Suppress("DEPRECATION")
-        val rawValue = runCatching { bundle.get(key) }.getOrNull()
-        val asLong = runCatching { bundle.getLong(key, Long.MIN_VALUE) }.getOrDefault(Long.MIN_VALUE)
-        val asInt = runCatching { bundle.getInt(key, Int.MIN_VALUE) }.getOrDefault(Int.MIN_VALUE)
-        return resolveCompatibleVersionCode(
-            rawValue = rawValue,
-            longFallback = asLong,
-            intFallback = asInt,
-            defaultValue = fallback,
-        )
+        when (val rawValue = rawReader(key)) {
+            is Long -> return rawValue
+            is Int -> return rawValue.toLong()
+            is Number -> return rawValue.toLong()
+            else -> Unit
+        }
+        val asLong = longReader(key)
+        if (asLong >= 0L) return asLong
+        if (asLong != Long.MIN_VALUE) return fallback
+        val asInt = intReader(key)
+        if (asInt >= 0) return asInt.toLong()
+        return fallback
     }
 
     internal fun resolveCompatibleVersionCode(

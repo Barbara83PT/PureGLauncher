@@ -83,6 +83,8 @@ internal fun GlassTopBarTabRow(
     hasNowPlaying: Boolean,
     layoutDirection: LayoutDirection,
     navDebouncer: FocusSelectionDebouncer,
+    isSettingsSubpaneOpen: Boolean = false,
+    autoSelectEnabled: Boolean = true,
 ) {
     val tokens = rememberGlassTvOsTokens()
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
@@ -122,6 +124,7 @@ internal fun GlassTopBarTabRow(
             } else {
                 Modifier
             }).focusProperties {
+                canFocus = !isSettingsSubpaneOpen
                 if (downFocusRequester != null) {
                     down = downFocusRequester
                 }
@@ -138,6 +141,7 @@ internal fun GlassTopBarTabRow(
                 debouncer = navDebouncer,
                 tokens = tokens,
                 ultraLight = ultraLight,
+                autoSelectEnabled = autoSelectEnabled,
                 onClick = { onSelectDestination(destination) },
                 modifier = tabModifier,
             )
@@ -154,6 +158,7 @@ private fun GlassTopBarTab(
     ultraLight: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    autoSelectEnabled: Boolean = true,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val visuallySelected = debouncer.isVisuallySelected(
@@ -168,13 +173,17 @@ private fun GlassTopBarTab(
         Surface(
             selected = visuallySelected,
             onClick = { debouncer.confirmNow(onClick) },
-            modifier = modifier.autoSelectOnFocus(
-                debouncer = debouncer,
-                key = destination,
-                isSelected = selected,
-                onFocusStateChange = { isFocused = it },
-                onSelect = onClick,
-            ),
+            modifier = if (autoSelectEnabled) {
+                modifier.autoSelectOnFocus(
+                    debouncer = debouncer,
+                    key = destination,
+                    isSelected = selected,
+                    onFocusStateChange = { isFocused = it },
+                    onSelect = onClick,
+                )
+            } else {
+                modifier.onFocusChanged { isFocused = it.isFocused }
+            },
             shape = SelectableSurfaceDefaults.shape(shape = tabShape),
             colors = SelectableSurfaceDefaults.colors(
                 containerColor = Color.Transparent,
@@ -250,6 +259,7 @@ fun GlassTopBarUtilityCluster(
     notificationsModifier: Modifier,
     isSettingsSelected: Boolean,
     hasAvailableUpdateBadge: Boolean = false,
+    isSettingsSubpaneOpen: Boolean = false,
     onSettingsClick: () -> Unit,
     settingsModifier: Modifier,
 ) {
@@ -274,6 +284,7 @@ fun GlassTopBarUtilityCluster(
                 onSkipNext = onMediaSkipNext,
                 onOpenApp = onOpenNowPlayingApp,
                 collapsedFocusRequester = dynamicIslandFocusRequester,
+                modifier = Modifier.focusProperties { canFocus = !isSettingsSubpaneOpen },
                 leftFocusRequester = lastPrimaryTabRequester,
                 rightFocusRequester = rightOfLeftClusterRequester,
                 downFocusRequester = downFocusRequester,

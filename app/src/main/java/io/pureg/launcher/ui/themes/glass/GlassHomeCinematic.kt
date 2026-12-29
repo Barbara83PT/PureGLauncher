@@ -38,6 +38,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -344,7 +345,7 @@ fun GlassHomeDock(
                                 .horizontalFadingEdges(startWidth = 14.dp, endWidth = 14.dp, enabled = !ultraLight),
                             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.Top,
                         ) {
                             itemsIndexed(
                                 items = favoriteApps,
@@ -467,6 +468,9 @@ private fun GlassHomeDockManageCard(
     var isFocused by remember { mutableStateOf(false) }
     val label = stringResource(R.string.home_favorites_manage_short)
     val cardShape = iconMetrics.shape.composeShape()
+    val labelReserve = with(LocalDensity.current) {
+        MaterialTheme.typography.bodyMedium.lineHeight.toDp()
+    }
 
     Column(
         modifier = Modifier.width(iconMetrics.rowCardWidth),
@@ -531,7 +535,7 @@ private fun GlassHomeDockManageCard(
             }
         }
         if (showLabels) {
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(labelReserve))
         }
     }
 }

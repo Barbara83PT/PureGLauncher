@@ -66,8 +66,18 @@ class HomeManageCardAlignmentTest {
                 body.contains("composeShape()"),
             )
             assertTrue(
-                "$path deve reservar a altura da etiqueta (26.dp) quando showLabels está ativo",
-                body.contains("if (showLabels)") && body.contains("height(26.dp)"),
+                "$path deve usar o mesmo espaçamento vertical 8dp da etiqueta",
+                body.contains("verticalArrangement = Arrangement.spacedBy(8.dp)"),
+            )
+            assertTrue(
+                "$path deve reservar exatamente a altura de linha da etiqueta bodyMedium quando showLabels está ativo",
+                body.contains("if (showLabels)") &&
+                    body.contains("MaterialTheme.typography.bodyMedium.lineHeight.toDp()") &&
+                    body.contains("Spacer(modifier = Modifier.height(labelReserve))"),
+            )
+            assertFalse(
+                "$path não pode manter a reserva fixa antiga de 26.dp",
+                body.contains("height(26.dp)"),
             )
             assertFalse(
                 "$path não pode manter largura/altura fixas antigas",
@@ -78,10 +88,36 @@ class HomeManageCardAlignmentTest {
     }
 
     @Test
+    fun `LazyRow dos favoritos alinha pelo topo para coincidir topo e base do corpo com Gerir`() {
+        val files = listOf(
+            "ui/themes/glass/GlassHomeCinematic.kt",
+            "ui/themes/material/MaterialHomeFavorites.kt",
+            "ui/screens/HomeScreen.kt",
+        )
+        for (path in files) {
+            val source = readSource(path)
+            val lazyRowStart = source.indexOf("LazyRow(")
+            assertTrue("$path deve conter a LazyRow dos favoritos", lazyRowStart >= 0)
+            val lazyRowEnd = source.indexOf(") {", lazyRowStart)
+            assertTrue("$path deve fechar os parâmetros da LazyRow", lazyRowEnd > lazyRowStart)
+            val lazyRowBlock = source.substring(lazyRowStart, lazyRowEnd)
+            assertTrue(
+                "$path deve alinhar a LazyRow dos favoritos pelo topo",
+                lazyRowBlock.contains("verticalAlignment = Alignment.Top"),
+            )
+            assertFalse(
+                "$path não pode centrar verticalmente a LazyRow dos favoritos",
+                lazyRowBlock.contains("verticalAlignment = Alignment.CenterVertically"),
+            )
+        }
+    }
+
+    @Test
     fun `cartao de app usa a mesma composable shape e espaçamento 8dp da etiqueta`() {
         val appCard = readSource("ui/components/PureGAppIconCard.kt")
         assertTrue(appCard.contains("verticalArrangement = Arrangement.spacedBy(8.dp)"))
         assertTrue(appCard.contains("aspectRatio(metrics.shape.aspectRatio)"))
         assertTrue(appCard.contains("val cardShape = metrics.shape.composeShape()"))
+        assertTrue(appCard.contains("MaterialTheme.typography.bodyMedium.copy("))
     }
 }

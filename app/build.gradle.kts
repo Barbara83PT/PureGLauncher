@@ -74,8 +74,8 @@ android {
         applicationId = "io.pureg.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 34
-        versionName = "1.0.0.34"
+        versionCode = 35
+        versionName = "1.0.0.35"
         // Rótulo por omissão (release): recurso localizado; Debug sobrepõe com texto fixo.
         manifestPlaceholders["appLabel"] = "@string/app_name"
 

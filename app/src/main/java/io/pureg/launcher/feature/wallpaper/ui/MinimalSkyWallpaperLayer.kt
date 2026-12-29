@@ -101,7 +101,8 @@ internal object SkyAnimationPausePolicy {
         isSettingsOpen: Boolean,
         hasFullscreenOrModalOverlay: Boolean,
         isPreviewMode: Boolean = false,
-    ): Boolean = !isPreviewMode && (isSettingsOpen || hasFullscreenOrModalOverlay)
+        isScreensaverActive: Boolean = false,
+    ): Boolean = !isScreensaverActive && !isPreviewMode && (isSettingsOpen || hasFullscreenOrModalOverlay)
 
     fun shouldRunFrameClock(
         isAnimated: Boolean,

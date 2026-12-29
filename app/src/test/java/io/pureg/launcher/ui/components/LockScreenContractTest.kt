@@ -1,6 +1,7 @@
 package io.pureg.launcher.ui.components
 
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
+import io.pureg.launcher.feature.wallpaper.ui.SkyAnimationPausePolicy
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.resolveVisualScheme
 import org.junit.Assert.assertEquals
@@ -83,5 +84,57 @@ class LockScreenContractTest {
         val onlyMedia = resolveAmbientPillMaxWidthsDp(960f, hasWeather = false, hasMedia = true)
         assertEquals(0f, onlyMedia.weatherMaxWidthDp, 0.001f)
         assertTrue(onlyMedia.mediaMaxWidthDp in 400f..480f)
+    }
+
+    @Test
+    fun `pre-visualizacao do protetor a partir das Definicoes mostra o ceu vivo atras do relogio`() {
+        val settingsSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/SettingsScreen.kt").readText()
+        val mainSrc = appFile("src/main/java/io/pureg/launcher/MainActivity.kt").readText()
+
+        assertFalse(
+            "SettingsScreen não pode abrir o diálogo opaco local do protetor",
+            settingsSrc.contains("showScreensaverPreviewOverlay"),
+        )
+        assertFalse(
+            "SettingsScreen não deve instanciar PureGScreensaverOverlay localmente",
+            settingsSrc.contains("PureGScreensaverOverlay("),
+        )
+        assertTrue(
+            "O cartão Pré-visualizar deve encaminhar para o callback do overlay global",
+            settingsSrc.contains("onOpenScreensaverPreview = onOpenScreensaverPreview"),
+        )
+        assertTrue(settingsSrc.contains("externalScreensaverActive"))
+        assertTrue(
+            "MainActivity deve abrir o overlay global do protetor a partir das Definições",
+            mainSrc.contains("onOpenScreensaverPreview = { showScreensaverOverlay = true }"),
+        )
+        assertTrue(mainSrc.contains("externalScreensaverActive = isScreensaverActive"))
+        assertTrue(
+            "O overlay global usa o céu vivo sem diálogo opaco quando o wallpaper dinâmico está ativo",
+            mainSrc.contains("useDialog = !hasLiveDynamicWallpaper") &&
+                mainSrc.contains("transparentBackground = hasLiveDynamicWallpaper"),
+        )
+        assertTrue(
+            "A política de pausa recebe o estado do protetor para retomar o céu na pré-visualização",
+            mainSrc.contains("isScreensaverActive = isScreensaverActive"),
+        )
+        assertFalse(
+            "Pré-visualização explícita do protetor mantém o céu vivo animado mesmo com Definições abertas",
+            SkyAnimationPausePolicy.shouldPauseWallpaperAnimation(
+                isSettingsOpen = true,
+                hasFullscreenOrModalOverlay = false,
+                isPreviewMode = false,
+                isScreensaverActive = true,
+            ),
+        )
+        assertTrue(
+            "Sem pré-visualização, Definições continuam a pausar o céu (0 frames)",
+            SkyAnimationPausePolicy.shouldPauseWallpaperAnimation(
+                isSettingsOpen = true,
+                hasFullscreenOrModalOverlay = false,
+                isPreviewMode = false,
+                isScreensaverActive = false,
+            ),
+        )
     }
 }

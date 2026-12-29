@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,7 +89,6 @@ import io.pureg.launcher.ui.about.DonationDialog
 import io.pureg.launcher.ui.about.PrivacyPolicyDialog
 import io.pureg.launcher.ui.components.LanguageSelectorDialog
 import io.pureg.launcher.ui.components.PersonalMessageUrlDialog
-import io.pureg.launcher.ui.components.PureGScreensaverOverlay
 import io.pureg.launcher.ui.components.RemoteRemapDialog
 import io.pureg.launcher.ui.components.TmdbTokenDialog
 import io.pureg.launcher.ui.components.WeatherCityDialog
@@ -265,6 +265,9 @@ fun SettingsScreen(
     onOpenOnboardingNow: () -> Unit = {},
     onResetOnboardingFlag: () -> Unit = {},
     onExitToHome: () -> Unit = {},
+    onSettingsSubpaneActiveChanged: (Boolean) -> Unit = {},
+    onOpenScreensaverPreview: () -> Unit = {},
+    externalScreensaverActive: Boolean = false,
     modifier: Modifier = Modifier,
     menuEntryFocusRequester: FocusRequester? = null,
     topBarSettingsFocusRequester: FocusRequester? = null,
@@ -280,16 +283,24 @@ fun SettingsScreen(
     var awaitingManualSyncToast by remember { mutableStateOf(false) }
     var sawManualSyncRunning by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
-    var showScreensaverPreviewOverlay by remember { mutableStateOf(false) }
     var showHomeButtonDialog by remember { mutableStateOf(false) }
     var showRemoteRemapDialog by remember { mutableStateOf(false) }
     var showCompanionOverlay by remember { mutableStateOf(false) }
     var showDebloatSheet by remember { mutableStateOf(false) }
     var showRestoreStockDialog by remember { mutableStateOf(false) }
     var showInlineUpdaterPane by rememberSaveable { mutableStateOf(false) }
+    var pendingInlinePaneFocus by remember { mutableStateOf(false) }
+    var settingsSubpaneGuardActive by remember { mutableStateOf(false) }
     var showTmdbTokenDialog by remember { mutableStateOf(false) }
     var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
     var showDonationDialog by remember { mutableStateOf(false) }
+
+    fun closeInlineUpdaterPane() {
+        pendingInlinePaneFocus = false
+        settingsSubpaneGuardActive = false
+        showInlineUpdaterPane = false
+        onSettingsSubpaneActiveChanged(false)
+    }
 
     val openCustomPhotoDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -413,11 +424,11 @@ fun SettingsScreen(
     val updaterAnchorFocusRequester = remember { FocusRequester() }
     val detailScrollState = rememberScrollState()
 
-    val hasModalOpen = showWeatherDialog ||
+    val hasModalOpen = externalScreensaverActive ||
+        showWeatherDialog ||
         showCustomPhotoQrDialog ||
         showPersonalMessageUrlDialog ||
         showLanguageDialog ||
-        showScreensaverPreviewOverlay ||
         showRemoteRemapDialog ||
         showHomeButtonDialog ||
         showCompanionOverlay ||
@@ -432,21 +443,59 @@ fun SettingsScreen(
     // do painel direito que já tratam o seu próprio `onClosedFocusRequester`).
     val hasCategoryReturnModalOpen = showHomeButtonDialog ||
         showCompanionOverlay ||
-        showRestoreStockDialog ||
-        showScreensaverPreviewOverlay
+        showRestoreStockDialog
+
+    DisposableEffect(Unit) {
+        onDispose { onSettingsSubpaneActiveChanged(false) }
+    }
+    LaunchedEffect(showInlineUpdaterPane, pendingInlinePaneFocus) {
+        if (!showInlineUpdaterPane && pendingInlinePaneFocus) {
+            pendingInlinePaneFocus = false
+        }
+        if (showInlineUpdaterPane && pendingInlinePaneFocus) {
+            withFrameNanos { }
+            var focused = runCatching { rightPanelFirstItemRequester.requestFocus() }.isSuccess
+            if (!focused) {
+                withFrameNanos { }
+                focused = runCatching { rightPanelFirstItemRequester.requestFocus() }.isSuccess
+            }
+            if (focused) {
+                pendingInlinePaneFocus = false
+            }
+        }
+    }
+
+    var hadExternalScreensaverOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(externalScreensaverActive) {
+        if (hadExternalScreensaverOpen && !externalScreensaverActive) {
+            withFrameNanos { }
+            withFrameNanos { }
+            isRightPanelFocused = false
+            val restored = runCatching { activeCategoryRequester.requestFocus() }.isSuccess
+            if (!restored) {
+                kotlinx.coroutines.delay(60L)
+                runCatching { activeCategoryRequester.requestFocus() }
+            }
+        }
+        hadExternalScreensaverOpen = externalScreensaverActive
+    }
 
     var hadDebloatSheetOpen by remember { mutableStateOf(false) }
     LaunchedEffect(showDebloatSheet) {
-        if (hadDebloatSheetOpen && !showDebloatSheet && selectedCategory == SettingsSection.ADVANCED_ABOUT) {
-            withFrameNanos { }
-            withFrameNanos { }
-            val restored = runCatching { bridgeAnchorFocusRequester.requestFocus() }.isSuccess
-            if (restored) {
-                isRightPanelFocused = true
-            } else {
-                kotlinx.coroutines.delay(60L)
-                isRightPanelFocused = runCatching { bridgeAnchorFocusRequester.requestFocus() }.isSuccess
+        if (hadDebloatSheetOpen && !showDebloatSheet) {
+            if (selectedCategory == SettingsSection.ADVANCED_ABOUT) {
+                withFrameNanos { }
+                withFrameNanos { }
+                val restored = runCatching { bridgeAnchorFocusRequester.requestFocus() }.isSuccess
+                if (restored) {
+                    isRightPanelFocused = true
+                } else {
+                    kotlinx.coroutines.delay(60L)
+                    isRightPanelFocused = runCatching { bridgeAnchorFocusRequester.requestFocus() }.isSuccess
+                }
             }
+            settingsSubpaneGuardActive = false
+            onSettingsSubpaneActiveChanged(false)
         }
         hadDebloatSheetOpen = showDebloatSheet
     }
@@ -455,16 +504,22 @@ fun SettingsScreen(
     LaunchedEffect(showInlineUpdaterPane) {
         if (showInlineUpdaterPane) {
             detailScrollState.scrollTo(0)
-        } else if (hadInlineUpdaterOpen && selectedCategory == SettingsSection.ADVANCED_ABOUT) {
-            withFrameNanos { }
-            withFrameNanos { }
-            val restored = runCatching { updaterAnchorFocusRequester.requestFocus() }.isSuccess
-            if (restored) {
-                isRightPanelFocused = true
-            } else {
-                kotlinx.coroutines.delay(60L)
-                isRightPanelFocused = runCatching { updaterAnchorFocusRequester.requestFocus() }.isSuccess
+            settingsSubpaneGuardActive = true
+            onSettingsSubpaneActiveChanged(true)
+        } else if (hadInlineUpdaterOpen) {
+            if (selectedCategory == SettingsSection.ADVANCED_ABOUT) {
+                withFrameNanos { }
+                withFrameNanos { }
+                val restored = runCatching { updaterAnchorFocusRequester.requestFocus() }.isSuccess
+                if (restored) {
+                    isRightPanelFocused = true
+                } else {
+                    kotlinx.coroutines.delay(60L)
+                    isRightPanelFocused = runCatching { updaterAnchorFocusRequester.requestFocus() }.isSuccess
+                }
             }
+            settingsSubpaneGuardActive = false
+            onSettingsSubpaneActiveChanged(false)
         }
         hadInlineUpdaterOpen = showInlineUpdaterPane
     }
@@ -558,7 +613,7 @@ fun SettingsScreen(
                     targetSection = resolvedSection,
                 )
             ) {
-                showInlineUpdaterPane = false
+                closeInlineUpdaterPane()
             }
             selectedCategory = resolvedSection
             pendingMoveRightToPanel = target.focusDetailPanel || target.openAboutModal
@@ -659,7 +714,7 @@ fun SettingsScreen(
                                 onDynamicWallpaperRefreshNow = onDynamicWallpaperRefreshNow,
                                 onStaticWallpaperStyle = onStaticWallpaperStyle,
                                 onSetAsSystemDream = onSetAsSystemDream,
-                                onOpenScreensaverPreview = { showScreensaverPreviewOverlay = true },
+                                onOpenScreensaverPreview = onOpenScreensaverPreview,
                                 onDreamClockToggle = onDreamClockToggle,
                                 onDreamWeekdayToggle = onDreamWeekdayToggle,
                                 onDreamWeatherToggle = onDreamWeatherToggle,
@@ -693,41 +748,71 @@ fun SettingsScreen(
                                 onActionUnavailable = onActionUnavailable,
                             )
 
-                            SettingsSection.ADVANCED_ABOUT -> if (
-                                BuildConfig.ENABLE_GITHUB_UPDATER &&
-                                showInlineUpdaterPane &&
-                                updaterGateway?.isSupported == true
+                            SettingsSection.ADVANCED_ABOUT -> Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusGroup(),
                             ) {
-                                updaterGateway.InlineUpdaterPane(
-                                    activeCategoryRequester = activeCategoryRequester,
-                                    firstItemFocusRequester = rightPanelFirstItemRequester,
-                                    onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                    onClose = { showInlineUpdaterPane = false },
-                                )
-                            } else {
-                                AdvancedAboutSettingsPane(
-                                    uiState = uiState,
-                                    personalMessageState = personalMessageState,
-                                    editionLabel = editionLabel,
-                                    updaterNotice = updaterNotice,
-                                    updaterSupported = updaterGateway?.isSupported == true,
-                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                    activeCategoryRequester = activeCategoryRequester,
-                                    bridgeAnchorFocusRequester = bridgeAnchorFocusRequester,
-                                    updaterAnchorFocusRequester = updaterAnchorFocusRequester,
-                                    aboutAnchorFocusRequester = aboutAnchorFocusRequester,
-                                    donationAnchorFocusRequester = donationAnchorFocusRequester,
-                                    onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                    onMemoryProfileModeChange = onMemoryProfileModeChange,
-                                    onOpenDebloatSheet = { showDebloatSheet = true },
-                                    onPersonalMessageEnabledToggle = onPersonalMessageEnabledToggle,
-                                    onOpenPersonalMessageUrlDialog = { showPersonalMessageUrlDialog = true },
-                                    onOpenUpdaterDialog = { showInlineUpdaterPane = true },
-                                    onAutoCheckUpdatesOnStartupToggle = onAutoCheckUpdatesOnStartupToggle,
-                                    onAutoDownloadUpdatesToggle = onAutoDownloadUpdatesToggle,
-                                    onOpenDonationDialog = { showDonationDialog = true },
-                                    onOpenPrivacyPolicyDialog = { showPrivacyPolicyDialog = true },
-                                )
+                                if (
+                                    BuildConfig.ENABLE_GITHUB_UPDATER &&
+                                    showInlineUpdaterPane &&
+                                    updaterGateway?.isSupported == true
+                                ) {
+                                    updaterGateway.InlineUpdaterPane(
+                                        activeCategoryRequester = activeCategoryRequester,
+                                        firstItemFocusRequester = rightPanelFirstItemRequester,
+                                        onFirstItemPlaced = {
+                                            firstDetailItemPlaced = true
+                                            if (pendingInlinePaneFocus) {
+                                                val focused = runCatching {
+                                                    rightPanelFirstItemRequester.requestFocus()
+                                                }.isSuccess
+                                                if (focused) {
+                                                    pendingInlinePaneFocus = false
+                                                }
+                                            }
+                                        },
+                                        onClose = {
+                                            runCatching { activeCategoryRequester.requestFocus() }
+                                            pendingInlinePaneFocus = false
+                                            showInlineUpdaterPane = false
+                                        },
+                                    )
+                                } else {
+                                    AdvancedAboutSettingsPane(
+                                        uiState = uiState,
+                                        personalMessageState = personalMessageState,
+                                        editionLabel = editionLabel,
+                                        updaterNotice = updaterNotice,
+                                        updaterSupported = updaterGateway?.isSupported == true,
+                                        rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                        activeCategoryRequester = activeCategoryRequester,
+                                        bridgeAnchorFocusRequester = bridgeAnchorFocusRequester,
+                                        updaterAnchorFocusRequester = updaterAnchorFocusRequester,
+                                        aboutAnchorFocusRequester = aboutAnchorFocusRequester,
+                                        donationAnchorFocusRequester = donationAnchorFocusRequester,
+                                        onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                        onMemoryProfileModeChange = onMemoryProfileModeChange,
+                                        onOpenDebloatSheet = {
+                                            settingsSubpaneGuardActive = true
+                                            onSettingsSubpaneActiveChanged(true)
+                                            showDebloatSheet = true
+                                        },
+                                        onPersonalMessageEnabledToggle = onPersonalMessageEnabledToggle,
+                                        onOpenPersonalMessageUrlDialog = { showPersonalMessageUrlDialog = true },
+                                        onOpenUpdaterDialog = {
+                                            runCatching { activeCategoryRequester.requestFocus() }
+                                            pendingInlinePaneFocus = true
+                                            settingsSubpaneGuardActive = true
+                                            onSettingsSubpaneActiveChanged(true)
+                                            showInlineUpdaterPane = true
+                                        },
+                                        onAutoCheckUpdatesOnStartupToggle = onAutoCheckUpdatesOnStartupToggle,
+                                        onAutoDownloadUpdatesToggle = onAutoDownloadUpdatesToggle,
+                                        onOpenDonationDialog = { showDonationDialog = true },
+                                        onOpenPrivacyPolicyDialog = { showPrivacyPolicyDialog = true },
+                                    )
+                                }
                             }
                         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -759,14 +844,14 @@ fun SettingsScreen(
                         targetSection = category,
                     )
                 ) {
-                    showInlineUpdaterPane = false
+                    closeInlineUpdaterPane()
                 }
                 selectedCategory = category
                 pendingMoveRightToPanel = true
             },
             onFocusCategory = { category ->
                 if (UpdaterInlinePanePolicy.shouldAcceptAutoCategorySelection(
-                        isInlinePaneOpen = showInlineUpdaterPane,
+                        isInlinePaneOpen = settingsSubpaneGuardActive,
                     ) &&
                     category != selectedCategory
                 ) {
@@ -810,14 +895,14 @@ fun SettingsScreen(
                         targetSection = category,
                     )
                 ) {
-                    showInlineUpdaterPane = false
+                    closeInlineUpdaterPane()
                 }
                 selectedCategory = category
                 pendingMoveRightToPanel = true
             },
             onFocusCategory = { category ->
                 if (UpdaterInlinePanePolicy.shouldAcceptAutoCategorySelection(
-                        isInlinePaneOpen = showInlineUpdaterPane,
+                        isInlinePaneOpen = settingsSubpaneGuardActive,
                     ) &&
                     category != selectedCategory
                 ) {
@@ -858,14 +943,14 @@ fun SettingsScreen(
                         targetSection = category,
                     )
                 ) {
-                    showInlineUpdaterPane = false
+                    closeInlineUpdaterPane()
                 }
                 selectedCategory = category
                 pendingMoveRightToPanel = true
             },
             onFocusCategory = { category ->
                 if (UpdaterInlinePanePolicy.shouldAcceptAutoCategorySelection(
-                        isInlinePaneOpen = showInlineUpdaterPane,
+                        isInlinePaneOpen = settingsSubpaneGuardActive,
                     ) &&
                     category != selectedCategory
                 ) {
@@ -918,7 +1003,10 @@ fun SettingsScreen(
             NothingOverlayCardShell(
                 title = stringResource(R.string.settings_acc_debloat_title),
                 subtitle = bridgeSubtitle,
-                onDismiss = { showDebloatSheet = false },
+                onDismiss = {
+                    runCatching { activeCategoryRequester.requestFocus() }
+                    showDebloatSheet = false
+                },
                 fillMaxSafeHeight = true,
                 onClosedFocusRequester = bridgeAnchorFocusRequester,
             ) {
@@ -943,7 +1031,10 @@ fun SettingsScreen(
             GlassOverlayCardShell(
                 title = stringResource(R.string.settings_acc_debloat_title),
                 subtitle = bridgeSubtitle,
-                onDismiss = { showDebloatSheet = false },
+                onDismiss = {
+                    runCatching { activeCategoryRequester.requestFocus() }
+                    showDebloatSheet = false
+                },
                 fillMaxSafeHeight = true,
                 onClosedFocusRequester = bridgeAnchorFocusRequester,
             ) {
@@ -967,7 +1058,10 @@ fun SettingsScreen(
         PureGSideSheet(
             title = stringResource(R.string.settings_acc_debloat_title),
             subtitle = bridgeSubtitle,
-            onDismiss = { showDebloatSheet = false },
+            onDismiss = {
+                runCatching { activeCategoryRequester.requestFocus() }
+                showDebloatSheet = false
+            },
             fillMaxSafeHeight = true,
             onClosedFocusRequester = bridgeAnchorFocusRequester,
         ) {
@@ -1054,15 +1148,6 @@ fun SettingsScreen(
             },
             onDismiss = { showLanguageDialog = false },
             onClosedFocusRequester = activeCategoryRequester,
-        )
-    }
-
-    if (showScreensaverPreviewOverlay) {
-        PureGScreensaverOverlay(
-            config = uiState.screensaverConfig,
-            weatherState = uiState.weatherState,
-            nowPlaying = uiState.nowPlaying,
-            onDismiss = { showScreensaverPreviewOverlay = false },
         )
     }
 

@@ -808,6 +808,24 @@ class MinimalSkyTest {
                 isPreviewMode = true,
             ),
         )
+        assertFalse(
+            "Pré-visualização explícita do protetor mantém o céu vivo animado com Definições abertas",
+            SkyAnimationPausePolicy.shouldPauseWallpaperAnimation(
+                isSettingsOpen = true,
+                hasFullscreenOrModalOverlay = false,
+                isPreviewMode = false,
+                isScreensaverActive = true,
+            ),
+        )
+        assertTrue(
+            "Apenas Definições abertas continua a pausar o céu (0 frames)",
+            SkyAnimationPausePolicy.shouldPauseWallpaperAnimation(
+                isSettingsOpen = true,
+                hasFullscreenOrModalOverlay = false,
+                isPreviewMode = false,
+                isScreensaverActive = false,
+            ),
+        )
         assertTrue(SkyAnimationPausePolicy.shouldRunFrameClock(isAnimated = true, isAnimationPaused = false))
         assertFalse(SkyAnimationPausePolicy.shouldRunFrameClock(isAnimated = true, isAnimationPaused = true))
         assertFalse(SkyAnimationPausePolicy.shouldRunFrameClock(isAnimated = false, isAnimationPaused = false))

@@ -74,6 +74,14 @@ import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.themes.glass.GlassTopBarTabRow
 import io.pureg.launcher.ui.themes.glass.GlassTopBarUtilityCluster
 
+internal object TopBarSubpaneFocusPolicy {
+    fun shouldAcceptSelection(
+        isSettingsSubpaneOpen: Boolean,
+        currentDestination: LauncherDestination,
+        targetDestination: LauncherDestination,
+    ): Boolean = !isSettingsSubpaneOpen || currentDestination == targetDestination
+}
+
 /**
  * Barra de navegação superior limpa e única (`56.dp` de altura útil, margens `48.dp` H):
  * - **PureG Material:** separadores alinhados à esquerda (Start, estilo Google TV LauncherX)
@@ -107,6 +115,7 @@ fun TopNavigationBar(
     onVpnClick: () -> Unit = {},
     isWatchNextEdgeToEdge: Boolean = false,
     hasAvailableUpdateBadge: Boolean = false,
+    isSettingsSubpaneOpen: Boolean = false,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val darkCinemaTopBar = isWatchNextEdgeToEdge && !scheme.isDay
@@ -117,9 +126,20 @@ fun TopNavigationBar(
     var initialFocusRequested by remember { mutableStateOf(false) }
     // Abas: seleção imediata ao focar (sem atraso de debounce).
     val navDebouncer = rememberFocusSelectionDebouncer(debounceMillis = 0L)
+    val safeSelectDestination: (LauncherDestination) -> Unit = { destination ->
+        if (
+            TopBarSubpaneFocusPolicy.shouldAcceptSelection(
+                isSettingsSubpaneOpen = isSettingsSubpaneOpen,
+                currentDestination = currentDestination,
+                targetDestination = destination,
+            )
+        ) {
+            onSelectDestination(destination)
+        }
+    }
 
     LaunchedEffect(Unit) {
-        if (!initialFocusRequested) {
+        if (!initialFocusRequested && !isSettingsSubpaneOpen) {
             initialFocusRequested = true
             withFrameNanos { }
             val targetRequester = tabFocusRequesters[currentDestination] ?: homeFocusRequester
@@ -191,7 +211,8 @@ fun TopNavigationBar(
                     scheme = scheme,
                     darkCinemaTopBar = darkCinemaTopBar,
                     suppressSelectedPill = false,
-                    onSelectDestination = onSelectDestination,
+                    isSettingsSubpaneOpen = isSettingsSubpaneOpen,
+                    onSelectDestination = safeSelectDestination,
                 )
 
                 Spacer(modifier = Modifier.weight(1f))
@@ -212,11 +233,11 @@ fun TopNavigationBar(
                     navDebouncer = navDebouncer,
                     showVpnButton = showVpnButton,
                     isVpnActive = isVpnActive,
-                    onVpnClick = onVpnClick,
+                    onVpnClick = { if (!isSettingsSubpaneOpen) onVpnClick() },
                     vpnFocusRequester = vpnFocusRequester,
                     showNotificationsButton = showNotificationsButton,
                     notificationsBadgeCount = notificationsBadgeCount,
-                    onNotificationsClick = onNotificationsClick,
+                    onNotificationsClick = { if (!isSettingsSubpaneOpen) onNotificationsClick() },
                     notificationsFocusRequester = resolvedNotificationsRequester,
                     currentDestination = currentDestination,
                     resolvedSettingsRequester = resolvedSettingsRequester,
@@ -224,7 +245,8 @@ fun TopNavigationBar(
                     scheme = scheme,
                     darkCinemaTopBar = darkCinemaTopBar,
                     hasAvailableUpdateBadge = hasAvailableUpdateBadge,
-                    onSelectDestination = onSelectDestination,
+                    isSettingsSubpaneOpen = isSettingsSubpaneOpen,
+                    onSelectDestination = safeSelectDestination,
                 )
             }
         } else if (scheme.profile.isNothing) {
@@ -250,7 +272,8 @@ fun TopNavigationBar(
                     scheme = scheme,
                     darkCinemaTopBar = darkCinemaTopBar,
                     suppressSelectedPill = false,
-                    onSelectDestination = onSelectDestination,
+                    isSettingsSubpaneOpen = isSettingsSubpaneOpen,
+                    onSelectDestination = safeSelectDestination,
                 )
 
                 Spacer(modifier = Modifier.weight(1f))
@@ -271,11 +294,11 @@ fun TopNavigationBar(
                     navDebouncer = navDebouncer,
                     showVpnButton = showVpnButton,
                     isVpnActive = isVpnActive,
-                    onVpnClick = onVpnClick,
+                    onVpnClick = { if (!isSettingsSubpaneOpen) onVpnClick() },
                     vpnFocusRequester = vpnFocusRequester,
                     showNotificationsButton = showNotificationsButton,
                     notificationsBadgeCount = notificationsBadgeCount,
-                    onNotificationsClick = onNotificationsClick,
+                    onNotificationsClick = { if (!isSettingsSubpaneOpen) onNotificationsClick() },
                     notificationsFocusRequester = resolvedNotificationsRequester,
                     currentDestination = currentDestination,
                     resolvedSettingsRequester = resolvedSettingsRequester,
@@ -283,7 +306,8 @@ fun TopNavigationBar(
                     scheme = scheme,
                     darkCinemaTopBar = darkCinemaTopBar,
                     hasAvailableUpdateBadge = hasAvailableUpdateBadge,
-                    onSelectDestination = onSelectDestination,
+                    isSettingsSubpaneOpen = isSettingsSubpaneOpen,
+                    onSelectDestination = safeSelectDestination,
                 )
             }
         } else {
@@ -314,7 +338,8 @@ fun TopNavigationBar(
                         scheme = scheme,
                         darkCinemaTopBar = darkCinemaTopBar,
                         suppressSelectedPill = false,
-                        onSelectDestination = onSelectDestination,
+                        isSettingsSubpaneOpen = isSettingsSubpaneOpen,
+                        onSelectDestination = safeSelectDestination,
                     )
 
                     // Slot 2 (Direita): Ilha Dinâmica (largura reservada fixa) + botões 40.dp uniformes
@@ -334,11 +359,11 @@ fun TopNavigationBar(
                         navDebouncer = navDebouncer,
                         showVpnButton = showVpnButton,
                         isVpnActive = isVpnActive,
-                        onVpnClick = onVpnClick,
+                        onVpnClick = { if (!isSettingsSubpaneOpen) onVpnClick() },
                         vpnFocusRequester = vpnFocusRequester,
                         showNotificationsButton = showNotificationsButton,
                         notificationsBadgeCount = notificationsBadgeCount,
-                        onNotificationsClick = onNotificationsClick,
+                        onNotificationsClick = { if (!isSettingsSubpaneOpen) onNotificationsClick() },
                         notificationsFocusRequester = resolvedNotificationsRequester,
                         currentDestination = currentDestination,
                         resolvedSettingsRequester = resolvedSettingsRequester,
@@ -346,7 +371,8 @@ fun TopNavigationBar(
                         scheme = scheme,
                         darkCinemaTopBar = darkCinemaTopBar,
                         hasAvailableUpdateBadge = hasAvailableUpdateBadge,
-                        onSelectDestination = onSelectDestination,
+                        isSettingsSubpaneOpen = isSettingsSubpaneOpen,
+                        onSelectDestination = safeSelectDestination,
                     )
                 },
             ) { measurables, constraints ->
@@ -411,6 +437,7 @@ private fun TopBarUtilityCluster(
     scheme: PureGVisualScheme,
     darkCinemaTopBar: Boolean,
     hasAvailableUpdateBadge: Boolean,
+    isSettingsSubpaneOpen: Boolean = false,
     onSelectDestination: (LauncherDestination) -> Unit,
 ) {
     val isGlass = scheme.profile.isGlass
@@ -431,6 +458,7 @@ private fun TopBarUtilityCluster(
                 )
             }
             .focusProperties {
+                canFocus = !isSettingsSubpaneOpen
                 if (settingsDownFocusRequester != null) {
                     down = settingsDownFocusRequester
                 }
@@ -450,6 +478,7 @@ private fun TopBarUtilityCluster(
                 isFocused = state.isFocused,
             )
         }.focusProperties {
+            canFocus = !isSettingsSubpaneOpen
             if (settingsDownFocusRequester != null) down = settingsDownFocusRequester
             applyHorizontalFocus(
                 layoutDirection = topBarLayoutDirection,
@@ -467,6 +496,7 @@ private fun TopBarUtilityCluster(
                 isFocused = state.isFocused,
             )
         }.focusProperties {
+            canFocus = !isSettingsSubpaneOpen
             if (settingsDownFocusRequester != null) {
                 down = settingsDownFocusRequester
             }
@@ -496,6 +526,7 @@ private fun TopBarUtilityCluster(
             notificationsModifier = glassNotificationsModifier,
             isSettingsSelected = currentDestination == LauncherDestination.SETTINGS,
             hasAvailableUpdateBadge = hasAvailableUpdateBadge,
+            isSettingsSubpaneOpen = isSettingsSubpaneOpen,
             onSettingsClick = { onSelectDestination(LauncherDestination.SETTINGS) },
             settingsModifier = glassSettingsModifier,
         )
@@ -524,6 +555,7 @@ private fun TopBarUtilityCluster(
                 onSkipNext = onMediaSkipNext,
                 onOpenApp = onOpenNowPlayingApp,
                 collapsedFocusRequester = dynamicIslandFocusRequester,
+                modifier = Modifier.focusProperties { canFocus = !isSettingsSubpaneOpen },
                 leftFocusRequester = lastPrimaryTabRequester,
                 rightFocusRequester = rightOfLeftClusterRequester,
                 downFocusRequester = downFocusRequester,
@@ -547,6 +579,7 @@ private fun TopBarUtilityCluster(
                         )
                     }
                     .focusProperties {
+                        canFocus = !isSettingsSubpaneOpen
                         if (settingsDownFocusRequester != null) {
                             down = settingsDownFocusRequester
                         }
@@ -577,6 +610,7 @@ private fun TopBarUtilityCluster(
                         )
                     }
                     .focusProperties {
+                        canFocus = !isSettingsSubpaneOpen
                         if (settingsDownFocusRequester != null) down = settingsDownFocusRequester
                         applyHorizontalFocus(
                             layoutDirection = topBarLayoutDirection,
@@ -597,6 +631,7 @@ private fun TopBarUtilityCluster(
                 isFocused = state.isFocused,
             )
         }.focusProperties {
+            canFocus = !isSettingsSubpaneOpen
             if (settingsDownFocusRequester != null) {
                 down = settingsDownFocusRequester
             }
@@ -634,6 +669,7 @@ private fun TopBarNavigationCluster(
     scheme: PureGVisualScheme,
     darkCinemaTopBar: Boolean,
     suppressSelectedPill: Boolean,
+    isSettingsSubpaneOpen: Boolean = false,
     onSelectDestination: (LauncherDestination) -> Unit,
 ) {
     val isNothing = scheme.profile.isNothing
@@ -654,6 +690,8 @@ private fun TopBarNavigationCluster(
             hasNowPlaying = hasNowPlaying,
             layoutDirection = topBarLayoutDirection,
             navDebouncer = navDebouncer,
+            isSettingsSubpaneOpen = isSettingsSubpaneOpen,
+            autoSelectEnabled = !isSettingsSubpaneOpen,
         )
         return
     }
@@ -701,6 +739,7 @@ private fun TopBarNavigationCluster(
                 Modifier
             }).then(
                 Modifier.focusProperties {
+                    canFocus = !isSettingsSubpaneOpen
                     if (downFocusRequester != null) {
                         down = downFocusRequester
                     }
@@ -721,7 +760,7 @@ private fun TopBarNavigationCluster(
                 darkCinemaTopBar = darkCinemaTopBar,
                 suppressSelectedPill = suppressSelectedPill,
                 onClick = { onSelectDestination(destination) },
-                autoSelectEnabled = true,
+                autoSelectEnabled = !isSettingsSubpaneOpen,
                 modifier = tabModifier,
             )
         }

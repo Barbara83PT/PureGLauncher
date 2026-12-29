@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -970,7 +971,7 @@ private fun HomeFavoritesShelf(
                         .horizontalFadingEdges(startWidth = 22.dp, endWidth = 22.dp, enabled = !ultraLight),
                     contentPadding = rowContentPadding,
                     horizontalArrangement = Arrangement.spacedBy(iconMetrics.rowSpacing),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                 ) {
                     itemsIndexed(
                         items = favoriteApps,
@@ -1088,6 +1089,9 @@ private fun HomeManageFavoritesButton(
     } else {
         Border.None
     }
+    val labelReserve = with(LocalDensity.current) {
+        MaterialTheme.typography.bodyMedium.lineHeight.toDp()
+    }
 
     Column(
         modifier = Modifier.width(iconMetrics.rowCardWidth),
@@ -1145,7 +1149,7 @@ private fun HomeManageFavoritesButton(
             }
         }
         if (showLabels) {
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(labelReserve))
         }
     }
 }

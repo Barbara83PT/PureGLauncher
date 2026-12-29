@@ -513,9 +513,11 @@ fun GitHubUpdaterInlinePane(
                     }
                     .focusProperties {
                         up = FocusRequester.Cancel
+                        left = FocusRequester.Cancel
+                        right = FocusRequester.Cancel
                         applyHorizontalFocus(
                             layoutDirection = layoutDirection,
-                            start = activeCategoryRequester,
+                            start = FocusRequester.Cancel,
                             end = FocusRequester.Cancel,
                         )
                     },
@@ -572,7 +574,6 @@ fun GitHubUpdaterInlinePane(
         UpdaterInlineActionBar(
             state = state,
             ultraLight = ultraLight,
-            activeCategoryRequester = activeCategoryRequester,
             primaryFocusRequester = primaryActionFocusRequester,
             secondaryFocusRequester = secondaryActionFocusRequester,
             hasItemsBelow = releaseNoteEntries.isNotEmpty(),
@@ -624,7 +625,6 @@ fun GitHubUpdaterInlinePane(
 private fun UpdaterInlineActionBar(
     state: GitHubUpdaterUiState,
     ultraLight: Boolean,
-    activeCategoryRequester: FocusRequester,
     primaryFocusRequester: FocusRequester,
     secondaryFocusRequester: FocusRequester,
     hasItemsBelow: Boolean,
@@ -661,9 +661,14 @@ private fun UpdaterInlineActionBar(
     val primaryModifier = Modifier
         .focusRequester(primaryFocusRequester)
         .focusProperties {
+            if (layoutDirection != androidx.compose.ui.unit.LayoutDirection.Rtl) {
+                left = FocusRequester.Cancel
+            } else {
+                right = FocusRequester.Cancel
+            }
             applyHorizontalFocus(
                 layoutDirection = layoutDirection,
-                start = activeCategoryRequester,
+                start = FocusRequester.Cancel,
                 end = secondaryFocusRequester,
             )
             if (!hasItemsBelow) {
@@ -1181,6 +1186,10 @@ private fun UpdaterInstallPermissionCard(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
+            .focusProperties {
+                left = FocusRequester.Cancel
+                right = FocusRequester.Cancel
+            }
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
@@ -1362,6 +1371,10 @@ private fun UpdaterPostUpdateConfirmationCard(
             label = stringResource(R.string.app_menu_close),
             selected = false,
             onClick = onAcknowledge,
+            modifier = Modifier.focusProperties {
+                left = FocusRequester.Cancel
+                right = FocusRequester.Cancel
+            },
         )
     }
 }
@@ -1548,6 +1561,10 @@ private fun UpdaterReleaseNotesCard(
                     }
                     else -> false
                 }
+            }
+            .focusProperties {
+                left = FocusRequester.Cancel
+                right = FocusRequester.Cancel
             }
             .focusable()
             .padding(horizontal = 14.dp, vertical = 10.dp),

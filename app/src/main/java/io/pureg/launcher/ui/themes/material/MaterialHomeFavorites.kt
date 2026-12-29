@@ -34,6 +34,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -215,7 +216,7 @@ fun MaterialHomeFavoritesShelf(
                     .horizontalFadingEdges(startWidth = 22.dp, endWidth = 22.dp, enabled = !ultraLight),
                 contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Top,
             ) {
                 itemsIndexed(
                     items = favoriteApps,
@@ -480,6 +481,9 @@ private fun MaterialManageFavoritesCard(
         useDarkTonalOverBackdrop -> Color.White
         else -> scheme.onSurface
     }
+    val labelReserve = with(LocalDensity.current) {
+        MaterialTheme.typography.bodyMedium.lineHeight.toDp()
+    }
     val restingBorder = when {
         !scheme.isDay -> Border.None
         useDarkTonalOverBackdrop -> Border(
@@ -547,7 +551,7 @@ private fun MaterialManageFavoritesCard(
             }
         }
         if (showLabels) {
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(labelReserve))
         }
     }
 }

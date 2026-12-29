@@ -94,9 +94,16 @@ class Ciclo1NavigationRegressionTest {
     }
 
     @Test
-    fun `TopBar auto-seleciona qualquer aba ao focar`() {
+    fun `TopBar auto-seleciona qualquer aba ao focar exceto com subpainel inline aberto`() {
         val topbar = read("ui/navigation/TopNavigationBar.kt")
-        assertTrue("autoSelect sempre ativo nas abas", topbar.contains("autoSelectEnabled = true"))
+        assertTrue(
+            "auto-select ativo fora do bloqueio do subpainel inline",
+            topbar.contains("autoSelectEnabled = !isSettingsSubpaneOpen"),
+        )
+        assertTrue(
+            "foco da TopBar bloqueado durante subpainel inline",
+            topbar.contains("canFocus = !isSettingsSubpaneOpen"),
+        )
         assertTrue("debounce zero nas abas", topbar.contains("debounceMillis = 0L"))
         assertTrue("engrenagem terminal visível", topbar.contains("end = FocusRequester.Cancel") && topbar.contains("topbar_settings"))
     }

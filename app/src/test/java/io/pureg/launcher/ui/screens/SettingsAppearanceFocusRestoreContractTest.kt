@@ -57,6 +57,9 @@ class SettingsAppearanceFocusRestoreContractTest {
 
         val topBar = readSource("ui/navigation/TopNavigationBar.kt")
         assertTrue("TopNavigationBar blinda autoSelect", topBar.contains("autoSelectEnabled"))
-        assertTrue("todas as abas auto-selecionam ao focar", topBar.contains("autoSelectEnabled = true"))
+        assertTrue(
+            "abas auto-selecionam ao focar exceto com subpainel inline aberto",
+            topBar.contains("autoSelectEnabled = !isSettingsSubpaneOpen"),
+        )
     }
 }
