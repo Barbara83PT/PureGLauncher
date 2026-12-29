@@ -411,7 +411,7 @@
     <string name="onboarding_step_language_short">ಭಾಷೆ</string>
     <string name="onboarding_step_theme_short">ದೃಶ್ಯ ಶೈಲಿ</string>
     <string name="onboarding_step_home_short">ಮುಖಪುಟ ಬಟನ್</string>
-    <string name="onboarding_step_counter">%2$d ನ %1$d ಹಂತ</string>
+    <string name="onboarding_step_counter">ಹಂತ %1$d / %2$d</string>
     <string name="onboarding_language_title">ನಿಮ್ಮ ಟಿವಿ ಭಾಷೆಯನ್ನು ಆರಿಸಿ</string>
     <string name="onboarding_theme_title">ನಿಮ್ಮ PureG Launcher ಥೀಮ್ ಅನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="onboarding_home_title">ಮುಖಪುಟ ಬಟನ್‌ಗೆ PureG Launcher ಅನ್ನು ಪಿನ್ ಮಾಡಿ</string>

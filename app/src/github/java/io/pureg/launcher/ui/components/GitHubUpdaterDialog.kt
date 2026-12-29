@@ -922,7 +922,7 @@ private fun UpdaterFourStepPipeline(
                 }
                 val dotFg = when {
                     isFailed -> scheme.onError
-                    isDone -> scheme.onPrimary
+                    isDone -> scheme.onSuccess
                     isCurrent -> scheme.onPrimary
                     else -> scheme.onSurfaceVariant
                 }
@@ -1301,7 +1301,7 @@ private fun UpdaterPostUpdateConfirmationCard(
         Icon(
             imageVector = Icons.Rounded.Check,
             contentDescription = null,
-            tint = scheme.success,
+            tint = scheme.onSuccessContainer,
             modifier = Modifier.size(18.dp),
         )
         Column(

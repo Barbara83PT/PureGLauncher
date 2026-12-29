@@ -222,6 +222,11 @@ EN_COGNATE_ALLOWLIST: Dict[str, Set[str]] = {
     "values-ro-rRO": {"Static"},
 }
 
+# Exceções legítimas de ordem de placeholders por idioma/locale (gramática natural).
+# Se um locale precisar realmente de inverter placeholders numéricos, adicionar a chave aqui
+# em vez de desativar a verificação global de ordem posicional.
+POSITIONAL_ORDER_ALLOWLIST: Dict[str, Set[str]] = {}
+
 
 def parse_strings_xml_with_attrs(path: Path) -> Tuple[Dict[str, str], Dict[str, Dict[str, str]]]:
     tree = ET.parse(path)
@@ -250,7 +255,8 @@ def parse_strings_xml(path: Path) -> Dict[str, str]:
 
 
 def extract_format_specs(value: str) -> List[str]:
-    return sorted(FORMAT_SPEC_REGEX.findall(value))
+    """Devolve os placeholders pela ordem em que aparecem (preserva posição)."""
+    return FORMAT_SPEC_REGEX.findall(value)
 
 
 def write_strings_xml(
@@ -324,9 +330,17 @@ def check_resource_set(res_dir: Path, filename: str) -> List[str]:
             base_val = base_entries[key]
             base_specs = extract_format_specs(base_val)
             target_specs = extract_format_specs(val)
-            if base_specs != target_specs:
+            if sorted(base_specs) != sorted(target_specs):
                 errors.append(
                     f"{target_file}: placeholders incompatíveis em '{key}' "
+                    f"(esperado {base_specs}, encontrado {target_specs})",
+                )
+            elif base_specs != target_specs and key not in POSITIONAL_ORDER_ALLOWLIST.get(
+                folder_name,
+                set(),
+            ):
+                errors.append(
+                    f"{target_file}: ordem posicional dos placeholders incompatível em '{key}' "
                     f"(esperado {base_specs}, encontrado {target_specs})",
                 )
 

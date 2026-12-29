@@ -411,7 +411,7 @@
     <string name="onboarding_step_language_short">மொழி</string>
     <string name="onboarding_step_theme_short">காட்சி நடை</string>
     <string name="onboarding_step_home_short">முகப்பு பொத்தான்</string>
-    <string name="onboarding_step_counter">%2$d இன் படி %1$d</string>
+    <string name="onboarding_step_counter">படி %1$d / %2$d</string>
     <string name="onboarding_language_title">உங்கள் டிவி மொழியைத் தேர்வு செய்யவும்</string>
     <string name="onboarding_theme_title">உங்கள் PureG Launcher தீம் தேர்வு செய்யவும்</string>
     <string name="onboarding_home_title">முகப்பு பொத்தானில் PureG Launcher ஐப் பின் செய்யவும்</string>

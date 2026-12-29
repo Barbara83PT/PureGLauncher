@@ -38,6 +38,20 @@ object CleanYourTvBridgeContract {
     const val TAB_HOME = "home"
     const val TAB_ADB = "adb"
 
+    fun normalizeProfileName(raw: String?): String? = when (raw?.trim()?.uppercase(Locale.ROOT)) {
+        "MATERIAL", "GOOGLE_TV", "MATERIAL_TONAL" -> "GOOGLE_TV"
+        "GLASS", "LIQUID_GLASS", "GLASS_CRISTAL" -> "LIQUID_GLASS"
+        "NOTHING", "NOTHING_OS", "NOTHING_DOT" -> "NOTHING_OS"
+        else -> null
+    }
+
+    fun normalizeDayNightMode(raw: String?): String? = when (raw?.trim()?.uppercase(Locale.ROOT)) {
+        "AUTO", "SYSTEM" -> "AUTO"
+        "DAY", "LIGHT" -> "DAY"
+        "NIGHT", "DARK" -> "NIGHT"
+        else -> null
+    }
+
     const val KEY_ADB_STATUS = "adb_status"
     const val KEY_ACTIVE_ENDPOINT = "active_endpoint"
     const val KEY_HAS_WRITE_SECURE_SETTINGS = "has_write_secure_settings"

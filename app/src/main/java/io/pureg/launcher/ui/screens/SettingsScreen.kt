@@ -899,7 +899,7 @@ fun SettingsScreen(
                         onOpenCompanion = { showCompanionOverlay = true },
                         onSystemPermissionUpdated = onRefreshSystemModules,
                         onFirstItemPlaced = { debloatFirstItemPlaced = true },
-                        themeModeName = uiState.menuThemeMode.name,
+                        themeModeName = uiState.glassDayNightMode.storedValue,
                         languageTag = uiState.selectedLanguageTag,
                         ultraLight = uiState.visualConfig.ultraLightActive,
                     )
@@ -924,7 +924,7 @@ fun SettingsScreen(
                         onOpenCompanion = { showCompanionOverlay = true },
                         onSystemPermissionUpdated = onRefreshSystemModules,
                         onFirstItemPlaced = { debloatFirstItemPlaced = true },
-                        themeModeName = uiState.menuThemeMode.name,
+                        themeModeName = uiState.glassDayNightMode.storedValue,
                         languageTag = uiState.selectedLanguageTag,
                         ultraLight = uiState.visualConfig.ultraLightActive,
                     )
@@ -948,7 +948,7 @@ fun SettingsScreen(
                     onOpenCompanion = { showCompanionOverlay = true },
                     onSystemPermissionUpdated = onRefreshSystemModules,
                     onFirstItemPlaced = { debloatFirstItemPlaced = true },
-                    themeModeName = uiState.menuThemeMode.name,
+                    themeModeName = uiState.glassDayNightMode.storedValue,
                     languageTag = uiState.selectedLanguageTag,
                     ultraLight = uiState.visualConfig.ultraLightActive,
                 )
@@ -1085,7 +1085,7 @@ fun SettingsScreen(
                 isRightPanelFocused = false
             },
             onSystemPermissionUpdated = onRefreshSystemModules,
-            themeModeName = uiState.menuThemeMode.name,
+            themeModeName = uiState.glassDayNightMode.storedValue,
             languageTag = uiState.selectedLanguageTag,
             ultraLight = uiState.visualConfig.ultraLightActive,
         )

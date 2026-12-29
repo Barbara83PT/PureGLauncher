@@ -109,6 +109,28 @@ internal object SkyAnimationPausePolicy {
     ): Boolean = isAnimated && !isAnimationPaused
 }
 
+internal object WallpaperModalOverlayPolicy {
+    fun hasActiveModal(
+        showBannerUpdaterDialog: Boolean = false,
+        weatherDetailOpen: Boolean = false,
+        showHomeCityPicker: Boolean = false,
+        showUpdateBanner: Boolean = false,
+        showPostUpdateBanner: Boolean = false,
+        hasExternalModalOverlay: Boolean = false,
+        homeLocalModalActive: Boolean = false,
+        appsLocalModalActive: Boolean = false,
+        modalBlurActive: Boolean = false,
+    ): Boolean = showBannerUpdaterDialog ||
+        weatherDetailOpen ||
+        showHomeCityPicker ||
+        showUpdateBanner ||
+        showPostUpdateBanner ||
+        hasExternalModalOverlay ||
+        homeLocalModalActive ||
+        appsLocalModalActive ||
+        modalBlurActive
+}
+
 /** Limite de 30 FPS para animações meteorológicas no perfil Animado Fluido (UI mantém 60 FPS). */
 internal const val MINIMAL_SKY_ANIMATED_FRAME_NANOS = 33_333_333L
 private const val SKY_TRANSITION_DURATION_MS = SKY_CROSSFADE_DURATION_MS

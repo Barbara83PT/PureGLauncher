@@ -411,7 +411,7 @@
     <string name="onboarding_step_language_short">Dil</string>
     <string name="onboarding_step_theme_short">Görsel Stil</string>
     <string name="onboarding_step_home_short">Ana Sayfa Düğmesi</string>
-    <string name="onboarding_step_counter">ADIM %1$d VEYA %2$d</string>
+    <string name="onboarding_step_counter">ADIM %1$d / %2$d</string>
     <string name="onboarding_language_title">TV dilinizi seçin</string>
     <string name="onboarding_theme_title">PureG Launcher temanızı seçin</string>
     <string name="onboarding_home_title">PureG Launcher\'i Ana Sayfa düğmesine sabitleyin</string>

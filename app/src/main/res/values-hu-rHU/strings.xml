@@ -411,7 +411,7 @@
     <string name="onboarding_step_language_short">Nyelv</string>
     <string name="onboarding_step_theme_short">Vizuális stílus</string>
     <string name="onboarding_step_home_short">Kezdőlap gomb</string>
-    <string name="onboarding_step_counter">%2$d LÉPÉS %1$d</string>
+    <string name="onboarding_step_counter">%1$d. LÉPÉS / %2$d</string>
     <string name="onboarding_language_title">Válassza ki a tévékészülék nyelvét</string>
     <string name="onboarding_theme_title">Válassza ki PureG Launcher témáját</string>
     <string name="onboarding_home_title">Rögzítse az PureG Launcher-et a Kezdőlap gombra</string>

@@ -411,7 +411,7 @@
     <string name="onboarding_step_language_short">ভাষা</string>
     <string name="onboarding_step_theme_short">ভিজ্যুয়াল স্টাইল</string>
     <string name="onboarding_step_home_short">হোম বোতাম</string>
-    <string name="onboarding_step_counter">%2$d এর ধাপ %1$d</string>
+    <string name="onboarding_step_counter">ধাপ %1$d / %2$d</string>
     <string name="onboarding_language_title">আপনার টিভি ভাষা চয়ন করুন</string>
     <string name="onboarding_theme_title">আপনার PureG Launcher থিম চয়ন করুন৷</string>
     <string name="onboarding_home_title">হোম বোতামে PureG Launcher পিন করুন</string>

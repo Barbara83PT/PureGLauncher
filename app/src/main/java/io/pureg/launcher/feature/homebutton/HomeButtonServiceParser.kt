@@ -135,6 +135,30 @@ object HomeButtonServiceParser {
         return "$pkg/$expandedClass"
     }
 
+    fun isRelevantWindowPackage(
+        packageName: String?,
+        selfPackageName: String,
+    ): Boolean {
+        val pkg = packageName?.trim().orEmpty()
+        if (pkg.isEmpty()) return false
+        if (
+            pkg == selfPackageName ||
+            pkg == "io.pureg.launcher" ||
+            pkg.startsWith("io.pureg.launcher.") ||
+            pkg in EXCLUDED_SYSTEM_PACKAGES
+        ) {
+            return false
+        }
+        return true
+    }
+
+    fun isCacheRefreshDue(
+        force: Boolean,
+        lastRefreshElapsedMs: Long,
+        nowElapsedMs: Long,
+        ttlMs: Long,
+    ): Boolean = force || lastRefreshElapsedMs <= 0L || (nowElapsedMs - lastRefreshElapsedMs) >= ttlMs
+
     fun isStockLauncherHomeEvent(
         packageName: String?,
         className: String?,
@@ -142,13 +166,7 @@ object HomeButtonServiceParser {
         selfPackageName: String,
     ): Boolean {
         val pkg = packageName?.trim().orEmpty()
-        if (
-            pkg.isEmpty() ||
-            pkg == selfPackageName ||
-            pkg == "io.pureg.launcher" ||
-            pkg.startsWith("io.pureg.launcher.") ||
-            pkg in EXCLUDED_SYSTEM_PACKAGES
-        ) {
+        if (!isRelevantWindowPackage(pkg, selfPackageName)) {
             return false
         }
 

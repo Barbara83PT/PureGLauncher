@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +45,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -282,6 +284,7 @@ fun AppFolderContentsDialog(
     val scheme = LocalPureGVisualScheme.current
     val closeFocusRequester = remember(folder.id) { FocusRequester() }
     val firstAppFocusRequester = remember(folder.id) { FocusRequester() }
+    var firstAppPlaced by remember(folder.id) { mutableStateOf(false) }
     val confirmKeyGuard = remember(folder.id) { DpadConfirmKeyGuard() }
 
     fun close() {
@@ -289,11 +292,20 @@ fun AppFolderContentsDialog(
         onClosedFocusRequester.requestFocusAfterDismiss()
     }
 
-    LaunchedEffect(apps.isEmpty()) {
+    LaunchedEffect(apps.isEmpty(), firstAppPlaced) {
         if (apps.isEmpty()) {
+            withFrameNanos { }
             runCatching { closeFocusRequester.requestFocus() }
         } else {
-            runCatching { firstAppFocusRequester.requestFocus() }
+            withFrameNanos { }
+            if (firstAppPlaced) {
+                val focused = runCatching { firstAppFocusRequester.requestFocus() }.isSuccess
+                if (!focused) {
+                    runCatching { closeFocusRequester.requestFocus() }
+                }
+            } else {
+                runCatching { closeFocusRequester.requestFocus() }
+            }
         }
     }
 
@@ -359,7 +371,10 @@ fun AppFolderContentsDialog(
                         PureGFilterChip(
                             label = stringResource(R.string.apps_folder_ungroup),
                             selected = false,
-                            onClick = { onUngroupFolder(folder.id) },
+                            onClick = {
+                                onDismiss()
+                                onUngroupFolder(folder.id)
+                            },
                         )
                         PureGFilterChip(
                             label = stringResource(R.string.app_menu_close),
@@ -402,7 +417,9 @@ fun AppFolderContentsDialog(
                             contentType = { _, _ -> "folder_app_tile" },
                         ) { index, app ->
                             val itemModifier = if (index == 0) {
-                                Modifier.focusRequester(firstAppFocusRequester)
+                                Modifier
+                                    .onGloballyPositioned { firstAppPlaced = true }
+                                    .focusRequester(firstAppFocusRequester)
                             } else {
                                 Modifier
                             }
@@ -410,7 +427,10 @@ fun AppFolderContentsDialog(
                                 app = app,
                                 metrics = metrics,
                                 indexInContainer = index,
-                                onClick = { onLaunchApp(app) },
+                                onClick = {
+                                    close()
+                                    onLaunchApp(app)
+                                },
                                 onLongClick = { onOpenAppMenu(app) },
                                 showFavoriteBadge = true,
                                 fillAvailableWidth = true,

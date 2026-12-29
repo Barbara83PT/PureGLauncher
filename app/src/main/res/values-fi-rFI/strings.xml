@@ -411,7 +411,7 @@
     <string name="onboarding_step_language_short">Kieli</string>
     <string name="onboarding_step_theme_short">Visuaalinen tyyli</string>
     <string name="onboarding_step_home_short">Koti-painike</string>
-    <string name="onboarding_step_counter">VAIHE %1$d OF %2$d</string>
+    <string name="onboarding_step_counter">VAIHE %1$d / %2$d</string>
     <string name="onboarding_language_title">Valitse television kieli</string>
     <string name="onboarding_theme_title">Valitse PureG Launcher-teema</string>
     <string name="onboarding_home_title">Kiinnitä PureG Launcher Koti-painikkeeseen</string>

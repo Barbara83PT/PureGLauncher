@@ -411,7 +411,7 @@
     <string name="onboarding_step_language_short">भाषा</string>
     <string name="onboarding_step_theme_short">व्हिज्युअल शैली</string>
     <string name="onboarding_step_home_short">होम बटण</string>
-    <string name="onboarding_step_counter">%2$d चा %1$d स्टेप</string>
+    <string name="onboarding_step_counter">स्टेप %1$d / %2$d</string>
     <string name="onboarding_language_title">तुमची टीव्ही भाषा निवडा</string>
     <string name="onboarding_theme_title">तुमची PureG Launcher थीम निवडा</string>
     <string name="onboarding_home_title">PureG Launcher होम बटणावर पिन करा</string>

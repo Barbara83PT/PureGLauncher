@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -99,6 +100,7 @@ import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.wallpaper.ui.CustomPhotoWeatherLayer
 import io.pureg.launcher.feature.wallpaper.ui.MinimalSkyWallpaperLayer
 import io.pureg.launcher.feature.wallpaper.ui.SkyAnimationPausePolicy
+import io.pureg.launcher.feature.wallpaper.ui.WallpaperModalOverlayPolicy
 import io.pureg.launcher.feature.wallpaper.ui.labelRes
 import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
 import io.pureg.launcher.feature.watchnext.WatchNextRepository
@@ -120,6 +122,7 @@ import io.pureg.launcher.ui.glass.LocalModalBlurController
 import io.pureg.launcher.ui.glass.ModalBlurController
 import io.pureg.launcher.ui.glass.readViewScreenOrigin
 import io.pureg.launcher.ui.glass.rememberGlassBackdropSnapshot
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.glass.shouldEnableBackdropSampler
 import io.pureg.launcher.ui.navigation.LauncherDestination
 import io.pureg.launcher.ui.navigation.TopNavigationBar
@@ -384,6 +387,12 @@ class MainActivity : ComponentActivity() {
                 var showScreensaverOverlay by remember { mutableStateOf(false) }
                 val customPhotoUploadState by viewModel.customPhotoUploadState.collectAsStateWithLifecycle()
                 var forceShowOnboarding by remember { mutableStateOf(false) }
+                var homeBackReturnNonce by remember { mutableIntStateOf(0) }
+                var appInfoTarget by remember {
+                    mutableStateOf<io.pureg.launcher.feature.apps.InstalledApp?>(null)
+                }
+                var showAccessibilityRecoveryDialog by remember { mutableStateOf(false) }
+                var showCompanionRecoveryOverlay by remember { mutableStateOf(false) }
                 val showOnboarding = (!uiState.onboardingCompleted || forceShowOnboarding) && !showScreensaverOverlay
                 // Regista o consumidor de confirmação de instalação na Activity em primeiro plano
                 // (evita bloqueio BAL no Android 14/15 quando o diálogo do atualizador é fechado).
@@ -411,16 +420,19 @@ class MainActivity : ComponentActivity() {
                             showScreensaverOverlay = false
                             viewModel.closeWeatherForecast()
                             viewModel.selectDestination(LauncherDestination.HOME)
+                            homeBackReturnNonce += 1
                         }
                         PureGHomeAccessibilityService.ROUTE_APPS -> {
                             showScreensaverOverlay = false
                             viewModel.closeWeatherForecast()
                             viewModel.selectDestination(LauncherDestination.APPS)
+                            homeBackReturnNonce += 1
                         }
                         PureGHomeAccessibilityService.ROUTE_SETTINGS -> {
                             showScreensaverOverlay = false
                             viewModel.closeWeatherForecast()
                             viewModel.selectDestination(LauncherDestination.SETTINGS)
+                            homeBackReturnNonce += 1
                         }
                         PureGHomeAccessibilityService.ROUTE_SCREENSAVER -> {
                             showScreensaverOverlay = true
@@ -430,7 +442,6 @@ class MainActivity : ComponentActivity() {
                         pendingRemapRoute.value = null
                     }
                 }
-                var homeBackReturnNonce by remember { mutableIntStateOf(0) }
                 var lastSettingsCloseUptimeMs by remember { mutableStateOf(0L) }
                 val modalBlurController = remember { ModalBlurController() }
                 val dynamicWallpaper = uiState.dynamicWallpaperUiState
@@ -489,6 +500,7 @@ class MainActivity : ComponentActivity() {
                     if (homePressCount > 0L) {
                         showScreensaverOverlay = false
                         viewModel.closeWeatherForecast()
+                        homeBackReturnNonce += 1
                     }
                 }
 
@@ -560,9 +572,20 @@ class MainActivity : ComponentActivity() {
                     weatherDetailState = weatherDetailState,
                     activeDestination = activeDestination,
                     homeBackReturnNonce = homeBackReturnNonce,
+                    hasExternalModalOverlay = uiState.contextMenuTarget != null ||
+                        appInfoTarget != null ||
+                        uiState.moveFolderTarget != null ||
+                        showAccessibilityRecoveryDialog ||
+                        showCompanionRecoveryOverlay,
                     wallpaperScrimAlphaProvider = scrimAlphaProvider,
                     debloatFeatureProvider = appContainer.debloatFeatureProvider,
-                    onSelectDestination = viewModel::selectDestination,
+                    onSelectDestination = { destination ->
+                        val destinationChanged = destination != activeDestination
+                        viewModel.selectDestination(destination)
+                        if (destinationChanged) {
+                            homeBackReturnNonce += 1
+                        }
+                    },
                     onLaunchApp = { app ->
                         if (AppLaunchHelper.launchApp(this@MainActivity, app)) {
                             viewModel.recordAppLaunch(app.packageName)
@@ -730,7 +753,6 @@ class MainActivity : ComponentActivity() {
                     } // fecha ExpressiveModalBackdropHost
 
                 val menuTarget = uiState.contextMenuTarget
-                var appInfoTarget by remember { mutableStateOf<io.pureg.launcher.feature.apps.InstalledApp?>(null) }
                 if (menuTarget != null) {
                     val currentFolderName = uiState.appFolders
                         .firstOrNull { menuTarget.app.packageName in it.packageNames }
@@ -747,7 +769,10 @@ class MainActivity : ComponentActivity() {
                                 showShortToast(getString(R.string.apps_launch_error, menuTarget.app.label))
                             }
                         },
-                        onToggleFavorite = { viewModel.toggleFavorite(menuTarget.app.packageName) },
+                        onToggleFavorite = {
+                            viewModel.toggleFavorite(menuTarget.app.packageName)
+                            appModalClosedFocusRequester.requestFocusAfterDismiss()
+                        },
                         onMove = { viewModel.startMoveMode(menuTarget.app, menuTarget.source) },
                         onMoveToFolder = { viewModel.openMoveToFolderDialog(menuTarget.app) },
                         onToggleHidden = {
@@ -755,6 +780,7 @@ class MainActivity : ComponentActivity() {
                                 packageName = menuTarget.app.packageName,
                                 hidden = !menuTarget.app.isHidden,
                             )
+                            appModalClosedFocusRequester.requestFocusAfterDismiss()
                         },
                         onOpenAppInfo = {
                             appInfoTarget = menuTarget.app
@@ -877,8 +903,6 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                var showAccessibilityRecoveryDialog by remember { mutableStateOf(false) }
-                var showCompanionRecoveryOverlay by remember { mutableStateOf(false) }
                 var checkedAccessibilityRecovery by remember { mutableStateOf(false) }
                 // Último estado conhecido do serviço e instante da última queda sustentada:
                 // evita falsos pop-ups em rebinds rápidos do Android 14 ou sessões temporárias
@@ -1040,7 +1064,7 @@ class MainActivity : ComponentActivity() {
                     appContainer.debloatFeatureProvider.CompanionOverlay(
                         onDismiss = { showCompanionRecoveryOverlay = false },
                         onSystemPermissionUpdated = viewModel::refreshSystemModules,
-                        themeModeName = uiState.menuThemeMode.name,
+                        themeModeName = uiState.glassDayNightMode.storedValue,
                         languageTag = uiState.selectedLanguageTag,
                         ultraLight = uiState.visualConfig.ultraLightActive,
                     )
@@ -1191,6 +1215,7 @@ private fun PureGLauncherShell(
     uiState: LauncherUiState,
     activeDestination: LauncherDestination,
     homeBackReturnNonce: Int,
+    hasExternalModalOverlay: Boolean,
     debloatFeatureProvider: DebloatFeatureProvider,
     onSelectDestination: (LauncherDestination) -> Unit,
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
@@ -1299,11 +1324,15 @@ private fun PureGLauncherShell(
     val appsFirstFilterFocusRequester = remember { FocusRequester() }
     val homeRightCardFocusRequester = remember { FocusRequester() }
     val dynamicWallpaper = uiState.dynamicWallpaperUiState
+    var homeLocalModalActive by remember { mutableStateOf(false) }
+    var appsLocalModalActive by remember { mutableStateOf(false) }
+    val latestDestination by rememberUpdatedState(activeDestination)
 
     LaunchedEffect(homeBackReturnNonce) {
         if (homeBackReturnNonce > 0) {
+            withFrameNanos { }
             runCatching {
-                topBarTabFocusRequesters.getValue(LauncherDestination.HOME).requestFocus()
+                topBarTabFocusRequesters.getValue(latestDestination).requestFocus()
             }
         }
     }
@@ -1327,9 +1356,25 @@ private fun PureGLauncherShell(
 
     Box(modifier = Modifier.fillMaxSize()) {
         val activeScene = dynamicWallpaper.scene
+        val showPostUpdateBanner = BuildConfig.ENABLE_GITHUB_UPDATER &&
+            !showBannerUpdaterDialog &&
+            uiState.startupUpdateNotice.showPostUpdateConfirmation &&
+            !uiState.startupUpdateNotice.lastUpdatedFromVersion.isNullOrBlank() &&
+            !uiState.startupUpdateNotice.lastUpdatedToVersion.isNullOrBlank()
+        val hasModalOverlay = WallpaperModalOverlayPolicy.hasActiveModal(
+            showBannerUpdaterDialog = showBannerUpdaterDialog,
+            weatherDetailOpen = weatherDetailState.isOpen,
+            showHomeCityPicker = showHomeCityPicker,
+            showUpdateBanner = showUpdateBanner,
+            showPostUpdateBanner = showPostUpdateBanner,
+            hasExternalModalOverlay = hasExternalModalOverlay,
+            homeLocalModalActive = homeLocalModalActive,
+            appsLocalModalActive = appsLocalModalActive,
+            modalBlurActive = LocalModalBlurController.current?.isModalActive == true,
+        )
         val isWallpaperAnimationPaused = SkyAnimationPausePolicy.shouldPauseWallpaperAnimation(
             isSettingsOpen = activeDestination == LauncherDestination.SETTINGS,
-            hasFullscreenOrModalOverlay = showBannerUpdaterDialog || weatherDetailState.isOpen || showHomeCityPicker,
+            hasFullscreenOrModalOverlay = hasModalOverlay,
             isPreviewMode = activeScene?.isPreviewMode == true,
         )
         val useCustomPhoto = dynamicWallpaper.isEnabled &&
@@ -1481,6 +1526,7 @@ private fun PureGLauncherShell(
                         firstFavoriteFocusRequester = homeContentFocusRequester,
                         topRightCardFocusRequester = homeRightCardFocusRequester,
                         weatherFocusRequester = homeWeatherFocusRequester,
+                        onModalOverlayChanged = { homeLocalModalActive = it },
                     )
 
                     LauncherDestination.WATCH_NEXT -> WatchNextScreen(
@@ -1511,6 +1557,7 @@ private fun PureGLauncherShell(
                         firstFilterFocusRequester = appsFirstFilterFocusRequester,
                         topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.APPS),
                         restoreItemFocusRequester = appsItemRestoreFocusRequester,
+                        onModalOverlayChanged = { appsLocalModalActive = it },
                     )
 
                     LauncherDestination.SETTINGS -> SettingsScreen(

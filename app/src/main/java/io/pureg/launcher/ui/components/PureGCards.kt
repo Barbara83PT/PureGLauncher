@@ -644,10 +644,10 @@ private fun PureGLeadingIconBadge(
             .background(containerBg, badgeShape),
         contentAlignment = Alignment.Center,
     ) {
-        val resolvedTint = when {
-            isFocused -> scheme.itemFocusedText
-            tint != scheme.primary -> tint
-            else -> scheme.iconBadgeTint
+        val resolvedTint = if (isFocused) {
+            scheme.itemFocusedText
+        } else {
+            scheme.iconBadgeIconTint(accentColor = tint)
         }
         if (iconRes != null) {
             Icon(

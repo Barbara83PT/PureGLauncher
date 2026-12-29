@@ -12,7 +12,10 @@ import io.pureg.cleanyourtv.bridge.ICleanYourTvBridge
 import io.pureg.launcher.BuildConfig
 import io.pureg.launcher.MainActivity
 import io.pureg.launcher.core.system.PackageTrustHelper
+import io.pureg.launcher.feature.watchnext.WatchNextAdbCooldownPolicy
 import io.pureg.launcher.feature.watchnext.WatchNextAdbResult
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,12 +23,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.coroutines.resume
 
 /**
  * Cliente seguro da ponte AIDL [ICleanYourTvBridge] para a aplicação companheira **CleanYourTV**.
@@ -39,6 +40,18 @@ class CleanYourTvCompanionClient(context: Context) {
     private val bridgeCallScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _statusFlow = MutableStateFlow(CleanYourTvBridgeStatus())
     val statusFlow: StateFlow<CleanYourTvBridgeStatus> = _statusFlow.asStateFlow()
+
+    @Volatile
+    private var persistentConnection: ServiceConnection? = null
+
+    @Volatile
+    private var persistentComponent: ComponentName? = null
+
+    @Volatile
+    private var persistentBridge: ICleanYourTvBridge? = null
+
+    @Volatile
+    private var pendingConnection: CompletableDeferred<IBinder?>? = null
 
     suspend fun refreshStatus(): CleanYourTvBridgeStatus = withContext(Dispatchers.IO) {
         val inspection = inspectCompanionPackage()
@@ -62,7 +75,10 @@ class CleanYourTvCompanionClient(context: Context) {
             _statusFlow.value = inspection.status
             return@withContext false
         }
-        val granted = invokeBridge(inspection) { bridge ->
+        val granted = invokeBridge(
+            inspection = inspection,
+            timeoutMs = BRIDGE_INTERACTIVE_TIMEOUT_MS,
+        ) { bridge ->
             bridge.grantReadTvListings(appContext.packageName)
         } ?: false
         refreshStatus()
@@ -89,10 +105,21 @@ class CleanYourTvCompanionClient(context: Context) {
                 _statusFlow.value = inspection.status
                 return@withContext null
             }
-            val bundle = invokeBridge(inspection) { bridge ->
+            val bundle = invokeBridge(
+                inspection = inspection,
+                timeoutMs = BRIDGE_LONG_OPERATION_TIMEOUT_MS,
+            ) { bridge ->
                 bridge.queryWatchNext(includeAppChannels, appContext.packageName)
             }
-            CleanYourTvBridgeParser.parseWatchNextBundle(bundle)
+            if (bundle != null) {
+                CleanYourTvBridgeParser.parseWatchNextBundle(bundle)
+            } else {
+                WatchNextAdbResult(
+                    adbStatus = WatchNextAdbCooldownPolicy.STATUS_TIMEOUT,
+                    diagnosticSummary = "CleanYourTV bridge timeout",
+                    errorDetails = "WATCH_NEXT_BRIDGE_TIMEOUT",
+                )
+            }
         }
 
     suspend fun pinDefaultHome(): Boolean = withContext(Dispatchers.IO) {
@@ -103,7 +130,10 @@ class CleanYourTvCompanionClient(context: Context) {
         }
         val component = ComponentName(appContext.packageName, MainActivity::class.java.name)
             .flattenToShortString()
-        val pinned = invokeBridge(inspection) { bridge ->
+        val pinned = invokeBridge(
+            inspection = inspection,
+            timeoutMs = BRIDGE_INTERACTIVE_TIMEOUT_MS,
+        ) { bridge ->
             bridge.pinDefaultHome(appContext.packageName, component)
         } ?: false
         refreshStatus()
@@ -117,7 +147,10 @@ class CleanYourTvCompanionClient(context: Context) {
                 _statusFlow.value = inspection.status
                 return@withContext false
             }
-            val restored = invokeBridge(inspection) { bridge ->
+            val restored = invokeBridge(
+                inspection = inspection,
+                timeoutMs = BRIDGE_RESTORE_STOCK_TIMEOUT_MS,
+            ) { bridge ->
                 bridge.restoreStockLauncher(appContext.packageName, reenableDisabledPackages)
             } ?: false
             refreshStatus()
@@ -128,9 +161,11 @@ class CleanYourTvCompanionClient(context: Context) {
         withContext(Dispatchers.IO) {
             val inspection = inspectCompanionPackage()
             if (!inspection.status.isReady) return@withContext false
+            val normalizedProfile = CleanYourTvBridgeContract.normalizeProfileName(profileName) ?: profileName
+            val normalizedDayNight = CleanYourTvBridgeContract.normalizeDayNightMode(dayNightMode).orEmpty()
             invokeBridge(inspection) { bridge ->
                 runCatching {
-                    bridge.syncAppearance(appContext.packageName, profileName, dayNightMode)
+                    bridge.syncAppearance(appContext.packageName, normalizedProfile, normalizedDayNight)
                 }.getOrDefault(false)
             } ?: false
         }
@@ -141,7 +176,10 @@ class CleanYourTvCompanionClient(context: Context) {
             _statusFlow.value = inspection.status
             return@withContext false
         }
-        invokeBridge(inspection) { bridge ->
+        invokeBridge(
+            inspection = inspection,
+            timeoutMs = BRIDGE_INTERACTIVE_TIMEOUT_MS,
+        ) { bridge ->
             runCatching {
                 bridge.grantRestrictedSettings(appContext.packageName)
             }.getOrDefault(false)
@@ -164,16 +202,22 @@ class CleanYourTvCompanionClient(context: Context) {
         val status = inspectQuickSync()
         val pkg = status.companionPackage ?: return@withContext null
         if (!status.isTrusted) return@withContext null
+        val normalizedProfile = themeProfile?.let {
+            CleanYourTvBridgeContract.normalizeProfileName(it) ?: it
+        }
+        val normalizedThemeMode = themeMode?.let {
+            CleanYourTvBridgeContract.normalizeDayNightMode(it)
+        }
         Intent(CleanYourTvBridgeContract.ACTION_OPEN_PANEL).apply {
             setPackage(pkg)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             putExtra(CleanYourTvBridgeContract.EXTRA_HOST_PACKAGE, appContext.packageName)
             putExtra(CleanYourTvBridgeContract.EXTRA_INITIAL_TAB, initialTab)
-            if (!themeProfile.isNullOrBlank()) {
-                putExtra(CleanYourTvBridgeContract.EXTRA_THEME_PROFILE, themeProfile)
+            if (!normalizedProfile.isNullOrBlank()) {
+                putExtra(CleanYourTvBridgeContract.EXTRA_THEME_PROFILE, normalizedProfile)
             }
-            if (!themeMode.isNullOrBlank()) {
-                putExtra(CleanYourTvBridgeContract.EXTRA_THEME_MODE, themeMode)
+            if (!normalizedThemeMode.isNullOrBlank()) {
+                putExtra(CleanYourTvBridgeContract.EXTRA_THEME_MODE, normalizedThemeMode)
             }
             if (!languageTag.isNullOrBlank()) {
                 putExtra(CleanYourTvBridgeContract.EXTRA_LANGUAGE_TAG, languageTag)
@@ -281,59 +325,115 @@ class CleanYourTvCompanionClient(context: Context) {
 
     private suspend fun <T> invokeBridge(
         inspection: CompanionInspection,
+        timeoutMs: Long = BRIDGE_CALL_TIMEOUT_MS,
         block: (ICleanYourTvBridge) -> T,
     ): T? {
         val component = inspection.componentName ?: return null
         return callMutex.withLock {
-            withTimeoutOrNull(BRIDGE_CALL_TIMEOUT_MS) {
-                val bindIntent = Intent(CleanYourTvBridgeContract.ACTION_BRIDGE_SERVICE).apply {
-                    setComponent(component)
+            withTimeoutOrNull(timeoutMs) {
+                val bridge = ensureBridge(component) ?: return@withTimeoutOrNull null
+                val callDeferred = bridgeCallScope.async {
+                    runCatching { block(bridge) }.getOrNull()
                 }
-                var activeConnection: ServiceConnection? = null
                 try {
-                    val binder = suspendCancellableCoroutine<IBinder?> { cont ->
-                        val conn = object : ServiceConnection {
-                            override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-                                if (cont.isActive) cont.resume(service)
-                            }
-
-                            override fun onServiceDisconnected(name: ComponentName?) {
-                                if (cont.isActive) cont.resume(null)
-                            }
-
-                            override fun onBindingDied(name: ComponentName?) {
-                                if (cont.isActive) cont.resume(null)
-                            }
-
-                            override fun onNullBinding(name: ComponentName?) {
-                                if (cont.isActive) cont.resume(null)
-                            }
-                        }
-                        activeConnection = conn
-                        val bound = runCatching {
-                            appContext.bindService(bindIntent, conn, Context.BIND_AUTO_CREATE)
-                        }.getOrDefault(false)
-                        if (!bound && cont.isActive) {
-                            cont.resume(null)
-                        }
-                    } ?: return@withTimeoutOrNull null
-
-                    val bridge = ICleanYourTvBridge.Stub.asInterface(binder) ?: return@withTimeoutOrNull null
-                    val callDeferred = bridgeCallScope.async {
-                        runCatching { block(bridge) }.getOrNull()
-                    }
-                    try {
-                        callDeferred.await()
-                    } finally {
-                        callDeferred.cancel()
-                    }
+                    callDeferred.await()
                 } finally {
-                    activeConnection?.let { conn ->
-                        runCatching { appContext.unbindService(conn) }
-                    }
+                    callDeferred.cancel()
                 }
             }
         }
+    }
+
+    private fun closeConnection() {
+        val connection = persistentConnection
+        persistentConnection = null
+        persistentComponent = null
+        persistentBridge = null
+        val pending = pendingConnection
+        pendingConnection = null
+        if (pending != null && pending.isActive) {
+            pending.complete(null)
+        }
+        if (connection != null) {
+            runCatching { appContext.unbindService(connection) }
+        }
+    }
+
+    private suspend fun ensureBridge(component: ComponentName): ICleanYourTvBridge? {
+        val cachedBridge = persistentBridge
+        if (persistentComponent == component && cachedBridge != null) {
+            val binder = cachedBridge.asBinder()
+            if (binder != null && binder.isBinderAlive) {
+                return cachedBridge
+            }
+        }
+        closeConnection()
+        val deferred = CompletableDeferred<IBinder?>()
+        pendingConnection = deferred
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+                persistentBridge = service?.let { ICleanYourTvBridge.Stub.asInterface(it) }
+                if (deferred.isActive) deferred.complete(service)
+            }
+
+            override fun onServiceDisconnected(name: ComponentName?) {
+                persistentBridge = null
+                if (persistentConnection === this) {
+                    persistentConnection = null
+                    persistentComponent = null
+                }
+                if (deferred.isActive) deferred.complete(null)
+            }
+
+            override fun onBindingDied(name: ComponentName?) {
+                persistentBridge = null
+                if (persistentConnection === this) {
+                    persistentConnection = null
+                    persistentComponent = null
+                }
+                if (deferred.isActive) deferred.complete(null)
+            }
+
+            override fun onNullBinding(name: ComponentName?) {
+                persistentBridge = null
+                if (persistentConnection === this) {
+                    persistentConnection = null
+                    persistentComponent = null
+                }
+                if (deferred.isActive) deferred.complete(null)
+            }
+        }
+        persistentConnection = connection
+        persistentComponent = component
+        val bindIntent = Intent(CleanYourTvBridgeContract.ACTION_BRIDGE_SERVICE).apply {
+            setComponent(component)
+        }
+        val bound = runCatching {
+            appContext.bindService(bindIntent, connection, Context.BIND_AUTO_CREATE)
+        }.getOrDefault(false)
+        if (!bound) {
+            closeConnection()
+            return null
+        }
+        val binder = try {
+            deferred.await()
+        } catch (cancellation: CancellationException) {
+            if (pendingConnection === deferred) pendingConnection = null
+            closeConnection()
+            throw cancellation
+        }
+        if (pendingConnection === deferred) pendingConnection = null
+        if (binder == null) {
+            closeConnection()
+            return null
+        }
+        val bridge = ICleanYourTvBridge.Stub.asInterface(binder)
+        if (bridge == null) {
+            closeConnection()
+            return null
+        }
+        persistentBridge = bridge
+        return bridge
     }
 
     private data class CompanionInspection(
@@ -342,6 +442,9 @@ class CleanYourTvCompanionClient(context: Context) {
     )
 
     companion object {
-        private const val BRIDGE_CALL_TIMEOUT_MS = 6_000L
+        internal const val BRIDGE_CALL_TIMEOUT_MS = 6_000L
+        internal const val BRIDGE_INTERACTIVE_TIMEOUT_MS = 30_000L
+        internal const val BRIDGE_RESTORE_STOCK_TIMEOUT_MS = 35_000L
+        internal const val BRIDGE_LONG_OPERATION_TIMEOUT_MS = 35_000L
     }
 }

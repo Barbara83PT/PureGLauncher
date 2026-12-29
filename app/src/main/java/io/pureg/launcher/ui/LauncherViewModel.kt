@@ -349,6 +349,7 @@ class LauncherViewModel(
     private var weatherDetailJob: Job? = null
     private var citySearchJob: Job? = null
     private var resumeSyncJob: Job? = null
+    private var coldStartUpdateCheckJob: Job? = null
     private val moveMutex = Mutex()
     private val hardwareStateFlow = MutableStateFlow(
         DeviceFormFactor.BOX to DeviceDetectionSignals(
@@ -986,6 +987,23 @@ class LauncherViewModel(
         val isColdStart = !firstResumeCompleted
         firstResumeCompleted = true
 
+        if (ColdStartUpdatePolicy.shouldDispatch(
+                isColdStart = isColdStart,
+                hasScheduledJob = coldStartUpdateCheckJob != null,
+            ) && BuildConfig.ENABLE_GITHUB_UPDATER
+        ) {
+            coldStartUpdateCheckJob = viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
+                kotlinx.coroutines.delay(700L)
+                val prefs = runSuspendCatching { container.preferencesRepository.preferences.first() }.getOrNull()
+                if (prefs != null) {
+                    container.updaterGateway.checkForUpdatesOnStartupOnce(
+                        autoCheckEnabled = prefs.autoCheckUpdatesOnStartup,
+                        autoDownloadEnabled = prefs.autoDownloadUpdates,
+                    )
+                }
+            }
+        }
+
         resumeSyncJob?.cancel()
         resumeSyncJob = viewModelScope.launch(Dispatchers.IO + container.coroutineExceptionHandler) {
             if (ContextCompat.checkSelfPermission(
@@ -1016,15 +1034,6 @@ class LauncherViewModel(
             }
             if (container.debloatFeatureProvider.repairCompetingRecoveryHomeIfNeeded()) {
                 refreshSystemModules()
-            }
-            if (isColdStart && BuildConfig.ENABLE_GITHUB_UPDATER) {
-                val prefs = runSuspendCatching { container.preferencesRepository.preferences.first() }.getOrNull()
-                if (prefs != null) {
-                    container.updaterGateway.checkForUpdatesOnStartupOnce(
-                        autoCheckEnabled = prefs.autoCheckUpdatesOnStartup,
-                        autoDownloadEnabled = prefs.autoDownloadUpdates,
-                    )
-                }
             }
         }
     }
@@ -1976,4 +1985,9 @@ class LauncherViewModel(
             }
         }
     }
+}
+
+internal object ColdStartUpdatePolicy {
+    fun shouldDispatch(isColdStart: Boolean, hasScheduledJob: Boolean): Boolean =
+        isColdStart && !hasScheduledJob
 }

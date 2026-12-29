@@ -134,10 +134,14 @@ class PureGHomeAccessibilityService : AccessibilityService() {
             return
         }
 
-        refreshHomeComponentsCacheAsync(force = false)
-
         val pkgName = event.packageName?.toString()
         val className = event.className?.toString()
+        if (!HomeButtonServiceParser.isRelevantWindowPackage(pkgName, packageName)) {
+            return
+        }
+
+        refreshHomeComponentsCacheAsync(force = false)
+
         if (!HomeButtonServiceParser.isStockLauncherHomeEvent(
                 packageName = pkgName,
                 className = className,
@@ -338,15 +342,21 @@ class PureGHomeAccessibilityService : AccessibilityService() {
 
     private fun refreshHomeComponentsCacheAsync(force: Boolean) {
         val now = SystemClock.elapsedRealtime()
-        if (!force && (now - lastCacheRefreshElapsedMs) < HOME_CACHE_TTL_MS && cachedHomeComponents.isNotEmpty()) {
+        if (!HomeButtonServiceParser.isCacheRefreshDue(
+                force = force,
+                lastRefreshElapsedMs = lastCacheRefreshElapsedMs,
+                nowElapsedMs = now,
+                ttlMs = HOME_CACHE_TTL_MS,
+            )
+        ) {
             return
         }
         if (!isRefreshingHomeCache.compareAndSet(false, true)) return
+        lastCacheRefreshElapsedMs = now
         ensureServiceScope().launch {
             try {
                 cachedHomeComponents = HomeButtonManager(this@PureGHomeAccessibilityService)
                     .resolveStockHomeComponents()
-                lastCacheRefreshElapsedMs = SystemClock.elapsedRealtime()
             } catch (t: Throwable) {
                 Log.w(TAG, "resolveStockHomeComponents assíncrono falhou", t)
             } finally {

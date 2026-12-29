@@ -411,7 +411,7 @@
     <string name="onboarding_step_language_short">語言</string>
     <string name="onboarding_step_theme_short">視覺風格</string>
     <string name="onboarding_step_home_short">主頁按鈕</string>
-    <string name="onboarding_step_counter">%2$d 的步驟 %1$d</string>
+    <string name="onboarding_step_counter">步驟 %1$d / %2$d</string>
     <string name="onboarding_language_title">選擇您的電視語言</string>
     <string name="onboarding_theme_title">選擇您的 PureG Launcher 主題</string>
     <string name="onboarding_home_title">將 PureG Launcher 固定在 Home 按鈕</string>

@@ -30,7 +30,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -102,6 +104,11 @@ internal object AppsScreenBackPolicy {
         showHiddenApps: Boolean,
         hasOpenedFolder: Boolean,
     ): Boolean = showHiddenApps && !hasOpenedFolder
+
+    fun shouldRestoreFocusAfterHiddenClose(
+        wasShowingHiddenApps: Boolean,
+        isShowingHiddenApps: Boolean,
+    ): Boolean = wasShowingHiddenApps && !isShowingHiddenApps
 }
 
 /**
@@ -112,6 +119,7 @@ internal object AppsScreenBackPolicy {
 internal object AppsGridFocusPolicy {
     const val CONTENT_TYPE_FOLDER = "apps_folder_tile"
     const val CONTENT_TYPE_APP = "apps_app_tile"
+    const val MAX_RESTORE_FOCUS_ATTEMPTS = 3
 
     fun entryContentType(entry: AppsGridEntry): String = when (entry) {
         is AppsGridEntry.FolderEntry -> CONTENT_TYPE_FOLDER
@@ -154,6 +162,7 @@ fun AppsScreen(
     firstFilterFocusRequester: FocusRequester? = null,
     topBarFocusRequester: FocusRequester? = null,
     restoreItemFocusRequester: FocusRequester? = null,
+    onModalOverlayChanged: (Boolean) -> Unit = {},
 ) {
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     var activeFilter by remember { mutableStateOf<AppsFilterOption>(AppsFilterOption.All) }
@@ -165,6 +174,9 @@ fun AppsScreen(
     var lastFocusedPackageName by rememberSaveable { mutableStateOf<String?>(null) }
     var lastFocusedIndex by rememberSaveable { mutableIntStateOf(0) }
     var pendingRestorePackage by remember { mutableStateOf<String?>(null) }
+    var folderDialogCloseNonce by remember { mutableIntStateOf(0) }
+    var lastClosedFolderId by remember { mutableStateOf<String?>(null) }
+    var wasShowingHiddenApps by remember { mutableStateOf(false) }
     val activeRestoreRequester = restoreItemFocusRequester ?: remember { FocusRequester() }
 
     BackHandler(
@@ -193,6 +205,50 @@ fun AppsScreen(
     val filterRowState = rememberLazyListState()
     val firstVisibleFilterIndex by remember(filterRowState) {
         derivedStateOf { filterRowState.firstVisibleItemIndex }
+    }
+
+    fun requestFolderCloseFocus(folderId: String?) {
+        lastClosedFolderId = folderId
+        folderDialogCloseNonce += 1
+    }
+
+    LaunchedEffect(folderDialogCloseNonce) {
+        if (folderDialogCloseNonce > 0) {
+            withFrameNanos { }
+            val closedFolderId = lastClosedFolderId
+            val folderStillExists = closedFolderId != null &&
+                uiState.appFolders.any { it.id == closedFolderId }
+            val focusedFolderTile = if (folderStillExists) {
+                val requester = closedFolderId?.let { folderFocusRequesters[it] }
+                requester != null && runCatching { requester.requestFocus() }.isSuccess
+            } else {
+                false
+            }
+            if (!focusedFolderTile) {
+                runCatching {
+                    if (showHiddenApps) {
+                        hiddenButtonFocusRequester.requestFocus()
+                    } else {
+                        firstGridItemFocusRequester.requestFocus()
+                    }
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(showHiddenApps) {
+        if (AppsScreenBackPolicy.shouldRestoreFocusAfterHiddenClose(
+                wasShowingHiddenApps = wasShowingHiddenApps,
+                isShowingHiddenApps = showHiddenApps,
+            )
+        ) {
+            withFrameNanos { }
+            val focusedHiddenButton = runCatching { hiddenButtonFocusRequester.requestFocus() }.isSuccess
+            if (!focusedHiddenButton) {
+                runCatching { firstGridItemFocusRequester.requestFocus() }
+            }
+        }
+        wasShowingHiddenApps = showHiddenApps
     }
 
     val filterTabs = remember(uiState.allVisibleApps, uiState.appsViewMode) {
@@ -247,10 +303,28 @@ fun AppsScreen(
             pendingRestorePackage = fallback
         }
     }
-    LaunchedEffect(pendingRestorePackage, trackedVisiblePackages) {
+    LaunchedEffect(pendingRestorePackage, trackedVisiblePackages, gridEntries, showHiddenApps) {
         val target = pendingRestorePackage ?: return@LaunchedEffect
-        if (target in trackedVisiblePackages) {
-            runCatching { activeRestoreRequester.requestFocus() }
+        val targetIndex = if (showHiddenApps) {
+            trackedVisiblePackages.indexOf(target)
+        } else {
+            gridEntries.indexOfFirst { entry ->
+                (entry as? AppsGridEntry.AppEntry)?.app?.packageName == target
+            }
+        }
+        if (targetIndex < 0) return@LaunchedEffect
+        val targetGridState = if (showHiddenApps) hiddenGridState else normalGridState
+        var focused = false
+        var attempt = 0
+        while (attempt < AppsGridFocusPolicy.MAX_RESTORE_FOCUS_ATTEMPTS && !focused) {
+            if (attempt == 0) {
+                runCatching { targetGridState.scrollToItem(targetIndex) }
+            }
+            withFrameNanos { }
+            focused = runCatching { activeRestoreRequester.requestFocus() }.isSuccess
+            attempt += 1
+        }
+        if (focused) {
             pendingRestorePackage = null
         }
     }
@@ -322,9 +396,18 @@ fun AppsScreen(
         }
     }
 
+    val hasFolderDialogOpen = openedFolder != null
+    LaunchedEffect(hasFolderDialogOpen) {
+        onModalOverlayChanged(hasFolderDialogOpen)
+    }
+    DisposableEffect(Unit) {
+        onDispose { onModalOverlayChanged(false) }
+    }
+
     LaunchedEffect(openedFolderId, openedFolder, openedFolderApps.isEmpty()) {
         if (openedFolderId != null && (openedFolder == null || openedFolderApps.isEmpty())) {
             openedFolderId = null
+            requestFolderCloseFocus(null)
         }
     }
 
@@ -1020,14 +1103,19 @@ fun AppsScreen(
             folder = openedFolder,
             apps = openedFolderApps,
             metrics = uiState.appIconMetrics,
-            onDismiss = { openedFolderId = null },
+            onDismiss = {
+                openedFolderId = null
+                requestFolderCloseFocus(openedFolder.id)
+            },
             onLaunchApp = { app ->
                 openedFolderId = null
+                requestFolderCloseFocus(openedFolder.id)
                 onLaunchApp(app)
             },
             onOpenAppMenu = onOpenAppMenu,
             onUngroupFolder = { folderId ->
                 openedFolderId = null
+                requestFolderCloseFocus(null)
                 onUngroupFolder(folderId)
             },
             onClosedFocusRequester = folderFocusRequesters[openedFolder.id],

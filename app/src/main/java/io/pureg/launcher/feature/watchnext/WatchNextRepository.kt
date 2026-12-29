@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 /**
  * Motor dinâmico de "Continuar a Ver":
@@ -350,9 +351,13 @@ class WatchNextRepository(
                     adbResult.previewItems.isNotEmpty() ||
                     adbResult.watchNextCountsByPackage.isNotEmpty() ||
                     adbResult.previewCountsByPackage.isNotEmpty()
-                if (adbResult.adbStatus == "CONNECTED") {
+                if (WatchNextAdbCooldownPolicy.shouldClearCooldown(adbResult.adbStatus)) {
                     lastAdbFailureAtMillis = 0L
-                } else if (!hasAdbData) {
+                } else if (WatchNextAdbCooldownPolicy.shouldStartCooldown(
+                        adbStatus = adbResult.adbStatus,
+                        hasAdbData = hasAdbData,
+                    )
+                ) {
                     lastAdbFailureAtMillis = System.currentTimeMillis()
                 }
                 if (hasAdbData) {
@@ -927,5 +932,25 @@ class WatchNextRepository(
             TvContractCompat.Channels.COLUMN_PACKAGE_NAME,
             TvContractCompat.Channels.COLUMN_TYPE,
         )
+    }
+}
+
+internal object WatchNextAdbCooldownPolicy {
+    const val STATUS_CONNECTED = "CONNECTED"
+    const val STATUS_AWAITING_AUTHORIZATION = "AWAITING_AUTHORIZATION"
+    const val STATUS_TIMEOUT = "TIMEOUT"
+
+    private fun normalizedStatus(adbStatus: String?): String =
+        adbStatus?.trim()?.uppercase(Locale.ROOT).orEmpty()
+
+    fun shouldClearCooldown(adbStatus: String?): Boolean =
+        normalizedStatus(adbStatus) == STATUS_CONNECTED
+
+    fun shouldStartCooldown(adbStatus: String?, hasAdbData: Boolean): Boolean {
+        if (hasAdbData) return false
+        val status = normalizedStatus(adbStatus)
+        return status != STATUS_CONNECTED &&
+            status != STATUS_AWAITING_AUTHORIZATION &&
+            status != STATUS_TIMEOUT
     }
 }

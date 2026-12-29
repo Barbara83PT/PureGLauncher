@@ -7,6 +7,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
 
 class ThemeSpecTest {
 
@@ -113,5 +117,57 @@ class ThemeSpecTest {
         assertEquals(Color(0xFFF2F2F4), nothingDay.surface)
         assertEquals(Color(0xFF111114), nothingDay.onSurface)
         assertEquals(Color(0xFF111114), nothingDay.itemFocusedBg)
+    }
+
+    @Test
+    fun `B-02 e B-03 onSuccess e badges semanticos tem contraste legivel nos 6 esquemas`() {
+        for (profile in PureGDesignProfile.entries) {
+            for (period in listOf(DayPeriod.DAY, DayPeriod.NIGHT)) {
+                val scheme = resolveVisualScheme(profile, period)
+                val label = "$profile $period"
+
+                assertTrue(
+                    "$label onSuccess sobre success deve ser >= 4.5:1",
+                    contrastRatio(scheme.onSuccess, scheme.success) >= 4.5,
+                )
+                assertTrue(
+                    "$label badge primary deve ser >= 3:1",
+                    contrastRatio(scheme.iconBadgeIconTint(scheme.primary), scheme.iconBadgeContainer) >= 3.0,
+                )
+                assertTrue(
+                    "$label badge success deve ser >= 3:1",
+                    contrastRatio(scheme.iconBadgeIconTint(scheme.success), scheme.iconBadgeContainer) >= 3.0,
+                )
+                assertEquals(
+                    scheme.itemFocusedText,
+                    scheme.iconBadgeIconTint(scheme.success, isFocused = true),
+                )
+            }
+        }
+
+        val root = sequenceOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
+        val settings = File(root, "io/pureg/launcher/ui/screens/SettingsComponents.kt").readText()
+        val cards = File(root, "io/pureg/launcher/ui/components/PureGCards.kt").readText()
+        val updaterRoot = sequenceOf(File("src/github/java"), File("app/src/github/java"))
+            .first { it.isDirectory }
+        val updater = File(updaterRoot, "io/pureg/launcher/ui/components/GitHubUpdaterDialog.kt").readText()
+        assertTrue(settings.contains("scheme.iconBadgeIconTint"))
+        assertTrue(cards.contains("scheme.iconBadgeIconTint"))
+        assertTrue(updater.contains("isDone -> scheme.onSuccess"))
+        assertTrue(updater.contains("tint = scheme.onSuccessContainer"))
+    }
+
+    private fun contrastRatio(foreground: Color, background: Color): Double {
+        val l1 = relativeLuminance(foreground)
+        val l2 = relativeLuminance(background)
+        return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+    }
+
+    private fun relativeLuminance(color: Color): Double {
+        fun linear(channel: Float): Double {
+            val value = channel.toDouble()
+            return if (value <= 0.03928) value / 12.92 else ((value + 0.055) / 1.055).pow(2.4)
+        }
+        return 0.2126 * linear(color.red) + 0.7152 * linear(color.green) + 0.0722 * linear(color.blue)
     }
 }

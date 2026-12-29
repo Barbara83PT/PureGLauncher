@@ -34,12 +34,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -104,6 +106,13 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
+internal object HomeFavoritesFocusPolicy {
+    fun shouldRestoreAfterFavoritesChange(
+        previousPackages: Set<String>,
+        currentPackages: Set<String>,
+    ): Boolean = previousPackages.isNotEmpty() && !currentPackages.containsAll(previousPackages)
+}
+
 /**
  * Ecrã Início cinematográfico:
  * - Wallpaper 100% vivo em cima/centro (scrim apenas nos ~150.dp inferiores atrás da dock);
@@ -132,6 +141,7 @@ fun HomeScreen(
     firstFavoriteFocusRequester: FocusRequester? = null,
     topRightCardFocusRequester: FocusRequester? = null,
     weatherFocusRequester: FocusRequester? = null,
+    onModalOverlayChanged: (Boolean) -> Unit = {},
 ) {
     val moveMode = uiState.moveModeState?.takeIf { it.source == AppTileSource.HOME_FAVORITES }
     val personalMessageState = uiState.personalMessageState
@@ -142,6 +152,13 @@ fun HomeScreen(
     }
     var readerDialogMessage by remember { mutableStateOf<ResolvedPersonalMessage?>(null) }
     var showSelectFavoritesDialog by remember { mutableStateOf(false) }
+    val hasLocalModal = readerDialogMessage != null || showSelectFavoritesDialog
+    LaunchedEffect(hasLocalModal) {
+        onModalOverlayChanged(hasLocalModal)
+    }
+    DisposableEffect(Unit) {
+        onDispose { onModalOverlayChanged(false) }
+    }
 
     LaunchedEffect(Unit) {
         onPersonalMessageForeground()
@@ -172,6 +189,25 @@ fun HomeScreen(
     val cardMessage = personalMessageState.activeMessage?.takeIf { personalMessageState.isEnabled }
     val hasTopRightFocusableCard = cardMessage != null
     val resolvedWeatherFocusRequester = weatherFocusRequester ?: remember { FocusRequester() }
+    var previousFavoritePackages by remember { mutableStateOf<Set<String>>(emptySet()) }
+
+    LaunchedEffect(uiState.favoriteApps) {
+        val currentPackages = uiState.favoriteApps.map { it.packageName }.toSet()
+        if (HomeFavoritesFocusPolicy.shouldRestoreAfterFavoritesChange(
+                previousPackages = previousFavoritePackages,
+                currentPackages = currentPackages,
+            )
+        ) {
+            withFrameNanos { }
+            val fallbackTarget = if (currentPackages.isEmpty()) {
+                resolvedWeatherFocusRequester
+            } else {
+                firstFavoriteFocusRequester ?: resolvedWeatherFocusRequester
+            }
+            runCatching { fallbackTarget.requestFocus() }
+        }
+        previousFavoritePackages = currentPackages
+    }
 
     val hasDynamicScene = uiState.dynamicWallpaperUiState.isEnabled && uiState.dynamicWallpaperUiState.scene != null
     val materialLabelStyle = if (scheme.profile.isMaterial) {

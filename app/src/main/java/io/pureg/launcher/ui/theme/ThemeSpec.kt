@@ -83,6 +83,11 @@ data class PureGVisualScheme(
     val outline: Color,
     val outlineVariant: Color,
     val success: Color,
+    val onSuccess: Color = when {
+        profile == PureGDesignProfile.NOTHING_DOT && isDay -> Color(0xFFFFFFFF)
+        profile == PureGDesignProfile.NOTHING_DOT -> Color(0xFF111114)
+        else -> Color(0xFF052E16)
+    },
     val accent: Color,
     val displayFont: FontFamily,
     val headlineFont: FontFamily,
@@ -160,6 +165,15 @@ data class PureGVisualScheme(
     val notificationBadgeBg: Color = Color(0xFFDE3730),
     val notificationBadgeFg: Color = Color(0xFFFFFFFF),
 ) {
+    /** Tinta legível para ícones semânticos sobre [iconBadgeContainer] nos 3 temas. */
+    fun iconBadgeIconTint(accentColor: Color, isFocused: Boolean = false): Color = when {
+        isFocused -> itemFocusedText
+        profile.isGlass || profile.isNothing -> iconBadgeTint
+        accentColor == primary -> iconBadgeTint
+        accentColor == success && isDay -> onSuccess
+        else -> accentColor
+    }
+
     /** Fundo recomendado para painéis/folhas principais alinhado às tabelas oficiais do Stitch. */
     val sheetSurface: Color
         get() = when {
@@ -623,6 +637,10 @@ private fun enrichSchemeRuntimeTokens(scheme: PureGVisualScheme): PureGVisualSch
         profile.isGlass -> Color(0xFF30D158)
         else -> Color(0xFF22C55E)
     }
+    val resolvedOnSuccess = when {
+        isNothing -> if (isDay) Color(0xFFFFFFFF) else Color(0xFF111114)
+        else -> Color(0xFF052E16)
+    }
     val resolvedSuccessContainer = when {
         isNothing -> if (isDay) Color(0xFFE8E8EC) else Color(0xFF24242B)
         isDay -> Color(0x2422C55E)
@@ -782,6 +800,7 @@ private fun enrichSchemeRuntimeTokens(scheme: PureGVisualScheme): PureGVisualSch
         errorContainer = resolvedErrorContainer,
         onErrorContainer = resolvedOnErrorContainer,
         success = resolvedSuccess,
+        onSuccess = resolvedOnSuccess,
         successContainer = resolvedSuccessContainer,
         onSuccessContainer = resolvedOnSuccessContainer,
         warning = resolvedWarning,

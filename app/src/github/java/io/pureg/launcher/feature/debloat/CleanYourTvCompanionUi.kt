@@ -781,6 +781,8 @@ internal fun CompanionRestoreStockDialog(
     onFallbackToSystemPicker: () -> Unit,
     onClosedFocusRequester: FocusRequester? = null,
 ) {
+    val context = LocalContext.current
+    val restoreFailureMessage = stringResource(R.string.settings_action_unavailable)
     val scope = rememberCoroutineScope()
     val status by client.statusFlow.collectAsStateWithLifecycle()
     val firstActionRequester = remember { FocusRequester() }
@@ -835,9 +837,17 @@ internal fun CompanionRestoreStockDialog(
                         accentColor = scheme.secondary,
                         onClick = {
                             scope.launch {
-                                client.restoreStockLauncher(reenableDisabledPackages = true)
-                                close()
-                                onFallbackToSystemPicker()
+                                val restored = client.restoreStockLauncher(reenableDisabledPackages = true)
+                                if (restored) {
+                                    close()
+                                    onFallbackToSystemPicker()
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        restoreFailureMessage,
+                                        Toast.LENGTH_LONG,
+                                    ).show()
+                                }
                             }
                         },
                         modifier = Modifier.focusRequester(firstActionRequester),

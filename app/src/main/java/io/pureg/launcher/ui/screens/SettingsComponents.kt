@@ -347,7 +347,7 @@ internal fun SettingsActionCard(
         ) {
             val badgeShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(12.dp))
             val badgeBg = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.14f) else scheme.iconBadgeContainer
-            val badgeTint = if (isFocused) scheme.itemFocusedText else accentColor
+            val badgeTint = scheme.iconBadgeIconTint(accentColor = accentColor, isFocused = isFocused)
             Box(
                 modifier = Modifier
                     .size(34.dp)
@@ -515,8 +515,9 @@ internal fun SettingsToggleCard(
                     } else {
                         scheme.onSurfaceVariant
                     }
-                    checked -> scheme.success
-                    else -> scheme.primary
+                    else -> scheme.iconBadgeIconTint(
+                        accentColor = if (checked) scheme.success else scheme.primary,
+                    )
                 }
                 if (iconVector != null) {
                     Icon(
@@ -724,6 +725,7 @@ internal fun SettingsInfoCard(
 ) {
     val scheme = LocalPureGVisualScheme.current
     val cardShape = RoundedCornerShape(scheme.cardRadius)
+    val iconTint = scheme.iconBadgeIconTint(accentColor = accentColor)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = cardShape,
@@ -750,14 +752,14 @@ internal fun SettingsInfoCard(
                     Icon(
                         imageVector = iconVector,
                         contentDescription = null,
-                        tint = accentColor,
+                        tint = iconTint,
                         modifier = Modifier.size(20.dp),
                     )
                 } else if (iconRes != null) {
                     Icon(
                         painter = painterResource(iconRes),
                         contentDescription = null,
-                        tint = accentColor,
+                        tint = iconTint,
                         modifier = Modifier.size(20.dp),
                     )
                 }
