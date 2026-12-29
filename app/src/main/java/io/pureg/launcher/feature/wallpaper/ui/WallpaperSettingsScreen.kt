@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +28,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
@@ -44,10 +47,14 @@ import io.pureg.launcher.ui.components.PureGFilterChip
 import io.pureg.launcher.ui.components.ResolvedHorizontalFocusTargets
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.verticalFadingEdges
+import io.pureg.launcher.ui.glass.PureGSideSheet
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.screens.LocalSettingsTopBarFocusRequester
 import io.pureg.launcher.ui.screens.SettingsActionCard
 import io.pureg.launcher.ui.screens.SettingsToggleCard
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
+import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 import java.util.Locale
 
 /**
@@ -127,6 +134,8 @@ fun WallpaperSettingsScreen(
     }
 
     val topBarFocusRequester = LocalSettingsTopBarFocusRequester.current
+    var showRemovePhotoConfirmDialog by remember { mutableStateOf(false) }
+    val removePhotoCardFocusRequester = remember { FocusRequester() }
 
     val renderWallpaperCards: @Composable () -> Unit = {
         // 1. Ativar / Desativar Wallpaper Dinâmico
@@ -161,108 +170,61 @@ fun WallpaperSettingsScreen(
                 },
         )
 
-        // 1b. Estilo de fundo: Céu Dinâmico | Foto Personalizada
-        var expandCustomPhotoPicker by remember(uiState.sourceMode) { mutableStateOf(false) }
-        WallpaperChipRow(
-            title = stringResource(R.string.dw_source_mode_title),
-            options = WallpaperSourceMode.entries,
-            selectedOption = uiState.sourceMode,
-            labelProvider = { mode ->
-                when (mode) {
-                    WallpaperSourceMode.MINIMAL_SKY ->
-                        stringResource(R.string.dw_source_mode_minimal_sky)
-                    WallpaperSourceMode.CUSTOM_PHOTO ->
-                        stringResource(R.string.dw_source_mode_custom_photo)
-                }
-            },
-            onSelect = { selected ->
-                if (selected == WallpaperSourceMode.CUSTOM_PHOTO && uiState.customPhotoUpdatedAt == 0L) {
-                    expandCustomPhotoPicker = true
-                    onOpenCustomPhotoQrDialog()
-                } else {
-                    expandCustomPhotoPicker = false
-                    onWallpaperSourceModeChange(selected)
-                }
-            },
-            backToLeftFocusRequester = backToLeftFocusRequester,
-        )
-
-        // Perfil de animação (Automático / Animado / Estático): aplica-se aos Modos A e B
-        WallpaperChipRow(
-            title = stringResource(R.string.dw_sky_motion_title),
-            options = SkyMotionMode.entries,
-            selectedOption = uiState.skyMotionMode,
-            labelProvider = { mode ->
-                when (mode) {
-                    SkyMotionMode.AUTO -> stringResource(R.string.dw_sky_motion_auto)
-                    SkyMotionMode.ANIMATED -> stringResource(R.string.dw_sky_motion_animated)
-                    SkyMotionMode.STATIC -> stringResource(R.string.dw_sky_motion_static)
-                }
-            },
-            onSelect = onSkyMotionModeChange,
-            backToLeftFocusRequester = backToLeftFocusRequester,
-        )
-
-        // Controlos específicos de Foto Personalizada: visíveis apenas quando relevante
-        // (modo Foto Personalizada ativo ou escolha inicial de foto), mantendo Céu Dinâmico limpo.
-        val isCustomPhotoMode = uiState.sourceMode == WallpaperSourceMode.CUSTOM_PHOTO
-        val showCustomPhotoControls = isCustomPhotoMode || expandCustomPhotoPicker
-        if (showCustomPhotoControls) {
-            SettingsActionCard(
-                title = stringResource(R.string.dw_custom_photo_qr_title),
-                subtitle = stringResource(R.string.dw_custom_photo_qr_desc),
-                iconRes = R.drawable.ic_tv,
-                accentColor = scheme.primary,
-                onClick = onOpenCustomPhotoQrDialog,
-                modifier = Modifier.focusProperties {
-                    applyHorizontalFocus(
-                        layoutDirection = layoutDirection,
-                        start = backToLeftFocusRequester,
-                        end = FocusRequester.Cancel,
-                    )
+        // 1b. Estilo de fundo, movimento do céu e Foto Personalizada: visíveis apenas com Wallpaper Dinâmico ativo
+        if (uiState.isEnabled) {
+            var expandCustomPhotoPicker by remember(uiState.sourceMode) { mutableStateOf(false) }
+            WallpaperChipRow(
+                title = stringResource(R.string.dw_source_mode_title),
+                options = WallpaperSourceMode.entries,
+                selectedOption = uiState.sourceMode,
+                labelProvider = { mode ->
+                    when (mode) {
+                        WallpaperSourceMode.MINIMAL_SKY ->
+                            stringResource(R.string.dw_source_mode_minimal_sky)
+                        WallpaperSourceMode.CUSTOM_PHOTO ->
+                            stringResource(R.string.dw_source_mode_custom_photo)
+                    }
                 },
+                onSelect = { selected ->
+                    if (selected == WallpaperSourceMode.CUSTOM_PHOTO && uiState.customPhotoUpdatedAt == 0L) {
+                        expandCustomPhotoPicker = true
+                        onOpenCustomPhotoQrDialog()
+                    } else {
+                        expandCustomPhotoPicker = false
+                        onWallpaperSourceModeChange(selected)
+                    }
+                },
+                backToLeftFocusRequester = backToLeftFocusRequester,
             )
 
-            SettingsActionCard(
-                title = stringResource(R.string.dw_custom_photo_local_title),
-                subtitle = stringResource(R.string.dw_custom_photo_local_desc),
-                iconRes = R.drawable.ic_wallpaper,
-                onClick = onPickCustomPhotoLocal,
-                modifier = Modifier.focusProperties {
-                    applyHorizontalFocus(
-                        layoutDirection = layoutDirection,
-                        start = backToLeftFocusRequester,
-                        end = FocusRequester.Cancel,
-                    )
+            // Perfil de animação (Automático / Animado / Estático): aplica-se aos Modos A e B
+            WallpaperChipRow(
+                title = stringResource(R.string.dw_sky_motion_title),
+                options = SkyMotionMode.entries,
+                selectedOption = uiState.skyMotionMode,
+                labelProvider = { mode ->
+                    when (mode) {
+                        SkyMotionMode.AUTO -> stringResource(R.string.dw_sky_motion_auto)
+                        SkyMotionMode.ANIMATED -> stringResource(R.string.dw_sky_motion_animated)
+                        SkyMotionMode.STATIC -> stringResource(R.string.dw_sky_motion_static)
+                    }
                 },
+                onSelect = onSkyMotionModeChange,
+                backToLeftFocusRequester = backToLeftFocusRequester,
             )
 
-            val hasCustomPhoto = uiState.customPhotoUpdatedAt > 0L || isCustomPhotoMode
-            if (hasCustomPhoto) {
-                WallpaperChipRow(
-                    title = stringResource(R.string.dw_custom_photo_weather_title),
-                    options = CustomPhotoWeatherIntensity.entries,
-                    selectedOption = uiState.customPhotoWeatherIntensity,
-                    labelProvider = { intensity ->
-                        when (intensity) {
-                            CustomPhotoWeatherIntensity.OFF ->
-                                stringResource(R.string.dw_custom_photo_weather_off)
-                            CustomPhotoWeatherIntensity.SUBTLE ->
-                                stringResource(R.string.dw_custom_photo_weather_subtle)
-                            CustomPhotoWeatherIntensity.NORMAL ->
-                                stringResource(R.string.dw_custom_photo_weather_normal)
-                        }
-                    },
-                    onSelect = onCustomPhotoWeatherIntensityChange,
-                    backToLeftFocusRequester = backToLeftFocusRequester,
-                )
-
-                SettingsToggleCard(
-                    title = stringResource(R.string.dw_custom_photo_night_dimming_title),
-                    subtitle = stringResource(R.string.dw_custom_photo_night_dimming_desc),
-                    checked = uiState.customPhotoNightDimming,
-                    onCheckedChange = onCustomPhotoNightDimmingToggle,
-                    iconRes = R.drawable.ic_weather,
+            // Controlos específicos de Foto Personalizada: visíveis apenas quando relevante
+            // (modo Foto Personalizada ativo ou escolha inicial de foto), mantendo Céu Dinâmico limpo.
+            val isCustomPhotoMode = uiState.sourceMode == WallpaperSourceMode.CUSTOM_PHOTO
+            val showCustomPhotoControls = isCustomPhotoMode || expandCustomPhotoPicker
+            if (showCustomPhotoControls) {
+                SettingsActionCard(
+                    title = stringResource(R.string.dw_custom_photo_qr_title),
+                    subtitle = stringResource(R.string.dw_custom_photo_qr_desc),
+                    iconRes = R.drawable.ic_tv,
+                    accentColor = scheme.primary,
+                    showChevron = true,
+                    onClick = onOpenCustomPhotoQrDialog,
                     modifier = Modifier.focusProperties {
                         applyHorizontalFocus(
                             layoutDirection = layoutDirection,
@@ -273,11 +235,11 @@ fun WallpaperSettingsScreen(
                 )
 
                 SettingsActionCard(
-                    title = stringResource(R.string.dw_custom_photo_remove_title),
-                    subtitle = stringResource(R.string.dw_custom_photo_remove_desc),
-                    iconVector = Icons.Rounded.Delete,
-                    accentColor = scheme.error,
-                    onClick = onRemoveCustomPhoto,
+                    title = stringResource(R.string.dw_custom_photo_local_title),
+                    subtitle = stringResource(R.string.dw_custom_photo_local_desc),
+                    iconRes = R.drawable.ic_wallpaper,
+                    showChevron = true,
+                    onClick = onPickCustomPhotoLocal,
                     modifier = Modifier.focusProperties {
                         applyHorizontalFocus(
                             layoutDirection = layoutDirection,
@@ -286,6 +248,60 @@ fun WallpaperSettingsScreen(
                         )
                     },
                 )
+
+                val hasCustomPhoto = uiState.customPhotoUpdatedAt > 0L || isCustomPhotoMode
+                if (hasCustomPhoto) {
+                    WallpaperChipRow(
+                        title = stringResource(R.string.dw_custom_photo_weather_title),
+                        options = CustomPhotoWeatherIntensity.entries,
+                        selectedOption = uiState.customPhotoWeatherIntensity,
+                        labelProvider = { intensity ->
+                            when (intensity) {
+                                CustomPhotoWeatherIntensity.OFF ->
+                                    stringResource(R.string.dw_custom_photo_weather_off)
+                                CustomPhotoWeatherIntensity.SUBTLE ->
+                                    stringResource(R.string.dw_custom_photo_weather_subtle)
+                                CustomPhotoWeatherIntensity.NORMAL ->
+                                    stringResource(R.string.dw_custom_photo_weather_normal)
+                            }
+                        },
+                        onSelect = onCustomPhotoWeatherIntensityChange,
+                        backToLeftFocusRequester = backToLeftFocusRequester,
+                    )
+
+                    SettingsToggleCard(
+                        title = stringResource(R.string.dw_custom_photo_night_dimming_title),
+                        subtitle = stringResource(R.string.dw_custom_photo_night_dimming_desc),
+                        checked = uiState.customPhotoNightDimming,
+                        onCheckedChange = onCustomPhotoNightDimmingToggle,
+                        iconRes = R.drawable.ic_weather,
+                        modifier = Modifier.focusProperties {
+                            applyHorizontalFocus(
+                                layoutDirection = layoutDirection,
+                                start = backToLeftFocusRequester,
+                                end = FocusRequester.Cancel,
+                            )
+                        },
+                    )
+
+                    SettingsActionCard(
+                        title = stringResource(R.string.dw_custom_photo_remove_title),
+                        subtitle = stringResource(R.string.dw_custom_photo_remove_desc),
+                        iconVector = Icons.Rounded.Delete,
+                        accentColor = scheme.error,
+                        showChevron = false,
+                        onClick = { showRemovePhotoConfirmDialog = true },
+                        modifier = Modifier
+                            .focusRequester(removePhotoCardFocusRequester)
+                            .focusProperties {
+                                applyHorizontalFocus(
+                                    layoutDirection = layoutDirection,
+                                    start = backToLeftFocusRequester,
+                                    end = FocusRequester.Cancel,
+                                )
+                            },
+                    )
+                }
             }
         }
 
@@ -332,6 +348,101 @@ fun WallpaperSettingsScreen(
             }
         }
     }
+
+    if (showRemovePhotoConfirmDialog) {
+        RemoveCustomPhotoConfirmDialog(
+            onConfirm = {
+                showRemovePhotoConfirmDialog = false
+                onRemoveCustomPhoto()
+                firstItemFocusRequester.requestFocusAfterDismiss()
+            },
+            onDismiss = {
+                showRemovePhotoConfirmDialog = false
+            },
+            onClosedFocusRequester = removePhotoCardFocusRequester,
+        )
+    }
+}
+
+@Composable
+private fun RemoveCustomPhotoConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    onClosedFocusRequester: FocusRequester?,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val cancelFocus = remember { FocusRequester() }
+
+    fun close() {
+        onDismiss()
+        onClosedFocusRequester.requestFocusAfterDismiss()
+    }
+
+    LaunchedEffect(Unit) {
+        runCatching { cancelFocus.requestFocus() }
+    }
+
+    val confirmContent: @Composable ColumnScope.() -> Unit = {
+        Text(
+            text = stringResource(R.string.dw_custom_photo_remove_desc),
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = scheme.bodyFont,
+                fontSize = 14.sp,
+            ),
+            color = scheme.onSurfaceVariant,
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+        )
+    }
+
+    val confirmFooter: @Composable ColumnScope.() -> Unit = {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PureGFilterChip(
+                label = stringResource(R.string.dw_qr_dialog_cancel),
+                selected = false,
+                onClick = { close() },
+                modifier = Modifier.focusRequester(cancelFocus),
+            )
+            PureGFilterChip(
+                label = stringResource(R.string.remote_remap_remove_button),
+                selected = true,
+                onClick = onConfirm,
+            )
+        }
+    }
+
+    val title = stringResource(R.string.dw_custom_photo_remove_title)
+    when {
+        scheme.profile.isNothing -> NothingOverlayCardShell(
+            title = title,
+            onDismiss = { close() },
+            fillMaxSafeHeight = false,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = confirmFooter,
+            content = confirmContent,
+        )
+        scheme.profile.isGlass -> GlassOverlayCardShell(
+            title = title,
+            onDismiss = { close() },
+            fillMaxSafeHeight = false,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = confirmFooter,
+            content = confirmContent,
+        )
+        else -> PureGSideSheet(
+            title = title,
+            onDismiss = { close() },
+            fillMaxSafeHeight = false,
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = confirmFooter,
+            content = confirmContent,
+        )
+    }
 }
 
 @Composable
@@ -375,6 +486,7 @@ internal fun WallpaperWeatherCards(
         title = stringResource(R.string.dw_settings_city_title),
         subtitle = citySubtitle,
         iconRes = R.drawable.ic_weather,
+        showChevron = true,
         onClick = onOpenCityPicker,
         modifier = Modifier.focusProperties {
             applyHorizontalFocus(
@@ -407,6 +519,7 @@ internal fun WallpaperWeatherCards(
         } else {
             stringResource(R.string.dw_settings_sync_now_badge)
         },
+        showChevron = false,
         onClick = { if (!uiState.isSyncing) onRefreshNow() },
         modifier = Modifier.focusProperties {
             applyHorizontalFocus(

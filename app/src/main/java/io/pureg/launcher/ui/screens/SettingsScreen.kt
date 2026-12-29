@@ -150,9 +150,14 @@ internal object SettingsDetailPanePolicy {
  * Estrutura pura (testável) dos itens focáveis de **Continuar a Ver** na ordem final:
  * `Hero → Formato → Acesso READ_TV_LISTINGS → Canais → Serviços → Metadados (TMDB)`.
  */
-internal fun buildWatchNextFocusItems(serviceCount: Int): List<WatchNextFocusItem> = buildList {
-    add(WatchNextFocusItem(key = WatchNextFocusKeys.HERO, isFirstItem = true, isLastItem = false))
-    add(WatchNextFocusItem(key = WatchNextFocusKeys.CARD_FORMAT, isFirstItem = false, isLastItem = false))
+internal fun buildWatchNextFocusItems(
+    serviceCount: Int,
+    includeHero: Boolean = true,
+): List<WatchNextFocusItem> = buildList {
+    if (includeHero) {
+        add(WatchNextFocusItem(key = WatchNextFocusKeys.HERO, isFirstItem = true, isLastItem = false))
+    }
+    add(WatchNextFocusItem(key = WatchNextFocusKeys.CARD_FORMAT, isFirstItem = !includeHero, isLastItem = false))
     add(WatchNextFocusItem(key = WatchNextFocusKeys.ACCESS, isFirstItem = false, isLastItem = false))
     add(WatchNextFocusItem(key = WatchNextFocusKeys.CHANNELS, isFirstItem = false, isLastItem = false))
     repeat(serviceCount) { index ->

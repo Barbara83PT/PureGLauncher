@@ -29,9 +29,12 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.pureg.launcher.ui.theme.LocalNothingPalette
+import io.pureg.launcher.ui.theme.LocalPureGThemeMode
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.theme.NothingDotDensity
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
+import io.pureg.launcher.ui.theme.resolveNothingDotGridSpec
 
 /**
  * Tokens do tema **PureG Nothing** (Dot-Matrix Modular) derivados EXCLUSIVAMENTE dos tokens
@@ -72,17 +75,24 @@ internal fun nothingPanelShape(scheme: PureGVisualScheme): RoundedCornerShape =
     RoundedCornerShape(scheme.cardRadius)
 
 /**
- * Grelha *dot-matrix* `8.dp` a 6% sobre painéis/cartões Nothing — estritamente condicional a
+ * Grelha *dot-matrix* sobre painéis/cartões Nothing ligada à densidade real configurada em
+ * [LocalPureGThemeMode] (`KEY_NOTHING_DOT_DENSITY`) — estritamente condicional a
  * `!ultraLightActive` (Proteção RAM ≤ 2 GB). Zero alocações por frame (usa `drawWithCache`).
  */
+@Composable
 internal fun Modifier.nothingPanelDotGrid(
     ultraLightActive: Boolean,
     dotColor: Color,
-): Modifier = nothingDotMatrixBackground(
-    enabled = !ultraLightActive,
-    dotColor = dotColor,
-    spacingDp = 8.dp,
-)
+    density: NothingDotDensity = LocalPureGThemeMode.current.nothingDotDensity,
+): Modifier {
+    val gridSpec = resolveNothingDotGridSpec(density)
+    return nothingDotMatrixBackground(
+        enabled = !ultraLightActive,
+        dotColor = dotColor.copy(alpha = (dotColor.alpha * gridSpec.alphaMultiplier).coerceIn(0.02f, 0.30f)),
+        spacingDp = gridSpec.spacingDp,
+        dotRadiusDp = gridSpec.dotRadiusDp,
+    )
+}
 
 /** Ponto indicador Nothing (6–10dp) usado no foco, separador ativo e estado ON/crítico. */
 @Composable

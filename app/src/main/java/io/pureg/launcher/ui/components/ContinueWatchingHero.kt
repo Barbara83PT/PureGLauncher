@@ -92,20 +92,39 @@ object ContinueWatchingHeroLogic {
     const val BACKDROP_MAX_WIDTH_PX = 1920
     const val BACKDROP_MAX_HEIGHT_PX = 1080
 
+    fun supportsHeroBackdrop(profile: PureGDesignProfile): Boolean =
+        profile == PureGDesignProfile.GLASS_CRISTAL
+
     fun shouldShowHeroBackdrop(
         heroEnabled: Boolean,
         ultraLightActive: Boolean,
         activeItem: ContinueWatchingItem?,
+        profile: PureGDesignProfile = PureGDesignProfile.GLASS_CRISTAL,
     ): Boolean {
-        return heroEnabled && !ultraLightActive && activeItem != null
+        return supportsHeroBackdrop(profile) && heroEnabled && !ultraLightActive && activeItem != null
+    }
+
+    fun shouldFetchHeroBackdrop(
+        heroEnabled: Boolean,
+        ultraLightActive: Boolean,
+        tmdbEnrichmentEnabled: Boolean,
+        profile: PureGDesignProfile,
+        hasCandidate: Boolean,
+    ): Boolean {
+        return supportsHeroBackdrop(profile) &&
+            heroEnabled &&
+            !ultraLightActive &&
+            tmdbEnrichmentEnabled &&
+            hasCandidate
     }
 
     fun resolveBackdropUrl(
         heroEnabled: Boolean,
         ultraLightActive: Boolean,
         activeItem: ContinueWatchingItem?,
+        profile: PureGDesignProfile = PureGDesignProfile.GLASS_CRISTAL,
     ): String? {
-        if (!shouldShowHeroBackdrop(heroEnabled, ultraLightActive, activeItem)) return null
+        if (!shouldShowHeroBackdrop(heroEnabled, ultraLightActive, activeItem, profile)) return null
         return activeItem?.preferredHeroBackdropUrl
     }
 

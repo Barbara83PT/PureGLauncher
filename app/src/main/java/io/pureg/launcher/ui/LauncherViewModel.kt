@@ -1612,7 +1612,17 @@ class LauncherViewModel(
         item: ContinueWatchingItem,
     ): ContinueWatchingItem {
         val currentState = uiState.value
-        if (!currentState.tmdbEnrichmentEnabled) return item
+        val activeProfile = io.pureg.launcher.ui.theme.resolveDesignProfile(currentState.menuThemeMode)
+        if (!io.pureg.launcher.ui.components.ContinueWatchingHeroLogic.shouldFetchHeroBackdrop(
+                heroEnabled = currentState.continueWatchingHeroEnabled,
+                ultraLightActive = currentState.visualConfig.ultraLightActive,
+                tmdbEnrichmentEnabled = currentState.tmdbEnrichmentEnabled,
+                profile = activeProfile,
+                hasCandidate = true,
+            )
+        ) {
+            return item
+        }
         val token = currentState.tmdbReadAccessToken
         if (token.isBlank()) return item
         if (tmdbEnrichmentClient.isAuthCircuitOpen(token)) return item

@@ -117,11 +117,49 @@ internal object CleanYourTvBridgeParser {
             companionVersionName = bundle.getString(CleanYourTvBridgeContract.KEY_COMPANION_VERSION_NAME)
                 .orEmpty()
                 .ifBlank { base.companionVersionName },
-            companionVersionCode = bundle.getLong(
-                CleanYourTvBridgeContract.KEY_COMPANION_VERSION_CODE,
-                base.companionVersionCode,
+            companionVersionCode = readCompatibleVersionCode(
+                bundle = bundle,
+                key = CleanYourTvBridgeContract.KEY_COMPANION_VERSION_CODE,
+                fallback = base.companionVersionCode,
             ),
         )
+    }
+
+    /**
+     * Lê `companion_version_code` de forma compatível com `Long` (contrato atual) e fallback
+     * para `Int` (versões antigas do companion que gravavam `putInt` no `Bundle`).
+     */
+    internal fun readCompatibleVersionCode(
+        bundle: Bundle,
+        key: String = CleanYourTvBridgeContract.KEY_COMPANION_VERSION_CODE,
+        fallback: Long = 0L,
+    ): Long {
+        @Suppress("DEPRECATION")
+        val rawValue = runCatching { bundle.get(key) }.getOrNull()
+        val asLong = runCatching { bundle.getLong(key, Long.MIN_VALUE) }.getOrDefault(Long.MIN_VALUE)
+        val asInt = runCatching { bundle.getInt(key, Int.MIN_VALUE) }.getOrDefault(Int.MIN_VALUE)
+        return resolveCompatibleVersionCode(
+            rawValue = rawValue,
+            longFallback = asLong,
+            intFallback = asInt,
+            defaultValue = fallback,
+        )
+    }
+
+    internal fun resolveCompatibleVersionCode(
+        rawValue: Any?,
+        longFallback: Long = Long.MIN_VALUE,
+        intFallback: Int = Int.MIN_VALUE,
+        defaultValue: Long = 0L,
+    ): Long {
+        when (rawValue) {
+            is Long -> return rawValue
+            is Int -> return rawValue.toLong()
+            is Number -> return rawValue.toLong()
+        }
+        if (longFallback != Long.MIN_VALUE) return longFallback
+        if (intFallback != Int.MIN_VALUE) return intFallback.toLong()
+        return defaultValue
     }
 
     fun parseWatchNextBundle(bundle: Bundle?): WatchNextAdbResult? {

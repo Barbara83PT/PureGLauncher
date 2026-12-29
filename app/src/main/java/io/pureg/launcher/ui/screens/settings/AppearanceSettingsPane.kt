@@ -141,13 +141,15 @@ internal fun AppearanceSettingsPane(
                 onCheckedChange = onShowHomeAppLabels,
                 iconRes = R.drawable.ic_apps_grid,
             )
-            SettingsToggleCard(
-                title = stringResource(R.string.settings_dominant_icon_accent_title),
-                subtitle = stringResource(R.string.settings_dominant_icon_accent_desc),
-                checked = uiState.dominantIconAccentEnabled,
-                onCheckedChange = onDominantIconAccentEnabled,
-                iconRes = R.drawable.ic_apps_grid,
-            )
+            if (designProfile == PureGDesignProfile.MATERIAL_TONAL) {
+                SettingsToggleCard(
+                    title = stringResource(R.string.settings_dominant_icon_accent_title),
+                    subtitle = stringResource(R.string.settings_dominant_icon_accent_desc),
+                    checked = uiState.dominantIconAccentEnabled,
+                    onCheckedChange = onDominantIconAccentEnabled,
+                    iconRes = R.drawable.ic_apps_grid,
+                )
+            }
             SettingsToggleCard(
                 title = stringResource(R.string.settings_expressive_focus_scale_title),
                 subtitle = stringResource(R.string.settings_expressive_focus_scale_desc),

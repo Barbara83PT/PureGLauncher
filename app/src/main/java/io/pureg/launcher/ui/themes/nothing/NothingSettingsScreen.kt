@@ -310,13 +310,6 @@ internal fun NothingSettingsScreen(
                                 )
                                 if (isSelected || catFocused) {
                                     DotIndicator(color = tokens.focusDot, sizeDp = 6.dp)
-                                } else {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_chevron_right),
-                                        contentDescription = null,
-                                        tint = scheme.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp),
-                                    )
                                 }
                             }
                         }
@@ -398,6 +391,12 @@ internal fun NothingSettingsScreen(
                             if (androidFocused) {
                                 DotIndicator(color = tokens.focusDot, sizeDp = 6.dp)
                             }
+                            Icon(
+                                painter = painterResource(R.drawable.ic_chevron_right),
+                                contentDescription = null,
+                                tint = if (androidFocused) tokens.focusContent else scheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
                     }
                 }

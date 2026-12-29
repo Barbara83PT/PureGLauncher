@@ -395,14 +395,12 @@ fun GlassHomeDock(
 
                             if (moveMode == null) {
                                 item(key = "home_manage_favorites") {
-                                    val manageUpTarget = if (
-                                        hasTopRightCard &&
-                                        topRightCardFocusRequester != null
-                                    ) {
-                                        topRightCardFocusRequester
-                                    } else {
-                                        topBarFocusRequester
-                                    }
+                                    val manageUpTarget = GlassHomeDockFocusPolicy.resolveManageUpTarget(
+                                        hasTopRightCard = hasTopRightCard,
+                                        topRightCardTarget = topRightCardFocusRequester,
+                                        weatherTarget = weatherFocusRequester,
+                                        topBarTarget = topBarFocusRequester,
+                                    )
                                     GlassHomeDockManageCard(
                                         tokens = tokens,
                                         ultraLight = ultraLight,
@@ -430,6 +428,24 @@ fun GlassHomeDock(
 
 private fun isBeingMovedCard(moveMode: AppMoveModeState?, app: InstalledApp): Boolean =
     moveMode?.packageName == app.packageName
+
+/**
+ * Política pura (testável em JVM) de foco D-Pad `UP` no cartão `+ Gerir` do dock Glass:
+ * mantém consistência com os ícones do dock e não salta por cima do bloco Relógio/Meteorologia
+ * quando este está focável.
+ */
+internal object GlassHomeDockFocusPolicy {
+    fun <T> resolveManageUpTarget(
+        hasTopRightCard: Boolean,
+        topRightCardTarget: T?,
+        weatherTarget: T?,
+        topBarTarget: T?,
+    ): T? = if (hasTopRightCard && topRightCardTarget != null) {
+        topRightCardTarget
+    } else {
+        weatherTarget ?: topBarTarget
+    }
+}
 
 /**
  * Cartão `+ Gerir` do fim do dock Glass (preserva `testTag home_manage_favorites`).

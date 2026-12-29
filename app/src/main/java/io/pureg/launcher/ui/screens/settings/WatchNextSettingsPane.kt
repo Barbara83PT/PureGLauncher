@@ -19,6 +19,23 @@ import io.pureg.launcher.ui.screens.SettingsServiceToggleCard
 import io.pureg.launcher.ui.screens.SettingsToggleCard
 import io.pureg.launcher.ui.screens.settingsRightPanelItemFocus
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
+import io.pureg.launcher.ui.theme.PureGDesignProfile
+
+/**
+ * Política pura (testável em JVM) do cartão «Acesso a Continuar a Ver»:
+ * só exibe chevron (`>`) quando o toque abre efetivamente um pedido ou ecrã de permissões
+ * (nunca nos estados `Ativo` nem `Restrita`, onde não abre navegação).
+ */
+internal object WatchNextAccessCardPolicy {
+    fun shouldShowChevron(
+        hasListingPermission: Boolean,
+        isStandardOemRestricted: Boolean,
+        canRequestRuntimePermission: Boolean,
+    ): Boolean = !hasListingPermission && !isStandardOemRestricted && canRequestRuntimePermission
+
+    fun shouldShowHeroSetting(profile: PureGDesignProfile): Boolean =
+        profile == PureGDesignProfile.GLASS_CRISTAL
+}
 
 /**
  * Painel modular **Continuar a Ver** (`WATCH_NEXT`):
@@ -40,27 +57,50 @@ internal fun WatchNextSettingsPane(
 ) {
     val scheme = LocalPureGVisualScheme.current
     val dummyFirstRequester = remember { FocusRequester() }
+    val showHeroSetting = WatchNextAccessCardPolicy.shouldShowHeroSetting(scheme.profile)
 
-    // 1. Apresentação e Cartões (imagem full-bleed atrás da barra superior sempre ativa)
+    // 1. Apresentação e Cartões (Cinema Hero exclusivo do tema Glass)
     SettingsSectionGroup(
         title = stringResource(R.string.settings_acc_wn_hero_title),
         showTopDivider = false,
     ) {
-        SettingsToggleCard(
-            title = stringResource(R.string.settings_watch_next_hero_title),
-            subtitle = stringResource(R.string.settings_watch_next_hero_desc),
-            checked = uiState.continueWatchingHeroEnabled,
-            onCheckedChange = onContinueWatchingHeroToggle,
-            iconRes = R.drawable.ic_auto_awesome,
-            modifier = Modifier.settingsRightPanelItemFocus(
-                isFirstItem = true,
-                isLastItem = false,
-                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                activeCategoryRequester = activeCategoryRequester,
-                onFirstItemPlaced = onFirstItemPlaced,
-            ),
-        )
-        CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+        if (showHeroSetting) {
+            SettingsToggleCard(
+                title = stringResource(R.string.settings_watch_next_hero_title),
+                subtitle = stringResource(R.string.settings_watch_next_hero_desc),
+                checked = uiState.continueWatchingHeroEnabled,
+                onCheckedChange = onContinueWatchingHeroToggle,
+                iconRes = R.drawable.ic_auto_awesome,
+                modifier = Modifier.settingsRightPanelItemFocus(
+                    isFirstItem = true,
+                    isLastItem = false,
+                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                    activeCategoryRequester = activeCategoryRequester,
+                    onFirstItemPlaced = onFirstItemPlaced,
+                ),
+            )
+            CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
+                SettingsChipSelectorRow(
+                    title = stringResource(R.string.settings_watch_next_card_format_title),
+                    options = WatchNextCardFormat.entries,
+                    selectedOption = uiState.watchNextCardFormat,
+                    keySelector = { it.storedValue },
+                    labelProvider = { format ->
+                        when (format) {
+                            WatchNextCardFormat.LANDSCAPE ->
+                                stringResource(R.string.settings_watch_next_card_format_landscape)
+                            WatchNextCardFormat.POSTER ->
+                                stringResource(R.string.settings_watch_next_card_format_poster)
+                        }
+                    },
+                    onSelect = onWatchNextCardFormatChange,
+                    isFirstRow = false,
+                    isLastRow = false,
+                    rightPanelFirstItemRequester = dummyFirstRequester,
+                    activeCategoryRequester = activeCategoryRequester,
+                )
+            }
+        } else {
             SettingsChipSelectorRow(
                 title = stringResource(R.string.settings_watch_next_card_format_title),
                 options = WatchNextCardFormat.entries,
@@ -75,10 +115,11 @@ internal fun WatchNextSettingsPane(
                     }
                 },
                 onSelect = onWatchNextCardFormatChange,
-                isFirstRow = false,
+                isFirstRow = true,
                 isLastRow = false,
-                rightPanelFirstItemRequester = dummyFirstRequester,
+                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
                 activeCategoryRequester = activeCategoryRequester,
+                onFirstItemPlaced = onFirstItemPlaced,
             )
         }
     }
@@ -113,6 +154,11 @@ internal fun WatchNextSettingsPane(
                     else ->
                         stringResource(R.string.settings_watch_next_status_pending)
                 },
+                showChevron = WatchNextAccessCardPolicy.shouldShowChevron(
+                    hasListingPermission = watchNext.hasListingPermission,
+                    isStandardOemRestricted = isStandardOemRestricted,
+                    canRequestRuntimePermission = watchNext.canRequestRuntimePermission,
+                ),
                 onClick = onWatchNextRequestPermission,
             )
             SettingsToggleCard(
@@ -160,6 +206,7 @@ internal fun WatchNextSettingsPane(
                     hasToken -> stringResource(R.string.common_active)
                     else -> null
                 },
+                showChevron = true,
                 onClick = onOpenTmdbTokenDialog,
             )
             SettingsToggleCard(

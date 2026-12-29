@@ -52,6 +52,24 @@ import io.pureg.launcher.ui.themes.material.MaterialAppInfoSheet
 import io.pureg.launcher.ui.themes.nothing.NothingAppInfoSheet
 
 /**
+ * Resolve a instância mais recente de [InstalledApp] para o diálogo [AppInfoDialog],
+ * evitando congelar `isFavorite` / `isHidden` no snapshot capturado ao abrir o menu de contexto.
+ */
+internal fun resolveLiveAppInfoTarget(
+    fallback: InstalledApp?,
+    allVisibleApps: List<InstalledApp>,
+    hiddenApps: List<InstalledApp>,
+    favoriteApps: List<InstalledApp>,
+): InstalledApp? {
+    if (fallback == null) return null
+    val liveApp = allVisibleApps.firstOrNull { it.packageName == fallback.packageName }
+        ?: hiddenApps.firstOrNull { it.packageName == fallback.packageName }
+        ?: fallback
+    val isFavoriteNow = favoriteApps.any { it.packageName == liveApp.packageName }
+    return if (liveApp.isFavorite == isFavoriteNow) liveApp else liveApp.copy(isFavorite = isFavoriteNow)
+}
+
+/**
  * Info da App & Desinstalar (Stitch `info_da_app_desinstalar_*`): pacote/versão visíveis
  * quando disponíveis no modelo, ações Abrir/Favorito/Ocultar/Info do sistema e
  * desinstalação com confirmação via `ACTION_DELETE` padrão do sistema (callback).

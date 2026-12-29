@@ -836,30 +836,53 @@ val LocalPureGVisualScheme = compositionLocalOf {
 }
 
 /**
+ * Especificação resolvida da grelha dot-matrix do tema **PureG Nothing** a partir da
+ * preferência real [NothingDotDensity] guardada pelo utilizador.
+ */
+@Immutable
+data class NothingDotGridSpec(
+    val spacingDp: Dp,
+    val dotRadiusDp: Dp,
+    val alphaMultiplier: Float,
+)
+
+fun resolveNothingDotGridSpec(density: NothingDotDensity): NothingDotGridSpec =
+    NothingDotGridSpec(
+        spacingDp = density.spacingDp.dp,
+        dotRadiusDp = density.dotRadiusDp.dp,
+        alphaMultiplier = density.alphaMultiplier,
+    )
+
+/**
  * Fundo técnico em grelha de pontos (para o tema Nothing Dot) sem alocações por frame (`drawWithCache`).
- * Alinhado à especificação Stitch (`8dp` de espaçamento, `6%` opacidade) e
- * desligada automaticamente no Modo Ultra-Leve (RAM ≤ 2 GB).
+ * Lê a densidade real configurada em [LocalPureGThemeMode] (`KEY_NOTHING_DOT_DENSITY`) e
+ * desliga-se automaticamente no Modo Ultra-Leve (RAM ≤ 2 GB).
  */
 @Composable
 fun Modifier.nothingDotMatrixBackground(
     scheme: PureGVisualScheme,
-    spacingDp: Dp = 8.dp,
-): Modifier = nothingDotMatrixBackground(
-    enabled = scheme.profile == PureGDesignProfile.NOTHING_DOT &&
-        !LocalPerformanceProfile.current.ultraLightActive,
-    dotColor = scheme.onSurface.copy(alpha = 0.06f),
-    spacingDp = spacingDp,
-)
+    spacingDp: Dp? = null,
+): Modifier {
+    val gridSpec = resolveNothingDotGridSpec(LocalPureGThemeMode.current.nothingDotDensity)
+    return nothingDotMatrixBackground(
+        enabled = scheme.profile == PureGDesignProfile.NOTHING_DOT &&
+            !LocalPerformanceProfile.current.ultraLightActive,
+        dotColor = scheme.onSurface.copy(alpha = (0.06f * gridSpec.alphaMultiplier).coerceIn(0.02f, 0.25f)),
+        spacingDp = spacingDp ?: gridSpec.spacingDp,
+        dotRadiusDp = gridSpec.dotRadiusDp,
+    )
+}
 
 fun Modifier.nothingDotMatrixBackground(
     enabled: Boolean,
     dotColor: Color,
     spacingDp: Dp = 14.dp,
+    dotRadiusDp: Dp = 1.1.dp,
 ): Modifier {
     if (!enabled) return this
     return this.drawWithCache {
         val step = spacingDp.toPx().coerceAtLeast(8f)
-        val radius = 1.1.dp.toPx()
+        val radius = dotRadiusDp.toPx().coerceAtLeast(0.5f)
         val cols = (size.width / step).toInt() + 1
         val rows = (size.height / step).toInt() + 1
         val points = ArrayList<Offset>(cols * rows)

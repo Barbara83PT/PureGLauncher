@@ -195,6 +195,7 @@ internal fun CleanYourTvSettingsSectionContent(
                         null
                     },
                     subtitleMaxLines = Int.MAX_VALUE,
+                    showChevron = true,
                     onClick = { launchCleanYourTv(CleanYourTvBridgeContract.TAB_OVERVIEW) },
                     modifier = Modifier.settingsRightPanelItemFocus(
                         isFirstItem = true,
@@ -214,6 +215,7 @@ internal fun CleanYourTvSettingsSectionContent(
                     iconRes = R.drawable.ic_refresh,
                     accentColor = scheme.secondary,
                     subtitleMaxLines = Int.MAX_VALUE,
+                    showChevron = false,
                     onClick = {
                         if (!isBusy) {
                             scope.launch {
@@ -245,6 +247,7 @@ internal fun CleanYourTvSettingsSectionContent(
                         null
                     },
                     subtitleMaxLines = Int.MAX_VALUE,
+                    showChevron = false,
                     onClick = {
                         if (!isBusy) {
                             scope.launch {
@@ -280,6 +283,7 @@ internal fun CleanYourTvSettingsSectionContent(
                         null
                     },
                     subtitleMaxLines = Int.MAX_VALUE,
+                    showChevron = false,
                     onClick = {
                         if (!isBusy) {
                             scope.launch {
@@ -315,6 +319,7 @@ internal fun CleanYourTvSettingsSectionContent(
                     subtitle = installerGateway.releasesUrl,
                     iconRes = R.drawable.ic_tv_box,
                     accentColor = scheme.secondary,
+                    showChevron = true,
                     onClick = { showQrDialog = true },
                     modifier = Modifier.settingsRightPanelItemFocus(
                         isFirstItem = true,
@@ -368,6 +373,7 @@ internal fun CleanYourTvSettingsSectionContent(
                         subtitle = primarySubtitle,
                         iconRes = R.drawable.ic_shield_clean,
                         accentColor = if (isBusyPhase) scheme.error else scheme.primary,
+                        showChevron = false,
                         onClick = {
                             when {
                                 isBusyPhase -> installerGateway.cancelInstallFlow()
@@ -394,6 +400,7 @@ internal fun CleanYourTvSettingsSectionContent(
                     subtitle = stringResource(R.string.companion_show_qr_desc),
                     iconRes = R.drawable.ic_tv_box,
                     accentColor = scheme.secondary,
+                    showChevron = true,
                     onClick = { showQrDialog = true },
                     modifier = Modifier.settingsRightPanelItemFocus(
                         isFirstItem = !installerGateway.isDirectInstallSupported,

@@ -132,6 +132,7 @@ internal fun WallpaperLockSettingsPane(
                 } else {
                     null
                 },
+                showChevron = true,
                 onClick = {
                     if (!SystemIntentHelper.openDreamSettings(context)) {
                         onActionUnavailable()
@@ -142,6 +143,7 @@ internal fun WallpaperLockSettingsPane(
                 title = stringResource(R.string.screensaver_preview),
                 subtitle = stringResource(R.string.settings_screensaver_title),
                 iconRes = R.drawable.ic_tv,
+                showChevron = true,
                 onClick = onOpenScreensaverPreview,
             )
             SettingsToggleCard(

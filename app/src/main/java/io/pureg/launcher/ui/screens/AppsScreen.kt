@@ -185,6 +185,7 @@ fun AppsScreen(
         derivedStateOf { hiddenGridState.firstVisibleItemIndex }
     }
     val selectedFilterFocusRequester = remember { FocusRequester() }
+    val sortButtonFocusRequester = remember { FocusRequester() }
     val hiddenButtonFocusRequester = remember { FocusRequester() }
     val firstGridItemFocusRequester = remember { FocusRequester() }
     // Linha de filtros de Aplicações: dono do requester de descida da TopBar é o
@@ -351,14 +352,51 @@ fun AppsScreen(
             NothingAppsHeaderRow(appCount = uiState.allVisibleApps.size)
         }
 
-        // 1. Barra do Organizador simplificada: apenas o botão de Apps Ocultas à direita
+        // 1. Barra do Organizador compacta: atalho de Ordenação (Mais Usadas / A–Z / Manual) + botão de Apps Ocultas à direita
+        val organizerLayoutDirection = LocalLayoutDirection.current
+        val hasGridContent = (!showHiddenApps && gridEntries.isNotEmpty()) ||
+            (showHiddenApps && hiddenApps.isNotEmpty())
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.End,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         ) {
+            if (!showHiddenApps) {
+                OrganizerCompactControlButton(
+                    label = stringResource(uiState.appsSortOrder.labelRes),
+                    iconRes = R.drawable.ic_tune,
+                    onClick = {
+                        if (moveMode != null) {
+                            onFinishMoveMode()
+                        }
+                        onCycleSortOrder()
+                    },
+                    modifier = Modifier
+                        .then(
+                            if (gridEntries.isEmpty() && firstFilterFocusRequester != null) {
+                                Modifier.focusRequester(firstFilterFocusRequester)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .focusRequester(sortButtonFocusRequester)
+                        .focusProperties {
+                            if (topBarFocusRequester != null) {
+                                up = topBarFocusRequester
+                            }
+                            if (hasGridContent) {
+                                down = firstGridItemFocusRequester
+                            }
+                            applyHorizontalFocus(
+                                layoutDirection = organizerLayoutDirection,
+                                start = FocusRequester.Cancel,
+                                end = hiddenButtonFocusRequester,
+                            )
+                        },
+                )
+            }
             OrganizerHiddenAppsIconButton(
                 selected = showHiddenApps,
                 onClick = {
@@ -370,9 +408,7 @@ fun AppsScreen(
                 },
                 modifier = Modifier
                     .then(
-                        if (((!showHiddenApps && gridEntries.isEmpty()) || (showHiddenApps && hiddenApps.isEmpty())) &&
-                            firstFilterFocusRequester != null
-                        ) {
+                        if (showHiddenApps && hiddenApps.isEmpty() && firstFilterFocusRequester != null) {
                             Modifier.focusRequester(firstFilterFocusRequester)
                         } else {
                             Modifier
@@ -383,9 +419,14 @@ fun AppsScreen(
                         if (topBarFocusRequester != null) {
                             up = topBarFocusRequester
                         }
-                        if ((!showHiddenApps && gridEntries.isNotEmpty()) || (showHiddenApps && hiddenApps.isNotEmpty())) {
+                        if (hasGridContent) {
                             down = firstGridItemFocusRequester
                         }
+                        applyHorizontalFocus(
+                            layoutDirection = organizerLayoutDirection,
+                            start = if (!showHiddenApps) sortButtonFocusRequester else FocusRequester.Cancel,
+                            end = FocusRequester.Cancel,
+                        )
                     },
             )
         }
@@ -766,7 +807,7 @@ fun AppsScreen(
                                     contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                 ) { index, entry ->
                                     val firstRowUpModifier = if (index < gridCols) {
-                                        Modifier.focusProperties { up = hiddenButtonFocusRequester }
+                                        Modifier.focusProperties { up = sortButtonFocusRequester }
                                     } else {
                                         Modifier
                                     }
@@ -799,7 +840,7 @@ fun AppsScreen(
                                         contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                     ) { index, entry ->
                                         val firstRowUpModifier = if (index < iconMetrics.gridColumns) {
-                                            Modifier.focusProperties { up = hiddenButtonFocusRequester }
+                                            Modifier.focusProperties { up = sortButtonFocusRequester }
                                         } else {
                                             Modifier
                                         }
@@ -834,7 +875,7 @@ fun AppsScreen(
                                         contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                     ) { index, entry ->
                                         val firstRowUpModifier = if (index < dotCols) {
-                                            Modifier.focusProperties { up = hiddenButtonFocusRequester }
+                                            Modifier.focusProperties { up = sortButtonFocusRequester }
                                         } else {
                                             Modifier
                                         }
@@ -875,7 +916,7 @@ fun AppsScreen(
                             contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                         ) { index, entry ->
                             val baseRowMod = if (index < iconMetrics.gridColumns) {
-                                Modifier.focusProperties { up = hiddenButtonFocusRequester }
+                                Modifier.focusProperties { up = sortButtonFocusRequester }
                             } else {
                                 Modifier
                             }

@@ -58,6 +58,7 @@ internal fun GeneralSystemSettingsPane(
             title = stringResource(R.string.settings_language_title),
             subtitle = languageSummary,
             iconRes = R.drawable.ic_language,
+            showChevron = true,
             onClick = onOpenLanguageDialog,
             modifier = Modifier.settingsRightPanelItemFocus(
                 isFirstItem = true,
@@ -96,6 +97,7 @@ internal fun GeneralSystemSettingsPane(
                 iconRes = R.drawable.ic_remote,
                 accentColor = if (homeActive) scheme.secondary else scheme.primary,
                 trailingBadge = if (homeActive) stringResource(R.string.common_active) else null,
+                showChevron = true,
                 onClick = onOpenHomeButtonDialog,
             )
             SettingsActionCard(
@@ -103,12 +105,14 @@ internal fun GeneralSystemSettingsPane(
                 subtitle = stringResource(R.string.settings_remote_remap_desc),
                 iconRes = R.drawable.ic_remote,
                 accentColor = scheme.primary,
+                showChevron = true,
                 onClick = onOpenRemoteRemapDialog,
             )
             SettingsActionCard(
                 title = stringResource(R.string.settings_restore_stock_title),
                 subtitle = stringResource(R.string.settings_restore_stock_open_picker),
                 iconRes = R.drawable.ic_restore,
+                showChevron = true,
                 onClick = onOpenRestoreStockDialog,
             )
         }
@@ -131,6 +135,7 @@ internal fun GeneralSystemSettingsPane(
                 } else {
                     null
                 },
+                showChevron = true,
                 onClick = {
                     if (!SystemIntentHelper.openNotificationListenerSettings(context)) {
                         onActionUnavailable()

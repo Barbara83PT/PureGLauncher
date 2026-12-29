@@ -257,6 +257,18 @@ internal fun SettingsSectionGroup(
     }
 }
 
+/**
+ * Política pura (testável em JVM) de visibilidade da seta (`>`) em [SettingsActionCard]:
+ * só mostra chevron quando o cartão abre explicitamente um subpainel, diálogo/picker ou ecrã
+ * externo **e** está ativo (`enabled = true`).
+ */
+internal object SettingsActionCardPolicy {
+    fun shouldShowChevron(
+        showChevron: Boolean,
+        enabled: Boolean = true,
+    ): Boolean = showChevron && enabled
+}
+
 @Composable
 internal fun SettingsActionCard(
     title: String,
@@ -268,20 +280,24 @@ internal fun SettingsActionCard(
     accentColor: Color = LocalPureGVisualScheme.current.primary,
     trailingBadge: String? = null,
     subtitleMaxLines: Int = 2,
+    enabled: Boolean = true,
+    showChevron: Boolean = false,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val rowRadius = if (scheme.profile.isGlass) 16.dp else scheme.chipRadius
     val cardShape = RoundedCornerShape(rowRadius)
-    val titleColor = if (isFocused) scheme.itemFocusedText else scheme.onSurface
-    val subColor = if (isFocused) scheme.focusSubtext else scheme.onSurfaceVariant
+    val contentAlpha = if (enabled) 1f else 0.55f
+    val titleColor = (if (isFocused && enabled) scheme.itemFocusedText else scheme.onSurface).copy(alpha = contentAlpha)
+    val subColor = (if (isFocused && enabled) scheme.focusSubtext else scheme.onSurfaceVariant).copy(alpha = contentAlpha)
 
     val panelLayoutDirection = LocalLayoutDirection.current
     val fallbackCategoryRequester = LocalSettingsActiveCategoryFocusRequester.current
 
     Surface(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
@@ -396,12 +412,14 @@ internal fun SettingsActionCard(
                     modifier = Modifier.widthIn(max = 160.dp),
                 )
             }
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron_right),
-                contentDescription = null,
-                tint = subColor,
-                modifier = Modifier.size(20.dp),
-            )
+            if (SettingsActionCardPolicy.shouldShowChevron(showChevron = showChevron, enabled = enabled)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    tint = subColor,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
     }
 }

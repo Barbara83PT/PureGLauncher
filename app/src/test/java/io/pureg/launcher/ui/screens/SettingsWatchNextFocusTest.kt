@@ -95,6 +95,16 @@ class SettingsWatchNextFocusTest {
     }
 
     @Test
+    fun `fora de Glass o primeiro item e Formato de Cartoes sem Hero`() {
+        val items = buildWatchNextFocusItems(serviceCount = 1, includeHero = false)
+        assertEquals(WatchNextFocusKeys.CARD_FORMAT, items.first().key)
+        assertTrue(items.first().isFirstItem)
+        assertFalse(items.any { it.key == WatchNextFocusKeys.HERO })
+        assertEquals(WatchNextFocusKeys.ADVANCED_TMDB, items.last().key)
+        assertTrue(items.last().isLastItem)
+    }
+
+    @Test
     fun `cada item exceto o primeiro tem um item anterior para onde subir`() {
         listOf(0, 2, 5).forEach { serviceCount ->
             val items = buildWatchNextFocusItems(serviceCount = serviceCount)

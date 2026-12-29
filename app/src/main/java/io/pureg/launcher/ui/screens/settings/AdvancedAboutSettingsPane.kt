@@ -130,6 +130,7 @@ internal fun AdvancedAboutSettingsPane(
                     title = stringResource(R.string.settings_acc_debloat_title),
                     subtitle = stringResource(resolveBridgeSubtitleRes(uiState.debloatCapability)),
                     iconRes = R.drawable.ic_verified_user,
+                    showChevron = true,
                     onClick = onOpenDebloatSheet,
                     modifier = Modifier.focusRequester(bridgeAnchorFocusRequester),
                 )
@@ -153,6 +154,7 @@ internal fun AdvancedAboutSettingsPane(
                     iconRes = R.drawable.ic_message_envelope,
                     accentColor = if (hasUrl) scheme.secondary else scheme.primary,
                     trailingBadge = if (hasUrl) stringResource(R.string.common_active) else null,
+                    showChevron = true,
                     onClick = onOpenPersonalMessageUrlDialog,
                 )
             }
@@ -164,6 +166,7 @@ internal fun AdvancedAboutSettingsPane(
                 subtitle = stringResource(R.string.settings_clear_cache_restart_desc),
                 iconRes = R.drawable.ic_shield_clean,
                 accentColor = if (scheme.profile.isNothing) scheme.onSurfaceVariant else scheme.tertiary,
+                showChevron = false,
                 onClick = {
                     cacheScope.launch {
                         withContext(Dispatchers.IO) {
@@ -234,6 +237,7 @@ internal fun AdvancedAboutSettingsPane(
                     iconRes = R.drawable.ic_refresh,
                     accentColor = if (hasUpdate) scheme.secondary else scheme.primary,
                     trailingBadge = trailingBadge,
+                    showChevron = true,
                     onClick = onOpenUpdaterDialog,
                     modifier = Modifier.focusRequester(updaterAnchorFocusRequester),
                 )
@@ -307,6 +311,7 @@ internal fun AdvancedAboutSettingsPane(
                     iconVector = Icons.Rounded.Favorite,
                     accentColor = if (scheme.profile.isNothing) scheme.onSurfaceVariant else scheme.accent,
                     trailingBadge = "€ / $",
+                    showChevron = true,
                     onClick = onOpenDonationDialog,
                     modifier = Modifier
                         .focusRequester(donationAnchorFocusRequester)
@@ -324,6 +329,7 @@ internal fun AdvancedAboutSettingsPane(
                 subtitle = stringResource(R.string.about_privacy_policy_card_desc),
                 iconVector = Icons.Rounded.Info,
                 trailingBadge = stringResource(R.string.about_privacy_policy_open_badge),
+                showChevron = true,
                 onClick = onOpenPrivacyPolicyDialog,
                 modifier = Modifier
                     .focusRequester(aboutAnchorFocusRequester)

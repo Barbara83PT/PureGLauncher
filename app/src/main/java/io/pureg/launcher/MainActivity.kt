@@ -784,7 +784,12 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                val infoTarget = appInfoTarget
+                val infoTarget = io.pureg.launcher.ui.components.resolveLiveAppInfoTarget(
+                    fallback = appInfoTarget,
+                    allVisibleApps = uiState.allVisibleApps,
+                    hiddenApps = uiState.appsByCategory[io.pureg.launcher.feature.apps.AppCategory.HIDDEN].orEmpty(),
+                    favoriteApps = uiState.favoriteApps,
+                )
                 if (infoTarget != null) {
                     val infoVersion by produceState<String?>(initialValue = null, key1 = infoTarget.packageName) {
                         value = withContext(Dispatchers.IO) {
@@ -1615,6 +1620,8 @@ private fun PureGLauncherShell(
                 isVpnActive = isVpnActiveTopBar,
                 isWatchNextEdgeToEdge = isEdgeToEdgeWatchNext &&
                     uiState.continueWatchingHeroEnabled &&
+                    io.pureg.launcher.ui.theme.resolveDesignProfile(uiState.menuThemeMode) ==
+                        io.pureg.launcher.ui.theme.PureGDesignProfile.GLASS_CRISTAL &&
                     uiState.watchNextShelves.isNotEmpty() &&
                     !uiState.visualConfig.ultraLightActive,
                 hasAvailableUpdateBadge = uiState.startupUpdateNotice.isUpdateAvailable,

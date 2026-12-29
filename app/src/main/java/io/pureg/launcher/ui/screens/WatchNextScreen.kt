@@ -143,14 +143,17 @@ fun WatchNextScreen(
         topBarFocusRequester
     }
 
+    val scheme = LocalPureGVisualScheme.current
     val candidateProgram = focusedProgram ?: shelves.firstOrNull()?.items?.firstOrNull()
-    val heroEnabled = uiState.continueWatchingHeroEnabled
+    val heroSupportedForTheme = ContinueWatchingHeroLogic.supportsHeroBackdrop(scheme.profile)
+    val heroEnabled = uiState.continueWatchingHeroEnabled && heroSupportedForTheme
     val ultraLightActive = performanceProfile.ultraLightActive
 
     LaunchedEffect(
         candidateProgram?.id,
         heroEnabled,
         ultraLightActive,
+        scheme.profile,
         uiState.continueWatchingItems,
         uiState.tmdbEnrichmentEnabled,
     ) {
@@ -167,25 +170,33 @@ fun WatchNextScreen(
             delay(ContinueWatchingHeroLogic.FOCUS_DEBOUNCE_MS)
         }
         activeHeroItem = baseItem
-        if (uiState.tmdbEnrichmentEnabled) {
+        if (ContinueWatchingHeroLogic.shouldFetchHeroBackdrop(
+                heroEnabled = uiState.continueWatchingHeroEnabled,
+                ultraLightActive = ultraLightActive,
+                tmdbEnrichmentEnabled = uiState.tmdbEnrichmentEnabled,
+                profile = scheme.profile,
+                hasCandidate = true,
+            )
+        ) {
             val enriched = runSuspendCatching { onEnrichContinueWatching(baseItem) }.getOrDefault(baseItem)
             activeHeroItem = enriched
         }
     }
 
     val showHero = ContinueWatchingHeroLogic.shouldShowHeroBackdrop(
-        heroEnabled = heroEnabled,
+        heroEnabled = uiState.continueWatchingHeroEnabled,
         ultraLightActive = ultraLightActive,
         activeItem = activeHeroItem,
+        profile = scheme.profile,
     )
     val heroBackdropUrl = ContinueWatchingHeroLogic.resolveBackdropUrl(
-        heroEnabled = heroEnabled,
+        heroEnabled = uiState.continueWatchingHeroEnabled,
         ultraLightActive = ultraLightActive,
         activeItem = activeHeroItem,
+        profile = scheme.profile,
     )
 
-    val scheme = LocalPureGVisualScheme.current
-    // Nothing: ecrã técnico plano (sem backdrop cinematográfico) — fundo é a grelha dot-matrix.
+    // Nothing e Material: sem backdrop cinematográfico (exclusivo de Glass).
     val isDarkCinemaBackdrop = showHero && shelves.isNotEmpty() && !scheme.isDay &&
         scheme.profile != PureGDesignProfile.NOTHING_DOT
 

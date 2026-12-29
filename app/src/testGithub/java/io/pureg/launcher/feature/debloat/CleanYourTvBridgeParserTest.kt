@@ -112,4 +112,49 @@ class CleanYourTvBridgeParserTest {
         assertTrue(bridgeUiSrc.contains("subtitleMaxLines = Int.MAX_VALUE"))
         assertTrue(bridgeUiSrc.contains("bottom = 28.dp"))
     }
+
+    @Test
+    fun `resolveCompatibleVersionCode aceita Long e faz fallback seguro para Int`() {
+        assertEquals(
+            1015L,
+            CleanYourTvBridgeParser.resolveCompatibleVersionCode(
+                rawValue = 1015L,
+                defaultValue = 0L,
+            ),
+        )
+        assertEquals(
+            1011L,
+            CleanYourTvBridgeParser.resolveCompatibleVersionCode(
+                rawValue = 1011,
+                defaultValue = 0L,
+            ),
+        )
+        assertEquals(
+            2004L,
+            CleanYourTvBridgeParser.resolveCompatibleVersionCode(
+                rawValue = null,
+                longFallback = 2004L,
+                intFallback = Int.MIN_VALUE,
+                defaultValue = 0L,
+            ),
+        )
+        assertEquals(
+            1011L,
+            CleanYourTvBridgeParser.resolveCompatibleVersionCode(
+                rawValue = null,
+                longFallback = Long.MIN_VALUE,
+                intFallback = 1011,
+                defaultValue = 0L,
+            ),
+        )
+        assertEquals(
+            99L,
+            CleanYourTvBridgeParser.resolveCompatibleVersionCode(
+                rawValue = null,
+                longFallback = Long.MIN_VALUE,
+                intFallback = Int.MIN_VALUE,
+                defaultValue = 99L,
+            ),
+        )
+    }
 }
