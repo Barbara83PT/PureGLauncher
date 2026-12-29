@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Technisches Graphit</string>
     <string name="settings_static_wp_glass_alpine">Alpensee (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Atmosphärisch (Glass)</string>
-    <string name="settings_nothing_density_title">Punktmatrix-Dichte</string>
-    <string name="settings_nothing_density_fine">Fein</string>
-    <string name="settings_nothing_density_balanced">Ausgewogen</string>
-    <string name="settings_nothing_density_compact">Kompakt</string>
     <string name="settings_nothing_dot_clock_title">5×7-Punktmatrix-Uhr auf Startseite</string>
     <string name="settings_nothing_dot_clock_desc">Zeigt die Startseiten-Uhr als leichte 5×7-Punktmatrix bei aktivem PureG Nothing</string>
     <string name="nothing_menu_dpad_nav">D-PAD ↑↓ durchsuchen</string>

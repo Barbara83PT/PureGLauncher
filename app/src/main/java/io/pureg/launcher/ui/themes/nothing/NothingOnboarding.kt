@@ -93,10 +93,6 @@ internal fun NothingOnboardingCard(
                 .clip(panelShape)
                 .background(scheme.surface, panelShape)
                 .border(BorderStroke(1.dp, scheme.sheetBorder), panelShape)
-                .nothingPanelDotGrid(
-                    ultraLightActive = ultraLight,
-                    dotColor = scheme.onSurface.copy(alpha = 0.06f),
-                )
                 .padding(
                     horizontal = if (isCompactWidth) 14.dp else 20.dp,
                     vertical = if (isCompactHeight) 12.dp else 16.dp,
@@ -263,10 +259,6 @@ internal fun NothingOnboardingCard(
                             .border(
                                 BorderStroke(1.dp, scheme.sheetBorder),
                                 nothingPanelShape(scheme),
-                            )
-                            .nothingPanelDotGrid(
-                                ultraLightActive = ultraLight,
-                                dotColor = scheme.onSurface.copy(alpha = 0.06f),
                             )
                             .padding(horizontal = 10.dp, vertical = 10.dp),
                     ) {

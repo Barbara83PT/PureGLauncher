@@ -76,7 +76,6 @@ import io.pureg.launcher.ui.themes.glass.GlassTvOsTokens
 import io.pureg.launcher.ui.themes.glass.glassTvOsSurface
 import io.pureg.launcher.ui.themes.glass.rememberGlassTvOsTokens
 import io.pureg.launcher.ui.themes.nothing.DotIndicator
-import io.pureg.launcher.ui.themes.nothing.nothingPanelDotGrid
 import io.pureg.launcher.ui.themes.nothing.nothingPanelShape
 import io.pureg.launcher.ui.themes.nothing.rememberNothingDotTokens
 import java.time.LocalDate
@@ -173,16 +172,6 @@ fun WeatherForecastSideSheet(
             .fillMaxSize()
             .focusGroup()
             .background(backdropScrimColor)
-            .then(
-                if (isNothing) {
-                    Modifier.nothingPanelDotGrid(
-                        ultraLightActive = ultraLight,
-                        dotColor = scheme.onSurface.copy(alpha = 0.05f),
-                    )
-                } else {
-                    Modifier
-                },
-            )
             .padding(horizontal = 48.dp, vertical = 27.dp),
     ) {
         Column(

@@ -3,7 +3,31 @@ package io.pureg.launcher.feature.updater
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.focus.FocusRequester
+import io.pureg.launcher.ui.navigation.SettingsSection
 import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * Política de estabilidade do subpainel inline de Atualizações (Definições → Avançado & Sobre):
+ * - A seleção automática por foco D-Pad da barra lateral nunca muda a categoria enquanto o
+ *   subpainel está aberto (evita fecho involuntário por `autoSelectOnFocus`);
+ * - Só uma navegação explícita do utilizador para outra categoria fecha o subpainel;
+ * - `BACK`/Voltar explícito é a única via normal de fecho (além do fecho explícito da ação).
+ */
+internal object UpdaterInlinePanePolicy {
+    const val BACK_CHIP_GRACE_MS: Long = 300L
+
+    fun shouldAcceptAutoCategorySelection(isInlinePaneOpen: Boolean): Boolean = !isInlinePaneOpen
+
+    fun shouldCloseOnExplicitNavigation(
+        isInlinePaneOpen: Boolean,
+        targetSection: SettingsSection,
+    ): Boolean = isInlinePaneOpen && targetSection != SettingsSection.ADVANCED_ABOUT
+
+    fun shouldIgnoreImmediateBackChipDismiss(
+        elapsedSinceOpenMs: Long,
+        graceMs: Long = BACK_CHIP_GRACE_MS,
+    ): Boolean = elapsedSinceOpenMs in 0L until graceMs
+}
 
 /**
  * Regras puras para formatar resumos de versão do atualizador sem redundância

@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Технічний графіт</string>
     <string name="settings_static_wp_glass_alpine">Альпійське озеро (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Атмосферний (Glass)</string>
-    <string name="settings_nothing_density_title">Щільність точкової матриці</string>
-    <string name="settings_nothing_density_fine">Дрібна</string>
-    <string name="settings_nothing_density_balanced">Збалансована</string>
-    <string name="settings_nothing_density_compact">Компактна</string>
     <string name="settings_nothing_dot_clock_title">Точковий годинник 5×7 на Головній</string>
     <string name="settings_nothing_dot_clock_desc">Відображає годинник на Головній у вигляді легкої точкової матриці 5×7, коли активна тема PureG Nothing</string>
     <string name="nothing_menu_dpad_nav">D-PAD ↑↓ навігація</string>

@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">तकनीकी ग्रेफ़ाइट</string>
     <string name="settings_static_wp_glass_alpine">अल्पाइन झील (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">वायुमंडलीय (Glass)</string>
-    <string name="settings_nothing_density_title">डॉट-मैट्रिक्स घनत्व</string>
-    <string name="settings_nothing_density_fine">सूक्ष्म</string>
-    <string name="settings_nothing_density_balanced">संतुलित</string>
-    <string name="settings_nothing_density_compact">कॉम्पैक्ट</string>
     <string name="settings_nothing_dot_clock_title">होम पर 5×7 डॉट-मैट्रिक्स घड़ी</string>
     <string name="settings_nothing_dot_clock_desc">PureG Nothing सक्रिय होने पर होम घड़ी को हल्के 5×7 डॉट-मैट्रिक्स के रूप में दिखाता है</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ ब्राउज़ करें</string>

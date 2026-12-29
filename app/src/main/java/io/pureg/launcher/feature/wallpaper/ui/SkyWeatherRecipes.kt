@@ -1311,18 +1311,29 @@ internal fun DrawScope.drawActiveShootingStar(
     )
 }
 
-/** Dimensões compactas e naturais do Sol (~25%–26% menores face às escalas anteriores 360/500/38). */
-internal const val SUN_DAY_BASE_SIDE_PX = 270f
-internal const val SUN_GOLDEN_BASE_SIDE_PX = 368f
-internal const val SUN_CORE_BASE_RADIUS_PX = 28.5f
-internal const val SUN_DAY_SPRITE_ALPHA = 0.88f
-internal const val SUN_GOLDEN_SPRITE_ALPHA = 0.78f
+/**
+ * Escala unificada do Sol (a mesma usada na Home e no `PureGDreamService`):
+ * disco grande e luminoso de dia (360 px), hora dourada (520 px) e núcleo incandescente (40 px).
+ */
+internal const val SUN_DAY_BASE_SIDE_PX = 360f
+internal const val SUN_GOLDEN_BASE_SIDE_PX = 520f
+internal const val SUN_CORE_BASE_RADIUS_PX = 40f
+internal const val SUN_DAY_SPRITE_ALPHA = 1.0f
+internal const val SUN_GOLDEN_SPRITE_ALPHA = 1.0f
 
 /** Períodos lentos e dessincronizados da dupla corona DSLR (apenas `Animado > 2 GB`). */
 internal const val SUN_INNER_CORONA_PERIOD_SEC = 10.2f
 internal const val SUN_OUTER_CORONA_PERIOD_SEC = 16.2f
 internal const val SUN_INNER_CORONA_BASE_RADIUS_PX = 235f
-internal const val SUN_OUTER_CORONA_BASE_RADIUS_PX = 560f
+internal const val SUN_OUTER_CORONA_BASE_RADIUS_PX = 380f
+
+/** Fatores partilhados da escala solar entre Home (`MinimalSkyWallpaperLayer`) e DreamService. */
+internal fun resolveSunDiscScale(elevationNorm: Float): Float = 1.14f - elevationNorm * 0.24f
+
+internal fun resolveSunCoreScale(elevationNorm: Float): Float = 1.18f - elevationNorm * 0.26f
+
+internal fun resolveSunHaloRadiusPx(refScale: Float, elevationNorm: Float): Float =
+    SUN_OUTER_CORONA_BASE_RADIUS_PX * refScale * (1.28f - elevationNorm * 0.34f)
 
 /** Paragens exponenciais DSLR suaves (0..1) usadas nas duas coronas concêntricas. */
 internal val SUN_CORONA_EXPONENTIAL_STOPS: List<Float> = listOf(0.00f, 0.15f, 0.35f, 0.62f, 1.00f)
@@ -1342,14 +1353,13 @@ internal val MOON_SPRITE_MASK_COLORS = intArrayOf(
     0x00000000,
 )
 
-// Máscara exponencial suave desde o centro para dissolver o rebordo circular do sprite dourado
-private val SUN_SPRITE_MASK_STOPS = floatArrayOf(0.00f, 0.12f, 0.24f, 0.40f, 0.62f, 0.90f)
+// Máscara circular suave que preserva todo o disco/glow solar (até 0.80 do raio) e dissolve
+// apenas os cantos exteriores do sprite (`0.94 → 0.995`), mantendo paridade com o DreamService.
+private val SUN_SPRITE_MASK_STOPS = floatArrayOf(0.00f, 0.80f, 0.94f, 0.995f)
 private val SUN_SPRITE_MASK_COLORS = intArrayOf(
     0xFF000000.toInt(),
-    0xBC000000.toInt(), // alpha 188
-    0x66000000,         // alpha 102
-    0x2C000000,         // alpha 44
-    0x0C000000,         // alpha 12
+    0xFF000000.toInt(),
+    0x99000000.toInt(), // alpha 153
     0x00000000,
 )
 

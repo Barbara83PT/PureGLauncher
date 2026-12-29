@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">工业石墨</string>
     <string name="settings_static_wp_glass_alpine">高山湖泊 (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">大气光影 (Glass)</string>
-    <string name="settings_nothing_density_title">点阵密度</string>
-    <string name="settings_nothing_density_fine">精细</string>
-    <string name="settings_nothing_density_balanced">均衡</string>
-    <string name="settings_nothing_density_compact">紧凑</string>
     <string name="settings_nothing_dot_clock_title">主页 5×7 点阵时钟</string>
     <string name="settings_nothing_dot_clock_desc">启用 PureG Nothing 主题时，以轻量 5×7 点阵绘制主页时钟</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ 浏览</string>

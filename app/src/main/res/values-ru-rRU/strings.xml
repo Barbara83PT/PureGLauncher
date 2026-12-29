@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Технический графит</string>
     <string name="settings_static_wp_glass_alpine">Альпийское озеро (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Атмосферный (Glass)</string>
-    <string name="settings_nothing_density_title">Плотность точечной матрицы</string>
-    <string name="settings_nothing_density_fine">Мелкая</string>
-    <string name="settings_nothing_density_balanced">Сбалансированная</string>
-    <string name="settings_nothing_density_compact">Компактная</string>
     <string name="settings_nothing_dot_clock_title">Точечные часы 5×7 на Главной</string>
     <string name="settings_nothing_dot_clock_desc">Отображает часы на Главной в виде лёгкой точечной матрицы 5×7 при активной теме PureG Nothing</string>
     <string name="nothing_menu_dpad_nav">D-PAD ↑↓ навигация</string>

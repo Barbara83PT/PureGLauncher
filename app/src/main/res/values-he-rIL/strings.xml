@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">גרפיט טכני</string>
     <string name="settings_static_wp_glass_alpine">אגם אלפיני (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">אטמוספירי (Glass)</string>
-    <string name="settings_nothing_density_title">צפיפות מטריצת נקודות</string>
-    <string name="settings_nothing_density_fine">עדינה</string>
-    <string name="settings_nothing_density_balanced">מאוזנת</string>
-    <string name="settings_nothing_density_compact">צפופה</string>
     <string name="settings_nothing_dot_clock_title">שעון מטריצת נקודות 5×7 בבית</string>
     <string name="settings_nothing_dot_clock_desc">מצייר את שעון מסך הבית כמטריצת נקודות 5×7 קלה כאשר PureG Nothing פעיל</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ ניווט</string>

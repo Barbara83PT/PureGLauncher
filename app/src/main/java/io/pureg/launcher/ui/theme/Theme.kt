@@ -2,8 +2,6 @@ package io.pureg.launcher.ui.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.tv.material3.MaterialTheme
@@ -15,14 +13,6 @@ import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-
-@Immutable
-data class PureGThemeModeState(
-    val menuThemeMode: MenuThemeMode = MenuThemeMode.GOOGLE_TV,
-    val nothingDotDensity: NothingDotDensity = NothingDotDensity.FINE,
-)
-
-val LocalPureGThemeMode = compositionLocalOf { PureGThemeModeState(menuThemeMode = MenuThemeMode.GOOGLE_TV) }
 
 /** Controla se o relógio Dot-Matrix 5×7 no Início está ativo quando PureG Nothing está selecionado. */
 val LocalNothingDotMatrixClockEnabled = staticCompositionLocalOf { true }
@@ -83,7 +73,6 @@ private fun buildPureGColorScheme(scheme: PureGVisualScheme) = if (scheme.isDay)
 fun PureGTheme(
     performanceProfile: DeviceMemoryProfile,
     menuThemeMode: MenuThemeMode = MenuThemeMode.GOOGLE_TV,
-    nothingDotDensity: NothingDotDensity = NothingDotDensity.FINE,
     nothingDotMatrixClockEnabled: Boolean = true,
     dayPeriod: DayPeriod = DayPeriod.DAY,
     expressiveFocusScaleEnabled: Boolean = true,
@@ -115,12 +104,6 @@ fun PureGTheme(
         }
     }
 
-    val themeModeState = remember(menuThemeMode, nothingDotDensity) {
-        PureGThemeModeState(
-            menuThemeMode = menuThemeMode,
-            nothingDotDensity = nothingDotDensity,
-        )
-    }
     val nothingPalette = remember(dayPeriod) {
         resolveNothingPalette(period = dayPeriod)
     }
@@ -143,7 +126,6 @@ fun PureGTheme(
     CompositionLocalProvider(
         LocalPerformanceProfile provides performanceProfile,
         LocalExpressiveVisualConfig provides effectiveVisualConfig,
-        LocalPureGThemeMode provides themeModeState,
         LocalNothingPalette provides nothingPalette,
         LocalNothingDotMatrixClockEnabled provides nothingDotMatrixClockEnabled,
         LocalGlassPalette provides resolvedGlassPalette,

@@ -14,7 +14,6 @@ import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.NothingDotDensity
 
 /**
  * Preferências persistentes da PureG Launcher.
@@ -24,7 +23,6 @@ data class LauncherPreferences(
     val memoryProfileMode: MemoryProfileMode = MemoryProfileMode.AUTO,
     val preferredLanguageTag: String = SYSTEM_LANGUAGE_TAG,
     val menuThemeMode: MenuThemeMode = MenuThemeMode.GOOGLE_TV,
-    val nothingDotDensity: NothingDotDensity = NothingDotDensity.FINE,
     val nothingDotMatrixClockEnabled: Boolean = true,
     val glassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
     val appIconShape: AppIconShape = AppIconShape.BANNER,

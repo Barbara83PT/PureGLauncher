@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -404,6 +406,8 @@ fun GlassHomeDock(
                                     GlassHomeDockManageCard(
                                         tokens = tokens,
                                         ultraLight = ultraLight,
+                                        iconMetrics = iconMetrics,
+                                        showLabels = showLabels,
                                         onClick = onBrowseApps,
                                         modifier = Modifier.focusProperties {
                                             if (manageUpTarget != null) {
@@ -454,69 +458,80 @@ internal object GlassHomeDockFocusPolicy {
 private fun GlassHomeDockManageCard(
     tokens: GlassTvOsTokens,
     ultraLight: Boolean,
+    iconMetrics: AppIconMetrics,
+    showLabels: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
     var isFocused by remember { mutableStateOf(false) }
     val label = stringResource(R.string.home_favorites_manage_short)
-    val cardShape = RoundedCornerShape(GlassTvOsDimensions.cardRadius)
+    val cardShape = iconMetrics.shape.composeShape()
 
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .semantics { testTag = "home_manage_favorites" }
-            .width(116.dp)
-            .height(GlassTvOsDimensions.dockCardHeight)
-            .onFocusChanged { isFocused = it.isFocused },
-        shape = ClickableSurfaceDefaults.shape(shape = cardShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = tokens.cardRest,
-            contentColor = tokens.text,
-            focusedContainerColor = tokens.focusBg,
-            focusedContentColor = tokens.focusText,
-            pressedContainerColor = tokens.focusBg,
-            pressedContentColor = tokens.focusText,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, tokens.border), shape = cardShape),
-            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = cardShape),
-        ),
-        glow = ClickableSurfaceDefaults.glow(
-            glow = Glow.None,
-            focusedGlow = if (ultraLight || !LocalPerformanceProfile.current.enableHeavyShadowsAndGlow) {
-                Glow.None
-            } else {
-                Glow(elevationColor = Color.Black.copy(alpha = 0.50f), elevation = 20.dp)
-            },
-        ),
-        scale = ClickableSurfaceDefaults.scale(
-            focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_CARD,
-        ),
+    Column(
+        modifier = Modifier.width(iconMetrics.rowCardWidth),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+        Surface(
+            onClick = onClick,
+            modifier = modifier
+                .semantics { testTag = "home_manage_favorites" }
+                .fillMaxWidth()
+                .aspectRatio(iconMetrics.shape.aspectRatio)
+                .onFocusChanged { isFocused = it.isFocused },
+            shape = ClickableSurfaceDefaults.shape(shape = cardShape),
+            colors = ClickableSurfaceDefaults.colors(
+                containerColor = tokens.cardRest,
+                contentColor = tokens.text,
+                focusedContainerColor = tokens.focusBg,
+                focusedContentColor = tokens.focusText,
+                pressedContainerColor = tokens.focusBg,
+                pressedContentColor = tokens.focusText,
+            ),
+            border = ClickableSurfaceDefaults.border(
+                border = Border(BorderStroke(1.dp, tokens.border), shape = cardShape),
+                focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = cardShape),
+            ),
+            glow = ClickableSurfaceDefaults.glow(
+                glow = Glow.None,
+                focusedGlow = if (ultraLight || !LocalPerformanceProfile.current.enableHeavyShadowsAndGlow) {
+                    Glow.None
+                } else {
+                    Glow(elevationColor = Color.Black.copy(alpha = 0.50f), elevation = 20.dp)
+                },
+            ),
+            scale = ClickableSurfaceDefaults.scale(
+                focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_CARD,
+            ),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Add,
-                contentDescription = null,
-                tint = if (isFocused) tokens.focusText else scheme.accent,
-                modifier = Modifier.size(24.dp),
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = label.removePrefix("+ "),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = scheme.headlineFont,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                color = if (isFocused) tokens.focusText else tokens.text,
-                maxLines = 1,
-                overflow = TextOverflow.Visible,
-            )
+            Column(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    tint = if (isFocused) tokens.focusText else scheme.accent,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = label.removePrefix("+ "),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = scheme.headlineFont,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = if (isFocused) tokens.focusText else tokens.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Visible,
+                )
+            }
+        }
+        if (showLabels) {
+            Spacer(modifier = Modifier.height(26.dp))
         }
     }
 }

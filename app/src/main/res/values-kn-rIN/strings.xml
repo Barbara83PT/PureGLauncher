@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">ತಾಂತ್ರಿಕ ಗ್ರ್ಯಾಫೈಟ್</string>
     <string name="settings_static_wp_glass_alpine">ಆಲ್ಪೈನ್ ಸರೋವರ (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">ವಾತಾವರಣ (Glass)</string>
-    <string name="settings_nothing_density_title">ಡಾಟ್-ಮ್ಯಾಟ್ರಿಕ್ಸ್ ಸಾಂದ್ರತೆ</string>
-    <string name="settings_nothing_density_fine">ಸೂಕ್ಷ್ಮ</string>
-    <string name="settings_nothing_density_balanced">ಸಮತೋಲಿತ</string>
-    <string name="settings_nothing_density_compact">ಸಾಂದ್ರ</string>
     <string name="settings_nothing_dot_clock_title">ಮುಖಪುಟದಲ್ಲಿ 5×7 ಡಾಟ್-ಮ್ಯಾಟ್ರಿಕ್ಸ್ ಗಡಿಯಾರ</string>
     <string name="settings_nothing_dot_clock_desc">PureG Nothing ಸಕ್ರಿಯವಾಗಿದ್ದಾಗ ಮುಖಪುಟ ಗಡಿಯಾರವನ್ನು ಹಗುರವಾದ 5×7 ಡಾಟ್-ಮ್ಯಾಟ್ರಿಕ್ಸ್ ಆಗಿ ತೋರಿಸುತ್ತದೆ</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ ಬ್ರೌಸ್</string>

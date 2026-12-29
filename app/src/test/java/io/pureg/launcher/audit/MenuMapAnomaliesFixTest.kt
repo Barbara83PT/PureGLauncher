@@ -8,9 +8,7 @@ import io.pureg.launcher.ui.components.ContinueWatchingHeroLogic
 import io.pureg.launcher.ui.components.resolveLiveAppInfoTarget
 import io.pureg.launcher.ui.screens.SettingsActionCardPolicy
 import io.pureg.launcher.ui.screens.settings.WatchNextAccessCardPolicy
-import io.pureg.launcher.ui.theme.NothingDotDensity
 import io.pureg.launcher.ui.theme.PureGDesignProfile
-import io.pureg.launcher.ui.theme.resolveNothingDotGridSpec
 import io.pureg.launcher.ui.themes.glass.GlassHomeDockFocusPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -83,28 +81,24 @@ class MenuMapAnomaliesFixTest {
     }
 
     @Test
-    fun `resolveNothingDotGridSpec mapeia cada NothingDotDensity para espacamento, raio e opacidade distintos`() {
-        val compact = resolveNothingDotGridSpec(NothingDotDensity.COMPACT)
-        val fine = resolveNothingDotGridSpec(NothingDotDensity.FINE)
-        val balanced = resolveNothingDotGridSpec(NothingDotDensity.BALANCED)
-
-        assertEquals(11f, compact.spacingDp.value, 0.001f)
-        assertEquals(16f, fine.spacingDp.value, 0.001f)
-        assertEquals(22f, balanced.spacingDp.value, 0.001f)
-
-        assertNotEquals(compact.spacingDp, fine.spacingDp)
-        assertNotEquals(fine.spacingDp, balanced.spacingDp)
-        assertEquals(0.95f, compact.dotRadiusDp.value, 0.001f)
-        assertEquals(1.1f, fine.dotRadiusDp.value, 0.001f)
-        assertEquals(1.35f, balanced.dotRadiusDp.value, 0.001f)
-
+    fun `grelha dot-matrix e densidade Nothing foram removidas mantendo pontos funcionais`() {
         val themeSpecSrc = appFile("src/main/java/io/pureg/launcher/ui/theme/ThemeSpec.kt").readText()
-        assertTrue(themeSpecSrc.contains("LocalPureGThemeMode.current.nothingDotDensity"))
-        assertFalse(themeSpecSrc.contains("spacingDp: Dp = 8.dp"))
+        assertFalse(themeSpecSrc.contains("nothingDotMatrixBackground"))
+        assertFalse(themeSpecSrc.contains("resolveNothingDotGridSpec"))
+        assertFalse(themeSpecSrc.contains("NothingDotDensity"))
 
         val nothingTokensSrc = appFile("src/main/java/io/pureg/launcher/ui/themes/nothing/NothingTokens.kt").readText()
-        assertTrue(nothingTokensSrc.contains("LocalPureGThemeMode.current.nothingDotDensity"))
-        assertFalse(nothingTokensSrc.contains("spacingDp = 8.dp"))
+        assertFalse(nothingTokensSrc.contains("nothingPanelDotGrid"))
+        assertFalse(nothingTokensSrc.contains("nothingDotMatrixBackground"))
+        assertTrue("Ponto funcional individual #D71921 deve permanecer", nothingTokensSrc.contains("DotIndicator"))
+
+        val appearanceSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/AppearanceSettingsPane.kt").readText()
+        assertFalse(appearanceSrc.contains("NothingDotDensity"))
+        assertFalse(appearanceSrc.contains("settings_nothing_density"))
+        assertTrue(
+            "Foco inicial das Definições deve manter o primeiro item da secção",
+            appearanceSrc.contains("rightPanelFirstItemRequester = rightPanelFirstItemRequester"),
+        )
     }
 
     @Test

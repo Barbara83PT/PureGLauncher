@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Grafit Teknikal</string>
     <string name="settings_static_wp_glass_alpine">Tasik Alp (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Atmosfera (Glass)</string>
-    <string name="settings_nothing_density_title">Ketumpatan Matriks Titik</string>
-    <string name="settings_nothing_density_fine">Halus</string>
-    <string name="settings_nothing_density_balanced">Seimbang</string>
-    <string name="settings_nothing_density_compact">Padat</string>
     <string name="settings_nothing_dot_clock_title">Jam Matriks Titik 5×7 di Utama</string>
     <string name="settings_nothing_dot_clock_desc">Melukis jam Utama sebagai matriks titik 5×7 ringan apabila PureG Nothing aktif</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ layari</string>

@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">技術石墨</string>
     <string name="settings_static_wp_glass_alpine">高山湖泊 (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">大氣光影 (Glass)</string>
-    <string name="settings_nothing_density_title">點陣密度</string>
-    <string name="settings_nothing_density_fine">細緻</string>
-    <string name="settings_nothing_density_balanced">平衡</string>
-    <string name="settings_nothing_density_compact">緊湊</string>
     <string name="settings_nothing_dot_clock_title">首頁 5×7 點陣時鐘</string>
     <string name="settings_nothing_dot_clock_desc">啟用 PureG Nothing 時，以輕量 5×7 點陣繪製首頁時鐘</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ 瀏覽</string>

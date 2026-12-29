@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">तांत्रिक ग्रॅफाइट</string>
     <string name="settings_static_wp_glass_alpine">अल्पाइन सरोवर (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">वातावरणीय (Glass)</string>
-    <string name="settings_nothing_density_title">डॉट-मॅट्रिक्स घनता</string>
-    <string name="settings_nothing_density_fine">बारीक</string>
-    <string name="settings_nothing_density_balanced">संतुलित</string>
-    <string name="settings_nothing_density_compact">कॉम्पॅक्ट</string>
     <string name="settings_nothing_dot_clock_title">होमवर 5×7 डॉट-मॅट्रिक्स घड्याळ</string>
     <string name="settings_nothing_dot_clock_desc">PureG Nothing सक्रिय असताना होम घड्याळ हलक्या 5×7 डॉट-मॅट्रिक्समध्ये दाखवते</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ ब्राउझ करा</string>

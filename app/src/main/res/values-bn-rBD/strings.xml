@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">কারিগরি গ্রাফাইট</string>
     <string name="settings_static_wp_glass_alpine">অ্যালপাইন হ্রদ (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">বায়ুমণ্ডলীয় (Glass)</string>
-    <string name="settings_nothing_density_title">ডট-ম্যাট্রিক্স ঘনত্ব</string>
-    <string name="settings_nothing_density_fine">সূক্ষ্ম</string>
-    <string name="settings_nothing_density_balanced">ভারসাম্যপূর্ণ</string>
-    <string name="settings_nothing_density_compact">কমপ্যাক্ট</string>
     <string name="settings_nothing_dot_clock_title">হোমে 5×7 ডট-ম্যাট্রিক্স ঘড়ি</string>
     <string name="settings_nothing_dot_clock_desc">PureG Nothing সক্রিয় থাকলে হোম ঘড়িটিকে হালকা 5×7 ডট-ম্যাট্রিক্সে আঁকে</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ ব্রাউজ করুন</string>

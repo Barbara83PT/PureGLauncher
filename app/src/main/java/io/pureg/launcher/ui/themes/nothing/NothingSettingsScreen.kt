@@ -126,12 +126,6 @@ internal fun NothingSettingsScreen(
                 .clip(panelShape)
                 .background(scheme.sheetSurface, panelShape)
                 .border(BorderStroke(1.dp, scheme.sheetBorder), panelShape)
-                .then(
-                    Modifier.nothingPanelDotGrid(
-                        ultraLightActive = ultraLight,
-                        dotColor = scheme.onSurface.copy(alpha = 0.06f),
-                    ),
-                )
                 .padding(
                     horizontal = if (isCompactWidth) 12.dp else 16.dp,
                     vertical = if (isCompactHeight) 10.dp else 14.dp,

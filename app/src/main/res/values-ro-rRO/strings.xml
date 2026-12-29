@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Grafit tehnic</string>
     <string name="settings_static_wp_glass_alpine">Lac alpin (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Atmosferic (Glass)</string>
-    <string name="settings_nothing_density_title">Densitate matrice de puncte</string>
-    <string name="settings_nothing_density_fine">Fină</string>
-    <string name="settings_nothing_density_balanced">Echilibrată</string>
-    <string name="settings_nothing_density_compact">Compactă</string>
     <string name="settings_nothing_dot_clock_title">Ceas cu matrice 5×7 pe Acasă</string>
     <string name="settings_nothing_dot_clock_desc">Desenează ceasul de pe Acasă ca o matrice de puncte 5×7 ușoară când PureG Nothing este activ</string>
     <string name="nothing_menu_dpad_nav">D-PAD ↑↓ navigare</string>

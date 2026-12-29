@@ -112,12 +112,6 @@ internal fun NothingSideSheetPanel(
                     .background(scheme.sheetSurface, panelShape)
                     .border(1.dp, scheme.sheetBorder, panelShape)
                     .then(
-                        Modifier.nothingPanelDotGrid(
-                            ultraLightActive = ultraLight,
-                            dotColor = scheme.onSurface.copy(alpha = 0.06f),
-                        ),
-                    )
-                    .then(
                         if (confirmKeyGuard != null) {
                             Modifier.onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent)
                         } else {

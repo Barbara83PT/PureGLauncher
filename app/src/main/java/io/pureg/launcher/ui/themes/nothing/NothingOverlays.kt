@@ -126,10 +126,6 @@ fun NothingOverlayCardShell(
                     .then(
                         Modifier.border(BorderStroke(1.dp, scheme.sheetBorder), panelShape),
                     )
-                    .nothingPanelDotGrid(
-                        ultraLightActive = ultraLight,
-                        dotColor = scheme.onSurface.copy(alpha = 0.06f),
-                    )
                     .padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

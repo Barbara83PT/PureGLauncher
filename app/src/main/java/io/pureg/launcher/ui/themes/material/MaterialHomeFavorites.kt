@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -284,6 +286,8 @@ fun MaterialHomeFavoritesShelf(
                             dynamicWallpaper = dynamicWallpaper,
                         )
                         MaterialManageFavoritesCard(
+                            iconMetrics = iconMetrics,
+                            showLabels = showLabels,
                             onClick = onBrowseApps,
                             useDarkTonalOverBackdrop = hasDynamicScene && !manageLabelStyle.useLightPill,
                             modifier = Modifier.focusProperties {
@@ -456,13 +460,15 @@ private fun MaterialFavoriteCard(
 
 @Composable
 private fun MaterialManageFavoritesCard(
+    iconMetrics: AppIconMetrics,
+    showLabels: Boolean,
     onClick: () -> Unit,
     useDarkTonalOverBackdrop: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-    val shape = RoundedCornerShape(scheme.cardRadius)
+    val shape = iconMetrics.shape.composeShape()
     val label = stringResource(R.string.home_favorites_manage_short)
     val containerColor = when {
         !scheme.isDay -> scheme.surfaceContainerLow.copy(alpha = 0.90f)
@@ -485,54 +491,63 @@ private fun MaterialManageFavoritesCard(
             shape = shape,
         )
     }
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .semantics { testTag = "home_manage_favorites" }
-            .width(112.dp)
-            .height(84.dp),
-        shape = ClickableSurfaceDefaults.shape(shape = shape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-            focusedContainerColor = scheme.itemFocusedBg,
-            focusedContentColor = scheme.itemFocusedText,
-            pressedContainerColor = scheme.itemFocusedBg,
-            pressedContentColor = scheme.itemFocusedText,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = restingBorder,
-            focusedBorder = Border(
-                BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
-                shape = shape,
-            ),
-        ),
-        scale = ClickableSurfaceDefaults.scale(
-            focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
-        ),
+    Column(
+        modifier = Modifier.width(iconMetrics.rowCardWidth),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            modifier = Modifier
+        Surface(
+            onClick = onClick,
+            modifier = modifier
+                .semantics { testTag = "home_manage_favorites" }
                 .fillMaxWidth()
-                .height(84.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Add,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-            Text(
-                text = label.removePrefix("+ "),
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = scheme.labelFont,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
+                .aspectRatio(iconMetrics.shape.aspectRatio),
+            shape = ClickableSurfaceDefaults.shape(shape = shape),
+            colors = ClickableSurfaceDefaults.colors(
+                containerColor = containerColor,
+                contentColor = contentColor,
+                focusedContainerColor = scheme.itemFocusedBg,
+                focusedContentColor = scheme.itemFocusedText,
+                pressedContainerColor = scheme.itemFocusedBg,
+                pressedContentColor = scheme.itemFocusedText,
+            ),
+            border = ClickableSurfaceDefaults.border(
+                border = restingBorder,
+                focusedBorder = Border(
+                    BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                    shape = shape,
                 ),
-                maxLines = 1,
-                overflow = TextOverflow.Visible,
-            )
+            ),
+            scale = ClickableSurfaceDefaults.scale(
+                focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
+            ),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = label.removePrefix("+ "),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = scheme.labelFont,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Visible,
+                )
+            }
+        }
+        if (showLabels) {
+            Spacer(modifier = Modifier.height(26.dp))
         }
     }
 }

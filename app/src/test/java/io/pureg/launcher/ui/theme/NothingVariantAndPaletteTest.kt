@@ -11,23 +11,6 @@ import org.junit.Test
 class NothingVariantAndPaletteTest {
 
     @Test
-    fun `entries contem as 3 densidades`() {
-        assertEquals(
-            listOf(NothingDotDensity.FINE, NothingDotDensity.BALANCED, NothingDotDensity.COMPACT),
-            NothingDotDensity.entries,
-        )
-    }
-
-    @Test
-    fun `fromStored resolve densidades com fallback seguro`() {
-        assertEquals(NothingDotDensity.FINE, NothingDotDensity.fromStored("fine"))
-        assertEquals(NothingDotDensity.BALANCED, NothingDotDensity.fromStored("BALANCED"))
-        assertEquals(NothingDotDensity.COMPACT, NothingDotDensity.fromStored("compact"))
-        assertEquals(NothingDotDensity.FINE, NothingDotDensity.fromStored(null))
-        assertEquals(NothingDotDensity.FINE, NothingDotDensity.fromStored("INVALID"))
-    }
-
-    @Test
     fun `paleta Dot reproduz tokens oficiais Stitch em Dia e Noite`() {
         val dotNight = resolveNothingPalette(DayPeriod.NIGHT)
         assertEquals(Color(0xFF0B0B0D), dotNight.bgCanvas)

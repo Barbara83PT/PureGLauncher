@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Than chì kỹ thuật</string>
     <string name="settings_static_wp_glass_alpine">Hồ núi cao (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Khí quyển (Glass)</string>
-    <string name="settings_nothing_density_title">Mật độ ma trận điểm</string>
-    <string name="settings_nothing_density_fine">Mịn</string>
-    <string name="settings_nothing_density_balanced">Cân bằng</string>
-    <string name="settings_nothing_density_compact">Gọn</string>
     <string name="settings_nothing_dot_clock_title">Đồng hồ ma trận điểm 5×7 trên Trang chủ</string>
     <string name="settings_nothing_dot_clock_desc">Vẽ đồng hồ Trang chủ dạng ma trận điểm 5×7 nhẹ khi bật PureG Nothing</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ di chuyển</string>

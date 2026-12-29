@@ -143,9 +143,11 @@ internal const val MOON_FULL_NIGHT_SOLAR_ELEVATION_DEG = -13.0f
 internal const val SUN_MIN_VISIBLE_SOLAR_ELEVATION_DEG = -1.5f
 internal const val SUN_FULL_VISIBLE_SOLAR_ELEVATION_DEG = 1.5f
 
-internal const val MOON_SPRITE_SIZE_FRACTION_OF_MIN_DIM = 0.126f
-internal const val MOON_SPRITE_MIN_SIZE_PX = 64f
-internal const val MOON_SPRITE_MAX_SIZE_PX = 148f
+internal const val MOON_SPRITE_SIZE_FRACTION_OF_MIN_DIM = 0.142f
+internal const val MOON_SPRITE_MIN_SIZE_PX = 72f
+internal const val MOON_SPRITE_MAX_SIZE_PX = 160f
+internal const val MOON_HALO_RADIUS_FACTOR = 1.35f
+internal const val MOON_HALO_PEAK_FACTOR = 0.22f
 internal const val TOP_READABILITY_SCRIM_HEIGHT_FRACTION = 0.34f
 internal const val RAIN_NATURAL_SKEW_DEG = -4f
 internal const val SNOW_NATURAL_SKEW_DEG = 0f
@@ -595,6 +597,20 @@ internal fun resolveWeatherPhotoOverlays(
 internal fun resolveMoonSpriteSizePx(minDimensionPx: Float): Float =
     (minDimensionPx * MOON_SPRITE_SIZE_FRACTION_OF_MIN_DIM)
         .coerceIn(MOON_SPRITE_MIN_SIZE_PX, MOON_SPRITE_MAX_SIZE_PX)
+
+internal fun resolveMoonHaloRadiusPx(spriteSizePx: Float, haloScale: Float): Float =
+    spriteSizePx * MOON_HALO_RADIUS_FACTOR * haloScale
+
+internal fun resolveMoonHaloPeakAlpha(
+    moonAlpha: Float,
+    illumination: Float,
+    pulse: Float = 0f,
+): Float = (
+    MOON_HALO_PEAK_FACTOR *
+        moonAlpha *
+        (0.24f + 0.76f * illumination.coerceIn(0.08f, 1f)) *
+        (1f + pulse)
+    ).coerceIn(0f, 0.24f)
 
 internal fun resolveMoonOcclusionRadiusPx(spriteSizePx: Float): Float =
     spriteSizePx * (MoonPhaseSprite.NORMALIZED_DISC_RADIUS_FRACTION * 0.985f)
@@ -2517,8 +2533,10 @@ private fun DrawScope.drawPhotographicSunLayers(
     val coronaBase = (spec.edgeFade * spec.haloVisibility * phaseLight.coronaMultiplier).coerceIn(0f, 0.96f)
     if (coronaBase > 0.005f) {
         // Difusão atmosférica exterior ampla (respiração lenta dessincronizada ~16.2s + leve variação de calor)
-        val radiusOuter = SUN_OUTER_CORONA_BASE_RADIUS_PX * refScale *
-            (1.22f - spec.elevationNorm * 0.24f) * pulse.outerScale
+        val radiusOuter = resolveSunHaloRadiusPx(
+            refScale = refScale,
+            elevationNorm = spec.elevationNorm,
+        ) * pulse.outerScale
         val alphaOuter = (0.26f * coronaBase * pulse.outerAlphaMult).coerceIn(0f, 0.34f)
         if (radiusOuter > 0.5f && alphaOuter > 0.004f) {
             val outerShader = shaderCache.getTransformedOuterCoronaShader(
@@ -2564,8 +2582,8 @@ private fun DrawScope.drawPhotographicSunLayers(
     val discVis = (spec.edgeFade * spec.discVisibility).coerceIn(0f, 1f)
     if (discVis <= 0.005f) return
 
-    // Sprites fotográficos do Sol mais compactos (~25%–26% menores) com máscara radial exponencial
-    val sunScale = 1.14f - spec.elevationNorm * 0.24f
+    // Sprites fotográficos do Sol na mesma escala do protetor de ecrã (disco grande e luminoso)
+    val sunScale = resolveSunDiscScale(spec.elevationNorm)
     val dayAlpha = (spec.dayWeight * discVis * SUN_DAY_SPRITE_ALPHA).coerceIn(0f, 1f)
     if (sunDayBitmap != null && dayAlpha > 0.005f) {
         drawCircularMaskedCelestialSprite(
@@ -2595,8 +2613,8 @@ private fun DrawScope.drawPhotographicSunLayers(
         )
     }
 
-    // Núcleo solar incandescente compacto (~25% menor, isDither = true, sem rebordo circular duro)
-    val coreScale = 1.16f - spec.elevationNorm * 0.24f
+    // Núcleo solar incandescente na mesma escala do protetor de ecrã (isDither = true)
+    val coreScale = resolveSunCoreScale(spec.elevationNorm)
     val coreRadius = SUN_CORE_BASE_RADIUS_PX * refScale * coreScale
     if (coreRadius > 0.5f) {
         val coreShader = shaderCache.getTransformedCoreShader(
@@ -2732,13 +2750,15 @@ private fun DrawScope.drawPhotographicMoonWithOcclusion(
 
     // 2. Luar atmosférico frio com respiração suave (~14s em Animado, zero alocações/frame)
     val moonPulse = if (isAnimated) sin(computePeriodicPhase(timeSec, 14.5) * 2f * PI.toFloat()) else 0f
-    val clampedIllum = illumination.coerceIn(0.08f, 1f)
     val haloScale = (loadedMoon?.haloScale ?: 1f) * (1.0f + 0.055f * moonPulse)
     val haloShiftX = (orientation.effectiveHaloXFraction - 0.50f) * spriteSizePx * 0.45f
     val haloCenter = Offset(center.x + haloShiftX, center.y)
-    val glowRadius = discRadiusPx * 3.4f * haloScale
-    val glowPeak = (0.24f * alpha * (0.24f + 0.76f * clampedIllum) * (0.94f + 0.14f * moonPulse))
-        .coerceIn(0f, 0.28f)
+    val glowRadius = resolveMoonHaloRadiusPx(spriteSizePx, haloScale)
+    val glowPeak = resolveMoonHaloPeakAlpha(
+        moonAlpha = alpha,
+        illumination = illumination,
+        pulse = 0.14f * moonPulse,
+    )
     if (glowRadius > 0.5f && glowPeak > 0.004f) {
         drawDitheredSolarCorona(
             center = haloCenter,

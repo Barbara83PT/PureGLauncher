@@ -22,7 +22,6 @@ import io.pureg.launcher.ui.screens.settingsRightPanelItemFocus
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.NothingDotDensity
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 
 /**
@@ -37,7 +36,6 @@ internal fun AppearanceSettingsPane(
     onFirstItemPlaced: () -> Unit,
     themeModeFocusRequesters: Map<MenuThemeMode, FocusRequester> = emptyMap(),
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
-    onNothingDotDensityChange: (NothingDotDensity) -> Unit,
     onNothingDotMatrixClockEnabled: (Boolean) -> Unit,
     onGlassDayNightModeChange: (GlassDayNightMode) -> Unit,
     onAppIconShapeChange: (AppIconShape) -> Unit,
@@ -93,18 +91,6 @@ internal fun AppearanceSettingsPane(
             )
 
             if (designProfile == PureGDesignProfile.NOTHING_DOT) {
-                SettingsChipSelectorRow(
-                    title = stringResource(R.string.settings_nothing_density_title),
-                    options = NothingDotDensity.entries,
-                    selectedOption = uiState.nothingDotDensity,
-                    keySelector = { it.storedValue },
-                    labelProvider = { stringResource(it.labelRes) },
-                    onSelect = onNothingDotDensityChange,
-                    isFirstRow = false,
-                    isLastRow = false,
-                    rightPanelFirstItemRequester = dummyFirstRequester,
-                    activeCategoryRequester = activeCategoryRequester,
-                )
                 SettingsToggleCard(
                     title = stringResource(R.string.settings_nothing_dot_clock_title),
                     subtitle = stringResource(R.string.settings_nothing_dot_clock_desc),

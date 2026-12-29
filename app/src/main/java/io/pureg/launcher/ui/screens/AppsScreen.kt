@@ -87,7 +87,6 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
-import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
 import io.pureg.launcher.ui.themes.glass.GlassAppsGridContainer
 import io.pureg.launcher.ui.themes.glass.GlassHiddenAppsBanner
 import io.pureg.launcher.ui.themes.material.resolveMaterialAppLabelStyle
@@ -414,14 +413,7 @@ fun AppsScreen(
     val scheme = LocalPureGVisualScheme.current
     Box(
         modifier = modifier
-            .fillMaxSize()
-            .then(
-                if (scheme.profile == PureGDesignProfile.NOTHING_DOT) {
-                    Modifier.nothingDotMatrixBackground(scheme)
-                } else {
-                    Modifier
-                },
-            ),
+            .fillMaxSize(),
     ) {
 
     Column(

@@ -82,7 +82,6 @@ import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.ExpressiveVisualConfig
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.NothingDotDensity
 import io.pureg.launcher.ui.theme.liquidGlassDayPeriod
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -150,7 +149,6 @@ data class LauncherUiState(
     val dynamicWallpaperUiState: DynamicWallpaperUiState = DynamicWallpaperUiState(),
     val selectedLanguageTag: String,
     val menuThemeMode: MenuThemeMode,
-    val nothingDotDensity: NothingDotDensity = NothingDotDensity.FINE,
     val nothingDotMatrixClockEnabled: Boolean = true,
     val glassDayNightMode: GlassDayNightMode = GlassDayNightMode.AUTO,
     val dayPeriod: DayPeriod = DayPeriod.DAY,
@@ -654,7 +652,6 @@ class LauncherViewModel(
             dynamicWallpaperUiState = dynamicWallpaperUiState,
             selectedLanguageTag = prefs.preferredLanguageTag,
             menuThemeMode = prefs.menuThemeMode,
-            nothingDotDensity = prefs.nothingDotDensity,
             nothingDotMatrixClockEnabled = prefs.nothingDotMatrixClockEnabled,
             glassDayNightMode = prefs.glassDayNightMode,
             dayPeriod = dayPeriod,
@@ -902,7 +899,6 @@ class LauncherViewModel(
             wallpaperSpec = WallpaperSpec.DEFAULT_STATIC_GRADIENT,
             selectedLanguageTag = defaultPrefs.preferredLanguageTag,
             menuThemeMode = defaultPrefs.menuThemeMode,
-            nothingDotDensity = defaultPrefs.nothingDotDensity,
             nothingDotMatrixClockEnabled = defaultPrefs.nothingDotMatrixClockEnabled,
             dayPeriod = DayPeriod.DAY,
             appIconShape = defaultPrefs.appIconShape,
@@ -1054,12 +1050,6 @@ class LauncherViewModel(
         }
     }
 
-
-    fun setNothingDotDensity(density: NothingDotDensity) {
-        viewModelScope.launch {
-            container.preferencesRepository.setNothingDotDensity(density)
-        }
-    }
 
     fun setNothingDotMatrixClockEnabled(enabled: Boolean) {
         viewModelScope.launch {

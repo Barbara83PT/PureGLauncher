@@ -52,7 +52,6 @@ import androidx.tv.material3.SurfaceDefaults
 import io.pureg.launcher.ui.theme.LocalExpressiveVisualConfig
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGDesignProfile
-import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
 
 /**
  * Coordena o véu desfocado em camada única cacheada (`RenderEffect` API 31+ / AGSL API 33+)
@@ -305,11 +304,6 @@ fun PureGGlassDialogSurface(
     } else {
         Modifier
     }
-    val dotMatrixModifier = if (scheme.profile == PureGDesignProfile.NOTHING_DOT && !visualConfig.ultraLightActive) {
-        Modifier.nothingDotMatrixBackground(scheme)
-    } else {
-        Modifier
-    }
 
     Surface(
         modifier = modifier
@@ -331,7 +325,6 @@ fun PureGGlassDialogSurface(
                     Modifier
                 },
             )
-            .then(dotMatrixModifier)
             .then(topSpecularModifier),
         shape = shape,
         colors = SurfaceDefaults.colors(

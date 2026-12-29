@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,6 +89,7 @@ import io.pureg.launcher.feature.updater.GitHubUpdaterController
 import io.pureg.launcher.feature.updater.GitHubUpdaterUiState
 import io.pureg.launcher.feature.updater.UpdatePhase
 import io.pureg.launcher.feature.updater.UpdaterErrorKind
+import io.pureg.launcher.feature.updater.UpdaterInlinePanePolicy
 import io.pureg.launcher.feature.updater.UpdaterVersionSummaryPolicy
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
@@ -388,6 +390,8 @@ fun GitHubUpdaterInlinePane(
 
     val primaryActionFocusRequester = remember { FocusRequester() }
     val secondaryActionFocusRequester = remember { FocusRequester() }
+    val openedAtUptimeMs = remember { android.os.SystemClock.uptimeMillis() }
+    var paneHasFocus by remember { mutableStateOf(false) }
 
     val releaseNoteEntries = remember(state.latestRelease?.notes) {
         GitHubReleaseParser.parseReadableReleaseNoteEntries(state.latestRelease?.notes.orEmpty())
@@ -428,7 +432,25 @@ fun GitHubUpdaterInlinePane(
             autoStartIfAvailable = false,
             launchIfReady = false,
         )
-        withFrameNanos { }
+        var focusedPrimary = false
+        repeat(3) {
+            withFrameNanos { }
+            if (!focusedPrimary) {
+                focusedPrimary = runCatching { primaryActionFocusRequester.requestFocus() }.isSuccess
+                if (!focusedPrimary) {
+                    kotlinx.coroutines.delay(40L)
+                }
+            }
+        }
+        if (!focusedPrimary) {
+            runCatching { firstItemFocusRequester.requestFocus() }
+        }
+    }
+
+    // Se uma transição de estado recriar/remover o botão focado, devolve o foco ao subpainel
+    // (evita que o foco caia na barra lateral e o autoSelectOnFocus feche Atualizações).
+    LaunchedEffect(state.phase) {
+        if (paneHasFocus) return@LaunchedEffect
         withFrameNanos { }
         val focusedPrimary = runCatching { primaryActionFocusRequester.requestFocus() }.isSuccess
         if (!focusedPrimary) {
@@ -462,7 +484,10 @@ fun GitHubUpdaterInlinePane(
     }
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusGroup()
+            .onFocusChanged { paneHasFocus = it.hasFocus },
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
@@ -473,7 +498,14 @@ fun GitHubUpdaterInlinePane(
             PureGFilterChip(
                 label = "← ${stringResource(R.string.settings_nav_advanced_about)}",
                 selected = false,
-                onClick = { closeInlinePane() },
+                onClick = {
+                    if (!UpdaterInlinePanePolicy.shouldIgnoreImmediateBackChipDismiss(
+                            elapsedSinceOpenMs = android.os.SystemClock.uptimeMillis() - openedAtUptimeMs,
+                        )
+                    ) {
+                        closeInlinePane()
+                    }
+                },
                 modifier = Modifier
                     .focusRequester(firstItemFocusRequester)
                     .onGloballyPositioned { coords ->

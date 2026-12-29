@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Grafito técnico</string>
     <string name="settings_static_wp_glass_alpine">Lago alpino (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Atmosférico (Glass)</string>
-    <string name="settings_nothing_density_title">Densidad de matriz de puntos</string>
-    <string name="settings_nothing_density_fine">Fina</string>
-    <string name="settings_nothing_density_balanced">Equilibrada</string>
-    <string name="settings_nothing_density_compact">Compacta</string>
     <string name="settings_nothing_dot_clock_title">Reloj Dot-Matrix 5×7 en Inicio</string>
     <string name="settings_nothing_dot_clock_desc">Muestra el reloj de Inicio en una matriz de puntos 5×7 ligera cuando PureG Nothing está activo</string>
     <string name="nothing_menu_dpad_nav">D-PAD ↑↓ navegar</string>

@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">غرافيت تقني</string>
     <string name="settings_static_wp_glass_alpine">بحيرة جبلية (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">جوي (Glass)</string>
-    <string name="settings_nothing_density_title">كثافة المصفوفة النقطية</string>
-    <string name="settings_nothing_density_fine">دقيقة</string>
-    <string name="settings_nothing_density_balanced">متوازنة</string>
-    <string name="settings_nothing_density_compact">مدمجة</string>
     <string name="settings_nothing_dot_clock_title">ساعة نقطية 5×7 على الرئيسية</string>
     <string name="settings_nothing_dot_clock_desc">يرسم ساعة الرئيسية كمصفوفة نقطية خفيفة 5×7 عند تفعيل سمة PureG Nothing</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ تصفّح</string>

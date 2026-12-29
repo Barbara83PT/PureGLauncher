@@ -41,7 +41,6 @@ import io.pureg.launcher.ui.components.readSettingsSystemStatus
 import io.pureg.launcher.ui.theme.LocalNothingDotMatrixClockEnabled
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGVisualScheme
-import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -103,12 +102,6 @@ internal fun NothingHomeHero(
                 Modifier
                     .background(scheme.surfaceContainerLow.copy(alpha = 0.72f), heroPlateShape)
                     .border(1.dp, scheme.sheetBorder, heroPlateShape)
-                    .then(
-                        Modifier.nothingPanelDotGrid(
-                            ultraLightActive = ultraLight,
-                            dotColor = scheme.onSurface.copy(alpha = 0.08f),
-                        ),
-                    )
                     .padding(horizontal = 20.dp, vertical = 14.dp)
             } else {
                 Modifier
@@ -347,18 +340,11 @@ private fun NothingHeroModule(
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val panelShape = nothingPanelShape(scheme)
-    val dotGridAlpha = if (scheme.isDay) 0.08f else 0.06f
     val dayFocusedBg = scheme.surfaceContainerHighest.copy(alpha = 0.94f)
     val innerContent: @Composable () -> Unit = {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(
-                    Modifier.nothingPanelDotGrid(
-                        ultraLightActive = ultraLight,
-                        dotColor = scheme.onSurface.copy(alpha = dotGridAlpha),
-                    ),
-                )
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             content = content,
@@ -398,12 +384,6 @@ private fun NothingHeroModule(
             modifier = modifier
                 .background(container, panelShape)
                 .border(1.dp, scheme.sheetBorder, panelShape)
-                .then(
-                    Modifier.nothingPanelDotGrid(
-                        ultraLightActive = ultraLight,
-                        dotColor = scheme.onSurface.copy(alpha = dotGridAlpha),
-                    ),
-                )
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             content = content,

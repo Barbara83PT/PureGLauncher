@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Technisch grafiet</string>
     <string name="settings_static_wp_glass_alpine">Alpenmeer (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Atmosferisch (Glass)</string>
-    <string name="settings_nothing_density_title">Puntmatrixdichtheid</string>
-    <string name="settings_nothing_density_fine">Fijn</string>
-    <string name="settings_nothing_density_balanced">Gebalanceerd</string>
-    <string name="settings_nothing_density_compact">Compact</string>
     <string name="settings_nothing_dot_clock_title">5×7-puntmatrixklok op Home</string>
     <string name="settings_nothing_dot_clock_desc">Toont de Home-klok als lichte 5×7-puntmatrix wanneer PureG Nothing actief is</string>
     <string name="nothing_menu_dpad_nav">D-PAD ↑↓ bladeren</string>

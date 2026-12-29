@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Τεχνικός Γραφίτης</string>
     <string name="settings_static_wp_glass_alpine">Αλπική Λίμνη (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Ατμοσφαιρικό (Glass)</string>
-    <string name="settings_nothing_density_title">Πυκνότητα Dot-Matrix</string>
-    <string name="settings_nothing_density_fine">Λεπτή</string>
-    <string name="settings_nothing_density_balanced">Ισορροπημένη</string>
-    <string name="settings_nothing_density_compact">Συμπαγής</string>
     <string name="settings_nothing_dot_clock_title">Ρολόι 5×7 Dot-Matrix στην Αρχική</string>
     <string name="settings_nothing_dot_clock_desc">Σχεδιάζει το ρολόι Αρχικής ως ελαφρύ 5×7 dot-matrix όταν είναι ενεργό το PureG Nothing</string>
     <string name="nothing_menu_dpad_nav">D-PAD ↑↓ πλοήγηση</string>

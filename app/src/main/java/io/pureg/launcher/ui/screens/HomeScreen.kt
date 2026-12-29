@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -1033,6 +1034,7 @@ private fun HomeFavoritesShelf(
                             HomeManageFavoritesButton(
                                 scheme = scheme,
                                 iconMetrics = iconMetrics,
+                                showLabels = showLabels,
                                 useLightTrayInk = false,
                                 onClick = onBrowseApps,
                                 modifier = Modifier.focusProperties {
@@ -1060,13 +1062,14 @@ private fun HomeFavoritesShelf(
 private fun HomeManageFavoritesButton(
     scheme: PureGVisualScheme,
     iconMetrics: AppIconMetrics,
+    showLabels: Boolean,
     useLightTrayInk: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     var isFocused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(scheme.chipRadius)
+    val shape = iconMetrics.shape.composeShape()
     val labelText = stringResource(R.string.home_favorites_manage_short)
     val isNothingDay = scheme.profile.isNothing && scheme.isDay
     val restingContainer = when {
@@ -1087,6 +1090,7 @@ private fun HomeManageFavoritesButton(
     }
 
     Column(
+        modifier = Modifier.width(iconMetrics.rowCardWidth),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -1094,7 +1098,8 @@ private fun HomeManageFavoritesButton(
             onClick = onClick,
             modifier = modifier
                 .semantics { testTag = "home_manage_favorites" }
-                .height(48.dp)
+                .fillMaxWidth()
+                .aspectRatio(iconMetrics.shape.aspectRatio)
                 .onFocusChanged { isFocused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(shape = shape),
             colors = ClickableSurfaceDefaults.colors(
@@ -1113,12 +1118,12 @@ private fun HomeManageFavoritesButton(
                 focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
             ),
         ) {
-            Row(
+            Column(
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    .fillMaxSize()
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Add,
@@ -1139,9 +1144,8 @@ private fun HomeManageFavoritesButton(
                 )
             }
         }
-        if (iconMetrics.rowCardWidth > 0.dp) {
-            // Reserva o alinhamento vertical limpo ao lado dos ícones com etiqueta em baixo
-            Spacer(modifier = Modifier.height(14.dp))
+        if (showLabels) {
+            Spacer(modifier = Modifier.height(26.dp))
         }
     }
 }

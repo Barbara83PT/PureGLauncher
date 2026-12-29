@@ -67,7 +67,6 @@ import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGVisualScheme
-import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.time.Instant
@@ -343,13 +342,6 @@ fun PureGScreensaverOverlay(
                         Modifier
                     } else {
                         Modifier.background(scheme.surfaceDim)
-                    },
-                )
-                .then(
-                    if (scheme.profile == PureGDesignProfile.NOTHING_DOT) {
-                        Modifier.nothingDotMatrixBackground(scheme)
-                    } else {
-                        Modifier
                     },
                 )
                 .focusRequester(focusRequester)

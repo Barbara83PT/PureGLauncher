@@ -311,7 +311,8 @@ class MinimalSkyTest {
         assertEquals(7, MoonPhaseSprite.entries.size)
 
         val size1080 = resolveMoonSpriteSizePx(1080f)
-        assertTrue(size1080 in 64f..148f)
+        assertTrue(size1080 in 72f..160f)
+        assertTrue("Lua maior e consistente com o protetor de ecrã", size1080 > 148f)
         assertEquals(
             size1080 * MoonPhaseSprite.NORMALIZED_DISC_RADIUS_FRACTION * 0.985f,
             resolveMoonOcclusionRadiusPx(size1080),
@@ -657,11 +658,11 @@ class MinimalSkyTest {
     }
 
     @Test
-    fun `solar halo removes geometric rays, compacts sun scale, and uses smooth dithered DSLR coronas`() {
-        // Escala solar compacta (~22%–28% mais pequena que os valores anteriores 360/500/38)
-        assertTrue(SUN_DAY_BASE_SIDE_PX / 360f in 0.72f..0.78f)
-        assertTrue(SUN_GOLDEN_BASE_SIDE_PX / 500f in 0.72f..0.78f)
-        assertTrue(SUN_CORE_BASE_RADIUS_PX / 38f in 0.72f..0.78f)
+    fun `solar halo removes geometric rays, unifies sun scale with screensaver, and uses smooth dithered DSLR coronas`() {
+        // Escala solar unificada com o PureGDreamService (disco maior e mais luminoso)
+        assertEquals(360f, SUN_DAY_BASE_SIDE_PX, 0.001f)
+        assertEquals(520f, SUN_GOLDEN_BASE_SIDE_PX, 0.001f)
+        assertEquals(40f, SUN_CORE_BASE_RADIUS_PX, 0.001f)
 
         // Curva exponencial suave DSLR para as duas coronas circulares
         assertEquals(listOf(0.00f, 0.15f, 0.35f, 0.62f, 1.00f), SUN_CORONA_EXPONENTIAL_STOPS)

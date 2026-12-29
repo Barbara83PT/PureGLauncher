@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Műszaki grafit</string>
     <string name="settings_static_wp_glass_alpine">Alpesi tó (PureG Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Atmoszferikus (PureG Glass)</string>
-    <string name="settings_nothing_density_title">Pontmátrix-sűrűség</string>
-    <string name="settings_nothing_density_fine">Finom</string>
-    <string name="settings_nothing_density_balanced">Kiegyensúlyozott</string>
-    <string name="settings_nothing_density_compact">Kompakt</string>
     <string name="settings_nothing_dot_clock_title">5×7-es pontmátrix óra a Kezdőlapon</string>
     <string name="settings_nothing_dot_clock_desc">A Kezdőlap óráját könnyű, 5×7-es pontmátrixként rajzolja meg aktív PureG Nothing téma esetén</string>
     <string name="nothing_menu_dpad_nav">D-PAD ↑↓ böngészés</string>

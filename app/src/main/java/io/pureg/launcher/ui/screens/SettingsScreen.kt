@@ -73,6 +73,7 @@ import io.pureg.launcher.feature.debloat.DebloatFeatureProvider
 import io.pureg.launcher.feature.debloat.resolveBridgeSubtitleRes
 import io.pureg.launcher.feature.personalmessage.PersonalMessageSyncStatus
 import io.pureg.launcher.feature.updater.UpdaterGateway
+import io.pureg.launcher.feature.updater.UpdaterInlinePanePolicy
 import io.pureg.launcher.feature.wallpaper.data.CustomPhotoProcessor
 import io.pureg.launcher.feature.wallpaper.domain.SkyMotionMode
 import io.pureg.launcher.feature.wallpaper.data.OpenMeteoClient
@@ -104,11 +105,8 @@ import io.pureg.launcher.ui.screens.settings.WatchNextSettingsPane
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.NothingDotDensity
-import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGPillShape
 import io.pureg.launcher.ui.theme.TvFocusDefaults
-import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
 import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
 import io.pureg.launcher.ui.themes.glass.GlassSettingsScreen
 import io.pureg.launcher.ui.themes.material.MaterialSettingsSplitView
@@ -212,7 +210,6 @@ fun SettingsScreen(
         onUltraLightToggle(mode == MemoryProfileMode.ULTRA_LIGHT)
     },
     onMenuThemeModeChange: (MenuThemeMode) -> Unit,
-    onNothingDotDensityChange: (NothingDotDensity) -> Unit = {},
     onNothingDotMatrixClockEnabled: (Boolean) -> Unit = {},
     onGlassDayNightModeChange: (GlassDayNightMode) -> Unit = {},
     onAppIconShapeChange: (AppIconShape) -> Unit,
@@ -289,7 +286,7 @@ fun SettingsScreen(
     var showCompanionOverlay by remember { mutableStateOf(false) }
     var showDebloatSheet by remember { mutableStateOf(false) }
     var showRestoreStockDialog by remember { mutableStateOf(false) }
-    var showInlineUpdaterPane by remember { mutableStateOf(false) }
+    var showInlineUpdaterPane by rememberSaveable { mutableStateOf(false) }
     var showTmdbTokenDialog by remember { mutableStateOf(false) }
     var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
     var showDonationDialog by remember { mutableStateOf(false) }
@@ -512,9 +509,6 @@ fun SettingsScreen(
     }
 
     LaunchedEffect(selectedCategory) {
-        if (selectedCategory != SettingsSection.ADVANCED_ABOUT) {
-            showInlineUpdaterPane = false
-        }
         if (!pendingFocusAboutAnchor) {
             detailScrollState.scrollTo(0)
         }
@@ -559,6 +553,13 @@ fun SettingsScreen(
             target.section
         }
         if (resolvedSection in visibleCategories) {
+            if (UpdaterInlinePanePolicy.shouldCloseOnExplicitNavigation(
+                    isInlinePaneOpen = showInlineUpdaterPane,
+                    targetSection = resolvedSection,
+                )
+            ) {
+                showInlineUpdaterPane = false
+            }
             selectedCategory = resolvedSection
             pendingMoveRightToPanel = target.focusDetailPanel || target.openAboutModal
             pendingFocusAboutAnchor = target.openAboutModal
@@ -613,7 +614,6 @@ fun SettingsScreen(
                                     pendingThemeFocusMode = mode
                                     onMenuThemeModeChange(mode)
                                 },
-                                onNothingDotDensityChange = onNothingDotDensityChange,
                                 onNothingDotMatrixClockEnabled = onNothingDotMatrixClockEnabled,
                                 onGlassDayNightModeChange = onGlassDayNightModeChange,
                                 onAppIconShapeChange = onAppIconShapeChange,
@@ -735,17 +735,11 @@ fun SettingsScreen(
 
     // Esqueleto Split-View único e invariante para os 3 temas × Dia/Noite:
     // Esquerda = Home/Sistema ao vivo sobre wallpaper real | Centro = 5 Categorias | Direita = Side-Sheet de Detalhes.
-    val perf = LocalPerformanceProfile.current
     val sheetShape = RoundedCornerShape(scheme.cardRadius)
     val sheetBorderModifier = if (scheme.profile.isMaterial) {
         Modifier
     } else {
         Modifier.border(BorderStroke(1.dp, scheme.sheetBorder), sheetShape)
-    }
-    val nothingDotModifier = if (scheme.profile == PureGDesignProfile.NOTHING_DOT && !perf.ultraLightActive) {
-        Modifier.nothingDotMatrixBackground(scheme)
-    } else {
-        Modifier
     }
 
     if (scheme.profile.isMaterial) {
@@ -760,12 +754,25 @@ fun SettingsScreen(
             detailScrollState = detailScrollState,
             onSelectCategory = { category ->
                 if (category != selectedCategory) pendingThemeFocusMode = null
+                if (UpdaterInlinePanePolicy.shouldCloseOnExplicitNavigation(
+                        isInlinePaneOpen = showInlineUpdaterPane,
+                        targetSection = category,
+                    )
+                ) {
+                    showInlineUpdaterPane = false
+                }
                 selectedCategory = category
                 pendingMoveRightToPanel = true
             },
             onFocusCategory = { category ->
-                if (category != selectedCategory) pendingThemeFocusMode = null
-                selectedCategory = category
+                if (UpdaterInlinePanePolicy.shouldAcceptAutoCategorySelection(
+                        isInlinePaneOpen = showInlineUpdaterPane,
+                    ) &&
+                    category != selectedCategory
+                ) {
+                    pendingThemeFocusMode = null
+                    selectedCategory = category
+                }
             },
             onRightPanelFocusChange = { isRightPanelFocused = it },
             onOpenAndroidSettings = {
@@ -798,12 +805,25 @@ fun SettingsScreen(
             detailScrollState = detailScrollState,
             onSelectCategory = { category ->
                 if (category != selectedCategory) pendingThemeFocusMode = null
+                if (UpdaterInlinePanePolicy.shouldCloseOnExplicitNavigation(
+                        isInlinePaneOpen = showInlineUpdaterPane,
+                        targetSection = category,
+                    )
+                ) {
+                    showInlineUpdaterPane = false
+                }
                 selectedCategory = category
                 pendingMoveRightToPanel = true
             },
             onFocusCategory = { category ->
-                if (category != selectedCategory) pendingThemeFocusMode = null
-                selectedCategory = category
+                if (UpdaterInlinePanePolicy.shouldAcceptAutoCategorySelection(
+                        isInlinePaneOpen = showInlineUpdaterPane,
+                    ) &&
+                    category != selectedCategory
+                ) {
+                    pendingThemeFocusMode = null
+                    selectedCategory = category
+                }
             },
             onRightPanelFocusChange = { isRightPanelFocused = it },
             onOpenAndroidSettings = {
@@ -833,12 +853,25 @@ fun SettingsScreen(
             detailScrollState = detailScrollState,
             onSelectCategory = { category ->
                 if (category != selectedCategory) pendingThemeFocusMode = null
+                if (UpdaterInlinePanePolicy.shouldCloseOnExplicitNavigation(
+                        isInlinePaneOpen = showInlineUpdaterPane,
+                        targetSection = category,
+                    )
+                ) {
+                    showInlineUpdaterPane = false
+                }
                 selectedCategory = category
                 pendingMoveRightToPanel = true
             },
             onFocusCategory = { category ->
-                if (category != selectedCategory) pendingThemeFocusMode = null
-                selectedCategory = category
+                if (UpdaterInlinePanePolicy.shouldAcceptAutoCategorySelection(
+                        isInlinePaneOpen = showInlineUpdaterPane,
+                    ) &&
+                    category != selectedCategory
+                ) {
+                    pendingThemeFocusMode = null
+                    selectedCategory = category
+                }
             },
             onRightPanelFocusChange = { isRightPanelFocused = it },
             onOpenAndroidSettings = {

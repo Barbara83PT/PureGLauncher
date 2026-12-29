@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">テクニカルグラファイト</string>
     <string name="settings_static_wp_glass_alpine">アルプスの湖 (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">アトモスフィア (Glass)</string>
-    <string name="settings_nothing_density_title">ドットマトリックス密度</string>
-    <string name="settings_nothing_density_fine">高精細</string>
-    <string name="settings_nothing_density_balanced">標準</string>
-    <string name="settings_nothing_density_compact">コンパクト</string>
     <string name="settings_nothing_dot_clock_title">ホームの5×7ドットマトリックス時計</string>
     <string name="settings_nothing_dot_clock_desc">PureG Nothing適用時、ホーム時計を軽量な5×7ドットマトリックスで描画します</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ 移動</string>

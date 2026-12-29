@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">گرافیت فنی</string>
     <string name="settings_static_wp_glass_alpine">دریاچه آلپ (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">اتمسفریک (Glass)</string>
-    <string name="settings_nothing_density_title">تراکم ماتریس نقطه‌ای</string>
-    <string name="settings_nothing_density_fine">ظریف</string>
-    <string name="settings_nothing_density_balanced">متعادل</string>
-    <string name="settings_nothing_density_compact">فشرده</string>
     <string name="settings_nothing_dot_clock_title">ساعت ماتریس نقطه‌ای 5×7 در خانه</string>
     <string name="settings_nothing_dot_clock_desc">هنگام فعال بودن PureG Nothing ساعت خانه را با ماتریس نقطه‌ای سبک 5×7 ترسیم می‌کند</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ پیمایش</string>

@@ -54,7 +54,6 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.themes.glass.GlassTvOsDimensions
 import io.pureg.launcher.ui.themes.glass.GlassTvOsPanel
 import io.pureg.launcher.ui.themes.glass.rememberGlassTvOsTokens
-import io.pureg.launcher.ui.themes.nothing.nothingPanelDotGrid
 import io.pureg.launcher.ui.themes.nothing.nothingPanelShape
 
 /**
@@ -211,11 +210,7 @@ fun DonationDialog(
                         modifier = panelModifier
                             .clip(shape)
                             .background(scheme.sheetSurface, shape)
-                            .border(BorderStroke(1.dp, scheme.sheetBorder), shape)
-                            .nothingPanelDotGrid(
-                                ultraLightActive = ultraLight,
-                                dotColor = scheme.onSurface.copy(alpha = 0.06f),
-                            ),
+                            .border(BorderStroke(1.dp, scheme.sheetBorder), shape),
                     ) {
                         dialogContent()
                     }

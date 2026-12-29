@@ -90,18 +90,11 @@ internal fun NothingAppsGridPanel(
     } else {
         scheme.sheetSurface
     }
-    val dotGridAlpha = if (scheme.isDay) 0.08f else 0.06f
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(panelBg, panelShape)
             .border(1.dp, scheme.sheetBorder, panelShape)
-            .then(
-                Modifier.nothingPanelDotGrid(
-                    ultraLightActive = ultraLight,
-                    dotColor = scheme.onSurface.copy(alpha = dotGridAlpha),
-                ),
-            )
             .padding(12.dp),
     ) {
         content()

@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Technical Graphite</string>
     <string name="settings_static_wp_glass_alpine">Alpine Lake (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Atmospheric (Glass)</string>
-    <string name="settings_nothing_density_title">Dot-Matrix Density</string>
-    <string name="settings_nothing_density_fine">Fine</string>
-    <string name="settings_nothing_density_balanced">Balanced</string>
-    <string name="settings_nothing_density_compact">Compact</string>
     <string name="settings_nothing_dot_clock_title">5×7 Dot-Matrix Clock on Home</string>
     <string name="settings_nothing_dot_clock_desc">Draws the Home clock as a lightweight 5×7 dot-matrix when PureG Nothing is active</string>
     <string name="nothing_menu_dpad_nav">D-PAD ↑↓ browse</string>

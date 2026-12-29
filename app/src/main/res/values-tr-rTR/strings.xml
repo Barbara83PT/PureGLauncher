@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Teknik Grafit</string>
     <string name="settings_static_wp_glass_alpine">Alp Gölü (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Atmosferik (Glass)</string>
-    <string name="settings_nothing_density_title">Nokta Matris Yoğunluğu</string>
-    <string name="settings_nothing_density_fine">İnce</string>
-    <string name="settings_nothing_density_balanced">Dengeli</string>
-    <string name="settings_nothing_density_compact">Kompakt</string>
     <string name="settings_nothing_dot_clock_title">Ana Sayfada 5×7 Nokta Matris Saat</string>
     <string name="settings_nothing_dot_clock_desc">PureG Nothing etkinken Ana Sayfa saatini hafif bir 5×7 nokta matris olarak çizer</string>
     <string name="nothing_menu_dpad_nav">D-PAD ↑↓ gezin</string>

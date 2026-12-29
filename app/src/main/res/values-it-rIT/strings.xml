@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Grafite tecnica</string>
     <string name="settings_static_wp_glass_alpine">Lago alpino (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Atmosferico (Glass)</string>
-    <string name="settings_nothing_density_title">Densità matrice a punti</string>
-    <string name="settings_nothing_density_fine">Sottile</string>
-    <string name="settings_nothing_density_balanced">Bilanciata</string>
-    <string name="settings_nothing_density_compact">Compatta</string>
     <string name="settings_nothing_dot_clock_title">Orologio a punti 5×7 nella Home</string>
     <string name="settings_nothing_dot_clock_desc">Mostra l\'orologio nella Home in matrice a punti 5×7 leggera quando PureG Nothing è attivo</string>
     <string name="nothing_menu_dpad_nav">D-PAD ↑↓ sfoglia</string>

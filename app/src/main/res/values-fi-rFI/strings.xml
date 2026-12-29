@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Tekninen grafiitti</string>
     <string name="settings_static_wp_glass_alpine">Alppijärvi (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Tunnelmallinen (Glass)</string>
-    <string name="settings_nothing_density_title">Pistematriisin tiheys</string>
-    <string name="settings_nothing_density_fine">Hienojakoinen</string>
-    <string name="settings_nothing_density_balanced">Tasapainoinen</string>
-    <string name="settings_nothing_density_compact">Tiivis</string>
     <string name="settings_nothing_dot_clock_title">5×7-pistematriisikello Etusivulla</string>
     <string name="settings_nothing_dot_clock_desc">Piirtää Etusivun kellon kevyenä 5×7-pistematriisina, kun PureG Nothing on käytössä</string>
     <string name="nothing_menu_dpad_nav">D-PAD ↑↓ selaa</string>

@@ -97,7 +97,6 @@ import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.PureGTokens
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
-import io.pureg.launcher.ui.theme.nothingDotMatrixBackground
 import io.pureg.launcher.ui.themes.glass.GlassWatchNextSheet
 import io.pureg.launcher.ui.themes.material.MaterialWatchNextContent
 import io.pureg.launcher.ui.themes.nothing.NothingWatchNextContent
@@ -202,14 +201,7 @@ fun WatchNextScreen(
 
     Box(
         modifier = modifier
-            .fillMaxSize()
-            .then(
-                if (scheme.profile == PureGDesignProfile.NOTHING_DOT) {
-                    Modifier.nothingDotMatrixBackground(scheme)
-                } else {
-                    Modifier
-                },
-            ),
+            .fillMaxSize(),
     ) {
         if (shelves.isNotEmpty() && scheme.profile != PureGDesignProfile.MATERIAL_TONAL &&
             scheme.profile != PureGDesignProfile.NOTHING_DOT

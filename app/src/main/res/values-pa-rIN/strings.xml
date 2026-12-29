@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">ਤਕਨੀਕੀ ਗ੍ਰੇਫਾਈਟ</string>
     <string name="settings_static_wp_glass_alpine">ਐਲਪਾਈਨ ਝੀਲ (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">ਵਾਯੂਮੰਡਲੀ (Glass)</string>
-    <string name="settings_nothing_density_title">ਡੌਟ-ਮੈਟ੍ਰਿਕਸ ਘਣਤਾ</string>
-    <string name="settings_nothing_density_fine">ਬਰੀਕ</string>
-    <string name="settings_nothing_density_balanced">ਸੰਤੁਲਿਤ</string>
-    <string name="settings_nothing_density_compact">ਕੰਪੈਕਟ</string>
     <string name="settings_nothing_dot_clock_title">ਹੋਮ ਉੱਤੇ 5×7 ਡੌਟ-ਮੈਟ੍ਰਿਕਸ ਘੜੀ</string>
     <string name="settings_nothing_dot_clock_desc">PureG Nothing ਸਰਗਰਮ ਹੋਣ ਉੱਤੇ ਹੋਮ ਘੜੀ ਨੂੰ ਹਲਕੇ 5×7 ਡੌਟ-ਮੈਟ੍ਰਿਕਸ ਵਜੋਂ ਦਿਖਾਉਂਦਾ ਹੈ</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ ਬ੍ਰਾਊਜ਼ ਕਰੋ</string>

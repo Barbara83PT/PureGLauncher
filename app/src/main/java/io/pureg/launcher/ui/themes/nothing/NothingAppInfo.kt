@@ -117,12 +117,6 @@ internal fun NothingAppInfoSheet(
                     .heightIn(max = 470.dp)
                     .background(scheme.sheetSurface, panelShape)
                     .border(1.dp, scheme.sheetBorder, panelShape)
-                    .then(
-                        Modifier.nothingPanelDotGrid(
-                            ultraLightActive = ultraLight,
-                            dotColor = scheme.onSurface.copy(alpha = 0.06f),
-                        ),
-                    )
                     .padding(horizontal = 24.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {

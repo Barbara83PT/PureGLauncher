@@ -1,10 +1,7 @@
 package io.pureg.launcher.ui.theme
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -13,7 +10,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
 
 /**
@@ -852,69 +848,4 @@ val LocalPureGVisualScheme = compositionLocalOf {
         profile = PureGDesignProfile.MATERIAL_TONAL,
         dayPeriod = DayPeriod.NIGHT,
     )
-}
-
-/**
- * Especificação resolvida da grelha dot-matrix do tema **PureG Nothing** a partir da
- * preferência real [NothingDotDensity] guardada pelo utilizador.
- */
-@Immutable
-data class NothingDotGridSpec(
-    val spacingDp: Dp,
-    val dotRadiusDp: Dp,
-    val alphaMultiplier: Float,
-)
-
-fun resolveNothingDotGridSpec(density: NothingDotDensity): NothingDotGridSpec =
-    NothingDotGridSpec(
-        spacingDp = density.spacingDp.dp,
-        dotRadiusDp = density.dotRadiusDp.dp,
-        alphaMultiplier = density.alphaMultiplier,
-    )
-
-/**
- * Fundo técnico em grelha de pontos (para o tema Nothing Dot) sem alocações por frame (`drawWithCache`).
- * Lê a densidade real configurada em [LocalPureGThemeMode] (`KEY_NOTHING_DOT_DENSITY`) e
- * desliga-se automaticamente no Modo Ultra-Leve (RAM ≤ 2 GB).
- */
-@Composable
-fun Modifier.nothingDotMatrixBackground(
-    scheme: PureGVisualScheme,
-    spacingDp: Dp? = null,
-): Modifier {
-    val gridSpec = resolveNothingDotGridSpec(LocalPureGThemeMode.current.nothingDotDensity)
-    return nothingDotMatrixBackground(
-        enabled = scheme.profile == PureGDesignProfile.NOTHING_DOT &&
-            !LocalPerformanceProfile.current.ultraLightActive,
-        dotColor = scheme.onSurface.copy(alpha = (0.06f * gridSpec.alphaMultiplier).coerceIn(0.02f, 0.25f)),
-        spacingDp = spacingDp ?: gridSpec.spacingDp,
-        dotRadiusDp = gridSpec.dotRadiusDp,
-    )
-}
-
-fun Modifier.nothingDotMatrixBackground(
-    enabled: Boolean,
-    dotColor: Color,
-    spacingDp: Dp = 14.dp,
-    dotRadiusDp: Dp = 1.1.dp,
-): Modifier {
-    if (!enabled) return this
-    return this.drawWithCache {
-        val step = spacingDp.toPx().coerceAtLeast(8f)
-        val radius = dotRadiusDp.toPx().coerceAtLeast(0.5f)
-        val cols = (size.width / step).toInt() + 1
-        val rows = (size.height / step).toInt() + 1
-        val points = ArrayList<Offset>(cols * rows)
-        for (r in 0 until rows) {
-            val y = r * step
-            for (c in 0 until cols) {
-                points += Offset(c * step, y)
-            }
-        }
-        onDrawBehind {
-            for (i in 0 until points.size) {
-                drawCircle(color = dotColor, radius = radius, center = points[i])
-            }
-        }
-    }
 }

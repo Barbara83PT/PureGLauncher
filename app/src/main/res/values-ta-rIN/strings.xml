@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">தொழில்நுட்ப கிராஃபைட்</string>
     <string name="settings_static_wp_glass_alpine">ஆல்பைன் ஏரி (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">வளிமண்டலம் (Glass)</string>
-    <string name="settings_nothing_density_title">புள்ளி-அணி அடர்த்தி</string>
-    <string name="settings_nothing_density_fine">நுண்ணியது</string>
-    <string name="settings_nothing_density_balanced">சமநிலை</string>
-    <string name="settings_nothing_density_compact">நெருக்கமானது</string>
     <string name="settings_nothing_dot_clock_title">முகப்பில் 5×7 புள்ளி-அணி கடிகாரம்</string>
     <string name="settings_nothing_dot_clock_desc">PureG Nothing செயலில் இருக்கும்போது முகப்பு கடிகாரத்தை இலகுவான 5×7 புள்ளி-அணியில் வரையும்</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ உலாவு</string>

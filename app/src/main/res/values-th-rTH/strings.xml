@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">แกรไฟต์เทคนิค</string>
     <string name="settings_static_wp_glass_alpine">ทะเลสาบแอลป์ (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">บรรยากาศ (Glass)</string>
-    <string name="settings_nothing_density_title">ความหนาแน่นดอตเมทริกซ์</string>
-    <string name="settings_nothing_density_fine">ละเอียด</string>
-    <string name="settings_nothing_density_balanced">สมดุล</string>
-    <string name="settings_nothing_density_compact">กะทัดรัด</string>
     <string name="settings_nothing_dot_clock_title">นาฬิกาดอตเมทริกซ์ 5×7 บนหน้าหลัก</string>
     <string name="settings_nothing_dot_clock_desc">แสดงนาฬิกาหน้าหลักแบบดอตเมทริกซ์ 5×7 น้ำหนักเบาเมื่อใช้งาน PureG Nothing</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ เลื่อนดู</string>

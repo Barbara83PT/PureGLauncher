@@ -27,7 +27,6 @@ import io.pureg.launcher.feature.apps.AppsViewMode
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.ui.theme.GlassDayNightMode
 import io.pureg.launcher.ui.theme.MenuThemeMode
-import io.pureg.launcher.ui.theme.NothingDotDensity
 import io.pureg.launcher.feature.wallpaper.domain.CustomPhotoWeatherIntensity
 import io.pureg.launcher.feature.wallpaper.domain.SkyMotionMode
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
@@ -132,7 +131,6 @@ class LauncherPreferencesRepository(
                 preferredLanguageTag = prefs[KEY_PREFERRED_LANGUAGE_TAG]
                     ?: LauncherPreferences.SYSTEM_LANGUAGE_TAG,
                 menuThemeMode = MenuThemeMode.fromStored(prefs[KEY_MENU_THEME_MODE]),
-                nothingDotDensity = NothingDotDensity.fromStored(prefs[KEY_NOTHING_DOT_DENSITY]),
                 nothingDotMatrixClockEnabled = prefs[KEY_NOTHING_DOT_MATRIX_CLOCK_ENABLED] ?: true,
                 glassDayNightMode = GlassDayNightMode.fromStored(prefs[KEY_GLASS_DAY_NIGHT_MODE]),
                 appIconShape = AppIconShape.fromStored(prefs[KEY_APP_ICON_SHAPE]),
@@ -222,12 +220,6 @@ class LauncherPreferencesRepository(
         }
     }
 
-
-    suspend fun setNothingDotDensity(density: NothingDotDensity) {
-        dataStore.edit { prefs ->
-            prefs[KEY_NOTHING_DOT_DENSITY] = density.storedValue
-        }
-    }
 
     suspend fun setNothingDotMatrixClockEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
@@ -670,7 +662,8 @@ class LauncherPreferencesRepository(
         private val KEY_FORCE_ULTRA_LIGHT_MODE = booleanPreferencesKey("force_ultra_light_mode")
         private val KEY_PREFERRED_LANGUAGE_TAG = stringPreferencesKey("preferred_language_tag")
         private val KEY_MENU_THEME_MODE = stringPreferencesKey("menu_theme_mode")
-        private val KEY_NOTHING_DOT_DENSITY = stringPreferencesKey("nothing_dot_density")
+        // Nota: a chave legada `nothing_dot_density` deixou de ser lida (grelha removida) e
+        // permanece ignorada com segurança se existir no DataStore.
         private val KEY_NOTHING_DOT_MATRIX_CLOCK_ENABLED = booleanPreferencesKey("nothing_dot_matrix_clock_enabled")
         private val KEY_APP_ICON_SHAPE = stringPreferencesKey("app_icon_shape")
         private val KEY_APP_ICON_SIZE = stringPreferencesKey("app_icon_size")

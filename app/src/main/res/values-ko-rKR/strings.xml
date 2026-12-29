@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">테크니컬 그래파이트</string>
     <string name="settings_static_wp_glass_alpine">알프스 호수 (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">애트모스피어 (Glass)</string>
-    <string name="settings_nothing_density_title">도트 매트릭스 밀도</string>
-    <string name="settings_nothing_density_fine">미세하게</string>
-    <string name="settings_nothing_density_balanced">균형</string>
-    <string name="settings_nothing_density_compact">조밀하게</string>
     <string name="settings_nothing_dot_clock_title">홈 5×7 도트 매트릭스 시계</string>
     <string name="settings_nothing_dot_clock_desc">PureG Nothing 사용 시 홈 시계를 가벼운 5×7 도트 매트릭스로 표시합니다</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ 이동</string>

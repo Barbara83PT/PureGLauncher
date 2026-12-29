@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">టెక్నికల్ గ్రాఫైట్</string>
     <string name="settings_static_wp_glass_alpine">ఆల్పైన్ సరస్సు (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">వాతావరణం (Glass)</string>
-    <string name="settings_nothing_density_title">డాట్-మ్యాట్రిక్స్ సాంద్రత</string>
-    <string name="settings_nothing_density_fine">సూక్ష్మం</string>
-    <string name="settings_nothing_density_balanced">సమతుల్యం</string>
-    <string name="settings_nothing_density_compact">కాంపాక్ట్</string>
     <string name="settings_nothing_dot_clock_title">హోమ్‌లో 5×7 డాట్-మ్యాట్రిక్స్ గడియారం</string>
     <string name="settings_nothing_dot_clock_desc">PureG Nothing యాక్టివ్‌గా ఉన్నప్పుడు హోమ్ గడియారాన్ని తేలికపాటి 5×7 డాట్-మ్యాట్రిక్స్‌గా చూపుతుంది</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ బ్రౌజ్</string>

@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Technický grafit</string>
     <string name="settings_static_wp_glass_alpine">Alpské jazero (PureG Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Atmosférické (PureG Glass)</string>
-    <string name="settings_nothing_density_title">Hustota bodovej matice</string>
-    <string name="settings_nothing_density_fine">Jemná</string>
-    <string name="settings_nothing_density_balanced">Vyvážená</string>
-    <string name="settings_nothing_density_compact">Kompaktná</string>
     <string name="settings_nothing_dot_clock_title">Hodiny s bodovou maticou 5×7 na Domov</string>
     <string name="settings_nothing_dot_clock_desc">Vykresľuje hodiny na obrazovke Domov ako ľahkú bodovú maticu 5×7 pri aktívnom motíve PureG Nothing</string>
     <string name="nothing_menu_dpad_nav">D-PAD ↑↓ prechádzať</string>

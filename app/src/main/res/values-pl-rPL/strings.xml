@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Grafit techniczny</string>
     <string name="settings_static_wp_glass_alpine">Alpejskie jezioro (PureG Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Atmosferyczne (PureG Glass)</string>
-    <string name="settings_nothing_density_title">Gęstość matrycy punktowej</string>
-    <string name="settings_nothing_density_fine">Drobna</string>
-    <string name="settings_nothing_density_balanced">Zrównoważona</string>
-    <string name="settings_nothing_density_compact">Kompaktowa</string>
     <string name="settings_nothing_dot_clock_title">Zegar matrycowy 5×7 na Ekranie głównym</string>
     <string name="settings_nothing_dot_clock_desc">Rysuje zegar na Ekranie głównym jako lekką matrycę punktową 5×7, gdy aktywny jest motyw PureG Nothing</string>
     <string name="nothing_menu_dpad_nav">D-PAD ↑↓ przeglądaj</string>

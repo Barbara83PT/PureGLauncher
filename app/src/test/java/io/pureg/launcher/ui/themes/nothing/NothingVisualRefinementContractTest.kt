@@ -30,16 +30,16 @@ class NothingVisualRefinementContractTest {
     }
 
     @Test
-    fun `Início e Aplicacoes Nothing preservam dot-matrix e evitam blocos pretos ou brancos fechados no Dia`() {
+    fun `Inicio e Aplicacoes Nothing preservam fundos mate solidos e evitam blocos pretos ou brancos fechados no Dia`() {
         val homeModSrc = appFile("src/main/java/io/pureg/launcher/ui/themes/nothing/NothingHome.kt").readText()
         assertTrue(homeModSrc.contains("dayFocusedBg = scheme.surfaceContainerHighest.copy(alpha = 0.94f)"))
-        assertTrue(homeModSrc.contains("dotGridAlpha = if (scheme.isDay) 0.08f else 0.06f"))
+        assertTrue(homeModSrc.contains("border(1.dp, scheme.sheetBorder, heroPlateShape)"))
         assertTrue(homeModSrc.contains("moonInfo.phase.labelRes"))
         assertTrue(homeModSrc.contains("moonInfo.illuminationPercent"))
 
         val appsModSrc = appFile("src/main/java/io/pureg/launcher/ui/themes/nothing/NothingApps.kt").readText()
         assertTrue(appsModSrc.contains("scheme.surfaceContainerLow.copy(alpha = 0.72f)"))
-        assertTrue(appsModSrc.contains("dotGridAlpha = if (scheme.isDay) 0.08f else 0.06f"))
+        assertTrue(appsModSrc.contains("border(1.dp, scheme.sheetBorder, panelShape)"))
 
         val homeSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/HomeScreen.kt").readText()
         assertTrue(homeSrc.contains("isNothingDay -> Color.White.copy(alpha = 0.64f)"))
@@ -64,9 +64,9 @@ class NothingVisualRefinementContractTest {
         assertEquals(0xBD0B0B0D.toInt(), nothingNight.surfaceColorArgb)
         assertTrue(nothingDay.showNothingDot)
 
-        val screensaverSrc = appFile("src/main/java/io/pureg/launcher/ui/themes/nothing/NothingScreensaver.kt").readText()
+        val screensaverSrc = appFile("src/main/java/io/pureg/launcher/ui/components/PureGScreensaverOverlay.kt").readText()
         assertTrue(screensaverSrc.contains("WeatherConditionIcon("))
-        assertTrue(screensaverSrc.contains("Color.White.copy(alpha = 0.50f)"))
+        assertTrue(screensaverSrc.contains("nothingDotColorArgb"))
 
         val dreamSrc = appFile("src/main/java/io/pureg/launcher/feature/screensaver/PureGDreamService.kt").readText()
         assertTrue(dreamSrc.contains("pill.addView(iconView, 1)"))

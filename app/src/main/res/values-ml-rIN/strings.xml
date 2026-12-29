@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">സാങ്കേതിക ഗ്രാഫൈറ്റ്</string>
     <string name="settings_static_wp_glass_alpine">ആൽപൈൻ തടാകം (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">അന്തരീക്ഷം (Glass)</string>
-    <string name="settings_nothing_density_title">ഡോട്ട്-മാട്രിക്സ് സാന്ദ്രത</string>
-    <string name="settings_nothing_density_fine">സൂക്ഷ്മം</string>
-    <string name="settings_nothing_density_balanced">സന്തുലിതം</string>
-    <string name="settings_nothing_density_compact">ഒതുക്കമുള്ളത്</string>
     <string name="settings_nothing_dot_clock_title">ഹോമിൽ 5×7 ഡോട്ട്-മാട്രിക്സ് ക്ലോക്ക്</string>
     <string name="settings_nothing_dot_clock_desc">PureG Nothing സജീവമായിരിക്കുമ്പോൾ ഹോം ക്ലോക്ക് ലളിതമായ 5×7 ഡോട്ട്-മാട്രിക്സ് ആയി വരയ്ക്കുന്നു</string>
     <string name="nothing_menu_dpad_nav">D-Pad ↑↓ ബ്രൗസ്</string>

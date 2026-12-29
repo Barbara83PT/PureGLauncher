@@ -434,10 +434,6 @@
     <string name="settings_static_wp_nothing_grid">Teknisk grafit</string>
     <string name="settings_static_wp_glass_alpine">Alpesø (Glass)</string>
     <string name="settings_static_wp_glass_atmospheric">Atmosfærisk (Glass)</string>
-    <string name="settings_nothing_density_title">Punktmatrix-tæthed</string>
-    <string name="settings_nothing_density_fine">Fin</string>
-    <string name="settings_nothing_density_balanced">Afbalanceret</string>
-    <string name="settings_nothing_density_compact">Kompakt</string>
     <string name="settings_nothing_dot_clock_title">5×7 punktmatrix-ur på Hjem</string>
     <string name="settings_nothing_dot_clock_desc">Viser uret på Hjem som en let 5×7-punktmatrix, når PureG Nothing er aktivt</string>
     <string name="nothing_menu_dpad_nav">D-PAD ↑↓ gennemse</string>

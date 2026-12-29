@@ -86,7 +86,6 @@ import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import io.pureg.launcher.ui.themes.nothing.DotIndicator
-import io.pureg.launcher.ui.themes.nothing.nothingPanelDotGrid
 import io.pureg.launcher.ui.themes.nothing.rememberNothingDotTokens
 
 private enum class RemapGestureSlot {
@@ -422,17 +421,7 @@ fun RemoteRemapDialog(
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .then(
-                            if (isNothing) {
-                                Modifier.nothingPanelDotGrid(
-                                    ultraLightActive = ultraLight,
-                                    dotColor = scheme.onSurface.copy(alpha = 0.05f),
-                                )
-                            } else {
-                                Modifier
-                            },
-                        ),
+                        .fillMaxSize(),
                 ) {
                     Column(
                         modifier = Modifier

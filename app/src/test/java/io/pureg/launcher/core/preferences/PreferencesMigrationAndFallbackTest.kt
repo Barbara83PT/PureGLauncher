@@ -4,11 +4,11 @@ import io.pureg.launcher.core.performance.DeviceMemoryProfile
 import io.pureg.launcher.core.performance.MemoryProfileMode
 import io.pureg.launcher.core.wallpaper.StaticWallpaperStyle
 import io.pureg.launcher.feature.apps.AppIconShape
-import io.pureg.launcher.ui.theme.NothingDotDensity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class PreferencesMigrationAndFallbackTest {
 
@@ -91,14 +91,24 @@ class PreferencesMigrationAndFallbackTest {
         assertEquals(StaticWallpaperStyle.NOTHING_TECH_GRID, StaticWallpaperStyle.fromStored("nothing_tech_grid"))
         assertEquals(StaticWallpaperStyle.SYSTEM_THEME, StaticWallpaperStyle.fromStored("DESCONHECIDO"))
 
-        assertEquals(NothingDotDensity.COMPACT, NothingDotDensity.fromStored("COMPACT"))
-        assertEquals(NothingDotDensity.FINE, NothingDotDensity.fromStored("DESCONHECIDO"))
+        val prefsSrc = listOf(
+            File("app/src/main/java/io/pureg/launcher/core/preferences/LauncherPreferencesRepository.kt"),
+            File("src/main/java/io/pureg/launcher/core/preferences/LauncherPreferencesRepository.kt"),
+        ).first { it.isFile }.readText()
+        assertFalse(
+            "A chave legada nothing_dot_density não deve voltar a ser lida nem escrita",
+            prefsSrc.contains("stringPreferencesKey(\"nothing_dot_density\")"),
+        )
+        assertFalse(prefsSrc.contains("setNothingDotDensity"))
     }
 
     @Test
     fun `valores por omissao de LauncherPreferences preservam compatibilidade`() {
         val defaults = LauncherPreferences()
-        assertEquals(NothingDotDensity.FINE, defaults.nothingDotDensity)
+        assertTrue(
+            "A densidade de pontos foi removida do estado de preferências",
+            LauncherPreferences::class.java.declaredFields.none { it.name == "nothingDotDensity" },
+        )
         assertTrue(defaults.nothingDotMatrixClockEnabled)
         assertEquals(MemoryProfileMode.AUTO, defaults.memoryProfileMode)
         assertEquals(MemoryProfileMode.AUTO, defaults.memoryProfileMode)

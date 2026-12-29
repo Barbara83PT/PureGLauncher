@@ -46,6 +46,9 @@ import io.pureg.launcher.feature.wallpaper.ui.MoonPhaseSprite
 import io.pureg.launcher.feature.wallpaper.ui.RAIN_NATURAL_SKEW_DEG
 import io.pureg.launcher.feature.wallpaper.ui.SNOW_NATURAL_SKEW_DEG
 import io.pureg.launcher.feature.wallpaper.ui.SkyDecodeTier
+import io.pureg.launcher.feature.wallpaper.ui.SUN_CORE_BASE_RADIUS_PX
+import io.pureg.launcher.feature.wallpaper.ui.SUN_DAY_BASE_SIDE_PX
+import io.pureg.launcher.feature.wallpaper.ui.SUN_GOLDEN_BASE_SIDE_PX
 import io.pureg.launcher.feature.wallpaper.ui.SunSpriteAsset
 import io.pureg.launcher.feature.wallpaper.ui.WeatherOverlayAsset
 import io.pureg.launcher.feature.wallpaper.ui.resolveContinuousSkyPalette
@@ -55,8 +58,13 @@ import io.pureg.launcher.feature.wallpaper.ui.resolveCustomPhotoSolarGlowOriginX
 import io.pureg.launcher.feature.wallpaper.ui.resolveEffectiveSkyMotionProfile
 import io.pureg.launcher.feature.wallpaper.ui.resolveMoonAlpha
 import io.pureg.launcher.feature.wallpaper.ui.resolveMoonBreakthroughAlpha
+import io.pureg.launcher.feature.wallpaper.ui.resolveMoonHaloPeakAlpha
+import io.pureg.launcher.feature.wallpaper.ui.resolveMoonHaloRadiusPx
 import io.pureg.launcher.feature.wallpaper.ui.resolveMoonOrientationSpec
 import io.pureg.launcher.feature.wallpaper.ui.resolveMoonSpriteSizePx
+import io.pureg.launcher.feature.wallpaper.ui.resolveSunCoreScale
+import io.pureg.launcher.feature.wallpaper.ui.resolveSunDiscScale
+import io.pureg.launcher.feature.wallpaper.ui.resolveSunHaloRadiusPx
 import io.pureg.launcher.feature.wallpaper.ui.resolveSkyPalette
 import io.pureg.launcher.feature.wallpaper.ui.resolveSkyPhaseBlend
 import io.pureg.launcher.feature.wallpaper.ui.resolveSolarWindowSpec
@@ -718,8 +726,11 @@ class PureGDreamService : DreamService() {
                         rotationDeg = rot,
                     )
                     val haloShiftX = (orientation.effectiveHaloXFraction - 0.50f) * side * 0.45f
-                    val haloRadius = side * 1.35f * moonSprite.haloScale
-                    val haloPeak = (0.22f * moonAlpha * (0.24f + 0.76f * scene.moonIlluminationFraction.coerceIn(0.08f, 1f))).coerceIn(0f, 0.24f)
+                    val haloRadius = resolveMoonHaloRadiusPx(side, moonSprite.haloScale)
+                    val haloPeak = resolveMoonHaloPeakAlpha(
+                        moonAlpha = moonAlpha,
+                        illumination = scene.moonIlluminationFraction,
+                    )
                     val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
                         shader = RadialGradient(
@@ -1328,7 +1339,7 @@ private fun drawDreamSun(
 
     val haloAlpha = ((0.56f + gw * 0.36f) * edgeFade * haloVis).coerceIn(0f, 0.92f)
     if (haloAlpha > 0.005f) {
-        val r = 380f * refScale * (1.28f - elevationNorm * 0.34f)
+        val r = resolveSunHaloRadiusPx(refScale = refScale, elevationNorm = elevationNorm)
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
             shader = RadialGradient(
@@ -1350,21 +1361,21 @@ private fun drawDreamSun(
     val effDisc = (edgeFade * discVis).coerceIn(0f, 1f)
     if (effDisc <= 0.005f) return
 
-    val sunScale = 1.14f - elevationNorm * 0.24f
+    val sunScale = resolveSunDiscScale(elevationNorm)
     val screenPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
         xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
     }
     if (sunDayBmp != null && dayWeight > 0.01f) {
-        val side = 360f * refScale * sunScale
+        val side = SUN_DAY_BASE_SIDE_PX * refScale * sunScale
         screenPaint.alpha = (dayWeight * effDisc * 255f).roundToInt()
         canvas.drawBitmap(sunDayBmp, null, RectF(cx - side * 0.5f, cy - side * 0.5f, cx + side * 0.5f, cy + side * 0.5f), screenPaint)
     }
     if (sunGoldenBmp != null && goldenWeight > 0.01f) {
-        val side = 520f * refScale * sunScale
+        val side = SUN_GOLDEN_BASE_SIDE_PX * refScale * sunScale
         screenPaint.alpha = (goldenWeight * effDisc * 255f).roundToInt()
         canvas.drawBitmap(sunGoldenBmp, null, RectF(cx - side * 0.5f, cy - side * 0.5f, cx + side * 0.5f, cy + side * 0.5f), screenPaint)
     }
-    val coreR = 40f * refScale * (1.18f - elevationNorm * 0.26f)
+    val coreR = SUN_CORE_BASE_RADIUS_PX * refScale * resolveSunCoreScale(elevationNorm)
     val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
         shader = RadialGradient(
