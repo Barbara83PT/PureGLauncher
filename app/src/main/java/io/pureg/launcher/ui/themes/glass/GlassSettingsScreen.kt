@@ -183,6 +183,8 @@ internal fun GlassSettingsScreen(
                         ?.let { categoryFocusRequesters[it] }
                     var catFocused by remember(category) { mutableStateOf(false) }
 
+                    val inactiveRailInk = if (scheme.isDay) tokens.text else tokens.text.copy(alpha = 0.90f)
+
                     Surface(
                         selected = isSelected,
                         onClick = { onSelectCategory(category) },
@@ -216,7 +218,7 @@ internal fun GlassSettingsScreen(
                         shape = SelectableSurfaceDefaults.shape(shape = PureGPillShape),
                         colors = SelectableSurfaceDefaults.colors(
                             containerColor = Color.Transparent,
-                            contentColor = tokens.text.copy(alpha = 0.88f),
+                            contentColor = inactiveRailInk,
                             selectedContainerColor = scheme.itemSelectedBg,
                             selectedContentColor = scheme.itemSelectedText,
                             focusedContainerColor = tokens.focusBg,
@@ -250,7 +252,7 @@ internal fun GlassSettingsScreen(
                             val ink = when {
                                 catFocused -> tokens.focusText
                                 isSelected -> scheme.itemSelectedText
-                                else -> tokens.text.copy(alpha = 0.88f)
+                                else -> inactiveRailInk
                             }
                             Icon(
                                 painter = painterResource(meta.iconRes),
@@ -276,6 +278,7 @@ internal fun GlassSettingsScreen(
 
                 val lastCatRequester = categories.lastOrNull()?.let { categoryFocusRequesters[it] }
                 var androidFocused by remember { mutableStateOf(false) }
+                val androidInactiveInk = if (scheme.isDay) tokens.text else tokens.text.copy(alpha = 0.90f)
                 Surface(
                     onClick = onOpenAndroidSettings,
                     modifier = Modifier
@@ -294,7 +297,7 @@ internal fun GlassSettingsScreen(
                     shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = PureGPillShape),
                     colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
                         containerColor = Color.Transparent,
-                        contentColor = tokens.text.copy(alpha = 0.88f),
+                        contentColor = androidInactiveInk,
                         focusedContainerColor = tokens.focusBg,
                         focusedContentColor = tokens.focusText,
                         pressedContainerColor = tokens.focusBg,
@@ -315,7 +318,7 @@ internal fun GlassSettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        val androidInk = if (androidFocused) tokens.focusText else tokens.text.copy(alpha = 0.88f)
+                        val androidInk = if (androidFocused) tokens.focusText else androidInactiveInk
                         Icon(
                             imageVector = Icons.Rounded.Settings,
                             contentDescription = null,

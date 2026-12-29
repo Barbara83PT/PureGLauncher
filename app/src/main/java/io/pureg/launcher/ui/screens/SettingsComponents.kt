@@ -195,15 +195,15 @@ internal fun Modifier.settingsRightPanelItemFocus(
         .focusProperties {
             // Layout em 2 colunas Master-Detail: na folha de detalhes direita, ESQUERDA (`start`)
             // regressa sempre à categoria ativa na coluna esquerda (ou ao irmão anterior);
-            // CIMA no 1.º item regressa à categoria ativa na strip — NUNCA salta diretamente
-            // para a engrenagem da TopBar (a TopBar só se alcança com CIMA a partir da strip).
+            // CIMA no 1.º item fixa o topo da lista dentro da secção ativa (nunca foge para
+            // a TopBar nem salta para Aparência & Início ao descer).
             applyHorizontalFocus(
                 layoutDirection = panelLayoutDirection,
                 start = if (isFirstHorizontalChip) activeCategoryRequester else prevSiblingFocusRequester,
                 end = if (isLastHorizontalChip) FocusRequester.Cancel else nextSiblingFocusRequester,
             )
-            if (climbToTopBar) {
-                up = activeCategoryRequester
+            if (isFirstItem || climbToTopBar) {
+                up = FocusRequester.Cancel
             }
             if (isLastItem) {
                 down = footerFocusRequester ?: FocusRequester.Cancel
@@ -267,6 +267,7 @@ internal fun SettingsActionCard(
     iconVector: ImageVector? = null,
     accentColor: Color = LocalPureGVisualScheme.current.primary,
     trailingBadge: String? = null,
+    subtitleMaxLines: Int = 2,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scheme = LocalPureGVisualScheme.current
@@ -374,8 +375,12 @@ internal fun SettingsActionCard(
                             fontSize = 14.sp,
                         ),
                         color = subColor,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = subtitleMaxLines,
+                        overflow = if (subtitleMaxLines == Int.MAX_VALUE) {
+                            TextOverflow.Clip
+                        } else {
+                            TextOverflow.Ellipsis
+                        },
                     )
                 }
             }
@@ -410,6 +415,7 @@ internal fun SettingsToggleCard(
     modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int? = null,
     iconVector: ImageVector? = null,
+    subtitleMaxLines: Int = 2,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scheme = LocalPureGVisualScheme.current
@@ -531,8 +537,12 @@ internal fun SettingsToggleCard(
                             fontSize = 14.sp,
                         ),
                         color = subColor,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = subtitleMaxLines,
+                        overflow = if (subtitleMaxLines == Int.MAX_VALUE) {
+                            TextOverflow.Clip
+                        } else {
+                            TextOverflow.Ellipsis
+                        },
                     )
                 }
             }

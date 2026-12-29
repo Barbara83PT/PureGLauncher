@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Oppdater</string>
     <string name="update_banner_action_later">Senere</string>
     <string name="companion_connected_title">PureG Clean Debloat tilkoblet</string>
-    <string name="companion_connected_desc">Tilleggsapp v%1$s · ADB: %2$s · Signatur verifisert</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Bekreftet</string>
+    <string name="companion_adb_status_connected">Tilkoblet</string>
+    <string name="companion_adb_status_connecting">Kobler til…</string>
+    <string name="companion_adb_status_disconnected">Frakoblet</string>
+    <string name="companion_adb_status_error">Feil</string>
     <string name="companion_installed_untrusted_title">Avvik i signatur for PureG Clean Debloat</string>
     <string name="companion_installed_untrusted_desc">Pakken %1$s deler ikke signeringssertifikatet til PureG Launcher. Bro blokkert.</string>
     <string name="companion_missing_title">PureG Clean Debloat er ikke installert</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Synkroniser brostatus</string>
     <string name="companion_sync_status_desc">Oppdater ADB-status, Neste å se-tillatelse og standard startside</string>
     <string name="companion_grant_watch_next_btn">Gi tillatelse til Neste å se</string>
-    <string name="companion_grant_watch_next_desc">Tillat PureG Clean Debloat å aktivere tilgang til Fortsett å se</string>
+    <string name="companion_grant_watch_next_desc">Aktiver tilgang til Fortsett å se via bro</string>
     <string name="companion_pin_home_btn">Fest PureG som standard startside</string>
     <string name="companion_pin_home_desc">Bruk lokal ADB i PureG Clean Debloat til å angi PureG som standard startside</string>
     <string name="companion_open_github_btn">Hent PureG Clean Debloat på GitHub Releases</string>

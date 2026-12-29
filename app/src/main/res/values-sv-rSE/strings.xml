@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Uppdatera</string>
     <string name="update_banner_action_later">Senare</string>
     <string name="companion_connected_title">PureG Clean Debloat ansluten</string>
-    <string name="companion_connected_desc">Tilläggsapp v%1$s · ADB: %2$s · Signatur verifierad</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Verifierad</string>
+    <string name="companion_adb_status_connected">Ansluten</string>
+    <string name="companion_adb_status_connecting">Ansluter…</string>
+    <string name="companion_adb_status_disconnected">Frånkopplad</string>
+    <string name="companion_adb_status_error">Fel</string>
     <string name="companion_installed_untrusted_title">Signaturfel för PureG Clean Debloat</string>
     <string name="companion_installed_untrusted_desc">Paketet %1$s delar inte signeringscertifikat med PureG Launcher. Bryggan blockerades.</string>
     <string name="companion_missing_title">PureG Clean Debloat inte installerad</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Synkronisera bryggstatus</string>
     <string name="companion_sync_status_desc">Uppdatera ADB-status, behörighet för Fortsätt titta och standardhemskärm</string>
     <string name="companion_grant_watch_next_btn">Bevilja behörighet för Fortsätt titta</string>
-    <string name="companion_grant_watch_next_desc">Tillåt att PureG Clean Debloat aktiverar åtkomst till Fortsätt titta</string>
+    <string name="companion_grant_watch_next_desc">Aktivera åtkomst till Fortsätt titta via brygga</string>
     <string name="companion_pin_home_btn">Fäst PureG som standardhemskärm</string>
     <string name="companion_pin_home_desc">Använd PureG Clean Debloat lokal ADB för att ange PureG som standardhemskärm</string>
     <string name="companion_open_github_btn">Hämta PureG Clean Debloat på GitHub Releases</string>

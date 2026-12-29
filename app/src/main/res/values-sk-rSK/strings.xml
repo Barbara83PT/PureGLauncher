@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Aktualizovať</string>
     <string name="update_banner_action_later">Neskôr</string>
     <string name="companion_connected_title">PureG Clean Debloat pripojený</string>
-    <string name="companion_connected_desc">Doplnok v%1$s · ADB: %2$s · Podpis overený</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Overené</string>
+    <string name="companion_adb_status_connected">Pripojené</string>
+    <string name="companion_adb_status_connecting">Pripája sa…</string>
+    <string name="companion_adb_status_disconnected">Odpojené</string>
+    <string name="companion_adb_status_error">Chyba</string>
     <string name="companion_installed_untrusted_title">Nezhoda podpisu PureG Clean Debloat</string>
     <string name="companion_installed_untrusted_desc">Balík %1$s nemá rovnaký podpisový certifikát ako PureG Launcher. Prepojenie bolo zablokované.</string>
     <string name="companion_missing_title">PureG Clean Debloat nie je nainštalovaný</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Synchronizovať stav prepojenia</string>
     <string name="companion_sync_status_desc">Obnoviť stav ADB, povolenie pre Pozrieť ďalej a predvolený Domov</string>
     <string name="companion_grant_watch_next_btn">Udeliť povolenie Pozrieť ďalej</string>
-    <string name="companion_grant_watch_next_desc">Povoliť PureG Clean Debloat sprístupniť sekciu Pokračovať v pozeraní</string>
+    <string name="companion_grant_watch_next_desc">Povoliť prístup k Pokračovať v pozeraní cez most</string>
     <string name="companion_pin_home_btn">Nastaviť PureG ako predvolený Domov</string>
     <string name="companion_pin_home_desc">Použiť lokálne ADB v PureG Clean Debloat na nastavenie PureG ako predvoleného Domov</string>
     <string name="companion_open_github_btn">Získať PureG Clean Debloat na GitHub Releases</string>

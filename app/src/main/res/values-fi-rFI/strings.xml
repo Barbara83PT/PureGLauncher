@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Päivitä</string>
     <string name="update_banner_action_later">Myöhemmin</string>
     <string name="companion_connected_title">PureG Clean Debloat yhdistetty</string>
-    <string name="companion_connected_desc">Kumppani v%1$s · ADB: %2$s · Allekirjoitus vahvistettu</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Vahvistettu</string>
+    <string name="companion_adb_status_connected">Yhdistetty</string>
+    <string name="companion_adb_status_connecting">Yhdistetään…</string>
+    <string name="companion_adb_status_disconnected">Katkaistu</string>
+    <string name="companion_adb_status_error">Virhe</string>
     <string name="companion_installed_untrusted_title">PureG Clean Debloat -allekirjoitus ei täsmää</string>
     <string name="companion_installed_untrusted_desc">Paketilla %1$s ei ole samaa allekirjoitusvarmennetta kuin PureG Launcherilla. Yhteys estetty.</string>
     <string name="companion_missing_title">PureG Clean Debloat ei ole asennettuna</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Synkronoi sillan tila</string>
     <string name="companion_sync_status_desc">Päivitä ADB-tila, Katso seuraavaksi -lupa ja oletuskotinäkymä</string>
     <string name="companion_grant_watch_next_btn">Myönnä Katso seuraavaksi -lupa</string>
-    <string name="companion_grant_watch_next_desc">Salli PureG Clean Debloatin ottaa käyttöön Jatka katselua -oikeus</string>
+    <string name="companion_grant_watch_next_desc">Ota Jatka katselua -käyttöoikeus käyttöön sillan kautta</string>
     <string name="companion_pin_home_btn">Kiinnitä PureG oletuskäynnistimeksi</string>
     <string name="companion_pin_home_desc">Aseta PureG oletuskäynnistimeksi PureG Clean Debloatin paikallisen ADB:n avulla</string>
     <string name="companion_open_github_btn">Hanki PureG Clean Debloat GitHub Releasesistä</string>

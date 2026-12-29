@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Оновити</string>
     <string name="update_banner_action_later">Пізніше</string>
     <string name="companion_connected_title">PureG Clean Debloat підключено</string>
-    <string name="companion_connected_desc">Компаньйон v%1$s · ADB: %2$s · Підпис підтверджено</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Перевірено</string>
+    <string name="companion_adb_status_connected">Підключено</string>
+    <string name="companion_adb_status_connecting">Підключення…</string>
+    <string name="companion_adb_status_disconnected">Відключено</string>
+    <string name="companion_adb_status_error">Помилка</string>
     <string name="companion_installed_untrusted_title">Невідповідність підпису PureG Clean Debloat</string>
     <string name="companion_installed_untrusted_desc">Пакет %1$s не має спільного сертифіката підпису з PureG Launcher. Міст заблоковано.</string>
     <string name="companion_missing_title">PureG Clean Debloat не встановлено</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Синхронізувати стан мосту</string>
     <string name="companion_sync_status_desc">Оновити стан ADB, дозвіл «Дивитися далі» та головний екран за замовчуванням</string>
     <string name="companion_grant_watch_next_btn">Надати дозвіл «Дивитися далі»</string>
-    <string name="companion_grant_watch_next_desc">Дозволити PureG Clean Debloat увімкнути доступ до «Продовжити перегляд»</string>
+    <string name="companion_grant_watch_next_desc">Увімкнути доступ до «Продовжити перегляд» через міст</string>
     <string name="companion_pin_home_btn">Закріпити PureG як головний екран</string>
     <string name="companion_pin_home_desc">Використати локальний ADB у PureG Clean Debloat, щоб зробити PureG головним екраном</string>
     <string name="companion_open_github_btn">Завантажити PureG Clean Debloat із GitHub Releases</string>

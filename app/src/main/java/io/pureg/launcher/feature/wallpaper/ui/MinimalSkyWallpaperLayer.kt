@@ -17,7 +17,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -60,6 +62,7 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -85,6 +88,25 @@ internal object WallpaperLifecycleAssetPolicy {
 
     fun isInitiallyActive(state: Lifecycle.State): Boolean =
         state.isAtLeast(Lifecycle.State.STARTED)
+}
+
+/**
+ * Política pura para pausar/congelar o motor de animação do céu dinâmico (e partículas)
+ * sempre que as Definições ou overlays/diálogos modais cobrirem o ecrã, evitando redraws
+ * contínuos de camadas RGBA a ecrã inteiro atrás dos menus (mantendo 60 FPS na UI).
+ * Em modo de pré-visualização explícita do wallpaper (`isPreviewMode = true`), mantém a animação ativa.
+ */
+internal object SkyAnimationPausePolicy {
+    fun shouldPauseWallpaperAnimation(
+        isSettingsOpen: Boolean,
+        hasFullscreenOrModalOverlay: Boolean,
+        isPreviewMode: Boolean = false,
+    ): Boolean = !isPreviewMode && (isSettingsOpen || hasFullscreenOrModalOverlay)
+
+    fun shouldRunFrameClock(
+        isAnimated: Boolean,
+        isAnimationPaused: Boolean,
+    ): Boolean = isAnimated && !isAnimationPaused
 }
 
 /** Limite de 30 FPS para animações meteorológicas no perfil Animado Fluido (UI mantém 60 FPS). */
@@ -656,6 +678,7 @@ fun MinimalSkyWallpaperLayer(
     extraScrimAlpha: Float = 0f,
     extraScrimAlphaProvider: (() -> Float)? = null,
     showReadabilityScrim: Boolean = true,
+    isAnimationPaused: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -899,7 +922,7 @@ fun MinimalSkyWallpaperLayer(
         readyAssetRequest = assetRequest
     }
 
-    LaunchedEffect(targetState, readyAssetRequest, isAnimated) {
+    LaunchedEffect(targetState, readyAssetRequest, isAnimated, isAnimationPaused) {
         if (!shouldStartSkyTransition(
                 targetChanged = targetState != toState,
                 assetsReady = readyAssetRequest == assetRequest,
@@ -907,7 +930,7 @@ fun MinimalSkyWallpaperLayer(
         ) {
             return@LaunchedEffect
         }
-        if (!isAnimated) {
+        if (!isAnimated || isAnimationPaused) {
             fromState = targetState
             toState = targetState
             activeBitmaps = loadedBitmaps
@@ -944,7 +967,10 @@ fun MinimalSkyWallpaperLayer(
 
     // Acumulador monotónico em Double (zero módulo global e zero perda de precisão após 24h+ na TV).
     // Chaveada apenas em (isAnimated, lifecycleOwner) para nunca reiniciar quando muda minuto/clima/fase.
+    // Quando `isAnimationPaused` é verdadeiro (ex.: Definições ou overlays abertos), suspende o loop
+    // `withFrameNanos` congelando o último frame estático e retoma suavemente sem saltos ao fechar.
     var elapsedSeconds by remember { mutableDoubleStateOf(0.0) }
+    val pausedState = rememberUpdatedState(isAnimationPaused)
 
     LaunchedEffect(isAnimated, lifecycleOwner) {
         if (!isAnimated) {
@@ -952,18 +978,23 @@ fun MinimalSkyWallpaperLayer(
             return@LaunchedEffect
         }
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            var lastNanos = 0L
-            var lastEmitNanos = 0L
-            while (true) {
-                withFrameNanos { frameNanos ->
-                    if (lastNanos == 0L) {
-                        lastNanos = frameNanos
-                        lastEmitNanos = frameNanos
-                    } else if ((frameNanos - lastEmitNanos) >= MINIMAL_SKY_ANIMATED_FRAME_NANOS) {
-                        val dt = ((frameNanos - lastNanos) / 1_000_000_000.0).coerceIn(0.0, 0.1)
-                        elapsedSeconds += dt
-                        lastNanos = frameNanos
-                        lastEmitNanos = frameNanos
+            snapshotFlow { pausedState.value }.collectLatest { paused ->
+                if (!SkyAnimationPausePolicy.shouldRunFrameClock(isAnimated = true, isAnimationPaused = paused)) {
+                    return@collectLatest
+                }
+                var lastNanos = 0L
+                var lastEmitNanos = 0L
+                while (true) {
+                    withFrameNanos { frameNanos ->
+                        if (lastNanos == 0L) {
+                            lastNanos = frameNanos
+                            lastEmitNanos = frameNanos
+                        } else if ((frameNanos - lastEmitNanos) >= MINIMAL_SKY_ANIMATED_FRAME_NANOS) {
+                            val dt = ((frameNanos - lastNanos) / 1_000_000_000.0).coerceIn(0.0, 0.1)
+                            elapsedSeconds += dt
+                            lastNanos = frameNanos
+                            lastEmitNanos = frameNanos
+                        }
                     }
                 }
             }
@@ -973,7 +1004,7 @@ fun MinimalSkyWallpaperLayer(
     // Estrelas cadentes esporádicas na TV (20–45s), apenas Animado + fases noturnas + CLEAR/PARTLY_CLOUDY,
     // evitando nascer ou cruzar diretamente sobre o disco da Lua.
     var activeShootingStar by remember { mutableStateOf<ShootingStarState?>(null) }
-    val allowShootingStars = isAnimated &&
+    val allowShootingStars = SkyAnimationPausePolicy.shouldRunFrameClock(isAnimated, isAnimationPaused) &&
         effectiveCondition.allowsStars &&
         targetState.starVisibility > 0.08f
     LaunchedEffect(allowShootingStars, lifecycleOwner) {
@@ -1013,8 +1044,9 @@ fun MinimalSkyWallpaperLayer(
     var lightningFlipX by remember { mutableStateOf(false) }
     var lightningScale by remember { mutableFloatStateOf(1.12f) }
 
-    LaunchedEffect(isStorm, isAnimated, lifecycleOwner) {
-        if (!isStorm || !isAnimated) {
+    val allowLightning = isStorm && SkyAnimationPausePolicy.shouldRunFrameClock(isAnimated, isAnimationPaused)
+    LaunchedEffect(allowLightning, lifecycleOwner) {
+        if (!allowLightning) {
             lightningBoltAlpha.snapTo(0f)
             lightningAmbientAlpha.snapTo(0f)
             lightningReactiveFlash.snapTo(0f)

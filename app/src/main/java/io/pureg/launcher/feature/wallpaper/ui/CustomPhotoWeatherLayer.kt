@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -51,6 +52,7 @@ import io.pureg.launcher.feature.wallpaper.domain.WeatherCondition as DomainWeat
 import io.pureg.launcher.feature.weather.WeatherState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.max
@@ -321,6 +323,7 @@ fun CustomPhotoWeatherLayer(
     extraScrimAlpha: Float = 0f,
     extraScrimAlphaProvider: (() -> Float)? = null,
     showReadabilityScrim: Boolean = true,
+    isAnimationPaused: Boolean = false,
     onPhotoInvalid: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -460,6 +463,7 @@ fun CustomPhotoWeatherLayer(
     // Acumulador monotónico em Double (zero módulo global e zero perda de precisão após 24h+ na TV).
     // Chaveada apenas em (isAnimated, lifecycleOwner) para nunca reiniciar quando muda clima/minuto/fase.
     var elapsedSeconds by remember { mutableDoubleStateOf(0.0) }
+    val pausedState = rememberUpdatedState(isAnimationPaused)
 
     LaunchedEffect(isAnimated, lifecycleOwner) {
         if (!isAnimated) {
@@ -467,18 +471,23 @@ fun CustomPhotoWeatherLayer(
             return@LaunchedEffect
         }
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            var lastNanos = 0L
-            var lastEmitNanos = 0L
-            while (true) {
-                withFrameNanos { frameNanos ->
-                    if (lastNanos == 0L) {
-                        lastNanos = frameNanos
-                        lastEmitNanos = frameNanos
-                    } else if ((frameNanos - lastEmitNanos) >= MINIMAL_SKY_ANIMATED_FRAME_NANOS) {
-                        val dt = ((frameNanos - lastNanos) / 1_000_000_000.0).coerceIn(0.0, 0.1)
-                        elapsedSeconds += dt
-                        lastNanos = frameNanos
-                        lastEmitNanos = frameNanos
+            snapshotFlow { pausedState.value }.collectLatest { paused ->
+                if (!SkyAnimationPausePolicy.shouldRunFrameClock(isAnimated = true, isAnimationPaused = paused)) {
+                    return@collectLatest
+                }
+                var lastNanos = 0L
+                var lastEmitNanos = 0L
+                while (true) {
+                    withFrameNanos { frameNanos ->
+                        if (lastNanos == 0L) {
+                            lastNanos = frameNanos
+                            lastEmitNanos = frameNanos
+                        } else if ((frameNanos - lastEmitNanos) >= MINIMAL_SKY_ANIMATED_FRAME_NANOS) {
+                            val dt = ((frameNanos - lastNanos) / 1_000_000_000.0).coerceIn(0.0, 0.1)
+                            elapsedSeconds += dt
+                            lastNanos = frameNanos
+                            lastEmitNanos = frameNanos
+                        }
                     }
                 }
             }
@@ -493,8 +502,10 @@ fun CustomPhotoWeatherLayer(
     var lightningFlipX by remember { mutableStateOf(false) }
     var lightningScale by remember { mutableFloatStateOf(1.12f) }
 
-    LaunchedEffect(needLightning, isAnimated, weatherIntensity, lifecycleOwner) {
-        if (!needLightning || !isAnimated) {
+    val allowCustomPhotoLightning = needLightning &&
+        SkyAnimationPausePolicy.shouldRunFrameClock(isAnimated, isAnimationPaused)
+    LaunchedEffect(allowCustomPhotoLightning, weatherIntensity, lifecycleOwner) {
+        if (!allowCustomPhotoLightning) {
             lightningBoltAlpha.snapTo(0f)
             lightningAmbientAlpha.snapTo(0f)
             lightningReactiveFlash.snapTo(0f)

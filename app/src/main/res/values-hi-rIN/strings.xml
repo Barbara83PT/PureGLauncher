@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">अपडेट करें</string>
     <string name="update_banner_action_later">बाद में</string>
     <string name="companion_connected_title">PureG Clean Debloat जुड़ा हुआ है</string>
-    <string name="companion_connected_desc">कंपैनियन v%1$s · ADB: %2$s · हस्ताक्षर सत्यापित</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · सत्यापित</string>
+    <string name="companion_adb_status_connected">कनेक्टेड</string>
+    <string name="companion_adb_status_connecting">कनेक्ट हो रहा है…</string>
+    <string name="companion_adb_status_disconnected">डिस्कनेक्टेड</string>
+    <string name="companion_adb_status_error">त्रुटि</string>
     <string name="companion_installed_untrusted_title">PureG Clean Debloat हस्ताक्षर मेल नहीं खाता</string>
     <string name="companion_installed_untrusted_desc">पैकेज %1$s PureG Launcher के हस्ताक्षर प्रमाणपत्र को साझा नहीं करता। ब्रिज ब्लॉक किया गया।</string>
     <string name="companion_missing_title">PureG Clean Debloat इंस्टॉल नहीं है</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">ब्रिज स्थिति सिंक करें</string>
     <string name="companion_sync_status_desc">ADB स्थिति, Watch Next अनुमति और डिफ़ॉल्ट होम रीफ़्रेश करें</string>
     <string name="companion_grant_watch_next_btn">Watch Next अनुमति दें</string>
-    <string name="companion_grant_watch_next_desc">PureG Clean Debloat को देखना जारी रखें एक्सेस सक्षम करने की अनुमति दें</string>
+    <string name="companion_grant_watch_next_desc">ब्रिज के ज़रिए देखना जारी रखें एक्सेस सक्षम करें</string>
     <string name="companion_pin_home_btn">PureG को डिफ़ॉल्ट होम के रूप में पिन करें</string>
     <string name="companion_pin_home_desc">PureG को डिफ़ॉल्ट होम सेट करने के लिए PureG Clean Debloat के स्थानीय ADB का उपयोग करें</string>
     <string name="companion_open_github_btn">GitHub रिलीज़ पर PureG Clean Debloat प्राप्त करें</string>

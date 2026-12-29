@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">അപ്‌ഡേറ്റ് ചെയ്യുക</string>
     <string name="update_banner_action_later">പിന്നീട്</string>
     <string name="companion_connected_title">PureG Clean Debloat കണക്റ്റുചെയ്‌തു</string>
-    <string name="companion_connected_desc">കമ്പാനിയൻ v%1$s · ADB: %2$s · സിഗ്നേച്ചർ പരിശോധിച്ചുറപ്പിച്ചു</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · സ്ഥിരീകരിച്ചു</string>
+    <string name="companion_adb_status_connected">കണക്റ്റുചെയ്തു</string>
+    <string name="companion_adb_status_connecting">കണക്റ്റുചെയ്യുന്നു…</string>
+    <string name="companion_adb_status_disconnected">വിച്ഛേദിച്ചു</string>
+    <string name="companion_adb_status_error">പിശക്</string>
     <string name="companion_installed_untrusted_title">PureG Clean Debloat സിഗ്നേച്ചർ പൊരുത്തക്കേട്</string>
     <string name="companion_installed_untrusted_desc">പാക്കേജ് %1$s PureG Launcher സൈനിംഗ് സർട്ടിഫിക്കറ്റ് പങ്കിടുന്നില്ല. ബ്രിഡ്ജ് തടഞ്ഞു.</string>
     <string name="companion_missing_title">PureG Clean Debloat ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">ബ്രിഡ്ജ് നില സിങ്ക് ചെയ്യുക</string>
     <string name="companion_sync_status_desc">ADB നില, Watch Next അനുമതി, ഡിഫോൾട്ട് ഹോം എന്നിവ പുതുക്കുക</string>
     <string name="companion_grant_watch_next_btn">Watch Next അനുമതി നൽകുക</string>
-    <string name="companion_grant_watch_next_desc">കാണുന്നത് തുടരുക ആക്‌സസ് പ്രവർത്തനക്ഷമമാക്കാൻ PureG Clean Debloat-ന് അനുമതി നൽകുക</string>
+    <string name="companion_grant_watch_next_desc">ബ്രിഡ്ജ് വഴി കാണുന്നത് തുടരുക ആക്സസ് പ്രവർത്തനക്ഷമമാക്കുക</string>
     <string name="companion_pin_home_btn">PureG ഡിഫോൾട്ട് ഹോമായി പിൻ ചെയ്യുക</string>
     <string name="companion_pin_home_desc">PureG-യെ ഡിഫോൾട്ട് ഹോമായി സജ്ജമാക്കാൻ PureG Clean Debloat ലോക്കൽ ADB ഉപയോഗിക്കുക</string>
     <string name="companion_open_github_btn">GitHub റിലീസുകളിൽ PureG Clean Debloat നേടുക</string>

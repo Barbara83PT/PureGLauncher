@@ -96,7 +96,7 @@ class ForensicAuditRegressionTest {
 
         assertTrue(settingsComponents.contains("contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)"))
         assertTrue(appsScreen.contains("contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)"))
-        assertTrue(cleanYourTv.contains("contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)"))
+        assertTrue(cleanYourTv.contains("contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 28.dp)"))
         assertNotNull(appFile("src/main/java/io/pureg/launcher/ui/screens/WatchNextScreen.kt"))
     }
 }

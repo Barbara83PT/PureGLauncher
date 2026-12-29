@@ -4,8 +4,10 @@ import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.focus.FocusRequester
 import io.pureg.launcher.core.preferences.LauncherPreferencesRepository
 import io.pureg.launcher.ui.components.GitHubUpdaterDialog
+import io.pureg.launcher.ui.components.GitHubUpdaterInlinePane
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -213,6 +215,22 @@ class FlavorUpdaterGateway(
         GitHubUpdaterDialog(
             controller = controller,
             onDismiss = onDismiss,
+        )
+    }
+
+    @Composable
+    override fun InlineUpdaterPane(
+        activeCategoryRequester: FocusRequester,
+        firstItemFocusRequester: FocusRequester,
+        onFirstItemPlaced: () -> Unit,
+        onClose: () -> Unit,
+    ) {
+        GitHubUpdaterInlinePane(
+            controller = controller,
+            activeCategoryRequester = activeCategoryRequester,
+            firstItemFocusRequester = firstItemFocusRequester,
+            onFirstItemPlaced = onFirstItemPlaced,
+            onClose = onClose,
         )
     }
 

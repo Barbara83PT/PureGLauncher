@@ -20,6 +20,7 @@ import io.pureg.launcher.feature.wallpaper.ui.SUN_DAY_BASE_SIDE_PX
 import io.pureg.launcher.feature.wallpaper.ui.SUN_GOLDEN_BASE_SIDE_PX
 import io.pureg.launcher.feature.wallpaper.ui.SUN_INNER_CORONA_PERIOD_SEC
 import io.pureg.launcher.feature.wallpaper.ui.SUN_OUTER_CORONA_PERIOD_SEC
+import io.pureg.launcher.feature.wallpaper.ui.SkyAnimationPausePolicy
 import io.pureg.launcher.feature.wallpaper.ui.SkyDecodeTier
 import io.pureg.launcher.feature.wallpaper.ui.SkyPhaseAsset
 import io.pureg.launcher.feature.wallpaper.ui.SunSpriteAsset
@@ -773,6 +774,52 @@ class MinimalSkyTest {
         assertTrue(skySrc.contains("mutableDoubleStateOf(0.0)"))
         assertTrue(skySrc.contains("LaunchedEffect(isAnimated, lifecycleOwner)"))
         assertTrue(skySrc.contains("repeatOnLifecycle(Lifecycle.State.STARTED)"))
+    }
+
+    @Test
+    fun `ceu dinamico pausa loop withFrameNanos atras das Definicoes e overlays e retoma no Inicio`() {
+        assertTrue(
+            SkyAnimationPausePolicy.shouldPauseWallpaperAnimation(
+                isSettingsOpen = true,
+                hasFullscreenOrModalOverlay = false,
+                isPreviewMode = false,
+            ),
+        )
+        assertTrue(
+            SkyAnimationPausePolicy.shouldPauseWallpaperAnimation(
+                isSettingsOpen = false,
+                hasFullscreenOrModalOverlay = true,
+                isPreviewMode = false,
+            ),
+        )
+        assertFalse(
+            SkyAnimationPausePolicy.shouldPauseWallpaperAnimation(
+                isSettingsOpen = false,
+                hasFullscreenOrModalOverlay = false,
+                isPreviewMode = false,
+            ),
+        )
+        assertFalse(
+            "Modo de pré-visualização explícito do wallpaper mantém animação ativa",
+            SkyAnimationPausePolicy.shouldPauseWallpaperAnimation(
+                isSettingsOpen = true,
+                hasFullscreenOrModalOverlay = false,
+                isPreviewMode = true,
+            ),
+        )
+        assertTrue(SkyAnimationPausePolicy.shouldRunFrameClock(isAnimated = true, isAnimationPaused = false))
+        assertFalse(SkyAnimationPausePolicy.shouldRunFrameClock(isAnimated = true, isAnimationPaused = true))
+        assertFalse(SkyAnimationPausePolicy.shouldRunFrameClock(isAnimated = false, isAnimationPaused = false))
+
+        val root = sequenceOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
+        val skySrc = File(root, "io/pureg/launcher/feature/wallpaper/ui/MinimalSkyWallpaperLayer.kt").readText()
+        val photoSrc = File(root, "io/pureg/launcher/feature/wallpaper/ui/CustomPhotoWeatherLayer.kt").readText()
+        val mainSrc = File(root, "io/pureg/launcher/MainActivity.kt").readText()
+        assertTrue(skySrc.contains("snapshotFlow { pausedState.value }.collectLatest"))
+        assertTrue(skySrc.contains("SkyAnimationPausePolicy.shouldRunFrameClock"))
+        assertTrue(photoSrc.contains("snapshotFlow { pausedState.value }.collectLatest"))
+        assertTrue(mainSrc.contains("SkyAnimationPausePolicy.shouldPauseWallpaperAnimation"))
+        assertTrue(mainSrc.contains("isAnimationPaused = isWallpaperAnimationPaused"))
     }
 
     private fun relativeLuma(color: Color): Float =

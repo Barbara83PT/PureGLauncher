@@ -55,7 +55,7 @@ class SettingsDesignContractTest {
         assertTrue(advanced.contains("BuildConfig.ENABLE_GITHUB_UPDATER && updaterSupported"))
         assertTrue(advanced.contains("R.string.settings_updater_title"))
         assertTrue(advanced.contains("updaterNotice?.isUpdateAvailable == true"))
-        assertTrue(settings.contains("updaterGateway.UpdaterDialog"))
+        assertTrue(settings.contains("updaterGateway.InlineUpdaterPane"))
         assertTrue(githubGateway.contains("UpdatePhase.UPDATE_AVAILABLE"))
         assertTrue(githubGateway.contains("controller.downloadAndInstall()"))
     }

@@ -36,6 +36,7 @@ import io.pureg.launcher.core.performance.MemoryProfileMode
 import io.pureg.launcher.feature.debloat.resolveBridgeSubtitleRes
 import io.pureg.launcher.feature.personalmessage.PersonalMessageUiState
 import io.pureg.launcher.feature.updater.UpdaterUiNotice
+import io.pureg.launcher.feature.updater.UpdaterVersionSummaryPolicy
 import io.pureg.launcher.ui.LauncherUiState
 import io.pureg.launcher.ui.about.CreditsConfig
 import io.pureg.launcher.ui.components.PureGStatusPill
@@ -63,6 +64,8 @@ internal fun AdvancedAboutSettingsPane(
     updaterSupported: Boolean,
     rightPanelFirstItemRequester: FocusRequester,
     activeCategoryRequester: FocusRequester,
+    bridgeAnchorFocusRequester: FocusRequester,
+    updaterAnchorFocusRequester: FocusRequester,
     aboutAnchorFocusRequester: FocusRequester,
     donationAnchorFocusRequester: FocusRequester,
     onFirstItemPlaced: () -> Unit,
@@ -128,6 +131,7 @@ internal fun AdvancedAboutSettingsPane(
                     subtitle = stringResource(resolveBridgeSubtitleRes(uiState.debloatCapability)),
                     iconRes = R.drawable.ic_verified_user,
                     onClick = onOpenDebloatSheet,
+                    modifier = Modifier.focusRequester(bridgeAnchorFocusRequester),
                 )
             }
             SettingsToggleCard(
@@ -200,12 +204,19 @@ internal fun AdvancedAboutSettingsPane(
                         stringResource(R.string.updater_updating_to_version, targetVersion)
                     updaterNotice?.isChecking == true ->
                         stringResource(R.string.updater_status_checking)
-                    !updaterNotice?.lastUpdatedFromVersion.isNullOrBlank() &&
-                        !updaterNotice?.lastUpdatedToVersion.isNullOrBlank() ->
+                    UpdaterVersionSummaryPolicy.isDistinctVersionTransition(
+                        fromVersion = updaterNotice?.lastUpdatedFromVersion,
+                        toVersion = updaterNotice?.lastUpdatedToVersion,
+                    ) ->
                         stringResource(
                             R.string.updater_post_update_confirmed,
-                            updaterNotice.lastUpdatedFromVersion.orEmpty(),
-                            updaterNotice.lastUpdatedToVersion.orEmpty(),
+                            updaterNotice?.lastUpdatedFromVersion.orEmpty(),
+                            updaterNotice?.lastUpdatedToVersion.orEmpty(),
+                        )
+                    !updaterNotice?.lastUpdatedToVersion.isNullOrBlank() ->
+                        stringResource(
+                            R.string.updater_status_up_to_date,
+                            updaterNotice?.lastUpdatedToVersion.orEmpty(),
                         )
                     else -> stringResource(R.string.settings_updater_desc)
                 }
@@ -224,6 +235,7 @@ internal fun AdvancedAboutSettingsPane(
                     accentColor = if (hasUpdate) scheme.secondary else scheme.primary,
                     trailingBadge = trailingBadge,
                     onClick = onOpenUpdaterDialog,
+                    modifier = Modifier.focusRequester(updaterAnchorFocusRequester),
                 )
                 SettingsToggleCard(
                     title = stringResource(R.string.settings_auto_update_check_title),

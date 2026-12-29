@@ -69,20 +69,21 @@ object GlassTvOsDimensions {
 fun resolveGlassTvOsTokens(isDay: Boolean): GlassTvOsTokens = if (isDay) {
     GlassTvOsTokens(
         isDay = true,
-        // Dia: vidro claro translúcido real com borda luminosa subtil (evita bloco cinzento opaco).
-        glassBg = Color(0x7AFFFFFF),
-        glassStrong = Color(0xC2F8FAFC),
-        pillBg = Color(0x75FFFFFF),
-        cardRest = Color(0x6BFFFFFF),
-        cardHover = Color(0x94FFFFFF),
+        // Dia: vidro claro translúcido reforçado para leitura nítida mesmo sobre céus noturnos
+        // e maior paridade visual com o PureG Clean Debloat.
+        glassBg = Color(0xB8F4F7FC),
+        glassStrong = Color(0xDCF8FAFC),
+        pillBg = Color(0xADFFFFFF),
+        cardRest = Color(0xB3FFFFFF),
+        cardHover = Color(0xD9FFFFFF),
         focusBg = Color(0xFFFFFFFF),
         focusText = Color(0xFF14181F),
         focusSubtext = Color(0xFF28303B),
         text = Color(0xFF14181F),
         // Dia: texto secundário escuro com bom contraste sobre vidro translúcido.
         textMuted = Color(0xFF28303B),
-        border = Color(0x66FFFFFF),
-        specular = Color(0xADFFFFFF),
+        border = Color(0xA6FFFFFF),
+        specular = Color(0xCCFFFFFF),
     )
 } else {
     GlassTvOsTokens(

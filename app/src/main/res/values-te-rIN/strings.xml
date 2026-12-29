@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">అప్‌డేట్ చేయండి</string>
     <string name="update_banner_action_later">తర్వాత</string>
     <string name="companion_connected_title">PureG Clean Debloat కనెక్ట్ అయింది</string>
-    <string name="companion_connected_desc">సహాయక యాప్ v%1$s · ADB: %2$s · సంతకం ధృవీకరించబడింది</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · ధృవీకరించబడింది</string>
+    <string name="companion_adb_status_connected">కనెక్ట్ అయింది</string>
+    <string name="companion_adb_status_connecting">కనెక్ట్ అవుతోంది…</string>
+    <string name="companion_adb_status_disconnected">డిస్‌కనెక్ట్ అయింది</string>
+    <string name="companion_adb_status_error">లోపం</string>
     <string name="companion_installed_untrusted_title">PureG Clean Debloat సంతకం సరిపోలలేదు</string>
     <string name="companion_installed_untrusted_desc">%1$s ప్యాకేజీ PureG Launcher సంతకం సర్టిఫికెట్‌ను పంచుకోవడం లేదు. బ్రిడ్జ్ బ్లాక్ చేయబడింది.</string>
     <string name="companion_missing_title">PureG Clean Debloat ఇన్‌స్టాల్ చేయబడలేదు</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">బ్రిడ్జ్ స్థితిని సింక్ చేయండి</string>
     <string name="companion_sync_status_desc">ADB స్థితి, తర్వాత చూడండి అనుమతి మరియు డిఫాల్ట్ హోమ్‌ను రిఫ్రెష్ చేయండి</string>
     <string name="companion_grant_watch_next_btn">తర్వాత చూడండి అనుమతి ఇవ్వండి</string>
-    <string name="companion_grant_watch_next_desc">చూడటం కొనసాగించండి యాక్సెస్‌ను ప్రారంభించడానికి PureG Clean Debloatకు అనుమతి ఇవ్వండి</string>
+    <string name="companion_grant_watch_next_desc">బ్రిడ్జ్ ద్వారా చూడటం కొనసాగించు యాక్సెస్‌ను ప్రారంభించండి</string>
     <string name="companion_pin_home_btn">PureGను డిఫాల్ట్ హోమ్‌గా పిన్ చేయండి</string>
     <string name="companion_pin_home_desc">PureGను డిఫాల్ట్ హోమ్‌గా సెట్ చేయడానికి PureG Clean Debloat స్థానిక ADBని ఉపయోగించండి</string>
     <string name="companion_open_github_btn">GitHub Releasesలో PureG Clean Debloat పొందండి</string>

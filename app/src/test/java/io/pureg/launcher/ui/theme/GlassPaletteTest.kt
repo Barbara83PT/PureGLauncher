@@ -2,6 +2,7 @@ package io.pureg.launcher.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import io.pureg.launcher.feature.wallpaper.domain.DayPeriod
+import io.pureg.launcher.ui.themes.glass.resolveGlassTvOsTokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -88,5 +89,21 @@ class GlassPaletteTest {
             day.scrimOverlay.alpha <= 0.10f,
         )
         assertEquals(Color.Transparent, day.hudScrimTop)
+    }
+
+    @Test
+    fun `Glass Dia garante contraste nitido sobre ceu noturno escuro nos paineis e barra lateral`() {
+        val dayPalette = resolveGlassPalette(DayPeriod.DAY)
+        val dayTokens = resolveGlassTvOsTokens(isDay = true)
+        val darkNightSky = Color(0xFF0B1020)
+
+        assertTrue("panelGlass Dia deve ter alpha >= 0.72f", dayPalette.panelGlass.alpha >= 0.72f)
+        assertTrue("glassBg Dia deve ter alpha >= 0.70f", dayTokens.glassBg.alpha >= 0.70f)
+
+        val composedNightGlass = compositeOver(dayTokens.glassBg, darkNightSky)
+        val textRatio = contrastRatio(dayTokens.text, composedNightGlass)
+        val mutedRatio = contrastRatio(dayTokens.textMuted, composedNightGlass)
+        assertTrue("Contraste texto principal Glass Dia sobre céu noturno >= 7.0, obtido $textRatio", textRatio >= 7.0)
+        assertTrue("Contraste texto secundário Glass Dia sobre céu noturno >= 4.5, obtido $mutedRatio", mutedRatio >= 4.5)
     }
 }

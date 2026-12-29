@@ -50,9 +50,9 @@ class Ciclo1NavigationRegressionTest {
     }
 
     @Test
-    fun `CIMA do conteudo aponta para a categoria ativa e nunca direto para a TopBar`() {
+    fun `CIMA do conteudo fixa o topo da seccao ativa e nunca foge direto para a TopBar`() {
         val components = read("ui/screens/SettingsComponents.kt")
-        assertTrue(components.contains("up = activeCategoryRequester"))
+        assertTrue(components.contains("up = FocusRequester.Cancel"))
         assertFalse(
             "o helper não pode continuar a subir direto para a engrenagem",
             components.contains("up = topBarFocusRequester ?: activeCategoryRequester"),
@@ -67,7 +67,7 @@ class Ciclo1NavigationRegressionTest {
     @Test
     fun `BACK de 2 estagios volta ao rail lateral e deep-link Sobre abre Avancado e Sobre`() {
         val settings = read("ui/screens/SettingsScreen.kt")
-        assertTrue(settings.contains("BackHandler(enabled = !hasModalOpen)"))
+        assertTrue(settings.contains("BackHandler(enabled = !hasModalOpen && !showInlineUpdaterPane)"))
         assertTrue(settings.contains("SettingsBackAction.FocusSidebar"))
         assertTrue(settings.contains("SettingsBackAction.ExitToHome"))
         assertTrue(settings.contains("aboutAnchorFocusRequester"))

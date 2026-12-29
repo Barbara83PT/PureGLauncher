@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">புதுப்பி</string>
     <string name="update_banner_action_later">பின்னர்</string>
     <string name="companion_connected_title">PureG Clean Debloat இணைக்கப்பட்டது</string>
-    <string name="companion_connected_desc">துணைச் செயலி v%1$s · ADB: %2$s · கையொப்பம் சரிபார்க்கப்பட்டது</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · சரிபார்க்கப்பட்டது</string>
+    <string name="companion_adb_status_connected">இணைக்கப்பட்டது</string>
+    <string name="companion_adb_status_connecting">இணைக்கிறது…</string>
+    <string name="companion_adb_status_disconnected">துண்டிக்கப்பட்டது</string>
+    <string name="companion_adb_status_error">பிழை</string>
     <string name="companion_installed_untrusted_title">PureG Clean Debloat கையொப்பம் பொருந்தவில்லை</string>
     <string name="companion_installed_untrusted_desc">தொகுப்பு %1$s PureG Launcher கையொப்பச் சான்றிதழைப் பகிரவில்லை. பாலம் தடுக்கப்பட்டது.</string>
     <string name="companion_missing_title">PureG Clean Debloat நிறுவப்படவில்லை</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">பால நிலையை ஒத்திசை</string>
     <string name="companion_sync_status_desc">ADB நிலை, \'அடுத்து பார்க்க\' அனுமதி மற்றும் இயல்புநிலை முகப்பைப் புதுப்பி</string>
     <string name="companion_grant_watch_next_btn">\'அடுத்து பார்க்க\' அனுமதியை வழங்கு</string>
-    <string name="companion_grant_watch_next_desc">தொடர்ந்து பார்க்க அணுகலை இயக்க PureG Clean Debloat-க்கு அனுமதி வழங்கவும்</string>
+    <string name="companion_grant_watch_next_desc">பிரிட்ஜ் வழியாக தொடர்ந்து பார்க்க அணுகலை இயக்கு</string>
     <string name="companion_pin_home_btn">PureG-ஐ இயல்புநிலை முகப்பாகப் பின் செய்</string>
     <string name="companion_pin_home_desc">PureG-ஐ இயல்புநிலை முகப்பாக அமைக்க PureG Clean Debloat உள்ளூர் ADB-ஐப் பயன்படுத்து</string>
     <string name="companion_open_github_btn">GitHub வெளியீடுகளில் PureG Clean Debloat-ஐப் பெறு</string>

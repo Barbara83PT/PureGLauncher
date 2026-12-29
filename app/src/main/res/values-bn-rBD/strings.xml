@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">আপডেট করুন</string>
     <string name="update_banner_action_later">পরে</string>
     <string name="companion_connected_title">PureG Clean Debloat সংযুক্ত</string>
-    <string name="companion_connected_desc">কম্প্যানিয়ন v%1$s · ADB: %2$s · সিগনেচার যাচাইকৃত</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · যাচাইকৃত</string>
+    <string name="companion_adb_status_connected">সংযুক্ত</string>
+    <string name="companion_adb_status_connecting">সংযোগ হচ্ছে…</string>
+    <string name="companion_adb_status_disconnected">বিচ্ছিন্ন</string>
+    <string name="companion_adb_status_error">ত্রুটি</string>
     <string name="companion_installed_untrusted_title">PureG Clean Debloat সিগনেচার অমিল</string>
     <string name="companion_installed_untrusted_desc">%1$s প্যাকেজটির সাথে PureG Launcher-এর সাইনিং সার্টিফিকেট মেলে না। ব্রিজ ব্লক করা হয়েছে।</string>
     <string name="companion_missing_title">PureG Clean Debloat ইনস্টল করা নেই</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">ব্রিজের অবস্থা সিঙ্ক করুন</string>
     <string name="companion_sync_status_desc">ADB অবস্থা, \'এরপর দেখুন\' অনুমতি এবং ডিফল্ট হোম রিফ্রেশ করুন</string>
     <string name="companion_grant_watch_next_btn">\'এরপর দেখুন\' অনুমতি দিন</string>
-    <string name="companion_grant_watch_next_desc">PureG Clean Debloat-কে দেখা চালিয়ে যান অ্যাক্সেস চালু করার অনুমতি দিন</string>
+    <string name="companion_grant_watch_next_desc">ব্রিজের মাধ্যমে দেখা চালিয়ে যান অ্যাক্সেস চালু করুন</string>
     <string name="companion_pin_home_btn">PureG-কে ডিফল্ট হোম হিসেবে পিন করুন</string>
     <string name="companion_pin_home_desc">PureG-কে ডিফল্ট হোম হিসেবে সেট করতে PureG Clean Debloat স্থানীয় ADB ব্যবহার করুন</string>
     <string name="companion_open_github_btn">GitHub Releases থেকে PureG Clean Debloat নিন</string>

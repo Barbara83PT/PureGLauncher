@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Frissítés</string>
     <string name="update_banner_action_later">Később</string>
     <string name="companion_connected_title">PureG Clean Debloat csatlakoztatva</string>
-    <string name="companion_connected_desc">Társalkalmazás v%1$s · ADB: %2$s · Aláírás ellenőrizve</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Ellenőrizve</string>
+    <string name="companion_adb_status_connected">Csatlakozva</string>
+    <string name="companion_adb_status_connecting">Csatlakozás…</string>
+    <string name="companion_adb_status_disconnected">Leválasztva</string>
+    <string name="companion_adb_status_error">Hiba</string>
     <string name="companion_installed_untrusted_title">PureG Clean Debloat aláírási eltérés</string>
     <string name="companion_installed_untrusted_desc">A(z) %1$s csomag nem a PureG Launcher aláíró tanúsítványát használja. A híd letiltva.</string>
     <string name="companion_missing_title">A PureG Clean Debloat nincs telepítve</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Híd állapotának szinkronizálása</string>
     <string name="companion_sync_status_desc">Az ADB-állapot, a Következő engedély és az alapértelmezett Kezdőlap frissítése</string>
     <string name="companion_grant_watch_next_btn">Következő engedély megadása</string>
-    <string name="companion_grant_watch_next_desc">A PureG Clean Debloat engedélyezése a Megtekintés folytatása hozzáféréshez</string>
+    <string name="companion_grant_watch_next_desc">Megtekintés folytatása hozzáférés engedélyezése hídon</string>
     <string name="companion_pin_home_btn">PureG rögzítése alapértelmezett Kezdőlapként</string>
     <string name="companion_pin_home_desc">A PureG Clean Debloat helyi ADB használata a PureG alapértelmezett Kezdőlapként való beállításához</string>
     <string name="companion_open_github_btn">PureG Clean Debloat letöltése a GitHub Releases oldalról</string>

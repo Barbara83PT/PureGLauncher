@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">更新</string>
     <string name="update_banner_action_later">後で</string>
     <string name="companion_connected_title">PureG Clean Debloat 接続済み</string>
-    <string name="companion_connected_desc">コンパニオン v%1$s · ADB: %2$s · 署名確認済み</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · 検証済み</string>
+    <string name="companion_adb_status_connected">接続済み</string>
+    <string name="companion_adb_status_connecting">接続中…</string>
+    <string name="companion_adb_status_disconnected">未接続</string>
+    <string name="companion_adb_status_error">エラー</string>
     <string name="companion_installed_untrusted_title">PureG Clean Debloat の署名が一致しません</string>
     <string name="companion_installed_untrusted_desc">パッケージ %1$s は PureG Launcher と同じ署名証明書を共有していません。連携はブロックされました。</string>
     <string name="companion_missing_title">PureG Clean Debloat が未インストールです</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">連携ステータスを同期</string>
     <string name="companion_sync_status_desc">ADB 状態、「次に観る」権限、デフォルトホームを更新</string>
     <string name="companion_grant_watch_next_btn">「次に観る」の権限を付与</string>
-    <string name="companion_grant_watch_next_desc">PureG Clean Debloatによる「続きを観る」へのアクセス有効化を許可</string>
+    <string name="companion_grant_watch_next_desc">ブリッジ経由で「続きを見る」へのアクセスを有効化</string>
     <string name="companion_pin_home_btn">PureG をデフォルトホームに固定</string>
     <string name="companion_pin_home_desc">PureG Clean Debloat のローカル ADB を使用して PureG をデフォルトホームに設定</string>
     <string name="companion_open_github_btn">GitHub Releases で PureG Clean Debloat を入手</string>

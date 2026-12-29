@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -163,17 +164,26 @@ internal fun CleanYourTvSettingsSectionContent(
         }
     }
 
+    val listState = rememberLazyListState()
+
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+        state = listState,
+        modifier = modifier
+            .fillMaxSize()
+            .verticalFadingEdges(
+                topHeight = if (listState.canScrollBackward) 14.dp else 0.dp,
+                bottomHeight = if (listState.canScrollForward) 24.dp else 0.dp,
+                enabled = !ultraLight,
+            ),
+        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (status.isReady) {
             item(key = "cy_status") {
                 val ver = status.companionVersionName.ifBlank { "1.0" }
-                val adbLabel = status.adbStatus.ifBlank {
-                    stringResource(R.string.home_button_status_inactive_title)
-                }
+                val adbLabel = stringResource(
+                    CompanionAdbStatusFormatter.resolveStatusLabelRes(status.adbStatus),
+                )
                 SettingsActionCard(
                     title = stringResource(R.string.companion_open_app_btn),
                     subtitle = stringResource(R.string.companion_connected_desc, ver, adbLabel),
@@ -184,6 +194,7 @@ internal fun CleanYourTvSettingsSectionContent(
                     } else {
                         null
                     },
+                    subtitleMaxLines = Int.MAX_VALUE,
                     onClick = { launchCleanYourTv(CleanYourTvBridgeContract.TAB_OVERVIEW) },
                     modifier = Modifier.settingsRightPanelItemFocus(
                         isFirstItem = true,
@@ -202,6 +213,7 @@ internal fun CleanYourTvSettingsSectionContent(
                     subtitle = stringResource(R.string.companion_sync_status_desc),
                     iconRes = R.drawable.ic_refresh,
                     accentColor = scheme.secondary,
+                    subtitleMaxLines = Int.MAX_VALUE,
                     onClick = {
                         if (!isBusy) {
                             scope.launch {
@@ -232,6 +244,7 @@ internal fun CleanYourTvSettingsSectionContent(
                     } else {
                         null
                     },
+                    subtitleMaxLines = Int.MAX_VALUE,
                     onClick = {
                         if (!isBusy) {
                             scope.launch {
@@ -266,6 +279,7 @@ internal fun CleanYourTvSettingsSectionContent(
                     } else {
                         null
                     },
+                    subtitleMaxLines = Int.MAX_VALUE,
                     onClick = {
                         if (!isBusy) {
                             scope.launch {
@@ -639,12 +653,15 @@ private fun CompanionDialogBody(
     val scheme = LocalPureGVisualScheme.current
     if (status.isReady) {
         val ver = status.companionVersionName.ifBlank { "1.0" }
+        val adbLabel = stringResource(
+            CompanionAdbStatusFormatter.resolveStatusLabelRes(status.adbStatus),
+        )
         PureGSectionCard(
             title = stringResource(R.string.companion_connected_title),
             description = stringResource(
                 R.string.companion_connected_desc,
                 ver,
-                status.adbStatus,
+                adbLabel,
             ),
             iconRes = R.drawable.ic_shield_clean,
             accentColor = scheme.secondary,

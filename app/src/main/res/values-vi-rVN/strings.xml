@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Cập nhật</string>
     <string name="update_banner_action_later">Để sau</string>
     <string name="companion_connected_title">Đã kết nối PureG Clean Debloat</string>
-    <string name="companion_connected_desc">Ứng dụng đồng hành v%1$s · ADB: %2$s · Đã xác minh chữ ký</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Đã xác minh</string>
+    <string name="companion_adb_status_connected">Đã kết nối</string>
+    <string name="companion_adb_status_connecting">Đang kết nối…</string>
+    <string name="companion_adb_status_disconnected">Đã ngắt kết nối</string>
+    <string name="companion_adb_status_error">Lỗi</string>
     <string name="companion_installed_untrusted_title">Chữ ký PureG Clean Debloat không khớp</string>
     <string name="companion_installed_untrusted_desc">Gói %1$s không dùng chung chứng chỉ ký với PureG Launcher. Kết nối đã bị chặn.</string>
     <string name="companion_missing_title">Chưa cài đặt PureG Clean Debloat</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Đồng bộ trạng thái kết nối</string>
     <string name="companion_sync_status_desc">Làm mới trạng thái ADB, quyền Xem tiếp và Trang chủ mặc định</string>
     <string name="companion_grant_watch_next_btn">Cấp quyền Xem tiếp</string>
-    <string name="companion_grant_watch_next_desc">Cho phép PureG Clean Debloat bật quyền truy cập Tiếp tục xem</string>
+    <string name="companion_grant_watch_next_desc">Bật quyền truy cập Tiếp tục xem qua cầu nối</string>
     <string name="companion_pin_home_btn">Ghim PureG làm Trang chủ mặc định</string>
     <string name="companion_pin_home_desc">Dùng ADB cục bộ của PureG Clean Debloat để đặt PureG làm Trang chủ mặc định</string>
     <string name="companion_open_github_btn">Tải PureG Clean Debloat trên GitHub Releases</string>

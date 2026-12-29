@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Actualizează</string>
     <string name="update_banner_action_later">Mai târziu</string>
     <string name="companion_connected_title">PureG Clean Debloat conectat</string>
-    <string name="companion_connected_desc">Companion v%1$s · ADB: %2$s · Semnătură verificată</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Verificat</string>
+    <string name="companion_adb_status_connected">Conectat</string>
+    <string name="companion_adb_status_connecting">Se conectează…</string>
+    <string name="companion_adb_status_disconnected">Deconectat</string>
+    <string name="companion_adb_status_error">Eroare</string>
     <string name="companion_installed_untrusted_title">Neconcordanță de semnătură PureG Clean Debloat</string>
     <string name="companion_installed_untrusted_desc">Pachetul %1$s nu are același certificat de semnare ca PureG Launcher. Conexiune blocată.</string>
     <string name="companion_missing_title">PureG Clean Debloat nu este instalat</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Sincronizează starea punții</string>
     <string name="companion_sync_status_desc">Reîmprospătează starea ADB, permisiunea De urmărit și ecranul Acasă implicit</string>
     <string name="companion_grant_watch_next_btn">Acordă permisiunea De urmărit</string>
-    <string name="companion_grant_watch_next_desc">Permite PureG Clean Debloat să activeze accesul la Continuă vizionarea</string>
+    <string name="companion_grant_watch_next_desc">Activează accesul la Continuă vizionarea prin punte</string>
     <string name="companion_pin_home_btn">Fixează PureG ca Acasă implicit</string>
     <string name="companion_pin_home_desc">Folosește ADB local din PureG Clean Debloat pentru a seta PureG ca Acasă implicit</string>
     <string name="companion_open_github_btn">Descarcă PureG Clean Debloat din GitHub Releases</string>

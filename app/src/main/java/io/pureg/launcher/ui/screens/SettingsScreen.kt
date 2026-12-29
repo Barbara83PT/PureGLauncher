@@ -284,7 +284,7 @@ fun SettingsScreen(
     var showCompanionOverlay by remember { mutableStateOf(false) }
     var showDebloatSheet by remember { mutableStateOf(false) }
     var showRestoreStockDialog by remember { mutableStateOf(false) }
-    var showUpdaterDialog by remember { mutableStateOf(false) }
+    var showInlineUpdaterPane by remember { mutableStateOf(false) }
     var showTmdbTokenDialog by remember { mutableStateOf(false) }
     var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
     var showDonationDialog by remember { mutableStateOf(false) }
@@ -407,6 +407,8 @@ fun SettingsScreen(
     var pendingThemeFocusMode by remember { mutableStateOf<MenuThemeMode?>(null) }
     val aboutAnchorFocusRequester = remember { FocusRequester() }
     val donationAnchorFocusRequester = remember { FocusRequester() }
+    val bridgeAnchorFocusRequester = remember { FocusRequester() }
+    val updaterAnchorFocusRequester = remember { FocusRequester() }
     val detailScrollState = rememberScrollState()
 
     val hasModalOpen = showWeatherDialog ||
@@ -419,7 +421,6 @@ fun SettingsScreen(
         showCompanionOverlay ||
         showDebloatSheet ||
         showRestoreStockDialog ||
-        showUpdaterDialog ||
         showTmdbTokenDialog ||
         showPrivacyPolicyDialog ||
         showDonationDialog
@@ -430,8 +431,41 @@ fun SettingsScreen(
     val hasCategoryReturnModalOpen = showHomeButtonDialog ||
         showCompanionOverlay ||
         showRestoreStockDialog ||
-        showUpdaterDialog ||
         showScreensaverPreviewOverlay
+
+    var hadDebloatSheetOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(showDebloatSheet) {
+        if (hadDebloatSheetOpen && !showDebloatSheet && selectedCategory == SettingsSection.ADVANCED_ABOUT) {
+            withFrameNanos { }
+            withFrameNanos { }
+            val restored = runCatching { bridgeAnchorFocusRequester.requestFocus() }.isSuccess
+            if (restored) {
+                isRightPanelFocused = true
+            } else {
+                kotlinx.coroutines.delay(60L)
+                isRightPanelFocused = runCatching { bridgeAnchorFocusRequester.requestFocus() }.isSuccess
+            }
+        }
+        hadDebloatSheetOpen = showDebloatSheet
+    }
+
+    var hadInlineUpdaterOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(showInlineUpdaterPane) {
+        if (showInlineUpdaterPane) {
+            detailScrollState.scrollTo(0)
+        } else if (hadInlineUpdaterOpen && selectedCategory == SettingsSection.ADVANCED_ABOUT) {
+            withFrameNanos { }
+            withFrameNanos { }
+            val restored = runCatching { updaterAnchorFocusRequester.requestFocus() }.isSuccess
+            if (restored) {
+                isRightPanelFocused = true
+            } else {
+                kotlinx.coroutines.delay(60L)
+                isRightPanelFocused = runCatching { updaterAnchorFocusRequester.requestFocus() }.isSuccess
+            }
+        }
+        hadInlineUpdaterOpen = showInlineUpdaterPane
+    }
 
     var hadCategoryReturnModalOpen by remember { mutableStateOf(false) }
     LaunchedEffect(hasCategoryReturnModalOpen) {
@@ -449,9 +483,10 @@ fun SettingsScreen(
     }
 
     // Política determinística de BACK em 2 passos:
+    // - Com subpainel inline (Atualizações) aberto, o próprio subpainel consome BACK e devolve foco ao cartão;
     // - Foco no painel direito -> 1.º BACK devolve o foco à categoria ativa na sidebar;
     // - Foco na sidebar, barra superior ou perdido após troca de tema -> fecha imediatamente para HOME.
-    BackHandler(enabled = !hasModalOpen) {
+    BackHandler(enabled = !hasModalOpen && !showInlineUpdaterPane) {
         when (
             SettingsBackPolicy.resolve(
                 isRightPanelFocused = isRightPanelFocused,
@@ -472,6 +507,9 @@ fun SettingsScreen(
     }
 
     LaunchedEffect(selectedCategory) {
+        if (selectedCategory != SettingsSection.ADVANCED_ABOUT) {
+            showInlineUpdaterPane = false
+        }
         if (!pendingFocusAboutAnchor) {
             detailScrollState.scrollTo(0)
         }
@@ -650,27 +688,42 @@ fun SettingsScreen(
                                 onActionUnavailable = onActionUnavailable,
                             )
 
-                            SettingsSection.ADVANCED_ABOUT -> AdvancedAboutSettingsPane(
-                                uiState = uiState,
-                                personalMessageState = personalMessageState,
-                                editionLabel = editionLabel,
-                                updaterNotice = updaterNotice,
-                                updaterSupported = updaterGateway?.isSupported == true,
-                                rightPanelFirstItemRequester = rightPanelFirstItemRequester,
-                                activeCategoryRequester = activeCategoryRequester,
-                                aboutAnchorFocusRequester = aboutAnchorFocusRequester,
-                                donationAnchorFocusRequester = donationAnchorFocusRequester,
-                                onFirstItemPlaced = { firstDetailItemPlaced = true },
-                                onMemoryProfileModeChange = onMemoryProfileModeChange,
-                                onOpenDebloatSheet = { showDebloatSheet = true },
-                                onPersonalMessageEnabledToggle = onPersonalMessageEnabledToggle,
-                                onOpenPersonalMessageUrlDialog = { showPersonalMessageUrlDialog = true },
-                                onOpenUpdaterDialog = { showUpdaterDialog = true },
-                                onAutoCheckUpdatesOnStartupToggle = onAutoCheckUpdatesOnStartupToggle,
-                                onAutoDownloadUpdatesToggle = onAutoDownloadUpdatesToggle,
-                                onOpenDonationDialog = { showDonationDialog = true },
-                                onOpenPrivacyPolicyDialog = { showPrivacyPolicyDialog = true },
-                            )
+                            SettingsSection.ADVANCED_ABOUT -> if (
+                                BuildConfig.ENABLE_GITHUB_UPDATER &&
+                                showInlineUpdaterPane &&
+                                updaterGateway?.isSupported == true
+                            ) {
+                                updaterGateway.InlineUpdaterPane(
+                                    activeCategoryRequester = activeCategoryRequester,
+                                    firstItemFocusRequester = rightPanelFirstItemRequester,
+                                    onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                    onClose = { showInlineUpdaterPane = false },
+                                )
+                            } else {
+                                AdvancedAboutSettingsPane(
+                                    uiState = uiState,
+                                    personalMessageState = personalMessageState,
+                                    editionLabel = editionLabel,
+                                    updaterNotice = updaterNotice,
+                                    updaterSupported = updaterGateway?.isSupported == true,
+                                    rightPanelFirstItemRequester = rightPanelFirstItemRequester,
+                                    activeCategoryRequester = activeCategoryRequester,
+                                    bridgeAnchorFocusRequester = bridgeAnchorFocusRequester,
+                                    updaterAnchorFocusRequester = updaterAnchorFocusRequester,
+                                    aboutAnchorFocusRequester = aboutAnchorFocusRequester,
+                                    donationAnchorFocusRequester = donationAnchorFocusRequester,
+                                    onFirstItemPlaced = { firstDetailItemPlaced = true },
+                                    onMemoryProfileModeChange = onMemoryProfileModeChange,
+                                    onOpenDebloatSheet = { showDebloatSheet = true },
+                                    onPersonalMessageEnabledToggle = onPersonalMessageEnabledToggle,
+                                    onOpenPersonalMessageUrlDialog = { showPersonalMessageUrlDialog = true },
+                                    onOpenUpdaterDialog = { showInlineUpdaterPane = true },
+                                    onAutoCheckUpdatesOnStartupToggle = onAutoCheckUpdatesOnStartupToggle,
+                                    onAutoDownloadUpdatesToggle = onAutoDownloadUpdatesToggle,
+                                    onOpenDonationDialog = { showDonationDialog = true },
+                                    onOpenPrivacyPolicyDialog = { showPrivacyPolicyDialog = true },
+                                )
+                            }
                         }
         Spacer(modifier = Modifier.height(6.dp))
     }
@@ -829,7 +882,7 @@ fun SettingsScreen(
                 subtitle = bridgeSubtitle,
                 onDismiss = { showDebloatSheet = false },
                 fillMaxSafeHeight = true,
-                onClosedFocusRequester = activeCategoryRequester,
+                onClosedFocusRequester = bridgeAnchorFocusRequester,
             ) {
                 CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
                     debloatFeatureProvider.SettingsSectionEntry(
@@ -854,7 +907,7 @@ fun SettingsScreen(
                 subtitle = bridgeSubtitle,
                 onDismiss = { showDebloatSheet = false },
                 fillMaxSafeHeight = true,
-                onClosedFocusRequester = activeCategoryRequester,
+                onClosedFocusRequester = bridgeAnchorFocusRequester,
             ) {
                 CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
                     debloatFeatureProvider.SettingsSectionEntry(
@@ -878,7 +931,7 @@ fun SettingsScreen(
             subtitle = bridgeSubtitle,
             onDismiss = { showDebloatSheet = false },
             fillMaxSafeHeight = true,
-            onClosedFocusRequester = activeCategoryRequester,
+            onClosedFocusRequester = bridgeAnchorFocusRequester,
         ) {
             CompositionLocalProvider(LocalSettingsTopBarFocusRequester provides null) {
                 debloatFeatureProvider.SettingsSectionEntry(
@@ -1040,15 +1093,6 @@ fun SettingsScreen(
                 isRightPanelFocused = false
             },
             onFallbackToSystemPicker = onRestoreStockLauncher,
-        )
-    }
-
-    if (BuildConfig.ENABLE_GITHUB_UPDATER && showUpdaterDialog && updaterGateway?.isSupported == true) {
-        updaterGateway.UpdaterDialog(
-            onDismiss = {
-                showUpdaterDialog = false
-                isRightPanelFocused = false
-            },
         )
     }
 

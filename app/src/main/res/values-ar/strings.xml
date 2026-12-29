@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">تحديث</string>
     <string name="update_banner_action_later">لاحقاً</string>
     <string name="companion_connected_title">PureG Clean Debloat متصل</string>
-    <string name="companion_connected_desc">التطبيق المرافق v%1$s · ADB: %2$s · تم التحقق من التوقيع</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · موثّق</string>
+    <string name="companion_adb_status_connected">متصل</string>
+    <string name="companion_adb_status_connecting">جارٍ الاتصال…</string>
+    <string name="companion_adb_status_disconnected">غير متصل</string>
+    <string name="companion_adb_status_error">خطأ</string>
     <string name="companion_installed_untrusted_title">عدم تطابق توقيع PureG Clean Debloat</string>
     <string name="companion_installed_untrusted_desc">الحزمة %1$s لا تشارك شهادة توقيع PureG Launcher. تم حظر الجسر.</string>
     <string name="companion_missing_title">PureG Clean Debloat غير مثبّت</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">مزامنة حالة الجسر</string>
     <string name="companion_sync_status_desc">تحديث حالة ADB وإذن المشاهدة التالية والشاشة الرئيسية الافتراضية</string>
     <string name="companion_grant_watch_next_btn">منح إذن المشاهدة التالية</string>
-    <string name="companion_grant_watch_next_desc">السماح لـ PureG Clean Debloat بتفعيل الوصول إلى متابعة المشاهدة</string>
+    <string name="companion_grant_watch_next_desc">تفعيل وصول متابعة المشاهدة عبر الجسر</string>
     <string name="companion_pin_home_btn">تثبيت PureG كشاشة رئيسية افتراضية</string>
     <string name="companion_pin_home_desc">استخدم ADB المحلي في PureG Clean Debloat لتعيين PureG كشاشة رئيسية افتراضية</string>
     <string name="companion_open_github_btn">الحصول على PureG Clean Debloat من GitHub Releases</string>

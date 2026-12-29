@@ -98,6 +98,7 @@ import io.pureg.launcher.feature.wallpaper.domain.SkyMotionMode
 import io.pureg.launcher.feature.wallpaper.domain.WallpaperSourceMode
 import io.pureg.launcher.feature.wallpaper.ui.CustomPhotoWeatherLayer
 import io.pureg.launcher.feature.wallpaper.ui.MinimalSkyWallpaperLayer
+import io.pureg.launcher.feature.wallpaper.ui.SkyAnimationPausePolicy
 import io.pureg.launcher.feature.wallpaper.ui.labelRes
 import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
 import io.pureg.launcher.feature.watchnext.WatchNextRepository
@@ -1317,8 +1318,15 @@ private fun PureGLauncherShell(
         }
     }
 
+    var showHomeCityPicker by remember { mutableStateOf(false) }
+
     Box(modifier = Modifier.fillMaxSize()) {
         val activeScene = dynamicWallpaper.scene
+        val isWallpaperAnimationPaused = SkyAnimationPausePolicy.shouldPauseWallpaperAnimation(
+            isSettingsOpen = activeDestination == LauncherDestination.SETTINGS,
+            hasFullscreenOrModalOverlay = showBannerUpdaterDialog || weatherDetailState.isOpen || showHomeCityPicker,
+            isPreviewMode = activeScene?.isPreviewMode == true,
+        )
         val useCustomPhoto = dynamicWallpaper.isEnabled &&
             dynamicWallpaper.sourceMode == WallpaperSourceMode.CUSTOM_PHOTO
         val useMinimalSky = dynamicWallpaper.isEnabled && !useCustomPhoto
@@ -1338,6 +1346,7 @@ private fun PureGLauncherShell(
                 sunArcProgress = activeScene?.sunArcProgress ?: Float.NaN,
                 extraScrimAlphaProvider = wallpaperScrimAlphaProvider,
                 showReadabilityScrim = !isScreensaverActive,
+                isAnimationPaused = isWallpaperAnimationPaused,
                 onPhotoInvalid = onCustomPhotoInvalid,
             )
         } else if (useMinimalSky) {
@@ -1348,6 +1357,7 @@ private fun PureGLauncherShell(
                 skyMotionMode = dynamicWallpaper.skyMotionMode,
                 extraScrimAlphaProvider = wallpaperScrimAlphaProvider,
                 showReadabilityScrim = !isScreensaverActive,
+                isAnimationPaused = isWallpaperAnimationPaused,
             )
         } else {
             LauncherWallpaperLayer(
@@ -1397,7 +1407,6 @@ private fun PureGLauncherShell(
             label = "shell_screensaver_ui_alpha",
         )
         var wasWeatherDetailOpen by remember { mutableStateOf(false) }
-        var showHomeCityPicker by remember { mutableStateOf(false) }
         LaunchedEffect(weatherDetailState.isOpen) {
             if (wasWeatherDetailOpen && !weatherDetailState.isOpen && activeDestination == LauncherDestination.HOME) {
                 androidx.compose.runtime.withFrameNanos { }

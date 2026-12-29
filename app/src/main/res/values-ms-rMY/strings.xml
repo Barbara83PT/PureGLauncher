@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Kemas kini</string>
     <string name="update_banner_action_later">Kemudian</string>
     <string name="companion_connected_title">PureG Clean Debloat Disambungkan</string>
-    <string name="companion_connected_desc">Pendamping v%1$s · ADB: %2$s · Tandatangan disahkan</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Disahkan</string>
+    <string name="companion_adb_status_connected">Bersambung</string>
+    <string name="companion_adb_status_connecting">Menyambung…</string>
+    <string name="companion_adb_status_disconnected">Terputus</string>
+    <string name="companion_adb_status_error">Ralat</string>
     <string name="companion_installed_untrusted_title">Tandatangan PureG Clean Debloat Tidak Sepadan</string>
     <string name="companion_installed_untrusted_desc">Pakej %1$s tidak berkongsi sijil tandatangan PureG Launcher. Jambatan disekat.</string>
     <string name="companion_missing_title">PureG Clean Debloat Tidak Dipasang</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Segerakkan Status Jambatan</string>
     <string name="companion_sync_status_desc">Segar semula keadaan ADB, kebenaran Tonton Seterusnya dan Utama lalai</string>
     <string name="companion_grant_watch_next_btn">Berikan Kebenaran Tonton Seterusnya</string>
-    <string name="companion_grant_watch_next_desc">Benarkan PureG Clean Debloat mengaktifkan akses Teruskan Menonton</string>
+    <string name="companion_grant_watch_next_desc">Dayakan akses Teruskan Menonton melalui jambatan</string>
     <string name="companion_pin_home_btn">Sematkan PureG sebagai Utama Lalai</string>
     <string name="companion_pin_home_desc">Gunakan ADB tempatan PureG Clean Debloat untuk menetapkan PureG sebagai Utama lalai</string>
     <string name="companion_open_github_btn">Dapatkan PureG Clean Debloat di GitHub Releases</string>

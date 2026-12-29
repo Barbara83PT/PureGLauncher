@@ -58,10 +58,14 @@ class SettingsInitialStateAndStitchContractTest {
         assertTrue(appearanceSrc.contains("SettingsThemeDirectSelectorRow("))
         assertTrue(appearanceSrc.contains("designProfile == PureGDesignProfile.NOTHING_DOT"))
 
-        assertTrue(componentsSrc.contains("up = activeCategoryRequester"))
+        assertTrue(componentsSrc.contains("up = FocusRequester.Cancel"))
         assertTrue(settingsSrc.contains("topBarSettingsFocusRequester"))
         assertTrue(settingsSrc.contains("LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester"))
         assertTrue(componentsSrc.contains("start = if (isFirstHorizontalChip) activeCategoryRequester else prevSiblingFocusRequester"))
+        assertTrue(settingsSrc.contains("bridgeAnchorFocusRequester"))
+        assertTrue(settingsSrc.contains("updaterAnchorFocusRequester"))
+        assertTrue(settingsSrc.contains("showInlineUpdaterPane"))
+        assertTrue(settingsSrc.contains("updaterGateway.InlineUpdaterPane("))
 
         val appsSrc = readSource("ui/screens/AppsScreen.kt")
         assertTrue(appsSrc.contains("up = hiddenButtonFocusRequester"))

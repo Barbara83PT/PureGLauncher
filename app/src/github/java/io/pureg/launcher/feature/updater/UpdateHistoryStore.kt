@@ -18,8 +18,10 @@ data class UpdateHistorySnapshot(
 ) {
     val shouldShowPostUpdateConfirmation: Boolean
         get() = !postUpdateAcknowledged &&
-            !lastUpdatedFromVersion.isNullOrBlank() &&
-            !lastUpdatedToVersion.isNullOrBlank() &&
+            UpdaterVersionSummaryPolicy.isDistinctVersionTransition(
+                fromVersion = lastUpdatedFromVersion,
+                toVersion = lastUpdatedToVersion,
+            ) &&
             lastUpdatedAtEpochMs > 0L
 }
 

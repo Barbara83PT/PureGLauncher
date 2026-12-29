@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">ਅੱਪਡੇਟ ਕਰੋ</string>
     <string name="update_banner_action_later">ਬਾਅਦ ਵਿੱਚ</string>
     <string name="companion_connected_title">PureG Clean Debloat ਜੁੜਿਆ ਹੋਇਆ ਹੈ</string>
-    <string name="companion_connected_desc">ਸਾਥੀ v%1$s · ADB: %2$s · ਦਸਤਖਤ ਪ੍ਰਮਾਣਿਤ</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · ਪੁਸ਼ਟੀਸ਼ੁਦਾ</string>
+    <string name="companion_adb_status_connected">ਜੁੜਿਆ ਹੋਇਆ</string>
+    <string name="companion_adb_status_connecting">ਜੁੜ ਰਿਹਾ ਹੈ…</string>
+    <string name="companion_adb_status_disconnected">ਡਿਸਕਨੈਕਟ</string>
+    <string name="companion_adb_status_error">ਗਲਤੀ</string>
     <string name="companion_installed_untrusted_title">PureG Clean Debloat ਦਸਤਖਤ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ</string>
     <string name="companion_installed_untrusted_desc">ਪੈਕੇਜ %1$s PureG Launcher ਦਸਤਖਤ ਸਰਟੀਫਿਕੇਟ ਸਾਂਝਾ ਨਹੀਂ ਕਰਦਾ। ਬ੍ਰਿਜ ਬਲੌਕ ਕੀਤਾ ਗਿਆ।</string>
     <string name="companion_missing_title">PureG Clean Debloat ਇੰਸਟਾਲ ਨਹੀਂ ਹੈ</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">ਬ੍ਰਿਜ ਸਥਿਤੀ ਸਿੰਕ ਕਰੋ</string>
     <string name="companion_sync_status_desc">ADB ਸਥਿਤੀ, \'ਅੱਗੇ ਦੇਖੋ\' ਇਜਾਜ਼ਤ, ਅਤੇ ਡਿਫੌਲਟ ਹੋਮ ਨੂੰ ਤਾਜ਼ਾ ਕਰੋ</string>
     <string name="companion_grant_watch_next_btn">\'ਅੱਗੇ ਦੇਖੋ\' ਇਜਾਜ਼ਤ ਦਿਓ</string>
-    <string name="companion_grant_watch_next_desc">PureG Clean Debloat ਨੂੰ ਦੇਖਣਾ ਜਾਰੀ ਰੱਖੋ ਪਹੁੰਚ ਚਾਲੂ ਕਰਨ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ</string>
+    <string name="companion_grant_watch_next_desc">ਬ੍ਰਿਜ ਰਾਹੀਂ ਦੇਖਣਾ ਜਾਰੀ ਰੱਖੋ ਪਹੁੰਚ ਚਾਲੂ ਕਰੋ</string>
     <string name="companion_pin_home_btn">PureG ਨੂੰ ਡਿਫੌਲਟ ਹੋਮ ਵਜੋਂ ਪਿੰਨ ਕਰੋ</string>
     <string name="companion_pin_home_desc">PureG ਨੂੰ ਡਿਫੌਲਟ ਹੋਮ ਵਜੋਂ ਸੈੱਟ ਕਰਨ ਲਈ PureG Clean Debloat ਲੋਕਲ ADB ਵਰਤੋ</string>
     <string name="companion_open_github_btn">GitHub Releases ਤੋਂ PureG Clean Debloat ਪ੍ਰਾਪਤ ਕਰੋ</string>

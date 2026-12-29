@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Mettre à jour</string>
     <string name="update_banner_action_later">Plus tard</string>
     <string name="companion_connected_title">PureG Clean Debloat connecté</string>
-    <string name="companion_connected_desc">Compagnon v%1$s · ADB : %2$s · Signature vérifiée</string>
+    <string name="companion_connected_desc">v%1$s · ADB : %2$s · Vérifié</string>
+    <string name="companion_adb_status_connected">Connecté</string>
+    <string name="companion_adb_status_connecting">Connexion…</string>
+    <string name="companion_adb_status_disconnected">Déconnecté</string>
+    <string name="companion_adb_status_error">Erreur</string>
     <string name="companion_installed_untrusted_title">Signature de PureG Clean Debloat non conforme</string>
     <string name="companion_installed_untrusted_desc">Le paquet %1$s ne partage pas le certificat de signature de PureG Launcher. Pont bloqué.</string>
     <string name="companion_missing_title">PureG Clean Debloat non installé</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Synchroniser l\'état du pont</string>
     <string name="companion_sync_status_desc">Actualiser l\'état ADB, l\'autorisation À suivre et l\'accueil par défaut</string>
     <string name="companion_grant_watch_next_btn">Accorder l\'autorisation À suivre</string>
-    <string name="companion_grant_watch_next_desc">Autoriser PureG Clean Debloat à activer l\'accès à Continuer à regarder</string>
+    <string name="companion_grant_watch_next_desc">Activer l\'accès à Reprendre la lecture via le pont</string>
     <string name="companion_pin_home_btn">Définir PureG comme accueil par défaut</string>
     <string name="companion_pin_home_desc">Utiliser l\'ADB local de PureG Clean Debloat pour définir PureG comme accueil par défaut</string>
     <string name="companion_open_github_btn">Obtenir PureG Clean Debloat sur GitHub Releases</string>

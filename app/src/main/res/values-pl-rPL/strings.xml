@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Aktualizuj</string>
     <string name="update_banner_action_later">Później</string>
     <string name="companion_connected_title">PureG Clean Debloat połączony</string>
-    <string name="companion_connected_desc">Aplikacja towarzysząca v%1$s · ADB: %2$s · Podpis zweryfikowany</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Zweryfikowano</string>
+    <string name="companion_adb_status_connected">Połączono</string>
+    <string name="companion_adb_status_connecting">Łączenie…</string>
+    <string name="companion_adb_status_disconnected">Rozłączono</string>
+    <string name="companion_adb_status_error">Błąd</string>
     <string name="companion_installed_untrusted_title">Niezgodny podpis PureG Clean Debloat</string>
     <string name="companion_installed_untrusted_desc">Pakiet %1$s nie współdzieli certyfikatu podpisu PureG Launcher. Mostek zablokowany.</string>
     <string name="companion_missing_title">PureG Clean Debloat nie jest zainstalowany</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Synchronizuj stan mostka</string>
     <string name="companion_sync_status_desc">Odśwież stan ADB, uprawnienie Oglądaj dalej i domyślny ekran główny</string>
     <string name="companion_grant_watch_next_btn">Przyznaj uprawnienie Oglądaj dalej</string>
-    <string name="companion_grant_watch_next_desc">Zezwól PureG Clean Debloat na włączenie dostępu do sekcji Oglądaj dalej</string>
+    <string name="companion_grant_watch_next_desc">Włącz dostęp do Oglądaj dalej przez mostek</string>
     <string name="companion_pin_home_btn">Przypnij PureG jako domyślny ekran główny</string>
     <string name="companion_pin_home_desc">Użyj lokalnego ADB w PureG Clean Debloat, aby ustawić PureG jako domyślny ekran główny</string>
     <string name="companion_open_github_btn">Pobierz PureG Clean Debloat z GitHub Releases</string>

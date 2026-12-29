@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Atualizar</string>
     <string name="update_banner_action_later">Mais tarde</string>
     <string name="companion_connected_title">PureG Clean Debloat conectado</string>
-    <string name="companion_connected_desc">Companion v%1$s · ADB: %2$s · Assinatura verificada</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Verificada</string>
+    <string name="companion_adb_status_connected">Conectado</string>
+    <string name="companion_adb_status_connecting">Conectando…</string>
+    <string name="companion_adb_status_disconnected">Desconectado</string>
+    <string name="companion_adb_status_error">Erro</string>
     <string name="companion_installed_untrusted_title">Assinatura incompatível do PureG Clean Debloat</string>
     <string name="companion_installed_untrusted_desc">O pacote %1$s não compartilha o certificado de assinatura do PureG Launcher. Ponte bloqueada.</string>
     <string name="companion_missing_title">PureG Clean Debloat não instalado</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Sincronizar status da ponte</string>
     <string name="companion_sync_status_desc">Atualizar estado do ADB, permissão de Assistir a seguir e Início padrão</string>
     <string name="companion_grant_watch_next_btn">Conceder permissão de Assistir a seguir</string>
-    <string name="companion_grant_watch_next_desc">Permitir que o PureG Clean Debloat ative o acesso ao Continuar Assistindo</string>
+    <string name="companion_grant_watch_next_desc">Ativar acesso ao Continuar Assistindo pela ponte</string>
     <string name="companion_pin_home_btn">Fixar PureG como Início padrão</string>
     <string name="companion_pin_home_desc">Usar o ADB local do PureG Clean Debloat para definir o PureG como Início padrão</string>
     <string name="companion_open_github_btn">Baixar PureG Clean Debloat no GitHub Releases</string>

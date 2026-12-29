@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Perbarui</string>
     <string name="update_banner_action_later">Nanti</string>
     <string name="companion_connected_title">PureG Clean Debloat Terhubung</string>
-    <string name="companion_connected_desc">Pendamping v%1$s · ADB: %2$s · Tanda tangan terverifikasi</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Terverifikasi</string>
+    <string name="companion_adb_status_connected">Terhubung</string>
+    <string name="companion_adb_status_connecting">Menghubungkan…</string>
+    <string name="companion_adb_status_disconnected">Terputus</string>
+    <string name="companion_adb_status_error">Kesalahan</string>
     <string name="companion_installed_untrusted_title">Tanda Tangan PureG Clean Debloat Tidak Cocok</string>
     <string name="companion_installed_untrusted_desc">Paket %1$s tidak menggunakan sertifikat tanda tangan yang sama dengan PureG Launcher. Jembatan diblokir.</string>
     <string name="companion_missing_title">PureG Clean Debloat Belum Terpasang</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Sinkronkan Status Jembatan</string>
     <string name="companion_sync_status_desc">Segarkan status ADB, izin Tonton Berikutnya, dan Beranda default</string>
     <string name="companion_grant_watch_next_btn">Berikan Izin Tonton Berikutnya</string>
-    <string name="companion_grant_watch_next_desc">Izinkan PureG Clean Debloat mengaktifkan akses Lanjut Menonton</string>
+    <string name="companion_grant_watch_next_desc">Aktifkan akses Lanjutkan Menonton melalui jembatan</string>
     <string name="companion_pin_home_btn">Sematkan PureG sebagai Beranda Default</string>
     <string name="companion_pin_home_desc">Gunakan ADB lokal PureG Clean Debloat untuk menjadikan PureG sebagai Beranda default</string>
     <string name="companion_open_github_btn">Dapatkan PureG Clean Debloat di GitHub Releases</string>

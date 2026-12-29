@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Ενημέρωση</string>
     <string name="update_banner_action_later">Αργότερα</string>
     <string name="companion_connected_title">PureG Clean Debloat συνδεδεμένο</string>
-    <string name="companion_connected_desc">Συνοδευτική εφαρμογή v%1$s · ADB: %2$s · Υπογραφή επαληθευμένη</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Επαληθευμένο</string>
+    <string name="companion_adb_status_connected">Συνδεδεμένο</string>
+    <string name="companion_adb_status_connecting">Σύνδεση…</string>
+    <string name="companion_adb_status_disconnected">Αποσυνδεδεμένο</string>
+    <string name="companion_adb_status_error">Σφάλμα</string>
     <string name="companion_installed_untrusted_title">Ασυμφωνία υπογραφής PureG Clean Debloat</string>
     <string name="companion_installed_untrusted_desc">Το πακέτο %1$s δεν διαθέτει το πιστοποιητικό υπογραφής του PureG Launcher. Η γέφυρα αποκλείστηκε.</string>
     <string name="companion_missing_title">Το PureG Clean Debloat δεν είναι εγκατεστημένο</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Συγχρονισμός κατάστασης γέφυρας</string>
     <string name="companion_sync_status_desc">Ανανέωση κατάστασης ADB, άδειας Συνέχειας παρακολούθησης και προεπιλεγμένης Αρχικής</string>
     <string name="companion_grant_watch_next_btn">Εκχώρηση άδειας Συνέχειας παρακολούθησης</string>
-    <string name="companion_grant_watch_next_desc">Επιτρέψτε στο PureG Clean Debloat να ενεργοποιήσει την πρόσβαση στη Συνέχεια παρακολούθησης</string>
+    <string name="companion_grant_watch_next_desc">Ενεργοποίηση πρόσβασης «Συνέχεια παρακολούθησης» μέσω γέφυρας</string>
     <string name="companion_pin_home_btn">Καρφίτσωμα PureG ως προεπιλεγμένη Αρχική</string>
     <string name="companion_pin_home_desc">Χρήση τοπικού ADB του PureG Clean Debloat για ορισμό του PureG ως προεπιλεγμένη Αρχική</string>
     <string name="companion_open_github_btn">Λήψη PureG Clean Debloat από GitHub Releases</string>

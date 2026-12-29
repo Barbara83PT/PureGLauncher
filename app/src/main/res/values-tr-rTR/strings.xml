@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Güncelle</string>
     <string name="update_banner_action_later">Sonra</string>
     <string name="companion_connected_title">PureG Clean Debloat Bağlandı</string>
-    <string name="companion_connected_desc">Yardımcı v%1$s · ADB: %2$s · İmza doğrulandı</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Doğrulandı</string>
+    <string name="companion_adb_status_connected">Bağlı</string>
+    <string name="companion_adb_status_connecting">Bağlanıyor…</string>
+    <string name="companion_adb_status_disconnected">Bağlı değil</string>
+    <string name="companion_adb_status_error">Hata</string>
     <string name="companion_installed_untrusted_title">PureG Clean Debloat İmza Uyuşmazlığı</string>
     <string name="companion_installed_untrusted_desc">%1$s paketi PureG Launcher imza sertifikasını paylaşmıyor. Köprü engellendi.</string>
     <string name="companion_missing_title">PureG Clean Debloat Yüklü Değil</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Köprü Durumunu Eşitle</string>
     <string name="companion_sync_status_desc">ADB durumunu, İzlemeye Devam Et iznini ve varsayılan Ana Ekranı yenile</string>
     <string name="companion_grant_watch_next_btn">İzlemeye Devam Et İzni Ver</string>
-    <string name="companion_grant_watch_next_desc">PureG Clean Debloat\'un İzlemeye Devam Et erişimini etkinleştirmesine izin ver</string>
+    <string name="companion_grant_watch_next_desc">Köprü üzerinden İzlemeye Devam Et erişimini etkinleştir</string>
     <string name="companion_pin_home_btn">PureG\'yi Varsayılan Ana Ekran Yap</string>
     <string name="companion_pin_home_desc">PureG\'yi varsayılan Ana Ekran yapmak için PureG Clean Debloat yerel ADB\'sini kullan</string>
     <string name="companion_open_github_btn">GitHub Releases\'tan PureG Clean Debloat\'u Al</string>

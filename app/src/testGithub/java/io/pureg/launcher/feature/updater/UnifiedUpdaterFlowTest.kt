@@ -443,4 +443,34 @@ class UnifiedUpdaterFlowTest {
         assertFalse(ApkSelfInstaller.isPackageVersionCodeStrictlyNewer(null, 26))
         assertNotNull(GitHubReleaseParser.extractVersionCode("Release versionCode = 99"))
     }
+
+    @Test
+    fun `UpdaterVersionSummaryPolicy suprime texto redundante origem igual destino e fluxo inline esta ativo`() {
+        assertFalse(UpdaterVersionSummaryPolicy.isDistinctVersionTransition("1.0.0.30", "1.0.0.30"))
+        assertFalse(UpdaterVersionSummaryPolicy.isDistinctVersionTransition("v1.0.0.30", "1.0.0.30"))
+        assertFalse(UpdaterVersionSummaryPolicy.isDistinctVersionTransition(" 1.0.0.30 ", "V1.0.0.30"))
+        assertFalse(UpdaterVersionSummaryPolicy.isDistinctVersionTransition("", "1.0.0.30"))
+        assertFalse(UpdaterVersionSummaryPolicy.isDistinctVersionTransition(null, "1.0.0.30"))
+        assertTrue(UpdaterVersionSummaryPolicy.isDistinctVersionTransition("1.0.0.29", "1.0.0.30"))
+
+        val redundantHistory = UpdateHistorySnapshot(
+            lastUpdatedFromVersion = "1.0.0.30",
+            lastUpdatedToVersion = "1.0.0.30",
+            lastUpdatedAtEpochMs = 1_767_000_000_000L,
+            postUpdateAcknowledged = false,
+        )
+        assertFalse(redundantHistory.shouldShowPostUpdateConfirmation)
+
+        val distinctHistory = redundantHistory.copy(lastUpdatedFromVersion = "1.0.0.29")
+        assertTrue(distinctHistory.shouldShowPostUpdateConfirmation)
+
+        val candidates = listOf(File("src"), File("app/src"))
+        val srcRoot = candidates.first { it.isDirectory }
+        val updaterUiSrc = File(srcRoot, "github/java/io/pureg/launcher/ui/components/GitHubUpdaterDialog.kt").readText()
+        val aboutPaneSrc = File(srcRoot, "main/java/io/pureg/launcher/ui/screens/settings/AdvancedAboutSettingsPane.kt").readText()
+        assertTrue(updaterUiSrc.contains("fun GitHubUpdaterInlinePane("))
+        assertTrue(updaterUiSrc.contains("controller.cancelDownload()"))
+        assertTrue(updaterUiSrc.contains("LinearProgressIndicator("))
+        assertTrue(aboutPaneSrc.contains("UpdaterVersionSummaryPolicy.isDistinctVersionTransition"))
+    }
 }

@@ -1,7 +1,9 @@
 package io.pureg.launcher.feature.debloat
 
 import android.os.Bundle
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import io.pureg.launcher.R
 import io.pureg.launcher.core.system.PackageTrustHelper
 import io.pureg.launcher.feature.watchnext.WatchNextAdbResult
 import io.pureg.launcher.feature.watchnext.WatchNextMapper
@@ -9,6 +11,7 @@ import io.pureg.launcher.feature.watchnext.WatchNextOrigin
 import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 
 /**
  * Contrato partilhado entre a **PureG Launcher** e a aplicação companheira **PureG Clean Debloat**.
@@ -69,6 +72,22 @@ data class CleanYourTvBridgeStatus(
 ) {
     val isReady: Boolean
         get() = isInstalled && isTrusted
+}
+
+/**
+ * Converte o código de estado ADB devolvido pela ponte AIDL (ex.: `CONNECTED`,
+ * `CONNECTING`, `DISCONNECTED`, `ERROR`) num recurso de string traduzido,
+ * evitando expor enums crus em inglês na interface.
+ */
+internal object CompanionAdbStatusFormatter {
+    @StringRes
+    fun resolveStatusLabelRes(rawStatus: String?): Int =
+        when (rawStatus.orEmpty().trim().uppercase(Locale.ROOT)) {
+            "CONNECTED", "READY", "ONLINE", "ACTIVE" -> R.string.companion_adb_status_connected
+            "CONNECTING", "AUTHORIZING", "PAIRING", "STARTING" -> R.string.companion_adb_status_connecting
+            "ERROR", "FAILED", "UNAVAILABLE", "UNAUTHORIZED" -> R.string.companion_adb_status_error
+            else -> R.string.companion_adb_status_disconnected
+        }
 }
 
 internal object CleanYourTvBridgeParser {

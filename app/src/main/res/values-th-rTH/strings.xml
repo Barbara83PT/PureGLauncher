@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">อัปเดต</string>
     <string name="update_banner_action_later">ภายหลัง</string>
     <string name="companion_connected_title">เชื่อมต่อ PureG Clean Debloat แล้ว</string>
-    <string name="companion_connected_desc">แอปเสริม v%1$s · ADB: %2$s · ยืนยันลายเซ็นแล้ว</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · ยืนยันแล้ว</string>
+    <string name="companion_adb_status_connected">เชื่อมต่อแล้ว</string>
+    <string name="companion_adb_status_connecting">กำลังเชื่อมต่อ…</string>
+    <string name="companion_adb_status_disconnected">ตัดการเชื่อมต่อแล้ว</string>
+    <string name="companion_adb_status_error">ข้อผิดพลาด</string>
     <string name="companion_installed_untrusted_title">ลายเซ็น PureG Clean Debloat ไม่ตรงกัน</string>
     <string name="companion_installed_untrusted_desc">แพ็กเกจ %1$s ไม่ได้ใช้ใบรับรองลายเซ็นเดียวกับ PureG Launcher จึงบล็อกการเชื่อมต่อ</string>
     <string name="companion_missing_title">ยังไม่ได้ติดตั้ง PureG Clean Debloat</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">ซิงค์สถานะการเชื่อมต่อ</string>
     <string name="companion_sync_status_desc">รีเฟรชสถานะ ADB สิทธิ์ดูต่อ และหน้าหลักเริ่มต้น</string>
     <string name="companion_grant_watch_next_btn">อนุญาตสิทธิ์ดูต่อ</string>
-    <string name="companion_grant_watch_next_desc">อนุญาตให้ PureG Clean Debloat เปิดใช้สิทธิ์เข้าถึงดูต่อ</string>
+    <string name="companion_grant_watch_next_desc">เปิดสิทธิ์เข้าถึงการรับชมต่อผ่านบริดจ์</string>
     <string name="companion_pin_home_btn">ปักหมุด PureG เป็นหน้าหลักเริ่มต้น</string>
     <string name="companion_pin_home_desc">ใช้ ADB ในเครื่องของ PureG Clean Debloat เพื่อตั้งค่า PureG เป็นหน้าหลักเริ่มต้น</string>
     <string name="companion_open_github_btn">ดาวน์โหลด PureG Clean Debloat บน GitHub Releases</string>

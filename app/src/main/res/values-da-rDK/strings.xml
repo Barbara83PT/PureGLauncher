@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Opdater</string>
     <string name="update_banner_action_later">Senere</string>
     <string name="companion_connected_title">PureG Clean Debloat tilsluttet</string>
-    <string name="companion_connected_desc">Hjælpeapp v%1$s · ADB: %2$s · Signatur bekræftet</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Bekræftet</string>
+    <string name="companion_adb_status_connected">Forbundet</string>
+    <string name="companion_adb_status_connecting">Forbinder…</string>
+    <string name="companion_adb_status_disconnected">Afbrudt</string>
+    <string name="companion_adb_status_error">Fejl</string>
     <string name="companion_installed_untrusted_title">Uoverensstemmelse i PureG Clean Debloat-signatur</string>
     <string name="companion_installed_untrusted_desc">Pakken %1$s deler ikke signeringscertifikat med PureG Launcher. Forbindelsen er blokeret.</string>
     <string name="companion_missing_title">PureG Clean Debloat er ikke installeret</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Synkroniser forbindelsesstatus</string>
     <string name="companion_sync_status_desc">Opdater ADB-status, tilladelse til Se næste og standardstartskærm</string>
     <string name="companion_grant_watch_next_btn">Giv tilladelse til Se næste</string>
-    <string name="companion_grant_watch_next_desc">Tillad PureG Clean Debloat at aktivere adgang til Fortsæt med at se</string>
+    <string name="companion_grant_watch_next_desc">Aktivér adgang til Fortsæt med at se via bro</string>
     <string name="companion_pin_home_btn">Fastgør PureG som standardstartskærm</string>
     <string name="companion_pin_home_desc">Brug lokal ADB i PureG Clean Debloat til at angive PureG som standardstartskærm</string>
     <string name="companion_open_github_btn">Hent PureG Clean Debloat på GitHub Releases</string>

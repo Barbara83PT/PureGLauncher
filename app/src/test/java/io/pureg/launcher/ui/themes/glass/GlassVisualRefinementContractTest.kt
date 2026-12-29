@@ -24,12 +24,12 @@ class GlassVisualRefinementContractTest {
         val day = resolveGlassTvOsTokens(isDay = true)
         val night = resolveGlassTvOsTokens(isDay = false)
 
-        // Vidro claro translúcido (sem bloco cinzento-cimento opaco)
-        assertTrue("glassBg Dia deve ter alpha <= 0.52f", day.glassBg.alpha <= 0.52f)
-        assertTrue("pillBg Dia deve ter alpha <= 0.50f", day.pillBg.alpha <= 0.50f)
-        assertTrue("cardRest Dia deve ter alpha <= 0.45f", day.cardRest.alpha <= 0.45f)
+        // Vidro claro translúcido reforçado para leitura nítida sobre céus noturnos
+        assertTrue("glassBg Dia deve manter translucidez reforçada (0.68..0.80)", day.glassBg.alpha in 0.68f..0.80f)
+        assertTrue("pillBg Dia deve manter translucidez reforçada (0.64..0.76)", day.pillBg.alpha in 0.64f..0.76f)
+        assertTrue("cardRest Dia deve manter translucidez reforçada (0.64..0.78)", day.cardRest.alpha in 0.64f..0.78f)
         // Borda luminosa clara
-        assertTrue("border Dia deve ser clara translúcida", day.border.red > 0.9f && day.border.alpha in 0.30f..0.50f)
+        assertTrue("border Dia deve ser clara translúcida", day.border.red > 0.9f && day.border.alpha in 0.55f..0.75f)
 
         // Glass Night preservado
         assertEquals(0xC2121826.toInt(), (night.glassBg.value shr 32).toInt())

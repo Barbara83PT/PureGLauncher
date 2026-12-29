@@ -1,5 +1,6 @@
 package io.pureg.launcher.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -47,8 +48,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -84,6 +88,7 @@ import io.pureg.launcher.feature.updater.GitHubUpdaterController
 import io.pureg.launcher.feature.updater.GitHubUpdaterUiState
 import io.pureg.launcher.feature.updater.UpdatePhase
 import io.pureg.launcher.feature.updater.UpdaterErrorKind
+import io.pureg.launcher.feature.updater.UpdaterVersionSummaryPolicy
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
@@ -138,8 +143,10 @@ fun GitHubUpdaterDialog(
         (state.phase == UpdatePhase.UP_TO_DATE && state.latestRelease == null)
 
     val showPostUpdateCard = state.showPostUpdateConfirmation &&
-        !state.lastUpdatedFromVersion.isNullOrBlank() &&
-        !state.lastUpdatedToVersion.isNullOrBlank()
+        UpdaterVersionSummaryPolicy.isDistinctVersionTransition(
+            fromVersion = state.lastUpdatedFromVersion,
+            toVersion = state.lastUpdatedToVersion,
+        )
 
     fun dismissOrMinimize() {
         val activeProgress = state.phase == UpdatePhase.DOWNLOADING ||
@@ -352,6 +359,330 @@ fun GitHubUpdaterDialog(
             ) {
                 updaterBody()
             }
+        }
+    }
+}
+
+/**
+ * Painel de atualização GitHub 100% inline dentro do painel direito das Definições:
+ * todo o pipeline (`Verificar → Transferir com LinearProgressIndicator, %, MB e velocidade →
+ * Validar SHA-256 → Instalar`) decorre dentro do próprio menu sem pop-ups intermédios nem
+ * fecho involuntário, com botão Cancelar (limpando `.part`) e retorno determinístico ao cartão
+ * `Atualizações (GitHub)` no `BACK`.
+ */
+@Composable
+fun GitHubUpdaterInlinePane(
+    controller: GitHubUpdaterController,
+    activeCategoryRequester: FocusRequester,
+    firstItemFocusRequester: FocusRequester,
+    onFirstItemPlaced: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val context = LocalContext.current
+    val layoutDirection = LocalLayoutDirection.current
+    val state by controller.uiState.collectAsStateWithLifecycle()
+    val pendingConfirmIntent by ApkConfirmIntentBus.pendingIntent.collectAsStateWithLifecycle()
+    val scheme = LocalPureGVisualScheme.current
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+
+    val primaryActionFocusRequester = remember { FocusRequester() }
+    val secondaryActionFocusRequester = remember { FocusRequester() }
+
+    val releaseNoteEntries = remember(state.latestRelease?.notes) {
+        GitHubReleaseParser.parseReadableReleaseNoteEntries(state.latestRelease?.notes.orEmpty())
+    }
+
+    val showCompactStatusCard = state.errorKind != null ||
+        state.phase == UpdatePhase.ERROR ||
+        state.phase == UpdatePhase.CHECKING ||
+        state.phase == UpdatePhase.IDLE ||
+        state.phase == UpdatePhase.VERIFYING_SHA256 ||
+        state.phase == UpdatePhase.READY_TO_INSTALL ||
+        state.phase == UpdatePhase.WAITING_INSTALLER ||
+        (state.phase == UpdatePhase.UP_TO_DATE && state.latestRelease == null)
+
+    val showPostUpdateCard = state.showPostUpdateConfirmation &&
+        UpdaterVersionSummaryPolicy.isDistinctVersionTransition(
+            fromVersion = state.lastUpdatedFromVersion,
+            toVersion = state.lastUpdatedToVersion,
+        )
+
+    fun closeInlinePane() {
+        val activeProgress = state.phase == UpdatePhase.DOWNLOADING ||
+            state.phase == UpdatePhase.VERIFYING_SHA256 ||
+            state.phase == UpdatePhase.CHECKING ||
+            state.phase == UpdatePhase.WAITING_INSTALLER
+        if (activeProgress) {
+            controller.minimizeToBackground()
+        }
+        onClose()
+    }
+
+    BackHandler {
+        closeInlinePane()
+    }
+
+    LaunchedEffect(Unit) {
+        controller.prepareForOpen(
+            autoStartIfAvailable = false,
+            launchIfReady = false,
+        )
+        withFrameNanos { }
+        withFrameNanos { }
+        val focusedPrimary = runCatching { primaryActionFocusRequester.requestFocus() }.isSuccess
+        if (!focusedPrimary) {
+            runCatching { firstItemFocusRequester.requestFocus() }
+        }
+    }
+
+    DisposableEffect(Unit) {
+        ApkConfirmIntentBus.registerForegroundHandler()
+        onDispose {
+            ApkConfirmIntentBus.unregisterForegroundHandler()
+        }
+    }
+
+    LaunchedEffect(pendingConfirmIntent) {
+        val intent = pendingConfirmIntent ?: return@LaunchedEffect
+        ApkConfirmIntentBus.consume(intent)
+        runCatching { context.startActivity(intent) }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                controller.refreshCapabilities()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            PureGFilterChip(
+                label = "← ${stringResource(R.string.settings_nav_advanced_about)}",
+                selected = false,
+                onClick = { closeInlinePane() },
+                modifier = Modifier
+                    .focusRequester(firstItemFocusRequester)
+                    .onGloballyPositioned { coords ->
+                        if (coords.isAttached) onFirstItemPlaced()
+                    }
+                    .focusProperties {
+                        up = FocusRequester.Cancel
+                        applyHorizontalFocus(
+                            layoutDirection = layoutDirection,
+                            start = activeCategoryRequester,
+                            end = FocusRequester.Cancel,
+                        )
+                    },
+            )
+            Text(
+                text = stringResource(R.string.updater_current_version_format, state.currentVersionName),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = scheme.labelFont,
+                    fontSize = 12.sp,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        if (showPostUpdateCard) {
+            UpdaterPostUpdateConfirmationCard(
+                fromVersion = state.lastUpdatedFromVersion.orEmpty(),
+                toVersion = state.lastUpdatedToVersion.orEmpty(),
+                onAcknowledge = controller::acknowledgePostUpdateConfirmation,
+            )
+        }
+
+        state.latestRelease?.let { release ->
+            UpdaterVersionComparisonHeader(
+                currentVersion = state.currentVersionName,
+                release = release,
+                isUpToDate = state.phase == UpdatePhase.UP_TO_DATE,
+            )
+        }
+
+        UpdaterFourStepPipeline(
+            state = state,
+            ultraLight = ultraLight,
+        )
+
+        if (showCompactStatusCard) {
+            UpdaterStatusCard(state = state)
+        }
+
+        if (state.phase == UpdatePhase.READY_TO_INSTALL || state.phase == UpdatePhase.WAITING_INSTALLER) {
+            UpdaterRestartNoticeCard(isWaitingInstaller = state.phase == UpdatePhase.WAITING_INSTALLER)
+        }
+
+        if (!state.canRequestPackageInstalls) {
+            UpdaterInstallPermissionCard(
+                ultraLight = ultraLight,
+                onClick = controller::openUnknownSourcesPermission,
+            )
+        }
+
+        UpdaterInlineActionBar(
+            state = state,
+            ultraLight = ultraLight,
+            activeCategoryRequester = activeCategoryRequester,
+            primaryFocusRequester = primaryActionFocusRequester,
+            secondaryFocusRequester = secondaryActionFocusRequester,
+            hasItemsBelow = releaseNoteEntries.isNotEmpty(),
+            onPrimaryAction = {
+                when (state.phase) {
+                    UpdatePhase.UPDATE_AVAILABLE -> controller.downloadAndInstall()
+                    UpdatePhase.READY_TO_INSTALL,
+                    UpdatePhase.WAITING_INSTALLER,
+                    -> controller.installDownloadedApk()
+                    UpdatePhase.DOWNLOADING,
+                    UpdatePhase.VERIFYING_SHA256,
+                    -> controller.cancelDownload()
+                    UpdatePhase.CHECKING -> Unit
+                    UpdatePhase.ERROR -> {
+                        if (state.latestRelease?.isNewerThanCurrent == true && state.downloadedApkPath != null) {
+                            controller.installDownloadedApk()
+                        } else if (state.latestRelease?.isNewerThanCurrent == true &&
+                            state.errorKind == UpdaterErrorKind.SHA256_MISMATCH
+                        ) {
+                            controller.downloadAndInstall()
+                        } else {
+                            controller.checkForUpdates()
+                        }
+                    }
+                    UpdatePhase.IDLE,
+                    UpdatePhase.UP_TO_DATE,
+                    -> controller.checkForUpdates()
+                }
+            },
+            onSecondaryAction = {
+                when (state.phase) {
+                    UpdatePhase.WAITING_INSTALLER -> controller.cancelWaitingInstaller()
+                    else -> closeInlinePane()
+                }
+            },
+        )
+
+        if (releaseNoteEntries.isNotEmpty()) {
+            UpdaterReleaseNotesCard(
+                entries = releaseNoteEntries,
+                ultraLight = ultraLight,
+                inlineExpand = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun UpdaterInlineActionBar(
+    state: GitHubUpdaterUiState,
+    ultraLight: Boolean,
+    activeCategoryRequester: FocusRequester,
+    primaryFocusRequester: FocusRequester,
+    secondaryFocusRequester: FocusRequester,
+    hasItemsBelow: Boolean,
+    onPrimaryAction: () -> Unit,
+    onSecondaryAction: () -> Unit,
+) {
+    val scheme = LocalPureGVisualScheme.current
+    val layoutDirection = LocalLayoutDirection.current
+    val isNothing = scheme.profile.isNothing
+
+    val isDownloadingOrVerifying = state.phase == UpdatePhase.DOWNLOADING ||
+        state.phase == UpdatePhase.VERIFYING_SHA256
+
+    val primaryLabel = when (state.phase) {
+        UpdatePhase.UPDATE_AVAILABLE -> stringResource(R.string.updater_action_update_now)
+        UpdatePhase.READY_TO_INSTALL -> stringResource(R.string.updater_install_ready_button)
+        UpdatePhase.WAITING_INSTALLER -> stringResource(R.string.updater_action_reopen_installer)
+        UpdatePhase.DOWNLOADING,
+        UpdatePhase.VERIFYING_SHA256,
+        -> stringResource(android.R.string.cancel)
+        UpdatePhase.CHECKING -> stringResource(R.string.updater_status_checking)
+        UpdatePhase.ERROR -> stringResource(R.string.updater_action_retry)
+        UpdatePhase.IDLE, UpdatePhase.UP_TO_DATE -> stringResource(R.string.updater_check_button)
+    }
+
+    val secondaryLabel = when (state.phase) {
+        UpdatePhase.DOWNLOADING,
+        UpdatePhase.VERIFYING_SHA256,
+        -> stringResource(R.string.updater_action_background)
+        UpdatePhase.WAITING_INSTALLER -> stringResource(R.string.updater_action_cancel_back)
+        else -> stringResource(R.string.app_menu_close)
+    }
+
+    val primaryModifier = Modifier
+        .focusRequester(primaryFocusRequester)
+        .focusProperties {
+            applyHorizontalFocus(
+                layoutDirection = layoutDirection,
+                start = activeCategoryRequester,
+                end = secondaryFocusRequester,
+            )
+            if (!hasItemsBelow) {
+                down = FocusRequester.Cancel
+            }
+        }
+    val secondaryModifier = Modifier
+        .focusRequester(secondaryFocusRequester)
+        .focusProperties {
+            applyHorizontalFocus(
+                layoutDirection = layoutDirection,
+                start = primaryFocusRequester,
+                end = FocusRequester.Cancel,
+            )
+            if (!hasItemsBelow) {
+                down = FocusRequester.Cancel
+            }
+        }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (isNothing) {
+            NothingOverlayActionButton(
+                label = primaryLabel,
+                primary = !isDownloadingOrVerifying,
+                onClick = onPrimaryAction,
+                modifier = primaryModifier,
+            )
+            NothingOverlayActionButton(
+                label = secondaryLabel,
+                primary = false,
+                onClick = onSecondaryAction,
+                modifier = secondaryModifier,
+            )
+        } else {
+            UpdaterPrimaryButton(
+                label = primaryLabel,
+                showIcon = !isDownloadingOrVerifying && state.phase != UpdatePhase.CHECKING,
+                ultraLight = ultraLight,
+                onClick = onPrimaryAction,
+                modifier = primaryModifier,
+            )
+            PureGFilterChip(
+                label = secondaryLabel,
+                selected = false,
+                onClick = onSecondaryAction,
+                modifier = secondaryModifier,
+            )
         }
     }
 }
@@ -1120,6 +1451,7 @@ private fun IndeterminateLinearProgressIndicator(
 private fun UpdaterReleaseNotesCard(
     entries: List<GitHubReleaseParser.ReleaseNoteEntry>,
     ultraLight: Boolean,
+    inlineExpand: Boolean = false,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val isNothing = scheme.profile.isNothing
@@ -1208,15 +1540,19 @@ private fun UpdaterReleaseNotesCard(
         }
 
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 180.dp)
-                .verticalFadingEdges(
-                    topHeight = if (scrollState.canScrollBackward) 12.dp else 0.dp,
-                    bottomHeight = if (scrollState.canScrollForward) 18.dp else 0.dp,
-                    enabled = !ultraLight,
-                )
-                .verticalScroll(scrollState),
+            modifier = if (inlineExpand) {
+                Modifier.fillMaxWidth()
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 180.dp)
+                    .verticalFadingEdges(
+                        topHeight = if (scrollState.canScrollBackward) 12.dp else 0.dp,
+                        bottomHeight = if (scrollState.canScrollForward) 18.dp else 0.dp,
+                        enabled = !ultraLight,
+                    )
+                    .verticalScroll(scrollState)
+            },
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             entries.forEachIndexed { index, entry ->

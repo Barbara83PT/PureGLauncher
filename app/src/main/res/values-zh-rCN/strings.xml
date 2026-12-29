@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">更新</string>
     <string name="update_banner_action_later">稍后</string>
     <string name="companion_connected_title">已连接 PureG 精简清理</string>
-    <string name="companion_connected_desc">配套应用 v%1$s · ADB：%2$s · 签名已验证</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · 已验证</string>
+    <string name="companion_adb_status_connected">已连接</string>
+    <string name="companion_adb_status_connecting">正在连接…</string>
+    <string name="companion_adb_status_disconnected">已断开</string>
+    <string name="companion_adb_status_error">错误</string>
     <string name="companion_installed_untrusted_title">PureG 精简清理签名不匹配</string>
     <string name="companion_installed_untrusted_desc">软件包 %1$s 未使用 PureG Launcher 的签名证书。桥接已拦截。</string>
     <string name="companion_missing_title">未安装 PureG 精简清理</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">同步桥接状态</string>
     <string name="companion_sync_status_desc">刷新 ADB 状态、“接下来观看”权限和默认主屏幕状态</string>
     <string name="companion_grant_watch_next_btn">授予“接下来观看”权限</string>
-    <string name="companion_grant_watch_next_desc">允许 PureG Clean Debloat 开启继续观看访问权限</string>
+    <string name="companion_grant_watch_next_desc">通过桥接启用「继续观看」访问权限</string>
     <string name="companion_pin_home_btn">将 PureG 固定为默认主屏幕</string>
     <string name="companion_pin_home_desc">使用 PureG 精简清理的本地 ADB 将 PureG 设为默认主屏幕</string>
     <string name="companion_open_github_btn">前往 GitHub Releases 获取 PureG 精简清理</string>

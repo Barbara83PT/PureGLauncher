@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">Bijwerken</string>
     <string name="update_banner_action_later">Later</string>
     <string name="companion_connected_title">PureG Clean Debloat verbonden</string>
-    <string name="companion_connected_desc">Companion v%1$s · ADB: %2$s · Handtekening geverifieerd</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · Geverifieerd</string>
+    <string name="companion_adb_status_connected">Verbonden</string>
+    <string name="companion_adb_status_connecting">Verbinden…</string>
+    <string name="companion_adb_status_disconnected">Verbroken</string>
+    <string name="companion_adb_status_error">Fout</string>
     <string name="companion_installed_untrusted_title">Handtekening van PureG Clean Debloat komt niet overeen</string>
     <string name="companion_installed_untrusted_desc">Pakket %1$s deelt niet het ondertekeningscertificaat van PureG Launcher. Koppeling geblokkeerd.</string>
     <string name="companion_missing_title">PureG Clean Debloat niet geïnstalleerd</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">Koppelingsstatus synchroniseren</string>
     <string name="companion_sync_status_desc">Vernieuw ADB-status, Verder kijken-machtiging en standaard Home</string>
     <string name="companion_grant_watch_next_btn">Verder kijken-machtiging verlenen</string>
-    <string name="companion_grant_watch_next_desc">Sta PureG Clean Debloat toe om toegang tot Verder kijken in te schakelen</string>
+    <string name="companion_grant_watch_next_desc">Toegang tot Verder kijken inschakelen via bridge</string>
     <string name="companion_pin_home_btn">PureG vastzetten als standaard Home</string>
     <string name="companion_pin_home_desc">Gebruik lokale ADB van PureG Clean Debloat om PureG in te stellen als standaard Home</string>
     <string name="companion_open_github_btn">Download PureG Clean Debloat via GitHub Releases</string>

@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">עדכון</string>
     <string name="update_banner_action_later">מאוחר יותר</string>
     <string name="companion_connected_title">PureG Clean Debloat מחובר</string>
-    <string name="companion_connected_desc">אפליקציה משלימה v%1$s · ADB: %2$s · החתימה אומתה</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · מאומת</string>
+    <string name="companion_adb_status_connected">מחובר</string>
+    <string name="companion_adb_status_connecting">מתחבר…</string>
+    <string name="companion_adb_status_disconnected">מנותק</string>
+    <string name="companion_adb_status_error">שגיאה</string>
     <string name="companion_installed_untrusted_title">אי-התאמה בחתימת PureG Clean Debloat</string>
     <string name="companion_installed_untrusted_desc">החבילה %1$s אינה חולקת את אישור החתימה של PureG Launcher. הגישור נחסם.</string>
     <string name="companion_missing_title">PureG Clean Debloat אינו מותקן</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">סנכרון מצב הגישור</string>
     <string name="companion_sync_status_desc">רענון מצב ה-ADB, הרשאת לצפייה בהמשך ומסך הבית המוגדר כברירת מחדל</string>
     <string name="companion_grant_watch_next_btn">מתן הרשאת לצפייה בהמשך</string>
-    <string name="companion_grant_watch_next_desc">אפשרו ל-PureG Clean Debloat להפעיל גישה להמשך צפייה</string>
+    <string name="companion_grant_watch_next_desc">אפשר גישה להמשך צפייה דרך הגשר</string>
     <string name="companion_pin_home_btn">הצמדת PureG כמסך בית ראשי</string>
     <string name="companion_pin_home_desc">שימוש ב-ADB מקומי של PureG Clean Debloat להגדרת PureG כמסך הבית כברירת מחדל</string>
     <string name="companion_open_github_btn">הורדת PureG Clean Debloat מתוך GitHub Releases</string>

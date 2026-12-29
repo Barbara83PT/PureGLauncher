@@ -1,10 +1,12 @@
 package io.pureg.launcher.feature.debloat
 
+import io.pureg.launcher.R
 import io.pureg.launcher.feature.watchnext.WatchNextOrigin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class CleanYourTvBridgeParserTest {
 
@@ -70,5 +72,44 @@ class CleanYourTvBridgeParserTest {
     fun `parseWatchNextJsonArray devolve lista vazia quando json e invalido`() {
         assertEquals(emptyList<Any>(), CleanYourTvBridgeParser.parseWatchNextJsonArray("{invalido"))
         assertEquals(emptyList<Any>(), CleanYourTvBridgeParser.parseWatchNextJsonArray(""))
+    }
+
+    @Test
+    fun `CompanionAdbStatusFormatter traduz estados ADB e Bridge usa fading edge sem truncar subtitulos`() {
+        assertEquals(
+            R.string.companion_adb_status_connected,
+            CompanionAdbStatusFormatter.resolveStatusLabelRes("CONNECTED"),
+        )
+        assertEquals(
+            R.string.companion_adb_status_connected,
+            CompanionAdbStatusFormatter.resolveStatusLabelRes("connected"),
+        )
+        assertEquals(
+            R.string.companion_adb_status_connecting,
+            CompanionAdbStatusFormatter.resolveStatusLabelRes("CONNECTING"),
+        )
+        assertEquals(
+            R.string.companion_adb_status_connecting,
+            CompanionAdbStatusFormatter.resolveStatusLabelRes("AUTHORIZING"),
+        )
+        assertEquals(
+            R.string.companion_adb_status_error,
+            CompanionAdbStatusFormatter.resolveStatusLabelRes("ERROR"),
+        )
+        assertEquals(
+            R.string.companion_adb_status_disconnected,
+            CompanionAdbStatusFormatter.resolveStatusLabelRes("DISCONNECTED"),
+        )
+        assertEquals(
+            R.string.companion_adb_status_disconnected,
+            CompanionAdbStatusFormatter.resolveStatusLabelRes(""),
+        )
+
+        val srcRoot = listOf(File("src"), File("app/src")).first { it.isDirectory }
+        val bridgeUiSrc = File(srcRoot, "github/java/io/pureg/launcher/feature/debloat/CleanYourTvCompanionUi.kt").readText()
+        assertTrue(bridgeUiSrc.contains("CompanionAdbStatusFormatter.resolveStatusLabelRes"))
+        assertTrue(bridgeUiSrc.contains("verticalFadingEdges("))
+        assertTrue(bridgeUiSrc.contains("subtitleMaxLines = Int.MAX_VALUE"))
+        assertTrue(bridgeUiSrc.contains("bottom = 28.dp"))
     }
 }

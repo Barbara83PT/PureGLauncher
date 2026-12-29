@@ -2,7 +2,23 @@ package io.pureg.launcher.feature.updater
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.focus.FocusRequester
 import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * Regras puras para formatar resumos de versão do atualizador sem redundância
+ * (ex.: nunca exibir «Atualizado de 1.0.0.30 para 1.0.0.30» quando origem == destino).
+ */
+internal object UpdaterVersionSummaryPolicy {
+    fun normalizeVersion(raw: String?): String =
+        raw.orEmpty().trim().removePrefix("v").removePrefix("V")
+
+    fun isDistinctVersionTransition(fromVersion: String?, toVersion: String?): Boolean {
+        val fromNorm = normalizeVersion(fromVersion)
+        val toNorm = normalizeVersion(toVersion)
+        return fromNorm.isNotEmpty() && toNorm.isNotEmpty() && !fromNorm.equals(toNorm, ignoreCase = true)
+    }
+}
 
 /**
  * Estado leve de notificação discreta de atualização disponível no arranque.
@@ -90,9 +106,21 @@ interface UpdaterGateway {
     /** Ação rápida do botão inline de atualização (verifica ou inicia download/instalação). */
     fun triggerPrimaryUpdateAction() = Unit
 
-    /** Diálogo de gestão do atualizador GitHub. */
+    /** Diálogo de gestão do atualizador GitHub (usado a partir do banner da Home). */
     @Composable
     fun UpdaterDialog(onDismiss: () -> Unit) = Unit
+
+    /**
+     * Painel 100% inline dentro do painel direito das Definições (sem fechar o menu
+     * nem abrir pop-ups intermédios).
+     */
+    @Composable
+    fun InlineUpdaterPane(
+        activeCategoryRequester: FocusRequester,
+        firstItemFocusRequester: FocusRequester,
+        onFirstItemPlaced: () -> Unit,
+        onClose: () -> Unit,
+    ) = Unit
 
     /** Regista o consumidor de confirmação de instalação na Activity em primeiro plano. */
     @Composable

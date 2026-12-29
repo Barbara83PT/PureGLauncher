@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">به‌روزرسانی</string>
     <string name="update_banner_action_later">بعداً</string>
     <string name="companion_connected_title">PureG Clean Debloat متصل شد</string>
-    <string name="companion_connected_desc">همراه v%1$s · ADB: %2$s · امضا تأیید شد</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · تأییدشده</string>
+    <string name="companion_adb_status_connected">متصل</string>
+    <string name="companion_adb_status_connecting">در حال اتصال…</string>
+    <string name="companion_adb_status_disconnected">قطع‌شده</string>
+    <string name="companion_adb_status_error">خطا</string>
     <string name="companion_installed_untrusted_title">عدم تطابق امضای PureG Clean Debloat</string>
     <string name="companion_installed_untrusted_desc">بسته %1$s گواهی امضای مشترک با PureG Launcher ندارد. پل ارتباطی مسدود شد.</string>
     <string name="companion_missing_title">PureG Clean Debloat نصب نشده است</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">همگام‌سازی وضعیت پل ارتباطی</string>
     <string name="companion_sync_status_desc">تازه‌سازی وضعیت ADB، مجوز Watch Next و صفحه خانه پیش‌فرض</string>
     <string name="companion_grant_watch_next_btn">اعطای مجوز تماشای بعدی</string>
-    <string name="companion_grant_watch_next_desc">اجازه به PureG Clean Debloat برای فعال‌سازی دسترسی ادامه تماشا</string>
+    <string name="companion_grant_watch_next_desc">فعال‌سازی دسترسی ادامه تماشا از طریق پل</string>
     <string name="companion_pin_home_btn">تثبیت PureG به‌عنوان خانه پیش‌فرض</string>
     <string name="companion_pin_home_desc">استفاده از ADB محلی PureG Clean Debloat برای تنظیم PureG به‌عنوان خانه پیش‌فرض</string>
     <string name="companion_open_github_btn">دریافت PureG Clean Debloat از GitHub Releases</string>

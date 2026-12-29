@@ -300,7 +300,11 @@
     <string name="update_banner_action_update">更新</string>
     <string name="update_banner_action_later">稍後</string>
     <string name="companion_connected_title">已連接 PureG Clean Debloat</string>
-    <string name="companion_connected_desc">配套應用程式 v%1$s · ADB：%2$s · 已驗證簽署</string>
+    <string name="companion_connected_desc">v%1$s · ADB: %2$s · 已驗證</string>
+    <string name="companion_adb_status_connected">已連接</string>
+    <string name="companion_adb_status_connecting">連接中…</string>
+    <string name="companion_adb_status_disconnected">已中斷</string>
+    <string name="companion_adb_status_error">錯誤</string>
     <string name="companion_installed_untrusted_title">PureG Clean Debloat 簽署不符</string>
     <string name="companion_installed_untrusted_desc">套件 %1$s 並未共用 PureG Launcher 的簽署憑證，橋接已被封鎖。</string>
     <string name="companion_missing_title">尚未安裝 PureG Clean Debloat</string>
@@ -330,7 +334,7 @@
     <string name="companion_sync_status_btn">同步橋接狀態</string>
     <string name="companion_sync_status_desc">重新整理 ADB 狀態、「接著觀看」權限及預設主頁</string>
     <string name="companion_grant_watch_next_btn">授予接著觀看權限</string>
-    <string name="companion_grant_watch_next_desc">允許 PureG Clean Debloat 啟用繼續觀看存取權限</string>
+    <string name="companion_grant_watch_next_desc">透過橋接啟用「繼續觀看」存取權</string>
     <string name="companion_pin_home_btn">將 PureG 釘選為預設主頁</string>
     <string name="companion_pin_home_desc">使用 PureG Clean Debloat 的本機 ADB 將 PureG 設為預設主頁</string>
     <string name="companion_open_github_btn">於 GitHub Releases 下載 PureG Clean Debloat</string>
