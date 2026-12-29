@@ -88,242 +88,107 @@ internal fun NothingHomeHero(
 
     Column(
         modifier = modifier
-            .widthIn(max = 560.dp)
+            .widthIn(max = 600.dp)
             .padding(top = 8.dp, bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        val useDayClockPlate = scheme.isDay
-        val heroClockShadow = if (useDayClockPlate) null else inkShadow
-        val heroClockInk = if (useDayClockPlate) scheme.onSurface else ink
-        val heroClockInkSecondary = if (useDayClockPlate) scheme.onSurfaceVariant else inkSecondary
-        val heroPlateShape = nothingPanelShape(scheme)
-        Column(
-            modifier = if (useDayClockPlate) {
-                Modifier
-                    .background(scheme.surfaceContainerLow.copy(alpha = 0.72f), heroPlateShape)
-                    .border(1.dp, scheme.sheetBorder, heroPlateShape)
-                    .padding(horizontal = 20.dp, vertical = 14.dp)
-            } else {
-                Modifier
-            },
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        // Sinal Zero (ideia3): hairline vertical 2.dp #D71921 + relógio técnico direto sem caixa
+        // + linha mono compacta (data · tempo · fase lunar), deixando Sol/Lua 100% livres.
+        val nothingTokens = rememberNothingDotTokens()
+        var weatherFocused by remember { mutableStateOf(false) }
+        val signalInk = if (weatherFocused) scheme.itemFocusedText else ink
+        val signalSub = if (weatherFocused) scheme.itemFocusedText.copy(alpha = 0.80f) else inkSecondary
+        val signalShadow = if (weatherFocused) null else inkShadow
+        val signalShape = nothingChipShape(scheme)
+        val weatherPart = when {
+            !weatherState.isConfigured -> stringResource(R.string.home_weather_set_city).uppercase()
+            weatherState.temperatureCelsius != null -> "${weatherState.temperatureCelsius}°C"
+            weatherState.isLoading -> stringResource(R.string.weather_loading).uppercase()
+            else -> "--°C"
+        }
+        val moonPart = if (moonInfo != null) {
+            " · ${stringResource(moonInfo.phase.labelRes).uppercase()} ${moonInfo.illuminationPercent}%"
+        } else {
+            ""
+        }
+        val metaLine = "${dateLine.uppercase()} · $weatherPart$moonPart"
+
+        androidx.tv.material3.Surface(
+            onClick = onWeatherClick ?: {},
+            modifier = weatherModifier.onFocusChanged { weatherFocused = it.isFocused },
+            shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = signalShape),
+            colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                contentColor = ink,
+                focusedContainerColor = nothingTokens.focusSurface,
+                focusedContentColor = nothingTokens.focusContent,
+                pressedContainerColor = nothingTokens.focusSurface,
+                pressedContentColor = nothingTokens.focusContent,
+            ),
+            border = androidx.tv.material3.ClickableSurfaceDefaults.border(
+                border = androidx.tv.material3.Border.None,
+                focusedBorder = androidx.tv.material3.Border(
+                    border = androidx.compose.foundation.BorderStroke(1.dp, nothingTokens.focusRing),
+                    shape = signalShape,
+                ),
+            ),
+            scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(
+                focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine,
+            ),
         ) {
             Row(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                DotIndicator(
-                    color = rememberNothingDotTokens().focusDot,
-                    sizeDp = 8.dp,
+                // Hairline vertical 2.dp #D71921
+                Box(
+                    modifier = Modifier
+                        .size(width = 2.dp, height = 84.dp)
+                        .background(nothingTokens.focusDot),
                 )
-                Text(
-                    text = dateLine.uppercase(),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = scheme.headlineFont,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp,
-                        shadow = heroClockShadow,
-                    ),
-                    color = heroClockInkSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Text(
-                text = timeText,
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = if (dotClockEnabled) scheme.displayFont else scheme.headlineFont,
-                    fontFeatureSettings = "tnum",
-                    fontWeight = if (dotClockEnabled) FontWeight.Normal else FontWeight.Bold,
-                    fontSize = 64.sp,
-                    lineHeight = 66.sp,
-                    letterSpacing = 1.sp,
-                    shadow = heroClockShadow,
-                ),
-                color = heroClockInk,
-                maxLines = 1,
-            )
-        }
-
-        val moduleInk = scheme.onSurface
-        val moduleInkSecondary = scheme.onSurfaceVariant
-        val nothingTokens = rememberNothingDotTokens()
-        var weatherModuleFocused by remember { mutableStateOf(false) }
-        val weatherInk = if (weatherModuleFocused && !scheme.isDay) scheme.itemFocusedText else moduleInk
-        val weatherInkSecondary = if (weatherModuleFocused && !scheme.isDay) {
-            scheme.itemFocusedText.copy(alpha = 0.82f)
-        } else {
-            moduleInkSecondary
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            NothingHeroModule(
-                scheme = scheme,
-                container = moduleContainer,
-                ultraLight = ultraLight,
-                onClick = onWeatherClick,
-                modifier = weatherModifier
-                    .weight(1f)
-                    .onFocusChanged { weatherModuleFocused = it.isFocused },
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = weatherState.cityName.ifBlank {
-                            stringResource(R.string.widgets_weather_title_simple)
-                        }.uppercase(),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = scheme.headlineFont,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp,
+                        text = timeText,
+                        style = MaterialTheme.typography.displaySmall.copy(
+                            fontFamily = if (dotClockEnabled) scheme.displayFont else scheme.headlineFont,
+                            fontFeatureSettings = "tnum",
+                            fontWeight = if (dotClockEnabled) FontWeight.Normal else FontWeight.Bold,
+                            fontSize = 76.sp,
+                            lineHeight = 76.sp,
+                            letterSpacing = (-0.5).sp,
+                            shadow = signalShadow,
                         ),
-                        color = weatherInkSecondary,
+                        color = signalInk,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
                     )
-                    WeatherConditionIcon(
-                        condition = weatherState.condition,
-                        isNight = weatherState.isNight,
-                        tint = when {
-                            weatherModuleFocused -> weatherInk
-                            !weatherState.isConfigured -> scheme.primary
-                            else -> weatherInkSecondary
-                        },
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-                if (!weatherState.isConfigured) {
-                    Text(
-                        text = stringResource(R.string.home_weather_set_city).uppercase(),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = scheme.headlineFont,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.6.sp,
-                        ),
-                        color = weatherInk,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                } else {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
-                            text = weatherState.temperatureCelsius?.let { "$it°C" } ?: "--",
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontFamily = scheme.displayFont,
-                                fontFeatureSettings = "tnum",
-                                fontSize = 26.sp,
-                                lineHeight = 28.sp,
-                            ),
-                            color = weatherInk,
+                        DotIndicator(
+                            color = nothingTokens.focusDot,
+                            sizeDp = 7.dp,
                         )
                         Text(
-                            text = when {
-                                weatherState.isLoading && weatherState.temperatureCelsius == null ->
-                                    stringResource(R.string.weather_loading)
-
-                                weatherState.temperatureCelsius == null -> stringResource(R.string.weather_error)
-                                else -> stringResource(weatherState.conditionLabelRes())
-                            },
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = scheme.bodyFont,
-                                fontSize = 12.sp,
-                                lineHeight = 15.sp,
+                            text = metaLine,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = scheme.labelFont,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFeatureSettings = "tnum",
+                                letterSpacing = 0.8.sp,
+                                shadow = signalShadow,
                             ),
-                            color = weatherInkSecondary,
+                            color = signalSub,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
                         )
                     }
-                    if (moonInfo != null) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            MoonPhaseIcon(
-                                phase = moonInfo.phase,
-                                tint = weatherInkSecondary,
-                                isObscuredByClouds = moonInfo.isObscuredByClouds,
-                                modifier = Modifier.size(13.dp),
-                            )
-                            Text(
-                                text = "${stringResource(moonInfo.phase.labelRes)} · ${moonInfo.illuminationPercent}%",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = scheme.displayFont,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFeatureSettings = "tnum",
-                                    letterSpacing = 0.6.sp,
-                                ),
-                                color = weatherInkSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
                 }
-            }
-
-            NothingHeroModule(
-                scheme = scheme,
-                container = moduleContainer,
-                ultraLight = ultraLight,
-                modifier = Modifier.weight(1f),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.nothing_system_module_title).uppercase(),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = scheme.headlineFont,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp,
-                        ),
-                        color = moduleInkSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    DotIndicator(
-                        color = nothingTokens.focusDot,
-                        sizeDp = 8.dp,
-                    )
-                }
-                Text(
-                    text = storageRamLine,
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = scheme.labelFont,
-                        fontSize = 13.sp,
-                        lineHeight = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        fontFeatureSettings = "tnum",
-                        letterSpacing = 0.1.sp,
-                    ),
-                    color = moduleInk,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
         }
     }

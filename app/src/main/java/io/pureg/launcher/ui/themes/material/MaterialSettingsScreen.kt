@@ -123,7 +123,7 @@ fun MaterialSettingsSplitView(
         debounceMillis = MATERIAL_SETTINGS_CATEGORY_DEBOUNCE_MS,
     )
     val androidSettingsRequester = remember { FocusRequester() }
-    val panelShape = RoundedCornerShape(scheme.cardRadius)
+    val panelShape = RoundedCornerShape(24.dp)
     val selectedCategoryMeta = materialCategoryMeta(selectedCategory)
 
     BoxWithConstraints(
@@ -133,8 +133,8 @@ fun MaterialSettingsSplitView(
     ) {
         val isCompactWidth = maxWidth < 760.dp
         val isCompactHeight = maxHeight < 380.dp
-        val railWidth = if (isCompactWidth) 188.dp else 288.dp
-        val paneGap = if (isCompactWidth) 12.dp else 24.dp
+        val railWidth = if (isCompactWidth) 188.dp else 272.dp
+        val paneGap = if (isCompactWidth) 12.dp else 20.dp
         val railScrollState = androidx.compose.foundation.rememberScrollState()
 
         Row(
@@ -368,8 +368,8 @@ fun MaterialSettingsSplitView(
                         text = stringResource(selectedCategoryMeta.labelRes),
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontFamily = scheme.headlineFont,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = if (isCompactHeight) 20.sp else 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = if (isCompactHeight) 20.sp else 26.sp,
                         ),
                         color = scheme.onSurface,
                         maxLines = 2,

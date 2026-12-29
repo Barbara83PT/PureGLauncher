@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -127,128 +128,142 @@ fun AppContextMenuDialog(
         runCatching { firstActionFocusRequester.requestFocus() }
     }
 
-    PureGSideSheet(
-        title = app.label,
-        subtitle = app.packageName,
-        onDismiss = onDismiss,
-        width = 416.dp,
-        fillMaxSafeHeight = true,
-        onClosedFocusRequester = onClosedFocusRequester,
-        modifier = Modifier.onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent),
+    // Material (ideia3 · Menu Flutuante Compacto): popover centrado (320.dp, radius 24.dp, padding 12.dp)
+    // apenas com rótulos essenciais e zero descrições redundantes — ultra-rápido em 2 GB RAM.
+    val popoverShape = RoundedCornerShape(24.dp)
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = true,
+        ),
     ) {
-        val menuListState = rememberLazyListState()
-        LazyColumn(
-            state = menuListState,
+        Box(
             modifier = Modifier
-                .weight(1f)
                 .fillMaxWidth()
-                .verticalFadingEdges(
-                    topHeight = if (menuListState.canScrollBackward) 12.dp else 0.dp,
-                    bottomHeight = if (menuListState.canScrollForward) 16.dp else 0.dp,
-                    enabled = !ultraLight,
-                ),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                .padding(horizontal = 48.dp, vertical = 27.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            item(key = "ctx_open") {
-                AppContextMenuActionRow(
-                    title = stringResource(R.string.app_menu_open),
-                    subtitle = stringResource(R.string.app_menu_open_desc, app.label),
-                    iconVector = Icons.Rounded.PlayArrow,
-                    accentColor = scheme.primary,
-                    scheme = scheme,
-                    ultraLight = ultraLight,
-                    onClick = onOpenApp,
-                    modifier = Modifier.focusRequester(firstActionFocusRequester),
+            Column(
+                modifier = Modifier
+                    .width(320.dp)
+                    .heightIn(max = 470.dp)
+                    .background(scheme.sheetSurface, popoverShape)
+                    .padding(12.dp)
+                    .onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = app.label,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = scheme.headlineFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                    ),
+                    color = scheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Visible,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 )
-            }
-
-            item(key = "ctx_favorite") {
-                AppContextMenuActionRow(
-                    title = if (app.isFavorite) {
-                        stringResource(R.string.app_menu_remove_favorite)
-                    } else {
-                        stringResource(R.string.app_menu_add_favorite)
-                    },
-                    subtitle = stringResource(R.string.home_favorites_title),
-                    iconVector = Icons.Rounded.Star,
-                    accentColor = scheme.secondary,
-                    scheme = scheme,
-                    ultraLight = ultraLight,
-                    onClick = onToggleFavorite,
-                )
-            }
-
-            if (showMoveAction) {
-                item(key = "ctx_move") {
-                    AppContextMenuActionRow(
-                        title = stringResource(R.string.app_menu_move),
-                        subtitle = stringResource(R.string.app_menu_move_desc),
-                        iconRes = R.drawable.ic_move,
-                        accentColor = scheme.primary,
-                        scheme = scheme,
-                        ultraLight = ultraLight,
-                        onClick = onMove,
-                    )
+                val menuListState = rememberLazyListState()
+                LazyColumn(
+                    state = menuListState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 390.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    item(key = "ctx_open") {
+                        AppContextMenuActionRow(
+                            title = stringResource(R.string.app_menu_open),
+                            subtitle = "",
+                            iconVector = Icons.Rounded.PlayArrow,
+                            accentColor = scheme.primary,
+                            scheme = scheme,
+                            ultraLight = ultraLight,
+                            onClick = onOpenApp,
+                            modifier = Modifier.focusRequester(firstActionFocusRequester),
+                        )
+                    }
+                    item(key = "ctx_favorite") {
+                        AppContextMenuActionRow(
+                            title = if (app.isFavorite) {
+                                stringResource(R.string.app_menu_remove_favorite)
+                            } else {
+                                stringResource(R.string.app_menu_add_favorite)
+                            },
+                            subtitle = "",
+                            iconVector = Icons.Rounded.Star,
+                            accentColor = scheme.secondary,
+                            scheme = scheme,
+                            ultraLight = ultraLight,
+                            onClick = onToggleFavorite,
+                        )
+                    }
+                    if (showMoveAction) {
+                        item(key = "ctx_move") {
+                            AppContextMenuActionRow(
+                                title = stringResource(R.string.app_menu_move),
+                                subtitle = "",
+                                iconRes = R.drawable.ic_move,
+                                accentColor = scheme.primary,
+                                scheme = scheme,
+                                ultraLight = ultraLight,
+                                onClick = onMove,
+                            )
+                        }
+                    }
+                    if (!app.isHidden) {
+                        item(key = "ctx_folder") {
+                            AppContextMenuActionRow(
+                                title = stringResource(R.string.app_menu_move_to_folder),
+                                subtitle = "",
+                                iconRes = R.drawable.ic_folder,
+                                accentColor = scheme.primary,
+                                scheme = scheme,
+                                ultraLight = ultraLight,
+                                onClick = onMoveToFolder,
+                            )
+                        }
+                    }
+                    item(key = "ctx_hidden") {
+                        AppContextMenuActionRow(
+                            title = if (app.isHidden) {
+                                stringResource(R.string.app_menu_unhide)
+                            } else {
+                                stringResource(R.string.app_menu_hide)
+                            },
+                            subtitle = "",
+                            iconRes = R.drawable.ic_visibility_off,
+                            accentColor = scheme.tertiary,
+                            scheme = scheme,
+                            ultraLight = ultraLight,
+                            onClick = onToggleHidden,
+                        )
+                    }
+                    item(key = "ctx_info") {
+                        AppContextMenuActionRow(
+                            title = stringResource(R.string.app_menu_info),
+                            subtitle = "",
+                            iconVector = Icons.Rounded.Settings,
+                            accentColor = scheme.onSurfaceVariant,
+                            scheme = scheme,
+                            ultraLight = ultraLight,
+                            onClick = onOpenAppInfo,
+                        )
+                    }
+                    item(key = "ctx_uninstall") {
+                        AppContextMenuActionRow(
+                            title = stringResource(R.string.app_menu_uninstall),
+                            subtitle = "",
+                            iconVector = Icons.Rounded.Delete,
+                            accentColor = scheme.error,
+                            scheme = scheme,
+                            ultraLight = ultraLight,
+                            onClick = onUninstall,
+                        )
+                    }
                 }
-            }
-
-            if (!app.isHidden) {
-                item(key = "ctx_folder") {
-                    AppContextMenuActionRow(
-                        title = stringResource(R.string.app_menu_move_to_folder),
-                        subtitle = if (!currentFolderName.isNullOrBlank()) {
-                            stringResource(R.string.app_menu_current_folder_format, currentFolderName)
-                        } else {
-                            stringResource(R.string.app_menu_move_to_folder_desc)
-                        },
-                        iconRes = R.drawable.ic_folder,
-                        accentColor = scheme.primary,
-                        scheme = scheme,
-                        ultraLight = ultraLight,
-                        onClick = onMoveToFolder,
-                    )
-                }
-            }
-
-            item(key = "ctx_hidden") {
-                AppContextMenuActionRow(
-                    title = if (app.isHidden) {
-                        stringResource(R.string.app_menu_unhide)
-                    } else {
-                        stringResource(R.string.app_menu_hide)
-                    },
-                    subtitle = stringResource(R.string.apps_tab_hidden),
-                    iconRes = R.drawable.ic_visibility_off,
-                    accentColor = scheme.tertiary,
-                    scheme = scheme,
-                    ultraLight = ultraLight,
-                    onClick = onToggleHidden,
-                )
-            }
-
-            item(key = "ctx_info") {
-                AppContextMenuActionRow(
-                    title = stringResource(R.string.app_menu_info),
-                    subtitle = stringResource(R.string.app_menu_info_desc),
-                    iconVector = Icons.Rounded.Settings,
-                    accentColor = scheme.onSurfaceVariant,
-                    scheme = scheme,
-                    ultraLight = ultraLight,
-                    onClick = onOpenAppInfo,
-                )
-            }
-
-            item(key = "ctx_uninstall") {
-                AppContextMenuActionRow(
-                    title = stringResource(R.string.app_menu_uninstall),
-                    subtitle = app.packageName,
-                    iconVector = Icons.Rounded.Delete,
-                    accentColor = scheme.error,
-                    scheme = scheme,
-                    ultraLight = ultraLight,
-                    onClick = onUninstall,
-                )
             }
         }
     }

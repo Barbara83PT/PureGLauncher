@@ -78,15 +78,17 @@ class MenuAuditWaves1And2ContractTest {
         assertTrue(nothingOnboarding.contains("verticalScroll(leftColumnScrollState)"))
 
         val glassSettings = appFile("src/main/java/io/pureg/launcher/ui/themes/glass/GlassSettingsScreen.kt").readText()
-        assertTrue(glassSettings.contains("val railWidth = if (isCompactWidth) 184.dp else 264.dp"))
+        assertTrue(glassSettings.contains("if (isCompactWidth) 340.dp else 410.dp"))
+        assertTrue(glassSettings.contains("isInlineSubpaneOpen"))
+        assertTrue(glassSettings.contains("else 500.dp"))
         assertTrue(glassSettings.contains("canScrollBackward"))
 
         val materialSettings = appFile("src/main/java/io/pureg/launcher/ui/themes/material/MaterialSettingsScreen.kt").readText()
-        assertTrue(materialSettings.contains("val railWidth = if (isCompactWidth) 188.dp else 288.dp"))
+        assertTrue(materialSettings.contains("val railWidth = if (isCompactWidth) 188.dp else 272.dp"))
         assertTrue(materialSettings.contains("canScrollBackward"))
 
         val nothingSettings = appFile("src/main/java/io/pureg/launcher/ui/themes/nothing/NothingSettingsScreen.kt").readText()
-        assertTrue(nothingSettings.contains("val railWidth = if (isCompactWidth) 180.dp else 272.dp"))
+        assertTrue(nothingSettings.contains("nothing_settings_footer_nav"))
         assertTrue(nothingSettings.contains("canScrollBackward"))
     }
 

@@ -90,12 +90,7 @@ internal fun GlassTopBarTabRow(
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
 
     Row(
-        modifier = Modifier.glassTvOsSurface(
-            tokens = tokens,
-            cornerRadius = 999.dp,
-            ultraLight = ultraLight,
-            baseColor = tokens.pillBg,
-        ).padding(horizontal = 6.dp, vertical = 4.dp),
+        modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {

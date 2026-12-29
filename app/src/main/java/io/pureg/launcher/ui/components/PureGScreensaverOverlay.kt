@@ -455,6 +455,478 @@ internal fun PureGAmbientScreensaverContent(
             hasMedia = media != null,
         )
 
+        // Nothing (ideia2 · Instrumento de Sala): faixa horizontal técnica no topo (108.dp altura,
+        // 48.dp H, 32.dp T, borda 1.dp) com 3 compartimentos: HORA | DATA | METEO + micro-tira
+        // inferior de áudio, deixando todo o céu abaixo e o Sol/Lua 100% livres.
+        if (isNothingDot) {
+            val barShape = RoundedCornerShape(12.dp)
+            if (model.showClock || model.showWeekday || weatherLine != null) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .padding(start = 48.dp, end = 48.dp, top = 32.dp)
+                        .background(surfaceColor, barShape)
+                        .border(1.dp, borderColor, barShape)
+                        .padding(horizontal = 24.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    if (model.showClock) {
+                        Column(
+                            modifier = Modifier.weight(1.15f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .background(Color(style.nothingDotColorArgb), CircleShape),
+                                )
+                                Text(
+                                    text = "01 ${stringResource(R.string.screensaver_toggle_clock).uppercase()} // TNUM",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = weekdayFont,
+                                        fontSize = 10.sp,
+                                        letterSpacing = 0.8.sp,
+                                    ),
+                                    color = secondaryTextColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                text = model.timeText,
+                                style = MaterialTheme.typography.displayLarge.copy(
+                                    fontFamily = clockFont,
+                                    fontFeatureSettings = "tnum",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 60.sp,
+                                    lineHeight = 62.sp,
+                                    letterSpacing = 1.sp,
+                                ),
+                                color = primaryTextColor,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                    }
+
+                    if (model.showWeekday) {
+                        if (model.showClock) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 1.dp, height = 62.dp)
+                                    .background(borderColor),
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = "02 ${stringResource(R.string.screensaver_toggle_weekday).uppercase()}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = weekdayFont,
+                                    fontSize = 10.sp,
+                                    letterSpacing = 0.8.sp,
+                                ),
+                                color = secondaryTextColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = model.fullDateText.uppercase(),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = mediaTitleFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    letterSpacing = 0.6.sp,
+                                ),
+                                color = primaryTextColor,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+
+                    if (weatherLine != null) {
+                        if (model.showClock || model.showWeekday) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 1.dp, height = 62.dp)
+                                    .background(borderColor),
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = "03 ${stringResource(R.string.screensaver_toggle_weather).uppercase()}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = weatherFont,
+                                    fontSize = 10.sp,
+                                    letterSpacing = 0.8.sp,
+                                ),
+                                color = secondaryTextColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                WeatherConditionIcon(
+                                    condition = model.weatherCondition,
+                                    isNight = model.weatherIsNight,
+                                    tint = primaryTextColor,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = weatherLine.uppercase(),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = weatherFont,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 14.sp,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    color = primaryTextColor,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (media != null) {
+                val mediaTitle = media.title.ifBlank { stringResource(R.string.home_now_playing_title) }
+                val mediaSubtitle = if (media.artist.isNotBlank()) {
+                    stringResource(R.string.now_playing_source_format, media.artist, media.appLabel)
+                } else {
+                    media.appLabel
+                }
+                val stripShape = RoundedCornerShape(8.dp)
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = AMBIENT_HORIZONTAL_MARGIN_DP.dp, bottom = 36.dp)
+                        .widthIn(max = 520.dp)
+                        .background(surfaceColor, stripShape)
+                        .border(1.dp, borderColor, stripShape)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .background(Color(style.nothingDotColorArgb), CircleShape),
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f, fill = false),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        SmoothGpuMarqueeText(
+                            text = mediaTitle.uppercase(),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = mediaTitleFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                lineHeight = 15.sp,
+                                letterSpacing = 0.5.sp,
+                            ),
+                            color = primaryTextColor,
+                            shouldMarquee = shouldRunMarquee,
+                            scrollSecondsState = marqueeScrollSecondsState,
+                        )
+                        if (mediaSubtitle.isNotBlank()) {
+                            SmoothGpuMarqueeText(
+                                text = mediaSubtitle.uppercase(),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = mediaSubtitleFont,
+                                    fontWeight = FontWeight.Normal,
+                                    fontSize = 11.sp,
+                                    lineHeight = 13.sp,
+                                ),
+                                color = secondaryTextColor,
+                                shouldMarquee = shouldRunMarquee,
+                                scrollSecondsState = marqueeScrollSecondsState,
+                            )
+                        }
+                    }
+                }
+            }
+            return@BoxWithConstraints
+        }
+
+        // Glass (ideia1 · Cristal Flutuante — Dock Ambiente): unifica hora, data, meteorologia e
+        // música numa única cápsula flutuante centrada na base (marginBottom 40.dp, radius 28.dp),
+        // com divisórias especulares verticais 1.dp — topo e centro do céu 100% livres.
+        if (scheme.profile.isGlass) {
+            val dockShape = RoundedCornerShape(28.dp)
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(
+                        start = AMBIENT_HORIZONTAL_MARGIN_DP.dp,
+                        end = AMBIENT_HORIZONTAL_MARGIN_DP.dp,
+                        bottom = AMBIENT_BOTTOM_MARGIN_DP.dp,
+                    )
+                    .background(surfaceColor, dockShape)
+                    .border(1.dp, borderColor, dockShape)
+                    .padding(horizontal = 28.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(22.dp),
+            ) {
+                if (model.showClock || model.showWeekday) {
+                    Column(
+                        modifier = Modifier.weight(1.05f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        if (model.showClock) {
+                            Text(
+                                text = model.timeText,
+                                style = MaterialTheme.typography.displayLarge.copy(
+                                    fontFamily = clockFont,
+                                    fontFeatureSettings = "tnum",
+                                    fontWeight = FontWeight.Light,
+                                    fontSize = 60.sp,
+                                    lineHeight = 62.sp,
+                                ),
+                                color = primaryTextColor,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                        if (model.showWeekday) {
+                            Text(
+                                text = model.fullDateText,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = weekdayFont,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 14.sp,
+                                ),
+                                color = secondaryTextColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+
+                if (weatherLine != null) {
+                    if (model.showClock || model.showWeekday) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 1.dp, height = 54.dp)
+                                .background(borderColor),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.weight(0.95f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        WeatherConditionIcon(
+                            condition = model.weatherCondition,
+                            isNight = model.weatherIsNight,
+                            tint = scheme.primary,
+                            modifier = Modifier.size(28.dp),
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            if (model.temperatureText != null) {
+                                Text(
+                                    text = model.temperatureText,
+                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                        fontFamily = clockFont,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 26.sp,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    color = primaryTextColor,
+                                    maxLines = 1,
+                                )
+                            }
+                            Text(
+                                text = weatherLine,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = weatherFont,
+                                    fontSize = 13.sp,
+                                ),
+                                color = secondaryTextColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+
+                if (media != null) {
+                    if (model.showClock || model.showWeekday || weatherLine != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 1.dp, height = 54.dp)
+                                .background(borderColor),
+                        )
+                    }
+                    val mediaTitle = media.title.ifBlank { stringResource(R.string.home_now_playing_title) }
+                    val mediaSubtitle = if (media.artist.isNotBlank()) {
+                        stringResource(R.string.now_playing_source_format, media.artist, media.appLabel)
+                    } else {
+                        media.appLabel
+                    }
+                    Row(
+                        modifier = Modifier.weight(1.1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .background(Color(style.badgeBgColorArgb), badgeShape)
+                                .border(1.dp, Color(style.badgeBorderColorArgb), badgeShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_music_note),
+                                contentDescription = null,
+                                tint = Color(style.badgeIconTintArgb),
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            SmoothGpuMarqueeText(
+                                text = mediaTitle,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = mediaTitleFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    lineHeight = 17.sp,
+                                ),
+                                color = primaryTextColor,
+                                shouldMarquee = shouldRunMarquee,
+                                scrollSecondsState = marqueeScrollSecondsState,
+                            )
+                            if (mediaSubtitle.isNotBlank()) {
+                                SmoothGpuMarqueeText(
+                                    text = mediaSubtitle,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = mediaSubtitleFont,
+                                        fontSize = 13.sp,
+                                        lineHeight = 15.sp,
+                                    ),
+                                    color = secondaryTextColor,
+                                    shouldMarquee = shouldRunMarquee,
+                                    scrollSecondsState = marqueeScrollSecondsState,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            return@BoxWithConstraints
+        }
+
+        // Material (ideia3 · Essencial Tonal Ultra-Limpa): relógio 88.sp leve no canto superior-esquerdo
+        // sem placa opaca, data e temperatura numa única linha, e micro-pílula de música em baixo-esquerda.
+        if (scheme.profile.isMaterial) {
+            if (model.showClock || model.showWeekday || weatherLine != null) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(start = AMBIENT_HORIZONTAL_MARGIN_DP.dp, top = 38.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (model.showClock) {
+                        Text(
+                            text = model.timeText,
+                            style = MaterialTheme.typography.displayLarge.copy(
+                                fontFamily = clockFont,
+                                fontFeatureSettings = "tnum",
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 88.sp,
+                                lineHeight = 90.sp,
+                                letterSpacing = (-1).sp,
+                                shadow = scheme.wallpaperTextShadow,
+                            ),
+                            color = scheme.wallpaperText,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                    val metaInline = buildList {
+                        if (model.showWeekday) add(model.shortDateText)
+                        if (model.temperatureText != null) add(model.temperatureText)
+                    }.joinToString(" · ")
+                    if (metaInline.isNotBlank()) {
+                        Text(
+                            text = metaInline,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = weekdayFont,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 16.sp,
+                                shadow = scheme.wallpaperTextShadow,
+                            ),
+                            color = scheme.wallpaperTextMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
+            if (media != null) {
+                val mediaTitle = media.title.ifBlank { stringResource(R.string.home_now_playing_title) }
+                val mediaLine = if (media.artist.isNotBlank()) "$mediaTitle — ${media.artist}" else mediaTitle
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = AMBIENT_HORIZONTAL_MARGIN_DP.dp, bottom = 36.dp)
+                        .widthIn(max = 520.dp)
+                        .background(surfaceColor, pillShape)
+                        .padding(start = 8.dp, top = 6.dp, end = 18.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .background(Color(style.badgeBgColorArgb), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_music_note),
+                            contentDescription = null,
+                            tint = Color(style.badgeIconTintArgb),
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                    SmoothGpuMarqueeText(
+                        text = mediaLine,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = mediaTitleFont,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp,
+                        ),
+                        color = primaryTextColor,
+                        shouldMarquee = shouldRunMarquee,
+                        scrollSecondsState = marqueeScrollSecondsState,
+                    )
+                }
+            }
+            return@BoxWithConstraints
+        }
+
         // Placa arredondada centrada no topo (Hora + Data em maiúsculas)
         if (model.showClock || model.showWeekday) {
             Column(

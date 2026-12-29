@@ -268,25 +268,48 @@ fun HomeScreen(
                 .padding(top = 8.dp, bottom = 27.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            HomeTopHeader(
-                uiState = uiState,
-                hasDynamicScene = hasDynamicScene,
-                cardMessage = cardMessage,
-                isMessageRevealed = personalMessageState.isRevealed,
-                onRevealPersonalMessage = onRevealPersonalMessage,
-                onOpenMessageReader = { message -> readerDialogMessage = message },
-                onDateChanged = onPersonalMessageDateChanged,
-                onOpenWeatherForecast = onOpenWeatherForecast,
-                topBarFocusRequester = topBarFocusRequester,
-                favoritesFocusRequester = firstFavoriteFocusRequester,
-                topRightCardFocusRequester = topRightCardFocusRequester,
-                weatherFocusRequester = resolvedWeatherFocusRequester,
-                modifier = Modifier
-                    .semantics { testTag = "home_top_header" }
-                    .padding(horizontal = 48.dp),
-            )
+            if (scheme.profile.isGlass || scheme.profile.isMaterial) {
+                // Glass (ideia2 · Cinema Horizontal) e Material (ideia3 · Essencial Inline):
+                // metade superior do céu livre para o Sol/Lua; linha de relógio/tempo desce acima da doca.
+                Spacer(modifier = Modifier.weight(1f))
+                HomeTopHeader(
+                    uiState = uiState,
+                    hasDynamicScene = hasDynamicScene,
+                    cardMessage = cardMessage,
+                    isMessageRevealed = personalMessageState.isRevealed,
+                    onRevealPersonalMessage = onRevealPersonalMessage,
+                    onOpenMessageReader = { message -> readerDialogMessage = message },
+                    onDateChanged = onPersonalMessageDateChanged,
+                    onOpenWeatherForecast = onOpenWeatherForecast,
+                    topBarFocusRequester = topBarFocusRequester,
+                    favoritesFocusRequester = firstFavoriteFocusRequester,
+                    topRightCardFocusRequester = topRightCardFocusRequester,
+                    weatherFocusRequester = resolvedWeatherFocusRequester,
+                    modifier = Modifier
+                        .semantics { testTag = "home_top_header" }
+                        .padding(horizontal = 48.dp, vertical = 10.dp),
+                )
+            } else {
+                HomeTopHeader(
+                    uiState = uiState,
+                    hasDynamicScene = hasDynamicScene,
+                    cardMessage = cardMessage,
+                    isMessageRevealed = personalMessageState.isRevealed,
+                    onRevealPersonalMessage = onRevealPersonalMessage,
+                    onOpenMessageReader = { message -> readerDialogMessage = message },
+                    onDateChanged = onPersonalMessageDateChanged,
+                    onOpenWeatherForecast = onOpenWeatherForecast,
+                    topBarFocusRequester = topBarFocusRequester,
+                    favoritesFocusRequester = firstFavoriteFocusRequester,
+                    topRightCardFocusRequester = topRightCardFocusRequester,
+                    weatherFocusRequester = resolvedWeatherFocusRequester,
+                    modifier = Modifier
+                        .semantics { testTag = "home_top_header" }
+                        .padding(horizontal = 48.dp),
+                )
 
-            Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.weight(1f))
+            }
 
             if (scheme.profile.isMaterial) {
                 MaterialHomeFavoritesShelf(

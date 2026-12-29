@@ -20,20 +20,20 @@ class NothingVisualRefinementContractTest {
     }
 
     @Test
-    fun `Continuar a Ver Nothing garante contraste de cabecalhos no Dia e margem e fade lateral`() {
+    fun `Continuar a Ver Nothing aplica Split Editorial 42_58 com lista indexada e barra D71921`() {
         val src = appFile("src/main/java/io/pureg/launcher/ui/themes/nothing/NothingWatchNext.kt").readText()
-        assertTrue(src.contains("val headerPlateBg = scheme.surfaceContainerLow.copy(alpha = 0.78f)"))
-        assertTrue(src.contains("bottom = 32.dp"))
-        assertTrue(src.contains("bottomHeight = if (scheme.isDay) 0.dp else 20.dp"))
-        assertTrue(src.contains("canScrollForward"))
-        assertTrue(src.contains(".width(if (isPoster) 136.dp else 204.dp)"))
+        assertTrue(src.contains("weight(0.42f)"))
+        assertTrue(src.contains("weight(0.58f)"))
+        assertTrue(src.contains("R.string.watch_next_resume_button"))
+        assertTrue(src.contains("verticalFadingEdges"))
+        assertTrue(src.contains("String.format(\"%02d\", itemIdx + 1)"))
     }
 
     @Test
-    fun `Inicio e Aplicacoes Nothing preservam fundos mate solidos e evitam blocos pretos ou brancos fechados no Dia`() {
+    fun `Inicio Sinal Zero e Aplicacoes Nothing preservam hairline D71921 e fundos mate solidos`() {
         val homeModSrc = appFile("src/main/java/io/pureg/launcher/ui/themes/nothing/NothingHome.kt").readText()
-        assertTrue(homeModSrc.contains("dayFocusedBg = scheme.surfaceContainerHighest.copy(alpha = 0.94f)"))
-        assertTrue(homeModSrc.contains("border(1.dp, scheme.sheetBorder, heroPlateShape)"))
+        assertTrue(homeModSrc.contains("size(width = 2.dp, height = 84.dp)"))
+        assertTrue(homeModSrc.contains("fontSize = 76.sp"))
         assertTrue(homeModSrc.contains("moonInfo.phase.labelRes"))
         assertTrue(homeModSrc.contains("moonInfo.illuminationPercent"))
 

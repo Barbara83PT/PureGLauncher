@@ -121,12 +121,12 @@ class MaterialVisualRefinementContractTest {
     }
 
     @Test
-    fun `MaterialWatchNext corrige padding das pilulas de contagem e scrim inferior no Modo Dia`() {
+    fun `MaterialWatchNext aplica Palco Expressivo Hero Tonal 58_42 com CTA Retomar`() {
         val src = appFile("src/main/java/io/pureg/launcher/ui/themes/material/MaterialWatchNext.kt").readText()
-        assertTrue(src.contains("padding(horizontal = 12.dp, vertical = 4.dp)"))
-        assertFalse(src.contains("horizontal = if (scheme.isDay) 0.dp else 10.dp"))
-        assertTrue(src.contains("bottomHeight = if (scheme.isDay) 0.dp else 22.dp"))
-        assertTrue(src.contains("contentPadding = PaddingValues(top = 10.dp, bottom = 32.dp)"))
+        assertTrue(src.contains("weight(0.58f)"))
+        assertTrue(src.contains("weight(0.42f)"))
+        assertTrue(src.contains("RoundedCornerShape(28.dp)"))
+        assertTrue(src.contains("R.string.watch_next_resume_button"))
     }
 
     @Test

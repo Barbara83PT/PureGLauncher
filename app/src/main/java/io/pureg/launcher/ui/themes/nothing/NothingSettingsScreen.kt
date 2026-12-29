@@ -115,9 +115,9 @@ internal fun NothingSettingsScreen(
     ) {
         val isCompactWidth = maxWidth < 760.dp
         val isCompactHeight = maxHeight < 380.dp
-        val railWidth = if (isCompactWidth) 180.dp else 272.dp
-        val railScrollState = rememberScrollState()
 
+        // Sinal Zero (ideia3): Tabs horizontais 01–05 secas no topo (hairline #D71921 na ativa)
+        // + lista única largura total (max 864.dp) + rodapé mono. Zero dot-matrix.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -127,27 +127,197 @@ internal fun NothingSettingsScreen(
                 .background(scheme.sheetSurface, panelShape)
                 .border(BorderStroke(1.dp, scheme.sheetBorder), panelShape)
                 .padding(
-                    horizontal = if (isCompactWidth) 12.dp else 16.dp,
+                    horizontal = if (isCompactWidth) 14.dp else 20.dp,
                     vertical = if (isCompactHeight) 10.dp else 14.dp,
                 ),
         ) {
-            // Cabeçalho técnico: ponto cirúrgico + título dot-matrix + meta Dia/Noite em mono
-            NothingSectionHeader(
-                title = stringResource(R.string.nothing_settings_header),
-                titleSp = 18,
-                endContent = {
-                    NothingMonoLabel(
-                        text = stringResource(
-                            if (scheme.isDay) {
-                                R.string.nothing_settings_meta_day
-                            } else {
-                                R.string.nothing_settings_meta_night
+            // 1. Separadores horizontais secos 01–05 + atalho Sistema
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusGroup(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                categories.forEachIndexed { index, category ->
+                    val isSelected = category == selectedCategory
+                    val prevCategoryRequester = categories.getOrNull(index - 1)
+                        ?.let { categoryFocusRequesters.getValue(it) }
+                    val nextCategoryRequester = categories.getOrNull(index + 1)
+                        ?.let { categoryFocusRequesters.getValue(it) }
+                    var catFocused by remember(category) { mutableStateOf(false) }
+                    val itemShape = nothingChipShape(scheme)
+
+                    Surface(
+                        selected = isSelected,
+                        onClick = { onSelectCategory(category) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 42.dp)
+                            .focusRequester(categoryFocusRequesters.getValue(category))
+                            .onFocusChanged { catFocused = it.isFocused }
+                            .autoSelectOnFocus(
+                                debouncer = categoryDebouncer,
+                                key = category.name,
+                                isSelected = isSelected,
+                                onSelect = { onFocusCategory(category) },
+                            )
+                            .focusProperties {
+                                up = topBarSettingsFocusRequester ?: FocusRequester.Cancel
+                                down = if (firstDetailItemPlaced) {
+                                    rightPanelFirstItemRequester
+                                } else {
+                                    FocusRequester.Cancel
+                                }
+                                applyHorizontalFocus(
+                                    layoutDirection = layoutDirection,
+                                    start = prevCategoryRequester ?: FocusRequester.Cancel,
+                                    end = nextCategoryRequester ?: androidSettingsRequester,
+                                )
                             },
+                        shape = SelectableSurfaceDefaults.shape(shape = itemShape),
+                        colors = SelectableSurfaceDefaults.colors(
+                            containerColor = scheme.surfaceContainer.copy(alpha = if (scheme.isDay) 1f else 0.45f),
+                            contentColor = scheme.onSurfaceVariant,
+                            selectedContainerColor = scheme.surfaceContainerHigh,
+                            selectedContentColor = scheme.onSurface,
+                            focusedContainerColor = tokens.focusSurface,
+                            focusedContentColor = tokens.focusContent,
+                            focusedSelectedContainerColor = tokens.focusSurface,
+                            focusedSelectedContentColor = tokens.focusContent,
+                            pressedContainerColor = tokens.focusSurface,
+                            pressedContentColor = tokens.focusContent,
+                            pressedSelectedContainerColor = tokens.focusSurface,
+                            pressedSelectedContentColor = tokens.focusContent,
                         ),
-                        fontSizeSp = 10,
-                    )
-                },
-            )
+                        border = SelectableSurfaceDefaults.border(
+                            border = Border(BorderStroke(1.dp, scheme.sheetBorder), shape = itemShape),
+                            selectedBorder = Border(BorderStroke(1.dp, tokens.focusDot), shape = itemShape),
+                            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, tokens.focusRing), shape = itemShape),
+                            focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, tokens.focusRing), shape = itemShape),
+                        ),
+                        scale = SelectableSurfaceDefaults.scale(
+                            focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine,
+                            selectedScale = 1.0f,
+                            focusedSelectedScale = if (ultraLight) 1.0f else scheme.focusScaleLine,
+                        ),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 7.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = "0${index + 1}",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = scheme.labelFont,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    color = if (catFocused) tokens.focusContent.copy(alpha = 0.72f) else scheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = stringResource(nothingSettingsCategoryLabelRes(category)).uppercase(),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = scheme.headlineFont,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.4.sp,
+                                    ),
+                                    color = when {
+                                        catFocused -> tokens.focusContent
+                                        isSelected -> scheme.onSurface
+                                        else -> scheme.onSurfaceVariant
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            // Hairline 2.dp #D71921 sob a tab ativa
+                            Box(
+                                modifier = Modifier
+                                    .width(24.dp)
+                                    .height(2.dp)
+                                    .then(
+                                        if (isSelected && !catFocused) {
+                                            Modifier.background(tokens.focusDot)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
+                            )
+                        }
+                    }
+                }
+
+                val lastCatRequester = categories.lastOrNull()?.let { categoryFocusRequesters[it] }
+                val androidShape = nothingChipShape(scheme)
+                var androidFocused by remember { mutableStateOf(false) }
+                Surface(
+                    onClick = onOpenAndroidSettings,
+                    modifier = Modifier
+                        .heightIn(min = 42.dp)
+                        .focusRequester(androidSettingsRequester)
+                        .onFocusChanged { androidFocused = it.isFocused }
+                        .focusProperties {
+                            up = topBarSettingsFocusRequester ?: FocusRequester.Cancel
+                            down = if (firstDetailItemPlaced) {
+                                rightPanelFirstItemRequester
+                            } else {
+                                FocusRequester.Cancel
+                            }
+                            applyHorizontalFocus(
+                                layoutDirection = layoutDirection,
+                                start = lastCatRequester ?: FocusRequester.Cancel,
+                                end = FocusRequester.Cancel,
+                            )
+                        },
+                    shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = androidShape),
+                    colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
+                        containerColor = scheme.surfaceContainer.copy(alpha = if (scheme.isDay) 1f else 0.45f),
+                        contentColor = scheme.onSurfaceVariant,
+                        focusedContainerColor = tokens.focusSurface,
+                        focusedContentColor = tokens.focusContent,
+                        pressedContainerColor = tokens.focusSurface,
+                        pressedContentColor = tokens.focusContent,
+                    ),
+                    border = androidx.tv.material3.ClickableSurfaceDefaults.border(
+                        border = Border(BorderStroke(1.dp, scheme.sheetBorder), shape = androidShape),
+                        focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, tokens.focusRing), shape = androidShape),
+                    ),
+                    scale = TvFocusDefaults.cardScale(isListRow = true),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = "06",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = scheme.labelFont,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            color = if (androidFocused) tokens.focusContent else scheme.onSurfaceVariant,
+                        )
+                        Icon(
+                            painter = painterResource(R.drawable.ic_chevron_right),
+                            contentDescription = stringResource(R.string.settings_system_settings_title),
+                            tint = if (androidFocused) tokens.focusContent else scheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            }
 
             Box(
                 modifier = Modifier
@@ -157,276 +327,29 @@ internal fun NothingSettingsScreen(
                     .background(scheme.dividerSubtle),
             )
 
-            Row(
+            // 2. Lista única largura total (slot rolável partilhado)
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(if (isCompactWidth) 8.dp else 12.dp),
-            ) {
-                // 1. Rail técnico de categorias numeradas 01–06
-                Column(
-                    modifier = Modifier
-                        .width(railWidth)
-                        .fillMaxHeight()
-                        .verticalFadingEdges(
-                            topHeight = if (railScrollState.canScrollBackward) 14.dp else 0.dp,
-                            bottomHeight = if (railScrollState.canScrollForward) 18.dp else 0.dp,
-                            enabled = !ultraLight,
-                        )
-                        .verticalScroll(railScrollState)
-                        .padding(horizontal = 8.dp, vertical = if (isCompactHeight) 8.dp else 14.dp)
-                        .focusGroup(),
-                    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 4.dp else 5.dp),
-                ) {
-                    categories.forEachIndexed { index, category ->
-                        val isSelected = category == selectedCategory
-                        val prevCategoryRequester = categories.getOrNull(index - 1)
-                            ?.let { categoryFocusRequesters.getValue(it) }
-                        val nextCategoryRequester = categories.getOrNull(index + 1)
-                            ?.let { categoryFocusRequesters.getValue(it) }
-                        var catFocused by remember(category) { mutableStateOf(false) }
-                        val itemShape = nothingChipShape(scheme)
+                    .weight(1f)
+                    .onFocusChanged { onRightPanelFocusChange(it.hasFocus) }
+                    .focusGroup()
+                    .verticalFadingEdges(
+                        topHeight = if (detailScrollState.canScrollBackward) 16.dp else 0.dp,
+                        bottomHeight = if (detailScrollState.canScrollForward) 22.dp else 0.dp,
+                        enabled = !ultraLight,
+                    )
+                    .verticalScroll(detailScrollState)
+                    .padding(horizontal = 6.dp, vertical = if (isCompactHeight) 8.dp else 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                content = content,
+            )
 
-                        Surface(
-                            selected = isSelected,
-                            onClick = { onSelectCategory(category) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 46.dp)
-                                .focusRequester(categoryFocusRequesters.getValue(category))
-                                .onFocusChanged { catFocused = it.isFocused }
-                                .autoSelectOnFocus(
-                                    debouncer = categoryDebouncer,
-                                    key = category.name,
-                                    isSelected = isSelected,
-                                    onSelect = { onFocusCategory(category) },
-                                )
-                                .focusProperties {
-                                    up = if (index == 0 && topBarSettingsFocusRequester != null) {
-                                        topBarSettingsFocusRequester
-                                    } else {
-                                        prevCategoryRequester ?: FocusRequester.Cancel
-                                    }
-                                    down = nextCategoryRequester ?: androidSettingsRequester
-                                    applyHorizontalFocus(
-                                        layoutDirection = layoutDirection,
-                                        start = FocusRequester.Cancel,
-                                        end = if (firstDetailItemPlaced) {
-                                            rightPanelFirstItemRequester
-                                        } else {
-                                            FocusRequester.Cancel
-                                        },
-                                    )
-                                },
-                            shape = SelectableSurfaceDefaults.shape(shape = itemShape),
-                            colors = SelectableSurfaceDefaults.colors(
-                                containerColor = scheme.surfaceContainer.copy(
-                                    alpha = if (scheme.isDay) 1f else 0.55f,
-                                ),
-                                contentColor = scheme.onSurface,
-                                selectedContainerColor = scheme.itemSelectedBg,
-                                selectedContentColor = scheme.itemSelectedText,
-                                focusedContainerColor = tokens.focusSurface,
-                                focusedContentColor = tokens.focusContent,
-                                focusedSelectedContainerColor = tokens.focusSurface,
-                                focusedSelectedContentColor = tokens.focusContent,
-                                pressedContainerColor = tokens.focusSurface,
-                                pressedContentColor = tokens.focusContent,
-                                pressedSelectedContainerColor = tokens.focusSurface,
-                                pressedSelectedContentColor = tokens.focusContent,
-                            ),
-                            border = SelectableSurfaceDefaults.border(
-                                border = if (scheme.isDay) {
-                                    Border(BorderStroke(1.dp, scheme.surfaceContainerHigh), shape = itemShape)
-                                } else {
-                                    Border.None
-                                },
-                                selectedBorder = Border(
-                                    border = BorderStroke(1.dp, tokens.focusDot),
-                                    shape = itemShape,
-                                ),
-                                focusedBorder = Border(
-                                    border = BorderStroke(scheme.focusBorderWidth, tokens.focusRing),
-                                    shape = itemShape,
-                                ),
-                                focusedSelectedBorder = Border(
-                                    border = BorderStroke(scheme.focusBorderWidth, tokens.focusRing),
-                                    shape = itemShape,
-                                ),
-                            ),
-                            scale = SelectableSurfaceDefaults.scale(
-                                focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine,
-                                selectedScale = 1.0f,
-                                focusedSelectedScale = if (ultraLight) 1.0f else scheme.focusScaleLine,
-                            ),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Text(
-                                    text = "0${index + 1}",
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = scheme.displayFont,
-                                        fontSize = 15.sp,
-                                        lineHeight = 19.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.8.sp,
-                                    ),
-                                    color = when {
-                                        catFocused -> tokens.focusContent
-                                        isSelected -> scheme.itemSelectedText
-                                        else -> scheme.onSurfaceVariant
-                                    },
-                                )
-                                Text(
-                                    text = stringResource(
-                                        nothingSettingsCategoryLabelRes(category),
-                                    ).uppercase(),
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = scheme.headlineFont,
-                                        fontSize = 14.sp,
-                                        lineHeight = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.6.sp,
-                                    ),
-                                    color = when {
-                                        catFocused -> tokens.focusContent
-                                        isSelected -> scheme.itemSelectedText
-                                        else -> scheme.onSurface
-                                    },
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                if (isSelected || catFocused) {
-                                    DotIndicator(color = tokens.focusDot, sizeDp = 6.dp)
-                                }
-                            }
-                        }
-                    }
-
-                    val lastCatRequester = categories.lastOrNull()?.let { categoryFocusRequesters[it] }
-                    val androidShape = nothingChipShape(scheme)
-                    var androidFocused by remember { mutableStateOf(false) }
-                    Surface(
-                        onClick = onOpenAndroidSettings,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 46.dp)
-                            .focusRequester(androidSettingsRequester)
-                            .onFocusChanged { androidFocused = it.isFocused }
-                            .focusProperties {
-                                up = lastCatRequester ?: FocusRequester.Cancel
-                                down = FocusRequester.Cancel
-                                applyHorizontalFocus(
-                                    layoutDirection = layoutDirection,
-                                    start = FocusRequester.Cancel,
-                                    end = FocusRequester.Cancel,
-                                )
-                            },
-                        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = androidShape),
-                        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
-                            containerColor = scheme.surfaceContainer.copy(alpha = if (scheme.isDay) 1f else 0.55f),
-                            contentColor = scheme.onSurface,
-                            focusedContainerColor = tokens.focusSurface,
-                            focusedContentColor = tokens.focusContent,
-                            pressedContainerColor = tokens.focusSurface,
-                            pressedContentColor = tokens.focusContent,
-                        ),
-                        border = androidx.tv.material3.ClickableSurfaceDefaults.border(
-                            border = if (scheme.isDay) {
-                                Border(BorderStroke(1.dp, scheme.surfaceContainerHigh), shape = androidShape)
-                            } else {
-                                Border.None
-                            },
-                            focusedBorder = Border(
-                                border = BorderStroke(scheme.focusBorderWidth, tokens.focusRing),
-                                shape = androidShape,
-                            ),
-                        ),
-                        scale = TvFocusDefaults.cardScale(),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Text(
-                                text = "0${categories.size + 1}",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = scheme.displayFont,
-                                    fontSize = 15.sp,
-                                    lineHeight = 19.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.8.sp,
-                                ),
-                                color = if (androidFocused) tokens.focusContent else scheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = stringResource(io.pureg.launcher.R.string.settings_system_settings_title).uppercase(),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = scheme.headlineFont,
-                                    fontSize = 14.sp,
-                                    lineHeight = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.6.sp,
-                                ),
-                                color = if (androidFocused) tokens.focusContent else scheme.onSurface,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (androidFocused) {
-                                DotIndicator(color = tokens.focusDot, sizeDp = 6.dp)
-                            }
-                            Icon(
-                                painter = painterResource(R.drawable.ic_chevron_right),
-                                contentDescription = null,
-                                tint = if (androidFocused) tokens.focusContent else scheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                }
-
-                // Divisor técnico vertical `1.dp` entre rail e painel de detalhe
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .width(1.dp)
-                        .background(scheme.dividerSubtle),
-                )
-
-                // 2. Painel de detalhe modular: slot único rolável com o conteúdo partilhado
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .onFocusChanged { onRightPanelFocusChange(it.hasFocus) }
-                        .focusGroup()
-                        .verticalFadingEdges(
-                            topHeight = if (detailScrollState.canScrollBackward) 16.dp else 0.dp,
-                            bottomHeight = if (detailScrollState.canScrollForward) 22.dp else 0.dp,
-                            enabled = !ultraLight,
-                        )
-                        .verticalScroll(detailScrollState)
-                        .padding(horizontal = 8.dp, vertical = if (isCompactHeight) 12.dp else 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    content = content,
-                )
-            }
-
-            // Rodapé técnico: D-PAD ↑↓←→ navegar categorias · BACK voltar às categorias
+            // Rodapé técnico
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 10.dp)
+                    .padding(top = 8.dp)
                     .height(1.dp)
                     .background(scheme.dividerSubtle),
             )

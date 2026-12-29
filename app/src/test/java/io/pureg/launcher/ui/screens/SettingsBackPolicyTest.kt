@@ -103,9 +103,9 @@ class SettingsBackPolicyTest {
 
         val topBar = readSource("ui/navigation/TopNavigationBar.kt")
         assertTrue(
-            "No modo Dia a barra superior usa cápsula translúcida com token do tema",
-            topBar.contains("val hasOuterCapsule = scheme.isDay") &&
-                topBar.contains(".background(scheme.topBarFloatingBackground, capsuleShape)"),
+            "Material (Tipografia Pura) e Nothing (Sinal Zero) dispensam cápsula envolvente em repouso",
+            topBar.contains("val hasOuterCapsule = false") &&
+                topBar.contains("scheme.profile.isMaterial -> scheme.primaryContainer"),
         )
         assertFalse(
             "TopNavigationBar mantém zero Color(0x...) literais",

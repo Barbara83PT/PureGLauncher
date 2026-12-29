@@ -76,173 +76,256 @@ fun MaterialWatchNextContent(
     upFocusRequester: FocusRequester? = null,
     firstContentFocusRequester: FocusRequester? = null,
 ) {
+    // Material (ideia2 · Palco Expressivo — Hero Tonal 60/40):
+    // Destaque tonal no topo (zero backdrop full-bleed pesado, excelente em 2 GB RAM)
+    // com item focado, episódio, barra expressiva 8.dp e CTA Retomar + fila compacta em baixo.
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-    val columnState = rememberLazyListState()
-    val firstVisibleShelfIndex by remember(columnState) {
-        derivedStateOf { columnState.firstVisibleItemIndex }
-    }
+    if (shelves.isEmpty()) return
+
+    var activeShelfIndex by remember(shelves.size) { mutableStateOf(0) }
+    val safeShelfIndex = activeShelfIndex.coerceIn(0, shelves.lastIndex)
+    val activeShelf = shelves[safeShelfIndex]
     val globalIndexByKey = remember(shelves) {
         shelves.flatMap { shelf -> shelf.items.map { shelf.packageName to it.id } }
             .mapIndexed { idx, key -> key to idx }
             .toMap()
     }
+    val allEntries = remember(shelves) {
+        shelves.flatMap { shelf -> shelf.items.map { shelf to it } }
+    }
+    val featuredEntry = allEntries.getOrNull(activeQueueIndex)
+        ?: activeShelf.items.firstOrNull()?.let { activeShelf to it }
+        ?: return
+    val featuredShelf = featuredEntry.first
+    val featuredProgram = featuredEntry.second
+    val featuredSubtitle = buildItemMetadataSubtitle(featuredProgram).orEmpty()
+    val featuredProgress = (featuredProgram.progressFraction ?: 0f).coerceIn(0f, 1f)
+    val heroShape = RoundedCornerShape(28.dp)
 
-    LazyColumn(
-        state = columnState,
+    Column(
         modifier = modifier
-            .fillMaxWidth()
-            .verticalFadingEdges(
-                topHeight = 16.dp,
-                bottomHeight = if (scheme.isDay) 0.dp else 22.dp,
-                enabled = !ultraLight,
-            ),
-        contentPadding = PaddingValues(top = 10.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .fillMaxSize()
+            .padding(start = 48.dp, end = 48.dp, top = 8.dp, bottom = 27.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        itemsIndexed(
-            items = shelves,
-            key = { _, shelf -> "mtl_shelf:${shelf.packageName}" },
-            contentType = { _, _ -> "material_service_shelf" },
-        ) { shelfIndex, shelf ->
-            val rowState = rememberLazyListState()
-            val firstVisibleItemIndex by remember(rowState) {
-                derivedStateOf { rowState.firstVisibleItemIndex }
-            }
-            val shelfCountText = if (shelf.items.size == 1) {
-                stringResource(io.pureg.launcher.R.string.watch_next_queue_count_one)
-            } else {
-                stringResource(io.pureg.launcher.R.string.watch_next_queue_count_other, shelf.items.size)
-            }
+        // 1. Hero Card Tonal 58% / 42%
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(216.dp)
+                .clip(heroShape)
+                .background(scheme.surfaceContainerLow, heroShape),
+        ) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .weight(0.58f)
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 48.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        modifier = if (scheme.isDay) {
-                            Modifier
-                                .background(
-                                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.76f),
-                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                                )
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
-                        } else {
-                            Modifier
-                        },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        io.pureg.launcher.ui.screens.WatchNextServiceHeaderIcon(
-                            shelf = shelf,
-                            sizeDp = 26.dp,
-                        )
-                        val headerColor = if (scheme.isDay) scheme.onSurface else androidx.compose.ui.graphics.Color.White
-                        val headerShadow = if (scheme.isDay) {
-                            null
-                        } else {
-                            androidx.compose.ui.graphics.Shadow(
-                                color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.65f),
-                                offset = androidx.compose.ui.geometry.Offset(0f, 2f),
-                                blurRadius = 6f,
-                            )
-                        }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = featuredShelf.appLabel.uppercase(),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = scheme.labelFont,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                        ),
+                        color = scheme.primary,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = featuredProgram.title,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontFamily = scheme.headlineFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 28.sp,
+                            lineHeight = 32.sp,
+                        ),
+                        color = scheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (featuredSubtitle.isNotBlank()) {
                         Text(
-                            text = shelf.appLabel,
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = scheme.headlineFont,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 20.sp,
-                                shadow = headerShadow,
-                            ),
-                            color = headerColor,
-                            maxLines = 1,
+                            text = featuredSubtitle,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont),
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    val headerCountColor = if (scheme.isDay) scheme.onSurfaceVariant else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.96f)
-                    val countBgColor = if (scheme.isDay) {
-                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.76f)
-                    } else {
-                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.42f)
-                    }
-                    val countShadow = if (scheme.isDay) {
-                        null
-                    } else {
-                        androidx.compose.ui.graphics.Shadow(
-                            color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.78f),
-                            offset = androidx.compose.ui.geometry.Offset(0f, 1.5f),
-                            blurRadius = 6f,
-                        )
-                    }
-                    Text(
-                        text = shelfCountText,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = scheme.labelFont,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp,
-                            shadow = countShadow,
-                        ),
-                        color = headerCountColor,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .background(countBgColor, androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                    )
                 }
 
-                LazyRow(
-                    state = rowState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalFadingEdges(startWidth = 22.dp, endWidth = 22.dp, enabled = !ultraLight),
-                    contentPadding = PaddingValues(horizontal = 48.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    itemsIndexed(
-                        items = shelf.items,
-                        key = { _, program -> "mtl:${shelf.packageName}:${program.id}" },
-                        contentType = { _, _ -> "material_watch_next_card" },
-                    ) { itemIndex, program ->
-                        val globalIdx = globalIndexByKey[shelf.packageName to program.id] ?: 0
-                        val focusModifier = Modifier
-                            .then(
-                                if (shelfIndex == firstVisibleShelfIndex &&
-                                    itemIndex == firstVisibleItemIndex &&
-                                    firstContentFocusRequester != null
-                                ) {
-                                    Modifier.focusRequester(firstContentFocusRequester)
-                                } else {
-                                    Modifier
-                                },
+                    Surface(
+                        onClick = { onOpenProgram(featuredProgram) },
+                        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(999.dp)),
+                        colors = ClickableSurfaceDefaults.colors(
+                            containerColor = scheme.primary,
+                            contentColor = scheme.onPrimary,
+                            focusedContainerColor = scheme.itemFocusedBg,
+                            focusedContentColor = scheme.itemFocusedText,
+                        ),
+                        border = ClickableSurfaceDefaults.border(
+                            border = Border.None,
+                            focusedBorder = Border(
+                                border = androidx.compose.foundation.BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                                shape = RoundedCornerShape(999.dp),
+                            ),
+                        ),
+                        modifier = Modifier.focusProperties {
+                            if (upFocusRequester != null) up = upFocusRequester
+                            if (firstContentFocusRequester != null) down = firstContentFocusRequester
+                        },
+                    ) {
+                        Text(
+                            text = stringResource(io.pureg.launcher.R.string.watch_next_resume_button),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = scheme.labelFont,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(scheme.surfaceContainerHigh),
+                    ) {
+                        if (featuredProgress > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(featuredProgress.coerceIn(0.05f, 1f))
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(scheme.primary),
                             )
-                            .focusProperties {
-                                if (shelfIndex == 0 && upFocusRequester != null) {
-                                    up = upFocusRequester
-                                }
-                            }
-                        MaterialWatchNextCard(
-                            shelf = shelf,
-                            program = program,
-                            cardFormat = cardFormat,
-                            overridePosterUrl = enrichedPosterUrls[program.id],
-                            isActive = globalIdx == activeQueueIndex,
-                            onClick = { onOpenProgram(program) },
-                            onFocused = {
-                                onActiveQueueIndexChange(globalIdx)
-                                onProgramFocused(program)
-                            },
-                            modifier = focusModifier,
+                        }
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(0.42f)
+                    .fillMaxSize()
+                    .background(scheme.primaryContainer),
+            ) {
+                val posterUri = enrichedPosterUrls[featuredProgram.id]?.takeIf { it.isNotBlank() } ?: featuredProgram.posterUri
+                if (!posterUri.isNullOrBlank()) {
+                    val context = LocalContext.current
+                    val req = remember(posterUri) {
+                        ImageRequest.Builder(context)
+                            .data(posterUri)
+                            .size(480, 270)
+                            .bitmapConfig(Bitmap.Config.RGB_565)
+                            .allowRgb565(true)
+                            .build()
+                    }
+                    AsyncImage(
+                        model = req,
+                        contentDescription = featuredProgram.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    WatchNextPosterAppFallback(
+                        packageName = featuredShelf.packageName,
+                        activityName = featuredShelf.activityName,
+                        appLabel = featuredShelf.appLabel,
+                        hasTvBanner = featuredShelf.hasTvBanner,
+                    )
+                }
+            }
+        }
+
+        // 2. Seletor de serviço em pílulas tonais
+        if (shelves.size > 1) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                itemsIndexed(shelves, key = { _, s -> "mtl_tab:${s.packageName}" }) { sIdx, shelf ->
+                    val isActive = sIdx == safeShelfIndex
+                    var focused by remember { mutableStateOf(false) }
+                    Surface(
+                        onClick = { activeShelfIndex = sIdx },
+                        modifier = Modifier.onFocusChanged {
+                            focused = it.isFocused
+                            if (it.isFocused) activeShelfIndex = sIdx
+                        },
+                        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(999.dp)),
+                        colors = ClickableSurfaceDefaults.colors(
+                            containerColor = if (isActive) scheme.primaryContainer else scheme.surfaceContainer,
+                            contentColor = if (isActive) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                            focusedContainerColor = scheme.itemFocusedBg,
+                            focusedContentColor = scheme.itemFocusedText,
+                        ),
+                    ) {
+                        Text(
+                            text = shelf.appLabel,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = scheme.labelFont,
+                                fontWeight = if (isActive || focused) FontWeight.SemiBold else FontWeight.Medium,
+                            ),
+                            color = if (focused) scheme.itemFocusedText else if (isActive) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
                         )
                     }
                 }
+            }
+        }
+
+        // 3. Fila compacta de cartões 16:9
+        val rowState = rememberLazyListState()
+        LazyRow(
+            state = rowState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalFadingEdges(startWidth = 16.dp, endWidth = 20.dp, enabled = !ultraLight),
+            contentPadding = PaddingValues(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            itemsIndexed(
+                items = activeShelf.items,
+                key = { _, program -> "mtl:${activeShelf.packageName}:${program.id}" },
+                contentType = { _, _ -> "material_watch_next_card" },
+            ) { itemIndex, program ->
+                val globalIdx = globalIndexByKey[activeShelf.packageName to program.id] ?: 0
+                val focusModifier = Modifier
+                    .then(
+                        if (itemIndex == 0 && firstContentFocusRequester != null) {
+                            Modifier.focusRequester(firstContentFocusRequester)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .focusProperties {
+                        if (upFocusRequester != null) up = upFocusRequester
+                    }
+                MaterialWatchNextCard(
+                    shelf = activeShelf,
+                    program = program,
+                    cardFormat = cardFormat,
+                    overridePosterUrl = enrichedPosterUrls[program.id],
+                    isActive = globalIdx == activeQueueIndex,
+                    onClick = { onOpenProgram(program) },
+                    onFocused = {
+                        onActiveQueueIndexChange(globalIdx)
+                        onProgramFocused(program)
+                    },
+                    modifier = focusModifier,
+                )
             }
         }
     }

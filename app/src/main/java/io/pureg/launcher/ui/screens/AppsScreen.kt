@@ -857,104 +857,257 @@ fun AppsScreen(
 
                     when (scheme.profile) {
                         PureGDesignProfile.MATERIAL_TONAL -> {
-                            // Material (LauncherX): grelha tonal full-width,
-                            // sem painel lateral nem caixas aninhadas (Lote 1 Stitch).
+                            // Material (ideia1 · Tonal Fluido): bandeja tonal contínua de filtros
+                            // (999.dp) + grelha respirável de 5 colunas (gap 18.dp).
                             val hasDynamicScene = uiState.dynamicWallpaperUiState.isEnabled &&
                                 uiState.dynamicWallpaperUiState.scene != null
-                            val gridCols = iconMetrics.gridColumns.coerceAtLeast(3)
-                            LazyVerticalGrid(
-                                state = normalGridState,
-                                columns = GridCells.Fixed(gridCols),
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .verticalFadingEdges(
-                                        topHeight = 14.dp,
-                                        bottomHeight = 26.dp,
-                                        enabled = !ultraLight,
-                                    ),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
-                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                            val gridCols = 5.coerceAtMost(iconMetrics.gridColumns.coerceAtLeast(3))
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                itemsIndexed(
-                                    items = gridEntries,
-                                    key = { _, entry -> "tonal_${entry.stableKey}" },
-                                    contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
-                                ) { index, entry ->
-                                    val firstRowUpModifier = if (index < gridCols) {
-                                        Modifier.focusProperties { up = sortButtonFocusRequester }
-                                    } else {
-                                        Modifier
+                                if (filterTabs.size > 1) {
+                                    LazyRow(
+                                        modifier = Modifier
+                                            .background(scheme.surfaceContainerLow, CircleShape)
+                                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        itemsIndexed(filterTabs, key = { _, t -> "mtab_${t.filter}" }) { _, tab ->
+                                            val isSelected = tab.filter == activeFilter
+                                            PureGFilterChip(
+                                                label = stringResource(tab.labelRes),
+                                                selected = isSelected,
+                                                onClick = { activeFilter = tab.filter },
+                                            )
+                                        }
                                     }
-                                    renderEntryTile(index, entry, firstRowUpModifier, true, !hasDynamicScene, gridCols)
                                 }
-                            }
-                        }
-
-                        PureGDesignProfile.GLASS_CRISTAL -> {
-                            // Lote 1 — Glass (Apple tvOS): grelha dentro de um painel de vidro
-                            // flutuante com pega superior (Stitch `pureg_glass_aplica_es`).
-                            GlassAppsGridContainer {
                                 LazyVerticalGrid(
                                     state = normalGridState,
-                                    columns = GridCells.Fixed(iconMetrics.gridColumns),
+                                    columns = GridCells.Fixed(gridCols),
                                     modifier = Modifier
-                                        .fillMaxSize()
+                                        .weight(1f)
+                                        .fillMaxWidth()
                                         .verticalFadingEdges(
                                             topHeight = 14.dp,
                                             bottomHeight = 26.dp,
                                             enabled = !ultraLight,
                                         ),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
-                                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(18.dp),
                                 ) {
                                     itemsIndexed(
                                         items = gridEntries,
-                                        key = { _, entry -> "cristal_${entry.stableKey}" },
+                                        key = { _, entry -> "tonal_${entry.stableKey}" },
                                         contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                     ) { index, entry ->
-                                        val firstRowUpModifier = if (index < iconMetrics.gridColumns) {
+                                        val firstRowUpModifier = if (index < gridCols) {
                                             Modifier.focusProperties { up = sortButtonFocusRequester }
                                         } else {
                                             Modifier
                                         }
-                                        renderEntryTile(index, entry, firstRowUpModifier, true, true, iconMetrics.gridColumns)
+                                        renderEntryTile(index, entry, firstRowUpModifier, true, !hasDynamicScene, gridCols)
+                                    }
+                                }
+                            }
+                        }
+
+                        PureGDesignProfile.GLASS_CRISTAL -> {
+                            // Glass (ideia2 · Cinema Espacial — Vitrine 2 Zonas):
+                            // faixa superior de vidro para Favoritas + painel principal inferior.
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                if (uiState.favoriteApps.isNotEmpty()) {
+                                    GlassAppsGridContainer(
+                                        showGrabber = false,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(124.dp),
+                                    ) {
+                                        LazyRow(
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            itemsIndexed(
+                                                items = uiState.favoriteApps,
+                                                key = { _, fav -> "gfav_${fav.packageName}" },
+                                            ) { fIdx, fav ->
+                                                PureGAppIconCard(
+                                                    app = fav,
+                                                    metrics = iconMetrics,
+                                                    indexInContainer = fIdx,
+                                                    onClick = { onLaunchApp(fav) },
+                                                    onLongClick = { onOpenAppMenu(fav) },
+                                                    showFavoriteBadge = false,
+                                                    showLabel = false,
+                                                    fillAvailableWidth = false,
+                                                    modifier = Modifier.width(126.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                GlassAppsGridContainer(
+                                    showGrabber = false,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    LazyVerticalGrid(
+                                        state = normalGridState,
+                                        columns = GridCells.Fixed(iconMetrics.gridColumns),
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .verticalFadingEdges(
+                                                topHeight = 14.dp,
+                                                bottomHeight = 26.dp,
+                                                enabled = !ultraLight,
+                                            ),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
+                                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                                    ) {
+                                        itemsIndexed(
+                                            items = gridEntries,
+                                            key = { _, entry -> "cristal_${entry.stableKey}" },
+                                            contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
+                                        ) { index, entry ->
+                                            val firstRowUpModifier = if (index < iconMetrics.gridColumns) {
+                                                Modifier.focusProperties { up = sortButtonFocusRequester }
+                                            } else {
+                                                Modifier
+                                            }
+                                            renderEntryTile(index, entry, firstRowUpModifier, true, true, iconMetrics.gridColumns)
+                                        }
                                     }
                                 }
                             }
                         }
 
                         PureGDesignProfile.NOTHING_DOT -> {
-                            // Lote 1 — Stitch Nothing: grelha modular dentro do painel técnico
-                            // `12.dp` com grelha dot-matrix `8.dp` (condicional a `!ultraLightActive`).
-                            val dotCols = iconMetrics.gridColumns.coerceAtLeast(4)
+                            // Bloco Técnico (ideia1): painel único 2 zonas com rail de filtros numerados 01–N
+                            // à esquerda (184.dp) + divisória 1.dp + grelha direita. Zero dot-matrix.
+                            val dotCols = (iconMetrics.gridColumns - 1).coerceAtLeast(4)
                             NothingAppsGridPanel {
-                                LazyVerticalGrid(
-                                    state = normalGridState,
-                                    columns = GridCells.Fixed(dotCols),
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .verticalFadingEdges(
-                                            topHeight = 14.dp,
-                                            bottomHeight = 26.dp,
-                                            enabled = !ultraLight,
-                                        ),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
-                                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                                Row(
+                                    modifier = Modifier.fillMaxSize(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    itemsIndexed(
-                                        items = gridEntries,
-                                        key = { _, entry -> "ndot_${entry.stableKey}" },
-                                        contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
-                                    ) { index, entry ->
-                                        val firstRowUpModifier = if (index < dotCols) {
-                                            Modifier.focusProperties { up = sortButtonFocusRequester }
-                                        } else {
-                                            Modifier
+                                    Column(
+                                        modifier = Modifier
+                                            .width(184.dp)
+                                            .fillMaxHeight()
+                                            .padding(vertical = 4.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        filterTabs.forEachIndexed { fIdx, tab ->
+                                            val selectedTab = tab.filter == activeFilter
+                                            var tabFocused by remember { mutableStateOf(false) }
+                                            val chipShape = RoundedCornerShape(scheme.chipRadius)
+                                            Surface(
+                                                selected = selectedTab,
+                                                onClick = { activeFilter = tab.filter },
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .onFocusChanged { tabFocused = it.isFocused },
+                                                shape = SelectableSurfaceDefaults.shape(shape = chipShape),
+                                                colors = SelectableSurfaceDefaults.colors(
+                                                    containerColor = scheme.surfaceContainer,
+                                                    contentColor = scheme.onSurfaceVariant,
+                                                    selectedContainerColor = scheme.surfaceContainerHigh,
+                                                    selectedContentColor = scheme.onSurface,
+                                                    focusedContainerColor = scheme.itemFocusedBg,
+                                                    focusedContentColor = scheme.itemFocusedText,
+                                                    focusedSelectedContainerColor = scheme.itemFocusedBg,
+                                                    focusedSelectedContentColor = scheme.itemFocusedText,
+                                                ),
+                                                border = SelectableSurfaceDefaults.border(
+                                                    border = Border(BorderStroke(1.dp, scheme.sheetBorder), shape = chipShape),
+                                                    selectedBorder = Border(BorderStroke(1.dp, scheme.primary), shape = chipShape),
+                                                    focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = chipShape),
+                                                    focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = chipShape),
+                                                ),
+                                                scale = TvFocusDefaults.chipScale(),
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                ) {
+                                                    Text(
+                                                        text = String.format("%02d", fIdx + 1),
+                                                        style = MaterialTheme.typography.labelMedium.copy(
+                                                            fontFamily = scheme.labelFont,
+                                                            fontFeatureSettings = "tnum",
+                                                        ),
+                                                        color = if (tabFocused) scheme.itemFocusedText else scheme.onSurfaceVariant,
+                                                    )
+                                                    Text(
+                                                        text = stringResource(tab.labelRes).uppercase(),
+                                                        style = MaterialTheme.typography.labelLarge.copy(
+                                                            fontFamily = scheme.headlineFont,
+                                                            fontSize = 12.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                        ),
+                                                        color = if (tabFocused) scheme.itemFocusedText else if (selectedTab) scheme.onSurface else scheme.onSurfaceVariant,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.weight(1f),
+                                                    )
+                                                    if (selectedTab && !tabFocused) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(6.dp)
+                                                                .background(scheme.primary, CircleShape),
+                                                        )
+                                                    }
+                                                }
+                                            }
                                         }
-                                        renderEntryTile(index, entry, firstRowUpModifier, true, true, dotCols)
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxHeight()
+                                            .width(1.dp)
+                                            .background(scheme.dividerSubtle),
+                                    )
+
+                                    LazyVerticalGrid(
+                                        state = normalGridState,
+                                        columns = GridCells.Fixed(dotCols),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                            .verticalFadingEdges(
+                                                topHeight = 14.dp,
+                                                bottomHeight = 26.dp,
+                                                enabled = !ultraLight,
+                                            ),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
+                                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                                    ) {
+                                        itemsIndexed(
+                                            items = gridEntries,
+                                            key = { _, entry -> "ndot_${entry.stableKey}" },
+                                            contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
+                                        ) { index, entry ->
+                                            val firstRowUpModifier = if (index < dotCols) {
+                                                Modifier.focusProperties { up = sortButtonFocusRequester }
+                                            } else {
+                                                Modifier
+                                            }
+                                            renderEntryTile(index, entry, firstRowUpModifier, true, true, dotCols)
+                                        }
                                     }
                                 }
                             }

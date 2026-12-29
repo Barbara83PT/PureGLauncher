@@ -103,240 +103,223 @@ fun GlassWatchNextSheet(
         entries.mapIndexed { idx, (s, p) -> (s.packageName to p.id) to idx }.toMap()
     }
 
+    // Cinema Espacial (ideia2 · Hero Full-Bleed + Dock):
+    // 62% superiores dedicados ao Cinema Hero com título grande, metadados em cápsulas e botão Retomar;
+    // dock horizontal única flutuante de vidro nos ~38% inferiores (radius 28.dp).
+    var activeShelfIndex by remember(shelves.size) { mutableStateOf(0) }
+    val safeShelfIndex = activeShelfIndex.coerceIn(0, (shelves.lastIndex).coerceAtLeast(0))
+    val activeShelf = shelves.getOrNull(safeShelfIndex) ?: return
+    val featuredEntry = entries.getOrNull(activeQueueIndex)
+    val featuredProg = featuredEntry?.second ?: activeShelf.items.firstOrNull()
+    val featuredApp = featuredEntry?.first?.appLabel ?: activeShelf.appLabel
+    val featuredEp = if (featuredProg != null &&
+        !featuredProg.seasonNumber.isNullOrBlank() &&
+        !featuredProg.episodeNumber.isNullOrBlank()
+    ) {
+        stringResource(R.string.watch_next_episode_format, featuredProg.seasonNumber, featuredProg.episodeNumber)
+    } else {
+        ""
+    }
+    val featuredMeta = featuredProg?.let { buildItemMetadataSubtitle(it) }.orEmpty()
+
     Column(
         modifier = modifier
-            .fillMaxWidth()
-            .padding(start = 48.dp, end = 48.dp, top = 4.dp, bottom = 27.dp),
-        verticalArrangement = Arrangement.Bottom,
+            .fillMaxSize()
+            .padding(start = 48.dp, end = 48.dp, top = 8.dp, bottom = 27.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Spacer(modifier = Modifier.height(16.dp))
-        val sheetShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+        // 1. Cinema Hero flutuante (topo/centro desimpedido sobre o backdrop)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .background(tokens.glassBg, sheetShape)
-                .border(1.dp, tokens.border, sheetShape)
-                .padding(horizontal = 24.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = 4.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .width(48.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(tokens.text.copy(alpha = 0.25f))
-                    .align(Alignment.CenterHorizontally),
-            )
-            val featuredProg = entries.getOrNull(activeQueueIndex)?.second
-            val featuredApp = entries.getOrNull(activeQueueIndex)?.first?.appLabel.orEmpty()
-            val featuredEp = if (featuredProg != null &&
-                !featuredProg.seasonNumber.isNullOrBlank() &&
-                !featuredProg.episodeNumber.isNullOrBlank()
-            ) {
-                " · ${stringResource(R.string.watch_next_episode_format, featuredProg.seasonNumber, featuredProg.episodeNumber)}"
-            } else {
-                ""
-            }
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
+                Text(
+                    text = featuredApp,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = scheme.labelFont,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = tokens.text,
+                    modifier = Modifier
+                        .glassTvOsSurface(tokens = tokens, cornerRadius = 999.dp, ultraLight = ultraLight, baseColor = tokens.pillBg)
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                    maxLines = 1,
+                )
+                if (featuredEp.isNotBlank()) {
                     Text(
-                        text = "${stringResource(R.string.watch_next_featured_badge).uppercase()} · $featuredApp$featuredEp",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = scheme.labelFont,
-                            letterSpacing = 0.8.sp,
-                        ),
-                        color = scheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = previewItem?.title ?: featuredProg?.title.orEmpty(),
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = scheme.displayFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                        ),
+                        text = featuredEp,
+                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.labelFont),
                         color = tokens.text,
+                        modifier = Modifier
+                            .glassTvOsSurface(tokens = tokens, cornerRadius = 999.dp, ultraLight = ultraLight, baseColor = tokens.pillBg)
+                            .padding(horizontal = 12.dp, vertical = 5.dp),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                GlassWatchNextResumeButton(
-                    ultraLight = ultraLight,
-                    onClick = onResumePreview,
-                    modifier = Modifier
-                        .focusRequester(previewPlayFocusRequester)
-                        .focusProperties {
-                            if (upFocusRequester != null) {
-                                up = upFocusRequester
-                            }
-                            if (firstContentFocusRequester != null) {
-                                down = firstContentFocusRequester
-                            }
-                        },
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = previewItem?.title ?: featuredProg?.title.orEmpty(),
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = scheme.displayFont,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 42.sp,
+                    lineHeight = 46.sp,
+                    letterSpacing = (-0.6).sp,
+                ),
+                color = tokens.text,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            if (featuredMeta.isNotBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = featuredMeta,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = scheme.bodyFont,
+                        fontSize = 15.sp,
+                    ),
+                    color = tokens.textMuted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(tokens.border),
-            )
+            Spacer(modifier = Modifier.height(14.dp))
 
-            LazyColumn(
-                state = columnState,
+            GlassWatchNextResumeButton(
+                ultraLight = ultraLight,
+                onClick = onResumePreview,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .verticalFadingEdges(topHeight = 18.dp, bottomHeight = 20.dp, enabled = !ultraLight),
-                contentPadding = PaddingValues(top = 6.dp, bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                itemsIndexed(
-                    items = shelves,
-                    key = { _, shelf -> "gc_shelf:${shelf.packageName}" },
-                    contentType = { _, _ -> "glass_service_shelf" },
-                ) { shelfIdx, shelf ->
-                    val rowState = rememberLazyListState()
-                    val firstVisibleItemIndex by remember(rowState) {
-                        derivedStateOf { rowState.firstVisibleItemIndex }
-                    }
-                    val shelfCountText = if (shelf.items.size == 1) {
-                        stringResource(R.string.watch_next_queue_count_one)
-                    } else {
-                        stringResource(R.string.watch_next_queue_count_other, shelf.items.size)
-                    }
-
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        if (shelfIdx > 0) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 2.dp)
-                                    .height(1.dp)
-                                    .background(tokens.border),
-                            )
+                    .focusRequester(previewPlayFocusRequester)
+                    .focusProperties {
+                        if (upFocusRequester != null) {
+                            up = upFocusRequester
                         }
+                        if (firstContentFocusRequester != null) {
+                            down = firstContentFocusRequester
+                        }
+                    },
+            )
+        }
 
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+        // 2. Dock horizontal única flutuante de vidro (radius 28.dp) nos ~38% inferiores
+        val dockShape = RoundedCornerShape(28.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassTvOsSurface(tokens = tokens, cornerRadius = 28.dp, ultraLight = ultraLight, baseColor = tokens.glassBg)
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (shelves.size > 1) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    shelves.forEachIndexed { sIdx, shelf ->
+                        val isActive = sIdx == safeShelfIndex
+                        var tabFocused by remember { mutableStateOf(false) }
+                        Surface(
+                            onClick = { activeShelfIndex = sIdx },
+                            modifier = Modifier.onFocusChanged {
+                                tabFocused = it.isFocused
+                                if (it.isFocused) activeShelfIndex = sIdx
+                            },
+                            shape = ClickableSurfaceDefaults.shape(shape = CircleShape),
+                            colors = ClickableSurfaceDefaults.colors(
+                                containerColor = if (isActive) scheme.itemSelectedBg else Color.Transparent,
+                                contentColor = if (isActive) scheme.itemSelectedText else tokens.textMuted,
+                                focusedContainerColor = tokens.focusBg,
+                                focusedContentColor = tokens.focusText,
+                            ),
+                            border = ClickableSurfaceDefaults.border(
+                                border = Border.None,
+                                focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = CircleShape),
+                            ),
+                            scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB),
                         ) {
                             Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                WatchNextServiceHeaderIcon(
-                                    shelf = shelf,
-                                    sizeDp = 26.dp,
-                                )
+                                WatchNextServiceHeaderIcon(shelf = shelf, sizeDp = 18.dp)
                                 Text(
                                     text = shelf.appLabel,
-                                    style = MaterialTheme.typography.titleMedium.copy(
+                                    style = MaterialTheme.typography.labelMedium.copy(
                                         fontFamily = scheme.headlineFont,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 17.sp,
+                                        fontWeight = if (isActive || tabFocused) FontWeight.Bold else FontWeight.Medium,
                                     ),
-                                    color = tokens.text,
+                                    color = if (tabFocused) tokens.focusText else if (isActive) scheme.itemSelectedText else tokens.textMuted,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Text(
-                                text = shelfCountText,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = scheme.labelFont,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                                color = tokens.textMuted,
-                                modifier = Modifier
-                                    .background(
-                                        color = tokens.text.copy(alpha = 0.08f),
-                                        shape = CircleShape,
-                                    )
-                                    .padding(horizontal = 10.dp, vertical = 3.dp),
-                                maxLines = 1,
-                            )
-                        }
-
-                        val canScrollBackward by remember(rowState) {
-                            derivedStateOf { rowState.canScrollBackward }
-                        }
-                        val canScrollForward by remember(rowState) {
-                            derivedStateOf { rowState.canScrollForward }
-                        }
-                        LazyRow(
-                            state = rowState,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalFadingEdges(
-                                    startWidth = if (canScrollBackward) 32.dp else 8.dp,
-                                    endWidth = if (canScrollForward) 44.dp else 8.dp,
-                                    enabled = !ultraLight,
-                                ),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            itemsIndexed(
-                                items = shelf.items,
-                                key = { _, program -> "gc:${shelf.packageName}:${program.id}" },
-                                contentType = { _, _ -> "watch_next_card" },
-                            ) { itemIdx, program ->
-                                val globalIdx = globalIndexByKey[shelf.packageName to program.id] ?: 0
-                                GlassWatchNextCard(
-                                    item = program,
-                                    shelf = shelf,
-                                    cardFormat = cardFormat,
-                                    overridePosterUrl = enrichedPosterUrls[program.id],
-                                    isQueueActive = globalIdx == activeQueueIndex,
-                                    tokens = tokens,
-                                    ultraLight = ultraLight,
-                                    onClick = { onOpenProgram(program) },
-                                    modifier = Modifier
-                                        .then(
-                                            if (shelfIdx == firstVisibleShelfIndex &&
-                                                itemIdx == firstVisibleItemIndex &&
-                                                firstContentFocusRequester != null
-                                            ) {
-                                                Modifier.focusRequester(firstContentFocusRequester)
-                                            } else {
-                                                Modifier
-                                            },
-                                        )
-                                        .onFocusChanged {
-                                            if (it.isFocused) {
-                                                onActiveQueueIndexChange(globalIdx)
-                                                onProgramFocused(program)
-                                            }
-                                        }
-                                        .focusProperties {
-                                            if (shelfIdx == 0) {
-                                                up = previewPlayFocusRequester
-                                            }
-                                        },
                                 )
                             }
                         }
                     }
+                }
+            }
+
+            val rowState = rememberLazyListState()
+            val canScrollBackward by remember(rowState) { derivedStateOf { rowState.canScrollBackward } }
+            val canScrollForward by remember(rowState) { derivedStateOf { rowState.canScrollForward } }
+            LazyRow(
+                state = rowState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalFadingEdges(
+                        startWidth = if (canScrollBackward) 32.dp else 8.dp,
+                        endWidth = if (canScrollForward) 44.dp else 8.dp,
+                        enabled = !ultraLight,
+                    ),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                itemsIndexed(
+                    items = activeShelf.items,
+                    key = { _, program -> "gc_dock:${activeShelf.packageName}:${program.id}" },
+                    contentType = { _, _ -> "watch_next_card" },
+                ) { itemIdx, program ->
+                    val globalIdx = globalIndexByKey[activeShelf.packageName to program.id] ?: 0
+                    GlassWatchNextCard(
+                        item = program,
+                        shelf = activeShelf,
+                        cardFormat = cardFormat,
+                        overridePosterUrl = enrichedPosterUrls[program.id],
+                        isQueueActive = globalIdx == activeQueueIndex,
+                        tokens = tokens,
+                        ultraLight = ultraLight,
+                        onClick = { onOpenProgram(program) },
+                        modifier = Modifier
+                            .then(
+                                if (itemIdx == 0 && firstContentFocusRequester != null) {
+                                    Modifier.focusRequester(firstContentFocusRequester)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .onFocusChanged {
+                                if (it.isFocused) {
+                                    onActiveQueueIndexChange(globalIdx)
+                                    onProgramFocused(program)
+                                }
+                            }
+                            .focusProperties {
+                                up = previewPlayFocusRequester
+                            },
+                    )
                 }
             }
         }

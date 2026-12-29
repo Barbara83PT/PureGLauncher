@@ -311,18 +311,23 @@ fun TopNavigationBar(
                 )
             }
         } else {
-            // Glass: layout de 3 slots centrando as abas matematicamente sem deslocar com a Ilha Dinâmica.
-            Layout(
+            // Glass (ideia1 · Cápsula Única tvOS): une abas, Ilha Dinâmica e atalhos numa única barra
+            // de vidro centrada (999.dp) com divisória especular 1.dp, libertando os cantos do céu.
+            val glassCapsuleShape = CircleShape
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-                content = {
-                    // Slot 0 (Esquerda): apenas selo DEBUG discreto (vazio em release)
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        DebugBadge()
-                    }
-
-                    // Slot 1 (Centro): Separadores principais
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .background(scheme.topBarFloatingBackground, glassCapsuleShape)
+                        .border(BorderStroke(1.dp, scheme.hudBorder), glassCapsuleShape)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     TopBarNavigationCluster(
                         primaryTabs = primaryTabs,
                         currentDestination = currentDestination,
@@ -342,7 +347,12 @@ fun TopNavigationBar(
                         onSelectDestination = safeSelectDestination,
                     )
 
-                    // Slot 2 (Direita): Ilha Dinâmica (largura reservada fixa) + botões 40.dp uniformes
+                    Box(
+                        modifier = Modifier
+                            .size(width = 1.dp, height = 26.dp)
+                            .background(scheme.hudBorder),
+                    )
+
                     TopBarUtilityCluster(
                         includeDebugBadge = false,
                         nowPlaying = nowPlaying,
@@ -374,34 +384,6 @@ fun TopNavigationBar(
                         isSettingsSubpaneOpen = isSettingsSubpaneOpen,
                         onSelectDestination = safeSelectDestination,
                     )
-                },
-            ) { measurables, constraints ->
-                val maxW = constraints.maxWidth
-                val barH = constraints.maxHeight
-                val looseConstraints = Constraints(minWidth = 0, maxWidth = maxW, minHeight = 0, maxHeight = barH)
-
-                val leftPlaceable = measurables[0].measure(looseConstraints)
-                val rightPlaceable = measurables[2].measure(looseConstraints)
-                val gapPx = 16.dp.roundToPx()
-                val availableForTabs = (maxW - rightPlaceable.width - gapPx).coerceAtLeast(0)
-                val centerPlaceable = measurables[1].measure(
-                    Constraints(minWidth = 0, maxWidth = availableForTabs, minHeight = 0, maxHeight = barH),
-                )
-
-                layout(maxW, barH) {
-                    val idealCenterX = (maxW - centerPlaceable.width) / 2
-                    val maxCenterX = (maxW - rightPlaceable.width - gapPx - centerPlaceable.width)
-                        .coerceAtLeast(0)
-                    val minCenterX = if (leftPlaceable.width > 0) leftPlaceable.width + gapPx else 0
-                    val placedCenterX = idealCenterX
-                        .coerceAtMost(maxCenterX)
-                        .coerceAtLeast(minCenterX.coerceAtMost(maxCenterX))
-
-                    if (leftPlaceable.width > 0 && leftPlaceable.width + 8.dp.roundToPx() <= placedCenterX) {
-                        leftPlaceable.placeRelative(0, (barH - leftPlaceable.height) / 2)
-                    }
-                    centerPlaceable.placeRelative(placedCenterX, (barH - centerPlaceable.height) / 2)
-                    rightPlaceable.placeRelative(maxW - rightPlaceable.width, (barH - rightPlaceable.height) / 2)
                 }
             }
         }
@@ -695,9 +677,9 @@ private fun TopBarNavigationCluster(
         )
         return
     }
-    // No Modo Dia, envolve os separadores numa cápsula translúcida limpa (tokens do tema)
-    // para manter alto contraste mesmo sobre céu dinâmico escuro (fim de tarde/noite).
-    val hasOuterCapsule = scheme.isDay
+    // Material (ideia3 · Tipografia Pura) e Nothing (ideia3 · Sinal Zero):
+    // zero barra/cápsula de fundo em repouso — apenas tipografia limpa e pílula/hairline no ativo.
+    val hasOuterCapsule = false
     val capsuleShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
     val rowModifier = if (hasOuterCapsule) {
         Modifier
@@ -807,12 +789,13 @@ private fun TopBarNavigationTab(
         inCapsule && isNothing -> scheme.surfaceContainerHighest.copy(alpha = 0.72f)
         inCapsule -> scheme.surfaceContainerHighest.copy(alpha = 0.80f)
         isNothing -> Color.Transparent
-        scheme.profile.isMaterial -> Color.Transparent
+        // Material (ideia3 · Tipografia Pura): pill suave apenas no separador ativo/focado.
+        scheme.profile.isMaterial -> scheme.primaryContainer
         else -> scheme.surfaceContainerHighest.copy(alpha = if (scheme.isDay) 0.92f else 0.88f)
     }
     val selectedText = when {
         isNothing -> scheme.onSurface
-        scheme.profile.isMaterial -> scheme.onSurface
+        scheme.profile.isMaterial -> scheme.onPrimaryContainer
         else -> scheme.onSurface
     }
     val selectedBorder = Border.None
@@ -903,14 +886,14 @@ private fun TopBarNavigationTab(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (isNothing) {
-                    // Reserva sempre o espaço do ponto cirúrgico 6.dp para não deslocar o texto ao trocar de aba.
+                    // Sinal Zero (ideia3): hairline 2.dp #D71921 sob o separador ativo (reserva sempre espaço).
                     Box(
                         modifier = Modifier
-                            .padding(top = 3.dp)
-                            .size(6.dp)
+                            .padding(top = 4.dp)
+                            .size(width = 24.dp, height = 2.dp)
                             .then(
-                                if (visuallySelected) {
-                                    Modifier.background(scheme.activeAccent, CircleShape)
+                                if (visuallySelected && !showGradientColor) {
+                                    Modifier.background(scheme.activeAccent)
                                 } else {
                                     Modifier
                                 },

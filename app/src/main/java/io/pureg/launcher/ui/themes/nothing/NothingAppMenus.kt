@@ -260,9 +260,11 @@ internal fun NothingAppContextMenuSheet(
                 .padding(horizontal = 6.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            var actionIndex = 1
             NothingMenuRow(
                 label = stringResource(R.string.app_menu_open),
                 iconVector = Icons.Rounded.PlayArrow,
+                code = String.format("%02d", actionIndex++),
                 onClick = onOpenApp,
                 modifier = Modifier.focusRequester(firstActionFocusRequester),
             )
@@ -273,12 +275,14 @@ internal fun NothingAppContextMenuSheet(
                     stringResource(R.string.app_menu_add_favorite)
                 },
                 iconVector = Icons.Rounded.Star,
+                code = String.format("%02d", actionIndex++),
                 onClick = onToggleFavorite,
             )
             if (showMoveAction) {
                 NothingMenuRow(
                     label = stringResource(R.string.app_menu_move),
                     iconRes = R.drawable.ic_move,
+                    code = String.format("%02d", actionIndex++),
                     onClick = onMove,
                 )
             }
@@ -286,6 +290,7 @@ internal fun NothingAppContextMenuSheet(
                 NothingMenuRow(
                     label = stringResource(R.string.app_menu_move_to_folder),
                     iconRes = R.drawable.ic_folder,
+                    code = String.format("%02d", actionIndex++),
                     onClick = onMoveToFolder,
                 )
             }
@@ -296,16 +301,19 @@ internal fun NothingAppContextMenuSheet(
                     stringResource(R.string.app_menu_hide)
                 },
                 iconRes = R.drawable.ic_visibility_off,
+                code = String.format("%02d", actionIndex++),
                 onClick = onToggleHidden,
             )
             NothingMenuRow(
                 label = stringResource(R.string.app_menu_info),
                 iconVector = Icons.Rounded.Settings,
+                code = String.format("%02d", actionIndex++),
                 onClick = onOpenAppInfo,
             )
             NothingMenuRow(
                 label = stringResource(R.string.app_menu_uninstall),
                 iconVector = Icons.Rounded.Delete,
+                code = String.format("%02d", actionIndex),
                 onClick = onUninstall,
             )
         }
@@ -322,6 +330,7 @@ internal fun NothingMenuRow(
     modifier: Modifier = Modifier,
     iconRes: Int? = null,
     iconVector: ImageVector? = null,
+    code: String? = null,
     labelSp: Int = 16,
     minRowHeight: androidx.compose.ui.unit.Dp = 52.dp,
 ) {
@@ -346,7 +355,10 @@ internal fun NothingMenuRow(
             pressedContentColor = tokens.focusContent,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border.None,
+            border = Border(
+                border = BorderStroke(1.dp, scheme.sheetBorder),
+                shape = rowShape,
+            ),
             focusedBorder = Border(
                 border = BorderStroke(scheme.focusBorderWidth, tokens.focusRing),
                 shape = rowShape,
@@ -365,6 +377,18 @@ internal fun NothingMenuRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (code != null) {
+                Text(
+                    text = code,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = scheme.labelFont,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = if (isFocused) tokens.focusContent.copy(alpha = 0.72f) else scheme.onSurfaceVariant,
+                )
+            }
             if (isFocused) {
                 DotIndicator(color = tokens.focusDot, sizeDp = 8.dp)
             } else {

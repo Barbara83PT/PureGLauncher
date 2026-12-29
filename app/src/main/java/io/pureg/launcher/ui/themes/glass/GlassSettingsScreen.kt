@@ -122,6 +122,7 @@ internal fun GlassSettingsScreen(
     onFocusCategory: (SettingsSection) -> Unit = onSelectCategory,
     onRightPanelFocusChange: (Boolean) -> Unit,
     onOpenAndroidSettings: () -> Unit = {},
+    isInlineSubpaneOpen: Boolean = false,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -141,271 +142,225 @@ internal fun GlassSettingsScreen(
     ) {
         val isCompactWidth = maxWidth < 760.dp
         val isCompactHeight = maxHeight < 380.dp
-        val railWidth = if (isCompactWidth) 184.dp else 264.dp
-        val paneGap = if (isCompactWidth) 10.dp else 14.dp
-        val railScrollState = androidx.compose.foundation.rememberScrollState()
+        val drawerWidth = if (isInlineSubpaneOpen) {
+            if (isCompactWidth) 480.dp.coerceAtMost((maxWidth - 120.dp).coerceAtLeast(340.dp)) else 500.dp
+        } else {
+            if (isCompactWidth) 340.dp else 410.dp
+        }
 
+        // Glass (ideia3 · Vidro Puro — Painel Lateral Control Center):
+        // ~58% do céu vivo livre à esquerda com título/contexto sutil + folha lateral direita
+        // (radius 28.dp) com tabs pill compactas no topo e lista vertical limpa abaixo.
         Row(
             modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(paneGap),
-            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            verticalAlignment = Alignment.Bottom,
         ) {
-            // 1. Painel flutuante de categorias (pílulas tvOS 999.dp; adaptativo em 720p)
+            // Lado esquerdo livre: apenas rótulo contextual leve em baixo para manter o céu/astro descobertos.
             Column(
                 modifier = Modifier
-                    .width(railWidth)
-                    .heightIn(max = 470.dp)
-                    .fillMaxHeight()
-                    .glassTvOsSurface(
-                        tokens = tokens,
-                        cornerRadius = GlassTvOsDimensions.cardRadius,
-                        ultraLight = ultraLight,
-                    )
-                    .verticalFadingEdges(
-                        topHeight = if (railScrollState.canScrollBackward) 14.dp else 0.dp,
-                        bottomHeight = if (railScrollState.canScrollForward) 18.dp else 0.dp,
-                        enabled = !ultraLight,
-                    )
-                    .verticalScroll(railScrollState)
-                    .padding(horizontal = 10.dp, vertical = if (isCompactHeight) 10.dp else 14.dp)
-                    .focusGroup(),
-                verticalArrangement = Arrangement.spacedBy(
-                    if (isCompactHeight) 4.dp else 6.dp,
-                    if (railScrollState.maxValue > 0) Alignment.Top else Alignment.CenterVertically,
-                ),
+                    .weight(1f)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                categories.forEachIndexed { index, category ->
-                    val meta = glassSettingsCategoryMeta(category)
-                    val isSelected = category == selectedCategory
-                    val prevCatRequester = categories.getOrNull(index - 1)
-                        ?.let { categoryFocusRequesters[it] }
-                    val nextCatRequester = categories.getOrNull(index + 1)
-                        ?.let { categoryFocusRequesters[it] }
-                    var catFocused by remember(category) { mutableStateOf(false) }
-
-                    val inactiveRailInk = if (scheme.isDay) tokens.text else tokens.text.copy(alpha = 0.90f)
-
-                    Surface(
-                        selected = isSelected,
-                        onClick = { onSelectCategory(category) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(categoryFocusRequesters.getValue(category))
-                            .onFocusChanged { catFocused = it.isFocused }
-                            .autoSelectOnFocus(
-                                debouncer = categoryDebouncer,
-                                key = category.name,
-                                isSelected = isSelected,
-                                onSelect = { onFocusCategory(category) },
-                            )
-                            .focusProperties {
-                                up = if (index == 0 && topBarSettingsFocusRequester != null) {
-                                    topBarSettingsFocusRequester
-                                } else {
-                                    prevCatRequester ?: FocusRequester.Cancel
-                                }
-                                down = nextCatRequester ?: androidSettingsRequester
-                                applyHorizontalFocus(
-                                    layoutDirection = layoutDirection,
-                                    start = FocusRequester.Cancel,
-                                    end = if (firstDetailItemPlaced) {
-                                        rightPanelFirstItemRequester
-                                    } else {
-                                        FocusRequester.Cancel
-                                    },
-                                )
-                            },
-                        shape = SelectableSurfaceDefaults.shape(shape = PureGPillShape),
-                        colors = SelectableSurfaceDefaults.colors(
-                            containerColor = Color.Transparent,
-                            contentColor = inactiveRailInk,
-                            selectedContainerColor = scheme.itemSelectedBg,
-                            selectedContentColor = scheme.itemSelectedText,
-                            focusedContainerColor = tokens.focusBg,
-                            focusedContentColor = tokens.focusText,
-                            focusedSelectedContainerColor = tokens.focusBg,
-                            focusedSelectedContentColor = tokens.focusText,
-                            pressedContainerColor = tokens.focusBg,
-                            pressedContentColor = tokens.focusText,
-                            pressedSelectedContainerColor = tokens.focusBg,
-                            pressedSelectedContentColor = tokens.focusText,
-                        ),
-                        border = SelectableSurfaceDefaults.border(
-                            border = Border.None,
-                            selectedBorder = Border(BorderStroke(1.dp, scheme.focusRingColor.copy(alpha = 0.45f)), shape = PureGPillShape),
-                            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = PureGPillShape),
-                            focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = PureGPillShape),
-                        ),
-                        scale = SelectableSurfaceDefaults.scale(
-                            focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB,
-                            selectedScale = 1.0f,
-                            focusedSelectedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB,
-                        ),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            val ink = when {
-                                catFocused -> tokens.focusText
-                                isSelected -> scheme.itemSelectedText
-                                else -> inactiveRailInk
-                            }
-                            Icon(
-                                painter = painterResource(meta.iconRes),
-                                contentDescription = null,
-                                tint = ink,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                text = stringResource(meta.labelRes),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = scheme.headlineFont,
-                                    fontWeight = if (isSelected || catFocused) FontWeight.SemiBold else FontWeight.Medium,
-                                    fontSize = 14.sp,
-                                ),
-                                color = ink,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
-
-                val lastCatRequester = categories.lastOrNull()?.let { categoryFocusRequesters[it] }
-                var androidFocused by remember { mutableStateOf(false) }
-                val androidInactiveInk = if (scheme.isDay) tokens.text else tokens.text.copy(alpha = 0.90f)
-                Surface(
-                    onClick = onOpenAndroidSettings,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(androidSettingsRequester)
-                        .onFocusChanged { androidFocused = it.isFocused }
-                        .focusProperties {
-                            up = lastCatRequester ?: FocusRequester.Cancel
-                            down = FocusRequester.Cancel
-                            applyHorizontalFocus(
-                                layoutDirection = layoutDirection,
-                                start = FocusRequester.Cancel,
-                                end = FocusRequester.Cancel,
-                            )
-                        },
-                    shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = PureGPillShape),
-                    colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
-                        containerColor = Color.Transparent,
-                        contentColor = androidInactiveInk,
-                        focusedContainerColor = tokens.focusBg,
-                        focusedContentColor = tokens.focusText,
-                        pressedContainerColor = tokens.focusBg,
-                        pressedContentColor = tokens.focusText,
+                Text(
+                    text = stringResource(glassSettingsCategoryMeta(selectedCategory).labelRes),
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontFamily = scheme.displayFont,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 28.sp,
+                        shadow = scheme.wallpaperTextShadow,
                     ),
-                    border = androidx.tv.material3.ClickableSurfaceDefaults.border(
-                        border = Border.None,
-                        focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = PureGPillShape),
+                    color = tokens.text,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "$activeThemeLabel · $editionLabel",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = scheme.bodyFont,
+                        shadow = scheme.wallpaperTextShadow,
                     ),
-                    scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(
-                        focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB,
-                    ),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        val androidInk = if (androidFocused) tokens.focusText else androidInactiveInk
-                        Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = null,
-                            tint = androidInk,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = stringResource(io.pureg.launcher.R.string.settings_system_settings_title),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = scheme.headlineFont,
-                                fontWeight = if (androidFocused) FontWeight.SemiBold else FontWeight.Medium,
-                                fontSize = 14.sp,
-                            ),
-                            color = androidInk,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
+                    color = tokens.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
-            // 3. Painel flutuante de detalhes à direita (<= 470.dp, margem exterior visível)
-            Box(
+            // Folha lateral direita Control Center (radius 28.dp)
+            GlassTvOsPanel(
+                tokens = tokens,
+                ultraLight = ultraLight,
+                cornerRadius = 28.dp,
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                contentAlignment = Alignment.CenterEnd,
+                    .width(drawerWidth)
+                    .heightIn(max = 470.dp)
+                    .fillMaxHeight()
+                    .onFocusChanged { onRightPanelFocusChange(it.hasFocus) }
+                    .focusGroup(),
             ) {
-                GlassTvOsPanel(
-                    tokens = tokens,
-                    ultraLight = ultraLight,
-                    cornerRadius = GlassTvOsDimensions.cardRadius,
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 470.dp)
-                        .fillMaxHeight()
-                        .onFocusChanged { onRightPanelFocusChange(it.hasFocus) }
-                        .focusGroup(),
+                        .fillMaxSize()
+                        .padding(vertical = if (isCompactHeight) 10.dp else 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    // Tabs pill compactas no topo da folha
+                    androidx.compose.foundation.lazy.LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        items(categories.size) { index ->
+                            val category = categories[index]
+                            val meta = glassSettingsCategoryMeta(category)
+                            val isSelected = category == selectedCategory
+                            val prevCatRequester = categories.getOrNull(index - 1)
+                                ?.let { categoryFocusRequesters[it] }
+                            val nextCatRequester = categories.getOrNull(index + 1)
+                                ?.let { categoryFocusRequesters[it] }
+                            var catFocused by remember(category) { mutableStateOf(false) }
+
+                            Surface(
+                                selected = isSelected,
+                                onClick = { onSelectCategory(category) },
+                                modifier = Modifier
+                                    .focusRequester(categoryFocusRequesters.getValue(category))
+                                    .onFocusChanged { catFocused = it.isFocused }
+                                    .autoSelectOnFocus(
+                                        debouncer = categoryDebouncer,
+                                        key = category.name,
+                                        isSelected = isSelected,
+                                        onSelect = { onFocusCategory(category) },
+                                    )
+                                    .focusProperties {
+                                        up = topBarSettingsFocusRequester ?: FocusRequester.Cancel
+                                        down = if (firstDetailItemPlaced) {
+                                            rightPanelFirstItemRequester
+                                        } else {
+                                            FocusRequester.Cancel
+                                        }
+                                        applyHorizontalFocus(
+                                            layoutDirection = layoutDirection,
+                                            start = prevCatRequester ?: FocusRequester.Cancel,
+                                            end = nextCatRequester ?: androidSettingsRequester,
+                                        )
+                                    },
+                                shape = SelectableSurfaceDefaults.shape(shape = PureGPillShape),
+                                colors = SelectableSurfaceDefaults.colors(
+                                    containerColor = Color.Transparent,
+                                    contentColor = tokens.textMuted,
+                                    selectedContainerColor = scheme.itemSelectedBg,
+                                    selectedContentColor = scheme.itemSelectedText,
+                                    focusedContainerColor = tokens.focusBg,
+                                    focusedContentColor = tokens.focusText,
+                                    focusedSelectedContainerColor = tokens.focusBg,
+                                    focusedSelectedContentColor = tokens.focusText,
+                                ),
+                                border = SelectableSurfaceDefaults.border(
+                                    border = Border(BorderStroke(1.dp, tokens.border), shape = PureGPillShape),
+                                    selectedBorder = Border(BorderStroke(1.dp, scheme.focusRingColor.copy(alpha = 0.6f)), shape = PureGPillShape),
+                                    focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = PureGPillShape),
+                                    focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = PureGPillShape),
+                                ),
+                                scale = SelectableSurfaceDefaults.scale(
+                                    focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB,
+                                ),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(meta.iconRes),
+                                        contentDescription = null,
+                                        tint = if (catFocused) tokens.focusText else if (isSelected) scheme.itemSelectedText else tokens.textMuted,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                    Text(
+                                        text = stringResource(meta.labelRes),
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = scheme.headlineFont,
+                                            fontWeight = if (isSelected || catFocused) FontWeight.SemiBold else FontWeight.Medium,
+                                        ),
+                                        color = if (catFocused) tokens.focusText else if (isSelected) scheme.itemSelectedText else tokens.textMuted,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+
+                        item {
+                            val lastCatRequester = categories.lastOrNull()?.let { categoryFocusRequesters[it] }
+                            var androidFocused by remember { mutableStateOf(false) }
+                            Surface(
+                                onClick = onOpenAndroidSettings,
+                                modifier = Modifier
+                                    .focusRequester(androidSettingsRequester)
+                                    .onFocusChanged { androidFocused = it.isFocused }
+                                    .focusProperties {
+                                        up = topBarSettingsFocusRequester ?: FocusRequester.Cancel
+                                        down = if (firstDetailItemPlaced) {
+                                            rightPanelFirstItemRequester
+                                        } else {
+                                            FocusRequester.Cancel
+                                        }
+                                        applyHorizontalFocus(
+                                            layoutDirection = layoutDirection,
+                                            start = lastCatRequester ?: FocusRequester.Cancel,
+                                            end = FocusRequester.Cancel,
+                                        )
+                                    },
+                                shape = ClickableSurfaceDefaults.shape(shape = PureGPillShape),
+                                colors = ClickableSurfaceDefaults.colors(
+                                    containerColor = Color.Transparent,
+                                    contentColor = tokens.textMuted,
+                                    focusedContainerColor = tokens.focusBg,
+                                    focusedContentColor = tokens.focusText,
+                                ),
+                                border = ClickableSurfaceDefaults.border(
+                                    border = Border(BorderStroke(1.dp, tokens.border), shape = PureGPillShape),
+                                    focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = PureGPillShape),
+                                ),
+                                scale = ClickableSurfaceDefaults.scale(
+                                    focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Settings,
+                                    contentDescription = stringResource(io.pureg.launcher.R.string.settings_system_settings_title),
+                                    tint = if (androidFocused) tokens.focusText else tokens.textMuted,
+                                    modifier = Modifier
+                                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                                        .size(16.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .height(1.dp)
+                            .background(tokens.border),
+                    )
+
                     Column(
                         modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(
-                                vertical = if (isCompactHeight) 10.dp else 16.dp,
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 8.dp else 12.dp),
-                    ) {
-                        Text(
-                            text = stringResource(glassSettingsCategoryMeta(selectedCategory).labelRes),
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = scheme.headlineFont,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = if (isCompactHeight) 20.sp else 24.sp,
-                            ),
-                            color = tokens.text,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(
-                                horizontal = if (isCompactWidth) 16.dp else 24.dp,
-                            ),
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = if (isCompactWidth) 16.dp else 24.dp)
-                                .height(1.dp)
-                                .background(tokens.border),
-                        )
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .verticalFadingEdges(
-                                    topHeight = if (detailScrollState.canScrollBackward) 16.dp else 0.dp,
-                                    bottomHeight = if (detailScrollState.canScrollForward) 22.dp else 0.dp,
-                                    enabled = !ultraLight,
-                                )
-                                .verticalScroll(detailScrollState)
-                                .padding(
-                                    horizontal = if (isCompactWidth) 12.dp else 20.dp,
-                                    vertical = 16.dp,
-                                ),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                            content = content,
-                        )
-                    }
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalFadingEdges(
+                                topHeight = if (detailScrollState.canScrollBackward) 16.dp else 0.dp,
+                                bottomHeight = if (detailScrollState.canScrollForward) 22.dp else 0.dp,
+                                enabled = !ultraLight,
+                            )
+                            .verticalScroll(detailScrollState)
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        content = content,
+                    )
                 }
             }
         }

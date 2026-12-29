@@ -276,7 +276,12 @@ fun PureGAppIconCard(
                     },
                 shape = ClickableSurfaceDefaults.shape(shape = cardShape),
                 colors = TvFocusDefaults.cardColors(
-                    containerColor = if (isBeingMoved) scheme.itemSelectedBg else scheme.cardSurface,
+                    containerColor = when {
+                        isBeingMoved -> scheme.itemSelectedBg
+                        // Glass (ideia3) e Material (ideia3): superfície limpa em repouso, acende no foco.
+                        (isGlassTheme || scheme.profile.isMaterial) && !isFocused -> Color.Transparent
+                        else -> scheme.cardSurface
+                    },
                     focusedContainerColor = if (isBeingMoved) scheme.itemSelectedBg else scheme.itemFocusedBg,
                 ),
                 border = if (isBeingMoved) {
@@ -284,6 +289,29 @@ fun PureGAppIconCard(
                         border = moveBorder,
                         focusedBorder = moveBorder,
                         pressedBorder = moveBorder,
+                    )
+                } else if (isGlassTheme) {
+                    // Glass (ideia3): sem moldura em repouso; acende com anel cristalino no foco.
+                    val glassFocusRing = Border(
+                        border = BorderStroke(scheme.focusBorderWidth, glassPalette.focusRingColor),
+                        shape = cardShape,
+                    )
+                    ClickableSurfaceDefaults.border(
+                        border = Border.None,
+                        focusedBorder = glassFocusRing,
+                        pressedBorder = glassFocusRing,
+                    )
+                } else if (isNothingTheme) {
+                    // Cartões de Apps Nothing (ideia2 · Cirúrgico no foco): sem moldura em repouso,
+                    // enquadramento cirúrgico 1.dp no foco + ponto #D71921.
+                    val nothingFocusBorder = Border(
+                        border = BorderStroke(1.dp, nothingPalette.borderStrong),
+                        shape = cardShape,
+                    )
+                    ClickableSurfaceDefaults.border(
+                        border = Border.None,
+                        focusedBorder = nothingFocusBorder,
+                        pressedBorder = nothingFocusBorder,
                     )
                 } else if (dominantAccentEnabled && !isGlassTheme && !isNothingTheme) {
                     val accentBorder = Border(
@@ -436,6 +464,18 @@ fun PureGAppIconCard(
                 }
             }
 
+            if (isNothingTheme && isFocused && !isBeingMoved) {
+                // Cartões de Apps Nothing (ideia2 · Cirúrgico no foco): ponto #D71921 no canto.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(if (metrics.shape == AppIconShape.CIRCLE) 6.dp else 8.dp)
+                        .size(8.dp)
+                        .background(nothingPalette.accentPrimary, CircleShape)
+                        .zIndex(2f),
+                )
+            }
+
             if (isBeingMoved) {
                 PureGStatusPill(
                     text = stringResource(R.string.apps_move_mode_indicator),
@@ -521,6 +561,7 @@ fun PureGAppIconCard(
         }
 
         if (showLabel) {
+            val nothingLabelAlpha = if (isNothingTheme && !isFocused && !isBeingMoved) 0f else 1f
             val labelStyle = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Medium,
             )
@@ -549,7 +590,7 @@ fun PureGAppIconCard(
                     textAlign = if (isBannerMode) TextAlign.Start else TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Visible,
-                    modifier = textModifier,
+                    modifier = textModifier.graphicsLayer { alpha = nothingLabelAlpha },
                 )
             }
             if (labelBackdropColor != null) {

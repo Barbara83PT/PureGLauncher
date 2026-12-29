@@ -68,7 +68,7 @@ class Lote3UxAccessibilityTest {
         val general = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/GeneralSystemSettingsPane.kt").readText()
         val advanced = appFile("src/main/java/io/pureg/launcher/ui/screens/settings/AdvancedAboutSettingsPane.kt").readText()
 
-        assertTrue(glass.contains("start = FocusRequester.Cancel"))
+        assertTrue(glass.contains("start = prevCatRequester ?: FocusRequester.Cancel"))
         assertTrue(glass.contains("topBarSettingsFocusRequester"))
         assertTrue(settings.contains("PrivacyPolicyDialog("))
         assertTrue(advanced.contains("R.string.privacy_policy_title"))

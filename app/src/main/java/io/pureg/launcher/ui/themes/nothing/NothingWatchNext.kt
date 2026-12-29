@@ -95,177 +95,427 @@ internal fun NothingWatchNextContent(
     countLabel: String,
     modifier: Modifier = Modifier,
 ) {
+    // Instrumento de Sala (ideia2 · Split Editorial 42/58):
+    // Esquerda = ficha técnica ampliada do programa focado (IDX, serviço, episódio, %, barra #D71921 e OK RETOMAR).
+    // Direita = seletor seco de serviço + lista indexada 01–N em blocos mate com divisórias 1.dp.
     val scheme = LocalPureGVisualScheme.current
-    val columnState = rememberLazyListState()
-    val firstVisibleShelfIndex by remember(columnState) {
-        derivedStateOf { columnState.firstVisibleItemIndex }
-    }
+    val tokens = rememberNothingDotTokens()
+    val panelShape = nothingPanelShape(scheme)
+    val chipShape = nothingChipShape(scheme)
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+
+    if (shelves.isEmpty()) return
+
+    var activeShelfIndex by remember(shelves.size) { mutableStateOf(0) }
+    val safeShelfIndex = activeShelfIndex.coerceIn(0, shelves.lastIndex)
+    val activeShelf = shelves[safeShelfIndex]
+    val shelfItems = activeShelf.items
     val globalIndexByKey = remember(entries) {
         entries.mapIndexed { idx, (s, p) -> (s.packageName to p.id) to idx }.toMap()
     }
+    val selectedEntry = entries.getOrNull(activeQueueIndex)
+        ?: shelfItems.firstOrNull()?.let { activeShelf to it }
+    val featuredShelf = selectedEntry?.first ?: activeShelf
+    val featuredItem = selectedEntry?.second ?: shelfItems.first()
+    val featuredProgress = (featuredItem.progressFraction ?: 0f).coerceIn(0f, 1f)
+    val featuredPercent = (featuredProgress * 100f).toInt()
+    val featuredIdxInShelf = shelfItems.indexOfFirst { it.id == featuredItem.id }.let { if (it >= 0) it + 1 else 1 }
+    val featuredSubtitle = buildItemMetadataSubtitle(featuredItem).orEmpty()
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    Row(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(start = 48.dp, end = 48.dp, top = 6.dp, bottom = 27.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        val headerPlateBg = scheme.surfaceContainerLow.copy(alpha = 0.78f)
-        NothingSectionHeader(
-            title = navTitle,
-            titleSp = 22,
+        // 1. Bloco Esquerdo (42%): Inspetor / Ficha Técnica
+        Column(
             modifier = Modifier
-                .padding(start = 48.dp, end = 48.dp, top = 4.dp)
-                .then(
-                    if (scheme.isDay) {
-                        Modifier
-                            .background(headerPlateBg, nothingChipShape(scheme))
-                            .border(1.dp, scheme.sheetBorder, nothingChipShape(scheme))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    } else {
-                        Modifier
-                    },
-                ),
-            endContent = {
-                NothingTechChip(text = countLabel)
-            },
-        )
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 48.dp)
-                .height(1.dp)
-                .background(scheme.dividerSubtle),
-        )
-
-        val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-        LazyColumn(
-            state = columnState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalFadingEdges(
-                    topHeight = 18.dp,
-                    bottomHeight = if (scheme.isDay) 0.dp else 20.dp,
-                    enabled = !ultraLight,
-                ),
-            contentPadding = PaddingValues(top = 6.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .weight(0.42f)
+                .fillMaxSize()
+                .background(scheme.sheetSurface, panelShape)
+                .border(1.dp, scheme.sheetBorder, panelShape)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            itemsIndexed(
-                items = shelves,
-                key = { _, shelf -> "nw_shelf:${shelf.packageName}" },
-                contentType = { _, _ -> "nothing_service_shelf" },
-            ) { shelfIdx, shelf ->
-                val rowState = rememberLazyListState()
-                val firstVisibleItemIndex by remember(rowState) {
-                    derivedStateOf { rowState.firstVisibleItemIndex }
-                }
-                val shelfCountText = if (shelf.items.size == 1) {
-                    stringResource(R.string.watch_next_queue_count_one)
-                } else {
-                    stringResource(R.string.watch_next_queue_count_other, shelf.items.size)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    DotIndicator(color = tokens.focusDot, sizeDp = 8.dp)
+                    NothingMonoLabel(
+                        text = "${String.format("%02d", featuredIdxInShelf)} // ${featuredShelf.appLabel}",
+                        color = scheme.onSurfaceVariant,
+                        fontSizeSp = 11,
+                    )
                 }
 
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                Text(
+                    text = featuredItem.title.uppercase(),
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontFamily = scheme.headlineFont,
+                        fontSize = 26.sp,
+                        lineHeight = 30.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.2.sp,
+                    ),
+                    color = scheme.onSurface,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                if (featuredSubtitle.isNotBlank()) {
+                    NothingMonoLabel(
+                        text = featuredSubtitle,
+                        color = scheme.onSurfaceVariant,
+                        fontSizeSp = 12,
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(scheme.dividerSubtle),
+                )
+
+                // Arte compacta do programa em foco
+                val posterUri = enrichedPosterUrls[featuredItem.id]?.takeIf { it.isNotBlank() } ?: featuredItem.posterUri
+                var posterFailed by remember(posterUri) { mutableStateOf(false) }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .background(scheme.surfaceContainer, chipShape)
+                        .border(1.dp, scheme.sheetBorder, chipShape),
                 ) {
-                    if (shelfIdx > 0) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 48.dp, vertical = 2.dp)
-                                .height(1.dp)
-                                .background(scheme.dividerSubtle),
+                    if (!posterUri.isNullOrBlank() && !posterFailed) {
+                        val context = LocalContext.current
+                        val profile = LocalPerformanceProfile.current
+                        val req = remember(posterUri, profile.preferRgb565) {
+                            val cfg = if (profile.preferRgb565) Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888
+                            ImageRequest.Builder(context)
+                                .data(posterUri)
+                                .size(480, 270)
+                                .bitmapConfig(cfg)
+                                .allowRgb565(profile.preferRgb565)
+                                .build()
+                        }
+                        WatchNextArtworkImage(
+                            imageRequest = req,
+                            contentDescription = featuredItem.title,
+                            isLandscapeSlot = true,
+                            onError = { posterFailed = true },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        WatchNextPosterAppFallback(
+                            packageName = featuredShelf.packageName,
+                            activityName = featuredShelf.activityName,
+                            appLabel = featuredShelf.appLabel,
+                            hasTvBanner = featuredShelf.hasTvBanner,
                         )
                     }
+                }
+            }
 
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    NothingMonoLabel(
+                        text = countLabel,
+                        color = scheme.onSurfaceVariant,
+                        fontSizeSp = 11,
+                    )
+                    Text(
+                        text = "$featuredPercent%",
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontFamily = scheme.labelFont,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .background(scheme.surfaceContainerHighest),
+                ) {
+                    if (featuredProgress > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(featuredProgress.coerceIn(0.04f, 1f))
+                                .height(4.dp)
+                                .background(tokens.focusDot),
+                        )
+                    }
+                }
+
+                Surface(
+                    onClick = { onOpenProgram(featuredItem) },
+                    shape = ClickableSurfaceDefaults.shape(shape = chipShape),
+                    colors = ClickableSurfaceDefaults.colors(
+                        containerColor = tokens.focusSurface,
+                        contentColor = tokens.focusContent,
+                        focusedContainerColor = tokens.focusSurface,
+                        focusedContentColor = tokens.focusContent,
+                    ),
+                    border = ClickableSurfaceDefaults.border(
+                        border = Border(BorderStroke(1.dp, tokens.focusRing), shape = chipShape),
+                        focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, tokens.focusDot), shape = chipShape),
+                    ),
+                    scale = TvFocusDefaults.cardScale(isListRow = true),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 48.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(
-                            modifier = if (scheme.isDay) {
-                                Modifier
-                                    .background(headerPlateBg, nothingChipShape(scheme))
-                                    .border(1.dp, scheme.sheetBorder, nothingChipShape(scheme))
-                                    .padding(horizontal = 10.dp, vertical = 4.dp)
-                            } else {
-                                Modifier
-                            },
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            WatchNextServiceHeaderIcon(
-                                shelf = shelf,
-                                sizeDp = 24.dp,
-                            )
-                            NothingMonoLabel(
-                                text = shelf.appLabel.uppercase(),
-                                color = scheme.onSurface,
-                                fontSizeSp = 13,
-                            )
-                        }
-                        NothingTechChip(text = shelfCountText)
+                        Text(
+                            text = "OK · ${stringResource(R.string.watch_next_resume_button).uppercase()}",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = scheme.headlineFont,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp,
+                            ),
+                            color = tokens.focusContent,
+                            maxLines = 1,
+                        )
                     }
+                }
+            }
+        }
 
-                    val canScrollBackward by remember(rowState) {
-                        derivedStateOf { rowState.canScrollBackward }
+        // 2. Bloco Direito (58%): Tabs de Serviço + Fila Indexada 01–N
+        Column(
+            modifier = Modifier
+                .weight(0.58f)
+                .fillMaxSize()
+                .background(scheme.sheetSurface, panelShape)
+                .border(1.dp, scheme.sheetBorder, panelShape)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (shelves.size > 1) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    itemsIndexed(shelves, key = { _, s -> "ntab:${s.packageName}" }) { idx, shelf ->
+                        val isActive = idx == safeShelfIndex
+                        var tabFocused by remember { mutableStateOf(false) }
+                        Surface(
+                            onClick = { activeShelfIndex = idx },
+                            modifier = Modifier
+                                .onFocusChanged {
+                                    tabFocused = it.isFocused
+                                    if (it.isFocused) activeShelfIndex = idx
+                                }
+                                .focusProperties {
+                                    if (upFocusRequester != null) up = upFocusRequester
+                                },
+                            shape = ClickableSurfaceDefaults.shape(shape = chipShape),
+                            colors = ClickableSurfaceDefaults.colors(
+                                containerColor = if (isActive) scheme.surfaceContainerHigh else scheme.surfaceContainer,
+                                contentColor = if (isActive) scheme.onSurface else scheme.onSurfaceVariant,
+                                focusedContainerColor = tokens.focusSurface,
+                                focusedContentColor = tokens.focusContent,
+                            ),
+                            border = ClickableSurfaceDefaults.border(
+                                border = Border(
+                                    BorderStroke(1.dp, if (isActive) tokens.focusDot else scheme.sheetBorder),
+                                    shape = chipShape,
+                                ),
+                                focusedBorder = Border(
+                                    BorderStroke(scheme.focusBorderWidth, tokens.focusRing),
+                                    shape = chipShape,
+                                ),
+                            ),
+                            scale = TvFocusDefaults.cardScale(isListRow = true),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = "${String.format("%02d", idx + 1)} ${shelf.appLabel.uppercase()}",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = scheme.labelFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    color = if (tabFocused) tokens.focusContent else if (isActive) scheme.onSurface else scheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
                     }
-                    val canScrollForward by remember(rowState) {
-                        derivedStateOf { rowState.canScrollForward }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        WatchNextServiceHeaderIcon(shelf = activeShelf, sizeDp = 22.dp)
+                        NothingMonoLabel(text = activeShelf.appLabel, color = scheme.onSurface, fontSizeSp = 13)
                     }
-                    LazyRow(
-                        state = rowState,
+                    NothingMonoLabel(text = "01–${String.format("%02d", shelfItems.size)}", fontSizeSp = 11)
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(scheme.dividerSubtle),
+            )
+
+            val listState = rememberLazyListState()
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalFadingEdges(
+                        topHeight = 10.dp,
+                        bottomHeight = if (scheme.isDay) 0.dp else 14.dp,
+                        enabled = !ultraLight,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                itemsIndexed(
+                    items = shelfItems,
+                    key = { _, program -> "nw_row:${activeShelf.packageName}:${program.id}" },
+                ) { itemIdx, program ->
+                    val globalIndex = globalIndexByKey[activeShelf.packageName to program.id] ?: 0
+                    val isSelected = globalIndex == activeQueueIndex
+                    val progress = (program.progressFraction ?: 0f).coerceIn(0f, 1f)
+                    val pct = (progress * 100f).toInt()
+                    val rowSubtitle = buildItemMetadataSubtitle(program).orEmpty()
+                    var rowFocused by remember { mutableStateOf(false) }
+
+                    Surface(
+                        onClick = { onOpenProgram(program) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalFadingEdges(
-                                startWidth = if (canScrollBackward) 34.dp else 8.dp,
-                                endWidth = if (canScrollForward) 44.dp else 8.dp,
-                                enabled = !ultraLight,
+                            .then(
+                                if (itemIdx == 0 && firstContentFocusRequester != null) {
+                                    Modifier.focusRequester(firstContentFocusRequester)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .onFocusChanged {
+                                rowFocused = it.isFocused
+                                if (it.isFocused) {
+                                    onActiveQueueIndexChange(globalIndex)
+                                    onProgramFocused(program)
+                                }
+                            }
+                            .focusProperties {
+                                if (itemIdx == 0 && shelves.size <= 1 && upFocusRequester != null) {
+                                    up = upFocusRequester
+                                }
+                            },
+                        shape = ClickableSurfaceDefaults.shape(shape = chipShape),
+                        colors = ClickableSurfaceDefaults.colors(
+                            containerColor = if (isSelected) scheme.surfaceContainerHigh else scheme.surfaceContainer,
+                            contentColor = scheme.onSurface,
+                            focusedContainerColor = tokens.focusSurface,
+                            focusedContentColor = tokens.focusContent,
+                            pressedContainerColor = tokens.focusSurface,
+                            pressedContentColor = tokens.focusContent,
+                        ),
+                        border = ClickableSurfaceDefaults.border(
+                            border = Border(
+                                BorderStroke(1.dp, if (isSelected) tokens.focusDot else scheme.sheetBorder),
+                                shape = chipShape,
                             ),
-                        contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                            focusedBorder = Border(
+                                BorderStroke(scheme.focusBorderWidth, tokens.focusRing),
+                                shape = chipShape,
+                            ),
+                        ),
+                        scale = TvFocusDefaults.cardScale(isListRow = true),
                     ) {
-                        itemsIndexed(
-                            items = shelf.items,
-                            key = { _, program -> "nw:${shelf.packageName}:${program.id}" },
-                            contentType = { _, _ -> "nothing_watch_next_card" },
-                        ) { itemIdx, program ->
-                            val globalIndex = globalIndexByKey[shelf.packageName to program.id] ?: 0
-                            NothingWatchNextCard(
-                                item = program,
-                                shelf = shelf,
-                                cardFormat = cardFormat,
-                                overridePosterUrl = enrichedPosterUrls[program.id],
-                                isSelected = globalIndex == activeQueueIndex,
-                                onClick = { onOpenProgram(program) },
-                                modifier = Modifier
-                                    .then(
-                                        if (shelfIdx == firstVisibleShelfIndex &&
-                                            itemIdx == firstVisibleItemIndex &&
-                                            firstContentFocusRequester != null
-                                        ) {
-                                            Modifier.focusRequester(firstContentFocusRequester)
-                                        } else {
-                                            Modifier
-                                        },
+                        val fg = if (rowFocused) tokens.focusContent else scheme.onSurface
+                        val muted = if (rowFocused) tokens.focusContent.copy(alpha = 0.72f) else scheme.onSurfaceVariant
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                text = String.format("%02d", itemIdx + 1),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = scheme.labelFont,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = muted,
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = program.title.uppercase(),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = scheme.headlineFont,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    color = fg,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (rowSubtitle.isNotBlank()) {
+                                    Text(
+                                        text = rowSubtitle.uppercase(),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = scheme.labelFont,
+                                            fontSize = 11.sp,
+                                            fontFeatureSettings = "tnum",
+                                        ),
+                                        color = muted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
-                                    .onFocusChanged {
-                                        if (it.isFocused) {
-                                            onActiveQueueIndexChange(globalIndex)
-                                            onProgramFocused(program)
-                                        }
-                                    }
-                                    .focusProperties {
-                                        if (shelfIdx == 0 && upFocusRequester != null) {
-                                            up = upFocusRequester
-                                        }
-                                    },
+                                }
+                            }
+                            if (rowFocused) {
+                                DotIndicator(color = tokens.focusDot, sizeDp = 7.dp)
+                            }
+                            Text(
+                                text = "$pct%",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = scheme.labelFont,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = fg,
                             )
                         }
                     }
