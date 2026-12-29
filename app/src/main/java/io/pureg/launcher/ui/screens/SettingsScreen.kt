@@ -965,6 +965,7 @@ fun SettingsScreen(
                     onActionUnavailable()
                 }
             },
+            isInlineSubpaneOpen = showInlineUpdaterPane,
             modifier = modifier,
         ) {
             CompositionLocalProvider(

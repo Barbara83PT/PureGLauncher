@@ -1315,6 +1315,7 @@ private fun PureGLauncherShell(
     val settingsIconFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.SETTINGS)
     val settingsMenuFocusRequester = remember { FocusRequester() }
     var showUpdateBanner by remember { mutableStateOf(false) }
+    var updateBannerShownOnceInSession by remember { mutableStateOf(false) }
     var showBannerUpdaterDialog by remember { mutableStateOf(false) }
     val notificationsFocusRequester = remember { FocusRequester() }
     val watchNextContentFocusRequester = remember { FocusRequester() }
@@ -1328,9 +1329,15 @@ private fun PureGLauncherShell(
     var isSettingsSubpaneOpen by remember { mutableStateOf(false) }
     val latestDestination by rememberUpdatedState(activeDestination)
 
-    LaunchedEffect(activeDestination) {
+    LaunchedEffect(activeDestination, isSettingsSubpaneOpen) {
         if (activeDestination != LauncherDestination.SETTINGS && isSettingsSubpaneOpen) {
             isSettingsSubpaneOpen = false
+        }
+        if (activeDestination == LauncherDestination.SETTINGS || isSettingsSubpaneOpen) {
+            showUpdateBanner = false
+        }
+        if (isSettingsSubpaneOpen && showBannerUpdaterDialog) {
+            showBannerUpdaterDialog = false
         }
     }
 
@@ -1343,15 +1350,34 @@ private fun PureGLauncherShell(
         }
     }
 
-    // Banner discreto de atualização: mostrado uma vez por sessão quando a
-    // verificação automática (flavor `github`) deteta uma nova versão.
-    LaunchedEffect(uiState.startupUpdateNotice.isUpdateAvailable) {
-        if (uiState.startupUpdateNotice.isUpdateAvailable) {
+    // Banner discreto de atualização: mostrado no máximo uma vez por sessão e nunca
+    // por cima das Definições ou do subpainel inline (evita menus sobrepostos e roubo de foco).
+    LaunchedEffect(
+        uiState.startupUpdateNotice.isUpdateAvailable,
+        activeDestination,
+        isSettingsSubpaneOpen,
+        showBannerUpdaterDialog,
+    ) {
+        if (
+            uiState.startupUpdateNotice.isUpdateAvailable &&
+            !updateBannerShownOnceInSession &&
+            activeDestination != LauncherDestination.SETTINGS &&
+            !isSettingsSubpaneOpen &&
+            !showBannerUpdaterDialog
+        ) {
+            updateBannerShownOnceInSession = true
             showUpdateBanner = true
         }
     }
 
-    BackHandler(enabled = BuildConfig.ENABLE_GITHUB_UPDATER && showUpdateBanner && uiState.startupUpdateNotice.isUpdateAvailable) {
+    BackHandler(
+        enabled = BuildConfig.ENABLE_GITHUB_UPDATER &&
+            showUpdateBanner &&
+            uiState.startupUpdateNotice.isUpdateAvailable &&
+            activeDestination != LauncherDestination.SETTINGS &&
+            !isSettingsSubpaneOpen &&
+            !showBannerUpdaterDialog,
+    ) {
         showUpdateBanner = false
         runCatching {
             topBarTabFocusRequesters.getValue(activeDestination).requestFocus()
@@ -1364,6 +1390,8 @@ private fun PureGLauncherShell(
         val activeScene = dynamicWallpaper.scene
         val showPostUpdateBanner = BuildConfig.ENABLE_GITHUB_UPDATER &&
             !showBannerUpdaterDialog &&
+            activeDestination != LauncherDestination.SETTINGS &&
+            !isSettingsSubpaneOpen &&
             uiState.startupUpdateNotice.showPostUpdateConfirmation &&
             !uiState.startupUpdateNotice.lastUpdatedFromVersion.isNullOrBlank() &&
             !uiState.startupUpdateNotice.lastUpdatedToVersion.isNullOrBlank()
@@ -1711,7 +1739,13 @@ private fun PureGLauncherShell(
                     .focusProperties { canFocus = !weatherDetailState.isOpen },
             )
 
-            if (BuildConfig.ENABLE_GITHUB_UPDATER && showUpdateBanner && uiState.startupUpdateNotice.isUpdateAvailable) {
+            if (
+                BuildConfig.ENABLE_GITHUB_UPDATER && showUpdateBanner &&
+                uiState.startupUpdateNotice.isUpdateAvailable &&
+                activeDestination != LauncherDestination.SETTINGS &&
+                !isSettingsSubpaneOpen &&
+                !showBannerUpdaterDialog
+            ) {
                 val targetTag = uiState.startupUpdateNotice.targetVersionName
                     ?: uiState.startupUpdateNotice.availableVersionTag.orEmpty()
                 UpdateAvailableBanner(
@@ -1733,6 +1767,8 @@ private fun PureGLauncherShell(
             } else if (
                 BuildConfig.ENABLE_GITHUB_UPDATER &&
                 !showBannerUpdaterDialog &&
+                activeDestination != LauncherDestination.SETTINGS &&
+                !isSettingsSubpaneOpen &&
                 uiState.startupUpdateNotice.showPostUpdateConfirmation &&
                 !uiState.startupUpdateNotice.lastUpdatedFromVersion.isNullOrBlank() &&
                 !uiState.startupUpdateNotice.lastUpdatedToVersion.isNullOrBlank()
@@ -1750,7 +1786,11 @@ private fun PureGLauncherShell(
                 )
             }
 
-            if (BuildConfig.ENABLE_GITHUB_UPDATER && showBannerUpdaterDialog && updaterGateway?.isSupported == true) {
+            if (
+                BuildConfig.ENABLE_GITHUB_UPDATER && showBannerUpdaterDialog &&
+                updaterGateway?.isSupported == true &&
+                !isSettingsSubpaneOpen
+            ) {
                 updaterGateway.UpdaterDialog(
                     onDismiss = { showBannerUpdaterDialog = false },
                 )

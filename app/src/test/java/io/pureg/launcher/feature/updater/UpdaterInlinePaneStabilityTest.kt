@@ -176,4 +176,21 @@ class UpdaterInlinePaneStabilityTest {
         assertTrue(updaterSrc.contains("start = FocusRequester.Cancel"))
         assertFalse("O subpainel não pode encaminhar foco para a barra lateral", updaterSrc.contains("start = activeCategoryRequester"))
     }
+
+    @Test
+    fun `banner e dialogo modal nunca se sobrepoem ao painel inline nas Definicoes`() {
+        val mainSrc = readSource("MainActivity.kt")
+        assertTrue(mainSrc.contains("var updateBannerShownOnceInSession by remember { mutableStateOf(false) }"))
+        assertTrue(mainSrc.contains("if (activeDestination == LauncherDestination.SETTINGS || isSettingsSubpaneOpen)"))
+        assertTrue(mainSrc.contains("if (isSettingsSubpaneOpen && showBannerUpdaterDialog)"))
+        assertTrue(mainSrc.contains("!isSettingsSubpaneOpen &&\n                !showBannerUpdaterDialog"))
+        assertTrue(mainSrc.contains("updaterGateway?.isSupported == true &&\n                !isSettingsSubpaneOpen"))
+
+        val glassSrc = readSource("ui/themes/glass/GlassSettingsScreen.kt")
+        val nothingSrc = readSource("ui/themes/nothing/NothingSettingsScreen.kt")
+        val settingsSrc = readSource("ui/screens/SettingsScreen.kt")
+        assertTrue(glassSrc.contains("canFocus = !isInlineSubpaneOpen"))
+        assertTrue(nothingSrc.contains("canFocus = !isInlineSubpaneOpen"))
+        assertTrue(settingsSrc.contains("isInlineSubpaneOpen = showInlineUpdaterPane"))
+    }
 }

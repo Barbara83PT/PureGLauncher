@@ -95,6 +95,7 @@ internal fun NothingSettingsScreen(
     onFocusCategory: (SettingsSection) -> Unit = onSelectCategory,
     onRightPanelFocusChange: (Boolean) -> Unit,
     onOpenAndroidSettings: () -> Unit = {},
+    isInlineSubpaneOpen: Boolean = false,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -135,6 +136,9 @@ internal fun NothingSettingsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .focusProperties {
+                        canFocus = !isInlineSubpaneOpen
+                    }
                     .focusGroup(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,

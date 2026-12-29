@@ -207,7 +207,11 @@ internal fun GlassSettingsScreen(
                 ) {
                     // Tabs pill compactas no topo da folha
                     androidx.compose.foundation.lazy.LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusProperties {
+                                canFocus = !isInlineSubpaneOpen
+                            },
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
