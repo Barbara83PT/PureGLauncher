@@ -1,5 +1,6 @@
 package io.pureg.launcher
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -34,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -158,6 +160,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private val homePressNonce = MutableStateFlow(0L)
+    private val screensaverBackKeyInterceptor = ScreensaverBackKeyInterceptor()
+    private var isInWindowScreensaverActive: Boolean = false
+    private var canOpenScreensaverFromHomeBack: Boolean = false
+    private var dismissInWindowScreensaverAction: (() -> Unit)? = null
+    private var openScreensaverFromHomeBackAction: (() -> Unit)? = null
 
     private val watchNextPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -250,6 +257,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        screensaverBackKeyInterceptor.reset()
         screenActiveHandler.removeCallbacks(clearKeepScreenOnRunnable)
         window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         super.onPause()
@@ -442,6 +450,53 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 var lastSettingsCloseUptimeMs by remember { mutableStateOf(0L) }
+                var lastScreensaverCloseUptimeMs by remember { mutableStateOf(0L) }
+                val hasLiveDynamicWallpaper = uiState.dynamicWallpaperUiState.isEnabled &&
+                    (
+                        uiState.dynamicWallpaperUiState.scene != null ||
+                            uiState.dynamicWallpaperUiState.sourceMode == WallpaperSourceMode.CUSTOM_PHOTO ||
+                            uiState.dynamicWallpaperUiState.sourceMode == WallpaperSourceMode.MINIMAL_SKY
+                        )
+                val isInWindowScreensaver = showScreensaverOverlay && hasLiveDynamicWallpaper
+                var shellAllowsHomeBackOpen by remember { mutableStateOf(false) }
+                val canOpenFromHomeBackNow = !showOnboarding &&
+                    !showScreensaverOverlay &&
+                    activeDestination == LauncherDestination.HOME &&
+                    !weatherDetailState.isOpen &&
+                    uiState.moveFolderTarget == null &&
+                    uiState.contextMenuTarget == null &&
+                    uiState.moveModeState == null &&
+                    appInfoTarget == null &&
+                    !showAccessibilityRecoveryDialog &&
+                    !showCompanionRecoveryOverlay &&
+                    shellAllowsHomeBackOpen
+                val closeScreensaver: () -> Unit = {
+                    lastScreensaverCloseUptimeMs = SystemClock.uptimeMillis()
+                    showScreensaverOverlay = false
+                }
+                val openScreensaverFromHomeBack: () -> Unit = {
+                    if (!SettingsBackPolicy.shouldIgnoreHomeBackAfterSettingsClose(
+                            nowUptimeMs = SystemClock.uptimeMillis(),
+                            lastSettingsCloseUptimeMs = maxOf(lastSettingsCloseUptimeMs, lastScreensaverCloseUptimeMs),
+                        )
+                    ) {
+                        showScreensaverOverlay = true
+                    }
+                }
+                SideEffect {
+                    isInWindowScreensaverActive = isInWindowScreensaver
+                    canOpenScreensaverFromHomeBack = canOpenFromHomeBackNow
+                    dismissInWindowScreensaverAction = if (isInWindowScreensaver) closeScreensaver else null
+                    openScreensaverFromHomeBackAction = if (canOpenFromHomeBackNow) openScreensaverFromHomeBack else null
+                }
+                DisposableEffect(Unit) {
+                    onDispose {
+                        isInWindowScreensaverActive = false
+                        canOpenScreensaverFromHomeBack = false
+                        dismissInWindowScreensaverAction = null
+                        openScreensaverFromHomeBackAction = null
+                    }
+                }
                 val modalBlurController = remember { ModalBlurController() }
                 val dynamicWallpaper = uiState.dynamicWallpaperUiState
                 val activeScene = dynamicWallpaper.scene.takeIf { dynamicWallpaper.isEnabled }
@@ -505,22 +560,35 @@ class MainActivity : ComponentActivity() {
 
                 BackHandler(enabled = true) {
                     when {
-                        showScreensaverOverlay -> showScreensaverOverlay = false
-                        weatherDetailState.isOpen -> viewModel.closeWeatherForecast()
-                        uiState.moveFolderTarget != null -> viewModel.dismissMoveToFolderDialog()
-                        uiState.contextMenuTarget != null -> viewModel.dismissContextMenu()
-                        uiState.moveModeState != null -> viewModel.finishMoveMode()
+                        showScreensaverOverlay -> {
+                            lastScreensaverCloseUptimeMs = SystemClock.uptimeMillis()
+                            showScreensaverOverlay = false
+                        }
+                        weatherDetailState.isOpen -> {
+                            lastSettingsCloseUptimeMs = SystemClock.uptimeMillis()
+                            viewModel.closeWeatherForecast()
+                        }
+                        uiState.moveFolderTarget != null -> {
+                            lastSettingsCloseUptimeMs = SystemClock.uptimeMillis()
+                            viewModel.dismissMoveToFolderDialog()
+                        }
+                        uiState.contextMenuTarget != null -> {
+                            lastSettingsCloseUptimeMs = SystemClock.uptimeMillis()
+                            viewModel.dismissContextMenu()
+                        }
+                        uiState.moveModeState != null -> {
+                            lastSettingsCloseUptimeMs = SystemClock.uptimeMillis()
+                            viewModel.finishMoveMode()
+                        }
                         activeDestination != LauncherDestination.HOME -> {
-                            if (activeDestination == LauncherDestination.SETTINGS) {
-                                lastSettingsCloseUptimeMs = SystemClock.uptimeMillis()
-                            }
+                            lastSettingsCloseUptimeMs = SystemClock.uptimeMillis()
                             viewModel.selectDestination(LauncherDestination.HOME)
                             homeBackReturnNonce += 1
                         }
                         else -> {
                             if (!SettingsBackPolicy.shouldIgnoreHomeBackAfterSettingsClose(
                                     nowUptimeMs = SystemClock.uptimeMillis(),
-                                    lastSettingsCloseUptimeMs = lastSettingsCloseUptimeMs,
+                                    lastSettingsCloseUptimeMs = maxOf(lastSettingsCloseUptimeMs, lastScreensaverCloseUptimeMs),
                                 )
                             ) {
                                 showScreensaverOverlay = true
@@ -530,11 +598,12 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val homeItemRestoreFocusRequester = remember { FocusRequester() }
+                val homeModalRestoreFocusRequester = remember { FocusRequester() }
                 val appsItemRestoreFocusRequester = remember { FocusRequester() }
                 val appModalClosedFocusRequester = if (activeDestination == LauncherDestination.APPS) {
                     appsItemRestoreFocusRequester
                 } else {
-                    homeItemRestoreFocusRequester
+                    homeModalRestoreFocusRequester
                 }
                 CompositionLocalProvider(
                     LocalModalBlurController provides modalBlurController,
@@ -566,6 +635,7 @@ class MainActivity : ComponentActivity() {
                         } else {
                         PureGLauncherShell(
                     homeContentFocusRequester = homeItemRestoreFocusRequester,
+                    homeModalRestoreFocusRequester = homeModalRestoreFocusRequester,
                     appsItemRestoreFocusRequester = appsItemRestoreFocusRequester,
                     uiState = uiState,
                     weatherDetailState = weatherDetailState,
@@ -747,6 +817,7 @@ class MainActivity : ComponentActivity() {
                         homeBackReturnNonce += 1
                     },
                     onCustomPhotoInvalid = viewModel::fallbackFromInvalidCustomPhoto,
+                    onCanOpenScreensaverFromHomeBackChanged = { shellAllowsHomeBackOpen = it },
                 )
                         }
                     } // fecha ExpressiveModalBackdropHost
@@ -886,17 +957,11 @@ class MainActivity : ComponentActivity() {
                     enter = fadeIn(animationSpec = tween(durationMillis = 650)),
                     exit = fadeOut(animationSpec = tween(durationMillis = 350)),
                 ) {
-                    val hasLiveDynamicWallpaper = uiState.dynamicWallpaperUiState.isEnabled &&
-                        (
-                            uiState.dynamicWallpaperUiState.scene != null ||
-                                uiState.dynamicWallpaperUiState.sourceMode == WallpaperSourceMode.CUSTOM_PHOTO ||
-                                uiState.dynamicWallpaperUiState.sourceMode == WallpaperSourceMode.MINIMAL_SKY
-                            )
                     PureGScreensaverOverlay(
                         config = uiState.screensaverConfig,
                         weatherState = uiState.weatherState,
                         nowPlaying = uiState.nowPlaying,
-                        onDismiss = { showScreensaverOverlay = false },
+                        onDismiss = closeScreensaver,
                         useDialog = !hasLiveDynamicWallpaper,
                         transparentBackground = hasLiveDynamicWallpaper,
                     )
@@ -1140,6 +1205,33 @@ class MainActivity : ComponentActivity() {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
+    @SuppressLint("RestrictedApi")
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        when (
+            screensaverBackKeyInterceptor.onKeyEvent(
+                keyCode = event.keyCode,
+                action = event.action,
+                repeatCount = event.repeatCount,
+                isInWindowScreensaverActive = isInWindowScreensaverActive,
+                canOpenFromHomeBack = canOpenScreensaverFromHomeBack,
+            )
+        ) {
+            ScreensaverBackKeyDecision.DISMISS_AND_CONSUME -> {
+                isInWindowScreensaverActive = false
+                dismissInWindowScreensaverAction?.invoke()
+                return true
+            }
+            ScreensaverBackKeyDecision.OPEN_AND_CONSUME -> {
+                canOpenScreensaverFromHomeBack = false
+                openScreensaverFromHomeBackAction?.invoke()
+                return true
+            }
+            ScreensaverBackKeyDecision.CONSUME_ONLY -> return true
+            ScreensaverBackKeyDecision.PASS_THROUGH -> Unit
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         // Pesquisa Global removida: a tecla SEARCH já não abre nenhum diálogo.
         return super.onKeyDown(keyCode, event)
@@ -1148,6 +1240,78 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val KEY_PENDING_VPN_HOSTNAME = "pending_vpn_hostname"
         private var activeInstanceRef: WeakReference<MainActivity>? = null
+    }
+}
+
+internal enum class ScreensaverBackKeyDecision {
+    PASS_THROUGH,
+    DISMISS_AND_CONSUME,
+    OPEN_AND_CONSUME,
+    CONSUME_ONLY,
+}
+
+/**
+ * Interceta `KEYCODE_BACK` e `KEYCODE_ESCAPE` em `dispatchKeyEvent` enquanto o protetor
+ * de ecrã in-window está ativo (`useDialog = false`) ou no Início sem modais abertos,
+ * garantindo abertura e fecho com 1× BACK mesmo quando o Android 14 (targetSdk 36) tenderia
+ * a limpar apenas o foco (`FOCUSED: NONE`) no 1.º toque antes do `BackHandler`.
+ */
+internal class ScreensaverBackKeyInterceptor {
+    private var consumedCloseKeyCode: Int? = null
+
+    fun onKeyEvent(
+        keyCode: Int,
+        action: Int,
+        repeatCount: Int,
+        isInWindowScreensaverActive: Boolean,
+        canOpenFromHomeBack: Boolean = false,
+    ): ScreensaverBackKeyDecision {
+        if (keyCode != KeyEvent.KEYCODE_BACK && keyCode != KeyEvent.KEYCODE_ESCAPE) {
+            return ScreensaverBackKeyDecision.PASS_THROUGH
+        }
+        if (consumedCloseKeyCode == keyCode) {
+            return when (action) {
+                KeyEvent.ACTION_DOWN -> ScreensaverBackKeyDecision.CONSUME_ONLY
+                KeyEvent.ACTION_UP -> {
+                    consumedCloseKeyCode = null
+                    ScreensaverBackKeyDecision.CONSUME_ONLY
+                }
+                else -> ScreensaverBackKeyDecision.PASS_THROUGH
+            }
+        }
+        if (isInWindowScreensaverActive) {
+            return when (action) {
+                KeyEvent.ACTION_DOWN -> {
+                    if (repeatCount == 0) {
+                        consumedCloseKeyCode = keyCode
+                        ScreensaverBackKeyDecision.DISMISS_AND_CONSUME
+                    } else {
+                        ScreensaverBackKeyDecision.CONSUME_ONLY
+                    }
+                }
+                KeyEvent.ACTION_UP -> ScreensaverBackKeyDecision.CONSUME_ONLY
+                else -> ScreensaverBackKeyDecision.PASS_THROUGH
+            }
+        }
+        if (canOpenFromHomeBack) {
+            return when (action) {
+                KeyEvent.ACTION_DOWN -> {
+                    if (repeatCount == 0) {
+                        consumedCloseKeyCode = keyCode
+                        ScreensaverBackKeyDecision.OPEN_AND_CONSUME
+                    } else {
+                        ScreensaverBackKeyDecision.CONSUME_ONLY
+                    }
+                }
+                KeyEvent.ACTION_UP -> ScreensaverBackKeyDecision.CONSUME_ONLY
+                else -> ScreensaverBackKeyDecision.PASS_THROUGH
+            }
+        }
+        return ScreensaverBackKeyDecision.PASS_THROUGH
+    }
+
+    fun reset() {
+        consumedCloseKeyCode = null
     }
 }
 
@@ -1210,6 +1374,7 @@ private fun rememberIsAnyVpnActive(localDnsVpnActive: Boolean): Boolean {
 @Composable
 private fun PureGLauncherShell(
     homeContentFocusRequester: FocusRequester,
+    homeModalRestoreFocusRequester: FocusRequester,
     appsItemRestoreFocusRequester: FocusRequester,
     uiState: LauncherUiState,
     activeDestination: LauncherDestination,
@@ -1307,6 +1472,7 @@ private fun PureGLauncherShell(
     onResetOnboardingFlag: () -> Unit = {},
     onExitSettingsToHome: () -> Unit = {},
     onCustomPhotoInvalid: () -> Unit = {},
+    onCanOpenScreensaverFromHomeBackChanged: (Boolean) -> Unit = {},
 ) {
     val shellContext = LocalContext.current
     val topBarTabFocusRequesters = remember {
@@ -1323,10 +1489,12 @@ private fun PureGLauncherShell(
     val widgetsContentFocusRequester = remember { FocusRequester() }
     val appsFirstFilterFocusRequester = remember { FocusRequester() }
     val homeRightCardFocusRequester = remember { FocusRequester() }
+    val homeWeatherFocusRequester = remember { FocusRequester() }
     val dynamicWallpaper = uiState.dynamicWallpaperUiState
     var homeLocalModalActive by remember { mutableStateOf(false) }
     var appsLocalModalActive by remember { mutableStateOf(false) }
     var isSettingsSubpaneOpen by remember { mutableStateOf(false) }
+    var isMediaIslandExpanded by remember { mutableStateOf(false) }
     val latestDestination by rememberUpdatedState(activeDestination)
 
     LaunchedEffect(activeDestination, isSettingsSubpaneOpen) {
@@ -1343,9 +1511,25 @@ private fun PureGLauncherShell(
 
     LaunchedEffect(homeBackReturnNonce) {
         if (homeBackReturnNonce > 0) {
-            withFrameNanos { }
-            runCatching {
-                topBarTabFocusRequesters.getValue(latestDestination).requestFocus()
+            if (latestDestination == LauncherDestination.HOME) {
+                var focused = false
+                var attempt = 0
+                while (attempt < 6 && !focused) {
+                    withFrameNanos { }
+                    val target = if (uiState.isFavoritesLoaded && uiState.favoriteApps.isNotEmpty()) {
+                        homeContentFocusRequester
+                    } else {
+                        homeWeatherFocusRequester
+                    }
+                    focused = runCatching { target.requestFocus() }.isSuccess
+                    attempt += 1
+                }
+                if (!focused) {
+                    runCatching { homeWeatherFocusRequester.requestFocus() }
+                }
+            } else {
+                withFrameNanos { }
+                runCatching { topBarTabFocusRequesters.getValue(latestDestination).requestFocus() }
             }
         }
     }
@@ -1454,7 +1638,6 @@ private fun PureGLauncherShell(
 
         val hasHomeRightCard = uiState.personalMessageState.activeMessage != null &&
             uiState.personalMessageState.isEnabled
-        val homeWeatherFocusRequester = remember { FocusRequester() }
         val watchNextHasShelves = uiState.watchNextShelves.isNotEmpty()
         val watchNextCanTriggerPermissionGrant = uiState.watchNextData.needsPermissionPrompt &&
             (uiState.watchNextData.canRequestRuntimePermission || uiState.debloatCapability.isCompanionReady)
@@ -1491,6 +1674,31 @@ private fun PureGLauncherShell(
             animationSpec = tween(durationMillis = if (weatherDetailState.isOpen) 180 else 450),
             label = "shell_screensaver_ui_alpha",
         )
+        val blockBackgroundFocus = isScreensaverActive ||
+            weatherDetailState.isOpen ||
+            showHomeCityPicker ||
+            showBannerUpdaterDialog ||
+            hasExternalModalOverlay ||
+            homeLocalModalActive ||
+            appsLocalModalActive
+        val shellAllowsHomeBackOpen = activeDestination == LauncherDestination.HOME &&
+            !isScreensaverActive &&
+            !weatherDetailState.isOpen &&
+            !showHomeCityPicker &&
+            !showBannerUpdaterDialog &&
+            !hasExternalModalOverlay &&
+            !homeLocalModalActive &&
+            !appsLocalModalActive &&
+            uiState.moveModeState == null &&
+            !showUpdateBanner &&
+            !showPostUpdateBanner &&
+            !isMediaIslandExpanded
+        SideEffect {
+            onCanOpenScreensaverFromHomeBackChanged(shellAllowsHomeBackOpen)
+        }
+        DisposableEffect(Unit) {
+            onDispose { onCanOpenScreensaverFromHomeBackChanged(false) }
+        }
         var wasWeatherDetailOpen by remember { mutableStateOf(false) }
         LaunchedEffect(weatherDetailState.isOpen) {
             if (wasWeatherDetailOpen && !weatherDetailState.isOpen && activeDestination == LauncherDestination.HOME) {
@@ -1503,8 +1711,31 @@ private fun PureGLauncherShell(
         LaunchedEffect(isScreensaverActive) {
             if (wasScreensaverActive && !isScreensaverActive) {
                 androidx.compose.runtime.withFrameNanos { }
-                runCatching {
-                    topBarTabFocusRequesters.getValue(activeDestination).requestFocus()
+                when (activeDestination) {
+                    LauncherDestination.HOME -> {
+                        val target = if (uiState.isFavoritesLoaded && uiState.favoriteApps.isNotEmpty()) {
+                            homeContentFocusRequester
+                        } else {
+                            homeWeatherFocusRequester
+                        }
+                        var focused = false
+                        var attempt = 0
+                        while (attempt < 6 && !focused) {
+                            androidx.compose.runtime.withFrameNanos { }
+                            focused = runCatching { target.requestFocus() }.isSuccess
+                            if (!focused) {
+                                delay(16L)
+                            }
+                            attempt += 1
+                        }
+                        if (!focused) {
+                            runCatching { homeWeatherFocusRequester.requestFocus() }
+                        }
+                    }
+                    LauncherDestination.SETTINGS -> Unit // Restaurado pelo próprio SettingsScreen
+                    else -> runCatching {
+                        topBarTabFocusRequesters.getValue(activeDestination).requestFocus()
+                    }
                 }
             }
             wasScreensaverActive = isScreensaverActive
@@ -1512,13 +1743,14 @@ private fun PureGLauncherShell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .focusProperties { canFocus = !blockBackgroundFocus }
                 .graphicsLayer { alpha = shellUiAlpha },
         ) {
             val isEdgeToEdgeWatchNext = activeDestination == LauncherDestination.WATCH_NEXT
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .focusProperties { canFocus = !weatherDetailState.isOpen }
+                    .focusProperties { canFocus = !blockBackgroundFocus }
                     .then(
                         if (isEdgeToEdgeWatchNext) {
                             Modifier
@@ -1559,6 +1791,7 @@ private fun PureGLauncherShell(
                         },
                         topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.HOME),
                         firstFavoriteFocusRequester = homeContentFocusRequester,
+                        restoreFavoriteFocusRequester = homeModalRestoreFocusRequester,
                         topRightCardFocusRequester = homeRightCardFocusRequester,
                         weatherFocusRequester = homeWeatherFocusRequester,
                         onModalOverlayChanged = { homeLocalModalActive = it },
@@ -1578,6 +1811,7 @@ private fun PureGLauncherShell(
                         topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.WATCH_NEXT),
                         firstContentFocusRequester = watchNextContentFocusRequester,
                         topActionsFocusRequester = watchNextActionsFocusRequester,
+                        onExitToHome = onExitSettingsToHome,
                     )
 
                     LauncherDestination.APPS -> AppsScreen(
@@ -1593,6 +1827,7 @@ private fun PureGLauncherShell(
                         topBarFocusRequester = topBarTabFocusRequesters.getValue(LauncherDestination.APPS),
                         restoreItemFocusRequester = appsItemRestoreFocusRequester,
                         onModalOverlayChanged = { appsLocalModalActive = it },
+                        onExitToHome = onExitSettingsToHome,
                     )
 
                     LauncherDestination.SETTINGS -> SettingsScreen(
@@ -1711,6 +1946,25 @@ private fun PureGLauncherShell(
                 hasAvailableUpdateBadge = uiState.startupUpdateNotice.isUpdateAvailable,
                 isSettingsSubpaneOpen = isSettingsSubpaneOpen &&
                     activeDestination == LauncherDestination.SETTINGS,
+                onBackKey = if (
+                    activeDestination != LauncherDestination.HOME &&
+                    !hasExternalModalOverlay &&
+                    !appsLocalModalActive &&
+                    !homeLocalModalActive &&
+                    !isSettingsSubpaneOpen &&
+                    !showUpdateBanner &&
+                    !showBannerUpdaterDialog &&
+                    !weatherDetailState.isOpen &&
+                    !isScreensaverActive
+                ) {
+                    {
+                        onExitSettingsToHome()
+                        true
+                    }
+                } else {
+                    null
+                },
+                onMediaIslandExpandedChanged = { isMediaIslandExpanded = it },
                 onVpnClick = {
                     val vpnApp = uiState.allVisibleApps.firstOrNull { app ->
                         val pkg = app.packageName.lowercase()
@@ -1736,7 +1990,7 @@ private fun PureGLauncherShell(
                 },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .focusProperties { canFocus = !weatherDetailState.isOpen },
+                    .focusProperties { canFocus = !blockBackgroundFocus },
             )
 
             if (

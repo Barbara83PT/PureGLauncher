@@ -94,7 +94,9 @@ class GoogleTvStreamerFixesTest {
         val appsSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/AppsScreen.kt").readText()
         assertTrue(
             "1.ª linha de Aplicações deve subir sempre para o filtro atualmente selecionado",
-            appsSrc.contains("val firstRowUpModifier = if (index < iconMetrics.gridColumns)"),
+            appsSrc.contains("if (index < glassCols)") &&
+                appsSrc.contains("firstFavoriteStripRequester") &&
+                appsSrc.contains("selectedFilterFocusRequester"),
         )
 
         val dreamSrc = appFile("src/main/java/io/pureg/launcher/feature/screensaver/PureGDreamService.kt").readText()

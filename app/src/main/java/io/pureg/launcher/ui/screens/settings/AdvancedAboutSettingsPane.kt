@@ -68,6 +68,7 @@ internal fun AdvancedAboutSettingsPane(
     updaterAnchorFocusRequester: FocusRequester,
     aboutAnchorFocusRequester: FocusRequester,
     donationAnchorFocusRequester: FocusRequester,
+    personalMessageUrlAnchorFocusRequester: FocusRequester? = null,
     onFirstItemPlaced: () -> Unit,
     onMemoryProfileModeChange: (MemoryProfileMode) -> Unit,
     onOpenDebloatSheet: () -> Unit,
@@ -156,6 +157,11 @@ internal fun AdvancedAboutSettingsPane(
                     trailingBadge = if (hasUrl) stringResource(R.string.common_active) else null,
                     showChevron = true,
                     onClick = onOpenPersonalMessageUrlDialog,
+                    modifier = if (personalMessageUrlAnchorFocusRequester != null) {
+                        Modifier.focusRequester(personalMessageUrlAnchorFocusRequester)
+                    } else {
+                        Modifier
+                    },
                 )
             }
             val cacheContext = LocalContext.current

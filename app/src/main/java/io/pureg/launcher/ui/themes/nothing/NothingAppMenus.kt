@@ -106,7 +106,7 @@ internal fun NothingSideSheetPanel(
         ) {
             Column(
                 modifier = modifier
-                    .width(440.dp)
+                    .width(460.dp)
                     .heightIn(max = 470.dp)
                     .then(if (fillMaxSafeHeight) Modifier.fillMaxHeight() else Modifier)
                     .background(scheme.sheetSurface, panelShape)
@@ -118,8 +118,8 @@ internal fun NothingSideSheetPanel(
                             Modifier
                         },
                     )
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -257,14 +257,16 @@ internal fun NothingAppContextMenuSheet(
                     enabled = !ultraLight,
                 )
                 .verticalScroll(scrollState)
-                .padding(horizontal = 6.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             var actionIndex = 1
             NothingMenuRow(
                 label = stringResource(R.string.app_menu_open),
                 iconVector = Icons.Rounded.PlayArrow,
                 code = String.format("%02d", actionIndex++),
+                labelSp = 14,
+                minRowHeight = 38.dp,
                 onClick = onOpenApp,
                 modifier = Modifier.focusRequester(firstActionFocusRequester),
             )
@@ -276,6 +278,8 @@ internal fun NothingAppContextMenuSheet(
                 },
                 iconVector = Icons.Rounded.Star,
                 code = String.format("%02d", actionIndex++),
+                labelSp = 14,
+                minRowHeight = 38.dp,
                 onClick = onToggleFavorite,
             )
             if (showMoveAction) {
@@ -283,6 +287,8 @@ internal fun NothingAppContextMenuSheet(
                     label = stringResource(R.string.app_menu_move),
                     iconRes = R.drawable.ic_move,
                     code = String.format("%02d", actionIndex++),
+                    labelSp = 14,
+                    minRowHeight = 38.dp,
                     onClick = onMove,
                 )
             }
@@ -291,6 +297,8 @@ internal fun NothingAppContextMenuSheet(
                     label = stringResource(R.string.app_menu_move_to_folder),
                     iconRes = R.drawable.ic_folder,
                     code = String.format("%02d", actionIndex++),
+                    labelSp = 14,
+                    minRowHeight = 38.dp,
                     onClick = onMoveToFolder,
                 )
             }
@@ -302,18 +310,24 @@ internal fun NothingAppContextMenuSheet(
                 },
                 iconRes = R.drawable.ic_visibility_off,
                 code = String.format("%02d", actionIndex++),
+                labelSp = 14,
+                minRowHeight = 38.dp,
                 onClick = onToggleHidden,
             )
             NothingMenuRow(
                 label = stringResource(R.string.app_menu_info),
                 iconVector = Icons.Rounded.Settings,
                 code = String.format("%02d", actionIndex++),
+                labelSp = 14,
+                minRowHeight = 38.dp,
                 onClick = onOpenAppInfo,
             )
             NothingMenuRow(
                 label = stringResource(R.string.app_menu_uninstall),
                 iconVector = Icons.Rounded.Delete,
                 code = String.format("%02d", actionIndex),
+                labelSp = 14,
+                minRowHeight = 38.dp,
                 onClick = onUninstall,
             )
         }
@@ -373,7 +387,7 @@ internal fun NothingMenuRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = if (minRowHeight <= 42.dp) 8.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {

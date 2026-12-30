@@ -60,7 +60,8 @@ class Ciclo1NavigationRegressionTest {
         // O rail lateral continua a ser o único caminho CIMA -> TopBar nos 3 temas.
         val glass = read("ui/themes/glass/GlassSettingsScreen.kt")
         val settings = read("ui/screens/SettingsScreen.kt")
-        assertTrue(glass.contains("up = topBarSettingsFocusRequester ?: FocusRequester.Cancel"))
+        assertTrue(glass.contains("topBarSettingsFocusRequester ?: FocusRequester.Cancel"))
+        assertTrue(glass.contains("LocalSettingsCategoryTabsOnTop provides false"))
         assertTrue(settings.contains("topBarSettingsFocusRequester"))
     }
 

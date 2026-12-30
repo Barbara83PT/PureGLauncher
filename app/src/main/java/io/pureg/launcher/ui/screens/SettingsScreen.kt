@@ -46,6 +46,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
@@ -403,16 +408,22 @@ fun SettingsScreen(
     var firstDetailItemPlaced by remember(selectedCategory) { mutableStateOf(false) }
     var isRightPanelFocused by remember { mutableStateOf(false) }
 
-    val categoryFocusRequesters = remember(menuEntryFocusRequester) {
-        SettingsSection.entries.associateWith { category ->
-            if (category == SettingsSection.APPEARANCE && menuEntryFocusRequester != null) {
-                menuEntryFocusRequester
-            } else {
-                FocusRequester()
+    val categoryFocusRequesters = remember {
+        SettingsSection.entries.associateWith { FocusRequester() }
+    }
+    // O requester de descida da TopBar fica SEMPRE anexado à categoria ativa
+    // (rail esquerda em Material/Glass; tabs 01–05 no topo em Nothing),
+    // para que `TopBar ↓` nunca mude de categoria nem salte para as opções.
+    val effectiveCategoryFocusRequesters = remember(selectedCategory, menuEntryFocusRequester) {
+        if (menuEntryFocusRequester == null) {
+            categoryFocusRequesters
+        } else {
+            categoryFocusRequesters.mapValues { (category, requester) ->
+                if (category == selectedCategory) menuEntryFocusRequester else requester
             }
         }
     }
-    val activeCategoryRequester = categoryFocusRequesters.getValue(selectedCategory)
+    val activeCategoryRequester = effectiveCategoryFocusRequesters.getValue(selectedCategory)
     val rightPanelFirstItemRequester = remember(selectedCategory) { FocusRequester() }
     val themeModeFocusRequesters = remember {
         MenuThemeMode.entries.associateWith { FocusRequester() }
@@ -422,6 +433,16 @@ fun SettingsScreen(
     val donationAnchorFocusRequester = remember { FocusRequester() }
     val bridgeAnchorFocusRequester = remember { FocusRequester() }
     val updaterAnchorFocusRequester = remember { FocusRequester() }
+    val customPhotoQrAnchorFocusRequester = remember { FocusRequester() }
+    val cityAnchorFocusRequester = remember { FocusRequester() }
+    val screensaverPreviewAnchorFocusRequester = remember { FocusRequester() }
+    val tmdbAnchorFocusRequester = remember { FocusRequester() }
+    val languageAnchorFocusRequester = remember { FocusRequester() }
+    val homeButtonAnchorFocusRequester = remember { FocusRequester() }
+    val remoteRemapAnchorFocusRequester = remember { FocusRequester() }
+    val restoreStockAnchorFocusRequester = remember { FocusRequester() }
+    val personalMessageUrlAnchorFocusRequester = remember { FocusRequester() }
+    var lastCategoryReturnTarget by remember { mutableStateOf<FocusRequester?>(null) }
     val detailScrollState = rememberScrollState()
 
     val hasModalOpen = externalScreensaverActive ||
@@ -470,11 +491,29 @@ fun SettingsScreen(
         if (hadExternalScreensaverOpen && !externalScreensaverActive) {
             withFrameNanos { }
             withFrameNanos { }
-            isRightPanelFocused = false
-            val restored = runCatching { activeCategoryRequester.requestFocus() }.isSuccess
-            if (!restored) {
-                kotlinx.coroutines.delay(60L)
-                runCatching { activeCategoryRequester.requestFocus() }
+            if (selectedCategory == SettingsSection.BACKGROUND_LOCK) {
+                var restored = runCatching {
+                    screensaverPreviewAnchorFocusRequester.requestFocus()
+                }.isSuccess
+                if (!restored) {
+                    kotlinx.coroutines.delay(60L)
+                    restored = runCatching {
+                        screensaverPreviewAnchorFocusRequester.requestFocus()
+                    }.isSuccess
+                }
+                if (restored) {
+                    isRightPanelFocused = true
+                } else {
+                    isRightPanelFocused = false
+                    runCatching { activeCategoryRequester.requestFocus() }
+                }
+            } else {
+                isRightPanelFocused = false
+                val restored = runCatching { activeCategoryRequester.requestFocus() }.isSuccess
+                if (!restored) {
+                    kotlinx.coroutines.delay(60L)
+                    runCatching { activeCategoryRequester.requestFocus() }
+                }
             }
         }
         hadExternalScreensaverOpen = externalScreensaverActive
@@ -529,22 +568,36 @@ fun SettingsScreen(
         if (hadCategoryReturnModalOpen && !hasCategoryReturnModalOpen) {
             withFrameNanos { }
             withFrameNanos { }
-            isRightPanelFocused = false
-            val restored = runCatching { activeCategoryRequester.requestFocus() }.isSuccess
-            if (!restored) {
-                kotlinx.coroutines.delay(60L)
-                runCatching { activeCategoryRequester.requestFocus() }
+            val anchor = lastCategoryReturnTarget
+            val restoredAnchor = anchor != null && runCatching { anchor.requestFocus() }.isSuccess
+            if (restoredAnchor) {
+                isRightPanelFocused = true
+            } else {
+                isRightPanelFocused = false
+                val restored = runCatching { activeCategoryRequester.requestFocus() }.isSuccess
+                if (!restored) {
+                    kotlinx.coroutines.delay(60L)
+                    runCatching { activeCategoryRequester.requestFocus() }
+                }
             }
+            lastCategoryReturnTarget = null
         }
         hadCategoryReturnModalOpen = hasCategoryReturnModalOpen
     }
 
     // Política determinística de BACK em 2 passos:
     // - Com subpainel inline (Atualizações) aberto, o próprio subpainel consome BACK e devolve foco ao cartão;
-    // - Foco no painel direito -> 1.º BACK devolve o foco à categoria ativa na sidebar;
+    // - Foco no painel direito -> 1.º BACK devolve o foco à categoria ativa na sidebar/tab;
     // - Foco na sidebar, barra superior ou perdido após troca de tema -> fecha imediatamente para HOME.
-    BackHandler(enabled = !hasModalOpen && !showInlineUpdaterPane) {
-        when (
+    // Intercepta também KEYCODE_BACK em `onPreviewKeyEvent` para impedir que o Android 14 (API 34)
+    // limpe apenas o foco (`focused=[]`) no 1.º toque antes do `BackHandler` disparar.
+    var lastBackHandledUptimeMs by remember { mutableStateOf(0L) }
+    var consumedBackDown by remember { mutableStateOf(false) }
+
+    fun handleSettingsBack(): Boolean {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastBackHandledUptimeMs in 0L..120L) return true
+        return when (
             SettingsBackPolicy.resolve(
                 isRightPanelFocused = isRightPanelFocused,
                 hasModalOpen = hasModalOpen,
@@ -552,15 +605,47 @@ fun SettingsScreen(
             )
         ) {
             SettingsBackAction.FocusSidebar -> {
+                lastBackHandledUptimeMs = now
                 isRightPanelFocused = false
                 runCatching { activeCategoryRequester.requestFocus() }
+                true
             }
             SettingsBackAction.ExitToHome -> {
+                lastBackHandledUptimeMs = now
                 isRightPanelFocused = false
                 onExitToHome()
+                true
             }
-            null -> Unit
+            null -> false
         }
+    }
+
+    val settingsBackPreviewModifier = Modifier.onPreviewKeyEvent { keyEvent ->
+        if (hasModalOpen || showInlineUpdaterPane) return@onPreviewKeyEvent false
+        val isBackKey = keyEvent.key == Key.Back || keyEvent.key == Key.Escape ||
+            keyEvent.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_BACK
+        if (!isBackKey) return@onPreviewKeyEvent false
+        when (keyEvent.type) {
+            KeyEventType.KeyDown -> {
+                if (keyEvent.nativeKeyEvent.repeatCount == 0) {
+                    consumedBackDown = handleSettingsBack()
+                }
+                consumedBackDown
+            }
+            KeyEventType.KeyUp -> {
+                if (consumedBackDown) {
+                    consumedBackDown = false
+                    true
+                } else {
+                    false
+                }
+            }
+            else -> false
+        }
+    }
+
+    BackHandler(enabled = !hasModalOpen && !showInlineUpdaterPane) {
+        handleSettingsBack()
     }
 
     LaunchedEffect(selectedCategory) {
@@ -596,7 +681,16 @@ fun SettingsScreen(
 
     LaunchedEffect(Unit) {
         if (uiState.settingsNavigationTarget == null) {
-            runCatching { categoryFocusRequesters.getValue(selectedCategory).requestFocus() }
+            withFrameNanos { }
+            val focused = runCatching {
+                effectiveCategoryFocusRequesters.getValue(selectedCategory).requestFocus()
+            }.isSuccess
+            if (!focused) {
+                withFrameNanos { }
+                runCatching {
+                    effectiveCategoryFocusRequesters.getValue(selectedCategory).requestFocus()
+                }
+            }
         }
     }
 
@@ -618,7 +712,7 @@ fun SettingsScreen(
             selectedCategory = resolvedSection
             pendingMoveRightToPanel = target.focusDetailPanel || target.openAboutModal
             pendingFocusAboutAnchor = target.openAboutModal
-            runCatching { categoryFocusRequesters.getValue(resolvedSection).requestFocus() }
+            runCatching { effectiveCategoryFocusRequesters.getValue(resolvedSection).requestFocus() }
         }
         onConsumeSettingsNavigationTarget()
     }
@@ -689,6 +783,9 @@ fun SettingsScreen(
                                 onWallpaperSourceModeChange = onWallpaperSourceModeChange,
                                 onSkyMotionModeChange = onSkyMotionModeChange,
                                 onOpenCustomPhotoQrDialog = { showCustomPhotoQrDialog = true },
+                                customPhotoQrAnchorFocusRequester = customPhotoQrAnchorFocusRequester,
+                                cityAnchorFocusRequester = cityAnchorFocusRequester,
+                                screensaverPreviewAnchorFocusRequester = screensaverPreviewAnchorFocusRequester,
                                 onPickCustomPhotoLocal = {
                                     try {
                                         openCustomPhotoDocumentLauncher.launch(arrayOf("image/*"))
@@ -734,6 +831,7 @@ fun SettingsScreen(
                                 onWatchNextServiceToggle = onWatchNextServiceToggle,
                                 onOpenTmdbTokenDialog = { showTmdbTokenDialog = true },
                                 onTmdbEnrichmentEnabled = onTmdbEnrichmentEnabled,
+                                tmdbAnchorFocusRequester = tmdbAnchorFocusRequester,
                             )
 
                             SettingsSection.GENERAL_SYSTEM -> GeneralSystemSettingsPane(
@@ -742,16 +840,27 @@ fun SettingsScreen(
                                 activeCategoryRequester = activeCategoryRequester,
                                 onFirstItemPlaced = { firstDetailItemPlaced = true },
                                 onOpenLanguageDialog = { showLanguageDialog = true },
-                                onOpenHomeButtonDialog = { showHomeButtonDialog = true },
+                                onOpenHomeButtonDialog = {
+                                    lastCategoryReturnTarget = homeButtonAnchorFocusRequester
+                                    showHomeButtonDialog = true
+                                },
                                 onOpenRemoteRemapDialog = { showRemoteRemapDialog = true },
-                                onOpenRestoreStockDialog = { showRestoreStockDialog = true },
+                                onOpenRestoreStockDialog = {
+                                    lastCategoryReturnTarget = restoreStockAnchorFocusRequester
+                                    showRestoreStockDialog = true
+                                },
                                 onActionUnavailable = onActionUnavailable,
+                                languageAnchorFocusRequester = languageAnchorFocusRequester,
+                                homeButtonAnchorFocusRequester = homeButtonAnchorFocusRequester,
+                                remoteRemapAnchorFocusRequester = remoteRemapAnchorFocusRequester,
+                                restoreStockAnchorFocusRequester = restoreStockAnchorFocusRequester,
                             )
 
-                            SettingsSection.ADVANCED_ABOUT -> Box(
+                            SettingsSection.ADVANCED_ABOUT -> Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .focusGroup(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 if (
                                     BuildConfig.ENABLE_GITHUB_UPDATER &&
@@ -773,9 +882,7 @@ fun SettingsScreen(
                                             }
                                         },
                                         onClose = {
-                                            runCatching { activeCategoryRequester.requestFocus() }
-                                            pendingInlinePaneFocus = false
-                                            showInlineUpdaterPane = false
+                                            closeInlineUpdaterPane()
                                         },
                                     )
                                 } else {
@@ -791,6 +898,7 @@ fun SettingsScreen(
                                         updaterAnchorFocusRequester = updaterAnchorFocusRequester,
                                         aboutAnchorFocusRequester = aboutAnchorFocusRequester,
                                         donationAnchorFocusRequester = donationAnchorFocusRequester,
+                                        personalMessageUrlAnchorFocusRequester = personalMessageUrlAnchorFocusRequester,
                                         onFirstItemPlaced = { firstDetailItemPlaced = true },
                                         onMemoryProfileModeChange = onMemoryProfileModeChange,
                                         onOpenDebloatSheet = {
@@ -801,7 +909,6 @@ fun SettingsScreen(
                                         onPersonalMessageEnabledToggle = onPersonalMessageEnabledToggle,
                                         onOpenPersonalMessageUrlDialog = { showPersonalMessageUrlDialog = true },
                                         onOpenUpdaterDialog = {
-                                            runCatching { activeCategoryRequester.requestFocus() }
                                             pendingInlinePaneFocus = true
                                             settingsSubpaneGuardActive = true
                                             onSettingsSubpaneActiveChanged(true)
@@ -831,7 +938,7 @@ fun SettingsScreen(
         MaterialSettingsSplitView(
             categories = visibleCategories,
             selectedCategory = selectedCategory,
-            categoryFocusRequesters = categoryFocusRequesters,
+            categoryFocusRequesters = effectiveCategoryFocusRequesters,
             topBarSettingsFocusRequester = topBarSettingsFocusRequester,
             activeCategoryRequester = activeCategoryRequester,
             rightPanelFirstItemRequester = rightPanelFirstItemRequester,
@@ -865,11 +972,14 @@ fun SettingsScreen(
                     onActionUnavailable()
                 }
             },
-            modifier = modifier,
+            isInlineSubpaneOpen = showInlineUpdaterPane || showDebloatSheet,
+            modifier = modifier.then(settingsBackPreviewModifier),
         ) {
             CompositionLocalProvider(
                 LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester,
                 LocalSettingsActiveCategoryFocusRequester provides activeCategoryRequester,
+                LocalSettingsCategoryTabsOnTop provides false,
+                LocalSettingsInlineSubpaneOpen provides (showInlineUpdaterPane || showDebloatSheet),
             ) {
                 settingsPaneContent()
             }
@@ -882,7 +992,7 @@ fun SettingsScreen(
             editionLabel = editionLabel,
             categories = visibleCategories,
             selectedCategory = selectedCategory,
-            categoryFocusRequesters = categoryFocusRequesters,
+            categoryFocusRequesters = effectiveCategoryFocusRequesters,
             topBarSettingsFocusRequester = topBarSettingsFocusRequester,
             activeCategoryRequester = activeCategoryRequester,
             rightPanelFirstItemRequester = rightPanelFirstItemRequester,
@@ -916,12 +1026,14 @@ fun SettingsScreen(
                     onActionUnavailable()
                 }
             },
-            isInlineSubpaneOpen = showInlineUpdaterPane,
-            modifier = modifier,
+            isInlineSubpaneOpen = showInlineUpdaterPane || showDebloatSheet,
+            modifier = modifier.then(settingsBackPreviewModifier),
         ) {
             CompositionLocalProvider(
                 LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester,
                 LocalSettingsActiveCategoryFocusRequester provides activeCategoryRequester,
+                LocalSettingsCategoryTabsOnTop provides false,
+                LocalSettingsInlineSubpaneOpen provides (showInlineUpdaterPane || showDebloatSheet),
             ) {
                 settingsPaneContent()
             }
@@ -931,7 +1043,7 @@ fun SettingsScreen(
         NothingSettingsScreen(
             categories = visibleCategories,
             selectedCategory = selectedCategory,
-            categoryFocusRequesters = categoryFocusRequesters,
+            categoryFocusRequesters = effectiveCategoryFocusRequesters,
             topBarSettingsFocusRequester = topBarSettingsFocusRequester,
             activeCategoryRequester = activeCategoryRequester,
             rightPanelFirstItemRequester = rightPanelFirstItemRequester,
@@ -965,12 +1077,14 @@ fun SettingsScreen(
                     onActionUnavailable()
                 }
             },
-            isInlineSubpaneOpen = showInlineUpdaterPane,
-            modifier = modifier,
+            isInlineSubpaneOpen = showInlineUpdaterPane || showDebloatSheet,
+            modifier = modifier.then(settingsBackPreviewModifier),
         ) {
             CompositionLocalProvider(
                 LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester,
                 LocalSettingsActiveCategoryFocusRequester provides activeCategoryRequester,
+                LocalSettingsCategoryTabsOnTop provides true,
+                LocalSettingsInlineSubpaneOpen provides (showInlineUpdaterPane || showDebloatSheet),
             ) {
                 settingsPaneContent()
             }
@@ -980,7 +1094,7 @@ fun SettingsScreen(
     if (showPrivacyPolicyDialog) {
         PrivacyPolicyDialog(
             onDismiss = { showPrivacyPolicyDialog = false },
-            onClosedFocusRequester = activeCategoryRequester,
+            onClosedFocusRequester = aboutAnchorFocusRequester,
         )
     }
 
@@ -1006,7 +1120,6 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_acc_debloat_title),
                 subtitle = bridgeSubtitle,
                 onDismiss = {
-                    runCatching { activeCategoryRequester.requestFocus() }
                     showDebloatSheet = false
                 },
                 fillMaxSafeHeight = true,
@@ -1019,7 +1132,10 @@ fun SettingsScreen(
                             .fillMaxWidth(),
                         firstItemFocusRequester = debloatFirstFocus,
                         backToLeftFocusRequester = FocusRequester.Cancel,
-                        onOpenCompanion = { showCompanionOverlay = true },
+                        onOpenCompanion = {
+                            lastCategoryReturnTarget = bridgeAnchorFocusRequester
+                            showCompanionOverlay = true
+                        },
                         onSystemPermissionUpdated = onRefreshSystemModules,
                         onFirstItemPlaced = { debloatFirstItemPlaced = true },
                         themeModeName = uiState.glassDayNightMode.storedValue,
@@ -1033,8 +1149,9 @@ fun SettingsScreen(
             GlassOverlayCardShell(
                 title = stringResource(R.string.settings_acc_debloat_title),
                 subtitle = bridgeSubtitle,
+                panelWidth = 500.dp,
+                panelMaxWidth = 520.dp,
                 onDismiss = {
-                    runCatching { activeCategoryRequester.requestFocus() }
                     showDebloatSheet = false
                 },
                 fillMaxSafeHeight = true,
@@ -1047,7 +1164,10 @@ fun SettingsScreen(
                             .fillMaxWidth(),
                         firstItemFocusRequester = debloatFirstFocus,
                         backToLeftFocusRequester = FocusRequester.Cancel,
-                        onOpenCompanion = { showCompanionOverlay = true },
+                        onOpenCompanion = {
+                            lastCategoryReturnTarget = bridgeAnchorFocusRequester
+                            showCompanionOverlay = true
+                        },
                         onSystemPermissionUpdated = onRefreshSystemModules,
                         onFirstItemPlaced = { debloatFirstItemPlaced = true },
                         themeModeName = uiState.glassDayNightMode.storedValue,
@@ -1061,7 +1181,6 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_acc_debloat_title),
             subtitle = bridgeSubtitle,
             onDismiss = {
-                runCatching { activeCategoryRequester.requestFocus() }
                 showDebloatSheet = false
             },
             fillMaxSafeHeight = true,
@@ -1099,7 +1218,11 @@ fun SettingsScreen(
                     Toast.LENGTH_SHORT,
                 ).show()
             },
-            onClosedFocusRequester = activeCategoryRequester,
+            onClosedFocusRequester = if (uiState.dynamicWallpaperUiState.sourceMode == WallpaperSourceMode.CUSTOM_PHOTO) {
+                customPhotoQrAnchorFocusRequester
+            } else {
+                activeCategoryRequester
+            },
         )
     }
 
@@ -1122,14 +1245,14 @@ fun SettingsScreen(
                 onDynamicWallpaperClearCitySearch()
                 showWeatherDialog = false
             },
-            onClosedFocusRequester = activeCategoryRequester,
+            onClosedFocusRequester = cityAnchorFocusRequester,
         )
     }
 
     if (showPersonalMessageUrlDialog) {
         PersonalMessageUrlDialog(
             currentUrl = personalMessageState.feedUrl,
-            onClosedFocusRequester = activeCategoryRequester,
+            onClosedFocusRequester = personalMessageUrlAnchorFocusRequester,
             onDismiss = { showPersonalMessageUrlDialog = false },
             onSaveUrl = { normalizedUrl ->
                 if (normalizedUrl.isNotBlank()) {
@@ -1149,7 +1272,7 @@ fun SettingsScreen(
                 showLanguageDialog = false
             },
             onDismiss = { showLanguageDialog = false },
-            onClosedFocusRequester = activeCategoryRequester,
+            onClosedFocusRequester = languageAnchorFocusRequester,
         )
     }
 
@@ -1157,7 +1280,7 @@ fun SettingsScreen(
         RemoteRemapDialog(
             installedApps = uiState.allVisibleApps,
             isAccessibilityEnabled = uiState.homeButtonConfig.isServiceEnabledInSystem,
-            onClosedFocusRequester = activeCategoryRequester,
+            onClosedFocusRequester = remoteRemapAnchorFocusRequester,
             onOpenAccessibilitySettings = {
                 onAccessibilityDisclosureAccepted()
                 if (!SystemIntentHelper.openAccessibilitySettings(context)) {
@@ -1166,7 +1289,6 @@ fun SettingsScreen(
             },
             onDismiss = {
                 showRemoteRemapDialog = false
-                isRightPanelFocused = false
             },
             onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
         )
@@ -1188,10 +1310,12 @@ fun SettingsScreen(
                     onActionUnavailable()
                 }
             },
-            onOpenCompanion = { showCompanionOverlay = true },
+            onOpenCompanion = {
+                lastCategoryReturnTarget = homeButtonAnchorFocusRequester
+                showCompanionOverlay = true
+            },
             onDismiss = {
                 showHomeButtonDialog = false
-                isRightPanelFocused = false
             },
             onDontShowAgain = null,
             onAccessibilityDisclosureDeclined = onAccessibilityDisclosureDeclined,
@@ -1202,7 +1326,6 @@ fun SettingsScreen(
         debloatFeatureProvider.CompanionOverlay(
             onDismiss = {
                 showCompanionOverlay = false
-                isRightPanelFocused = false
             },
             onSystemPermissionUpdated = onRefreshSystemModules,
             themeModeName = uiState.glassDayNightMode.storedValue,
@@ -1215,7 +1338,6 @@ fun SettingsScreen(
         debloatFeatureProvider.RestoreStockLauncherDialog(
             onDismiss = {
                 showRestoreStockDialog = false
-                isRightPanelFocused = false
             },
             onFallbackToSystemPicker = onRestoreStockLauncher,
         )
@@ -1229,7 +1351,7 @@ fun SettingsScreen(
                 showTmdbTokenDialog = false
             },
             onDismiss = { showTmdbTokenDialog = false },
-            onClosedFocusRequester = activeCategoryRequester,
+            onClosedFocusRequester = tmdbAnchorFocusRequester,
         )
     }
 }

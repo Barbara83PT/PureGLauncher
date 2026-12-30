@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +47,7 @@ import androidx.tv.material3.Text
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.InstalledApp
+import io.pureg.launcher.ui.components.DpadConfirmKeyGuard
 import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.glass.PureGSideSheet
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
@@ -69,6 +71,7 @@ fun MaterialAppInfoSheet(
 ) {
     val scheme = LocalPureGVisualScheme.current
     val firstFocus = remember(app.packageName) { FocusRequester() }
+    val confirmKeyGuard = remember(app.packageName) { DpadConfirmKeyGuard() }
     var confirmingUninstall by remember(app.packageName) { mutableStateOf(false) }
 
     LaunchedEffect(app.packageName, confirmingUninstall) {
@@ -100,6 +103,7 @@ fun MaterialAppInfoSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent)
                 .verticalFadingEdges(
                     topHeight = if (infoScrollState.canScrollBackward) 12.dp else 0.dp,
                     bottomHeight = if (infoScrollState.canScrollForward) 16.dp else 0.dp,

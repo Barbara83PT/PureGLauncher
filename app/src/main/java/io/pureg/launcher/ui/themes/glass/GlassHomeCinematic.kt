@@ -107,6 +107,8 @@ fun GlassHomeClockBlock(
         scheme.hudSurfaceFocused.copy(alpha = 0.65f)
     }
 
+    // Glass (ideia2 · Cinema Horizontal): metade superior do céu 100% livre para Sol/Lua;
+    // relógio 58.sp Wix Madefor, data, tempo e Lua numa linha horizontal limpa logo acima da doca.
     Surface(
         onClick = onClick,
         modifier = modifier,
@@ -121,42 +123,46 @@ fun GlassHomeClockBlock(
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border.None,
-            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = shape),
+            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = shape),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+        val useDayClockPlate = scheme.isDay
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            val useDayClockPlate = scheme.isDay
-            Column(
+            Row(
                 modifier = if (useDayClockPlate) {
                     Modifier
                         .glassTvOsSurface(
                             tokens = tokens,
-                            cornerRadius = GlassTvOsDimensions.panelRadius,
+                            cornerRadius = 999.dp,
                             ultraLight = ultraLight,
                             baseColor = tokens.pillBg,
                         )
-                        .padding(horizontal = 22.dp, vertical = 14.dp)
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
                 } else {
                     Modifier
                 },
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     text = timeText,
                     style = MaterialTheme.typography.displaySmall.copy(
                         fontFamily = scheme.displayFont,
                         fontFeatureSettings = "tnum",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 48.sp,
-                        lineHeight = 52.sp,
-                        letterSpacing = (-1).sp,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 58.sp,
+                        lineHeight = 60.sp,
+                        letterSpacing = (-1.2).sp,
                         shadow = if (useDayClockPlate) null else textShadow,
                     ),
                     color = if (useDayClockPlate) tokens.text else inkColor,
+                    maxLines = 1,
+                    softWrap = false,
                 )
                 if (dateLine.isNotBlank()) {
                     Text(
@@ -169,17 +175,19 @@ fun GlassHomeClockBlock(
                         ),
                         color = if (useDayClockPlate) tokens.textMuted else inkColor.copy(alpha = 0.88f),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
             Row(
-                modifier = Modifier.glassTvOsSurface(
-                    tokens = tokens,
-                    cornerRadius = 999.dp,
-                    ultraLight = ultraLight,
-                    baseColor = tokens.pillBg,
-                ).padding(horizontal = 16.dp, vertical = 6.dp),
+                modifier = Modifier
+                    .glassTvOsSurface(
+                        tokens = tokens,
+                        cornerRadius = 999.dp,
+                        ultraLight = ultraLight,
+                        baseColor = tokens.pillBg,
+                    )
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -193,12 +201,12 @@ fun GlassHomeClockBlock(
                     text = weatherCompact,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = scheme.bodyFont,
-                        fontSize = 15.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                     ),
                     color = tokens.text,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 if (moonInfo != null) {
                     Text(
@@ -226,7 +234,7 @@ fun GlassHomeClockBlock(
                         ),
                         color = tokens.textMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -258,6 +266,10 @@ fun GlassHomeDock(
     modifier: Modifier = Modifier,
     topBarFocusRequester: FocusRequester? = null,
     firstFavoriteFocusRequester: FocusRequester? = null,
+    restoreFavoriteFocusRequester: FocusRequester? = null,
+    restoreFavoritePackage: String? = null,
+    manageFavoritesFocusRequester: FocusRequester? = null,
+    onFavoriteFocused: (String) -> Unit = {},
     topRightCardFocusRequester: FocusRequester? = null,
     weatherFocusRequester: FocusRequester? = null,
     hasTopRightCard: Boolean = false,
@@ -372,7 +384,7 @@ fun GlassHomeDock(
                                     onFinishMove = onFinishMoveMode,
                                     showLabel = showLabels,
                                     labelColorOverride = tokens.text,
-                                    focusedLabelColorOverride = tokens.focusText,
+                                    focusedLabelColorOverride = tokens.text,
                                     surfaceModifier = Modifier
                                         .then(
                                             if (index == firstVisibleFavoriteIndex && firstFavoriteFocusRequester != null) {
@@ -381,6 +393,14 @@ fun GlassHomeDock(
                                                 Modifier
                                             },
                                         )
+                                        .then(
+                                            if (restoreFavoriteFocusRequester != null && app.packageName == restoreFavoritePackage) {
+                                                Modifier.focusRequester(restoreFavoriteFocusRequester)
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
+                                        .onFocusChanged { if (it.isFocused) onFavoriteFocused(app.packageName) }
                                         .focusProperties {
                                             if (upTarget != null) {
                                                 up = upTarget
@@ -410,7 +430,15 @@ fun GlassHomeDock(
                                         iconMetrics = iconMetrics,
                                         showLabels = showLabels,
                                         onClick = onBrowseApps,
-                                        modifier = Modifier.focusProperties {
+                                        modifier = Modifier
+                                            .then(
+                                                if (manageFavoritesFocusRequester != null) {
+                                                    Modifier.focusRequester(manageFavoritesFocusRequester)
+                                                } else {
+                                                    Modifier
+                                                },
+                                            )
+                                            .focusProperties {
                                             if (manageUpTarget != null) {
                                                 up = manageUpTarget
                                             }

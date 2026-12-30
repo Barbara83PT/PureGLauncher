@@ -20,13 +20,14 @@ class NothingVisualRefinementContractTest {
     }
 
     @Test
-    fun `Continuar a Ver Nothing aplica Split Editorial 42_58 com lista indexada e barra D71921`() {
+    fun `Continuar a Ver Nothing aplica Split Editorial 42_58 sem botao Retomar e com lista indexada`() {
         val src = appFile("src/main/java/io/pureg/launcher/ui/themes/nothing/NothingWatchNext.kt").readText()
         assertTrue(src.contains("weight(0.42f)"))
         assertTrue(src.contains("weight(0.58f)"))
-        assertTrue(src.contains("R.string.watch_next_resume_button"))
+        assertTrue(src.contains("aspectRatio(16f / 9f)"))
         assertTrue(src.contains("verticalFadingEdges"))
         assertTrue(src.contains("String.format(\"%02d\", itemIdx + 1)"))
+        assertTrue(!src.contains("R.string.watch_next_resume_button"))
     }
 
     @Test

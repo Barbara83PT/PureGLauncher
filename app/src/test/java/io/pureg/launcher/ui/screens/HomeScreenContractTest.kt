@@ -55,7 +55,9 @@ class HomeScreenContractTest {
         val topBarSrc = appFile("src/main/java/io/pureg/launcher/ui/navigation/TopNavigationBar.kt").readText()
         assertTrue(topBarSrc.contains(".height(56.dp)"))
         assertTrue(topBarSrc.contains("drawWithCache"))
-        assertTrue(topBarSrc.contains(".size(40.dp)"))
+        assertTrue(topBarSrc.contains("isMaterialCluster -> 40.dp"))
+        assertTrue(topBarSrc.contains("isNothing -> 38.dp"))
+        assertTrue(topBarSrc.contains(".size(btnSize)"))
         assertFalse("TopNavigationBar não deve ter Color(0x...) literal", topBarSrc.contains("Color(0x"))
         assertFalse("TopNavigationBar não deve ter leftSpacerWeight assimétrico", topBarSrc.contains("leftSpacerWeight"))
         assertTrue("Material alinha abas ao Start com Spacer(weight(1f))", topBarSrc.contains("if (scheme.profile.isMaterial)") && topBarSrc.contains("Spacer(modifier = Modifier.weight(1f))"))
@@ -91,6 +93,44 @@ class HomeScreenContractTest {
         assertTrue(
             "Badge Mobile deve aparecer só quando focado",
             iconCardSrc.contains("isFocused && !isBeingMoved && !app.hasLeanbackLauncher"),
+        )
+    }
+
+    @Test
+    fun `caixa de mensagens mantem frase apenas na janela e alterna envelope vermelho fechado para verde aberto`() {
+        val homeSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/HomeScreen.kt").readText()
+        val pillStart = homeSrc.indexOf("private fun HomeCompactMessagePill(")
+        assertTrue("HomeCompactMessagePill deve existir", pillStart >= 0)
+        val pillEnd = homeSrc.indexOf("@Composable\nprivate fun formatWeatherCompact", pillStart)
+        val pillBody = homeSrc.substring(pillStart, pillEnd)
+
+        assertFalse("Cartão fechado no Início não deve mostrar message.messageText", pillBody.contains("message.messageText"))
+        assertTrue("Cartão no Início deve mostrar apenas message.promptText", pillBody.contains("message.promptText"))
+        assertTrue("Deve usar envelope aberto quando lido", pillBody.contains("R.drawable.ic_message_envelope_open"))
+        assertTrue("Deve usar envelope fechado quando não lido", pillBody.contains("R.drawable.ic_message_envelope"))
+        assertTrue("Deve aplicar verde para aberto e vermelho para fechado", pillBody.contains("0xFF22C55E") && pillBody.contains("0xFFEF4444"))
+        assertTrue(
+            "Clique na mensagem no Início deve abrir sempre a janela de leitura",
+            homeSrc.contains("readerDialogMessage = msg\n                if (!personalMessageState.isRevealed)"),
+        )
+
+        val dialogsSrc = appFile("src/main/java/io/pureg/launcher/ui/components/PersonalMessageDialogs.kt").readText()
+        assertTrue(
+            "Janela de leitura aberta deve usar envelope aberto verde",
+            dialogsSrc.contains("R.drawable.ic_message_envelope_open") && dialogsSrc.contains("0xFF22C55E"),
+        )
+
+        val materialSettings = appFile("src/main/java/io/pureg/launcher/ui/themes/material/MaterialSettingsScreen.kt").readText()
+        val glassSettings = appFile("src/main/java/io/pureg/launcher/ui/themes/glass/GlassSettingsScreen.kt").readText()
+        assertTrue(
+            "Material Settings rail usa debounce >= 350 ms e confirmNow no OK",
+            materialSettings.contains("MATERIAL_SETTINGS_CATEGORY_DEBOUNCE_MS = 350L") &&
+                materialSettings.contains("categoryDebouncer.confirmNow { onSelectCategory(category) }"),
+        )
+        assertTrue(
+            "Glass Settings rail usa debounce >= 350 ms e confirmNow no OK",
+            glassSettings.contains("GLASS_SETTINGS_CATEGORY_DEBOUNCE_MS = 350L") &&
+                glassSettings.contains("categoryDebouncer.confirmNow { onSelectCategory(category) }"),
         )
     }
 }

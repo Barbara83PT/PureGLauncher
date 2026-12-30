@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +46,7 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
+import io.pureg.launcher.ui.components.DpadConfirmKeyGuard
 import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.InstalledApp
@@ -76,6 +78,7 @@ internal fun NothingAppInfoSheet(
     val tokens = rememberNothingDotTokens()
     val panelShape = nothingPanelShape(scheme)
     val firstFocus = remember(app.packageName) { FocusRequester() }
+    val confirmKeyGuard = remember(app.packageName) { DpadConfirmKeyGuard() }
     var confirmingUninstall by remember(app.packageName) { mutableStateOf(false) }
 
     fun close() {
@@ -117,6 +120,7 @@ internal fun NothingAppInfoSheet(
                     .heightIn(max = 470.dp)
                     .background(scheme.sheetSurface, panelShape)
                     .border(1.dp, scheme.sheetBorder, panelShape)
+                    .onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent)
                     .padding(horizontal = 24.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -236,9 +240,10 @@ internal fun NothingAppInfoSheet(
                         ) {
                             NothingMenuRow(
                                 label = stringResource(R.string.app_info_open),
+                                code = "01",
                                 onClick = onOpenApp,
-                                labelSp = 15,
-                                minRowHeight = 56.dp,
+                                labelSp = 14,
+                                minRowHeight = 44.dp,
                                 modifier = Modifier.focusRequester(firstFocus),
                             )
                             NothingMenuRow(
@@ -247,9 +252,10 @@ internal fun NothingAppInfoSheet(
                                 } else {
                                     stringResource(R.string.app_info_favorite_add)
                                 },
+                                code = "02",
                                 onClick = onToggleFavorite,
-                                labelSp = 15,
-                                minRowHeight = 56.dp,
+                                labelSp = 14,
+                                minRowHeight = 44.dp,
                             )
                             NothingMenuRow(
                                 label = if (app.isHidden) {
@@ -257,22 +263,25 @@ internal fun NothingAppInfoSheet(
                                 } else {
                                     stringResource(R.string.app_info_hide)
                                 },
+                                code = "03",
                                 onClick = onToggleHidden,
-                                labelSp = 15,
-                                minRowHeight = 56.dp,
+                                labelSp = 14,
+                                minRowHeight = 44.dp,
                             )
                             NothingMenuRow(
                                 label = stringResource(R.string.app_info_system),
+                                code = "04",
                                 onClick = onOpenSystemInfo,
-                                labelSp = 15,
-                                minRowHeight = 56.dp,
+                                labelSp = 14,
+                                minRowHeight = 44.dp,
                             )
                             if (!app.isSystemApp) {
                                 NothingMenuRow(
                                     label = stringResource(R.string.app_info_uninstall),
+                                    code = "05",
                                     onClick = { confirmingUninstall = true },
-                                    labelSp = 15,
-                                    minRowHeight = 56.dp,
+                                    labelSp = 14,
+                                    minRowHeight = 44.dp,
                                 )
                             }
                         }

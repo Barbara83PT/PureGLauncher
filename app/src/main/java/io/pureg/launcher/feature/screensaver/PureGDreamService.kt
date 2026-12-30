@@ -18,7 +18,9 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.service.dreams.DreamService
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -69,8 +71,10 @@ import io.pureg.launcher.feature.wallpaper.ui.resolveSkyPalette
 import io.pureg.launcher.feature.wallpaper.ui.resolveSkyPhaseBlend
 import io.pureg.launcher.feature.wallpaper.ui.resolveSolarWindowSpec
 import io.pureg.launcher.feature.wallpaper.ui.resolveWeatherPhotoOverlays
+import io.pureg.launcher.feature.weather.MoonPhaseCalculator
 import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.components.WeatherGlyphKind
+import io.pureg.launcher.ui.components.formatGlassAmbientWeatherSubtitle
 import io.pureg.launcher.ui.components.resolveAmbientPillMaxWidthsDp
 import io.pureg.launcher.ui.components.resolveAmbientScreensaverStyle
 import io.pureg.launcher.ui.components.resolveWeatherGlyphKind
@@ -128,6 +132,7 @@ class PureGDreamService : DreamService() {
     private var lastWeatherSyncAttemptMillis: Long = 0L
 
     private var wallpaperImage: ImageView? = null
+    private var materialRadialScrimView: View? = null
     private var clockPlaque: LinearLayout? = null
     private var clockText: TextView? = null
     private var weekdayText: TextView? = null
@@ -137,11 +142,50 @@ class PureGDreamService : DreamService() {
     private var weatherText: TextView? = null
     private var latestWeatherCondition: CoreWeatherCondition = CoreWeatherCondition.CLEAR
     private var latestWeatherIsNight: Boolean = false
+    private var latestWeatherTempCond: String? = null
+    private var latestShowWeekday: Boolean = true
     private var lastWeatherIconKey: Triple<PureGDesignProfile, WeatherGlyphKind, Int>? = null
     private var nowPlayingContainer: LinearLayout? = null
     private var musicBadge: ImageView? = null
     private var nowPlayingTitle: TextView? = null
     private var nowPlayingSubtitle: TextView? = null
+    private var glassDock: FrameLayout? = null
+    private var glassDockSpecular: View? = null
+    private var glassClockSection: LinearLayout? = null
+    private var glassClockText: TextView? = null
+    private var glassDateText: TextView? = null
+    private var glassDivider1: View? = null
+    private var glassWeatherSection: LinearLayout? = null
+    private var glassWeatherIcon: ImageView? = null
+    private var glassTempText: TextView? = null
+    private var glassWeatherSubtitle: TextView? = null
+    private var glassDivider2: View? = null
+    private var glassMediaSection: LinearLayout? = null
+    private var glassMusicBadge: ImageView? = null
+    private var glassMediaTitle: TextView? = null
+    private var glassMediaSubtitle: TextView? = null
+    private var lastGlassWeatherIconKey: Pair<WeatherGlyphKind, Int>? = null
+    private var nothingBar: LinearLayout? = null
+    private var nothingClockSection: LinearLayout? = null
+    private var nothingBarDot: View? = null
+    private var nothingClockLabel: TextView? = null
+    private var nothingClockText: TextView? = null
+    private var nothingDivider1: View? = null
+    private var nothingDateSection: LinearLayout? = null
+    private var nothingDateLabel: TextView? = null
+    private var nothingDateText: TextView? = null
+    private var nothingAstroText: TextView? = null
+    private var nothingDivider2: View? = null
+    private var nothingWeatherSection: LinearLayout? = null
+    private var nothingWeatherLabel: TextView? = null
+    private var nothingWeatherIcon: ImageView? = null
+    private var nothingWeatherPrimary: TextView? = null
+    private var nothingWeatherCity: TextView? = null
+    private var nothingMediaStrip: LinearLayout? = null
+    private var nothingMediaDot: View? = null
+    private var nothingMediaText: TextView? = null
+    private var lastNothingWeatherIconKey: Pair<WeatherGlyphKind, Int>? = null
+    private var activeDreamProfile: PureGDesignProfile = PureGDesignProfile.MATERIAL_TONAL
 
     override fun attachBaseContext(newBase: Context) {
         val savedLanguageTag = LauncherPreferencesRepository.readCachedLanguageTag(newBase)
@@ -163,6 +207,18 @@ class PureGDreamService : DreamService() {
         )
 
         wallpaperImage = findViewById(R.id.dreamWallpaperImage)
+        findViewById<FrameLayout>(R.id.dreamRoot)?.let { root ->
+            val scrim = View(this).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                )
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                visibility = View.GONE
+            }
+            root.addView(scrim, 1)
+            materialRadialScrimView = scrim
+        }
         clockPlaque = findViewById(R.id.dreamClockPlaque)
         clockText = findViewById(R.id.dreamClockText)
         weekdayText = findViewById(R.id.dreamWeekdayText)
@@ -187,6 +243,40 @@ class PureGDreamService : DreamService() {
         musicBadge = findViewById(R.id.dreamMusicBadge)
         nowPlayingTitle = findViewById(R.id.dreamNowPlayingTitle)
         nowPlayingSubtitle = findViewById(R.id.dreamNowPlayingSubtitle)
+        glassDock = findViewById(R.id.dreamGlassDock)
+        glassDockSpecular = findViewById(R.id.dreamGlassDockSpecular)
+        glassClockSection = findViewById(R.id.dreamGlassClockSection)
+        glassClockText = findViewById(R.id.dreamGlassClockText)
+        glassDateText = findViewById(R.id.dreamGlassDateText)
+        glassDivider1 = findViewById(R.id.dreamGlassDivider1)
+        glassWeatherSection = findViewById(R.id.dreamGlassWeatherSection)
+        glassWeatherIcon = findViewById(R.id.dreamGlassWeatherIcon)
+        glassTempText = findViewById(R.id.dreamGlassTempText)
+        glassWeatherSubtitle = findViewById(R.id.dreamGlassWeatherSubtitle)
+        glassDivider2 = findViewById(R.id.dreamGlassDivider2)
+        glassMediaSection = findViewById(R.id.dreamGlassMediaSection)
+        glassMusicBadge = findViewById(R.id.dreamGlassMusicBadge)
+        glassMediaTitle = findViewById(R.id.dreamGlassMediaTitle)
+        glassMediaSubtitle = findViewById(R.id.dreamGlassMediaSubtitle)
+        nothingBar = findViewById(R.id.dreamNothingBar)
+        nothingClockSection = findViewById(R.id.dreamNothingClockSection)
+        nothingBarDot = findViewById(R.id.dreamNothingBarDot)
+        nothingClockLabel = findViewById(R.id.dreamNothingClockLabel)
+        nothingClockText = findViewById(R.id.dreamNothingClockText)
+        nothingDivider1 = findViewById(R.id.dreamNothingDivider1)
+        nothingDateSection = findViewById(R.id.dreamNothingDateSection)
+        nothingDateLabel = findViewById(R.id.dreamNothingDateLabel)
+        nothingDateText = findViewById(R.id.dreamNothingDateText)
+        nothingAstroText = findViewById(R.id.dreamNothingAstroText)
+        nothingDivider2 = findViewById(R.id.dreamNothingDivider2)
+        nothingWeatherSection = findViewById(R.id.dreamNothingWeatherSection)
+        nothingWeatherLabel = findViewById(R.id.dreamNothingWeatherLabel)
+        nothingWeatherIcon = findViewById(R.id.dreamNothingWeatherIcon)
+        nothingWeatherPrimary = findViewById(R.id.dreamNothingWeatherPrimary)
+        nothingWeatherCity = findViewById(R.id.dreamNothingWeatherCity)
+        nothingMediaStrip = findViewById(R.id.dreamNothingMediaStrip)
+        nothingMediaDot = findViewById(R.id.dreamNothingMediaDot)
+        nothingMediaText = findViewById(R.id.dreamNothingMediaText)
     }
 
     override fun onDreamingStarted() {
@@ -328,6 +418,7 @@ class PureGDreamService : DreamService() {
 
     internal fun clearViewReferences() {
         wallpaperImage = null
+        materialRadialScrimView = null
         clockPlaque = null
         clockText = null
         weekdayText = null
@@ -340,6 +431,42 @@ class PureGDreamService : DreamService() {
         musicBadge = null
         nowPlayingTitle = null
         nowPlayingSubtitle = null
+        glassDock = null
+        glassDockSpecular = null
+        glassClockSection = null
+        glassClockText = null
+        glassDateText = null
+        glassDivider1 = null
+        glassWeatherSection = null
+        glassWeatherIcon = null
+        glassTempText = null
+        glassWeatherSubtitle = null
+        glassDivider2 = null
+        glassMediaSection = null
+        glassMusicBadge = null
+        glassMediaTitle = null
+        glassMediaSubtitle = null
+        lastGlassWeatherIconKey = null
+        nothingBar = null
+        nothingClockSection = null
+        nothingBarDot = null
+        nothingClockLabel = null
+        nothingClockText = null
+        nothingDivider1 = null
+        nothingDateSection = null
+        nothingDateLabel = null
+        nothingDateText = null
+        nothingAstroText = null
+        nothingDivider2 = null
+        nothingWeatherSection = null
+        nothingWeatherLabel = null
+        nothingWeatherIcon = null
+        nothingWeatherPrimary = null
+        nothingWeatherCity = null
+        nothingMediaStrip = null
+        nothingMediaDot = null
+        nothingMediaText = null
+        lastNothingWeatherIconKey = null
     }
 
     private suspend fun applyDreamWallpaper(
@@ -920,7 +1047,114 @@ class PureGDreamService : DreamService() {
         val temp = weather.temperatureCelsius
         latestWeatherCondition = weather.condition
         latestWeatherIsNight = weather.isNight
-        if (prefs.dreamShowWeather && weather.isConfigured && temp != null) {
+        latestShowWeekday = prefs.dreamShowWeekday
+        val effectivePeriod = prefs.glassDayNightMode.resolveDayPeriod(lastDayPeriod)
+        val activeProfile = resolveDesignProfile(menuThemeMode = prefs.menuThemeMode)
+        activeDreamProfile = activeProfile
+        val hasWeather = prefs.dreamShowWeather && weather.isConfigured && temp != null
+        val conditionLabel = if (hasWeather) getString(weather.conditionLabelRes()) else null
+        latestWeatherTempCond = if (hasWeather) {
+            "$temp°C ${conditionLabel.orEmpty()}".trim()
+        } else {
+            null
+        }
+        val schemeForTint = resolveVisualScheme(activeProfile, effectivePeriod)
+
+        if (activeProfile.isGlass) {
+            val hasClockOrDate = showClock || showWeekday
+            val hasMedia = prefs.dreamShowNowPlaying && nowPlaying != null
+            glassClockSection?.visibility = if (hasClockOrDate) View.VISIBLE else View.GONE
+            glassClockText?.visibility = if (showClock) View.VISIBLE else View.GONE
+            glassDateText?.visibility = if (showWeekday) View.VISIBLE else View.GONE
+
+            glassWeatherSection?.visibility = if (hasWeather) View.VISIBLE else View.GONE
+            if (hasWeather) {
+                glassTempText?.text = "$temp°C"
+                val subtitle = formatGlassAmbientWeatherSubtitle(
+                    conditionLabel = conditionLabel,
+                    cityLabel = weather.cityName.takeIf { it.isNotBlank() },
+                )
+                glassWeatherSubtitle?.text = subtitle
+                glassWeatherSubtitle?.visibility = if (subtitle.isNotBlank()) View.VISIBLE else View.GONE
+                updateGlassDreamWeatherIcon(tintArgb = schemeForTint.primary.toArgb())
+            }
+
+            glassMediaSection?.visibility = if (hasMedia) View.VISIBLE else View.GONE
+            if (hasMedia) {
+                val mediaTitle = nowPlaying.title.ifBlank { getString(R.string.home_now_playing_title) }
+                val mediaSub = if (nowPlaying.artist.isNotBlank()) {
+                    getString(R.string.now_playing_source_format, nowPlaying.artist, nowPlaying.appLabel)
+                } else {
+                    nowPlaying.appLabel
+                }
+                glassMediaTitle?.text = mediaTitle
+                glassMediaSubtitle?.text = mediaSub
+                glassMediaSubtitle?.visibility = if (mediaSub.isNotBlank()) View.VISIBLE else View.GONE
+            }
+
+            glassDivider1?.visibility = if (hasClockOrDate && hasWeather) View.VISIBLE else View.GONE
+            glassDivider2?.visibility = if ((hasClockOrDate || hasWeather) && hasMedia) View.VISIBLE else View.GONE
+            glassDock?.visibility = if (hasClockOrDate || hasWeather || hasMedia) View.VISIBLE else View.GONE
+
+            clockPlaque?.visibility = View.GONE
+            weatherPill?.visibility = View.GONE
+            nowPlayingContainer?.visibility = View.GONE
+            updateClockAndAntiBurnIn(nowMs = System.currentTimeMillis())
+            return
+        }
+
+        if (activeProfile.isNothing) {
+            val hasClock = showClock
+            val hasDate = showWeekday
+            val hasMedia = prefs.dreamShowNowPlaying && nowPlaying != null
+            val hasAnyTop = hasClock || hasDate || hasWeather
+
+            nothingBar?.visibility = if (hasAnyTop) View.VISIBLE else View.GONE
+            nothingClockSection?.visibility = if (hasClock) View.VISIBLE else View.GONE
+            nothingDateSection?.visibility = if (hasDate) View.VISIBLE else View.GONE
+            nothingWeatherSection?.visibility = if (hasWeather) View.VISIBLE else View.GONE
+            nothingDivider1?.visibility = if (hasClock && hasDate) View.VISIBLE else View.GONE
+            nothingDivider2?.visibility = if ((hasClock || hasDate) && hasWeather) View.VISIBLE else View.GONE
+
+            nothingClockLabel?.text = "01 ${getString(R.string.screensaver_toggle_clock).uppercase()} // TNUM"
+            nothingDateLabel?.text = "02 ${getString(R.string.screensaver_toggle_weekday).uppercase()}"
+            nothingWeatherLabel?.text = "03 ${getString(R.string.screensaver_toggle_weather).uppercase()}"
+
+            if (hasWeather) {
+                val primaryWeather = "$temp°C · ${conditionLabel.orEmpty()}".trim().uppercase()
+                nothingWeatherPrimary?.text = primaryWeather
+                val cityOnly = weather.cityName.trim().uppercase()
+                nothingWeatherCity?.text = cityOnly
+                nothingWeatherCity?.visibility = if (cityOnly.isNotEmpty()) View.VISIBLE else View.GONE
+                updateNothingDreamWeatherIcon(tintArgb = schemeForTint.onSurface.toArgb())
+            }
+
+            if (hasMedia) {
+                val mediaTitle = nowPlaying.title.ifBlank { getString(R.string.home_now_playing_title) }
+                val stripText = if (nowPlaying.artist.isNotBlank()) {
+                    "${getString(R.string.home_now_playing_title).uppercase()} · ${mediaTitle.uppercase()} — ${nowPlaying.artist.uppercase()}"
+                } else {
+                    "${getString(R.string.home_now_playing_title).uppercase()} · ${mediaTitle.uppercase()}"
+                }
+                nothingMediaText?.text = stripText
+                nothingMediaStrip?.visibility = View.VISIBLE
+            } else {
+                nothingMediaStrip?.visibility = View.GONE
+            }
+
+            clockPlaque?.visibility = View.GONE
+            weatherPill?.visibility = View.GONE
+            nowPlayingContainer?.visibility = View.GONE
+            glassDock?.visibility = View.GONE
+            materialRadialScrimView?.visibility = View.GONE
+            updateClockAndAntiBurnIn(nowMs = System.currentTimeMillis())
+            return
+        }
+
+        nothingBar?.visibility = View.GONE
+        nothingMediaStrip?.visibility = View.GONE
+        glassDock?.visibility = View.GONE
+        if (hasWeather && !activeProfile.isMaterial) {
             weatherPill?.visibility = View.VISIBLE
             weatherText?.text = getString(
                 R.string.weather_temp_format,
@@ -928,27 +1162,49 @@ class PureGDreamService : DreamService() {
                 getString(weather.conditionLabelRes()),
                 weather.cityName,
             )
-            val effectivePeriod = prefs.glassDayNightMode.resolveDayPeriod(lastDayPeriod)
-            val activeProfile = resolveDesignProfile(menuThemeMode = prefs.menuThemeMode)
             updateDreamWeatherIcon(
                 profile = activeProfile,
                 tintArgb = if (activeProfile.isNothing) {
-                    resolveVisualScheme(activeProfile, effectivePeriod).onSurface.toArgb()
+                    schemeForTint.onSurface.toArgb()
                 } else {
-                    resolveVisualScheme(activeProfile, effectivePeriod).primary.toArgb()
+                    schemeForTint.primary.toArgb()
                 },
             )
         } else {
             weatherPill?.visibility = View.GONE
         }
 
+        if (activeProfile.isMaterial) {
+            weekdayText?.visibility = if (prefs.dreamShowWeekday || latestWeatherTempCond != null) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
+            clockPlaque?.visibility = if (showClock || prefs.dreamShowWeekday || latestWeatherTempCond != null) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
+        }
+
         if (prefs.dreamShowNowPlaying && nowPlaying != null) {
             nowPlayingContainer?.visibility = View.VISIBLE
-            nowPlayingTitle?.text = nowPlaying.title
-            nowPlayingSubtitle?.text = if (nowPlaying.artist.isNotBlank()) {
-                getString(R.string.now_playing_source_format, nowPlaying.artist, nowPlaying.appLabel)
+            if (activeProfile.isMaterial) {
+                val mediaTitle = nowPlaying.title.ifBlank { getString(R.string.home_now_playing_title) }
+                nowPlayingTitle?.text = if (nowPlaying.artist.isNotBlank()) {
+                    "$mediaTitle — ${nowPlaying.artist}"
+                } else {
+                    mediaTitle
+                }
+                nowPlayingSubtitle?.visibility = View.GONE
             } else {
-                nowPlaying.appLabel
+                nowPlayingTitle?.text = nowPlaying.title
+                nowPlayingSubtitle?.visibility = View.VISIBLE
+                nowPlayingSubtitle?.text = if (nowPlaying.artist.isNotBlank()) {
+                    getString(R.string.now_playing_source_format, nowPlaying.artist, nowPlaying.appLabel)
+                } else {
+                    nowPlaying.appLabel
+                }
             }
         } else {
             nowPlayingContainer?.visibility = View.GONE
@@ -1023,11 +1279,284 @@ class PureGDreamService : DreamService() {
                 textView.setShadowLayer(0f, 0f, 0f, 0x00000000)
             }
 
-        clockPlaque?.background = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dpToPx(plaqueRadiusDp)
-            setColor(surfaceColor)
-            setStroke(strokePx, borderColor)
+        if (profile.isMaterial) {
+            // Unificação 1:1 com PureGScreensaverOverlay — Material ideia3 (Essencial Tonal Ultra-Limpa):
+            // Relógio 88.sp Medium tnum no topo-esquerdo (48.dp H, 38.dp T) sem placa opaca nem borda
+            // (halo radial circular suave no fundo inteiro), linha data · temp/condição 16.sp e
+            // micro-pílula de música em baixo-esquerda.
+            nothingDot?.visibility = View.GONE
+            weatherPill?.visibility = View.GONE
+
+            val scrimPeak = if (scheme.isDay) 0x94FFFFFF.toInt() else 0x6B131314
+            materialRadialScrimView?.apply {
+                visibility = View.VISIBLE
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    gradientType = GradientDrawable.RADIAL_GRADIENT
+                    setGradientCenter(0.167f, 0.167f)
+                    gradientRadius = dpToPx(390f)
+                    colors = intArrayOf(scrimPeak, android.graphics.Color.TRANSPARENT)
+                }
+            }
+
+            clockPlaque?.apply {
+                gravity = Gravity.START
+                layoutParams = (layoutParams as FrameLayout.LayoutParams).apply {
+                    gravity = Gravity.TOP or Gravity.START
+                    marginStart = dpToPx(48f).roundToInt()
+                    marginEnd = dpToPx(48f).roundToInt()
+                    topMargin = dpToPx(38f).roundToInt()
+                    bottomMargin = 0
+                }
+                setPadding(0, 0, 0, 0)
+                background = null
+            }
+
+            clockText?.apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 88f)
+                letterSpacing = -0.01f
+                typeface = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    Typeface.create(Typeface.SANS_SERIF, 500, false)
+                } else {
+                    Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                }
+            }
+            weekdayText?.apply {
+                isAllCaps = false
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                letterSpacing = 0f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                (layoutParams as? LinearLayout.LayoutParams)?.topMargin = dpToPx(4f).roundToInt()
+            }
+
+            nowPlayingContainer?.apply {
+                layoutParams = (layoutParams as FrameLayout.LayoutParams).apply {
+                    gravity = Gravity.BOTTOM or Gravity.START
+                    marginStart = dpToPx(48f).roundToInt()
+                    marginEnd = dpToPx(48f).roundToInt()
+                    bottomMargin = dpToPx(36f).roundToInt()
+                    topMargin = 0
+                }
+                minimumHeight = dpToPx(44f).roundToInt()
+                setPadding(
+                    dpToPx(9f).roundToInt(),
+                    dpToPx(6f).roundToInt(),
+                    dpToPx(16f).roundToInt(),
+                    dpToPx(6f).roundToInt(),
+                )
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dpToPx(999f)
+                    setColor(surfaceColor)
+                }
+            }
+            musicBadge?.apply {
+                layoutParams = (layoutParams as LinearLayout.LayoutParams).apply {
+                    width = dpToPx(32f).roundToInt()
+                    height = dpToPx(32f).roundToInt()
+                    marginEnd = dpToPx(9f).roundToInt()
+                }
+                setPadding(dpToPx(8f).roundToInt(), dpToPx(8f).roundToInt(), dpToPx(8f).roundToInt(), dpToPx(8f).roundToInt())
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(badgeBgColor)
+                }
+            }
+            nowPlayingTitle?.apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                maxWidth = dpToPx(440f).roundToInt()
+            }
+            nowPlayingSubtitle?.visibility = View.GONE
+            return
+        }
+
+        if (profile.isGlass) {
+            // Unificação 1:1 com PureGScreensaverOverlay — Glass ideia1 (Cristal Flutuante — Dock Ambiente):
+            // cápsula única flutuante centrada em baixo (marginBottom 40.dp, minHeight 96.dp, radius 28.dp),
+            // divisórias especulares verticais 1.dp, hora 64.sp Light tnum, data, temp 26.sp e música 15.sp/13.sp.
+            materialRadialScrimView?.visibility = View.GONE
+            nothingDot?.visibility = View.GONE
+            clockPlaque?.visibility = View.GONE
+            weatherPill?.visibility = View.GONE
+            nowPlayingContainer?.visibility = View.GONE
+            glassDock?.visibility = View.VISIBLE
+
+            val displayFont = ResourcesCompat.getFont(this, R.font.wix_madefor_display_medium) ?: Typeface.SANS_SERIF
+            val displayBoldFont = ResourcesCompat.getFont(this, R.font.wix_madefor_display_bold) ?: displayFont
+            val bodyFont = ResourcesCompat.getFont(this, R.font.instrument_sans_regular) ?: Typeface.SANS_SERIF
+            val bodyMediumFont = ResourcesCompat.getFont(this, R.font.instrument_sans_semibold) ?: bodyFont
+            val specularColor = if (scheme.isDay) 0xCCFFFFFF.toInt() else 0x3DFFFFFF
+
+            glassDock?.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dpToPx(28f)
+                setColor(surfaceColor)
+                setStroke(strokePx, borderColor)
+            }
+            glassDockSpecular?.setBackgroundColor(specularColor)
+            glassDivider1?.setBackgroundColor(borderColor)
+            glassDivider2?.setBackgroundColor(borderColor)
+
+            glassClockText?.apply {
+                setTextColor(primaryTextColor)
+                typeface = displayFont
+                fontFeatureSettings = "tnum"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 64f)
+            }
+            glassDateText?.apply {
+                setTextColor(weekdayTextColor)
+                typeface = bodyMediumFont
+                isAllCaps = false
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            }
+            glassTempText?.apply {
+                setTextColor(primaryTextColor)
+                typeface = displayBoldFont
+                fontFeatureSettings = "tnum"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
+            }
+            glassWeatherSubtitle?.apply {
+                setTextColor(subtitleTextColor)
+                typeface = bodyFont
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            }
+            glassMusicBadge?.apply {
+                imageTintList = ColorStateList.valueOf(style.badgeIconTintArgb)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dpToPx(badgeRadiusDp)
+                    setColor(badgeBgColor)
+                    setStroke(strokePx, badgeBorderColor)
+                }
+            }
+            glassMediaTitle?.apply {
+                setTextColor(primaryTextColor)
+                typeface = displayBoldFont
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            }
+            glassMediaSubtitle?.apply {
+                setTextColor(subtitleTextColor)
+                typeface = bodyFont
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            }
+            updateGlassDreamWeatherIcon(tintArgb = scheme.primary.toArgb())
+            return
+        }
+
+        if (profile.isNothing) {
+            // Unificação 1:1 com PureGScreensaverOverlay — Nothing ideia2 (Instrumento de Sala — Faixa Superior):
+            // régua horizontal superior 108.dp com borda 1.dp, fundo mate sólido (zero dot-matrix),
+            // 3 compartimentos separados por divisórias verticais secas 1.dp: RELÓGIO | DATA & ASTRO | METEO,
+            // e micro-tira inferior de áudio apenas quando há reprodução.
+            materialRadialScrimView?.visibility = View.GONE
+            nothingDot?.visibility = View.GONE
+            clockPlaque?.visibility = View.GONE
+            weatherPill?.visibility = View.GONE
+            nowPlayingContainer?.visibility = View.GONE
+            glassDock?.visibility = View.GONE
+
+            val headlineBold = ResourcesCompat.getFont(this, R.font.space_grotesk_bold)
+                ?: ResourcesCompat.getFont(this, R.font.space_grotesk_medium)
+                ?: Typeface.SANS_SERIF
+            val monoFont = ResourcesCompat.getFont(this, R.font.spline_sans_mono_regular) ?: Typeface.MONOSPACE
+
+            val barRadius = dpToPx(12f)
+            nothingBar?.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = barRadius
+                setColor(surfaceColor)
+                setStroke(strokePx, borderColor)
+            }
+            nothingBarDot?.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(style.nothingDotColorArgb)
+            }
+            nothingDivider1?.setBackgroundColor(borderColor)
+            nothingDivider2?.setBackgroundColor(borderColor)
+
+            listOf(nothingClockLabel, nothingDateLabel, nothingWeatherLabel).forEach { tv ->
+                tv?.setTextColor(subtitleTextColor)
+                tv?.typeface = monoFont
+            }
+            nothingClockText?.apply {
+                setTextColor(primaryTextColor)
+                typeface = headlineBold
+                fontFeatureSettings = "tnum"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 64f)
+            }
+            nothingDateText?.apply {
+                setTextColor(primaryTextColor)
+                typeface = headlineBold
+            }
+            nothingAstroText?.apply {
+                setTextColor(subtitleTextColor)
+                typeface = monoFont
+                fontFeatureSettings = "tnum"
+            }
+            nothingWeatherPrimary?.apply {
+                setTextColor(primaryTextColor)
+                typeface = headlineBold
+                fontFeatureSettings = "tnum"
+            }
+            nothingWeatherCity?.apply {
+                setTextColor(subtitleTextColor)
+                typeface = monoFont
+            }
+            nothingMediaStrip?.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dpToPx(8f)
+                setColor(surfaceColor)
+                setStroke(strokePx, borderColor)
+            }
+            nothingMediaDot?.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(style.nothingDotColorArgb)
+            }
+            nothingMediaText?.apply {
+                setTextColor(primaryTextColor)
+                typeface = monoFont
+            }
+            updateNothingDreamWeatherIcon(tintArgb = primaryTextColor)
+            return
+        }
+
+        // Restaura geometria padrão para outros ramos.
+        nothingBar?.visibility = View.GONE
+        nothingMediaStrip?.visibility = View.GONE
+        glassDock?.visibility = View.GONE
+        materialRadialScrimView?.visibility = View.GONE
+        clockPlaque?.apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = (layoutParams as FrameLayout.LayoutParams).apply {
+                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                marginStart = 0
+                marginEnd = 0
+                topMargin = dpToPx(48f).roundToInt()
+                bottomMargin = 0
+            }
+            setPadding(
+                dpToPx(42f).roundToInt(),
+                dpToPx(18f).roundToInt(),
+                dpToPx(42f).roundToInt(),
+                dpToPx(20f).roundToInt(),
+            )
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dpToPx(plaqueRadiusDp)
+                setColor(surfaceColor)
+                setStroke(strokePx, borderColor)
+            }
+        }
+        clockText?.apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 78f)
+            letterSpacing = 0.02f
+        }
+        weekdayText?.apply {
+            isAllCaps = true
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            letterSpacing = 0.05f
+            (layoutParams as? LinearLayout.LayoutParams)?.topMargin = dpToPx(6f).roundToInt()
         }
 
         val pillBg = {
@@ -1039,13 +1568,42 @@ class PureGDreamService : DreamService() {
             }
         }
         weatherPill?.background = pillBg()
-        nowPlayingContainer?.background = pillBg()
+        nowPlayingContainer?.apply {
+            layoutParams = (layoutParams as FrameLayout.LayoutParams).apply {
+                gravity = Gravity.BOTTOM or Gravity.END
+                marginStart = 0
+                marginEnd = dpToPx(48f).roundToInt()
+                bottomMargin = dpToPx(40f).roundToInt()
+                topMargin = 0
+            }
+            minimumHeight = 0
+            setPadding(
+                dpToPx(14f).roundToInt(),
+                dpToPx(10f).roundToInt(),
+                dpToPx(20f).roundToInt(),
+                dpToPx(10f).roundToInt(),
+            )
+            background = pillBg()
+        }
+        nowPlayingTitle?.apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            maxWidth = mediaTextMaxPx
+        }
+        nowPlayingSubtitle?.visibility = View.VISIBLE
 
-        musicBadge?.background = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dpToPx(badgeRadiusDp)
-            setColor(badgeBgColor)
-            setStroke(strokePx, badgeBorderColor)
+        musicBadge?.apply {
+            layoutParams = (layoutParams as LinearLayout.LayoutParams).apply {
+                width = dpToPx(32f).roundToInt()
+                height = dpToPx(32f).roundToInt()
+                marginEnd = dpToPx(12f).roundToInt()
+            }
+            setPadding(dpToPx(7f).roundToInt(), dpToPx(7f).roundToInt(), dpToPx(7f).roundToInt(), dpToPx(7f).roundToInt())
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dpToPx(badgeRadiusDp)
+                setColor(badgeBgColor)
+                setStroke(strokePx, badgeBorderColor)
+            }
         }
 
         when {
@@ -1074,19 +1632,46 @@ class PureGDreamService : DreamService() {
                 nowPlayingTitle?.typeface = displayFont
                 nowPlayingSubtitle?.typeface = bodyFont
             }
-            else -> {
-                nothingDot?.visibility = View.GONE
-                clockText?.typeface = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                    Typeface.create(Typeface.SANS_SERIF, 600, false)
-                } else {
-                    Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                }
-                weekdayText?.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                weatherText?.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                nowPlayingTitle?.typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                nowPlayingSubtitle?.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-            }
+            else -> Unit
         }
+    }
+
+    private fun updateNothingDreamWeatherIcon(tintArgb: Int) {
+        val iconView = nothingWeatherIcon ?: return
+        val kind = resolveWeatherGlyphKind(
+            condition = latestWeatherCondition,
+            isNight = latestWeatherIsNight,
+        )
+        val iconKey = kind to tintArgb
+        if (iconKey == lastNothingWeatherIconKey && iconView.visibility == View.VISIBLE) return
+        lastNothingWeatherIconKey = iconKey
+        if (kind == WeatherGlyphKind.SUN) {
+            iconView.setImageResource(R.drawable.ic_weather)
+            iconView.imageTintList = ColorStateList.valueOf(tintArgb)
+        } else {
+            iconView.imageTintList = null
+            iconView.setImageDrawable(DreamWeatherGlyphDrawable(kind = kind, tintColor = tintArgb))
+        }
+        iconView.visibility = View.VISIBLE
+    }
+
+    private fun updateGlassDreamWeatherIcon(tintArgb: Int) {
+        val iconView = glassWeatherIcon ?: return
+        val kind = resolveWeatherGlyphKind(
+            condition = latestWeatherCondition,
+            isNight = latestWeatherIsNight,
+        )
+        val iconKey = kind to tintArgb
+        if (iconKey == lastGlassWeatherIconKey && iconView.visibility == View.VISIBLE) return
+        lastGlassWeatherIconKey = iconKey
+        if (kind == WeatherGlyphKind.SUN) {
+            iconView.setImageResource(R.drawable.ic_weather)
+            iconView.imageTintList = ColorStateList.valueOf(tintArgb)
+        } else {
+            iconView.imageTintList = null
+            iconView.setImageDrawable(DreamWeatherGlyphDrawable(kind = kind, tintColor = tintArgb))
+        }
+        iconView.visibility = View.VISIBLE
     }
 
     private fun updateDreamWeatherIcon(
@@ -1120,18 +1705,41 @@ class PureGDreamService : DreamService() {
     private fun updateClockAndAntiBurnIn(nowMs: Long = System.currentTimeMillis()) {
         val locale = Locale.getDefault()
         val now = Instant.ofEpochMilli(nowMs).atZone(ZoneId.systemDefault())
-        clockText?.fontFeatureSettings = "tnum"
-        clockText?.text = now.format(
-            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale),
-        )
-        weekdayText?.text = now.format(
+        val formattedDate = now.format(
             DateTimeFormatter.ofPattern("EEEE · d MMMM", locale),
         ).replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+        val formattedTime = now.format(
+            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale),
+        )
+        clockText?.fontFeatureSettings = "tnum"
+        clockText?.text = formattedTime
+        glassClockText?.fontFeatureSettings = "tnum"
+        glassClockText?.text = formattedTime
+        glassDateText?.text = formattedDate
+        nothingClockText?.fontFeatureSettings = "tnum"
+        nothingClockText?.text = formattedTime
+        nothingDateText?.text = formattedDate.uppercase()
+        val moonInfo = MoonPhaseCalculator.calculate(epochMillisUtc = nowMs, condition = latestWeatherCondition)
+        val astroLabel = "${getString(moonInfo.phase.labelRes)} · ${moonInfo.illuminationPercent}%".uppercase()
+        nothingAstroText?.text = astroLabel
+        weekdayText?.text = if (activeDreamProfile.isMaterial) {
+            buildList {
+                if (latestShowWeekday) add(formattedDate)
+                if (!latestWeatherTempCond.isNullOrBlank()) add(latestWeatherTempCond!!)
+            }.joinToString(" · ")
+        } else {
+            formattedDate
+        }
 
         clockPlaque?.translationX = 0f
         clockPlaque?.translationY = 0f
         weatherPill?.translationX = 0f
         nowPlayingContainer?.translationX = 0f
+        glassDock?.translationX = 0f
+        glassDock?.translationY = 0f
+        nothingBar?.translationX = 0f
+        nothingBar?.translationY = 0f
+        nothingMediaStrip?.translationX = 0f
     }
 
     companion object {

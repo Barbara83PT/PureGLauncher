@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -191,16 +192,18 @@ fun PersonalMessageReaderDialog(
     }
 
     val readerHeaderEnd: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+        val openContainer = if (scheme.isDay) Color(0x2416A34A) else Color(0xFF123C2C)
+        val openTint = if (scheme.isDay) Color(0xFF16A34A) else Color(0xFF22C55E)
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .background(scheme.primaryContainer, CircleShape),
+                .background(openContainer, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painter = painterResource(id = R.drawable.ic_message_envelope),
+                painter = painterResource(id = R.drawable.ic_message_envelope_open),
                 contentDescription = null,
-                tint = scheme.primaryFixed,
+                tint = openTint,
                 modifier = Modifier.size(18.dp),
             )
         }

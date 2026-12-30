@@ -58,6 +58,7 @@ import io.pureg.launcher.ui.components.FocusSelectionDebouncer
 import io.pureg.launcher.ui.components.applyHorizontalFocus
 import io.pureg.launcher.ui.components.autoSelectOnFocus
 import io.pureg.launcher.ui.navigation.LauncherDestination
+import io.pureg.launcher.ui.navigation.TopBarNetworkStatusIcon
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
@@ -183,8 +184,8 @@ private fun GlassTopBarTab(
             colors = SelectableSurfaceDefaults.colors(
                 containerColor = Color.Transparent,
                 contentColor = tokens.text.copy(alpha = 0.80f),
-                selectedContainerColor = tokens.cardHover,
-                selectedContentColor = tokens.text,
+                selectedContainerColor = tokens.focusBg,
+                selectedContentColor = tokens.focusText,
                 focusedContainerColor = tokens.focusBg,
                 focusedContentColor = tokens.focusText,
                 focusedSelectedContainerColor = tokens.focusBg,
@@ -196,7 +197,7 @@ private fun GlassTopBarTab(
             ),
             border = SelectableSurfaceDefaults.border(
                 border = Border.None,
-                selectedBorder = Border(BorderStroke(1.dp, tokens.border), shape = tabShape),
+                selectedBorder = Border.None,
                 focusedBorder = Border(BorderStroke(LocalPureGVisualScheme.current.focusBorderWidth, LocalPureGVisualScheme.current.focusRingColor), shape = tabShape),
                 focusedSelectedBorder = Border(BorderStroke(LocalPureGVisualScheme.current.focusBorderWidth, LocalPureGVisualScheme.current.focusRingColor), shape = tabShape),
             ),
@@ -210,17 +211,17 @@ private fun GlassTopBarTab(
                 text = stringResource(destination.labelRes),
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontFamily = LocalPureGVisualScheme.current.displayFont,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     fontWeight = if (visuallySelected || isFocused) FontWeight.SemiBold else FontWeight.Medium,
                 ),
                 color = when {
                     isFocused -> tokens.focusText
-                    visuallySelected -> tokens.text
+                    visuallySelected -> tokens.focusText
                     else -> tokens.text.copy(alpha = 0.80f)
                 },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
             )
         }
     }
@@ -257,6 +258,7 @@ fun GlassTopBarUtilityCluster(
     isSettingsSubpaneOpen: Boolean = false,
     onSettingsClick: () -> Unit,
     settingsModifier: Modifier,
+    onMediaIslandExpandedChanged: (Boolean) -> Unit = {},
 ) {
     val tokens = rememberGlassTvOsTokens()
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
@@ -272,21 +274,32 @@ fun GlassTopBarUtilityCluster(
             exit = fadeOut() + scaleOut(targetScale = 0.92f),
         ) {
             val activeMedia = nowPlaying ?: return@AnimatedVisibility
-            DynamicMediaIsland(
-                state = activeMedia,
-                onPlayPause = onMediaPlayPause,
-                onSkipPrevious = onMediaSkipPrevious,
-                onSkipNext = onMediaSkipNext,
-                onOpenApp = onOpenNowPlayingApp,
-                collapsedFocusRequester = dynamicIslandFocusRequester,
-                modifier = Modifier.focusProperties { canFocus = !isSettingsSubpaneOpen },
-                leftFocusRequester = lastPrimaryTabRequester,
-                rightFocusRequester = rightOfLeftClusterRequester,
-                downFocusRequester = downFocusRequester,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                DynamicMediaIsland(
+                    state = activeMedia,
+                    onPlayPause = onMediaPlayPause,
+                    onSkipPrevious = onMediaSkipPrevious,
+                    onSkipNext = onMediaSkipNext,
+                    onOpenApp = onOpenNowPlayingApp,
+                    collapsedFocusRequester = dynamicIslandFocusRequester,
+                    modifier = Modifier.focusProperties { canFocus = !isSettingsSubpaneOpen },
+                    leftFocusRequester = lastPrimaryTabRequester,
+                    rightFocusRequester = rightOfLeftClusterRequester,
+                    downFocusRequester = downFocusRequester,
+                    onExpandedChanged = onMediaIslandExpandedChanged,
+                )
+                Box(
+                    modifier = Modifier
+                        .size(width = 1.dp, height = 22.dp)
+                        .background(tokens.specular.copy(alpha = if (tokens.isDay) 0.7f else 0.45f)),
+                )
+            }
         }
 
-        io.pureg.launcher.ui.navigation.TopBarNetworkStatusIcon(
+        TopBarNetworkStatusIcon(
             tintOverride = tokens.text.copy(alpha = 0.80f),
         )
 
@@ -348,10 +361,12 @@ fun GlassUtilityBubble(
     var isFocused by remember { mutableStateOf(false) }
     val scheme = LocalPureGVisualScheme.current
     val btnShape = CircleShape
+    // Sem bordas duplas internas dentro da cápsula única tvOS: transparente em repouso,
+    // acende com pílula branca + anel cristalino no foco.
     val container = when {
         isFocused -> tokens.focusBg
         selected -> tokens.cardHover
-        else -> tokens.pillBg
+        else -> Color.Transparent
     }
     val content = when {
         isFocused -> tokens.focusText
@@ -374,7 +389,7 @@ fun GlassUtilityBubble(
             pressedContentColor = tokens.focusText,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, if (selected) scheme.focusRingColor.copy(alpha = 0.55f) else tokens.border), shape = btnShape),
+            border = Border.None,
             focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = btnShape),
         ),
         glow = ClickableSurfaceDefaults.glow(

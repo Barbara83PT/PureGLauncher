@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.pureg.launcher.R
@@ -33,6 +34,10 @@ internal fun GeneralSystemSettingsPane(
     onOpenRemoteRemapDialog: () -> Unit,
     onOpenRestoreStockDialog: () -> Unit,
     onActionUnavailable: () -> Unit,
+    languageAnchorFocusRequester: FocusRequester? = null,
+    homeButtonAnchorFocusRequester: FocusRequester? = null,
+    remoteRemapAnchorFocusRequester: FocusRequester? = null,
+    restoreStockAnchorFocusRequester: FocusRequester? = null,
 ) {
     val context = LocalContext.current
     val scheme = LocalPureGVisualScheme.current
@@ -60,7 +65,15 @@ internal fun GeneralSystemSettingsPane(
             iconRes = R.drawable.ic_language,
             showChevron = true,
             onClick = onOpenLanguageDialog,
-            modifier = Modifier.settingsRightPanelItemFocus(
+            modifier = Modifier
+                .then(
+                    if (languageAnchorFocusRequester != null) {
+                        Modifier.focusRequester(languageAnchorFocusRequester)
+                    } else {
+                        Modifier
+                    },
+                )
+                .settingsRightPanelItemFocus(
                 isFirstItem = true,
                 isLastItem = false,
                 rightPanelFirstItemRequester = rightPanelFirstItemRequester,
@@ -99,6 +112,11 @@ internal fun GeneralSystemSettingsPane(
                 trailingBadge = if (homeActive) stringResource(R.string.common_active) else null,
                 showChevron = true,
                 onClick = onOpenHomeButtonDialog,
+                modifier = if (homeButtonAnchorFocusRequester != null) {
+                    Modifier.focusRequester(homeButtonAnchorFocusRequester)
+                } else {
+                    Modifier
+                },
             )
             SettingsActionCard(
                 title = stringResource(R.string.settings_remote_remap_title),
@@ -107,6 +125,11 @@ internal fun GeneralSystemSettingsPane(
                 accentColor = scheme.primary,
                 showChevron = true,
                 onClick = onOpenRemoteRemapDialog,
+                modifier = if (remoteRemapAnchorFocusRequester != null) {
+                    Modifier.focusRequester(remoteRemapAnchorFocusRequester)
+                } else {
+                    Modifier
+                },
             )
             SettingsActionCard(
                 title = stringResource(R.string.settings_restore_stock_title),
@@ -114,6 +137,11 @@ internal fun GeneralSystemSettingsPane(
                 iconRes = R.drawable.ic_restore,
                 showChevron = true,
                 onClick = onOpenRestoreStockDialog,
+                modifier = if (restoreStockAnchorFocusRequester != null) {
+                    Modifier.focusRequester(restoreStockAnchorFocusRequester)
+                } else {
+                    Modifier
+                },
             )
         }
     }

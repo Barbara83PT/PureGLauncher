@@ -143,6 +143,10 @@ fun MaterialHomeFavoritesShelf(
     dynamicWallpaper: DynamicWallpaperUiState? = null,
     topBarFocusRequester: FocusRequester? = null,
     firstFavoriteFocusRequester: FocusRequester? = null,
+    restoreFavoriteFocusRequester: FocusRequester? = null,
+    restoreFavoritePackage: String? = null,
+    manageFavoritesFocusRequester: FocusRequester? = null,
+    onFavoriteFocused: (String) -> Unit = {},
     topRightCardFocusRequester: FocusRequester? = null,
     weatherFocusRequester: FocusRequester? = null,
     hasTopRightCard: Boolean = false,
@@ -240,6 +244,14 @@ fun MaterialHomeFavoritesShelf(
                                 Modifier
                             },
                         )
+                        .then(
+                            if (restoreFavoriteFocusRequester != null && app.packageName == restoreFavoritePackage) {
+                                Modifier.focusRequester(restoreFavoriteFocusRequester)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .onFocusChanged { if (it.isFocused) onFavoriteFocused(app.packageName) }
                         .focusProperties {
                             if (upTarget != null) up = upTarget
                             if (index == 0) {
@@ -291,7 +303,15 @@ fun MaterialHomeFavoritesShelf(
                             showLabels = showLabels,
                             onClick = onBrowseApps,
                             useDarkTonalOverBackdrop = hasDynamicScene && !manageLabelStyle.useLightPill,
-                            modifier = Modifier.focusProperties {
+                            modifier = Modifier
+                                .then(
+                                    if (manageFavoritesFocusRequester != null) {
+                                        Modifier.focusRequester(manageFavoritesFocusRequester)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .focusProperties {
                                 if (upTarget != null) up = upTarget
                                 down = FocusRequester.Cancel
                                 applyHorizontalFocus(layoutDirection = layoutDirection, end = FocusRequester.Cancel)

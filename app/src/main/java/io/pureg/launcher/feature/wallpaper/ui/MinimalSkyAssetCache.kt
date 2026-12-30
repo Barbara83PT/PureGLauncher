@@ -193,6 +193,7 @@ internal object MinimalSkyAssetCache {
         val tier: SkyDecodeTier,
         val hasAlpha: Boolean,
         val isFullScreen16x9: Boolean,
+        val downscaleForLowRam: Boolean = false,
     )
 
     private data class CacheEntry(
@@ -215,12 +216,14 @@ internal object MinimalSkyAssetCache {
         context: Context,
         tier: SkyDecodeTier,
         primarySky: SkyPhaseAsset,
+        downscaleForLowRam: Boolean = false,
     ): ImageBitmap? {
         val key = CacheKey(
             assetPath = primarySky.assetPath,
             tier = tier,
             hasAlpha = false,
             isFullScreen16x9 = true,
+            downscaleForLowRam = downscaleForLowRam,
         )
         return getOrDecode(context.applicationContext, key)
     }
@@ -258,6 +261,7 @@ internal object MinimalSkyAssetCache {
         needLightning: Boolean,
         needRainCurtains: Boolean,
         needWinterSnow: Boolean,
+        downscaleForLowRam: Boolean = false,
     ): ActiveMinimalSkyBitmaps {
         val appContext = context.applicationContext
         val pinnedKeys = HashSet<CacheKey>(12)
@@ -266,7 +270,8 @@ internal object MinimalSkyAssetCache {
             path: String,
             hasAlpha: Boolean,
             isFullScreen16x9: Boolean,
-        ): CacheKey = CacheKey(path, tier, hasAlpha, isFullScreen16x9).also { pinnedKeys.add(it) }
+        ): CacheKey = CacheKey(path, tier, hasAlpha, isFullScreen16x9, downscaleForLowRam)
+            .also { pinnedKeys.add(it) }
 
         val primaryKey = pin(primarySky.assetPath, hasAlpha = false, isFullScreen16x9 = true)
         val secondaryKey = secondarySky?.takeIf { it != primarySky }
@@ -325,7 +330,12 @@ internal object MinimalSkyAssetCache {
         val rainBmp = rainKey?.let { getOrDecode(appContext, it) }
         val snowBmp = snowKey?.let { getOrDecode(appContext, it) }
 
-        enforceBudget(tier = tier, pinnedKeys = pinnedKeys, strictPruneOutsidePinned = tier.isStaticOptimized)
+        enforceBudget(
+            tier = tier,
+            pinnedKeys = pinnedKeys,
+            strictPruneOutsidePinned = tier.isStaticOptimized || downscaleForLowRam,
+            maxBytesOverride = if (downscaleForLowRam) SkyDecodeTier.STATIC_720P_RGB565.maxCacheBytes else null,
+        )
 
         return ActiveMinimalSkyBitmaps(
             primarySkyAsset = primarySky,
@@ -411,6 +421,7 @@ internal object MinimalSkyAssetCache {
                 tier = key.tier,
                 hasAlpha = key.hasAlpha,
                 isFullScreen16x9 = key.isFullScreen16x9,
+                downscaleForLowRam = key.downscaleForLowRam,
             )
         } ?: return null
 
@@ -430,7 +441,9 @@ internal object MinimalSkyAssetCache {
         tier: SkyDecodeTier,
         pinnedKeys: Set<CacheKey>,
         strictPruneOutsidePinned: Boolean,
+        maxBytesOverride: Long? = null,
     ) {
+        val maxBytes = maxBytesOverride ?: tier.maxCacheBytes
         synchronized(cacheLock) {
             if (lastTier != null && lastTier != tier) {
                 val iter = cache.entries.iterator()
@@ -455,9 +468,9 @@ internal object MinimalSkyAssetCache {
                 }
             }
 
-            if (currentBytes > tier.maxCacheBytes) {
+            if (currentBytes > maxBytes) {
                 val iter = cache.entries.iterator()
-                while (iter.hasNext() && currentBytes > tier.maxCacheBytes) {
+                while (iter.hasNext() && currentBytes > maxBytes) {
                     val entry = iter.next()
                     if (entry.key !in pinnedKeys) {
                         currentBytes = (currentBytes - entry.value.byteCount).coerceAtLeast(0L)
@@ -474,15 +487,17 @@ internal object MinimalSkyAssetCache {
         tier: SkyDecodeTier,
         hasAlpha: Boolean,
         isFullScreen16x9: Boolean,
+        downscaleForLowRam: Boolean = false,
     ): Bitmap? = runCatching {
+        val useLowRamDecode = tier.isStaticOptimized || downscaleForLowRam
         val options = BitmapFactory.Options().apply {
             // Preserva sempre ARGB_8888 em overlays com canal alpha; usa RGB_565 apenas em opacos <= 2 GB
-            inPreferredConfig = if (!hasAlpha && tier.preferRgb565ForOpaque) {
+            inPreferredConfig = if (!hasAlpha && (tier.preferRgb565ForOpaque || downscaleForLowRam)) {
                 Bitmap.Config.RGB_565
             } else {
                 Bitmap.Config.ARGB_8888
             }
-            if (tier.isStaticOptimized) {
+            if (useLowRamDecode) {
                 if (isFullScreen16x9) {
                     // Downscale nativo em memória: 1920×1080 -> 1280×720 (2/3) sem alocar 1080p intermédio
                     inScaled = true
@@ -510,6 +525,7 @@ internal object MinimalSkyAssetCache {
         tier: SkyDecodeTier,
         hasAlpha: Boolean,
         isFullScreen16x9: Boolean,
+        downscaleForLowRam: Boolean = false,
     ): CacheEntry? = runCatching {
         val bitmap = decodeRawAssetBitmap(
             context = context,
@@ -517,6 +533,7 @@ internal object MinimalSkyAssetCache {
             tier = tier,
             hasAlpha = hasAlpha,
             isFullScreen16x9 = isFullScreen16x9,
+            downscaleForLowRam = downscaleForLowRam,
         ) ?: return null
         val bytes = bitmap.allocationByteCount.toLong().coerceAtLeast(0L)
         bitmap.prepareToDraw()

@@ -1,11 +1,5 @@
 package io.pureg.launcher.ui.screens
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -55,6 +49,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -113,6 +108,15 @@ internal object HomeFavoritesFocusPolicy {
         previousPackages: Set<String>,
         currentPackages: Set<String>,
     ): Boolean = previousPackages.isNotEmpty() && !currentPackages.containsAll(previousPackages)
+
+    fun resolveRestorePackage(
+        lastFocusedPackage: String?,
+        favoritePackages: List<String>,
+    ): String? = when {
+        favoritePackages.isEmpty() -> null
+        lastFocusedPackage != null && lastFocusedPackage in favoritePackages -> lastFocusedPackage
+        else -> favoritePackages.first()
+    }
 }
 
 /**
@@ -141,6 +145,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     topBarFocusRequester: FocusRequester? = null,
     firstFavoriteFocusRequester: FocusRequester? = null,
+    restoreFavoriteFocusRequester: FocusRequester? = null,
     topRightCardFocusRequester: FocusRequester? = null,
     weatherFocusRequester: FocusRequester? = null,
     onModalOverlayChanged: (Boolean) -> Unit = {},
@@ -148,12 +153,22 @@ fun HomeScreen(
     val moveMode = uiState.moveModeState?.takeIf { it.source == AppTileSource.HOME_FAVORITES }
     val personalMessageState = uiState.personalMessageState
     val favoritesRowState = rememberLazyListState()
+    var lastFocusedFavoritePackage by remember { mutableStateOf<String?>(null) }
+    val manageFavoritesFocusRequester = remember { FocusRequester() }
+    val effectiveRestoreFavoriteRequester = restoreFavoriteFocusRequester ?: firstFavoriteFocusRequester
     // Dono do requester de descida da TopBar: PRIMEIRO item visível (não o índice 0).
     val firstVisibleFavoriteIndex by remember(favoritesRowState) {
         derivedStateOf { favoritesRowState.firstVisibleItemIndex }
     }
     var readerDialogMessage by remember { mutableStateOf<ResolvedPersonalMessage?>(null) }
     var showSelectFavoritesDialog by remember { mutableStateOf(false) }
+    val homeEnteredUptimeMs = remember { android.os.SystemClock.uptimeMillis() }
+    val safeOpenFavoritesManager: () -> Unit = {
+        val elapsed = android.os.SystemClock.uptimeMillis() - homeEnteredUptimeMs
+        if (elapsed >= 350L) {
+            showSelectFavoritesDialog = true
+        }
+    }
     val hasLocalModal = readerDialogMessage != null || showSelectFavoritesDialog
     LaunchedEffect(hasLocalModal) {
         onModalOverlayChanged(hasLocalModal)
@@ -192,6 +207,22 @@ fun HomeScreen(
     val hasTopRightFocusableCard = cardMessage != null
     val resolvedWeatherFocusRequester = weatherFocusRequester ?: remember { FocusRequester() }
     var previousFavoritePackages by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var materialInitialFavFocusDone by remember { mutableStateOf(false) }
+
+    // Material (ideia3), Glass (ideia2) e Nothing (ideia3): foco inicial direto na 1.ª app favorita ao abrir o Início.
+    LaunchedEffect(scheme.profile, uiState.isFavoritesLoaded, uiState.favoriteApps.size, hasLocalModal) {
+        if ((scheme.profile.isMaterial || scheme.profile.isGlass || scheme.profile.isNothing) && !materialInitialFavFocusDone && uiState.isFavoritesLoaded && !hasLocalModal) {
+            withFrameNanos { }
+            val target = if (uiState.favoriteApps.isNotEmpty() && firstFavoriteFocusRequester != null) {
+                firstFavoriteFocusRequester
+            } else {
+                resolvedWeatherFocusRequester
+            }
+            if (runCatching { target.requestFocus() }.isSuccess) {
+                materialInitialFavFocusDone = true
+            }
+        }
+    }
 
     LaunchedEffect(uiState.favoriteApps) {
         val currentPackages = uiState.favoriteApps.map { it.packageName }.toSet()
@@ -268,14 +299,116 @@ fun HomeScreen(
                 .padding(top = 8.dp, bottom = 27.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            if (scheme.profile.isGlass || scheme.profile.isMaterial) {
-                // Glass (ideia2 · Cinema Horizontal) e Material (ideia3 · Essencial Inline):
-                // metade superior do céu livre para o Sol/Lua; linha de relógio/tempo desce acima da doca.
+            val handleTopMessageClick: (ResolvedPersonalMessage) -> Unit = { msg ->
+                readerDialogMessage = msg
+                if (!personalMessageState.isRevealed) {
+                    onRevealPersonalMessage(msg.signature)
+                }
+            }
+            if (scheme.profile.isMaterial) {
+                // Material (ideia3 · Essencial Inline): Mensagem Diária no canto superior-direito
+                // por baixo dos ícones da TopBar (fiel ao simulador), deixando 100% da largura
+                // acima da doca livre para a linha inline (Hora · Data · Tempo completo · Lua completa).
+                if (cardMessage != null) {
+                    val layoutDir = LocalLayoutDirection.current
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 48.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.TopEnd,
+                    ) {
+                        HomeCompactMessagePill(
+                            message = cardMessage,
+                            isRevealed = personalMessageState.isRevealed,
+                            scheme = scheme,
+                            onClick = { handleTopMessageClick(cardMessage) },
+                            modifier = Modifier
+                                .widthIn(max = 420.dp)
+                                .then(
+                                    if (topRightCardFocusRequester != null) {
+                                        Modifier.focusRequester(topRightCardFocusRequester)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .focusProperties {
+                                    if (topBarFocusRequester != null) {
+                                        up = topBarFocusRequester
+                                    }
+                                    applyHorizontalFocus(
+                                        layoutDirection = layoutDir,
+                                        start = resolvedWeatherFocusRequester,
+                                        end = FocusRequester.Cancel,
+                                    )
+                                    down = resolvedWeatherFocusRequester
+                                },
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.weight(1f))
                 HomeTopHeader(
                     uiState = uiState,
                     hasDynamicScene = hasDynamicScene,
                     cardMessage = cardMessage,
+                    showInlineMessagePill = false,
+                    isMessageRevealed = personalMessageState.isRevealed,
+                    onRevealPersonalMessage = onRevealPersonalMessage,
+                    onOpenMessageReader = { message -> readerDialogMessage = message },
+                    onDateChanged = onPersonalMessageDateChanged,
+                    onOpenWeatherForecast = onOpenWeatherForecast,
+                    topBarFocusRequester = topBarFocusRequester,
+                    favoritesFocusRequester = firstFavoriteFocusRequester,
+                    topRightCardFocusRequester = topRightCardFocusRequester,
+                    weatherFocusRequester = resolvedWeatherFocusRequester,
+                    modifier = Modifier
+                        .semantics { testTag = "home_top_header" }
+                        .padding(horizontal = 48.dp, vertical = 10.dp),
+                )
+            } else if (scheme.profile.isGlass) {
+                // Glass (ideia2 · Cinema Horizontal): Mensagem Diária compacta no topo-direito abaixo da
+                // TopBar, deixando 100% da largura acima da doca livre para Hora · Data · Tempo · Lua.
+                if (cardMessage != null) {
+                    val layoutDir = LocalLayoutDirection.current
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 48.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.TopEnd,
+                    ) {
+                        HomeCompactMessagePill(
+                            message = cardMessage,
+                            isRevealed = personalMessageState.isRevealed,
+                            scheme = scheme,
+                            onClick = { handleTopMessageClick(cardMessage) },
+                            modifier = Modifier
+                                .widthIn(max = 420.dp)
+                                .then(
+                                    if (topRightCardFocusRequester != null) {
+                                        Modifier.focusRequester(topRightCardFocusRequester)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .focusProperties {
+                                    if (topBarFocusRequester != null) {
+                                        up = topBarFocusRequester
+                                    }
+                                    applyHorizontalFocus(
+                                        layoutDirection = layoutDir,
+                                        start = resolvedWeatherFocusRequester,
+                                        end = FocusRequester.Cancel,
+                                    )
+                                    down = resolvedWeatherFocusRequester
+                                },
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                HomeTopHeader(
+                    uiState = uiState,
+                    hasDynamicScene = hasDynamicScene,
+                    cardMessage = cardMessage,
+                    showInlineMessagePill = false,
                     isMessageRevealed = personalMessageState.isRevealed,
                     onRevealPersonalMessage = onRevealPersonalMessage,
                     onOpenMessageReader = { message -> readerDialogMessage = message },
@@ -290,10 +423,50 @@ fun HomeScreen(
                         .padding(horizontal = 48.dp, vertical = 10.dp),
                 )
             } else {
+                // Nothing (ideia3 · Sinal Zero): Mensagem Diária no canto superior direito abaixo da
+                // TopBar, deixando 100% da largura livre para o relógio + data · tempo completo · Lua %.
+                if (cardMessage != null) {
+                    val layoutDir = LocalLayoutDirection.current
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 48.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.TopEnd,
+                    ) {
+                        HomeCompactMessagePill(
+                            message = cardMessage,
+                            isRevealed = personalMessageState.isRevealed,
+                            scheme = scheme,
+                            onClick = { handleTopMessageClick(cardMessage) },
+                            modifier = Modifier
+                                .widthIn(max = 420.dp)
+                                .then(
+                                    if (topRightCardFocusRequester != null) {
+                                        Modifier.focusRequester(topRightCardFocusRequester)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .focusProperties {
+                                    if (topBarFocusRequester != null) {
+                                        up = topBarFocusRequester
+                                    }
+                                    applyHorizontalFocus(
+                                        layoutDirection = layoutDir,
+                                        start = resolvedWeatherFocusRequester,
+                                        end = FocusRequester.Cancel,
+                                    )
+                                    down = resolvedWeatherFocusRequester
+                                },
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.weight(1f))
                 HomeTopHeader(
                     uiState = uiState,
                     hasDynamicScene = hasDynamicScene,
                     cardMessage = cardMessage,
+                    showInlineMessagePill = false,
                     isMessageRevealed = personalMessageState.isRevealed,
                     onRevealPersonalMessage = onRevealPersonalMessage,
                     onOpenMessageReader = { message -> readerDialogMessage = message },
@@ -305,10 +478,8 @@ fun HomeScreen(
                     weatherFocusRequester = resolvedWeatherFocusRequester,
                     modifier = Modifier
                         .semantics { testTag = "home_top_header" }
-                        .padding(horizontal = 48.dp),
+                        .padding(horizontal = 48.dp, vertical = 8.dp),
                 )
-
-                Spacer(modifier = Modifier.weight(1f))
             }
 
             if (scheme.profile.isMaterial) {
@@ -322,13 +493,23 @@ fun HomeScreen(
                     favoritesRowState = favoritesRowState,
                     firstVisibleFavoriteIndex = firstVisibleFavoriteIndex,
                     onLaunchApp = onLaunchApp,
-                    onOpenAppMenu = onOpenAppMenu,
+                    onOpenAppMenu = { app ->
+                        lastFocusedFavoritePackage = app.packageName
+                        onOpenAppMenu(app)
+                    },
                     onMoveFavoriteDelta = onMoveFavoriteDelta,
                     onFinishMoveMode = onFinishMoveMode,
-                    onBrowseApps = { showSelectFavoritesDialog = true },
+                    onBrowseApps = safeOpenFavoritesManager,
                     dynamicWallpaper = uiState.dynamicWallpaperUiState,
                     topBarFocusRequester = topBarFocusRequester,
                     firstFavoriteFocusRequester = firstFavoriteFocusRequester,
+                    restoreFavoriteFocusRequester = effectiveRestoreFavoriteRequester,
+                    restoreFavoritePackage = HomeFavoritesFocusPolicy.resolveRestorePackage(
+                        lastFocusedPackage = lastFocusedFavoritePackage,
+                        favoritePackages = uiState.favoriteApps.map { it.packageName },
+                    ),
+                    manageFavoritesFocusRequester = manageFavoritesFocusRequester,
+                    onFavoriteFocused = { pkg -> lastFocusedFavoritePackage = pkg },
                     topRightCardFocusRequester = topRightCardFocusRequester,
                     weatherFocusRequester = resolvedWeatherFocusRequester,
                     hasTopRightCard = hasTopRightFocusableCard,
@@ -344,12 +525,22 @@ fun HomeScreen(
                     favoritesRowState = favoritesRowState,
                     firstVisibleFavoriteIndex = firstVisibleFavoriteIndex,
                     onLaunchApp = onLaunchApp,
-                    onOpenAppMenu = onOpenAppMenu,
+                    onOpenAppMenu = { app ->
+                        lastFocusedFavoritePackage = app.packageName
+                        onOpenAppMenu(app)
+                    },
                     onMoveFavoriteDelta = onMoveFavoriteDelta,
                     onFinishMoveMode = onFinishMoveMode,
-                    onBrowseApps = { showSelectFavoritesDialog = true },
+                    onBrowseApps = safeOpenFavoritesManager,
                     topBarFocusRequester = topBarFocusRequester,
                     firstFavoriteFocusRequester = firstFavoriteFocusRequester,
+                    restoreFavoriteFocusRequester = effectiveRestoreFavoriteRequester,
+                    restoreFavoritePackage = HomeFavoritesFocusPolicy.resolveRestorePackage(
+                        lastFocusedPackage = lastFocusedFavoritePackage,
+                        favoritePackages = uiState.favoriteApps.map { it.packageName },
+                    ),
+                    manageFavoritesFocusRequester = manageFavoritesFocusRequester,
+                    onFavoriteFocused = { pkg -> lastFocusedFavoritePackage = pkg },
                     topRightCardFocusRequester = topRightCardFocusRequester,
                     weatherFocusRequester = resolvedWeatherFocusRequester,
                     hasTopRightCard = hasTopRightFocusableCard,
@@ -366,12 +557,22 @@ fun HomeScreen(
                     favoritesRowState = favoritesRowState,
                     firstVisibleFavoriteIndex = firstVisibleFavoriteIndex,
                     onLaunchApp = onLaunchApp,
-                    onOpenAppMenu = onOpenAppMenu,
+                    onOpenAppMenu = { app ->
+                        lastFocusedFavoritePackage = app.packageName
+                        onOpenAppMenu(app)
+                    },
                     onMoveFavoriteDelta = onMoveFavoriteDelta,
                     onFinishMoveMode = onFinishMoveMode,
-                    onBrowseApps = { showSelectFavoritesDialog = true },
+                    onBrowseApps = safeOpenFavoritesManager,
                     topBarFocusRequester = topBarFocusRequester,
                     firstFavoriteFocusRequester = firstFavoriteFocusRequester,
+                    restoreFavoriteFocusRequester = effectiveRestoreFavoriteRequester,
+                    restoreFavoritePackage = HomeFavoritesFocusPolicy.resolveRestorePackage(
+                        lastFocusedPackage = lastFocusedFavoritePackage,
+                        favoritePackages = uiState.favoriteApps.map { it.packageName },
+                    ),
+                    manageFavoritesFocusRequester = manageFavoritesFocusRequester,
+                    onFavoriteFocused = { pkg -> lastFocusedFavoritePackage = pkg },
                     topRightCardFocusRequester = topRightCardFocusRequester,
                     weatherFocusRequester = resolvedWeatherFocusRequester,
                     hasTopRightCard = hasTopRightFocusableCard,
@@ -398,7 +599,11 @@ fun HomeScreen(
                     onApplyFavorites(selected)
                 },
                 onDismiss = { showSelectFavoritesDialog = false },
-                onClosedFocusRequester = firstFavoriteFocusRequester,
+                onClosedFocusRequester = if (uiState.favoriteApps.isNotEmpty()) {
+                    manageFavoritesFocusRequester
+                } else {
+                    firstFavoriteFocusRequester
+                },
             )
         }
     }
@@ -415,6 +620,7 @@ private fun HomeTopHeader(
     onDateChanged: (LocalDate) -> Unit,
     onOpenWeatherForecast: () -> Unit,
     modifier: Modifier = Modifier,
+    showInlineMessagePill: Boolean = true,
     topBarFocusRequester: FocusRequester? = null,
     favoritesFocusRequester: FocusRequester? = null,
     topRightCardFocusRequester: FocusRequester? = null,
@@ -456,10 +662,9 @@ private fun HomeTopHeader(
     }
 
     val handleMessageClick: (ResolvedPersonalMessage) -> Unit = { msg ->
+        onOpenMessageReader(msg)
         if (!isMessageRevealed) {
             onRevealPersonalMessage(msg.signature)
-        } else {
-            onOpenMessageReader(msg)
         }
     }
 
@@ -472,6 +677,7 @@ private fun HomeTopHeader(
         weatherCompact = weatherCompact,
         moonInfo = moonInfo,
         cardMessage = cardMessage,
+        showInlineMessagePill = showInlineMessagePill,
         isMessageRevealed = isMessageRevealed,
         onMessageClick = handleMessageClick,
         onOpenWeatherForecast = onOpenWeatherForecast,
@@ -527,6 +733,7 @@ private fun HomeZenTopStrip(
     topRightCardFocusRequester: FocusRequester?,
     weatherFocusRequester: FocusRequester?,
     modifier: Modifier = Modifier,
+    showInlineMessagePill: Boolean = true,
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val isDot = scheme.profile == PureGDesignProfile.NOTHING_DOT
@@ -536,7 +743,9 @@ private fun HomeZenTopStrip(
     val weatherClockFocusModifier = Modifier
         .focusRequester(resolvedWeatherFocusRequester)
         .focusProperties {
-            if (topBarFocusRequester != null) {
+            if (!showInlineMessagePill && cardMessage != null && topRightCardFocusRequester != null) {
+                up = topRightCardFocusRequester
+            } else if (topBarFocusRequester != null) {
                 up = topBarFocusRequester
             }
             if (uiState.isFavoritesLoaded && favoritesFocusRequester != null) {
@@ -545,14 +754,24 @@ private fun HomeZenTopStrip(
                 down = FocusRequester.Cancel
             }
             if (cardMessage != null && topRightCardFocusRequester != null) {
-                applyHorizontalFocus(layoutDirection = layoutDirection, end = topRightCardFocusRequester)
+                applyHorizontalFocus(
+                    layoutDirection = layoutDirection,
+                    start = FocusRequester.Cancel,
+                    end = topRightCardFocusRequester,
+                )
+            } else {
+                applyHorizontalFocus(
+                    layoutDirection = layoutDirection,
+                    start = FocusRequester.Cancel,
+                    end = FocusRequester.Cancel,
+                )
             }
         }
 
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = if (isGlass) Alignment.Bottom else Alignment.Top,
     ) {
         if (isGlass) {
             // Lote 1 — Stitch Glass: relógio hero 48.sp + pílula de meteorologia por baixo (empilhados).
@@ -583,40 +802,38 @@ private fun HomeZenTopStrip(
                 weatherModifier = weatherClockFocusModifier,
             )
         } else {
-            // Stitch Material Tonal: relógio cinematográfico 48.sp + meteorologia logo abaixo à esquerda.
+            // Material (ideia3 · Essencial Inline): relógio, data, temperatura/condição e fase da Lua
+            // completos numa só linha acima da doca (100% da largura livre, sem truncar nem pontos órfãos).
             val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-            val useDayLightPlate = scheme.isDay && hasDynamicScene
-            val clockShape = RoundedCornerShape(if (useDayLightPlate) 24.dp else scheme.cardRadius)
+            val clockShape = RoundedCornerShape(18.dp)
             var isClockFocused by remember { mutableStateOf(false) }
-            val clockContainerBg = if (useDayLightPlate) Color.White.copy(alpha = 0.60f) else Color.Transparent
             val clockFocusedBg = when {
-                useDayLightPlate -> Color.White.copy(alpha = 0.78f)
                 hasDynamicScene -> scheme.scrim.copy(alpha = 0.42f)
                 else -> scheme.itemFocusedBg
             }
             val clockFg = when {
-                useDayLightPlate -> scheme.onSurface
                 isClockFocused && !hasDynamicScene -> scheme.itemFocusedText
                 else -> fg
             }
             val clockSub = when {
-                useDayLightPlate -> scheme.onSurface.copy(alpha = 0.80f)
                 isClockFocused && !hasDynamicScene -> scheme.itemFocusedText.copy(alpha = 0.85f)
                 else -> sub
             }
-            val clockShadow = when {
-                useDayLightPlate -> null
-                isClockFocused && !hasDynamicScene -> null
-                else -> shadow
-            }
-            val clockBorder = if (useDayLightPlate) {
-                Border(
-                    BorderStroke(1.dp, Color.White.copy(alpha = 0.42f)),
-                    shape = clockShape,
+            val softClockShadow = if (hasDynamicScene) {
+                androidx.compose.ui.graphics.Shadow(
+                    color = Color(0x52080B14),
+                    offset = androidx.compose.ui.geometry.Offset(0f, 1f),
+                    blurRadius = 5f,
                 )
             } else {
-                Border.None
+                null
             }
+            val clockShadow = when {
+                isClockFocused && !hasDynamicScene -> null
+                else -> softClockShadow
+            }
+            val weatherLabelClean = weatherCompact.trim()
+            val moonPhaseLabel = moonInfo?.let { stringResource(it.phase.labelRes).trim() }
             Surface(
                 onClick = onOpenWeatherForecast,
                 modifier = weatherClockFocusModifier
@@ -624,7 +841,7 @@ private fun HomeZenTopStrip(
                     .onFocusChanged { isClockFocused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(shape = clockShape),
                 colors = ClickableSurfaceDefaults.colors(
-                    containerColor = clockContainerBg,
+                    containerColor = Color.Transparent,
                     contentColor = clockFg,
                     focusedContainerColor = clockFocusedBg,
                     focusedContentColor = clockFg,
@@ -632,7 +849,7 @@ private fun HomeZenTopStrip(
                     pressedContentColor = clockFg,
                 ),
                 border = ClickableSurfaceDefaults.border(
-                    border = clockBorder,
+                    border = Border.None,
                     focusedBorder = Border(
                         BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
                         shape = clockShape,
@@ -642,14 +859,12 @@ private fun HomeZenTopStrip(
                     focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine,
                 ),
             ) {
-                Column(
+                Row(
                     modifier = Modifier
                         .wrapContentWidth(Alignment.Start)
-                        .padding(
-                            horizontal = if (useDayLightPlate) 18.dp else 10.dp,
-                            vertical = if (useDayLightPlate) 12.dp else 6.dp,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Text(
                         text = timeText,
@@ -657,66 +872,82 @@ private fun HomeZenTopStrip(
                             fontFamily = scheme.displayFont,
                             fontFeatureSettings = "tnum",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 48.sp,
-                            lineHeight = 52.sp,
-                            letterSpacing = (-0.6).sp,
+                            fontSize = 46.sp,
+                            lineHeight = 50.sp,
+                            letterSpacing = (-0.8).sp,
                             shadow = clockShadow,
                         ),
                         color = clockFg,
+                        maxLines = 1,
+                        softWrap = false,
                     )
-                    if (dateLine.isNotBlank()) {
-                        Text(
-                            text = dateLine,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = scheme.bodyFont,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                                shadow = clockShadow,
-                            ),
-                            color = clockSub,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        WeatherConditionIcon(
-                            condition = uiState.weatherState.condition,
-                            isNight = uiState.weatherState.isNight,
-                            tint = when {
-                                useDayLightPlate -> scheme.primary
-                                isClockFocused && !hasDynamicScene -> scheme.itemFocusedText
-                                isClockFocused || hasDynamicScene -> fg
-                                scheme.profile.isMaterial -> scheme.primary
-                                else -> scheme.tertiary
-                            },
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = weatherCompact,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = scheme.bodyFont,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                                shadow = clockShadow,
-                            ),
-                            color = clockSub,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (moonInfo != null) {
+                        if (dateLine.isNotBlank()) {
                             Text(
-                                text = "·",
+                                text = dateLine,
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = scheme.bodyFont,
-                                    fontSize = 15.sp,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Medium,
                                     shadow = clockShadow,
                                 ),
-                                color = clockSub.copy(alpha = 0.72f),
+                                color = clockSub,
                                 maxLines = 1,
+                                softWrap = false,
                             )
+                        }
+                        if (weatherLabelClean.isNotBlank()) {
+                            if (dateLine.isNotBlank()) {
+                                Text(
+                                    text = "·",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = scheme.bodyFont,
+                                        fontSize = 16.sp,
+                                        shadow = clockShadow,
+                                    ),
+                                    color = clockSub.copy(alpha = 0.72f),
+                                    maxLines = 1,
+                                )
+                            }
+                            WeatherConditionIcon(
+                                condition = uiState.weatherState.condition,
+                                isNight = uiState.weatherState.isNight,
+                                tint = when {
+                                    isClockFocused && !hasDynamicScene -> scheme.itemFocusedText
+                                    hasDynamicScene -> fg
+                                    else -> scheme.primary
+                                },
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = weatherLabelClean,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = scheme.bodyFont,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    shadow = clockShadow,
+                                ),
+                                color = clockSub,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                        if (moonInfo != null && !moonPhaseLabel.isNullOrBlank()) {
+                            if (dateLine.isNotBlank() || weatherLabelClean.isNotBlank()) {
+                                Text(
+                                    text = "·",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = scheme.bodyFont,
+                                        fontSize = 16.sp,
+                                        shadow = clockShadow,
+                                    ),
+                                    color = clockSub.copy(alpha = 0.72f),
+                                    maxLines = 1,
+                                )
+                            }
                             MoonPhaseIcon(
                                 phase = moonInfo.phase,
                                 tint = clockSub,
@@ -724,17 +955,17 @@ private fun HomeZenTopStrip(
                                 modifier = Modifier.size(15.dp),
                             )
                             Text(
-                                text = "${stringResource(moonInfo.phase.labelRes)} ${moonInfo.illuminationPercent}%",
+                                text = "$moonPhaseLabel ${moonInfo.illuminationPercent}%",
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontFamily = scheme.bodyFont,
-                                    fontSize = 13.sp,
+                                    fontSize = 15.sp,
                                     fontWeight = FontWeight.Medium,
                                     fontFeatureSettings = "tnum",
                                     shadow = clockShadow,
                                 ),
-                                color = clockSub.copy(alpha = 0.88f),
+                                color = clockSub.copy(alpha = 0.90f),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                     }
@@ -742,7 +973,7 @@ private fun HomeZenTopStrip(
             }
         }
 
-        if (cardMessage != null) {
+        if (showInlineMessagePill && cardMessage != null) {
             HomeCompactMessagePill(
                 message = cardMessage,
                 isRevealed = isMessageRevealed,
@@ -761,7 +992,11 @@ private fun HomeZenTopStrip(
                         if (topBarFocusRequester != null) {
                             up = topBarFocusRequester
                         }
-                        applyHorizontalFocus(layoutDirection = layoutDirection, start = resolvedWeatherFocusRequester)
+                        applyHorizontalFocus(
+                            layoutDirection = layoutDirection,
+                            start = resolvedWeatherFocusRequester,
+                            end = FocusRequester.Cancel,
+                        )
                         if (uiState.isFavoritesLoaded && favoritesFocusRequester != null) {
                             down = favoritesFocusRequester
                         } else if (!uiState.isFavoritesLoaded) {
@@ -783,9 +1018,22 @@ private fun HomeCompactMessagePill(
 ) {
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     var isFocused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(if (isRevealed) scheme.cardRadius else scheme.chipRadius)
+    val shape = RoundedCornerShape(scheme.chipRadius)
     val bg = homeCardContainerColor(scheme)
     val isDot = scheme.profile == PureGDesignProfile.NOTHING_DOT
+    val currentBg = if (isFocused) scheme.itemFocusedBg else bg
+    val isLightBg = currentBg.luminance() > 0.5f
+    val fg = if (isFocused) scheme.itemFocusedText else scheme.onSurface
+    val envelopeIconRes = if (isRevealed) {
+        R.drawable.ic_message_envelope_open
+    } else {
+        R.drawable.ic_message_envelope
+    }
+    val envelopeTint = if (isRevealed) {
+        if (isLightBg) Color(0xFF16A34A) else Color(0xFF22C55E)
+    } else {
+        if (isLightBg) Color(0xFFDC2626) else Color(0xFFEF4444)
+    }
 
     Surface(
         onClick = onClick,
@@ -803,77 +1051,49 @@ private fun HomeCompactMessagePill(
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine),
     ) {
-        AnimatedContent(
-            targetState = isRevealed,
-            transitionSpec = {
-                if (ultraLight) {
-                    fadeIn(tween(110)) togetherWith fadeOut(tween(90))
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                painter = painterResource(id = envelopeIconRes),
+                contentDescription = null,
+                tint = envelopeTint,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = message.promptText,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = scheme.bodyFont,
+                    fontWeight = FontWeight.Medium,
+                    lineHeight = 20.sp,
+                ),
+                color = fg,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Text(
+                text = if (scheme.profile.isNothing) {
+                    "OK"
                 } else {
-                    (fadeIn(tween(200)) + expandVertically(tween(200))) togetherWith fadeOut(tween(140))
-                }
-            },
-            label = "personal_message_reveal",
-        ) { revealed ->
-            val text = if (revealed) message.messageText else message.promptText
-            val fg = if (isFocused) scheme.itemFocusedText else scheme.onSurface
-
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = if (revealed) Alignment.Top else Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (isDot) {
-                    Box(
-                        modifier = Modifier
-                            .padding(top = if (revealed) 6.dp else 0.dp)
-                            .size(8.dp)
-                            .background(if (isDot && !isFocused) scheme.accent else fg, CircleShape),
-                    )
+                    stringResource(R.string.personal_message_tap_to_reveal)
+                },
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = scheme.labelFont,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                color = if (isFocused) {
+                    scheme.itemFocusedText
+                } else if (isDot) {
+                    scheme.accent
                 } else {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_message_envelope),
-                        contentDescription = null,
-                        tint = if (isFocused) fg else scheme.tertiary,
-                        modifier = Modifier
-                            .padding(top = if (revealed) 3.dp else 0.dp)
-                            .size(16.dp),
-                    )
-                }
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = scheme.bodyFont,
-                        fontWeight = FontWeight.Medium,
-                        lineHeight = 20.sp,
-                    ),
-                    color = fg,
-                    maxLines = if (revealed) Int.MAX_VALUE else 2,
-                    overflow = if (revealed) TextOverflow.Clip else TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (!revealed) {
-                    Text(
-                        text = if (scheme.profile.isNothing) {
-                            "OK"
-                        } else {
-                            stringResource(R.string.personal_message_tap_to_reveal)
-                        },
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = scheme.labelFont,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = if (isFocused) {
-                            scheme.itemFocusedText
-                        } else if (isDot) {
-                            scheme.accent
-                        } else {
-                            scheme.primary
-                        },
-                        maxLines = 1,
-                    )
-                }
-            }
+                    scheme.primary
+                },
+                maxLines = 1,
+            )
         }
     }
 }
@@ -911,6 +1131,10 @@ private fun HomeFavoritesShelf(
     modifier: Modifier = Modifier,
     topBarFocusRequester: FocusRequester? = null,
     firstFavoriteFocusRequester: FocusRequester? = null,
+    restoreFavoriteFocusRequester: FocusRequester? = null,
+    restoreFavoritePackage: String? = null,
+    manageFavoritesFocusRequester: FocusRequester? = null,
+    onFavoriteFocused: (String) -> Unit = {},
     topRightCardFocusRequester: FocusRequester? = null,
     weatherFocusRequester: FocusRequester? = null,
     hasTopRightCard: Boolean = false,
@@ -1033,6 +1257,14 @@ private fun HomeFavoritesShelf(
                                         Modifier
                                     },
                                 )
+                                .then(
+                                    if (restoreFavoriteFocusRequester != null && app.packageName == restoreFavoritePackage) {
+                                        Modifier.focusRequester(restoreFavoriteFocusRequester)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .onFocusChanged { if (it.isFocused) onFavoriteFocused(app.packageName) }
                                 .focusProperties {
                                     if (upTarget != null) {
                                         up = upTarget
@@ -1061,7 +1293,15 @@ private fun HomeFavoritesShelf(
                                 showLabels = showLabels,
                                 useLightTrayInk = false,
                                 onClick = onBrowseApps,
-                                modifier = Modifier.focusProperties {
+                                modifier = Modifier
+                                    .then(
+                                        if (manageFavoritesFocusRequester != null) {
+                                            Modifier.focusRequester(manageFavoritesFocusRequester)
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    .focusProperties {
                                     if (upTarget != null) {
                                         up = upTarget
                                     }
@@ -1107,10 +1347,10 @@ private fun HomeManageFavoritesButton(
         else -> scheme.wallpaperTextMuted
     }
     val tintColor = if (isFocused) scheme.itemFocusedText else restingInk
-    val restingBorder = if (isNothingDay) {
-        Border(BorderStroke(1.dp, scheme.sheetBorder), shape = shape)
-    } else {
-        Border.None
+    val restingBorder = when {
+        isNothingDay -> Border(BorderStroke(1.dp, scheme.sheetBorder), shape = shape)
+        scheme.profile.isNothing -> Border(BorderStroke(1.dp, scheme.sheetBorder), shape = shape)
+        else -> Border.None
     }
     val labelReserve = with(LocalDensity.current) {
         MaterialTheme.typography.bodyMedium.lineHeight.toDp()

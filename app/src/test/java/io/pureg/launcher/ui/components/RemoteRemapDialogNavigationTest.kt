@@ -116,8 +116,8 @@ class RemoteRemapDialogNavigationTest {
                 settingsSrc.contains("activeCategoryRequester.requestFocus()"),
         )
         assertTrue(
-            "passa onClosedFocusRequester ao RemoteRemapDialog",
-            settingsSrc.contains("onClosedFocusRequester = activeCategoryRequester"),
+            "passa onClosedFocusRequester âncora exata ao RemoteRemapDialog",
+            settingsSrc.contains("onClosedFocusRequester = remoteRemapAnchorFocusRequester"),
         )
     }
 

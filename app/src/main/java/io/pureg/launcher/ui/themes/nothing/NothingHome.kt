@@ -88,21 +88,24 @@ internal fun NothingHomeHero(
 
     Column(
         modifier = modifier
-            .widthIn(max = 600.dp)
+            .fillMaxWidth()
             .padding(top = 8.dp, bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         // Sinal Zero (ideia3): hairline vertical 2.dp #D71921 + relógio técnico direto sem caixa
-        // + linha mono compacta (data · tempo · fase lunar), deixando Sol/Lua 100% livres.
+        // + linha mono compacta (data · temperatura/condição completa · Lua %), sem truncagem.
         val nothingTokens = rememberNothingDotTokens()
         var weatherFocused by remember { mutableStateOf(false) }
         val signalInk = if (weatherFocused) scheme.itemFocusedText else ink
-        val signalSub = if (weatherFocused) scheme.itemFocusedText.copy(alpha = 0.80f) else inkSecondary
+        val signalSub = if (weatherFocused) scheme.itemFocusedText.copy(alpha = 0.85f) else inkSecondary
         val signalShadow = if (weatherFocused) null else inkShadow
         val signalShape = nothingChipShape(scheme)
         val weatherPart = when {
             !weatherState.isConfigured -> stringResource(R.string.home_weather_set_city).uppercase()
-            weatherState.temperatureCelsius != null -> "${weatherState.temperatureCelsius}°C"
+            weatherState.temperatureCelsius != null -> {
+                val cond = stringResource(weatherState.conditionLabelRes()).uppercase()
+                "${weatherState.temperatureCelsius}°C $cond"
+            }
             weatherState.isLoading -> stringResource(R.string.weather_loading).uppercase()
             else -> "--°C"
         }
@@ -164,6 +167,7 @@ internal fun NothingHomeHero(
                         ),
                         color = signalInk,
                         maxLines = 1,
+                        softWrap = false,
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -180,12 +184,12 @@ internal fun NothingHomeHero(
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
                                 fontFeatureSettings = "tnum",
-                                letterSpacing = 0.8.sp,
+                                letterSpacing = 0.6.sp,
                                 shadow = signalShadow,
                             ),
                             color = signalSub,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }

@@ -91,6 +91,7 @@ fun rememberTopBarNetworkState(): TopBarNetworkState {
 fun TopBarNetworkStatusIcon(
     darkCinemaTopBar: Boolean = false,
     tintOverride: Color? = null,
+    inCluster: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
@@ -100,29 +101,41 @@ fun TopBarNetworkStatusIcon(
         TopBarNetworkState.WIFI -> R.drawable.ic_network_wifi
         TopBarNetworkState.OFFLINE -> R.drawable.ic_network_offline
     }
+    val isFlatIcon = inCluster || scheme.profile.isMaterial || scheme.profile.isGlass || scheme.profile.isNothing
     val tint = when {
         netState == TopBarNetworkState.OFFLINE -> scheme.error
         tintOverride != null -> tintOverride
+        inCluster -> scheme.onSurface.copy(alpha = 0.85f)
         darkCinemaTopBar -> scheme.wallpaperTextMuted
+        scheme.profile.isMaterial -> scheme.onSurface.copy(alpha = 0.85f)
+        scheme.profile.isNothing && !scheme.isDay -> scheme.wallpaperText
+        scheme.profile.isNothing -> scheme.onSurface
         else -> scheme.onSurface.copy(alpha = 0.85f)
     }
-    val containerColor = if (darkCinemaTopBar) {
-        scheme.scrim.copy(alpha = 0.56f)
-    } else {
-        scheme.topBarFloatingBackground
+    val containerColor = when {
+        isFlatIcon -> Color.Transparent
+        darkCinemaTopBar -> scheme.scrim.copy(alpha = 0.56f)
+        else -> scheme.topBarFloatingBackground
     }
+    val borderColor = if (isFlatIcon) Color.Transparent else scheme.hudBorder
     Box(
         modifier = modifier
-            .size(32.dp)
+            .size(if (inCluster) 40.dp else if (isFlatIcon) 36.dp else 32.dp)
             .background(containerColor, CircleShape)
-            .border(1.dp, scheme.hudBorder, CircleShape),
+            .then(
+                if (isFlatIcon) {
+                    Modifier
+                } else {
+                    Modifier.border(1.dp, borderColor, CircleShape)
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(id = iconRes),
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(if (inCluster) 20.dp else 18.dp),
         )
     }
 }

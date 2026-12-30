@@ -71,6 +71,7 @@ import io.pureg.launcher.feature.weather.HourlyForecastItem
 import io.pureg.launcher.feature.weather.MoonPhaseCalculator
 import io.pureg.launcher.feature.weather.WeatherDetailUiState
 import io.pureg.launcher.feature.weather.labelRes
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.themes.glass.GlassTvOsTokens
 import io.pureg.launcher.ui.themes.glass.glassTvOsSurface
@@ -118,7 +119,7 @@ fun WeatherForecastSideSheet(
             }
         }
     }
-    val activeHourlyTarget = if (state.hourly.isNotEmpty()) visibleHourlyFocusRequester else null
+    val activeHourlyTarget = if (!isNothing && state.hourly.isNotEmpty()) visibleHourlyFocusRequester else null
     val todayLabel = stringResource(R.string.weather_forecast_today)
     val conditionLabel = stringResource(state.currentCondition.labelRes())
     val cityTitle = state.cityName.ifBlank { stringResource(R.string.widgets_weather_title_simple) }
@@ -135,7 +136,7 @@ fun WeatherForecastSideSheet(
 
     fun dismissAndRestoreFocus() {
         onDismiss()
-        runCatching { onClosedFocusRequester?.requestFocus() }
+        onClosedFocusRequester.requestFocusAfterDismiss()
     }
 
     BackHandler(enabled = !showCityPicker) {
@@ -161,8 +162,313 @@ fun WeatherForecastSideSheet(
         }
     }
 
+    val backdropScrimBrush = when {
+        isGlass -> androidx.compose.ui.graphics.Brush.verticalGradient(
+            0.0f to Color.Transparent,
+            0.48f to Color.Transparent,
+            1.0f to scheme.surface.copy(alpha = if (scheme.isDay) 0.28f else 0.42f),
+        )
+        isNothing -> androidx.compose.ui.graphics.Brush.verticalGradient(
+            colors = listOf(scheme.surface.copy(alpha = 0.94f), scheme.surface.copy(alpha = 0.94f)),
+        )
+        else -> androidx.compose.ui.graphics.Brush.verticalGradient(
+            colors = listOf(
+                scheme.surface.copy(alpha = if (scheme.isDay) 0.94f else 0.92f),
+                scheme.surface.copy(alpha = if (scheme.isDay) 0.94f else 0.92f),
+            ),
+        )
+    }
+
+    if (isGlass) {
+        // Glass (ideia2 · Painel Cinemático Inferior): topo do céu e Sol/Lua 100% livres;
+        // toda a previsão e controlos vivem na dock larga inferior (48.dp H, ~250.dp altura, radius 28.dp).
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .focusGroup()
+                .background(backdropScrimBrush)
+                .padding(horizontal = 48.dp, vertical = 27.dp),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassTvOsSurface(
+                        tokens = glassTokens,
+                        cornerRadius = 28.dp,
+                        ultraLight = ultraLight,
+                        baseColor = glassTokens.glassBg,
+                    )
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                // Linha superior dentro da dock: Cidade/Condição/Lua à esquerda + controlos à direita
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        WeatherConditionIcon(
+                            condition = state.currentCondition,
+                            isNight = state.isNight,
+                            tint = scheme.primary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Text(
+                            text = cityTitle,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = scheme.displayFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp,
+                            ),
+                            color = glassTokens.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "· $conditionLabel",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont),
+                            color = glassTokens.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "·",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = glassTokens.textMuted,
+                        )
+                        MoonPhaseIcon(
+                            phase = moonInfo.phase,
+                            tint = scheme.primary,
+                            isObscuredByClouds = moonInfo.isObscuredByClouds,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Text(
+                            text = "${stringResource(moonInfo.phase.labelRes)} ${moonInfo.illuminationPercent}%",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = scheme.bodyFont,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            color = glassTokens.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ForecastHeaderButton(
+                            label = stringResource(R.string.weather_forecast_change_location),
+                            icon = Icons.Rounded.LocationOn,
+                            onClick = { showCityPicker = true },
+                            isGlass = true,
+                            isNothing = false,
+                            glassTokens = glassTokens,
+                            ultraLight = ultraLight,
+                            modifier = Modifier
+                                .focusRequester(locationButtonFocusRequester)
+                                .focusProperties {
+                                    up = FocusRequester.Cancel
+                                    applyHorizontalFocus(
+                                        layoutDirection = layoutDirection,
+                                        start = FocusRequester.Cancel,
+                                        end = refreshButtonFocusRequester,
+                                    )
+                                    if (activeHourlyTarget != null) down = activeHourlyTarget
+                                },
+                        )
+                        ForecastHeaderButton(
+                            label = stringResource(R.string.weather_forecast_refresh),
+                            icon = Icons.Rounded.Refresh,
+                            onClick = onRefresh,
+                            isGlass = true,
+                            isNothing = false,
+                            glassTokens = glassTokens,
+                            ultraLight = ultraLight,
+                            modifier = Modifier
+                                .focusRequester(refreshButtonFocusRequester)
+                                .focusProperties {
+                                    up = FocusRequester.Cancel
+                                    applyHorizontalFocus(
+                                        layoutDirection = layoutDirection,
+                                        start = locationButtonFocusRequester,
+                                        end = FocusRequester.Cancel,
+                                    )
+                                    if (activeHourlyTarget != null) down = activeHourlyTarget
+                                },
+                        )
+                    }
+                }
+
+                when {
+                    state.isLoading && state.hourly.isEmpty() && state.daily.isEmpty() -> {
+                        Text(
+                            text = stringResource(R.string.weather_loading),
+                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = scheme.bodyFont),
+                            color = glassTokens.textMuted,
+                            modifier = Modifier.padding(vertical = 32.dp),
+                        )
+                    }
+
+                    state.hasError && state.hourly.isEmpty() && state.daily.isEmpty() -> {
+                        Text(
+                            text = stringResource(R.string.weather_error),
+                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = scheme.bodyFont),
+                            color = scheme.error,
+                            modifier = Modifier.padding(vertical = 32.dp),
+                        )
+                    }
+
+                    else -> {
+                        // Temperatura grande à esquerda + 4 horas completas à direita
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = state.currentTempCelsius?.let { "$it°C" } ?: "--°C",
+                                style = MaterialTheme.typography.displaySmall.copy(
+                                    fontFamily = scheme.displayFont,
+                                    fontSize = 58.sp,
+                                    lineHeight = 60.sp,
+                                    fontWeight = FontWeight.Light,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = glassTokens.text,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                state.hourly.take(4).forEachIndexed { idx, hour ->
+                                    HourlyForecastCard(
+                                        item = hour,
+                                        isGlass = true,
+                                        isNothing = false,
+                                        glassTokens = glassTokens,
+                                        ultraLight = ultraLight,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .then(
+                                                if (idx == 0) {
+                                                    Modifier.focusRequester(visibleHourlyFocusRequester)
+                                                } else {
+                                                    Modifier
+                                                },
+                                            )
+                                            .focusProperties {
+                                                up = locationButtonFocusRequester
+                                                down = FocusRequester.Cancel
+                                                if (idx == 0) {
+                                                    applyHorizontalFocus(
+                                                        layoutDirection = layoutDirection,
+                                                        start = FocusRequester.Cancel,
+                                                    )
+                                                }
+                                                if (idx == state.hourly.take(4).lastIndex) {
+                                                    applyHorizontalFocus(
+                                                        layoutDirection = layoutDirection,
+                                                        end = FocusRequester.Cancel,
+                                                    )
+                                                }
+                                            },
+                                    )
+                                }
+                            }
+                        }
+
+                        // 7 dias completos em linha horizontal sem corte de nomes
+                        if (state.daily.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                state.daily.take(7).forEachIndexed { idx, day ->
+                                    val dayLabel = if (idx == 0) {
+                                        todayLabel
+                                    } else {
+                                        runCatching {
+                                            LocalDate.parse(day.dateIso)
+                                                .dayOfWeek
+                                                .getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                                                .replace(".", "")
+                                                .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
+                                        }.getOrDefault(day.dateIso)
+                                    }
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .background(glassTokens.cardRest, RoundedCornerShape(14.dp))
+                                            .border(1.dp, glassTokens.border, RoundedCornerShape(14.dp))
+                                            .padding(horizontal = 8.dp, vertical = 7.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                                    ) {
+                                        Text(
+                                            text = dayLabel,
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontFamily = scheme.bodyFont,
+                                                fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.Medium,
+                                            ),
+                                            color = if (idx == 0) glassTokens.text else glassTokens.textMuted,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                        )
+                                        Text(
+                                            text = "${day.tempMinCelsius}° / ${day.tempMaxCelsius}°",
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontFamily = scheme.displayFont,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontFeatureSettings = "tnum",
+                                            ),
+                                            color = glassTokens.text,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (showCityPicker) {
+            WeatherCityDialog(
+                currentCity = dynamicWallpaperUiState.cityName.ifBlank { state.cityName },
+                searchResults = dynamicWallpaperUiState.citySearchResults,
+                isSearching = dynamicWallpaperUiState.isSearchingCities,
+                searchError = dynamicWallpaperUiState.citySearchError,
+                onSearch = onSearchCities,
+                onClearSearch = onClearCitySearch,
+                onSelectCity = { city ->
+                    onSelectCity(city)
+                    onClearCitySearch()
+                    showCityPicker = false
+                },
+                onClearCity = onClearSavedCity,
+                onDismiss = {
+                    onClearCitySearch()
+                    showCityPicker = false
+                },
+                onClosedFocusRequester = locationButtonFocusRequester,
+            )
+        }
+        return
+    }
+
     val backdropScrimColor = when {
-        isGlass -> scheme.surface.copy(alpha = if (scheme.isDay) 0.64f else 0.68f)
         isNothing -> scheme.surface.copy(alpha = 0.94f)
         else -> scheme.surface.copy(alpha = if (scheme.isDay) 0.94f else 0.92f)
     }
@@ -223,7 +529,7 @@ fun WeatherForecastSideSheet(
                             Text(
                                 text = "${state.currentTempCelsius}°C",
                                 style = MaterialTheme.typography.titleLarge.copy(
-                                    fontFamily = scheme.displayFont,
+                                    fontFamily = if (isNothing) scheme.headlineFont else scheme.displayFont,
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFeatureSettings = "tnum",
@@ -241,43 +547,44 @@ fun WeatherForecastSideSheet(
                             maxLines = 1,
                         )
                     }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        val moonPhaseLabel = stringResource(moonInfo.phase.labelRes)
-                        val moonIllumLabel = stringResource(
-                            R.string.weather_moon_illumination_fmt,
-                            moonInfo.illuminationPercent,
-                        )
-                        val moonObscuredLabel = stringResource(R.string.weather_moon_obscured)
-                        val moonSummary = buildString {
-                            append(moonPhaseLabel)
-                            append(" · ")
-                            append(moonIllumLabel)
-                            if (moonInfo.isObscuredByClouds) {
+                    if (!isNothing) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            val moonPhaseLabel = stringResource(moonInfo.phase.labelRes)
+                            val moonIllumLabel = stringResource(
+                                R.string.weather_moon_illumination_fmt,
+                                moonInfo.illuminationPercent,
+                            )
+                            val moonObscuredLabel = stringResource(R.string.weather_moon_obscured)
+                            val moonSummary = buildString {
+                                append(moonPhaseLabel)
                                 append(" · ")
-                                append(moonObscuredLabel)
+                                append(moonIllumLabel)
+                                if (moonInfo.isObscuredByClouds) {
+                                    append(" · ")
+                                    append(moonObscuredLabel)
+                                }
                             }
+                            MoonPhaseIcon(
+                                phase = moonInfo.phase,
+                                tint = scheme.primary,
+                                isObscuredByClouds = moonInfo.isObscuredByClouds,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = moonSummary,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = scheme.bodyFont,
+                                    fontSize = 13.sp,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = if (isGlass) glassTokens.textMuted else scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
-                        MoonPhaseIcon(
-                            phase = moonInfo.phase,
-                            tint = if (isNothing) nothingTokens.focusDot else scheme.primary,
-                            isObscuredByClouds = moonInfo.isObscuredByClouds,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = if (isNothing) moonSummary.uppercase() else moonSummary,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = if (isNothing) scheme.labelFont else scheme.bodyFont,
-                                fontSize = 13.sp,
-                                fontFeatureSettings = "tnum",
-                                letterSpacing = if (isNothing) 0.6.sp else 0.sp,
-                            ),
-                            color = if (isGlass) glassTokens.textMuted else scheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
                     }
                 }
 
@@ -531,14 +838,15 @@ fun WeatherForecastSideSheet(
                                 Text(
                                     text = state.currentTempCelsius?.let { "$it°C" } ?: "--°C",
                                     style = MaterialTheme.typography.displayLarge.copy(
-                                        fontFamily = scheme.displayFont,
-                                        fontSize = 64.sp,
-                                        lineHeight = 68.sp,
+                                        fontFamily = scheme.headlineFont,
+                                        fontSize = 68.sp,
+                                        lineHeight = 70.sp,
                                         fontWeight = FontWeight.Bold,
                                         fontFeatureSettings = "tnum",
                                     ),
                                     color = scheme.onSurface,
                                     maxLines = 1,
+                                    softWrap = false,
                                 )
                                 Text(
                                     text = conditionLabel.uppercase(),
@@ -547,33 +855,44 @@ fun WeatherForecastSideSheet(
                                         fontWeight = FontWeight.Bold,
                                     ),
                                     color = scheme.onSurfaceVariant,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
 
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(1.dp)
                                         .background(scheme.dividerSubtle),
                                 )
-                                Text(
-                                    text = moonPhaseLabel,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = scheme.labelFont,
-                                        fontWeight = FontWeight.Medium,
-                                    ),
-                                    color = scheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    MoonPhaseIcon(
+                                        phase = moonInfo.phase,
+                                        tint = nothingTokens.focusDot,
+                                        isObscuredByClouds = moonInfo.isObscuredByClouds,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Text(
+                                        text = moonPhaseLabel,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = scheme.labelFont,
+                                            fontWeight = FontWeight.Medium,
+                                        ),
+                                        color = scheme.onSurface,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
                                 Text(
                                     text = stringResource(
                                         R.string.weather_moon_illumination_fmt,
                                         moonInfo.illuminationPercent,
-                                    ),
+                                    ).uppercase(),
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = scheme.labelFont,
                                         fontWeight = FontWeight.Bold,
@@ -581,7 +900,7 @@ fun WeatherForecastSideSheet(
                                     ),
                                     color = scheme.onSurfaceVariant,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                         }
@@ -593,12 +912,12 @@ fun WeatherForecastSideSheet(
                                 .background(scheme.dividerSubtle),
                         )
 
-                        // Zona 02: Previsão Horária compacta
+                        // Zona 02: Previsão Horária compacta (4 horas sem truncar nem scroll)
                         Column(
                             modifier = Modifier
                                 .weight(1.1f)
                                 .fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Text(
                                 text = "02 ${stringResource(R.string.weather_forecast_hourly_title).uppercase()}",
@@ -611,7 +930,7 @@ fun WeatherForecastSideSheet(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            state.hourly.take(7).forEachIndexed { idx, hour ->
+                            state.hourly.take(4).forEachIndexed { idx, hour ->
                                 val isNow = idx == 0
                                 Row(
                                     modifier = Modifier
@@ -625,36 +944,59 @@ fun WeatherForecastSideSheet(
                                             if (isNow) nothingTokens.focusDot else scheme.sheetBorder,
                                             RoundedCornerShape(8.dp),
                                         )
-                                        .padding(horizontal = 12.dp, vertical = 7.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
                                         text = hour.timeLabel.uppercase(),
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontFamily = scheme.labelFont,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
                                             fontFeatureSettings = "tnum",
                                         ),
                                         color = if (isNow) scheme.onSurface else scheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                    )
+                                    WeatherConditionIcon(
+                                        condition = hour.condition,
+                                        isNight = hour.isNight,
+                                        tint = if (isNow) nothingTokens.focusDot else scheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp),
                                     )
                                     Text(
                                         text = stringResource(hour.condition.labelRes()).uppercase(),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = scheme.labelFont),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = scheme.labelFont,
+                                            fontSize = 11.sp,
+                                        ),
                                         color = scheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(horizontal = 8.dp),
+                                        modifier = Modifier.weight(1f),
                                     )
+                                    if (hour.precipitationProbability > 0) {
+                                        Text(
+                                            text = "${hour.precipitationProbability}%",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = scheme.labelFont,
+                                                fontFeatureSettings = "tnum",
+                                            ),
+                                            color = nothingTokens.focusDot,
+                                            maxLines = 1,
+                                        )
+                                    }
                                     Text(
                                         text = "${hour.temperatureCelsius}°",
                                         style = MaterialTheme.typography.labelLarge.copy(
                                             fontFamily = scheme.labelFont,
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
                                             fontFeatureSettings = "tnum",
                                         ),
                                         color = scheme.onSurface,
+                                        maxLines = 1,
                                     )
                                 }
                             }
@@ -667,12 +1009,12 @@ fun WeatherForecastSideSheet(
                                 .background(scheme.dividerSubtle),
                         )
 
-                        // Zona 03: Previsão 7 Dias
+                        // Zona 03: Previsão 7 Dias (nomes completos sem truncagem nem scroll)
                         Column(
                             modifier = Modifier
-                                .weight(1.1f)
+                                .weight(1.15f)
                                 .fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(
                                 text = "03 ${stringResource(R.string.weather_forecast_daily_title).uppercase()}",
@@ -692,7 +1034,7 @@ fun WeatherForecastSideSheet(
                                     runCatching {
                                         LocalDate.parse(day.dateIso)
                                             .dayOfWeek
-                                            .getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                                            .getDisplayName(TextStyle.FULL, Locale.getDefault())
                                             .uppercase()
                                     }.getOrDefault(day.dateIso)
                                 }
@@ -702,25 +1044,38 @@ fun WeatherForecastSideSheet(
                                         .background(scheme.surfaceContainer, RoundedCornerShape(8.dp))
                                         .border(1.dp, scheme.sheetBorder, RoundedCornerShape(8.dp))
                                         .padding(horizontal = 12.dp, vertical = 7.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
+                                    WeatherConditionIcon(
+                                        condition = day.condition,
+                                        isNight = false,
+                                        tint = if (idx == 0) nothingTokens.focusDot else scheme.onSurfaceVariant,
+                                        modifier = Modifier.size(14.dp),
+                                    )
                                     Text(
                                         text = dayText,
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontFamily = scheme.labelFont,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                         ),
                                         color = scheme.onSurface,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.weight(1f),
                                     )
                                     Text(
                                         text = "${day.tempMinCelsius}° / ${day.tempMaxCelsius}°",
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontFamily = scheme.labelFont,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             fontFeatureSettings = "tnum",
                                         ),
                                         color = scheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        softWrap = false,
                                     )
                                 }
                             }
@@ -777,26 +1132,42 @@ fun WeatherForecastSideSheet(
                                         ),
                                         color = scheme.onSurfaceVariant,
                                     )
-                                    androidx.compose.foundation.lazy.LazyRow(
-                                        state = hourlyListState,
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
-                                        items(
-                                            count = state.hourly.size,
-                                            key = { idx -> "mhour_$idx" },
-                                        ) { idx ->
-                                            val hour = state.hourly[idx]
+                                        state.hourly.take(4).forEachIndexed { idx, hour ->
                                             HourlyForecastCard(
                                                 item = hour,
                                                 isGlass = false,
                                                 isNothing = false,
                                                 glassTokens = glassTokens,
                                                 ultraLight = ultraLight,
-                                                modifier = if (idx == activeHourlyAnchorIndex) {
-                                                    Modifier.focusRequester(visibleHourlyFocusRequester)
-                                                } else {
-                                                    Modifier
-                                                },
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .then(
+                                                        if (idx == 0) {
+                                                            Modifier.focusRequester(visibleHourlyFocusRequester)
+                                                        } else {
+                                                            Modifier
+                                                        },
+                                                    )
+                                                    .focusProperties {
+                                                        up = locationButtonFocusRequester
+                                                        down = FocusRequester.Cancel
+                                                        if (idx == 0) {
+                                                            applyHorizontalFocus(
+                                                                layoutDirection = layoutDirection,
+                                                                start = FocusRequester.Cancel,
+                                                            )
+                                                        }
+                                                        if (idx == state.hourly.take(4).lastIndex) {
+                                                            applyHorizontalFocus(
+                                                                layoutDirection = layoutDirection,
+                                                                end = FocusRequester.Cancel,
+                                                            )
+                                                        }
+                                                    },
                                             )
                                         }
                                     }
@@ -818,7 +1189,11 @@ fun WeatherForecastSideSheet(
                                 ),
                                 color = scheme.onSurfaceVariant,
                             )
-                            state.daily.take(7).forEachIndexed { idx, day ->
+                            val visibleDays = state.daily.take(7)
+                            val globalMinTemp = visibleDays.minOfOrNull { it.tempMinCelsius } ?: 0
+                            val globalMaxTemp = visibleDays.maxOfOrNull { it.tempMaxCelsius } ?: 1
+                            val globalSpan = (globalMaxTemp - globalMinTemp).coerceAtLeast(1).toFloat()
+                            visibleDays.forEachIndexed { idx, day ->
                                 val dayLabel = if (idx == 0) {
                                     todayLabel
                                 } else {
@@ -828,22 +1203,29 @@ fun WeatherForecastSideSheet(
                                             .getDisplayName(TextStyle.SHORT, Locale.getDefault())
                                     }.getOrDefault(day.dateIso)
                                 }
+                                val rangeStart = ((day.tempMinCelsius - globalMinTemp) / globalSpan).coerceIn(0f, 0.92f)
+                                val rangeWidth = ((day.tempMaxCelsius - day.tempMinCelsius) / globalSpan).coerceIn(0.08f, 1f - rangeStart)
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .background(scheme.surfaceContainer, RoundedCornerShape(16.dp))
                                         .padding(horizontal = 16.dp, vertical = 9.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        text = dayLabel,
+                                        text = dayLabel.replaceFirstChar {
+                                            if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
+                                        },
                                         style = MaterialTheme.typography.titleMedium.copy(
                                             fontFamily = scheme.headlineFont,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 15.sp,
                                         ),
                                         color = scheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.width(74.dp),
                                     )
                                     Text(
                                         text = stringResource(day.condition.labelRes()),
@@ -851,10 +1233,28 @@ fun WeatherForecastSideSheet(
                                         color = scheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(horizontal = 10.dp),
+                                        modifier = Modifier.weight(1f),
                                     )
+                                    // Barra de amplitude térmica (fiel a .w-range-track / .w-range-fill do simulador)
+                                    Box(
+                                        modifier = Modifier
+                                            .width(72.dp)
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(scheme.surfaceContainerHigh),
+                                    ) {
+                                        Canvas(modifier = Modifier.fillMaxSize()) {
+                                            val startPx = size.width * rangeStart
+                                            val fillPx = (size.width * rangeWidth).coerceAtLeast(6.dp.toPx())
+                                            drawLine(
+                                                color = scheme.primary,
+                                                start = Offset(startPx + size.height * 0.5f, size.height * 0.5f),
+                                                end = Offset((startPx + fillPx - size.height * 0.5f).coerceAtLeast(startPx + size.height * 0.5f), size.height * 0.5f),
+                                                strokeWidth = size.height,
+                                                cap = StrokeCap.Round,
+                                            )
+                                        }
+                                    }
                                     Text(
                                         text = "${day.tempMinCelsius}° / ${day.tempMaxCelsius}°",
                                         style = MaterialTheme.typography.labelLarge.copy(
@@ -863,6 +1263,8 @@ fun WeatherForecastSideSheet(
                                             fontFeatureSettings = "tnum",
                                         ),
                                         color = scheme.primary,
+                                        maxLines = 1,
+                                        modifier = Modifier.widthIn(min = 58.dp),
                                     )
                                 }
                             }

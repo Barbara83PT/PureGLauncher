@@ -52,6 +52,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -124,6 +127,7 @@ fun WatchNextScreen(
     topBarFocusRequester: FocusRequester? = null,
     firstContentFocusRequester: FocusRequester? = null,
     topActionsFocusRequester: FocusRequester? = null,
+    onExitToHome: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val performanceProfile = LocalPerformanceProfile.current
@@ -199,9 +203,32 @@ fun WatchNextScreen(
     val isDarkCinemaBackdrop = showHero && shelves.isNotEmpty() && !scheme.isDay &&
         scheme.profile != PureGDesignProfile.NOTHING_DOT
 
+    var consumedBackDown by remember { mutableStateOf(false) }
+
     Box(
         modifier = modifier
-            .fillMaxSize(),
+            .fillMaxSize()
+            .onPreviewKeyEvent { keyEvent ->
+                val isBackKey = keyEvent.key == androidx.compose.ui.input.key.Key.Back ||
+                    keyEvent.key == androidx.compose.ui.input.key.Key.Escape ||
+                    keyEvent.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_BACK
+                if (!isBackKey) return@onPreviewKeyEvent false
+                when (keyEvent.type) {
+                    androidx.compose.ui.input.key.KeyEventType.KeyDown -> {
+                        if (keyEvent.nativeKeyEvent.repeatCount == 0) {
+                            consumedBackDown = true
+                            onExitToHome()
+                        }
+                        true
+                    }
+                    androidx.compose.ui.input.key.KeyEventType.KeyUp -> {
+                        val wasConsumed = consumedBackDown
+                        consumedBackDown = false
+                        wasConsumed
+                    }
+                    else -> false
+                }
+            },
     ) {
         if (shelves.isNotEmpty() && scheme.profile != PureGDesignProfile.MATERIAL_TONAL &&
             scheme.profile != PureGDesignProfile.NOTHING_DOT
@@ -219,7 +246,7 @@ fun WatchNextScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
         // 1. Cabeçalho fixo com ações e barra técnica opcional (oculta por defeito)
-        if (!scheme.profile.isMaterial || showTopActionsRow) {
+        if ((!scheme.profile.isMaterial && !scheme.profile.isGlass) || showTopActionsRow) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -363,7 +390,6 @@ fun WatchNextScreen(
                             onActiveQueueIndexChange = { activeQueueIndex = it },
                             onProgramFocused = { focusedProgram = it },
                             onOpenProgram = handleOpenProgram,
-                            onResumePreview = { previewItem?.let(playCallback) },
                             firstContentFocusRequester = firstContentFocusRequester,
                             upFocusRequester = contentUpFocusRequester,
                             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -422,6 +448,7 @@ fun WatchNextScreen(
                         isStandardOemRestricted = !uiState.debloatCapability.isCompanionReady &&
                             watchNext.isOemPermissionRestricted,
                         onConfigureServices = onOpenServicesSettings,
+                        upFocusRequester = topActionsFocusRequester ?: topBarFocusRequester,
                     )
                 }
             }
@@ -439,6 +466,7 @@ fun WatchNextScreen(
                         onGrantPermission = onRequestListingPermission,
                         onOpenAppSettings = onOpenAppPermissionSettings,
                         onConfigureServices = onOpenServicesSettings,
+                        upFocusRequester = topActionsFocusRequester ?: topBarFocusRequester,
                     )
                 }
             }
@@ -908,6 +936,7 @@ private fun WatchNextPermissionCard(
     onGrantPermission: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onConfigureServices: () -> Unit,
+    upFocusRequester: FocusRequester? = null,
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
@@ -986,6 +1015,11 @@ private fun WatchNextPermissionCard(
                     icon = Icons.Rounded.Check,
                     highlighted = true,
                     onClick = onGrantPermission,
+                    modifier = if (upFocusRequester != null) {
+                        Modifier.focusProperties { up = upFocusRequester }
+                    } else {
+                        Modifier
+                    },
                 )
                 if (canOpenAppSettings) {
                     WatchNextActionPillButton(
@@ -1104,6 +1138,7 @@ private fun WatchNextEmptyStateCard(
 private fun WatchNextRestrictedStateCard(
     isStandardOemRestricted: Boolean,
     onConfigureServices: () -> Unit,
+    upFocusRequester: FocusRequester? = null,
     modifier: Modifier = Modifier,
 ) {
     val scheme = LocalPureGVisualScheme.current
@@ -1192,6 +1227,11 @@ private fun WatchNextRestrictedStateCard(
                 icon = Icons.Rounded.Settings,
                 highlighted = false,
                 onClick = onConfigureServices,
+                modifier = if (upFocusRequester != null) {
+                    Modifier.focusProperties { up = upFocusRequester }
+                } else {
+                    Modifier
+                },
             )
         }
     }
@@ -1209,25 +1249,33 @@ internal fun WatchNextArtworkImage(
     isLandscapeSlot: Boolean,
     onError: () -> Unit,
     modifier: Modifier = Modifier,
+    slotAspectRatio: Float = 16f / 9f,
 ) {
-    var isPortraitArtwork by remember(imageRequest.data) { mutableStateOf(false) }
+    var shouldFitArtwork by remember(imageRequest.data, isLandscapeSlot, slotAspectRatio) { mutableStateOf(false) }
     val painter = rememberAsyncImagePainter(
         model = imageRequest,
         onSuccess = { state ->
             val img = state.result.image
             val w = img.width
             val h = img.height
-            isPortraitArtwork = isLandscapeSlot && w > 0 && h > 0 && h > w
+            if (isLandscapeSlot && w > 0 && h > 0 && slotAspectRatio > 0f) {
+                val imageRatio = w.toFloat() / h.toFloat()
+                // Evita cortes verticais (topo/base) em posters, 1:1, 4:3, 16:10 ou quando a capa é mais alta que o slot;
+                // e evita cortes horizontais extremos quando a imagem é muito mais larga do que o slot.
+                shouldFitArtwork = imageRatio < slotAspectRatio * 0.94f || imageRatio > slotAspectRatio * 1.28f
+            } else {
+                shouldFitArtwork = false
+            }
         },
         onError = { onError() },
     )
-    if (isPortraitArtwork) {
+    if (shouldFitArtwork) {
         Box(modifier = modifier) {
             Image(
                 painter = painter,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alpha = 0.28f,
+                alpha = 0.24f,
                 modifier = Modifier.fillMaxSize(),
             )
             Image(

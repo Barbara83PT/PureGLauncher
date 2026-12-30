@@ -1,5 +1,6 @@
 package io.pureg.launcher.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -51,6 +52,7 @@ import io.pureg.launcher.R
 import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.glass.PureGSideSheet
+import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.themes.glass.GlassAppContextMenuSheet
@@ -130,9 +132,16 @@ fun AppContextMenuDialog(
 
     // Material (ideia3 · Menu Flutuante Compacto): popover centrado (320.dp, radius 24.dp, padding 12.dp)
     // apenas com rótulos essenciais e zero descrições redundantes — ultra-rápido em 2 GB RAM.
+    fun dismissAndRestoreFocus() {
+        onDismiss()
+        onClosedFocusRequester.requestFocusAfterDismiss()
+    }
+
+    BackHandler { dismissAndRestoreFocus() }
+
     val popoverShape = RoundedCornerShape(24.dp)
     androidx.compose.ui.window.Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { dismissAndRestoreFocus() },
         properties = androidx.compose.ui.window.DialogProperties(
             usePlatformDefaultWidth = false,
             dismissOnBackPress = true,
@@ -170,8 +179,8 @@ fun AppContextMenuDialog(
                     state = menuListState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 390.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                        .heightIn(max = 460.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     item(key = "ctx_open") {
                         AppContextMenuActionRow(
@@ -291,7 +300,7 @@ private fun AppContextMenuActionRow(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = if (scheme.profile.isMaterial) 42.dp else 52.dp)
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = rowShape),
         colors = ClickableSurfaceDefaults.colors(
@@ -316,13 +325,13 @@ private fun AppContextMenuActionRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = if (scheme.profile.isMaterial) 6.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(if (scheme.profile.isMaterial) 30.dp else 36.dp)
                     .background(
                         color = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.16f) else accentColor.copy(alpha = 0.14f),
                         shape = RoundedCornerShape(10.dp),

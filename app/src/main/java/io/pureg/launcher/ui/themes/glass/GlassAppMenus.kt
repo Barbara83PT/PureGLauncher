@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -60,6 +61,7 @@ import io.pureg.launcher.feature.apps.AppIconRequest
 import io.pureg.launcher.feature.apps.InstalledApp
 import io.pureg.launcher.ui.components.DpadConfirmKeyGuard
 import io.pureg.launcher.ui.components.verticalFadingEdges
+import io.pureg.launcher.ui.glass.AttachModalBackdropBlur
 import io.pureg.launcher.ui.glass.requestFocusAfterDismiss
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import kotlinx.coroutines.delay
@@ -78,18 +80,19 @@ fun GlassTvOsMenuRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     requestFocusOnAttach: FocusRequester? = null,
+    compact: Boolean = false,
 ) {
     val tokens = rememberGlassTvOsTokens()
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val scheme = LocalPureGVisualScheme.current
     var isFocused by remember { mutableStateOf(false) }
-    val rowShape = RoundedCornerShape(GlassTvOsDimensions.menuRowRadius)
+    val rowShape = RoundedCornerShape(if (compact) 14.dp else GlassTvOsDimensions.menuRowRadius)
 
     Surface(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = if (compact) 40.dp else 52.dp)
             .then(if (requestFocusOnAttach != null) Modifier.focusRequester(requestFocusOnAttach) else Modifier)
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = rowShape),
@@ -120,60 +123,64 @@ fun GlassTvOsMenuRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(
+                    horizontal = if (compact) 12.dp else 16.dp,
+                    vertical = if (compact) 6.dp else 14.dp,
+                ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 14.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(if (compact) 32.dp else 40.dp)
                     .background(
                         color = if (isFocused) tokens.focusText.copy(alpha = 0.10f) else accentColor.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(if (compact) 10.dp else 12.dp),
                     ),
                 contentAlignment = Alignment.Center,
             ) {
                 val iconTint = if (isFocused) tokens.focusText else accentColor
+                val iconSz = if (compact) 18.dp else 20.dp
                 when {
                     iconPainterRes != null -> Icon(
                         painter = painterResource(iconPainterRes),
                         contentDescription = null,
                         tint = iconTint,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(iconSz),
                     )
                     iconVector != null -> Icon(
                         imageVector = iconVector,
                         contentDescription = null,
                         tint = iconTint,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(iconSz),
                     )
                 }
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 1.dp else 2.dp),
             ) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = scheme.headlineFont,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp,
+                        fontSize = if (compact) 14.sp else 16.sp,
                     ),
                     color = if (isFocused) tokens.focusText else tokens.text,
-                    maxLines = 2,
-                    overflow = TextOverflow.Visible,
+                    maxLines = if (compact) 1 else 2,
+                    overflow = if (compact) TextOverflow.Ellipsis else TextOverflow.Visible,
                 )
                 if (subtitle.isNotBlank()) {
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = scheme.bodyFont,
-                            fontSize = 14.sp,
+                            fontSize = if (compact) 11.sp else 14.sp,
                         ),
                         color = if (isFocused) tokens.focusSubtext else tokens.textMuted,
-                        maxLines = 2,
-                        overflow = TextOverflow.Visible,
+                        maxLines = if (compact) 1 else 2,
+                        overflow = if (compact) TextOverflow.Ellipsis else TextOverflow.Visible,
                     )
                 }
             }
@@ -231,26 +238,30 @@ internal fun GlassAppContextMenuSheet(
             dismissOnBackPress = true,
         ),
     ) {
+        AttachModalBackdropBlur()
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 48.dp, vertical = 27.dp),
+                .padding(horizontal = 48.dp, vertical = 20.dp),
             contentAlignment = Alignment.Center,
         ) {
-            GlassTvOsPanel(
-                tokens = tokens,
-                ultraLight = ultraLight,
-                cornerRadius = 28.dp,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 700.dp)
-                    .heightIn(max = 470.dp)
+                    .heightIn(max = 486.dp)
+                    .glassTvOsSurface(
+                        tokens = tokens,
+                        cornerRadius = 28.dp,
+                        ultraLight = ultraLight,
+                        baseColor = tokens.glassStrong,
+                    )
                     .onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent),
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 22.dp),
+                        .padding(horizontal = 24.dp, vertical = 18.dp),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -273,14 +284,17 @@ internal fun GlassAppContextMenuSheet(
                         Box(
                             modifier = Modifier
                                 .size(84.dp)
-                                .background(tokens.cardRest, RoundedCornerShape(22.dp))
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(tokens.cardRest, RoundedCornerShape(20.dp))
                                 .padding(8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             AsyncImage(
                                 model = iconReq,
                                 contentDescription = app.label,
-                                modifier = Modifier.size(68.dp),
+                                modifier = Modifier
+                                    .size(68.dp)
+                                    .clip(RoundedCornerShape(14.dp)),
                             )
                         }
                         Text(
@@ -306,24 +320,19 @@ internal fun GlassAppContextMenuSheet(
                     Box(
                         modifier = Modifier
                             .width(1.dp)
-                            .height(340.dp)
+                            .height(360.dp)
                             .background(tokens.border),
                     )
 
-                    // Coluna Direita (58%): Ações
+                    // Coluna Direita (58%): Todas as 7 ações visíveis sem corte
                     val menuListState = rememberLazyListState()
                     LazyColumn(
                         state = menuListState,
                         modifier = Modifier
                             .weight(0.58f)
-                            .heightIn(max = 390.dp)
-                            .verticalFadingEdges(
-                                topHeight = if (menuListState.canScrollBackward) 12.dp else 0.dp,
-                                bottomHeight = if (menuListState.canScrollForward) 16.dp else 0.dp,
-                                enabled = !ultraLight,
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                            .heightIn(max = 430.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
                     ) {
                         item(key = "ctx_open") {
                             GlassTvOsMenuRow(
@@ -334,6 +343,7 @@ internal fun GlassAppContextMenuSheet(
                                 iconPainterRes = null,
                                 onClick = onOpenApp,
                                 requestFocusOnAttach = firstActionFocusRequester,
+                                compact = true,
                             )
                         }
                         item(key = "ctx_favorite") {
@@ -348,6 +358,7 @@ internal fun GlassAppContextMenuSheet(
                                 iconVector = Icons.Rounded.Star,
                                 iconPainterRes = null,
                                 onClick = onToggleFavorite,
+                                compact = true,
                             )
                         }
                         if (showMoveAction) {
@@ -359,6 +370,7 @@ internal fun GlassAppContextMenuSheet(
                                     iconVector = null,
                                     iconPainterRes = R.drawable.ic_move,
                                     onClick = onMove,
+                                    compact = true,
                                 )
                             }
                         }
@@ -375,6 +387,7 @@ internal fun GlassAppContextMenuSheet(
                                     iconVector = null,
                                     iconPainterRes = R.drawable.ic_folder,
                                     onClick = onMoveToFolder,
+                                    compact = true,
                                 )
                             }
                         }
@@ -390,6 +403,7 @@ internal fun GlassAppContextMenuSheet(
                                 iconVector = null,
                                 iconPainterRes = R.drawable.ic_visibility_off,
                                 onClick = onToggleHidden,
+                                compact = true,
                             )
                         }
                         item(key = "ctx_info") {
@@ -400,6 +414,7 @@ internal fun GlassAppContextMenuSheet(
                                 iconVector = Icons.Rounded.Settings,
                                 iconPainterRes = null,
                                 onClick = onOpenAppInfo,
+                                compact = true,
                             )
                         }
                         item(key = "ctx_uninstall") {
@@ -410,6 +425,7 @@ internal fun GlassAppContextMenuSheet(
                                 iconVector = Icons.Rounded.Delete,
                                 iconPainterRes = null,
                                 onClick = onUninstall,
+                                compact = true,
                             )
                         }
                     }
@@ -440,6 +456,7 @@ fun GlassAppInfoSheet(
     val scheme = LocalPureGVisualScheme.current
     val profile = LocalPerformanceProfile.current
     val firstFocus = remember(app.packageName) { FocusRequester() }
+    val confirmKeyGuard = remember(app.packageName) { DpadConfirmKeyGuard() }
     var confirmingUninstall by remember(app.packageName) { mutableStateOf(false) }
 
     LaunchedEffect(app.packageName, confirmingUninstall) {
@@ -466,195 +483,232 @@ fun GlassAppInfoSheet(
         )
     }
 
-    BackHandler(enabled = confirmingUninstall) {
-        confirmingUninstall = false
+    // Glass (ideia2 · Cinemático Split 42/58): diálogo centrado de vidro (700.dp, radius 28.dp)
+    // com pré-visualização da app à esquerda e todas as ações visíveis sem corte à direita.
+    val tokens = rememberGlassTvOsTokens()
+    val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+
+    fun dismissAndRestoreFocus() {
+        if (confirmingUninstall) {
+            confirmingUninstall = false
+        } else {
+            onDismiss()
+            onClosedFocusRequester.requestFocusAfterDismiss()
+        }
     }
 
-    GlassFloatingSidePanel(
-        onDismiss = handleDismissOrBack,
-        onClosedFocusRequester = if (confirmingUninstall) null else onClosedFocusRequester,
-        panelWidth = GlassTvOsDimensions.infoPanelWidth,
-        panelMaxWidth = GlassTvOsDimensions.overlayPanelMaxWidth,
-        maxHeight = 470.dp,
-        fillPanelHeight = false,
+    BackHandler { dismissAndRestoreFocus() }
+
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = { dismissAndRestoreFocus() },
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = true,
+        ),
     ) {
-        val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-        val infoScrollState = rememberScrollState()
-        Column(
+        AttachModalBackdropBlur()
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f, fill = false)
-                .verticalFadingEdges(
-                    topHeight = if (infoScrollState.canScrollBackward) 12.dp else 0.dp,
-                    bottomHeight = if (infoScrollState.canScrollForward) 16.dp else 0.dp,
-                    enabled = !ultraLight,
-                )
-                .verticalScroll(infoScrollState)
-                .padding(horizontal = 6.dp, vertical = 8.dp),
+                .padding(horizontal = 48.dp, vertical = 20.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .background(
-                            color = scheme.primary.copy(alpha = 0.20f),
-                            shape = RoundedCornerShape(16.dp),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AsyncImage(
-                        model = iconRequest,
-                        contentDescription = app.label,
-                        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                        modifier = Modifier.size(44.dp),
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = app.label,
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = scheme.headlineFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 24.sp,
-                        ),
-                        color = scheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Visible,
-                    )
-                    Text(
-                        text = buildString {
-                            append(app.packageName)
-                            if (!versionName.isNullOrBlank()) {
-                                append(" · v")
-                                append(versionName)
-                            }
-                        },
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = scheme.bodyFont,
-                            fontSize = 14.sp,
-                        ),
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Visible,
-                    )
-                }
-            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 14.dp)
-                    .height(1.dp)
-                    .background(scheme.dividerSubtle),
-            )
-            Column(
-                modifier = Modifier.padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                    .widthIn(max = 700.dp)
+                    .heightIn(max = 470.dp)
+                    .glassTvOsSurface(
+                        tokens = tokens,
+                        cornerRadius = 28.dp,
+                        ultraLight = ultraLight,
+                        baseColor = tokens.glassStrong,
+                    )
+                    .onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent),
             ) {
-                if (confirmingUninstall) {
-                    Text(
-                        text = stringResource(R.string.app_info_uninstall_confirm_title, app.label),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = scheme.headlineFont,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = scheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Visible,
-                    )
-                    Text(
-                        text = stringResource(R.string.app_info_uninstall_confirm_desc),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = scheme.bodyFont,
-                            fontSize = 14.sp,
-                        ),
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 4,
-                        overflow = TextOverflow.Visible,
-                    )
-                    GlassTvOsMenuRow(
-                        title = stringResource(R.string.app_info_uninstall),
-                        subtitle = app.packageName,
-                        accentColor = scheme.error,
-                        iconVector = Icons.Rounded.Delete,
-                        iconPainterRes = null,
-                        onClick = onUninstallConfirmed,
-                        requestFocusOnAttach = firstFocus,
-                    )
-                    GlassTvOsMenuRow(
-                        title = stringResource(R.string.app_menu_close),
-                        subtitle = app.label,
-                        accentColor = scheme.onSurfaceVariant,
-                        iconVector = Icons.Rounded.Close,
-                        iconPainterRes = null,
-                        onClick = { confirmingUninstall = false },
-                    )
-                } else {
-                    GlassTvOsMenuRow(
-                        title = stringResource(R.string.app_info_open),
-                        subtitle = stringResource(R.string.app_menu_open_desc, app.label),
-                        accentColor = scheme.primary,
-                        iconVector = Icons.Rounded.PlayArrow,
-                        iconPainterRes = null,
-                        onClick = onOpenApp,
-                        requestFocusOnAttach = firstFocus,
-                    )
-                    GlassTvOsMenuRow(
-                        title = if (app.isFavorite) {
-                            stringResource(R.string.app_info_favorite_remove)
-                        } else {
-                            stringResource(R.string.app_info_favorite_add)
-                        },
-                        subtitle = stringResource(R.string.home_favorites_title),
-                        accentColor = scheme.secondary,
-                        iconVector = Icons.Rounded.Star,
-                        iconPainterRes = null,
-                        onClick = onToggleFavorite,
-                    )
-                    GlassTvOsMenuRow(
-                        title = if (app.isHidden) {
-                            stringResource(R.string.app_info_unhide)
-                        } else {
-                            stringResource(R.string.app_info_hide)
-                        },
-                        subtitle = stringResource(R.string.apps_tab_hidden),
-                        accentColor = scheme.tertiary,
-                        iconVector = null,
-                        iconPainterRes = R.drawable.ic_visibility_off,
-                        onClick = onToggleHidden,
-                    )
-                    GlassTvOsMenuRow(
-                        title = stringResource(R.string.app_info_system),
-                        subtitle = stringResource(R.string.app_menu_info_desc),
-                        accentColor = scheme.onSurfaceVariant,
-                        iconVector = Icons.Rounded.Settings,
-                        iconPainterRes = null,
-                        onClick = onOpenSystemInfo,
-                    )
-                    if (!app.isSystemApp) {
-                        GlassTvOsMenuRow(
-                            title = stringResource(R.string.app_info_uninstall),
-                            subtitle = app.packageName,
-                            accentColor = scheme.error,
-                            iconVector = Icons.Rounded.Delete,
-                            iconPainterRes = null,
-                            onClick = { confirmingUninstall = true },
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // Coluna Esquerda (42%): Pré-visualização da app + versão/pacote
+                    Column(
+                        modifier = Modifier.weight(0.42f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(84.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(tokens.cardRest, RoundedCornerShape(20.dp))
+                                .padding(8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            AsyncImage(
+                                model = iconRequest,
+                                contentDescription = app.label,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .clip(RoundedCornerShape(14.dp)),
+                            )
+                        }
+                        Text(
+                            text = app.label,
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontFamily = scheme.displayFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 26.sp,
+                            ),
+                            color = tokens.text,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = buildString {
+                                append(app.packageName)
+                                if (!versionName.isNullOrBlank()) {
+                                    append(" · v")
+                                    append(versionName)
+                                }
+                            },
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont),
+                            color = tokens.textMuted,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    GlassTvOsMenuRow(
-                        title = stringResource(R.string.app_menu_close),
-                        subtitle = app.label,
-                        accentColor = scheme.onSurfaceVariant,
-                        iconVector = Icons.Rounded.Close,
-                        iconPainterRes = null,
-                        onClick = {
-                            onDismiss()
-                            onClosedFocusRequester.requestFocusAfterDismiss()
-                        },
+
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(340.dp)
+                            .background(tokens.border),
                     )
+
+                    // Coluna Direita (58%): Todas as ações visíveis sem corte
+                    val infoScrollState = rememberScrollState()
+                    Column(
+                        modifier = Modifier
+                            .weight(0.58f)
+                            .heightIn(max = 420.dp)
+                            .verticalScroll(infoScrollState),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (confirmingUninstall) {
+                            Text(
+                                text = stringResource(R.string.app_info_uninstall_confirm_title, app.label),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = scheme.headlineFont,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                color = tokens.text,
+                                maxLines = 2,
+                                overflow = TextOverflow.Visible,
+                            )
+                            Text(
+                                text = stringResource(R.string.app_info_uninstall_confirm_desc),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = scheme.bodyFont,
+                                    fontSize = 13.sp,
+                                ),
+                                color = tokens.textMuted,
+                                maxLines = 4,
+                                overflow = TextOverflow.Visible,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                            GlassTvOsMenuRow(
+                                title = stringResource(R.string.app_info_uninstall),
+                                subtitle = app.packageName,
+                                accentColor = scheme.error,
+                                iconVector = Icons.Rounded.Delete,
+                                iconPainterRes = null,
+                                onClick = onUninstallConfirmed,
+                                requestFocusOnAttach = firstFocus,
+                                compact = true,
+                            )
+                            GlassTvOsMenuRow(
+                                title = stringResource(R.string.app_menu_close),
+                                subtitle = app.label,
+                                accentColor = scheme.onSurfaceVariant,
+                                iconVector = Icons.Rounded.Close,
+                                iconPainterRes = null,
+                                onClick = { confirmingUninstall = false },
+                                compact = true,
+                            )
+                        } else {
+                            GlassTvOsMenuRow(
+                                title = stringResource(R.string.app_info_open),
+                                subtitle = stringResource(R.string.app_menu_open_desc, app.label),
+                                accentColor = scheme.primary,
+                                iconVector = Icons.Rounded.PlayArrow,
+                                iconPainterRes = null,
+                                onClick = onOpenApp,
+                                requestFocusOnAttach = firstFocus,
+                                compact = true,
+                            )
+                            GlassTvOsMenuRow(
+                                title = if (app.isFavorite) {
+                                    stringResource(R.string.app_info_favorite_remove)
+                                } else {
+                                    stringResource(R.string.app_info_favorite_add)
+                                },
+                                subtitle = stringResource(R.string.home_favorites_title),
+                                accentColor = scheme.secondary,
+                                iconVector = Icons.Rounded.Star,
+                                iconPainterRes = null,
+                                onClick = onToggleFavorite,
+                                compact = true,
+                            )
+                            GlassTvOsMenuRow(
+                                title = if (app.isHidden) {
+                                    stringResource(R.string.app_info_unhide)
+                                } else {
+                                    stringResource(R.string.app_info_hide)
+                                },
+                                subtitle = stringResource(R.string.apps_tab_hidden),
+                                accentColor = scheme.tertiary,
+                                iconVector = null,
+                                iconPainterRes = R.drawable.ic_visibility_off,
+                                onClick = onToggleHidden,
+                                compact = true,
+                            )
+                            GlassTvOsMenuRow(
+                                title = stringResource(R.string.app_info_system),
+                                subtitle = stringResource(R.string.app_menu_info_desc),
+                                accentColor = scheme.onSurfaceVariant,
+                                iconVector = Icons.Rounded.Settings,
+                                iconPainterRes = null,
+                                onClick = onOpenSystemInfo,
+                                compact = true,
+                            )
+                            if (!app.isSystemApp) {
+                                GlassTvOsMenuRow(
+                                    title = stringResource(R.string.app_info_uninstall),
+                                    subtitle = app.packageName,
+                                    accentColor = scheme.error,
+                                    iconVector = Icons.Rounded.Delete,
+                                    iconPainterRes = null,
+                                    onClick = { confirmingUninstall = true },
+                                    compact = true,
+                                )
+                            }
+                            GlassTvOsMenuRow(
+                                title = stringResource(R.string.app_menu_close),
+                                subtitle = app.label,
+                                accentColor = scheme.onSurfaceVariant,
+                                iconVector = Icons.Rounded.Close,
+                                iconPainterRes = null,
+                                onClick = {
+                                    onDismiss()
+                                    onClosedFocusRequester.requestFocusAfterDismiss()
+                                },
+                                compact = true,
+                            )
+                        }
+                    }
                 }
             }
         }

@@ -165,7 +165,7 @@ class UpdaterInlinePaneStabilityTest {
         assertTrue(settingsSrc.contains("onSettingsSubpaneActiveChanged(true)"))
         assertTrue(settingsSrc.contains("onSettingsSubpaneActiveChanged(false)"))
         assertTrue(settingsSrc.contains("settingsSubpaneGuardActive = true"))
-        assertTrue(settingsSrc.contains("SettingsSection.ADVANCED_ABOUT -> Box("))
+        assertTrue(settingsSrc.contains("SettingsSection.ADVANCED_ABOUT -> Column("))
         assertTrue("O contentor do subpainel deve ser um focusGroup estável", settingsSrc.contains(".focusGroup()"))
         assertTrue("A abertura deve usar o callback de foco imediato do chip", settingsSrc.contains("onFirstItemPlaced = {"))
 

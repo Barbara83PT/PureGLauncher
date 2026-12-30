@@ -49,6 +49,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -162,6 +167,7 @@ fun AppsScreen(
     topBarFocusRequester: FocusRequester? = null,
     restoreItemFocusRequester: FocusRequester? = null,
     onModalOverlayChanged: (Boolean) -> Unit = {},
+    onExitToHome: () -> Unit = {},
 ) {
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     var activeFilter by remember { mutableStateOf<AppsFilterOption>(AppsFilterOption.All) }
@@ -172,18 +178,20 @@ fun AppsScreen(
         folderFocusRequesters.getOrPut(folderId) { FocusRequester() }
     var lastFocusedPackageName by rememberSaveable { mutableStateOf<String?>(null) }
     var lastFocusedIndex by rememberSaveable { mutableIntStateOf(0) }
+    var lastFocusedInGlassFavStrip by rememberSaveable { mutableStateOf(false) }
     var pendingRestorePackage by remember { mutableStateOf<String?>(null) }
     var folderDialogCloseNonce by remember { mutableIntStateOf(0) }
     var lastClosedFolderId by remember { mutableStateOf<String?>(null) }
     var wasShowingHiddenApps by remember { mutableStateOf(false) }
     val activeRestoreRequester = restoreItemFocusRequester ?: remember { FocusRequester() }
 
-    BackHandler(
-        enabled = AppsScreenBackPolicy.shouldCloseHiddenAppsOnBack(
-            showHiddenApps = showHiddenApps,
-            hasOpenedFolder = openedFolderId != null,
-        ),
-    ) {
+    var consumedBackDown by remember { mutableStateOf(false) }
+    val hiddenBackEnabled = AppsScreenBackPolicy.shouldCloseHiddenAppsOnBack(
+        showHiddenApps = showHiddenApps,
+        hasOpenedFolder = openedFolderId != null,
+    )
+
+    BackHandler(enabled = hiddenBackEnabled) {
         showHiddenApps = false
     }
 
@@ -199,6 +207,8 @@ fun AppsScreen(
     val sortButtonFocusRequester = remember { FocusRequester() }
     val hiddenButtonFocusRequester = remember { FocusRequester() }
     val firstGridItemFocusRequester = remember { FocusRequester() }
+    val firstFavoriteStripRequester = remember { FocusRequester() }
+    var glassFocusedDetailLabel by remember { mutableStateOf<String?>(null) }
     // Linha de filtros de Aplicações: dono do requester de descida da TopBar é o
     // primeiro filtro visível (ou o selecionado); nunca depende do índice 0 desmontado.
     val filterRowState = rememberLazyListState()
@@ -331,7 +341,7 @@ fun AppsScreen(
         val restoreTarget = pendingRestorePackage ?: lastFocusedPackageName
         base
             .then(
-                if (app.packageName == restoreTarget) {
+                if (!lastFocusedInGlassFavStrip && app.packageName == restoreTarget) {
                     Modifier.focusRequester(activeRestoreRequester)
                 } else {
                     Modifier
@@ -339,6 +349,7 @@ fun AppsScreen(
             )
             .onFocusChanged { focusState ->
                 if (focusState.isFocused) {
+                    lastFocusedInGlassFavStrip = false
                     lastFocusedPackageName = app.packageName
                     val trackedIdx = trackedVisiblePackages.indexOf(app.packageName)
                     lastFocusedIndex = if (trackedIdx >= 0) trackedIdx else fallbackIdx.coerceAtLeast(0)
@@ -411,9 +422,35 @@ fun AppsScreen(
     }
 
     val scheme = LocalPureGVisualScheme.current
+    val moveModeActive = moveMode != null
     Box(
         modifier = modifier
-            .fillMaxSize(),
+            .fillMaxSize()
+            .onPreviewKeyEvent { keyEvent ->
+                if (hasFolderDialogOpen || moveModeActive) return@onPreviewKeyEvent false
+                val isBackKey = keyEvent.key == Key.Back || keyEvent.key == Key.Escape ||
+                    keyEvent.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_BACK
+                if (!isBackKey) return@onPreviewKeyEvent false
+                when (keyEvent.type) {
+                    KeyEventType.KeyDown -> {
+                        if (keyEvent.nativeKeyEvent.repeatCount == 0) {
+                            consumedBackDown = true
+                            if (hiddenBackEnabled) {
+                                showHiddenApps = false
+                            } else {
+                                onExitToHome()
+                            }
+                        }
+                        true
+                    }
+                    KeyEventType.KeyUp -> {
+                        val wasConsumed = consumedBackDown
+                        consumedBackDown = false
+                        wasConsumed
+                    }
+                    else -> false
+                }
+            },
     ) {
 
     Column(
@@ -422,22 +459,108 @@ fun AppsScreen(
             .padding(start = 48.dp, end = 48.dp, top = 8.dp, bottom = 27.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Lote 1 — Stitch Nothing: cabeçalho técnico "APLICAÇÕES // N INSTALADAS" (só tema Nothing).
-        if (scheme.profile.isNothing) {
-            NothingAppsHeaderRow(appCount = uiState.allVisibleApps.size)
-        }
-
-        // 1. Barra do Organizador compacta: atalho de Ordenação (Mais Usadas / A–Z / Manual) + botão de Apps Ocultas à direita
+        // 1. Barra do Organizador compacta: no Material (ideia1 · Tonal Fluido), bandeja de filtros
+        // em pílula (com contadores e auto-seleção no foco) à esquerda + Ordenar/Ocultas à direita.
+        // No Nothing (ideia1), cabeçalho "APLICAÇÕES // N INSTALADAS" à esquerda na mesma linha!
         val organizerLayoutDirection = LocalLayoutDirection.current
+        val isMaterialApps = scheme.profile.isMaterial
+        val isGlassApps = scheme.profile.isGlass
+        val showFilterTray = (isMaterialApps || isGlassApps) && !showHiddenApps && filterTabs.size > 1
+        val showMaterialFilterTray = showFilterTray
+        val materialFilterDebouncer = rememberFocusSelectionDebouncer(debounceMillis = 120L)
         val hasGridContent = (!showHiddenApps && gridEntries.isNotEmpty()) ||
             (showHiddenApps && hiddenApps.isNotEmpty())
+        val isGlassFavStripVisible = isGlassApps && !showHiddenApps && activeFilter == AppsFilterOption.All && uiState.favoriteApps.isNotEmpty()
+        val downFromOrganizer = if (isGlassFavStripVisible) {
+            firstFavoriteStripRequester
+        } else if (hasGridContent) {
+            firstGridItemFocusRequester
+        } else {
+            null
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (showMaterialFilterTray) {
+                LazyRow(
+                    state = filterRowState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(
+                            if (isGlassApps) scheme.topBarFloatingBackground else scheme.surfaceContainerLow,
+                            CircleShape,
+                        )
+                        .then(
+                            if (isGlassApps) Modifier.border(1.dp, scheme.hudBorder, CircleShape) else Modifier,
+                        )
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    itemsIndexed(
+                        items = filterTabs,
+                        key = { _, t -> "mtab_${t.filter}" },
+                    ) { tIdx, tab ->
+                        val isSelected = tab.filter == activeFilter
+                        val chipLabel = "${stringResource(tab.labelRes)} ${tab.count}"
+                        PureGFilterChip(
+                            label = chipLabel,
+                            selected = isSelected,
+                            onClick = { activeFilter = tab.filter },
+                            modifier = Modifier
+                                .then(
+                                    if (isSelected && firstFilterFocusRequester != null) {
+                                        Modifier.focusRequester(firstFilterFocusRequester)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .then(
+                                    if (isSelected) {
+                                        Modifier.focusRequester(selectedFilterFocusRequester)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .autoSelectOnFocus(
+                                    debouncer = materialFilterDebouncer,
+                                    key = tab.filter.toString(),
+                                    isSelected = isSelected,
+                                    onSelect = { activeFilter = tab.filter },
+                                )
+                                .focusProperties {
+                                    if (topBarFocusRequester != null) {
+                                        up = topBarFocusRequester
+                                    }
+                                    if (downFromOrganizer != null) {
+                                        down = downFromOrganizer
+                                    }
+                                    if (tIdx == 0) {
+                                        applyHorizontalFocus(
+                                            layoutDirection = organizerLayoutDirection,
+                                            start = FocusRequester.Cancel,
+                                        )
+                                    }
+                                    if (tIdx == filterTabs.lastIndex) {
+                                        applyHorizontalFocus(
+                                            layoutDirection = organizerLayoutDirection,
+                                            end = sortButtonFocusRequester,
+                                        )
+                                    }
+                                },
+                        )
+                    }
+                }
+            } else if (scheme.profile.isNothing) {
+                NothingAppsHeaderRow(appCount = uiState.allVisibleApps.size)
+                Spacer(modifier = Modifier.weight(1f))
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
+            }
             if (!showHiddenApps) {
                 OrganizerCompactControlButton(
                     label = stringResource(uiState.appsSortOrder.labelRes),
@@ -450,7 +573,7 @@ fun AppsScreen(
                     },
                     modifier = Modifier
                         .then(
-                            if (gridEntries.isEmpty() && firstFilterFocusRequester != null) {
+                            if (!showMaterialFilterTray && gridEntries.isEmpty() && firstFilterFocusRequester != null) {
                                 Modifier.focusRequester(firstFilterFocusRequester)
                             } else {
                                 Modifier
@@ -461,12 +584,18 @@ fun AppsScreen(
                             if (topBarFocusRequester != null) {
                                 up = topBarFocusRequester
                             }
-                            if (hasGridContent) {
-                                down = firstGridItemFocusRequester
+                            if (downFromOrganizer != null) {
+                                down = downFromOrganizer
                             }
                             applyHorizontalFocus(
                                 layoutDirection = organizerLayoutDirection,
-                                start = FocusRequester.Cancel,
+                                start = if (showMaterialFilterTray) {
+                                    selectedFilterFocusRequester
+                                } else if (scheme.profile.isNothing && firstFilterFocusRequester != null) {
+                                    firstFilterFocusRequester
+                                } else {
+                                    FocusRequester.Cancel
+                                },
                                 end = hiddenButtonFocusRequester,
                             )
                         },
@@ -482,20 +611,20 @@ fun AppsScreen(
                     showHiddenApps = !showHiddenApps
                 },
                 modifier = Modifier
+                    .focusRequester(hiddenButtonFocusRequester)
                     .then(
-                        if (showHiddenApps && hiddenApps.isEmpty() && firstFilterFocusRequester != null) {
+                        if (showHiddenApps && firstFilterFocusRequester != null) {
                             Modifier.focusRequester(firstFilterFocusRequester)
                         } else {
                             Modifier
                         },
                     )
-                    .focusRequester(hiddenButtonFocusRequester)
                     .focusProperties {
                         if (topBarFocusRequester != null) {
                             up = topBarFocusRequester
                         }
-                        if (hasGridContent) {
-                            down = firstGridItemFocusRequester
+                        if (downFromOrganizer != null) {
+                            down = downFromOrganizer
                         }
                         applyHorizontalFocus(
                             layoutDirection = organizerLayoutDirection,
@@ -550,24 +679,31 @@ fun AppsScreen(
                 }
 
                 showHiddenApps -> {
+                    val hiddenCount = hiddenApps.size
+                    val hiddenCols = iconMetrics.gridColumns
+                    val hiddenLastRowStart = ((hiddenCount - 1).coerceAtLeast(0) / hiddenCols) * hiddenCols
                     val hiddenTileModifier: (Int) -> Modifier = { index ->
-                        val upMod = if (index < iconMetrics.gridColumns) {
-                            Modifier.focusProperties { up = hiddenButtonFocusRequester }
-                        } else {
-                            Modifier
+                        val isFirstRow = index < hiddenCols
+                        val isLastRow = index >= hiddenLastRowStart
+                        val isFirstCol = index % hiddenCols == 0
+                        val isLastCol = (index + 1) % hiddenCols == 0 || index == hiddenApps.lastIndex
+                        val boundaryMod = Modifier.focusProperties {
+                            if (isFirstRow) {
+                                up = hiddenButtonFocusRequester
+                            }
+                            if (isLastRow) {
+                                down = FocusRequester.Cancel
+                            }
+                            applyHorizontalFocus(
+                                layoutDirection = organizerLayoutDirection,
+                                start = if (isFirstCol) FocusRequester.Cancel else null,
+                                end = if (isLastCol) FocusRequester.Cancel else null,
+                            )
                         }
                         if (index == firstVisibleHiddenIndex) {
-                            upMod
-                                .focusRequester(firstGridItemFocusRequester)
-                                .then(
-                                    if (firstFilterFocusRequester != null) {
-                                        Modifier.focusRequester(firstFilterFocusRequester)
-                                    } else {
-                                        Modifier
-                                    },
-                                )
+                            boundaryMod.focusRequester(firstGridItemFocusRequester)
                         } else {
-                            upMod
+                            boundaryMod
                         }
                     }
                     if (scheme.profile.isGlass) {
@@ -728,7 +864,7 @@ fun AppsScreen(
                     )
                 }
 
-                activeFilter == AppsFilterOption.All -> {
+                activeFilter == AppsFilterOption.All || scheme.profile.isNothing -> {
                     val activeFilterTarget = firstFilterFocusRequester ?: selectedFilterFocusRequester
                     val groupedSections = remember(gridEntries, uiState.appsViewMode) {
                         val folders = gridEntries.filterIsInstance<AppsGridEntry.FolderEntry>()
@@ -795,15 +931,7 @@ fun AppsScreen(
                             null
                         }
                         val firstItemModifier = if (idx == firstVisibleNormalIndex) {
-                            mod
-                                .focusRequester(firstGridItemFocusRequester)
-                                .then(
-                                    if (firstFilterFocusRequester != null) {
-                                        Modifier.focusRequester(firstFilterFocusRequester)
-                                    } else {
-                                        Modifier
-                                    },
-                                )
+                            mod.focusRequester(firstGridItemFocusRequester)
                         } else {
                             mod
                         }
@@ -857,77 +985,104 @@ fun AppsScreen(
 
                     when (scheme.profile) {
                         PureGDesignProfile.MATERIAL_TONAL -> {
-                            // Material (ideia1 · Tonal Fluido): bandeja tonal contínua de filtros
-                            // (999.dp) + grelha respirável de 5 colunas (gap 18.dp).
+                            // Material (ideia1 · Tonal Fluido): bandeja de filtros acima (sempre visível)
+                            // + grelha respirável de 5 colunas (gap 18.dp).
                             val hasDynamicScene = uiState.dynamicWallpaperUiState.isEnabled &&
                                 uiState.dynamicWallpaperUiState.scene != null
                             val gridCols = 5.coerceAtMost(iconMetrics.gridColumns.coerceAtLeast(3))
-                            Column(
-                                modifier = Modifier.fillMaxSize(),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            LazyVerticalGrid(
+                                state = normalGridState,
+                                columns = GridCells.Fixed(gridCols),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalFadingEdges(
+                                        topHeight = 14.dp,
+                                        bottomHeight = 26.dp,
+                                        enabled = !ultraLight,
+                                    ),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(18.dp),
                             ) {
-                                if (filterTabs.size > 1) {
-                                    LazyRow(
-                                        modifier = Modifier
-                                            .background(scheme.surfaceContainerLow, CircleShape)
-                                            .padding(horizontal = 6.dp, vertical = 4.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        itemsIndexed(filterTabs, key = { _, t -> "mtab_${t.filter}" }) { _, tab ->
-                                            val isSelected = tab.filter == activeFilter
-                                            PureGFilterChip(
-                                                label = stringResource(tab.labelRes),
-                                                selected = isSelected,
-                                                onClick = { activeFilter = tab.filter },
-                                            )
+                                itemsIndexed(
+                                    items = gridEntries,
+                                    key = { _, entry -> "tonal_${entry.stableKey}" },
+                                    contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
+                                ) { index, entry ->
+                                    val lastRowStart = ((gridEntries.size - 1).coerceAtLeast(0) / gridCols) * gridCols
+                                    val isFirstCol = index % gridCols == 0
+                                    val isLastCol = (index + 1) % gridCols == 0 || index == gridEntries.lastIndex
+                                    val boundaryModifier = Modifier.focusProperties {
+                                        if (index < gridCols) {
+                                            up = if (showMaterialFilterTray) {
+                                                selectedFilterFocusRequester
+                                            } else {
+                                                sortButtonFocusRequester
+                                            }
                                         }
-                                    }
-                                }
-                                LazyVerticalGrid(
-                                    state = normalGridState,
-                                    columns = GridCells.Fixed(gridCols),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxWidth()
-                                        .verticalFadingEdges(
-                                            topHeight = 14.dp,
-                                            bottomHeight = 26.dp,
-                                            enabled = !ultraLight,
-                                        ),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(18.dp),
-                                    verticalArrangement = Arrangement.spacedBy(18.dp),
-                                ) {
-                                    itemsIndexed(
-                                        items = gridEntries,
-                                        key = { _, entry -> "tonal_${entry.stableKey}" },
-                                        contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
-                                    ) { index, entry ->
-                                        val firstRowUpModifier = if (index < gridCols) {
-                                            Modifier.focusProperties { up = sortButtonFocusRequester }
-                                        } else {
-                                            Modifier
+                                        if (index >= lastRowStart) {
+                                            down = FocusRequester.Cancel
                                         }
-                                        renderEntryTile(index, entry, firstRowUpModifier, true, !hasDynamicScene, gridCols)
+                                        applyHorizontalFocus(
+                                            layoutDirection = organizerLayoutDirection,
+                                            start = if (isFirstCol) FocusRequester.Cancel else null,
+                                            end = if (isLastCol) FocusRequester.Cancel else null,
+                                        )
                                     }
+                                    renderEntryTile(index, entry, boundaryModifier, true, !hasDynamicScene, gridCols)
                                 }
                             }
                         }
 
                         PureGDesignProfile.GLASS_CRISTAL -> {
                             // Glass (ideia2 · Cinema Espacial — Vitrine 2 Zonas):
-                            // faixa superior de vidro para Favoritas + painel principal inferior.
+                            // faixa superior de vidro para Favoritas (~124.dp) + detalhe flutuante à direita +
+                            // painel principal inferior de vidro com grelha de 5 colunas (gap 16.dp).
+                            val glassCols = 5
+                            val focusedDetailText = glassFocusedDetailLabel ?: uiState.favoriteApps.firstOrNull()?.label
                             Column(
                                 modifier = Modifier.fillMaxSize(),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 if (uiState.favoriteApps.isNotEmpty()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 4.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.home_favorites_title).uppercase(),
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontFamily = scheme.labelFont,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                letterSpacing = 0.9.sp,
+                                            ),
+                                            color = scheme.primary,
+                                            maxLines = 1,
+                                        )
+                                        if (!focusedDetailText.isNullOrBlank()) {
+                                            Text(
+                                                text = focusedDetailText,
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontFamily = scheme.displayFont,
+                                                    fontSize = 16.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                ),
+                                                color = scheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+
                                     GlassAppsGridContainer(
                                         showGrabber = false,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(124.dp),
+                                            .height(132.dp),
                                     ) {
                                         LazyRow(
                                             modifier = Modifier.fillMaxSize(),
@@ -946,9 +1101,53 @@ fun AppsScreen(
                                                     onClick = { onLaunchApp(fav) },
                                                     onLongClick = { onOpenAppMenu(fav) },
                                                     showFavoriteBadge = false,
-                                                    showLabel = false,
+                                                    showLabel = true,
                                                     fillAvailableWidth = false,
-                                                    modifier = Modifier.width(126.dp),
+                                                    labelColorOverride = scheme.onSurface,
+                                                    focusedLabelColorOverride = scheme.onSurface,
+                                                    modifier = Modifier.width(120.dp),
+                                                    surfaceModifier = Modifier
+                                                        .then(
+                                                            if (fIdx == 0) {
+                                                                Modifier.focusRequester(firstFavoriteStripRequester)
+                                                            } else {
+                                                                Modifier
+                                                            },
+                                                        )
+                                                        .then(
+                                                            if (lastFocusedInGlassFavStrip && fav.packageName == (pendingRestorePackage ?: lastFocusedPackageName)) {
+                                                                Modifier.focusRequester(activeRestoreRequester)
+                                                            } else {
+                                                                Modifier
+                                                            },
+                                                        )
+                                                        .onFocusChanged {
+                                                            if (it.isFocused) {
+                                                                lastFocusedInGlassFavStrip = true
+                                                                lastFocusedPackageName = fav.packageName
+                                                                glassFocusedDetailLabel = fav.label
+                                                            }
+                                                        }
+                                                        .focusProperties {
+                                                            up = if (showMaterialFilterTray) {
+                                                                selectedFilterFocusRequester
+                                                            } else {
+                                                                sortButtonFocusRequester
+                                                            }
+                                                            down = firstGridItemFocusRequester
+                                                            if (fIdx == 0) {
+                                                                applyHorizontalFocus(
+                                                                    layoutDirection = organizerLayoutDirection,
+                                                                    start = FocusRequester.Cancel,
+                                                                )
+                                                            }
+                                                            if (fIdx == uiState.favoriteApps.lastIndex) {
+                                                                applyHorizontalFocus(
+                                                                    layoutDirection = organizerLayoutDirection,
+                                                                    end = FocusRequester.Cancel,
+                                                                )
+                                                            }
+                                                        },
                                                 )
                                             }
                                         }
@@ -961,7 +1160,7 @@ fun AppsScreen(
                                 ) {
                                     LazyVerticalGrid(
                                         state = normalGridState,
-                                        columns = GridCells.Fixed(iconMetrics.gridColumns),
+                                        columns = GridCells.Fixed(glassCols),
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .verticalFadingEdges(
@@ -970,7 +1169,7 @@ fun AppsScreen(
                                                 enabled = !ultraLight,
                                             ),
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                                         verticalArrangement = Arrangement.spacedBy(16.dp),
                                     ) {
                                         itemsIndexed(
@@ -978,12 +1177,37 @@ fun AppsScreen(
                                             key = { _, entry -> "cristal_${entry.stableKey}" },
                                             contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                         ) { index, entry ->
-                                            val firstRowUpModifier = if (index < iconMetrics.gridColumns) {
-                                                Modifier.focusProperties { up = sortButtonFocusRequester }
-                                            } else {
-                                                Modifier
+                                            val entryLabel = when (entry) {
+                                                is AppsGridEntry.FolderEntry -> entry.folder.name
+                                                is AppsGridEntry.AppEntry -> entry.app.label
                                             }
-                                            renderEntryTile(index, entry, firstRowUpModifier, true, true, iconMetrics.gridColumns)
+                                            val glassLastRowStart = ((gridEntries.size - 1).coerceAtLeast(0) / glassCols) * glassCols
+                                            val isGlassFirstCol = index % glassCols == 0
+                                            val isGlassLastCol = (index + 1) % glassCols == 0 || index == gridEntries.lastIndex
+                                            val firstRowUpModifier = Modifier.focusProperties {
+                                                if (index < glassCols) {
+                                                    up = if (uiState.favoriteApps.isNotEmpty()) {
+                                                        firstFavoriteStripRequester
+                                                    } else if (showMaterialFilterTray) {
+                                                        selectedFilterFocusRequester
+                                                    } else {
+                                                        sortButtonFocusRequester
+                                                    }
+                                                }
+                                                if (index >= glassLastRowStart) {
+                                                    down = FocusRequester.Cancel
+                                                }
+                                                applyHorizontalFocus(
+                                                    layoutDirection = organizerLayoutDirection,
+                                                    start = if (isGlassFirstCol) FocusRequester.Cancel else null,
+                                                    end = if (isGlassLastCol) FocusRequester.Cancel else null,
+                                                )
+                                            }.onFocusChanged {
+                                                if (it.hasFocus) {
+                                                    glassFocusedDetailLabel = entryLabel
+                                                }
+                                            }
+                                            renderEntryTile(index, entry, firstRowUpModifier, true, true, glassCols)
                                         }
                                     }
                                 }
@@ -994,6 +1218,10 @@ fun AppsScreen(
                             // Bloco Técnico (ideia1): painel único 2 zonas com rail de filtros numerados 01–N
                             // à esquerda (184.dp) + divisória 1.dp + grelha direita. Zero dot-matrix.
                             val dotCols = (iconMetrics.gridColumns - 1).coerceAtLeast(4)
+                            val railRequesters = remember(filterTabs.size) { List(filterTabs.size) { FocusRequester() } }
+                            val activeRailIdx = filterTabs.indexOfFirst { it.filter == activeFilter }.coerceAtLeast(0)
+                            val activeRailRequester = railRequesters.getOrNull(activeRailIdx) ?: FocusRequester.Cancel
+                            val appsLayoutDir = LocalLayoutDirection.current
                             NothingAppsGridPanel {
                                 Row(
                                     modifier = Modifier.fillMaxSize(),
@@ -1015,7 +1243,28 @@ fun AppsScreen(
                                                 onClick = { activeFilter = tab.filter },
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .onFocusChanged { tabFocused = it.isFocused },
+                                                    .then(
+                                                        if (selectedTab && firstFilterFocusRequester != null) {
+                                                            Modifier.focusRequester(firstFilterFocusRequester)
+                                                        } else {
+                                                            Modifier
+                                                        },
+                                                    )
+                                                    .focusRequester(railRequesters[fIdx])
+                                                    .onFocusChanged { tabFocused = it.isFocused }
+                                                    .focusProperties {
+                                                        if (fIdx == 0) {
+                                                            up = topBarFocusRequester ?: FocusRequester.Cancel
+                                                        }
+                                                        if (fIdx == filterTabs.lastIndex) {
+                                                            down = FocusRequester.Cancel
+                                                        }
+                                                        applyHorizontalFocus(
+                                                            layoutDirection = appsLayoutDir,
+                                                            start = FocusRequester.Cancel,
+                                                            end = if (gridEntries.isNotEmpty()) firstGridItemFocusRequester else FocusRequester.Cancel,
+                                                        )
+                                                    },
                                                 shape = SelectableSurfaceDefaults.shape(shape = chipShape),
                                                 colors = SelectableSurfaceDefaults.colors(
                                                     containerColor = scheme.surfaceContainer,
@@ -1038,14 +1287,15 @@ fun AppsScreen(
                                                 Row(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                        .padding(horizontal = 10.dp, vertical = 10.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                                                 ) {
                                                     Text(
                                                         text = String.format("%02d", fIdx + 1),
                                                         style = MaterialTheme.typography.labelMedium.copy(
                                                             fontFamily = scheme.labelFont,
+                                                            fontSize = 11.sp,
                                                             fontFeatureSettings = "tnum",
                                                         ),
                                                         color = if (tabFocused) scheme.itemFocusedText else scheme.onSurfaceVariant,
@@ -1054,13 +1304,23 @@ fun AppsScreen(
                                                         text = stringResource(tab.labelRes).uppercase(),
                                                         style = MaterialTheme.typography.labelLarge.copy(
                                                             fontFamily = scheme.headlineFont,
-                                                            fontSize = 12.sp,
+                                                            fontSize = 11.sp,
                                                             fontWeight = FontWeight.Bold,
                                                         ),
                                                         color = if (tabFocused) scheme.itemFocusedText else if (selectedTab) scheme.onSurface else scheme.onSurfaceVariant,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis,
                                                         modifier = Modifier.weight(1f),
+                                                    )
+                                                    Text(
+                                                        text = tab.count.toString(),
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            fontFamily = scheme.labelFont,
+                                                            fontSize = 11.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontFeatureSettings = "tnum",
+                                                        ),
+                                                        color = if (tabFocused) scheme.itemFocusedText.copy(alpha = 0.8f) else scheme.onSurfaceVariant,
                                                     )
                                                     if (selectedTab && !tabFocused) {
                                                         Box(
@@ -1101,12 +1361,30 @@ fun AppsScreen(
                                             key = { _, entry -> "ndot_${entry.stableKey}" },
                                             contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                                         ) { index, entry ->
-                                            val firstRowUpModifier = if (index < dotCols) {
-                                                Modifier.focusProperties { up = sortButtonFocusRequester }
-                                            } else {
-                                                Modifier
-                                            }
-                                            renderEntryTile(index, entry, firstRowUpModifier, true, true, dotCols)
+                                            val dotLastRowStart = ((gridEntries.size - 1).coerceAtLeast(0) / dotCols) * dotCols
+                                            val isDotLastCol = (index + 1) % dotCols == 0 || index == gridEntries.lastIndex
+                                            val rowFocusMod = Modifier
+                                                .then(
+                                                    if (index == firstVisibleNormalIndex) {
+                                                        Modifier.focusRequester(firstGridItemFocusRequester)
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                )
+                                                .focusProperties {
+                                                    if (index < dotCols) {
+                                                        up = activeRailRequester
+                                                    }
+                                                    if (index >= dotLastRowStart) {
+                                                        down = FocusRequester.Cancel
+                                                    }
+                                                    applyHorizontalFocus(
+                                                        layoutDirection = appsLayoutDir,
+                                                        start = if (index % dotCols == 0) activeRailRequester else null,
+                                                        end = if (isDotLastCol) FocusRequester.Cancel else null,
+                                                    )
+                                                }
+                                            renderEntryTile(index, entry, rowFocusMod, true, true, dotCols)
                                         }
                                     }
                                 }
@@ -1116,17 +1394,28 @@ fun AppsScreen(
                 }
 
                 else -> {
+                    val isMaterialFiltered = scheme.profile.isMaterial
+                    val effectiveCols = if (isMaterialFiltered) {
+                        5.coerceAtMost(iconMetrics.gridColumns.coerceAtLeast(3))
+                    } else {
+                        iconMetrics.gridColumns
+                    }
+                    val effectiveSpacing = if (isMaterialFiltered) 18.dp else iconMetrics.gridSpacing
                     val panelShape = RoundedCornerShape(scheme.cardRadius)
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(scheme.sheetSurface, panelShape)
-                            .border(1.dp, scheme.sheetBorder, panelShape)
-                            .padding(10.dp),
+                        modifier = if (isMaterialFiltered) {
+                            Modifier.fillMaxSize()
+                        } else {
+                            Modifier
+                                .fillMaxSize()
+                                .background(scheme.sheetSurface, panelShape)
+                                .border(1.dp, scheme.sheetBorder, panelShape)
+                                .padding(10.dp)
+                        },
                     ) {
                     LazyVerticalGrid(
                         state = normalGridState,
-                        columns = GridCells.Fixed(iconMetrics.gridColumns),
+                        columns = GridCells.Fixed(effectiveCols),
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalFadingEdges(
@@ -1135,29 +1424,36 @@ fun AppsScreen(
                                 enabled = !ultraLight,
                             ),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(iconMetrics.gridSpacing),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(effectiveSpacing),
+                        verticalArrangement = Arrangement.spacedBy(if (isMaterialFiltered) 18.dp else 16.dp),
                     ) {
                         itemsIndexed(
                             items = gridEntries,
                             key = { _, entry -> entry.stableKey },
                             contentType = { _, entry -> AppsGridFocusPolicy.entryContentType(entry) },
                         ) { index, entry ->
-                            val baseRowMod = if (index < iconMetrics.gridColumns) {
-                                Modifier.focusProperties { up = sortButtonFocusRequester }
-                            } else {
-                                Modifier
+                            val filtLastRowStart = ((gridEntries.size - 1).coerceAtLeast(0) / effectiveCols) * effectiveCols
+                            val isFiltFirstCol = index % effectiveCols == 0
+                            val isFiltLastCol = (index + 1) % effectiveCols == 0 || index == gridEntries.lastIndex
+                            val baseRowMod = Modifier.focusProperties {
+                                if (index < effectiveCols) {
+                                    up = if (showMaterialFilterTray) {
+                                        selectedFilterFocusRequester
+                                    } else {
+                                        sortButtonFocusRequester
+                                    }
+                                }
+                                if (index >= filtLastRowStart) {
+                                    down = FocusRequester.Cancel
+                                }
+                                applyHorizontalFocus(
+                                    layoutDirection = organizerLayoutDirection,
+                                    start = if (isFiltFirstCol) FocusRequester.Cancel else null,
+                                    end = if (isFiltLastCol) FocusRequester.Cancel else null,
+                                )
                             }
                             val firstRowUpModifier = if (index == firstVisibleNormalIndex) {
-                                baseRowMod
-                                    .focusRequester(firstGridItemFocusRequester)
-                                    .then(
-                                        if (firstFilterFocusRequester != null) {
-                                            Modifier.focusRequester(firstFilterFocusRequester)
-                                        } else {
-                                            Modifier
-                                        },
-                                    )
+                                baseRowMod.focusRequester(firstGridItemFocusRequester)
                             } else {
                                 baseRowMod
                             }
@@ -1180,15 +1476,37 @@ fun AppsScreen(
                                         metrics = iconMetrics,
                                         indexInContainer = index,
                                         isBeingMoved = moveMode?.packageName == app.packageName,
-                                        gridColumns = iconMetrics.gridColumns,
+                                        gridColumns = effectiveCols,
                                         onClick = { onLaunchApp(app) },
                                         onLongClick = { onOpenAppMenu(app) },
                                         onMoveDelta = { delta -> onMoveAppDelta(delta, activeFilter) },
                                         onFinishMove = onFinishMoveMode,
                                         showFavoriteBadge = true,
                                         fillAvailableWidth = true,
-                                        labelColorOverride = scheme.onSurface,
-                                        focusedLabelColorOverride = scheme.onSurface,
+                                        labelColorOverride = if (isMaterialFiltered) {
+                                            val hasDyn = uiState.dynamicWallpaperUiState.isEnabled &&
+                                                uiState.dynamicWallpaperUiState.scene != null
+                                            resolveMaterialAppLabelStyle(
+                                                isDay = scheme.isDay,
+                                                hasDynamicScene = hasDyn,
+                                                schemeOnSurface = scheme.onSurface,
+                                                dynamicWallpaper = uiState.dynamicWallpaperUiState,
+                                            ).labelColorOverride
+                                        } else {
+                                            scheme.onSurface
+                                        },
+                                        focusedLabelColorOverride = if (isMaterialFiltered) {
+                                            val hasDyn = uiState.dynamicWallpaperUiState.isEnabled &&
+                                                uiState.dynamicWallpaperUiState.scene != null
+                                            resolveMaterialAppLabelStyle(
+                                                isDay = scheme.isDay,
+                                                hasDynamicScene = hasDyn,
+                                                schemeOnSurface = scheme.onSurface,
+                                                dynamicWallpaper = uiState.dynamicWallpaperUiState,
+                                            ).labelColorOverride
+                                        } else {
+                                            scheme.onSurface
+                                        },
                                         surfaceModifier = tileFocusModifier(app, index, firstRowUpModifier),
                                     )
                                 }

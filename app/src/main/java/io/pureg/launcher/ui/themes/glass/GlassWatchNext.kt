@@ -3,7 +3,6 @@ package io.pureg.launcher.ui.themes.glass
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,17 +14,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,24 +29,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import io.pureg.launcher.ui.components.horizontalFadingEdges
-import io.pureg.launcher.ui.components.verticalFadingEdges
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Glow
-import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -63,6 +56,8 @@ import io.pureg.launcher.feature.watchnext.ContinueWatchingItem
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
 import io.pureg.launcher.feature.watchnext.WatchNextProgramItem
 import io.pureg.launcher.feature.watchnext.WatchNextServiceShelf
+import io.pureg.launcher.ui.components.applyHorizontalFocus
+import io.pureg.launcher.ui.components.horizontalFadingEdges
 import io.pureg.launcher.ui.screens.WatchNextArtworkImage
 import io.pureg.launcher.ui.screens.WatchNextPosterAppFallback
 import io.pureg.launcher.ui.screens.WatchNextServiceHeaderIcon
@@ -71,9 +66,9 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
 /**
  * Ecrã `Continuar a Ver` exclusivo do tema **PureG Glass** (tvOS):
- * folha de vidro translúcida com destaque do item focado + botão `Retomar` no topo
- * e prateleiras horizontais (`LazyColumn` de `LazyRow`) claramente separadas por serviço,
- * com divisores subtis, contadores de itens e *White Focus Pill* sem cortes de glow.
+ * 1. Seletor de serviços de streaming no topo (focado primeiro por `TopBar ↓`);
+ * 2. Cinema Hero flutuante sem botão `Retomar` (mais espaço para sinopse e metadados);
+ * 3. Dock horizontal flutuante de vidro com cartões panorâmicos 16:9 limpos e barra fora da capa.
  */
 @Composable
 fun GlassWatchNextSheet(
@@ -86,7 +81,6 @@ fun GlassWatchNextSheet(
     onActiveQueueIndexChange: (Int) -> Unit,
     onProgramFocused: (WatchNextProgramItem) -> Unit,
     onOpenProgram: (WatchNextProgramItem) -> Unit,
-    onResumePreview: () -> Unit,
     firstContentFocusRequester: FocusRequester?,
     upFocusRequester: FocusRequester?,
     modifier: Modifier = Modifier,
@@ -94,18 +88,11 @@ fun GlassWatchNextSheet(
     val tokens = rememberGlassTvOsTokens()
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     val scheme = LocalPureGVisualScheme.current
-    val previewPlayFocusRequester = remember { FocusRequester() }
-    val columnState = rememberLazyListState()
-    val firstVisibleShelfIndex by remember(columnState) {
-        derivedStateOf { columnState.firstVisibleItemIndex }
-    }
     val globalIndexByKey = remember(entries) {
         entries.mapIndexed { idx, (s, p) -> (s.packageName to p.id) to idx }.toMap()
     }
 
-    // Cinema Espacial (ideia2 · Hero Full-Bleed + Dock):
-    // 62% superiores dedicados ao Cinema Hero com título grande, metadados em cápsulas e botão Retomar;
-    // dock horizontal única flutuante de vidro nos ~38% inferiores (radius 28.dp).
+    val hasMultipleShelves = shelves.size > 1
     var activeShelfIndex by remember(shelves.size) { mutableStateOf(0) }
     val safeShelfIndex = activeShelfIndex.coerceIn(0, (shelves.lastIndex).coerceAtLeast(0))
     val activeShelf = shelves.getOrNull(safeShelfIndex) ?: return
@@ -121,19 +108,121 @@ fun GlassWatchNextSheet(
         ""
     }
     val featuredMeta = featuredProg?.let { buildItemMetadataSubtitle(it) }.orEmpty()
+    val featuredOverview = previewItem?.overview?.trim().orEmpty()
+    val activeShelfRowState = rememberLazyListState()
+    val activeTabFocusRequester = remember { FocusRequester() }
+    val firstCardFocusRequester = remember { FocusRequester() }
+    val lastFocusedIndexByShelf = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
+    val rememberedIndexForShelf = (lastFocusedIndexByShelf[activeShelf.packageName] ?: 0)
+        .coerceIn(0, activeShelf.items.lastIndex.coerceAtLeast(0))
+    val layoutDirection = LocalLayoutDirection.current
+
+    LaunchedEffect(safeShelfIndex) {
+        activeShelfRowState.scrollToItem(0)
+        val firstItem = activeShelf.items.firstOrNull() ?: return@LaunchedEffect
+        val firstGlobalIdx = globalIndexByKey[activeShelf.packageName to firstItem.id] ?: return@LaunchedEffect
+        if (entries.getOrNull(activeQueueIndex)?.first?.packageName != activeShelf.packageName) {
+            onActiveQueueIndexChange(firstGlobalIdx)
+            onProgramFocused(firstItem)
+        }
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(start = 48.dp, end = 48.dp, top = 8.dp, bottom = 27.dp),
+            .padding(start = 48.dp, end = 48.dp, top = 4.dp, bottom = 22.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // 1. Cinema Hero flutuante (topo/centro desimpedido sobre o backdrop)
+        // 1. Seletor de serviços de streaming no topo (logo abaixo da TopBar)
+        if (hasMultipleShelves) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                itemsIndexed(
+                    items = shelves,
+                    key = { _, s -> "gc_tab:${s.packageName}" },
+                ) { sIdx, shelf ->
+                    val isActive = sIdx == safeShelfIndex
+                    var tabFocused by remember { mutableStateOf(false) }
+                    Surface(
+                        onClick = { activeShelfIndex = sIdx },
+                        modifier = Modifier
+                            .then(
+                                if (isActive) {
+                                    Modifier
+                                        .focusRequester(activeTabFocusRequester)
+                                        .then(
+                                            if (firstContentFocusRequester != null) {
+                                                Modifier.focusRequester(firstContentFocusRequester)
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .onFocusChanged {
+                                tabFocused = it.isFocused
+                                if (it.isFocused) activeShelfIndex = sIdx
+                            }
+                            .focusProperties {
+                                if (upFocusRequester != null) up = upFocusRequester
+                                down = firstCardFocusRequester
+                                if (sIdx == 0) {
+                                    applyHorizontalFocus(
+                                        layoutDirection = layoutDirection,
+                                        start = FocusRequester.Cancel,
+                                    )
+                                }
+                                if (sIdx == shelves.lastIndex) {
+                                    applyHorizontalFocus(
+                                        layoutDirection = layoutDirection,
+                                        end = FocusRequester.Cancel,
+                                    )
+                                }
+                            },
+                        shape = ClickableSurfaceDefaults.shape(shape = CircleShape),
+                        colors = ClickableSurfaceDefaults.colors(
+                            containerColor = if (isActive) tokens.pillBg else Color.Transparent,
+                            contentColor = if (isActive) tokens.text else tokens.textMuted,
+                            focusedContainerColor = tokens.focusBg,
+                            focusedContentColor = tokens.focusText,
+                        ),
+                        border = ClickableSurfaceDefaults.border(
+                            border = if (isActive) Border(BorderStroke(1.dp, tokens.border), shape = CircleShape) else Border.None,
+                            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = CircleShape),
+                        ),
+                        scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            WatchNextServiceHeaderIcon(shelf = shelf, sizeDp = 18.dp)
+                            Text(
+                                text = shelf.appLabel,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = scheme.headlineFont,
+                                    fontWeight = if (isActive || tabFocused) FontWeight.Bold else FontWeight.Medium,
+                                ),
+                                color = if (tabFocused) tokens.focusText else if (isActive) tokens.text else tokens.textMuted,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Cinema Hero flutuante (sem botão Retomar — mais espaço para título, metadados e sinopse)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .padding(horizontal = 4.dp, vertical = 12.dp),
+                .padding(horizontal = 4.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.Center,
         ) {
             Row(
@@ -163,6 +252,32 @@ fun GlassWatchNextSheet(
                         maxLines = 1,
                     )
                 }
+                previewItem?.releaseYear?.takeIf { it > 0 }?.let { yr ->
+                    Text(
+                        text = yr.toString(),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = scheme.labelFont,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = tokens.text,
+                        modifier = Modifier
+                            .glassTvOsSurface(tokens = tokens, cornerRadius = 999.dp, ultraLight = ultraLight, baseColor = tokens.pillBg)
+                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                        maxLines = 1,
+                    )
+                }
+                if (featuredMeta.isNotBlank()) {
+                    Text(
+                        text = featuredMeta,
+                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = scheme.bodyFont),
+                        color = tokens.textMuted,
+                        modifier = Modifier
+                            .glassTvOsSurface(tokens = tokens, cornerRadius = 999.dp, ultraLight = ultraLight, baseColor = tokens.pillBg)
+                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -172,106 +287,44 @@ fun GlassWatchNextSheet(
                 style = MaterialTheme.typography.displaySmall.copy(
                     fontFamily = scheme.displayFont,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 42.sp,
-                    lineHeight = 46.sp,
+                    fontSize = 44.sp,
+                    lineHeight = 48.sp,
                     letterSpacing = (-0.6).sp,
+                    shadow = androidx.compose.ui.graphics.Shadow(
+                        color = if (scheme.isDay) Color(0xC0FFFFFF) else Color(0xB8000000),
+                        offset = androidx.compose.ui.geometry.Offset(0f, 1f),
+                        blurRadius = 10f,
+                    ),
                 ),
                 color = tokens.text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
 
-            if (featuredMeta.isNotBlank()) {
-                Spacer(modifier = Modifier.height(6.dp))
+            if (featuredOverview.isNotBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = featuredMeta,
+                    text = featuredOverview,
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontFamily = scheme.bodyFont,
-                        fontSize = 15.sp,
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp,
                     ),
                     color = tokens.textMuted,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            GlassWatchNextResumeButton(
-                ultraLight = ultraLight,
-                onClick = onResumePreview,
-                modifier = Modifier
-                    .focusRequester(previewPlayFocusRequester)
-                    .focusProperties {
-                        if (upFocusRequester != null) {
-                            up = upFocusRequester
-                        }
-                        if (firstContentFocusRequester != null) {
-                            down = firstContentFocusRequester
-                        }
-                    },
-            )
         }
 
-        // 2. Dock horizontal única flutuante de vidro (radius 28.dp) nos ~38% inferiores
-        val dockShape = RoundedCornerShape(28.dp)
+        // 3. Dock horizontal única flutuante de vidro (radius 28.dp) com capas panorâmicas 16:9 limpas
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .glassTvOsSurface(tokens = tokens, cornerRadius = 28.dp, ultraLight = ultraLight, baseColor = tokens.glassBg)
-                .padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = 18.dp, vertical = 12.dp),
         ) {
-            if (shelves.size > 1) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    shelves.forEachIndexed { sIdx, shelf ->
-                        val isActive = sIdx == safeShelfIndex
-                        var tabFocused by remember { mutableStateOf(false) }
-                        Surface(
-                            onClick = { activeShelfIndex = sIdx },
-                            modifier = Modifier.onFocusChanged {
-                                tabFocused = it.isFocused
-                                if (it.isFocused) activeShelfIndex = sIdx
-                            },
-                            shape = ClickableSurfaceDefaults.shape(shape = CircleShape),
-                            colors = ClickableSurfaceDefaults.colors(
-                                containerColor = if (isActive) scheme.itemSelectedBg else Color.Transparent,
-                                contentColor = if (isActive) scheme.itemSelectedText else tokens.textMuted,
-                                focusedContainerColor = tokens.focusBg,
-                                focusedContentColor = tokens.focusText,
-                            ),
-                            border = ClickableSurfaceDefaults.border(
-                                border = Border.None,
-                                focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = CircleShape),
-                            ),
-                            scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_TAB),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                WatchNextServiceHeaderIcon(shelf = shelf, sizeDp = 18.dp)
-                                Text(
-                                    text = shelf.appLabel,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = scheme.headlineFont,
-                                        fontWeight = if (isActive || tabFocused) FontWeight.Bold else FontWeight.Medium,
-                                    ),
-                                    color = if (tabFocused) tokens.focusText else if (isActive) scheme.itemSelectedText else tokens.textMuted,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            val rowState = rememberLazyListState()
+            val rowState = activeShelfRowState
             val canScrollBackward by remember(rowState) { derivedStateOf { rowState.canScrollBackward } }
             val canScrollForward by remember(rowState) { derivedStateOf { rowState.canScrollForward } }
             LazyRow(
@@ -283,7 +336,7 @@ fun GlassWatchNextSheet(
                         endWidth = if (canScrollForward) 44.dp else 8.dp,
                         enabled = !ultraLight,
                     ),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -304,7 +357,14 @@ fun GlassWatchNextSheet(
                         onClick = { onOpenProgram(program) },
                         modifier = Modifier
                             .then(
-                                if (itemIdx == 0 && firstContentFocusRequester != null) {
+                                if (itemIdx == rememberedIndexForShelf) {
+                                    Modifier.focusRequester(firstCardFocusRequester)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .then(
+                                if (!hasMultipleShelves && itemIdx == 0 && firstContentFocusRequester != null) {
                                     Modifier.focusRequester(firstContentFocusRequester)
                                 } else {
                                     Modifier
@@ -312,12 +372,30 @@ fun GlassWatchNextSheet(
                             )
                             .onFocusChanged {
                                 if (it.isFocused) {
+                                    lastFocusedIndexByShelf[activeShelf.packageName] = itemIdx
                                     onActiveQueueIndexChange(globalIdx)
                                     onProgramFocused(program)
                                 }
                             }
                             .focusProperties {
-                                up = previewPlayFocusRequester
+                                up = if (hasMultipleShelves) {
+                                    activeTabFocusRequester
+                                } else {
+                                    upFocusRequester ?: FocusRequester.Cancel
+                                }
+                                down = FocusRequester.Cancel
+                                if (itemIdx == 0) {
+                                    applyHorizontalFocus(
+                                        layoutDirection = layoutDirection,
+                                        start = FocusRequester.Cancel,
+                                    )
+                                }
+                                if (itemIdx == activeShelf.items.lastIndex) {
+                                    applyHorizontalFocus(
+                                        layoutDirection = layoutDirection,
+                                        end = FocusRequester.Cancel,
+                                    )
+                                }
                             },
                     )
                 }
@@ -326,68 +404,9 @@ fun GlassWatchNextSheet(
     }
 }
 
-@Composable
-private fun GlassWatchNextResumeButton(
-    ultraLight: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = LocalPureGVisualScheme.current
-    val tokens = rememberGlassTvOsTokens()
-    val buttonShape = RoundedCornerShape(999.dp)
-
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = ClickableSurfaceDefaults.shape(shape = buttonShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = scheme.primary,
-            contentColor = scheme.onPrimary,
-            focusedContainerColor = tokens.focusBg,
-            focusedContentColor = tokens.focusText,
-            pressedContainerColor = tokens.focusBg,
-            pressedContentColor = tokens.focusText,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, tokens.border), shape = buttonShape),
-            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = buttonShape),
-        ),
-        glow = ClickableSurfaceDefaults.glow(
-            glow = Glow.None,
-            focusedGlow = if (ultraLight || !LocalPerformanceProfile.current.enableHeavyShadowsAndGlow) {
-                Glow.None
-            } else {
-                Glow(elevationColor = scheme.scrim.copy(alpha = 0.45f), elevation = 18.dp)
-            },
-        ),
-        scale = ClickableSurfaceDefaults.scale(
-            focusedScale = if (ultraLight) 1.0f else GlassTvOsDimensions.FOCUS_SCALE_CARD,
-        ),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.PlayArrow,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text = stringResource(R.string.watch_next_resume_button),
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = LocalPureGVisualScheme.current.labelFont,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-            )
-        }
-    }
-}
-
 /**
- * Cartão tvOS da prateleira horizontal (capa limpa + título + subtítulo + barra de progresso),
- * sem repetição do badge da app (já apresentado no cabeçalho do stream).
+ * Cartão tvOS da prateleira horizontal: capa panorâmica 16:9 limpa, barra de progresso fora da imagem,
+ * título e subtítulo abaixo.
  */
 @Composable
 private fun GlassWatchNextCard(
@@ -405,17 +424,18 @@ private fun GlassWatchNextCard(
     val context = LocalContext.current
     val profile = LocalPerformanceProfile.current
     val isPosterMode = cardFormat == WatchNextCardFormat.POSTER
+    val slotRatio = if (isPosterMode) 2f / 3f else 16f / 9f
     val posterWidthPx = when {
         isPosterMode && ultraLight -> 200
         isPosterMode -> 280
         ultraLight -> 320
-        else -> 440
+        else -> 512
     }
     val posterHeightPx = when {
         isPosterMode && ultraLight -> 300
         isPosterMode -> 420
         ultraLight -> 180
-        else -> 248
+        else -> 288
     }
     val cardShape = RoundedCornerShape(GlassTvOsDimensions.cardRadius)
     var isFocused by remember { mutableStateOf(false) }
@@ -426,7 +446,7 @@ private fun GlassWatchNextCard(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .width(if (isPosterMode) 138.dp else 186.dp)
+            .width(if (isPosterMode) 138.dp else 206.dp)
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
@@ -460,10 +480,11 @@ private fun GlassWatchNextCard(
         ),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
+            // Capa 100% limpa (barra de progresso fora da imagem)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(if (isPosterMode) 2f / 3f else 16f / 9f)
+                    .aspectRatio(slotRatio)
                     .background(tokens.cardHover),
             ) {
                 val validPosterUri = resolvedArtworkUri?.takeIf { it.isNotBlank() && !posterLoadFailed }
@@ -491,6 +512,7 @@ private fun GlassWatchNextCard(
                         imageRequest = request,
                         contentDescription = item.title,
                         isLandscapeSlot = !isPosterMode,
+                        slotAspectRatio = slotRatio,
                         onError = { posterLoadFailed = true },
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -502,46 +524,42 @@ private fun GlassWatchNextCard(
                         hasTvBanner = shelf.hasTvBanner,
                     )
                 }
+            }
 
-                val progress = item.progressFraction
+            // Barra de progresso fora da imagem
+            val progress = item.progressFraction
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .background(scheme.scrim.copy(alpha = 0.25f)),
+            ) {
                 if (progress != null && progress > 0f) {
                     Box(
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
+                            .fillMaxWidth(progress.coerceIn(0.04f, 1f))
                             .height(4.dp)
-                            .background(scheme.scrim.copy(alpha = 0.45f)),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(progress.coerceIn(0.04f, 1f))
-                                .height(4.dp)
-                                .background(
-                                    if (isFocused) tokens.focusText else scheme.accent,
-                                    RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp),
-                                ),
-                        )
-                    }
+                            .background(if (isFocused) tokens.focusText else scheme.accent),
+                    )
                 }
             }
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = scheme.headlineFont,
-                        fontSize = 14.sp,
-                        lineHeight = 17.sp,
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp,
                         fontWeight = if (isFocused || isQueueActive) FontWeight.Bold else FontWeight.SemiBold,
                     ),
                     color = if (isFocused) tokens.focusText else tokens.text,
-                    maxLines = 2,
-                    minLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
 
@@ -549,7 +567,7 @@ private fun GlassWatchNextCard(
                     text = metadataSubtitle.ifBlank { " " },
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = scheme.bodyFont,
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                     ),
                     color = if (isFocused) tokens.focusSubtext else tokens.textMuted,
                     maxLines = 1,

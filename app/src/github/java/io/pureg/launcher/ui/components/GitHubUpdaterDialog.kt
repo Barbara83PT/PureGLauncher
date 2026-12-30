@@ -412,6 +412,8 @@ fun GitHubUpdaterInlinePane(
             toVersion = state.lastUpdatedToVersion,
         )
 
+    var consumedBackDown by remember { mutableStateOf(false) }
+
     fun closeInlinePane() {
         val activeProgress = state.phase == UpdatePhase.DOWNLOADING ||
             state.phase == UpdatePhase.VERIFYING_SHA256 ||
@@ -487,7 +489,31 @@ fun GitHubUpdaterInlinePane(
         modifier = Modifier
             .fillMaxWidth()
             .focusGroup()
-            .onFocusChanged { paneHasFocus = it.hasFocus },
+            .onFocusChanged { paneHasFocus = it.hasFocus }
+            .onPreviewKeyEvent { keyEvent ->
+                val isBackKey = keyEvent.key == Key.Back || keyEvent.key == Key.Escape ||
+                    keyEvent.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_BACK
+                if (!isBackKey) return@onPreviewKeyEvent false
+                when (keyEvent.type) {
+                    KeyEventType.KeyDown -> {
+                        if (keyEvent.nativeKeyEvent.repeatCount == 0 &&
+                            !UpdaterInlinePanePolicy.shouldIgnoreImmediateBackChipDismiss(
+                                elapsedSinceOpenMs = android.os.SystemClock.uptimeMillis() - openedAtUptimeMs,
+                            )
+                        ) {
+                            consumedBackDown = true
+                            closeInlinePane()
+                        }
+                        true
+                    }
+                    KeyEventType.KeyUp -> {
+                        val wasConsumed = consumedBackDown
+                        consumedBackDown = false
+                        wasConsumed
+                    }
+                    else -> false
+                }
+            },
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(

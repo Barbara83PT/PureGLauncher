@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -31,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.KeyEventType
@@ -39,6 +43,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +68,7 @@ import io.pureg.launcher.core.performance.LocalPerformanceProfile
 import io.pureg.launcher.core.wallpaper.WeatherCondition
 import io.pureg.launcher.feature.media.NowPlayingState
 import io.pureg.launcher.feature.screensaver.ScreensaverConfig
+import io.pureg.launcher.feature.weather.MoonPhaseCalculator
 import io.pureg.launcher.feature.weather.WeatherState
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGDesignProfile
@@ -87,7 +93,11 @@ internal data class LockScreenRenderModel(
     val monoDateText: String,
     val temperatureText: String?,
     val weatherFullLine: String?,
+    val weatherConditionOnly: String? = null,
+    val weatherConditionLabel: String? = null,
+    val weatherCityOnly: String? = null,
     val weatherCityText: String?,
+    val astroSummary: String? = null,
     val weatherCondition: WeatherCondition = WeatherCondition.CLEAR,
     val weatherIsNight: Boolean = false,
     val showClock: Boolean,
@@ -97,6 +107,14 @@ internal data class LockScreenRenderModel(
     val hasHud: Boolean
         get() = showClock || showWeekday || weatherFullLine != null
 }
+
+internal fun formatGlassAmbientWeatherSubtitle(
+    conditionLabel: String?,
+    cityLabel: String?,
+): String = listOfNotNull(
+    conditionLabel?.trim()?.takeIf { it.isNotEmpty() },
+    cityLabel?.trim()?.takeIf { it.isNotEmpty() },
+).joinToString(" · ")
 
 /**
  * Tokens visuais únicos partilhados entre o `PureGDreamService` (inatividade do sistema) e o
@@ -132,6 +150,8 @@ internal fun resolveAmbientScreensaverStyle(
     val borderColorArgb = when {
         profile.isGlass && scheme.isDay -> 0x73FFFFFF.toInt()
         profile.isGlass -> 0x33FFFFFF
+        profile.isNothing && scheme.isDay -> 0x33111114
+        profile.isNothing -> 0xFF3E3E48.toInt()
         scheme.isDay -> 0x1A000000
         else -> scheme.outlineVariant.copy(alpha = 0.40f).toArgb()
     }
@@ -219,10 +239,6 @@ fun PureGScreensaverOverlay(
 
     var currentTime by remember { mutableStateOf(Instant.now().atZone(ZoneId.systemDefault())) }
 
-    LaunchedEffect(Unit) {
-        runCatching { focusRequester.requestFocus() }
-    }
-
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (isActive) {
@@ -254,12 +270,12 @@ fun PureGScreensaverOverlay(
 
     val hasWeather = config.showWeather && weatherState.isConfigured && weatherState.temperatureCelsius != null
     val tempValue = weatherState.temperatureCelsius
-    val tempText = if (hasWeather && tempValue != null) "$tempValue°C" else null
+    val tempText = if (hasWeather) "$tempValue°C" else null
     val conditionLabel = if (hasWeather) stringResource(weatherState.conditionLabelRes()) else null
     val cityLabel = weatherState.cityName.takeIf { hasWeather && it.isNotBlank() }
-    val weatherFullLine = if (hasWeather && tempValue != null && conditionLabel != null) {
+    val weatherFullLine = if (hasWeather && conditionLabel != null) {
         if (cityLabel != null) {
-            stringResource(R.string.weather_temp_format, tempValue, conditionLabel, cityLabel)
+            stringResource(R.string.weather_temp_format, tempValue ?: 0, conditionLabel, cityLabel)
         } else {
             "$tempValue°C $conditionLabel"
         }
@@ -273,6 +289,18 @@ fun PureGScreensaverOverlay(
     }
 
     val activeNowPlaying = nowPlaying?.takeIf { config.showNowPlaying }
+    val weatherConditionOnly = if (hasWeather && conditionLabel != null) {
+        "$tempValue°C · $conditionLabel".trim()
+    } else {
+        null
+    }
+    val moonInfo = remember(currentTime.toEpochSecond() / 600L, weatherState.condition) {
+        MoonPhaseCalculator.calculate(
+            epochMillisUtc = currentTime.toInstant().toEpochMilli(),
+            condition = weatherState.condition,
+        )
+    }
+    val astroSummary = "${stringResource(moonInfo.phase.labelRes)} · ${moonInfo.illuminationPercent}%"
     val model = LockScreenRenderModel(
         timeText = timeText,
         shortDateText = shortDateText,
@@ -281,7 +309,11 @@ fun PureGScreensaverOverlay(
         monoDateText = monoDateText,
         temperatureText = tempText,
         weatherFullLine = weatherFullLine,
+        weatherConditionOnly = weatherConditionOnly,
+        weatherConditionLabel = conditionLabel,
+        weatherCityOnly = cityLabel,
         weatherCityText = weatherCompactCity,
+        astroSummary = astroSummary,
         weatherCondition = weatherState.condition,
         weatherIsNight = weatherState.isNight,
         showClock = config.showClock,
@@ -333,6 +365,27 @@ fun PureGScreensaverOverlay(
         }
     }
 
+    val hostView = LocalView.current
+    var consumedBackDown by remember { mutableStateOf(false) }
+    var overlayHasFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        var attempt = 0
+        while (attempt < 15 && !overlayHasFocus) {
+            withFrameNanos { }
+            if (!hostView.hasFocus()) {
+                runCatching { hostView.requestFocus() }
+            }
+            runCatching { focusRequester.requestFocus() }
+            delay(50L)
+            attempt += 1
+        }
+    }
+    androidx.activity.compose.BackHandler(enabled = !useDialog) {
+        if (!consumedBackDown) {
+            consumedBackDown = true
+            onDismiss()
+        }
+    }
     val overlayContent: @Composable () -> Unit = {
         Box(
             modifier = modifier
@@ -344,13 +397,18 @@ fun PureGScreensaverOverlay(
                         Modifier.background(scheme.surfaceDim)
                     },
                 )
-                .focusRequester(focusRequester)
-                .focusable()
                 .onPreviewKeyEvent { event ->
                     val keyCode = event.nativeKeyEvent.keyCode
                     when {
                         keyCode == KeyEvent.KEYCODE_BACK && event.type == KeyEventType.KeyDown -> {
-                            onDismiss()
+                            if (event.nativeKeyEvent.repeatCount == 0 && !consumedBackDown) {
+                                consumedBackDown = true
+                                onDismiss()
+                            }
+                            true
+                        }
+                        keyCode == KeyEvent.KEYCODE_BACK && event.type == KeyEventType.KeyUp -> {
+                            consumedBackDown = false
                             true
                         }
                         keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
@@ -359,6 +417,9 @@ fun PureGScreensaverOverlay(
                         else -> true
                     }
                 }
+                .onFocusChanged { overlayHasFocus = it.hasFocus }
+                .focusRequester(focusRequester)
+                .focusable()
                 .pointerInput(onDismiss) {
                     detectTapGestures { onDismiss() }
                 },
@@ -456,8 +517,8 @@ internal fun PureGAmbientScreensaverContent(
         )
 
         // Nothing (ideia2 · Instrumento de Sala): faixa horizontal técnica no topo (108.dp altura,
-        // 48.dp H, 32.dp T, borda 1.dp) com 3 compartimentos: HORA | DATA | METEO + micro-tira
-        // inferior de áudio, deixando todo o céu abaixo e o Sol/Lua 100% livres.
+        // 48.dp H, 32.dp T, borda 1.dp, fundo mate sólido) com 3 compartimentos: HORA | DATA & ASTRO | METEO
+        // + micro-tira inferior de áudio apenas quando há reprodução, paridade 1:1 com PureGDreamService.
         if (isNothingDot) {
             val barShape = RoundedCornerShape(12.dp)
             if (model.showClock || model.showWeekday || weatherLine != null) {
@@ -466,9 +527,10 @@ internal fun PureGAmbientScreensaverContent(
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .padding(start = 48.dp, end = 48.dp, top = 32.dp)
+                        .height(108.dp)
                         .background(surfaceColor, barShape)
                         .border(1.dp, borderColor, barShape)
-                        .padding(horizontal = 24.dp, vertical = 14.dp),
+                        .padding(horizontal = 24.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
@@ -491,7 +553,7 @@ internal fun PureGAmbientScreensaverContent(
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = weekdayFont,
                                         fontSize = 10.sp,
-                                        letterSpacing = 0.8.sp,
+                                        letterSpacing = 0.6.sp,
                                     ),
                                     color = secondaryTextColor,
                                     maxLines = 1,
@@ -501,12 +563,12 @@ internal fun PureGAmbientScreensaverContent(
                             Text(
                                 text = model.timeText,
                                 style = MaterialTheme.typography.displayLarge.copy(
-                                    fontFamily = clockFont,
+                                    fontFamily = scheme.headlineFont,
                                     fontFeatureSettings = "tnum",
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 60.sp,
-                                    lineHeight = 62.sp,
-                                    letterSpacing = 1.sp,
+                                    fontSize = 64.sp,
+                                    lineHeight = 66.sp,
+                                    letterSpacing = 0.sp,
                                 ),
                                 color = primaryTextColor,
                                 maxLines = 1,
@@ -519,20 +581,20 @@ internal fun PureGAmbientScreensaverContent(
                         if (model.showClock) {
                             Box(
                                 modifier = Modifier
-                                    .size(width = 1.dp, height = 62.dp)
+                                    .size(width = 1.dp, height = 68.dp)
                                     .background(borderColor),
                             )
                         }
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
                             Text(
                                 text = "02 ${stringResource(R.string.screensaver_toggle_weekday).uppercase()}",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = weekdayFont,
                                     fontSize = 10.sp,
-                                    letterSpacing = 0.8.sp,
+                                    letterSpacing = 0.6.sp,
                                 ),
                                 color = secondaryTextColor,
                                 maxLines = 1,
@@ -543,13 +605,26 @@ internal fun PureGAmbientScreensaverContent(
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = mediaTitleFont,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp,
-                                    letterSpacing = 0.6.sp,
+                                    fontSize = 15.sp,
+                                    letterSpacing = 0.4.sp,
                                 ),
                                 color = primaryTextColor,
-                                maxLines = 2,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                            if (!model.astroSummary.isNullOrBlank()) {
+                                Text(
+                                    text = model.astroSummary.uppercase(),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = weekdayFont,
+                                        fontSize = 12.sp,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    color = secondaryTextColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
 
@@ -557,20 +632,20 @@ internal fun PureGAmbientScreensaverContent(
                         if (model.showClock || model.showWeekday) {
                             Box(
                                 modifier = Modifier
-                                    .size(width = 1.dp, height = 62.dp)
+                                    .size(width = 1.dp, height = 68.dp)
                                     .background(borderColor),
                             )
                         }
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
                             Text(
                                 text = "03 ${stringResource(R.string.screensaver_toggle_weather).uppercase()}",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = weatherFont,
                                     fontSize = 10.sp,
-                                    letterSpacing = 0.8.sp,
+                                    letterSpacing = 0.6.sp,
                                 ),
                                 color = secondaryTextColor,
                                 maxLines = 1,
@@ -587,15 +662,27 @@ internal fun PureGAmbientScreensaverContent(
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Text(
-                                    text = weatherLine.uppercase(),
+                                    text = (model.weatherConditionOnly ?: weatherLine).uppercase(),
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = weatherFont,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 14.sp,
+                                        fontFamily = mediaTitleFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
                                         fontFeatureSettings = "tnum",
                                     ),
                                     color = primaryTextColor,
-                                    maxLines = 2,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (!model.weatherCityOnly.isNullOrBlank()) {
+                                Text(
+                                    text = model.weatherCityOnly.uppercase(),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = weatherFont,
+                                        fontSize = 12.sp,
+                                    ),
+                                    color = secondaryTextColor,
+                                    maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
@@ -606,10 +693,10 @@ internal fun PureGAmbientScreensaverContent(
 
             if (media != null) {
                 val mediaTitle = media.title.ifBlank { stringResource(R.string.home_now_playing_title) }
-                val mediaSubtitle = if (media.artist.isNotBlank()) {
-                    stringResource(R.string.now_playing_source_format, media.artist, media.appLabel)
+                val stripText = if (media.artist.isNotBlank()) {
+                    "${stringResource(R.string.home_now_playing_title).uppercase()} · ${mediaTitle.uppercase()} — ${media.artist.uppercase()}"
                 } else {
-                    media.appLabel
+                    "${stringResource(R.string.home_now_playing_title).uppercase()} · ${mediaTitle.uppercase()}"
                 }
                 val stripShape = RoundedCornerShape(8.dp)
                 Row(
@@ -628,49 +715,35 @@ internal fun PureGAmbientScreensaverContent(
                             .size(7.dp)
                             .background(Color(style.nothingDotColorArgb), CircleShape),
                     )
-                    Column(
-                        modifier = Modifier.weight(1f, fill = false),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        SmoothGpuMarqueeText(
-                            text = mediaTitle.uppercase(),
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = mediaTitleFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                lineHeight = 15.sp,
-                                letterSpacing = 0.5.sp,
-                            ),
-                            color = primaryTextColor,
-                            shouldMarquee = shouldRunMarquee,
-                            scrollSecondsState = marqueeScrollSecondsState,
-                        )
-                        if (mediaSubtitle.isNotBlank()) {
-                            SmoothGpuMarqueeText(
-                                text = mediaSubtitle.uppercase(),
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = mediaSubtitleFont,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 11.sp,
-                                    lineHeight = 13.sp,
-                                ),
-                                color = secondaryTextColor,
-                                shouldMarquee = shouldRunMarquee,
-                                scrollSecondsState = marqueeScrollSecondsState,
-                            )
-                        }
-                    }
+                    SmoothGpuMarqueeText(
+                        text = stripText,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = mediaSubtitleFont,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 13.sp,
+                            lineHeight = 16.sp,
+                        ),
+                        color = primaryTextColor,
+                        shouldMarquee = shouldRunMarquee,
+                        scrollSecondsState = marqueeScrollSecondsState,
+                    )
                 }
             }
             return@BoxWithConstraints
         }
 
         // Glass (ideia1 · Cristal Flutuante — Dock Ambiente): unifica hora, data, meteorologia e
-        // música numa única cápsula flutuante centrada na base (marginBottom 40.dp, radius 28.dp),
-        // com divisórias especulares verticais 1.dp — topo e centro do céu 100% livres.
+        // música numa única cápsula flutuante centrada na base (marginBottom 40.dp, height 96.dp,
+        // radius 28.dp), com linha especular superior e divisórias verticais 1.dp — topo e centro
+        // do céu 100% livres.
         if (scheme.profile.isGlass) {
             val dockShape = RoundedCornerShape(28.dp)
-            Row(
+            val specularColor = if (scheme.isDay) Color(0xCCFFFFFF) else Color(0x3DFFFFFF)
+            val weatherSubtitle = formatGlassAmbientWeatherSubtitle(
+                conditionLabel = model.weatherConditionLabel,
+                cityLabel = model.weatherCityOnly,
+            )
+            Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -679,156 +752,173 @@ internal fun PureGAmbientScreensaverContent(
                         end = AMBIENT_HORIZONTAL_MARGIN_DP.dp,
                         bottom = AMBIENT_BOTTOM_MARGIN_DP.dp,
                     )
+                    .heightIn(min = 96.dp)
                     .background(surfaceColor, dockShape)
-                    .border(1.dp, borderColor, dockShape)
-                    .padding(horizontal = 28.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(22.dp),
+                    .border(1.dp, borderColor, dockShape),
             ) {
-                if (model.showClock || model.showWeekday) {
-                    Column(
-                        modifier = Modifier.weight(1.05f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        if (model.showClock) {
-                            Text(
-                                text = model.timeText,
-                                style = MaterialTheme.typography.displayLarge.copy(
-                                    fontFamily = clockFont,
-                                    fontFeatureSettings = "tnum",
-                                    fontWeight = FontWeight.Light,
-                                    fontSize = 60.sp,
-                                    lineHeight = 62.sp,
-                                ),
-                                color = primaryTextColor,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
-                        if (model.showWeekday) {
-                            Text(
-                                text = model.fullDateText,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = weekdayFont,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 14.sp,
-                                ),
-                                color = secondaryTextColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-
-                if (weatherLine != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 28.dp)
+                        .height(1.dp)
+                        .background(specularColor),
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 96.dp)
+                        .padding(horizontal = 28.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(22.dp),
+                ) {
                     if (model.showClock || model.showWeekday) {
-                        Box(
-                            modifier = Modifier
-                                .size(width = 1.dp, height = 54.dp)
-                                .background(borderColor),
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.weight(0.95f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        WeatherConditionIcon(
-                            condition = model.weatherCondition,
-                            isNight = model.weatherIsNight,
-                            tint = scheme.primary,
-                            modifier = Modifier.size(28.dp),
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            if (model.temperatureText != null) {
+                        Column(
+                            modifier = Modifier.weight(1.05f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            if (model.showClock) {
                                 Text(
-                                    text = model.temperatureText,
-                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                    text = model.timeText,
+                                    style = MaterialTheme.typography.displayLarge.copy(
                                         fontFamily = clockFont,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 26.sp,
                                         fontFeatureSettings = "tnum",
+                                        fontWeight = FontWeight.Light,
+                                        fontSize = 64.sp,
+                                        lineHeight = 66.sp,
                                     ),
                                     color = primaryTextColor,
                                     maxLines = 1,
+                                    softWrap = false,
                                 )
                             }
-                            Text(
-                                text = weatherLine,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = weatherFont,
-                                    fontSize = 13.sp,
-                                ),
-                                color = secondaryTextColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-
-                if (media != null) {
-                    if (model.showClock || model.showWeekday || weatherLine != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(width = 1.dp, height = 54.dp)
-                                .background(borderColor),
-                        )
-                    }
-                    val mediaTitle = media.title.ifBlank { stringResource(R.string.home_now_playing_title) }
-                    val mediaSubtitle = if (media.artist.isNotBlank()) {
-                        stringResource(R.string.now_playing_source_format, media.artist, media.appLabel)
-                    } else {
-                        media.appLabel
-                    }
-                    Row(
-                        modifier = Modifier.weight(1.1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .background(Color(style.badgeBgColorArgb), badgeShape)
-                                .border(1.dp, Color(style.badgeBorderColorArgb), badgeShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_music_note),
-                                contentDescription = null,
-                                tint = Color(style.badgeIconTintArgb),
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            SmoothGpuMarqueeText(
-                                text = mediaTitle,
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = mediaTitleFont,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    lineHeight = 17.sp,
-                                ),
-                                color = primaryTextColor,
-                                shouldMarquee = shouldRunMarquee,
-                                scrollSecondsState = marqueeScrollSecondsState,
-                            )
-                            if (mediaSubtitle.isNotBlank()) {
-                                SmoothGpuMarqueeText(
-                                    text = mediaSubtitle,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = mediaSubtitleFont,
-                                        fontSize = 13.sp,
-                                        lineHeight = 15.sp,
+                            if (model.showWeekday) {
+                                Text(
+                                    text = model.fullDateText,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = weekdayFont,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 14.sp,
                                     ),
                                     color = secondaryTextColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+
+                    if (weatherLine != null) {
+                        if (model.showClock || model.showWeekday) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 1.dp, height = 54.dp)
+                                    .background(borderColor),
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.weight(0.95f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            WeatherConditionIcon(
+                                condition = model.weatherCondition,
+                                isNight = model.weatherIsNight,
+                                tint = scheme.primary,
+                                modifier = Modifier.size(28.dp),
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                if (model.temperatureText != null) {
+                                    Text(
+                                        text = model.temperatureText,
+                                        style = MaterialTheme.typography.headlineMedium.copy(
+                                            fontFamily = clockFont,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 26.sp,
+                                            fontFeatureSettings = "tnum",
+                                        ),
+                                        color = primaryTextColor,
+                                        maxLines = 1,
+                                    )
+                                }
+                                if (weatherSubtitle.isNotBlank()) {
+                                    Text(
+                                        text = weatherSubtitle,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = weatherFont,
+                                            fontSize = 13.sp,
+                                        ),
+                                        color = secondaryTextColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (media != null) {
+                        if (model.showClock || model.showWeekday || weatherLine != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 1.dp, height = 54.dp)
+                                    .background(borderColor),
+                            )
+                        }
+                        val mediaTitle = media.title.ifBlank { stringResource(R.string.home_now_playing_title) }
+                        val mediaSubtitle = if (media.artist.isNotBlank()) {
+                            stringResource(R.string.now_playing_source_format, media.artist, media.appLabel)
+                        } else {
+                            media.appLabel
+                        }
+                        Row(
+                            modifier = Modifier.weight(1.1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .background(Color(style.badgeBgColorArgb), badgeShape)
+                                    .border(1.dp, Color(style.badgeBorderColorArgb), badgeShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_music_note),
+                                    contentDescription = null,
+                                    tint = Color(style.badgeIconTintArgb),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                SmoothGpuMarqueeText(
+                                    text = mediaTitle,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = mediaTitleFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        lineHeight = 17.sp,
+                                    ),
+                                    color = primaryTextColor,
                                     shouldMarquee = shouldRunMarquee,
                                     scrollSecondsState = marqueeScrollSecondsState,
                                 )
+                                if (mediaSubtitle.isNotBlank()) {
+                                    SmoothGpuMarqueeText(
+                                        text = mediaSubtitle,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = mediaSubtitleFont,
+                                            fontSize = 13.sp,
+                                            lineHeight = 15.sp,
+                                        ),
+                                        color = secondaryTextColor,
+                                        shouldMarquee = shouldRunMarquee,
+                                        scrollSecondsState = marqueeScrollSecondsState,
+                                    )
+                                }
                             }
                         }
                     }
@@ -838,14 +928,35 @@ internal fun PureGAmbientScreensaverContent(
         }
 
         // Material (ideia3 · Essencial Tonal Ultra-Limpa): relógio 88.sp leve no canto superior-esquerdo
-        // sem placa opaca, data e temperatura numa única linha, e micro-pílula de música em baixo-esquerda.
+        // sem placa opaca nem borda de caixa (halo radial suave atrás do texto), data e temperatura/condição
+        // numa única linha, e micro-pílula de música em baixo-esquerda (44.dp altura, 999.dp raio).
         if (scheme.profile.isMaterial) {
-            if (model.showClock || model.showWeekday || weatherLine != null) {
+            val radialScrimColor = if (scheme.isDay) {
+                Color(0x94FFFFFF) // halo suave claro no canto superior esquerdo (zero borda retangular)
+            } else {
+                Color(0x6B131314) // halo suave escuro no canto superior esquerdo (zero borda retangular)
+            }
+            val materialClockInk = scheme.onSurface
+            val materialMetaInk = scheme.onSurfaceVariant
+            val materialWeatherCondition = model.weatherConditionOnly ?: model.temperatureText
+            if (model.showClock || model.showWeekday || materialWeatherCondition != null) {
+                // Camada larga de halo radial puro (sem clip/shape retangular!)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            brush = Brush.radialGradient(
+                                colors = listOf(radialScrimColor, Color.Transparent),
+                                center = androidx.compose.ui.geometry.Offset(x = 320f, y = 180f),
+                                radius = 780f,
+                            ),
+                        ),
+                )
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(start = AMBIENT_HORIZONTAL_MARGIN_DP.dp, top = 38.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     if (model.showClock) {
                         Text(
@@ -857,16 +968,15 @@ internal fun PureGAmbientScreensaverContent(
                                 fontSize = 88.sp,
                                 lineHeight = 90.sp,
                                 letterSpacing = (-1).sp,
-                                shadow = scheme.wallpaperTextShadow,
                             ),
-                            color = scheme.wallpaperText,
+                            color = materialClockInk,
                             maxLines = 1,
                             softWrap = false,
                         )
                     }
                     val metaInline = buildList {
                         if (model.showWeekday) add(model.shortDateText)
-                        if (model.temperatureText != null) add(model.temperatureText)
+                        if (materialWeatherCondition != null) add(materialWeatherCondition)
                     }.joinToString(" · ")
                     if (metaInline.isNotBlank()) {
                         Text(
@@ -875,9 +985,8 @@ internal fun PureGAmbientScreensaverContent(
                                 fontFamily = weekdayFont,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 16.sp,
-                                shadow = scheme.wallpaperTextShadow,
                             ),
-                            color = scheme.wallpaperTextMuted,
+                            color = materialMetaInk,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -892,11 +1001,12 @@ internal fun PureGAmbientScreensaverContent(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(start = AMBIENT_HORIZONTAL_MARGIN_DP.dp, bottom = 36.dp)
+                        .heightIn(min = 44.dp)
                         .widthIn(max = 520.dp)
                         .background(surfaceColor, pillShape)
-                        .padding(start = 8.dp, top = 6.dp, end = 18.dp, bottom = 6.dp),
+                        .padding(start = 9.dp, top = 6.dp, end = 16.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
                 ) {
                     Box(
                         modifier = Modifier

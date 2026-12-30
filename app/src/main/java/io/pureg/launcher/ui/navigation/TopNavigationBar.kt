@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,6 +42,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -73,6 +79,8 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGVisualScheme
 import io.pureg.launcher.ui.themes.glass.GlassTopBarTabRow
 import io.pureg.launcher.ui.themes.glass.GlassTopBarUtilityCluster
+import io.pureg.launcher.ui.themes.glass.glassTvOsSurface
+import io.pureg.launcher.ui.themes.glass.rememberGlassTvOsTokens
 
 internal object TopBarSubpaneFocusPolicy {
     fun shouldAcceptSelection(
@@ -84,13 +92,14 @@ internal object TopBarSubpaneFocusPolicy {
 
 /**
  * Barra de navegação superior limpa e única (`56.dp` de altura útil, margens `48.dp` H):
- * - **PureG Material:** separadores alinhados à esquerda (Start, estilo Google TV LauncherX)
- *   sem caixa pesada à volta, com [Spacer] elástico até ao bloco utilitário à direita;
- * - **PureG Glass:** separadores centrados (pílula translúcida tvOS);
- * - **PureG Nothing:** separadores MAIÚSCULAS alinhados à esquerda com ponto cirúrgico `6.dp` na aba ativa;
- * - Regra *Quiet Until Focused* (apenas o separador ativo tem destaque tonal e o focado acende cápsula/borda);
- * - Botões utilitários uniformes (`40.dp`) à direita (Ilha Dinâmica, VPN discreta no flavor `github`,
- *   Notificações e Definições) com suporte RTL completo.
+ * - **PureG Material (`ideia1 · Cápsula Tonal Contínua`):** duas cápsulas tonais contínuas (`999.dp`,
+ *   altura `52.dp`, padding interno `4.dp`, fundo `surfaceContainerLow` ~88% sem bordas `1.dp`),
+ *   pílula ativa/focada sólida `primary` à esquerda e cluster único de utilitários à direita;
+ * - **PureG Glass (`ideia1 · Cápsula Única tvOS`):** pílula única translúcida centrada com
+ *   separadores, Ilha Dinâmica e atalhos;
+ * - **PureG Nothing (`ideia2 · Full-Width + Telemetria`):** estrutura full-width com hairline
+ *   inferior `1.dp`, separadores MAIÚSCULAS com bloco sólido invertido + ponto `#D71921` no ativo,
+ *   bloco de telemetria mono real (`WI-FI`/`ETH`/`OFF`, `VPN`, `UPD`, `CFG`) e utilitários em blocos `8.dp` com borda `1.dp`.
  */
 @Composable
 fun TopNavigationBar(
@@ -116,6 +125,8 @@ fun TopNavigationBar(
     isWatchNextEdgeToEdge: Boolean = false,
     hasAvailableUpdateBadge: Boolean = false,
     isSettingsSubpaneOpen: Boolean = false,
+    onBackKey: (() -> Boolean)? = null,
+    onMediaIslandExpandedChanged: (Boolean) -> Unit = {},
 ) {
     val scheme = LocalPureGVisualScheme.current
     val darkCinemaTopBar = isWatchNextEdgeToEdge && !scheme.isDay
@@ -141,6 +152,10 @@ fun TopNavigationBar(
     LaunchedEffect(Unit) {
         if (!initialFocusRequested && !isSettingsSubpaneOpen) {
             initialFocusRequested = true
+            // Material (ideia1), Glass (ideia1) e Nothing (ideia2): foco inicial direto na 1.ª app favorita no Início.
+            if ((scheme.profile.isMaterial || scheme.profile.isGlass || scheme.profile.isNothing) && currentDestination == LauncherDestination.HOME) {
+                return@LaunchedEffect
+            }
             withFrameNanos { }
             val targetRequester = tabFocusRequesters[currentDestination] ?: homeFocusRequester
             runCatching { targetRequester.requestFocus() }
@@ -159,10 +174,37 @@ fun TopNavigationBar(
         Modifier
     }
 
+    var consumedTopBarBackDown by remember { mutableStateOf(false) }
+    val topBarBackPreviewModifier = if (onBackKey != null) {
+        Modifier.onPreviewKeyEvent { keyEvent ->
+            val isBackKey = keyEvent.key == androidx.compose.ui.input.key.Key.Back ||
+                keyEvent.key == androidx.compose.ui.input.key.Key.Escape ||
+                keyEvent.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_BACK
+            if (!isBackKey) return@onPreviewKeyEvent false
+            when (keyEvent.type) {
+                androidx.compose.ui.input.key.KeyEventType.KeyDown -> {
+                    if (keyEvent.nativeKeyEvent.repeatCount == 0) {
+                        consumedTopBarBackDown = onBackKey()
+                    }
+                    consumedTopBarBackDown
+                }
+                androidx.compose.ui.input.key.KeyEventType.KeyUp -> {
+                    val wasConsumed = consumedTopBarBackDown
+                    consumedTopBarBackDown = false
+                    wasConsumed
+                }
+                else -> false
+            }
+        }
+    } else {
+        Modifier
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .then(scrimModifier)
+            .then(topBarBackPreviewModifier)
             .padding(start = 48.dp, end = 48.dp, top = 26.dp, bottom = 8.dp),
     ) {
         val resolvedSettingsRequester = settingsIconFocusRequester ?: tabFocusRequesters[LauncherDestination.SETTINGS]
@@ -189,7 +231,8 @@ fun TopNavigationBar(
         }
 
         if (scheme.profile.isMaterial) {
-            // Material (estilo Google TV LauncherX): separadores à esquerda (Start, safe area 48.dp) + Spacer elástico até aos utilitários à direita.
+            // Material (ideia1 · Cápsula Tonal Contínua): duas cápsulas tonais contínuas (52.dp, radius 999.dp,
+            // surfaceContainerLow@88%, sem bordas 1.dp) com Spacer elástico entre abas e utilitários.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -247,73 +290,89 @@ fun TopNavigationBar(
                     hasAvailableUpdateBadge = hasAvailableUpdateBadge,
                     isSettingsSubpaneOpen = isSettingsSubpaneOpen,
                     onSelectDestination = safeSelectDestination,
+                    onMediaIslandExpandedChanged = onMediaIslandExpandedChanged,
                 )
             }
         } else if (scheme.profile.isNothing) {
-            // Nothing (Dot-Matrix): abas MAIÚSCULAS alinhadas à esquerda + utilitários à direita (guia Stitch).
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            // Nothing (ideia2 · Full-Width + Telemetria): barra de ponta a ponta na safe area (48.dp H)
+            // com hairline inferior contínua de 1.dp, telemetria mono real e blocos técnicos 8.dp.
+            val hairlineColor = scheme.onSurface.copy(alpha = 0.28f)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                TopBarNavigationCluster(
-                    primaryTabs = primaryTabs,
-                    currentDestination = currentDestination,
-                    homeFocusRequester = homeFocusRequester,
-                    tabFocusRequesters = tabFocusRequesters,
-                    lastPrimaryDestination = lastPrimaryDestination,
-                    dynamicIslandFocusRequester = dynamicIslandFocusRequester,
-                    rightOfLeftClusterRequester = rightOfLeftClusterRequester,
-                    downFocusRequester = downFocusRequester,
-                    hasNowPlaying = nowPlaying != null,
-                    topBarLayoutDirection = topBarLayoutDirection,
-                    navDebouncer = navDebouncer,
-                    scheme = scheme,
-                    darkCinemaTopBar = darkCinemaTopBar,
-                    suppressSelectedPill = false,
-                    isSettingsSubpaneOpen = isSettingsSubpaneOpen,
-                    onSelectDestination = safeSelectDestination,
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TopBarNavigationCluster(
+                        primaryTabs = primaryTabs,
+                        currentDestination = currentDestination,
+                        homeFocusRequester = homeFocusRequester,
+                        tabFocusRequesters = tabFocusRequesters,
+                        lastPrimaryDestination = lastPrimaryDestination,
+                        dynamicIslandFocusRequester = dynamicIslandFocusRequester,
+                        rightOfLeftClusterRequester = rightOfLeftClusterRequester,
+                        downFocusRequester = downFocusRequester,
+                        hasNowPlaying = nowPlaying != null,
+                        topBarLayoutDirection = topBarLayoutDirection,
+                        navDebouncer = navDebouncer,
+                        scheme = scheme,
+                        darkCinemaTopBar = darkCinemaTopBar,
+                        suppressSelectedPill = false,
+                        isSettingsSubpaneOpen = isSettingsSubpaneOpen,
+                        onSelectDestination = safeSelectDestination,
+                    )
 
-                Spacer(modifier = Modifier.weight(1f))
+                    Spacer(modifier = Modifier.weight(1f))
 
-                TopBarUtilityCluster(
-                    includeDebugBadge = false,
-                    nowPlaying = nowPlaying,
-                    onMediaPlayPause = onMediaPlayPause,
-                    onMediaSkipPrevious = onMediaSkipPrevious,
-                    onMediaSkipNext = onMediaSkipNext,
-                    onOpenNowPlayingApp = onOpenNowPlayingApp,
-                    dynamicIslandFocusRequester = dynamicIslandFocusRequester,
-                    lastPrimaryTabRequester = lastPrimaryTabRequester,
-                    rightOfLeftClusterRequester = rightOfLeftClusterRequester,
-                    downFocusRequester = downFocusRequester,
-                    settingsDownFocusRequester = settingsDownFocusRequester,
-                    topBarLayoutDirection = topBarLayoutDirection,
-                    navDebouncer = navDebouncer,
-                    showVpnButton = showVpnButton,
-                    isVpnActive = isVpnActive,
-                    onVpnClick = { if (!isSettingsSubpaneOpen) onVpnClick() },
-                    vpnFocusRequester = vpnFocusRequester,
-                    showNotificationsButton = showNotificationsButton,
-                    notificationsBadgeCount = notificationsBadgeCount,
-                    onNotificationsClick = { if (!isSettingsSubpaneOpen) onNotificationsClick() },
-                    notificationsFocusRequester = resolvedNotificationsRequester,
-                    currentDestination = currentDestination,
-                    resolvedSettingsRequester = resolvedSettingsRequester,
-                    leftOfRightControlsRequester = leftOfRightControlsRequester,
-                    scheme = scheme,
-                    darkCinemaTopBar = darkCinemaTopBar,
-                    hasAvailableUpdateBadge = hasAvailableUpdateBadge,
-                    isSettingsSubpaneOpen = isSettingsSubpaneOpen,
-                    onSelectDestination = safeSelectDestination,
+                    TopBarUtilityCluster(
+                        includeDebugBadge = false,
+                        nowPlaying = nowPlaying,
+                        onMediaPlayPause = onMediaPlayPause,
+                        onMediaSkipPrevious = onMediaSkipPrevious,
+                        onMediaSkipNext = onMediaSkipNext,
+                        onOpenNowPlayingApp = onOpenNowPlayingApp,
+                        dynamicIslandFocusRequester = dynamicIslandFocusRequester,
+                        lastPrimaryTabRequester = lastPrimaryTabRequester,
+                        rightOfLeftClusterRequester = rightOfLeftClusterRequester,
+                        downFocusRequester = downFocusRequester,
+                        settingsDownFocusRequester = settingsDownFocusRequester,
+                        topBarLayoutDirection = topBarLayoutDirection,
+                        navDebouncer = navDebouncer,
+                        showVpnButton = showVpnButton,
+                        isVpnActive = isVpnActive,
+                        onVpnClick = { if (!isSettingsSubpaneOpen) onVpnClick() },
+                        vpnFocusRequester = vpnFocusRequester,
+                        showNotificationsButton = showNotificationsButton,
+                        notificationsBadgeCount = notificationsBadgeCount,
+                        onNotificationsClick = { if (!isSettingsSubpaneOpen) onNotificationsClick() },
+                        notificationsFocusRequester = resolvedNotificationsRequester,
+                        currentDestination = currentDestination,
+                        resolvedSettingsRequester = resolvedSettingsRequester,
+                        leftOfRightControlsRequester = leftOfRightControlsRequester,
+                        scheme = scheme,
+                        darkCinemaTopBar = darkCinemaTopBar,
+                        hasAvailableUpdateBadge = hasAvailableUpdateBadge,
+                        isSettingsSubpaneOpen = isSettingsSubpaneOpen,
+                        onSelectDestination = safeSelectDestination,
+                        onMediaIslandExpandedChanged = onMediaIslandExpandedChanged,
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(hairlineColor),
                 )
             }
         } else {
             // Glass (ideia1 · Cápsula Única tvOS): une abas, Ilha Dinâmica e atalhos numa única barra
-            // de vidro centrada (999.dp) com divisória especular 1.dp, libertando os cantos do céu.
-            val glassCapsuleShape = CircleShape
+            // de vidro centrada (999.dp, padding 6×10.dp) com brilho especular e divisória 1.dp.
+            val glassTokens = rememberGlassTvOsTokens()
+            val ultraLight = LocalPerformanceProfile.current.ultraLightActive
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -322,9 +381,13 @@ fun TopNavigationBar(
             ) {
                 Row(
                     modifier = Modifier
-                        .background(scheme.topBarFloatingBackground, glassCapsuleShape)
-                        .border(BorderStroke(1.dp, scheme.hudBorder), glassCapsuleShape)
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .glassTvOsSurface(
+                            tokens = glassTokens,
+                            cornerRadius = 999.dp,
+                            ultraLight = ultraLight,
+                            baseColor = glassTokens.pillBg,
+                        )
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -349,8 +412,8 @@ fun TopNavigationBar(
 
                     Box(
                         modifier = Modifier
-                            .size(width = 1.dp, height = 26.dp)
-                            .background(scheme.hudBorder),
+                            .size(width = 1.dp, height = 24.dp)
+                            .background(glassTokens.specular.copy(alpha = if (glassTokens.isDay) 0.7f else 0.45f)),
                     )
 
                     TopBarUtilityCluster(
@@ -383,6 +446,7 @@ fun TopNavigationBar(
                         hasAvailableUpdateBadge = hasAvailableUpdateBadge,
                         isSettingsSubpaneOpen = isSettingsSubpaneOpen,
                         onSelectDestination = safeSelectDestination,
+                        onMediaIslandExpandedChanged = onMediaIslandExpandedChanged,
                     )
                 }
             }
@@ -421,6 +485,7 @@ private fun TopBarUtilityCluster(
     hasAvailableUpdateBadge: Boolean,
     isSettingsSubpaneOpen: Boolean = false,
     onSelectDestination: (LauncherDestination) -> Unit,
+    onMediaIslandExpandedChanged: (Boolean) -> Unit = {},
 ) {
     val isGlass = scheme.profile.isGlass
     val leftOfSettingsRequester = when {
@@ -511,40 +576,21 @@ private fun TopBarUtilityCluster(
             isSettingsSubpaneOpen = isSettingsSubpaneOpen,
             onSettingsClick = { onSelectDestination(LauncherDestination.SETTINGS) },
             settingsModifier = glassSettingsModifier,
+            onMediaIslandExpandedChanged = onMediaIslandExpandedChanged,
         )
         return
     }
 
-    Row(
-        modifier = Modifier.zIndex(5f),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-    ) {
-        if (includeDebugBadge) {
-            DebugBadge()
-        }
-
-        AnimatedVisibility(
-            visible = nowPlaying != null,
-            enter = fadeIn() + scaleIn(initialScale = 0.92f),
-            exit = fadeOut() + scaleOut(targetScale = 0.92f),
-        ) {
-            val activeMedia = nowPlaying ?: return@AnimatedVisibility
-            DynamicMediaIsland(
-                state = activeMedia,
-                onPlayPause = onMediaPlayPause,
-                onSkipPrevious = onMediaSkipPrevious,
-                onSkipNext = onMediaSkipNext,
-                onOpenApp = onOpenNowPlayingApp,
-                collapsedFocusRequester = dynamicIslandFocusRequester,
-                modifier = Modifier.focusProperties { canFocus = !isSettingsSubpaneOpen },
-                leftFocusRequester = lastPrimaryTabRequester,
-                rightFocusRequester = rightOfLeftClusterRequester,
-                downFocusRequester = downFocusRequester,
+    val isMaterial = scheme.profile.isMaterial
+    val isNothing = scheme.profile.isNothing
+    val materialCapsuleBg = scheme.surfaceContainerLow.copy(alpha = 0.88f)
+    val utilityIconsContent: @Composable () -> Unit = {
+        if (!isNothing) {
+            TopBarNetworkStatusIcon(
+                darkCinemaTopBar = darkCinemaTopBar,
+                inCluster = isMaterial,
             )
         }
-
-        TopBarNetworkStatusIcon(darkCinemaTopBar = darkCinemaTopBar)
 
         if (showVpnButton) {
             TopBarVpnIconButton(
@@ -552,6 +598,7 @@ private fun TopBarUtilityCluster(
                 onClick = onVpnClick,
                 scheme = scheme,
                 darkCinemaTopBar = darkCinemaTopBar,
+                inCluster = isMaterial,
                 modifier = Modifier
                     .focusRequester(vpnFocusRequester)
                     .onFocusChanged { state ->
@@ -578,6 +625,7 @@ private fun TopBarUtilityCluster(
             TopBarUtilityIconButton(
                 scheme = scheme,
                 darkCinemaTopBar = darkCinemaTopBar,
+                inCluster = isMaterial,
                 iconRes = R.drawable.ic_play_store,
                 contentDescription = stringResource(R.string.apps_tab_play_store),
                 badgeCount = notificationsBadgeCount,
@@ -628,10 +676,149 @@ private fun TopBarUtilityCluster(
             debouncer = navDebouncer,
             scheme = scheme,
             darkCinemaTopBar = darkCinemaTopBar,
+            inCluster = isMaterial,
             hasAvailableUpdateBadge = hasAvailableUpdateBadge,
             onClick = { onSelectDestination(LauncherDestination.SETTINGS) },
             modifier = settingsModifier,
         )
+    }
+
+    Row(
+        modifier = Modifier.zIndex(5f),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (isNothing) 8.dp else 10.dp, Alignment.End),
+    ) {
+        if (includeDebugBadge) {
+            DebugBadge()
+        }
+
+        if (isNothing) {
+            NothingTopBarTelemetryBlock(
+                scheme = scheme,
+                showVpnActive = showVpnButton && isVpnActive,
+                hasAvailableUpdateBadge = hasAvailableUpdateBadge,
+                isSettingsSelected = currentDestination == LauncherDestination.SETTINGS,
+                compact = nowPlaying != null,
+            )
+        }
+
+        AnimatedVisibility(
+            visible = nowPlaying != null,
+            enter = fadeIn() + scaleIn(initialScale = 0.92f),
+            exit = fadeOut() + scaleOut(targetScale = 0.92f),
+        ) {
+            val activeMedia = nowPlaying ?: return@AnimatedVisibility
+            DynamicMediaIsland(
+                state = activeMedia,
+                onPlayPause = onMediaPlayPause,
+                onSkipPrevious = onMediaSkipPrevious,
+                onSkipNext = onMediaSkipNext,
+                onOpenApp = onOpenNowPlayingApp,
+                collapsedFocusRequester = dynamicIslandFocusRequester,
+                modifier = Modifier.focusProperties { canFocus = !isSettingsSubpaneOpen },
+                leftFocusRequester = lastPrimaryTabRequester,
+                rightFocusRequester = rightOfLeftClusterRequester,
+                downFocusRequester = downFocusRequester,
+                onExpandedChanged = onMediaIslandExpandedChanged,
+            )
+        }
+
+        if (isMaterial) {
+            // Cluster único tonal contínuo (999.dp, altura 52.dp, padding 4.dp, sem bordas 1.dp).
+            Row(
+                modifier = Modifier
+                    .height(52.dp)
+                    .background(materialCapsuleBg, CircleShape)
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                utilityIconsContent()
+            }
+        } else {
+            utilityIconsContent()
+        }
+    }
+}
+
+@Composable
+private fun NothingTopBarTelemetryBlock(
+    scheme: PureGVisualScheme,
+    showVpnActive: Boolean,
+    hasAvailableUpdateBadge: Boolean,
+    isSettingsSelected: Boolean,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val netState = rememberTopBarNetworkState()
+    val netLabel = when (netState) {
+        TopBarNetworkState.WIFI -> "WI-FI"
+        TopBarNetworkState.ETHERNET -> "ETH"
+        TopBarNetworkState.OFFLINE -> "OFF"
+    }
+    val dotColor = if (netState == TopBarNetworkState.OFFLINE) scheme.error else scheme.activeAccent
+    val netTextColor = if (netState == TopBarNetworkState.OFFLINE) scheme.error else scheme.onSurface
+    val monoStyle = MaterialTheme.typography.labelSmall.copy(
+        fontFamily = scheme.labelFont,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.6.sp,
+        fontFeatureSettings = "tnum",
+    )
+
+    Row(
+        modifier = modifier
+            .height(38.dp)
+            .background(scheme.surfaceContainerLow, RoundedCornerShape(8.dp))
+            .border(1.dp, scheme.outline, RoundedCornerShape(8.dp))
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .background(dotColor, CircleShape),
+            )
+            Text(
+                text = netLabel,
+                style = monoStyle,
+                color = netTextColor,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        if (showVpnActive) {
+            Text(
+                text = "VPN",
+                style = monoStyle,
+                color = scheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        if (!compact && hasAvailableUpdateBadge) {
+            Text(
+                text = "UPD",
+                style = monoStyle,
+                color = scheme.activeAccent,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        if (!compact) {
+            Text(
+                text = "CFG",
+                style = monoStyle,
+                color = if (isSettingsSelected) scheme.onSurface else scheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }
 
@@ -677,15 +864,15 @@ private fun TopBarNavigationCluster(
         )
         return
     }
-    // Material (ideia3 · Tipografia Pura) e Nothing (ideia3 · Sinal Zero):
-    // zero barra/cápsula de fundo em repouso — apenas tipografia limpa e pílula/hairline no ativo.
-    val hasOuterCapsule = false
-    val capsuleShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
+    // Material (ideia1 · Cápsula Tonal Contínua): contentor tonal contínuo (999.dp, 52.dp, padding 4.dp)
+    // sem bordas 1.dp. Nothing (ideia2 · Full-Width + Telemetria): cartões mate individuais 38.dp / 8.dp com borda 1.dp.
+    val isMaterial = scheme.profile.isMaterial
+    val hasOuterCapsule = isMaterial
     val rowModifier = if (hasOuterCapsule) {
         Modifier
-            .background(scheme.topBarFloatingBackground, capsuleShape)
-            .border(BorderStroke(1.dp, scheme.hudBorder), capsuleShape)
-            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .height(52.dp)
+            .background(scheme.surfaceContainerLow.copy(alpha = 0.88f), CircleShape)
+            .padding(4.dp)
     } else {
         Modifier
     }
@@ -693,7 +880,7 @@ private fun TopBarNavigationCluster(
     Row(
         modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (isMaterial) 4.dp else 8.dp),
     ) {
         primaryTabs.forEachIndexed { index, destination ->
             val requesterForTab = if (destination == LauncherDestination.HOME) {
@@ -769,43 +956,77 @@ private fun TopBarNavigationTab(
     )
     val showGradientColor = isFocused
     val isNeutralSelected = visuallySelected && !isFocused && !suppressSelectedPill
+    val isMaterial = scheme.profile.isMaterial
     val isNothing = scheme.profile.isNothing
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
 
-    val normalBgColor = Color.Transparent
+    // Nothing (ideia2): cartões mate (#FFFFFF Dia / #121215 Noite) iguais aos blocos/ícones da direita.
+    val nothingTabCardBg = if (scheme.isDay) scheme.surfaceContainer else scheme.surfaceContainerLow
+    val normalBgColor = when {
+        isNothing -> nothingTabCardBg
+        else -> Color.Transparent
+    }
     val normalTextColor = when {
-        inCapsule -> scheme.onSurface.copy(alpha = 0.80f)
-        isNothing && !scheme.isDay -> scheme.wallpaperText.copy(alpha = 0.86f)
+        inCapsule && isMaterial -> scheme.onSurface.copy(alpha = 0.90f)
+        inCapsule -> scheme.onSurface.copy(alpha = 0.84f)
         isNothing -> scheme.onSurfaceVariant
         darkCinemaTopBar -> scheme.wallpaperText.copy(alpha = 0.90f)
-        scheme.profile.isMaterial && scheme.isDay -> scheme.onSurface.copy(alpha = 0.80f)
-        scheme.profile.isMaterial -> scheme.wallpaperText.copy(alpha = 0.66f)
         else -> scheme.wallpaperText.copy(alpha = 0.88f)
     }
 
-    val tabShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
-    val normalBorder = Border.None
+    val tabShape = if (isNothing) RoundedCornerShape(8.dp) else CircleShape
+    val normalBorder = if (isNothing) {
+        Border(
+            border = BorderStroke(1.dp, scheme.outline),
+            shape = tabShape,
+        )
+    } else {
+        Border.None
+    }
     val selectedBg = when {
-        inCapsule && isNothing -> scheme.surfaceContainerHighest.copy(alpha = 0.72f)
+        isMaterial -> scheme.primary
+        isNothing -> nothingTabCardBg
         inCapsule -> scheme.surfaceContainerHighest.copy(alpha = 0.80f)
-        isNothing -> Color.Transparent
-        // Material (ideia3 · Tipografia Pura): pill suave apenas no separador ativo/focado.
-        scheme.profile.isMaterial -> scheme.primaryContainer
         else -> scheme.surfaceContainerHighest.copy(alpha = if (scheme.isDay) 0.92f else 0.88f)
     }
     val selectedText = when {
+        isMaterial -> scheme.onPrimary
         isNothing -> scheme.onSurface
-        scheme.profile.isMaterial -> scheme.onPrimaryContainer
         else -> scheme.onSurface
     }
-    val selectedBorder = Border.None
-    val focusedBorder = Border(
-        border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
-        shape = tabShape,
-    )
+    val focusedBg = when {
+        isMaterial -> scheme.primary
+        else -> scheme.itemFocusedBg
+    }
+    val focusedText = when {
+        isMaterial -> scheme.onPrimary
+        else -> scheme.itemFocusedText
+    }
+    val selectedBorder = if (isNothing) {
+        Border(
+            border = BorderStroke(1.dp, scheme.onSurface),
+            shape = tabShape,
+        )
+    } else {
+        Border.None
+    }
+    val focusedBorder = when {
+        isNothing -> Border(
+            border = BorderStroke(1.dp, scheme.itemFocusedBorder),
+            shape = tabShape,
+        )
+        isMaterial && scheme.isDay -> Border(
+            border = BorderStroke(2.dp, scheme.onPrimaryContainer),
+            shape = tabShape,
+        )
+        else -> Border(
+            border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+            shape = tabShape,
+        )
+    }
 
     val textColor = when {
-        showGradientColor -> scheme.itemFocusedText
+        showGradientColor -> focusedText
         isNeutralSelected -> selectedText
         else -> normalTextColor
     }
@@ -816,31 +1037,37 @@ private fun TopBarNavigationTab(
         Surface(
             selected = visuallySelected,
             onClick = { debouncer.confirmNow(onClick) },
-            modifier = if (autoSelectEnabled) {
-                modifier.autoSelectOnFocus(
-                    debouncer = debouncer,
-                    key = destination,
-                    isSelected = selected,
-                    onFocusStateChange = { isFocused = it },
-                    onSelect = onClick,
-                )
-            } else {
-                modifier.onFocusChanged { isFocused = it.isFocused }
-            },
+            modifier = (when {
+                isMaterial -> Modifier.height(44.dp)
+                isNothing -> Modifier.height(38.dp)
+                else -> Modifier
+            }).then(
+                if (autoSelectEnabled) {
+                    modifier.autoSelectOnFocus(
+                        debouncer = debouncer,
+                        key = destination,
+                        isSelected = selected,
+                        onFocusStateChange = { isFocused = it },
+                        onSelect = onClick,
+                    )
+                } else {
+                    modifier.onFocusChanged { isFocused = it.isFocused }
+                },
+            ),
             shape = SelectableSurfaceDefaults.shape(shape = tabShape),
             colors = SelectableSurfaceDefaults.colors(
                 containerColor = normalBgColor,
                 contentColor = normalTextColor,
                 selectedContainerColor = if (suppressSelectedPill) normalBgColor else selectedBg,
                 selectedContentColor = if (suppressSelectedPill) normalTextColor else selectedText,
-                focusedContainerColor = scheme.itemFocusedBg,
-                focusedContentColor = scheme.itemFocusedText,
-                focusedSelectedContainerColor = scheme.itemFocusedBg,
-                focusedSelectedContentColor = scheme.itemFocusedText,
-                pressedContainerColor = scheme.itemFocusedBg,
-                pressedContentColor = scheme.itemFocusedText,
-                pressedSelectedContainerColor = scheme.itemFocusedBg,
-                pressedSelectedContentColor = scheme.itemFocusedText,
+                focusedContainerColor = focusedBg,
+                focusedContentColor = focusedText,
+                focusedSelectedContainerColor = focusedBg,
+                focusedSelectedContentColor = focusedText,
+                pressedContainerColor = focusedBg,
+                pressedContentColor = focusedText,
+                pressedSelectedContainerColor = focusedBg,
+                pressedSelectedContentColor = focusedText,
             ),
             border = SelectableSurfaceDefaults.border(
                 border = normalBorder,
@@ -849,55 +1076,52 @@ private fun TopBarNavigationTab(
                 focusedSelectedBorder = focusedBorder,
             ),
             scale = SelectableSurfaceDefaults.scale(
-                focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
+                focusedScale = if (ultraLight || isNothing) 1.0f else scheme.focusScale,
                 selectedScale = 1.0f,
-                focusedSelectedScale = if (ultraLight) 1.0f else scheme.focusScale,
+                focusedSelectedScale = if (ultraLight || isNothing) 1.0f else scheme.focusScale,
             ),
         ) {
             val tabLabel = stringResource(destination.labelRes)
             val textShadow = when {
-                inCapsule || showGradientColor || isNeutralSelected -> Shadow.None
-                scheme.profile.isMaterial && scheme.isDay && !darkCinemaTopBar -> Shadow(
-                    color = scheme.surface.copy(alpha = 0.72f),
-                    offset = Offset(0f, 1f),
-                    blurRadius = 6f,
-                )
+                inCapsule || isNothing || showGradientColor || isNeutralSelected -> Shadow.None
                 !scheme.isDay -> scheme.wallpaperTextShadow
                 else -> Shadow.None
             }
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = if (isNothing) 14.dp else 18.dp,
-                    vertical = if (isNothing) 7.dp else 8.dp,
-                ),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(horizontal = if (isNothing) 12.dp else 18.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = if (isNothing) tabLabel.uppercase() else tabLabel,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = if (isNothing) scheme.headlineFont else scheme.displayFont,
-                        fontSize = if (isNothing) 14.sp else 15.sp,
-                        fontWeight = if (isNeutralSelected || showGradientColor) FontWeight.SemiBold else FontWeight.Medium,
-                        letterSpacing = if (isNothing) 0.8.sp else 0.sp,
-                        shadow = textShadow,
-                    ),
-                    color = textColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (isNothing) {
-                    // Sinal Zero (ideia3): hairline 2.dp #D71921 sob o separador ativo (reserva sempre espaço).
-                    Box(
-                        modifier = Modifier
-                            .padding(top = 4.dp)
-                            .size(width = 24.dp, height = 2.dp)
-                            .then(
-                                if (visuallySelected && !showGradientColor) {
-                                    Modifier.background(scheme.activeAccent)
-                                } else {
-                                    Modifier
-                                },
-                            ),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    if (isNothing && (visuallySelected || selected)) {
+                        // Nothing (ideia2): ponto funcional #D71921 à esquerda quando a aba está ativa.
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .background(scheme.activeAccent, CircleShape),
+                        )
+                    }
+                    Text(
+                        text = if (isNothing) tabLabel.uppercase() else tabLabel,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = if (isNothing) scheme.headlineFont else scheme.displayFont,
+                            fontSize = if (isNothing) 12.sp else 14.sp,
+                            fontWeight = when {
+                                isNothing && (isNeutralSelected || showGradientColor || selected) -> FontWeight.Bold
+                                isNothing -> FontWeight.SemiBold
+                                else -> FontWeight.SemiBold
+                            },
+                            letterSpacing = if (isNothing) 0.6.sp else 0.sp,
+                            shadow = textShadow,
+                        ),
+                        color = textColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -909,10 +1133,15 @@ private fun TopBarNavigationTab(
 private fun resolveUtilityContainerColor(
     scheme: PureGVisualScheme,
     darkCinemaTopBar: Boolean,
+    inCluster: Boolean = false,
 ): Color = when {
+    inCluster -> Color.Transparent
     darkCinemaTopBar && !scheme.isDay -> scheme.topBarFloatingBackground
     scheme.profile.isGlass -> scheme.topBarFloatingBackground
-    scheme.profile.isNothing -> scheme.surfaceContainer.copy(alpha = 0.90f)
+    // Nothing (ideia2 · Full-Width + Telemetria): blocos técnicos mate sólidos com borda seca 1.dp.
+    scheme.profile.isNothing -> scheme.surfaceContainerLow
+    // Material (ideia1 · Cápsula Tonal Contínua): sem fundo individual quando agrupado no cluster.
+    scheme.profile.isMaterial -> Color.Transparent
     else -> scheme.surfaceContainerLow.copy(alpha = 0.82f)
 }
 
@@ -924,6 +1153,7 @@ private fun SettingsIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     darkCinemaTopBar: Boolean = false,
+    inCluster: Boolean = false,
     hasAvailableUpdateBadge: Boolean = false,
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -932,13 +1162,52 @@ private fun SettingsIconButton(
         isSelected = selected,
     )
     val isNothing = scheme.profile.isNothing
+    val isMaterialCluster = scheme.profile.isMaterial && inCluster
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-    val btnShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
-    val normalBg = resolveUtilityContainerColor(scheme, darkCinemaTopBar)
-    val normalIconColor = if (darkCinemaTopBar && !scheme.isDay) scheme.wallpaperTextMuted else scheme.onSurface
+    val btnShape = if (isNothing) RoundedCornerShape(8.dp) else CircleShape
+    val btnSize = when {
+        isMaterialCluster -> 40.dp
+        isNothing -> 38.dp
+        else -> 40.dp
+    }
+    val normalBg = resolveUtilityContainerColor(scheme, darkCinemaTopBar, inCluster)
+    val normalIconColor = when {
+        isMaterialCluster -> scheme.onSurface
+        darkCinemaTopBar && !scheme.isDay -> scheme.wallpaperTextMuted
+        scheme.profile.isNothing -> scheme.onSurface
+        scheme.profile.isMaterial -> scheme.onSurface
+        else -> scheme.onSurface
+    }
+    val selectedBg = when {
+        isMaterialCluster -> scheme.primary
+        isNothing -> scheme.itemFocusedBg
+        else -> scheme.settingsSelectedBg
+    }
+    val selectedIconColor = when {
+        isMaterialCluster -> scheme.onPrimary
+        isNothing -> scheme.itemFocusedText
+        else -> scheme.settingsSelectedIcon
+    }
+    val focusedBg = if (isMaterialCluster) scheme.primaryContainer else scheme.itemFocusedBg
+    val focusedIconColor = if (isMaterialCluster) scheme.onPrimaryContainer else scheme.itemFocusedText
+    val normalBorder = if (isNothing) {
+        Border(BorderStroke(1.dp, scheme.outline), shape = btnShape)
+    } else {
+        Border.None
+    }
+    val selectedBorder = when {
+        isMaterialCluster -> Border.None
+        isNothing -> Border(BorderStroke(1.dp, scheme.activeAccent), shape = btnShape)
+        else -> Border(BorderStroke(1.5.dp, scheme.settingsSelectedBorder), shape = btnShape)
+    }
+    val focusedBorder = when {
+        isMaterialCluster -> Border(BorderStroke(2.dp, scheme.primary), shape = btnShape)
+        isNothing -> Border(BorderStroke(1.5.dp, scheme.itemFocusedBorder), shape = btnShape)
+        else -> Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = btnShape)
+    }
     val iconTint = when {
-        isFocused -> scheme.itemFocusedText
-        visuallySelected -> scheme.settingsSelectedIcon
+        isFocused -> focusedIconColor
+        visuallySelected -> selectedIconColor
         else -> normalIconColor
     }
 
@@ -946,33 +1215,33 @@ private fun SettingsIconButton(
         selected = visuallySelected,
         onClick = { debouncer.confirmNow(onClick) },
         modifier = modifier
-            .size(40.dp)
+            .size(btnSize)
             .onFocusChanged { isFocused = it.isFocused },
         shape = SelectableSurfaceDefaults.shape(shape = btnShape),
         colors = SelectableSurfaceDefaults.colors(
             containerColor = normalBg,
             contentColor = normalIconColor,
-            selectedContainerColor = scheme.settingsSelectedBg,
-            selectedContentColor = scheme.settingsSelectedIcon,
-            focusedContainerColor = scheme.itemFocusedBg,
-            focusedContentColor = scheme.itemFocusedText,
-            focusedSelectedContainerColor = scheme.itemFocusedBg,
-            focusedSelectedContentColor = scheme.itemFocusedText,
-            pressedContainerColor = scheme.itemFocusedBg,
-            pressedContentColor = scheme.itemFocusedText,
-            pressedSelectedContainerColor = scheme.itemFocusedBg,
-            pressedSelectedContentColor = scheme.itemFocusedText,
+            selectedContainerColor = selectedBg,
+            selectedContentColor = selectedIconColor,
+            focusedContainerColor = focusedBg,
+            focusedContentColor = focusedIconColor,
+            focusedSelectedContainerColor = focusedBg,
+            focusedSelectedContentColor = focusedIconColor,
+            pressedContainerColor = focusedBg,
+            pressedContentColor = focusedIconColor,
+            pressedSelectedContainerColor = focusedBg,
+            pressedSelectedContentColor = focusedIconColor,
         ),
         border = SelectableSurfaceDefaults.border(
-            border = Border.None,
-            selectedBorder = Border(BorderStroke(1.5.dp, scheme.settingsSelectedBorder), shape = btnShape),
-            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = btnShape),
-            focusedSelectedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = btnShape),
+            border = normalBorder,
+            selectedBorder = selectedBorder,
+            focusedBorder = focusedBorder,
+            focusedSelectedBorder = focusedBorder,
         ),
         scale = SelectableSurfaceDefaults.scale(
-            focusedScale = if (ultraLight) 1.0f else scheme.focusScale,
+            focusedScale = if (ultraLight || isNothing) 1.0f else scheme.focusScale,
             selectedScale = 1.0f,
-            focusedSelectedScale = if (ultraLight) 1.0f else scheme.focusScale,
+            focusedSelectedScale = if (ultraLight || isNothing) 1.0f else scheme.focusScale,
         ),
     ) {
         Box(
@@ -1006,39 +1275,66 @@ private fun TopBarVpnIconButton(
     scheme: PureGVisualScheme,
     modifier: Modifier = Modifier,
     darkCinemaTopBar: Boolean = false,
+    inCluster: Boolean = false,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val isNothing = scheme.profile.isNothing
+    val isMaterialCluster = scheme.profile.isMaterial && inCluster
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-    val btnShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
+    val btnShape = if (isNothing) RoundedCornerShape(8.dp) else CircleShape
+    val btnSize = when {
+        isMaterialCluster -> 40.dp
+        isNothing -> 38.dp
+        else -> 40.dp
+    }
     val statusDotColor = when {
         isNothing && isVpnActive -> scheme.onSurface
         isNothing -> scheme.accent
         isVpnActive -> scheme.success
         else -> scheme.error
     }
-    val normalBg = resolveUtilityContainerColor(scheme, darkCinemaTopBar)
-    val normalIconColor = if (darkCinemaTopBar && !scheme.isDay) scheme.wallpaperTextMuted else scheme.onSurface
-    val iconTint = if (isFocused) scheme.itemFocusedText else normalIconColor
+    val normalBg = resolveUtilityContainerColor(scheme, darkCinemaTopBar, inCluster)
+    val normalIconColor = when {
+        isMaterialCluster -> scheme.onSurface
+        darkCinemaTopBar && !scheme.isDay -> scheme.wallpaperTextMuted
+        scheme.profile.isNothing -> scheme.onSurface
+        scheme.profile.isMaterial -> scheme.onSurface
+        else -> scheme.onSurface
+    }
+    val focusedBg = if (isMaterialCluster) scheme.primaryContainer else scheme.itemFocusedBg
+    val focusedIconColor = if (isMaterialCluster) scheme.onPrimaryContainer else scheme.itemFocusedText
+    val normalBorder = if (isNothing) {
+        Border(BorderStroke(1.dp, scheme.outline), shape = btnShape)
+    } else {
+        Border.None
+    }
+    val focusedBorder = when {
+        isMaterialCluster -> Border(BorderStroke(2.dp, scheme.primary), shape = btnShape)
+        isNothing -> Border(BorderStroke(1.5.dp, scheme.itemFocusedBorder), shape = btnShape)
+        else -> Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = btnShape)
+    }
+    val iconTint = if (isFocused) focusedIconColor else normalIconColor
 
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = btnShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = normalBg,
-            focusedContainerColor = scheme.itemFocusedBg,
+            focusedContainerColor = focusedBg,
             contentColor = normalIconColor,
-            focusedContentColor = scheme.itemFocusedText,
-            pressedContainerColor = scheme.itemFocusedBg,
-            pressedContentColor = scheme.itemFocusedText,
+            focusedContentColor = focusedIconColor,
+            pressedContainerColor = focusedBg,
+            pressedContentColor = focusedIconColor,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border.None,
-            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = btnShape),
+            border = normalBorder,
+            focusedBorder = focusedBorder,
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale),
+        scale = ClickableSurfaceDefaults.scale(
+            focusedScale = if (ultraLight || isNothing) 1.0f else scheme.focusScale,
+        ),
         modifier = modifier
-            .size(40.dp)
+            .size(btnSize)
             .onFocusChanged { isFocused = it.isFocused },
     ) {
         Box(
@@ -1073,33 +1369,60 @@ private fun TopBarUtilityIconButton(
     badgeCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    inCluster: Boolean = false,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val isNothing = scheme.profile.isNothing
+    val isMaterialCluster = scheme.profile.isMaterial && inCluster
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-    val btnShape = if (isNothing) RoundedCornerShape(scheme.chipRadius) else CircleShape
-    val normalBg = resolveUtilityContainerColor(scheme, darkCinemaTopBar)
-    val normalIconColor = if (darkCinemaTopBar && !scheme.isDay) scheme.wallpaperTextMuted else scheme.onSurface
+    val btnShape = if (isNothing) RoundedCornerShape(8.dp) else CircleShape
+    val btnSize = when {
+        isMaterialCluster -> 40.dp
+        isNothing -> 38.dp
+        else -> 40.dp
+    }
+    val normalBg = resolveUtilityContainerColor(scheme, darkCinemaTopBar, inCluster)
+    val normalIconColor = when {
+        isMaterialCluster -> scheme.onSurface
+        darkCinemaTopBar && !scheme.isDay -> scheme.wallpaperTextMuted
+        scheme.profile.isNothing -> scheme.onSurface
+        scheme.profile.isMaterial -> scheme.onSurface
+        else -> scheme.onSurface
+    }
+    val focusedBg = if (isMaterialCluster) scheme.primaryContainer else scheme.itemFocusedBg
+    val focusedIconColor = if (isMaterialCluster) scheme.onPrimaryContainer else scheme.itemFocusedText
+    val normalBorder = if (isNothing) {
+        Border(BorderStroke(1.dp, scheme.outline), shape = btnShape)
+    } else {
+        Border.None
+    }
+    val focusedBorder = when {
+        isMaterialCluster -> Border(BorderStroke(2.dp, scheme.primary), shape = btnShape)
+        isNothing -> Border(BorderStroke(1.5.dp, scheme.itemFocusedBorder), shape = btnShape)
+        else -> Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = btnShape)
+    }
 
     Surface(
         onClick = onClick,
         modifier = modifier
-            .size(40.dp)
+            .size(btnSize)
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = btnShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = normalBg,
             contentColor = normalIconColor,
-            focusedContainerColor = scheme.itemFocusedBg,
-            focusedContentColor = scheme.itemFocusedText,
-            pressedContainerColor = scheme.itemFocusedBg,
-            pressedContentColor = scheme.itemFocusedText,
+            focusedContainerColor = focusedBg,
+            focusedContentColor = focusedIconColor,
+            pressedContainerColor = focusedBg,
+            pressedContentColor = focusedIconColor,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border.None,
-            focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder), shape = btnShape),
+            border = normalBorder,
+            focusedBorder = focusedBorder,
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale),
+        scale = ClickableSurfaceDefaults.scale(
+            focusedScale = if (ultraLight || isNothing) 1.0f else scheme.focusScale,
+        ),
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(

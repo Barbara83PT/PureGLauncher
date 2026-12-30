@@ -134,6 +134,8 @@ internal val LocalSettingsActiveCategoryFocusRequester = staticCompositionLocalO
 internal val LocalSettingsFooterFocusRequester = staticCompositionLocalOf<FocusRequester?> { null }
 internal val LocalSettingsPanelLastItemFocusRequester = staticCompositionLocalOf<FocusRequester?> { null }
 internal val LocalSettingsOnLastItemPlaced = staticCompositionLocalOf<(() -> Unit)?> { null }
+internal val LocalSettingsCategoryTabsOnTop = staticCompositionLocalOf { false }
+internal val LocalSettingsInlineSubpaneOpen = staticCompositionLocalOf { false }
 
 @Composable
 internal fun Modifier.settingsRightPanelItemFocus(
@@ -152,6 +154,8 @@ internal fun Modifier.settingsRightPanelItemFocus(
     val footerFocusRequester = LocalSettingsFooterFocusRequester.current
     val lastItemFocusRequester = LocalSettingsPanelLastItemFocusRequester.current
     val onLastItemPlaced = LocalSettingsOnLastItemPlaced.current
+    val tabsOnTop = LocalSettingsCategoryTabsOnTop.current
+    val isInlineSubpaneOpen = LocalSettingsInlineSubpaneOpen.current
     val panelLayoutDirection = LocalLayoutDirection.current
     return this
         .then(
@@ -193,17 +197,32 @@ internal fun Modifier.settingsRightPanelItemFocus(
             },
         )
         .focusProperties {
-            // Layout em 2 colunas Master-Detail: na folha de detalhes direita, ESQUERDA (`start`)
-            // regressa sempre à categoria ativa na coluna esquerda (ou ao irmão anterior);
-            // CIMA no 1.º item fixa o topo da lista dentro da secção ativa (nunca foge para
-            // a TopBar nem salta para Aparência & Início ao descer).
-            applyHorizontalFocus(
-                layoutDirection = panelLayoutDirection,
-                start = if (isFirstHorizontalChip) activeCategoryRequester else prevSiblingFocusRequester,
-                end = if (isLastHorizontalChip) FocusRequester.Cancel else nextSiblingFocusRequester,
-            )
+            // Em layout 2 colunas Master-Detail (Material/Glass), ESQUERDA (`start`) regressa à rail
+            // (exceto quando um subpainel inline está aberto); no Nothing (tabs no topo), CIMA no 1.º item
+            // entra nas tabs (salvo subpainel inline aberto).
+            if (tabsOnTop) {
+                applyHorizontalFocus(
+                    layoutDirection = panelLayoutDirection,
+                    start = if (isFirstHorizontalChip) FocusRequester.Cancel else prevSiblingFocusRequester,
+                    end = if (isLastHorizontalChip) FocusRequester.Cancel else nextSiblingFocusRequester,
+                )
+            } else {
+                applyHorizontalFocus(
+                    layoutDirection = panelLayoutDirection,
+                    start = if (isFirstHorizontalChip) {
+                        if (isInlineSubpaneOpen) FocusRequester.Cancel else activeCategoryRequester
+                    } else {
+                        prevSiblingFocusRequester
+                    },
+                    end = if (isLastHorizontalChip) FocusRequester.Cancel else nextSiblingFocusRequester,
+                )
+            }
             if (isFirstItem || climbToTopBar) {
-                up = FocusRequester.Cancel
+                if (tabsOnTop && !isInlineSubpaneOpen) {
+                    up = activeCategoryRequester
+                } else {
+                    up = FocusRequester.Cancel
+                }
             }
             if (isLastItem) {
                 down = footerFocusRequester ?: FocusRequester.Cancel
@@ -286,7 +305,12 @@ internal fun SettingsActionCard(
     var isFocused by remember { mutableStateOf(false) }
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-    val rowRadius = if (scheme.profile.isGlass) 16.dp else scheme.chipRadius
+    val isMaterial = scheme.profile.isMaterial
+    val rowRadius = when {
+        isMaterial -> 18.dp
+        scheme.profile.isGlass -> 22.dp
+        else -> scheme.chipRadius
+    }
     val cardShape = RoundedCornerShape(rowRadius)
     val contentAlpha = if (enabled) 1f else 0.55f
     val titleColor = (if (isFocused && enabled) scheme.itemFocusedText else scheme.onSurface).copy(alpha = contentAlpha)
@@ -294,18 +318,20 @@ internal fun SettingsActionCard(
 
     val panelLayoutDirection = LocalLayoutDirection.current
     val fallbackCategoryRequester = LocalSettingsActiveCategoryFocusRequester.current
+    val tabsOnTop = LocalSettingsCategoryTabsOnTop.current
+    val isInlineSubpaneOpen = LocalSettingsInlineSubpaneOpen.current
 
     Surface(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 54.dp)
+            .heightIn(min = if (isMaterial) 64.dp else 54.dp)
             .focusProperties {
                 if (fallbackCategoryRequester != null) {
                     applyHorizontalFocus(
                         layoutDirection = panelLayoutDirection,
-                        start = fallbackCategoryRequester,
+                        start = if (tabsOnTop || isInlineSubpaneOpen) FocusRequester.Cancel else fallbackCategoryRequester,
                         end = FocusRequester.Cancel,
                     )
                 }
@@ -313,11 +339,11 @@ internal fun SettingsActionCard(
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (scheme.profile.isMaterial) Color.Transparent else scheme.itemNormalBg,
+            containerColor = if (isMaterial) scheme.surfaceContainer else scheme.itemNormalBg,
             focusedContainerColor = scheme.itemFocusedBg,
             pressedContainerColor = scheme.itemFocusedBg,
         ),
-        border = if (scheme.profile.isMaterial) {
+        border = if (isMaterial) {
             ClickableSurfaceDefaults.border(
                 border = Border.None,
                 focusedBorder = Border(
@@ -328,7 +354,7 @@ internal fun SettingsActionCard(
         } else {
             TvFocusDefaults.cardBorder(shape = cardShape)
         },
-        scale = if (scheme.profile.isMaterial) {
+        scale = if (isMaterial) {
             ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale)
         } else {
             TvFocusDefaults.cardScale(isListRow = true)
@@ -341,16 +367,24 @@ internal fun SettingsActionCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = if (isMaterial) 16.dp else 14.dp, vertical = if (isMaterial) 12.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (isMaterial) 14.dp else 12.dp),
         ) {
-            val badgeShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(12.dp))
-            val badgeBg = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.14f) else scheme.iconBadgeContainer
-            val badgeTint = scheme.iconBadgeIconTint(accentColor = accentColor, isFocused = isFocused)
+            val badgeShape = if (isMaterial) CircleShape else RoundedCornerShape(scheme.chipRadius.coerceAtMost(12.dp))
+            val badgeBg = when {
+                isFocused -> scheme.itemFocusedText.copy(alpha = 0.14f)
+                isMaterial -> scheme.surfaceContainerHigh
+                else -> scheme.iconBadgeContainer
+            }
+            val badgeTint = when {
+                isFocused -> scheme.itemFocusedText
+                isMaterial -> scheme.primary
+                else -> scheme.iconBadgeIconTint(accentColor = accentColor, isFocused = false)
+            }
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(if (isMaterial) 40.dp else 34.dp)
                     .background(badgeBg, badgeShape),
                 contentAlignment = Alignment.Center,
             ) {
@@ -438,24 +472,31 @@ internal fun SettingsToggleCard(
     var isFocused by remember { mutableStateOf(false) }
     val scheme = LocalPureGVisualScheme.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-    val rowRadius = if (scheme.profile.isGlass) 16.dp else scheme.chipRadius
+    val isMaterial = scheme.profile.isMaterial
+    val rowRadius = when {
+        isMaterial -> 18.dp
+        scheme.profile.isGlass -> 22.dp
+        else -> scheme.chipRadius
+    }
     val cardShape = RoundedCornerShape(rowRadius)
     val titleColor = if (isFocused) scheme.itemFocusedText else scheme.onSurface
     val subColor = if (isFocused) scheme.focusSubtext else scheme.onSurfaceVariant
 
     val panelLayoutDirection = LocalLayoutDirection.current
     val fallbackCategoryRequester = LocalSettingsActiveCategoryFocusRequester.current
+    val tabsOnTop = LocalSettingsCategoryTabsOnTop.current
+    val isInlineSubpaneOpen = LocalSettingsInlineSubpaneOpen.current
 
     Surface(
         onClick = { onCheckedChange(!checked) },
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 54.dp)
+            .heightIn(min = if (isMaterial) 64.dp else 54.dp)
             .focusProperties {
                 if (fallbackCategoryRequester != null) {
                     applyHorizontalFocus(
                         layoutDirection = panelLayoutDirection,
-                        start = fallbackCategoryRequester,
+                        start = if (tabsOnTop || isInlineSubpaneOpen) FocusRequester.Cancel else fallbackCategoryRequester,
                         end = FocusRequester.Cancel,
                     )
                 }
@@ -468,11 +509,11 @@ internal fun SettingsToggleCard(
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (scheme.profile.isMaterial) Color.Transparent else scheme.itemNormalBg,
+            containerColor = if (isMaterial) scheme.surfaceContainer else scheme.itemNormalBg,
             focusedContainerColor = scheme.itemFocusedBg,
             pressedContainerColor = scheme.itemFocusedBg,
         ),
-        border = if (scheme.profile.isMaterial) {
+        border = if (isMaterial) {
             ClickableSurfaceDefaults.border(
                 border = Border.None,
                 focusedBorder = Border(
@@ -483,7 +524,7 @@ internal fun SettingsToggleCard(
         } else {
             TvFocusDefaults.cardBorder(shape = cardShape)
         },
-        scale = if (scheme.profile.isMaterial) {
+        scale = if (isMaterial) {
             ClickableSurfaceDefaults.scale(focusedScale = if (ultraLight) 1.0f else scheme.focusScale)
         } else {
             TvFocusDefaults.cardScale(isListRow = true)
@@ -496,20 +537,25 @@ internal fun SettingsToggleCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = if (isMaterial) 16.dp else 14.dp, vertical = if (isMaterial) 12.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (isMaterial) 14.dp else 12.dp),
         ) {
-            val badgeShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(12.dp))
-            val badgeBg = if (isFocused) scheme.itemFocusedText.copy(alpha = 0.14f) else scheme.iconBadgeContainer
+            val badgeShape = if (isMaterial) CircleShape else RoundedCornerShape(scheme.chipRadius.coerceAtMost(12.dp))
+            val badgeBg = when {
+                isFocused -> scheme.itemFocusedText.copy(alpha = 0.14f)
+                isMaterial -> scheme.surfaceContainerHigh
+                else -> scheme.iconBadgeContainer
+            }
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(if (isMaterial) 40.dp else 34.dp)
                     .background(badgeBg, badgeShape),
                 contentAlignment = Alignment.Center,
             ) {
                 val iconTint = when {
                     isFocused -> scheme.itemFocusedText
+                    isMaterial -> scheme.primary
                     scheme.profile.isNothing -> if (checked) {
                         io.pureg.launcher.ui.themes.nothing.rememberNothingDotTokens().focusDot
                     } else {
@@ -565,11 +611,65 @@ internal fun SettingsToggleCard(
                     )
                 }
             }
-            PureGSwitch(
-                checked = checked,
-                onCheckedChange = null,
-                isParentFocused = isFocused,
-            )
+            if (scheme.profile.isNothing) {
+                val tokens = io.pureg.launcher.ui.themes.nothing.rememberNothingDotTokens()
+                val chipShape = RoundedCornerShape(scheme.chipRadius)
+                Row(
+                    modifier = Modifier
+                        .background(
+                            color = when {
+                                isFocused -> tokens.focusContent.copy(alpha = 0.14f)
+                                checked -> tokens.focusDot.copy(alpha = 0.14f)
+                                else -> scheme.surfaceContainerHigh
+                            },
+                            shape = chipShape,
+                        )
+                        .border(
+                            1.dp,
+                            when {
+                                isFocused -> tokens.focusContent.copy(alpha = 0.45f)
+                                checked -> tokens.focusDot
+                                else -> scheme.sheetBorder
+                            },
+                            chipShape,
+                        )
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (checked) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .background(
+                                    if (isFocused) tokens.focusContent else tokens.focusDot,
+                                    CircleShape,
+                                ),
+                        )
+                    }
+                    Text(
+                        text = if (checked) "[ON]" else "[OFF]",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = scheme.labelFont,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = when {
+                            isFocused -> tokens.focusContent
+                            checked -> scheme.onSurface
+                            else -> scheme.onSurfaceVariant
+                        },
+                        maxLines = 1,
+                    )
+                }
+            } else {
+                PureGSwitch(
+                    checked = checked,
+                    onCheckedChange = null,
+                    isParentFocused = isFocused,
+                )
+            }
         }
     }
 }
@@ -585,10 +685,17 @@ internal fun SettingsServiceToggleCard(
     val scheme = LocalPureGVisualScheme.current
     val layoutDirection = LocalLayoutDirection.current
     val fallbackCategoryRequester = LocalSettingsActiveCategoryFocusRequester.current
+    val tabsOnTop = LocalSettingsCategoryTabsOnTop.current
+    val isInlineSubpaneOpen = LocalSettingsInlineSubpaneOpen.current
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
-    val rowRadius = if (scheme.profile.isGlass) 16.dp else scheme.chipRadius
+    val isMaterial = scheme.profile.isMaterial
+    val rowRadius = when {
+        isMaterial -> 18.dp
+        scheme.profile.isGlass -> 22.dp
+        else -> scheme.chipRadius
+    }
     val cardShape = RoundedCornerShape(rowRadius)
-    val iconShape = RoundedCornerShape(scheme.chipRadius.coerceAtMost(12.dp))
+    val iconShape = if (isMaterial) CircleShape else RoundedCornerShape(scheme.chipRadius.coerceAtMost(12.dp))
     val titleColor = if (isFocused) scheme.itemFocusedText else scheme.onSurface
     val subColor = if (isFocused) scheme.focusSubtext else scheme.onSurfaceVariant
     val iconRequest = remember(
@@ -628,14 +735,14 @@ internal fun SettingsServiceToggleCard(
             .focusProperties {
                 applyHorizontalFocus(
                     layoutDirection = layoutDirection,
-                    start = fallbackCategoryRequester,
+                    start = if (tabsOnTop || isInlineSubpaneOpen) FocusRequester.Cancel else fallbackCategoryRequester,
                     end = FocusRequester.Cancel,
                 )
             }
             .onFocusChanged { isFocused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape = cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (scheme.profile.isMaterial) Color.Transparent else scheme.itemNormalBg,
+            containerColor = if (isMaterial) scheme.surfaceContainer else scheme.itemNormalBg,
             focusedContainerColor = scheme.itemFocusedBg,
             pressedContainerColor = scheme.itemFocusedBg,
         ),

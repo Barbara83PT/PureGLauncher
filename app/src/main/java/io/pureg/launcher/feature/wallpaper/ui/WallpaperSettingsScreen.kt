@@ -108,6 +108,7 @@ fun WallpaperSettingsScreen(
     onFirstItemPlaced: () -> Unit = {},
     embedInParentScroll: Boolean = false,
     showWeatherSection: Boolean = true,
+    customPhotoQrAnchorFocusRequester: FocusRequester? = null,
     staticWallpaperSlot: @Composable () -> Unit = {},
 ) {
     val layoutDirection = LocalLayoutDirection.current
@@ -225,7 +226,15 @@ fun WallpaperSettingsScreen(
                     accentColor = scheme.primary,
                     showChevron = true,
                     onClick = onOpenCustomPhotoQrDialog,
-                    modifier = Modifier.focusProperties {
+                    modifier = Modifier
+                        .then(
+                            if (customPhotoQrAnchorFocusRequester != null) {
+                                Modifier.focusRequester(customPhotoQrAnchorFocusRequester)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .focusProperties {
                         applyHorizontalFocus(
                             layoutDirection = layoutDirection,
                             start = backToLeftFocusRequester,
@@ -453,6 +462,7 @@ internal fun WallpaperWeatherCards(
     onRefreshNow: () -> Unit,
     activeModeSummary: String? = null,
     stopDownFocus: Boolean = false,
+    cityAnchorFocusRequester: FocusRequester? = null,
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val scheme = LocalPureGVisualScheme.current
@@ -488,7 +498,15 @@ internal fun WallpaperWeatherCards(
         iconRes = R.drawable.ic_weather,
         showChevron = true,
         onClick = onOpenCityPicker,
-        modifier = Modifier.focusProperties {
+        modifier = Modifier
+            .then(
+                if (cityAnchorFocusRequester != null) {
+                    Modifier.focusRequester(cityAnchorFocusRequester)
+                } else {
+                    Modifier
+                },
+            )
+            .focusProperties {
             applyHorizontalFocus(
                 layoutDirection = layoutDirection,
                 start = backToLeftFocusRequester,

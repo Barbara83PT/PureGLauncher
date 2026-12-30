@@ -280,9 +280,14 @@ fun PureGAppIconCard(
                         isBeingMoved -> scheme.itemSelectedBg
                         // Glass (ideia3) e Material (ideia3): superfície limpa em repouso, acende no foco.
                         (isGlassTheme || scheme.profile.isMaterial) && !isFocused -> Color.Transparent
+                        isNothingTheme -> nothingPalette.surfaceCard
                         else -> scheme.cardSurface
                     },
-                    focusedContainerColor = if (isBeingMoved) scheme.itemSelectedBg else scheme.itemFocusedBg,
+                    focusedContainerColor = when {
+                        isBeingMoved -> scheme.itemSelectedBg
+                        isNothingTheme -> nothingPalette.focusBg
+                        else -> scheme.itemFocusedBg
+                    },
                 ),
                 border = if (isBeingMoved) {
                     ClickableSurfaceDefaults.border(
@@ -302,14 +307,18 @@ fun PureGAppIconCard(
                         pressedBorder = glassFocusRing,
                     )
                 } else if (isNothingTheme) {
-                    // Cartões de Apps Nothing (ideia2 · Cirúrgico no foco): sem moldura em repouso,
-                    // enquadramento cirúrgico 1.dp no foco + ponto #D71921.
+                    // Cartões de Apps Nothing (ideia1 · Moldura 1dp + Tabular):
+                    // moldura seca 1.dp em repouso e borda/inversão nítida no foco.
+                    val nothingRestingBorder = Border(
+                        border = BorderStroke(1.dp, nothingPalette.borderSoft),
+                        shape = cardShape,
+                    )
                     val nothingFocusBorder = Border(
-                        border = BorderStroke(1.dp, nothingPalette.borderStrong),
+                        border = BorderStroke(2.dp, nothingPalette.borderStrong),
                         shape = cardShape,
                     )
                     ClickableSurfaceDefaults.border(
-                        border = Border.None,
+                        border = nothingRestingBorder,
                         focusedBorder = nothingFocusBorder,
                         pressedBorder = nothingFocusBorder,
                     )
@@ -465,7 +474,7 @@ fun PureGAppIconCard(
             }
 
             if (isNothingTheme && isFocused && !isBeingMoved) {
-                // Cartões de Apps Nothing (ideia2 · Cirúrgico no foco): ponto #D71921 no canto.
+                // Cartões de Apps Nothing (ideia1 · Moldura 1dp + Tabular): indicador #D71921 no foco.
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -561,8 +570,11 @@ fun PureGAppIconCard(
         }
 
         if (showLabel) {
-            val nothingLabelAlpha = if (isNothingTheme && !isFocused && !isBeingMoved) 0f else 1f
+            // Cartões de Apps Nothing (ideia1 · Moldura 1dp + Tabular): etiqueta tabular sempre visível e legível.
             val labelStyle = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = if (isNothingTheme) scheme.labelFont else MaterialTheme.typography.bodyMedium.fontFamily,
+                fontSize = if (isNothingTheme) 12.sp else MaterialTheme.typography.bodyMedium.fontSize,
+                fontFeatureSettings = if (isNothingTheme) "tnum" else null,
                 fontWeight = FontWeight.Medium,
             )
 
@@ -577,9 +589,9 @@ fun PureGAppIconCard(
                     glassPalette.isLightCapsuleSurface)
             val labelText: @Composable (Modifier) -> Unit = { textModifier ->
                 Text(
-                    text = app.label,
+                    text = if (isNothingTheme) app.label.uppercase() else app.label,
                     style = labelStyle.copy(
-                        fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
+                        fontWeight = if (isFocused) FontWeight.Bold else FontWeight.Medium,
                         shadow = if (useLightContainerShadow) {
                             androidx.compose.ui.graphics.Shadow.None
                         } else {
@@ -590,7 +602,7 @@ fun PureGAppIconCard(
                     textAlign = if (isBannerMode) TextAlign.Start else TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Visible,
-                    modifier = textModifier.graphicsLayer { alpha = nothingLabelAlpha },
+                    modifier = textModifier,
                 )
             }
             if (labelBackdropColor != null) {

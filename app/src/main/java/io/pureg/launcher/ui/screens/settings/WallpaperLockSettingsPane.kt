@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.pureg.launcher.R
@@ -54,6 +55,9 @@ internal fun WallpaperLockSettingsPane(
     onDreamWeatherToggle: (Boolean) -> Unit,
     onDreamNowPlayingToggle: (Boolean) -> Unit,
     onActionUnavailable: () -> Unit = {},
+    customPhotoQrAnchorFocusRequester: FocusRequester? = null,
+    cityAnchorFocusRequester: FocusRequester? = null,
+    screensaverPreviewAnchorFocusRequester: FocusRequester? = null,
 ) {
     val context = LocalContext.current
     val scheme = LocalPureGVisualScheme.current
@@ -89,6 +93,7 @@ internal fun WallpaperLockSettingsPane(
                 onFirstItemPlaced = onFirstItemPlaced,
                 embedInParentScroll = true,
                 showWeatherSection = false,
+                customPhotoQrAnchorFocusRequester = customPhotoQrAnchorFocusRequester,
                 staticWallpaperSlot = {
                     SettingsChipSelectorRow(
                         title = stringResource(R.string.settings_static_wp_title),
@@ -115,6 +120,7 @@ internal fun WallpaperLockSettingsPane(
                 backToLeftFocusRequester = activeCategoryRequester,
                 onOpenCityPicker = onOpenCityPicker,
                 onRefreshNow = onDynamicWallpaperRefreshNow,
+                cityAnchorFocusRequester = cityAnchorFocusRequester,
             )
         }
     }
@@ -145,6 +151,11 @@ internal fun WallpaperLockSettingsPane(
                 iconRes = R.drawable.ic_tv,
                 showChevron = true,
                 onClick = onOpenScreensaverPreview,
+                modifier = if (screensaverPreviewAnchorFocusRequester != null) {
+                    Modifier.focusRequester(screensaverPreviewAnchorFocusRequester)
+                } else {
+                    Modifier
+                },
             )
             SettingsToggleCard(
                 title = stringResource(R.string.screensaver_toggle_clock),

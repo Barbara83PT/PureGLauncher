@@ -80,6 +80,9 @@ import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 import io.pureg.launcher.ui.theme.PureGDesignProfile
 import io.pureg.launcher.ui.theme.TvFocusDefaults
 import io.pureg.launcher.ui.themes.glass.GlassOverlayCardShell
+import io.pureg.launcher.ui.themes.glass.GlassTvOsPanel
+import io.pureg.launcher.ui.themes.glass.glassTvOsSurface
+import io.pureg.launcher.ui.themes.glass.rememberGlassTvOsTokens
 import io.pureg.launcher.ui.themes.nothing.NothingOverlayCardShell
 
 /**
@@ -146,6 +149,9 @@ fun PureGAppFolderCard(
                 .fillMaxWidth()
                 .aspectRatio(metrics.shape.aspectRatio),
         ) {
+            val glassTokens = rememberGlassTvOsTokens()
+            val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+            val isGlass = scheme.profile.isGlass
             Surface(
                 onClick = onClick,
                 modifier = Modifier
@@ -153,11 +159,21 @@ fun PureGAppFolderCard(
                     .onFocusChanged { isFocused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(shape = cardShape),
                 colors = TvFocusDefaults.cardColors(
-                    containerColor = scheme.cardSurface,
-                    focusedContainerColor = scheme.itemFocusedBg,
+                    containerColor = if (isGlass) glassTokens.cardRest else scheme.cardSurface,
+                    focusedContainerColor = if (isGlass) glassTokens.focusBg else scheme.itemFocusedBg,
                     pressedContainerColor = scheme.itemSelectedBg,
                 ),
-                border = TvFocusDefaults.expressiveCardBorder(shape = cardShape),
+                border = when {
+                    isGlass -> ClickableSurfaceDefaults.border(
+                        border = Border(BorderStroke(1.dp, glassTokens.border), shape = cardShape),
+                        focusedBorder = Border(BorderStroke(scheme.focusBorderWidth, scheme.focusRingColor), shape = cardShape),
+                    )
+                    scheme.profile.isNothing -> ClickableSurfaceDefaults.border(
+                        border = Border(BorderStroke(1.dp, scheme.sheetBorder), shape = cardShape),
+                        focusedBorder = Border(BorderStroke(2.dp, scheme.itemFocusedBorder), shape = cardShape),
+                    )
+                    else -> TvFocusDefaults.expressiveCardBorder(shape = cardShape)
+                },
                 scale = TvFocusDefaults.cardScale(isBanner = isBannerMode),
                 glow = TvFocusDefaults.cardGlow(),
             ) {
@@ -212,10 +228,10 @@ fun PureGAppFolderCard(
                                             .fillMaxHeight()
                                             .clip(miniCellShape)
                                             .background(
-                                                if (scheme.isDay) {
-                                                    scheme.onSurface.copy(alpha = 0.08f)
-                                                } else {
-                                                    Color.White.copy(alpha = 0.06f)
+                                                when {
+                                                    scheme.profile.isGlass -> Color.White.copy(alpha = if (scheme.isDay) 0.55f else 0.14f)
+                                                    scheme.isDay -> scheme.onSurface.copy(alpha = 0.08f)
+                                                    else -> Color.White.copy(alpha = 0.06f)
                                                 },
                                             ),
                                         contentAlignment = Alignment.Center,
@@ -251,9 +267,11 @@ fun PureGAppFolderCard(
         }
 
         Text(
-            text = folder.name,
+            text = if (scheme.profile.isNothing) folder.name.uppercase() else folder.name,
             style = labelStyle.copy(
-                fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
+                fontFamily = if (scheme.profile.isNothing) scheme.labelFont else labelStyle.fontFamily,
+                fontSize = if (scheme.profile.isNothing) 12.sp else labelStyle.fontSize,
+                fontWeight = if (isFocused) FontWeight.Bold else FontWeight.Medium,
                 shadow = scheme.wallpaperTextShadow,
             ),
             color = if (isFocused) scheme.focusedWallpaperText else scheme.wallpaperText,
@@ -307,6 +325,284 @@ fun AppFolderContentsDialog(
                 runCatching { closeFocusRequester.requestFocus() }
             }
         }
+    }
+
+    if (scheme.profile.isNothing) {
+        // Nothing (ideia1 · Caixa Técnica Indexada): pasta mate sólida border 1.dp,
+        // cabeçalho mono PASTA // 0N APPS, ações/apps numerados e BACK para fechar.
+        val countCode = String.format("%02d", apps.size)
+        NothingOverlayCardShell(
+            title = "${folder.name} // $countCode APPS",
+            subtitle = stringResource(R.string.nothing_menu_dpad_actions),
+            panelWidth = 480.dp,
+            onDismiss = { close() },
+            onClosedFocusRequester = onClosedFocusRequester,
+            footerContent = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PureGFilterChip(
+                        label = stringResource(R.string.apps_folder_ungroup).uppercase(),
+                        selected = false,
+                        onClick = {
+                            onDismiss()
+                            onUngroupFolder(folder.id)
+                        },
+                        modifier = if (apps.isEmpty()) Modifier.focusRequester(closeFocusRequester) else Modifier,
+                    )
+                }
+            },
+        ) {
+            if (apps.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.apps_folder_empty).uppercase(),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.labelFont),
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+            } else {
+                val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+                val gridState = rememberLazyGridState()
+                LazyVerticalGrid(
+                    state = gridState,
+                    columns = GridCells.Fixed(3),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 120.dp, max = 310.dp)
+                        .onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent)
+                        .verticalFadingEdges(
+                            topHeight = if (gridState.canScrollBackward) 10.dp else 0.dp,
+                            bottomHeight = if (gridState.canScrollForward) 14.dp else 0.dp,
+                            enabled = !ultraLight,
+                        ),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    itemsIndexed(
+                        items = apps,
+                        key = { _, app -> "nfolder_${app.packageName}" },
+                        contentType = { _, _ -> "folder_app_tile" },
+                    ) { index, app ->
+                        val itemModifier = if (index == 0) {
+                            Modifier
+                                .onGloballyPositioned { firstAppPlaced = true }
+                                .focusRequester(firstAppFocusRequester)
+                        } else {
+                            Modifier
+                        }
+                        PureGAppIconCard(
+                            app = app,
+                            metrics = metrics,
+                            indexInContainer = index,
+                            onClick = {
+                                close()
+                                onLaunchApp(app)
+                            },
+                            onLongClick = { onOpenAppMenu(app) },
+                            showFavoriteBadge = true,
+                            fillAvailableWidth = true,
+                            labelColorOverride = scheme.onSurface,
+                            focusedLabelColorOverride = scheme.onSurface,
+                            modifier = itemModifier,
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    if (scheme.profile.isGlass) {
+        // Glass (ideia2 · Cinemático Split 42/58): diálogo centrado de vidro (700.dp, radius 28.dp)
+        // com pré-visualização 2×2 da pasta à esquerda e apps à direita.
+        val glassTokens = rememberGlassTvOsTokens()
+        val ultraLight = LocalPerformanceProfile.current.ultraLightActive
+        PureGTvDialog(onDismissRequest = { close() }) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 700.dp)
+                    .heightIn(max = 470.dp)
+                    .glassTvOsSurface(
+                        tokens = glassTokens,
+                        cornerRadius = 28.dp,
+                        ultraLight = ultraLight,
+                        baseColor = glassTokens.glassStrong,
+                    )
+                    .onPreviewKeyEvent(confirmKeyGuard::onPreviewKeyEvent),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 22.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(0.42f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        val previewApps = remember(apps) { apps.take(4) }
+                        val perf = LocalPerformanceProfile.current
+                        val previewReqs = remember(previewApps, perf.preferRgb565) {
+                            previewApps.map { a ->
+                                AppIconRequest(
+                                    packageName = a.packageName,
+                                    activityName = a.activityName,
+                                    preferBanner = false,
+                                    targetWidthPx = 64,
+                                    targetHeightPx = 64,
+                                    preferRgb565 = perf.preferRgb565,
+                                    padNonAdaptiveIcon = false,
+                                )
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(88.dp)
+                                .glassTvOsSurface(glassTokens, 22.dp, ultraLight, glassTokens.cardRest)
+                                .padding(10.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                for (r in 0 until 2) {
+                                    Row(
+                                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        for (c in 0 until 2) {
+                                            val req = previewReqs.getOrNull(r * 2 + c)
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight()
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(Color.White.copy(alpha = if (scheme.isDay) 0.55f else 0.14f)),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                if (req != null) {
+                                                    AsyncImage(
+                                                        model = req,
+                                                        contentDescription = null,
+                                                        contentScale = ContentScale.Fit,
+                                                        modifier = Modifier.fillMaxSize().padding(2.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Text(
+                            text = folder.name,
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontFamily = scheme.displayFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 26.sp,
+                            ),
+                            color = glassTokens.text,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(R.string.apps_tab_with_count, folder.name, apps.size),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = scheme.bodyFont),
+                            color = glassTokens.textMuted,
+                            maxLines = 1,
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PureGFilterChip(
+                                label = stringResource(R.string.apps_folder_ungroup),
+                                selected = false,
+                                onClick = {
+                                    onDismiss()
+                                    onUngroupFolder(folder.id)
+                                },
+                            )
+                            PureGFilterChip(
+                                label = stringResource(R.string.app_menu_close),
+                                selected = true,
+                                onClick = { close() },
+                                modifier = Modifier.focusRequester(closeFocusRequester),
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(340.dp)
+                            .background(glassTokens.border),
+                    )
+
+                    if (apps.isEmpty()) {
+                        Box(
+                            modifier = Modifier.weight(0.58f),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.apps_folder_empty),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scheme.bodyFont),
+                                color = glassTokens.textMuted,
+                            )
+                        }
+                    } else {
+                        val gridState = rememberLazyGridState()
+                        LazyVerticalGrid(
+                            state = gridState,
+                            columns = GridCells.Fixed(3),
+                            modifier = Modifier
+                                .weight(0.58f)
+                                .heightIn(min = 120.dp, max = 380.dp)
+                                .verticalFadingEdges(
+                                    topHeight = if (gridState.canScrollBackward) 12.dp else 0.dp,
+                                    bottomHeight = if (gridState.canScrollForward) 16.dp else 0.dp,
+                                    enabled = !ultraLight,
+                                ),
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            itemsIndexed(
+                                items = apps,
+                                key = { _, app -> app.packageName },
+                                contentType = { _, _ -> "folder_app_tile" },
+                            ) { index, app ->
+                                val itemModifier = if (index == 0) {
+                                    Modifier
+                                        .onGloballyPositioned { firstAppPlaced = true }
+                                        .focusRequester(firstAppFocusRequester)
+                                } else {
+                                    Modifier
+                                }
+                                PureGAppIconCard(
+                                    app = app,
+                                    metrics = metrics,
+                                    indexInContainer = index,
+                                    onClick = {
+                                        close()
+                                        onLaunchApp(app)
+                                    },
+                                    onLongClick = { onOpenAppMenu(app) },
+                                    showFavoriteBadge = true,
+                                    fillAvailableWidth = true,
+                                    labelColorOverride = glassTokens.text,
+                                    focusedLabelColorOverride = glassTokens.text,
+                                    modifier = itemModifier,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return
     }
 
     PureGTvDialog(onDismissRequest = { close() }) {

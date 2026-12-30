@@ -1,9 +1,13 @@
 package io.pureg.launcher.feature.wallpaper.ui
 
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.ComposeShader
 import android.graphics.LinearGradient
 import android.graphics.Matrix as AndroidMatrix
 import android.graphics.Paint
 import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.Shader
@@ -15,6 +19,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -22,6 +27,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import io.pureg.launcher.feature.wallpaper.domain.WeatherCondition as DomainWeatherCondition
+import java.lang.ref.WeakReference
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -967,12 +973,20 @@ internal fun DrawScope.drawConveyorWeatherPlate(
     layerPaint: Paint,
     tintSlot: TintFilterSlot = TintFilterSlot.UPPER_CLOUDS,
     scratch: WeatherDrawScratch? = null,
+    preFeatheredBitmap: ImageBitmap? = null,
+    skipSaveLayerRightMask: Boolean = false,
 ) {
     val clampedAlpha = alpha.coerceIn(0f, 1f)
     if (clampedAlpha <= 0.004f || size.width <= 0f || size.height <= 0f) return
     val colorFilter = if (tintColor != Color.White) {
         scratch?.getModulateColorFilter(tintSlot, tintColor)
             ?: ColorFilter.tint(tintColor, BlendMode.Modulate)
+    } else {
+        null
+    }
+    val nativeColorFilter = if (tintColor != Color.White) {
+        scratch?.getNativeMultiplyColorFilter(tintSlot, tintColor)
+            ?: PorterDuffColorFilter(tintColor.toArgb(), PorterDuff.Mode.MULTIPLY)
     } else {
         null
     }
@@ -1003,37 +1017,63 @@ internal fun DrawScope.drawConveyorWeatherPlate(
             val geomB = computeConveyorPaneGeometry(size.width, progressB)
             val paneW = ceil(geomA.paneWidthPx).toInt().coerceAtLeast(1)
 
-            drawFeatheredConveyorPane(
-                bitmap = bitmap,
-                left = geomA.leftPx.roundToInt(),
-                top = top,
-                paneW = paneW,
-                paneH = paneH,
-                alpha = clampedAlpha,
-                colorFilter = colorFilter,
-                maskPaint = maskPaint,
-                layerPaint = layerPaint,
-                scratch = scratch,
-            )
-            val paneBAlpha = (clampedAlpha * paneBAlphaMultiplier).coerceIn(0f, 1f)
-            if (paneBAlpha > 0.004f) {
-                drawFeatheredConveyorPane(
-                    bitmap = bitmap,
-                    left = geomB.leftPx.roundToInt(),
+            if (preFeatheredBitmap != null) {
+                drawPreFeatheredConveyorPane(
+                    bitmap = preFeatheredBitmap,
+                    left = geomA.leftPx.roundToInt(),
                     top = top,
                     paneW = paneW,
                     paneH = paneH,
-                    alpha = paneBAlpha,
+                    alpha = clampedAlpha,
                     colorFilter = colorFilter,
+                )
+                val paneBAlpha = (clampedAlpha * paneBAlphaMultiplier).coerceIn(0f, 1f)
+                if (paneBAlpha > 0.004f) {
+                    drawPreFeatheredConveyorPane(
+                        bitmap = preFeatheredBitmap,
+                        left = geomB.leftPx.roundToInt(),
+                        top = top,
+                        paneW = paneW,
+                        paneH = paneH,
+                        alpha = paneBAlpha,
+                        colorFilter = colorFilter,
+                    )
+                }
+            } else {
+                drawFeatheredConveyorPane(
+                    bitmap = bitmap,
+                    left = geomA.leftPx.roundToInt(),
+                    top = top,
+                    paneW = paneW,
+                    paneH = paneH,
+                    alpha = clampedAlpha,
+                    colorFilter = colorFilter,
+                    nativeColorFilter = nativeColorFilter,
                     maskPaint = maskPaint,
-                    layerPaint = layerPaint,
+                    tintSlot = tintSlot,
                     scratch = scratch,
                 )
+                val paneBAlpha = (clampedAlpha * paneBAlphaMultiplier).coerceIn(0f, 1f)
+                if (paneBAlpha > 0.004f) {
+                    drawFeatheredConveyorPane(
+                        bitmap = bitmap,
+                        left = geomB.leftPx.roundToInt(),
+                        top = top,
+                        paneW = paneW,
+                        paneH = paneH,
+                        alpha = paneBAlpha,
+                        colorFilter = colorFilter,
+                        nativeColorFilter = nativeColorFilter,
+                        maskPaint = maskPaint,
+                        tintSlot = tintSlot,
+                        scratch = scratch,
+                    )
+                }
             }
         }
     }
 
-    if (!rightSideMask) {
+    if (!rightSideMask || skipSaveLayerRightMask) {
         drawBlock()
         return
     }
@@ -1067,6 +1107,41 @@ internal fun DrawScope.drawConveyorWeatherPlate(
     }
 }
 
+private fun DrawScope.drawPreFeatheredConveyorPane(
+    bitmap: ImageBitmap,
+    left: Int,
+    top: Int,
+    paneW: Int,
+    paneH: Int,
+    alpha: Float,
+    colorFilter: ColorFilter?,
+) {
+    val leftF = left.toFloat()
+    val rightF = (left + paneW).toFloat()
+    val visLeft = max(0f, leftF)
+    val visRight = minOf(size.width, rightF)
+    if (visRight <= visLeft || alpha <= 0.004f || paneW <= 0 || paneH <= 0) return
+
+    val bw = bitmap.width
+    val bh = bitmap.height
+    val u0 = ((visLeft - leftF) / paneW.toFloat()).coerceIn(0f, 1f)
+    val u1 = ((visRight - leftF) / paneW.toFloat()).coerceIn(0f, 1f)
+    val srcX = (u0 * bw).roundToInt().coerceIn(0, (bw - 1).coerceAtLeast(0))
+    val srcEndX = (u1 * bw).roundToInt().coerceIn(srcX + 1, bw)
+
+    drawImage(
+        image = bitmap,
+        srcOffset = IntOffset(srcX, 0),
+        srcSize = IntSize((srcEndX - srcX).coerceAtLeast(1), bh),
+        dstOffset = IntOffset(visLeft.roundToInt(), top),
+        dstSize = IntSize((visRight - visLeft).roundToInt().coerceAtLeast(1), paneH),
+        alpha = alpha.coerceIn(0f, 1f),
+        colorFilter = colorFilter,
+        blendMode = BlendMode.SrcOver,
+        filterQuality = FilterQuality.Low,
+    )
+}
+
 private fun DrawScope.drawFeatheredConveyorPane(
     bitmap: ImageBitmap,
     left: Int,
@@ -1075,24 +1150,30 @@ private fun DrawScope.drawFeatheredConveyorPane(
     paneH: Int,
     alpha: Float,
     colorFilter: ColorFilter?,
+    nativeColorFilter: PorterDuffColorFilter?,
     maskPaint: Paint,
-    layerPaint: Paint,
+    tintSlot: TintFilterSlot,
     scratch: WeatherDrawScratch? = null,
 ) {
     val leftF = left.toFloat()
     val rightF = (left + paneW).toFloat()
-    if (rightF <= 0f || leftF >= size.width) return
+    if (rightF <= 0f || leftF >= size.width || alpha <= 0.004f) return
 
-    drawIntoCanvas { canvas ->
-        val native = canvas.nativeCanvas
-        layerPaint.reset()
-        val saveCount = native.saveLayer(
-            max(0f, leftF),
-            0f,
-            minOf(size.width, rightF),
-            size.height,
-            layerPaint,
-        )
+    val androidBmp = runCatching { bitmap.asAndroidBitmap() }.getOrNull()
+    val bw = androidBmp?.width?.toFloat()?.coerceAtLeast(1f) ?: bitmap.width.toFloat().coerceAtLeast(1f)
+    val bh = androidBmp?.height?.toFloat()?.coerceAtLeast(1f) ?: bitmap.height.toFloat().coerceAtLeast(1f)
+    val composeShader = if (androidBmp != null) {
+        scratch?.getFeatheredConveyorShader(tintSlot, androidBmp, bw)
+            ?: ComposeShader(
+                BitmapShader(androidBmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP),
+                LinearGradient(0f, 0f, bw, 0f, CONVEYOR_PANE_MASK_COLORS, CONVEYOR_PANE_MASK_STOPS, Shader.TileMode.CLAMP),
+                PorterDuff.Mode.DST_IN,
+            )
+    } else {
+        null
+    }
+
+    if (composeShader == null) {
         drawImage(
             image = bitmap,
             dstOffset = IntOffset(left, top),
@@ -1100,36 +1181,37 @@ private fun DrawScope.drawFeatheredConveyorPane(
             alpha = alpha,
             colorFilter = colorFilter,
             blendMode = BlendMode.SrcOver,
-            filterQuality = FilterQuality.Medium,
+            filterQuality = FilterQuality.Low,
         )
+        return
+    }
+
+    // Zero saveLayer: aplica a máscara lateral suave diretamente via ComposeShader(BitmapShader, LinearGradient, DST_IN)
+    // no espaço nativo do bitmap (transformação por canvas.translate/scale evita realloc e setLocalMatrix).
+    drawIntoCanvas { canvas ->
+        val native = canvas.nativeCanvas
+        val saveCount = native.save()
+        native.clipRect(max(0f, leftF), 0f, minOf(size.width, rightF), size.height)
+        native.translate(leftF, top.toFloat())
+        native.scale(paneW.toFloat() / bw, paneH.toFloat() / bh)
         maskPaint.reset()
         maskPaint.isAntiAlias = true
         maskPaint.isDither = true
-        maskPaint.xfermode = scratch?.dstInXfermode ?: PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        maskPaint.shader = if (scratch != null) {
-            scratch.getTransformedFeatheredPaneMaskShader(leftF, paneW.toFloat())
-        } else {
-            LinearGradient(
-                leftF,
-                0f,
-                rightF,
-                0f,
-                CONVEYOR_PANE_MASK_COLORS,
-                CONVEYOR_PANE_MASK_STOPS,
-                Shader.TileMode.CLAMP,
-            )
-        }
-        native.drawRect(leftF, 0f, rightF, size.height, maskPaint)
+        maskPaint.isFilterBitmap = true
+        maskPaint.shader = composeShader
+        maskPaint.colorFilter = nativeColorFilter
+        maskPaint.alpha = (alpha * 255f).roundToInt().coerceIn(0, 255)
+        native.drawRect(0f, 0f, bw, bh, maskPaint)
         maskPaint.shader = null
-        maskPaint.xfermode = null
+        maskPaint.colorFilter = null
         native.restoreToCount(saveCount)
     }
 }
 
 /**
  * Desenha um sprite circular (Sol ou Lua) com máscara radial suave (`DST_IN`, `isDither = true`)
- * para eliminar qualquer borda quadrada ou rebordo circular duro antes de compor com `Screen`.
- * Quando [shaderCache] é fornecido, reutiliza o `RadialGradient` unitário sem alocações por frame.
+ * via `ComposeShader` pré-alocado (zero `saveLayer`, zero alocações por frame), mantendo o corte
+ * suave sem bordas quadradas ao compor com `Screen`.
  */
 internal fun DrawScope.drawCircularMaskedCelestialSprite(
     bitmap: ImageBitmap,
@@ -1138,6 +1220,7 @@ internal fun DrawScope.drawCircularMaskedCelestialSprite(
     alpha: Float,
     isMoon: Boolean,
     colorFilter: ColorFilter? = null,
+    nativeColorFilter: PorterDuffColorFilter? = null,
     maskPaint: Paint,
     layerPaint: Paint,
     maskSlot: CelestialMaskSlot = if (isMoon) CelestialMaskSlot.MOON else CelestialMaskSlot.SUN_DAY,
@@ -1148,46 +1231,55 @@ internal fun DrawScope.drawCircularMaskedCelestialSprite(
     val half = sidePx * 0.5f
     val leftF = center.x - half
     val topF = center.y - half
-    val rightF = center.x + half
-    val bottomF = center.y + half
+    val androidBmp = runCatching { bitmap.asAndroidBitmap() }.getOrNull()
+    val bw = androidBmp?.width?.toFloat()?.coerceAtLeast(1f) ?: bitmap.width.toFloat().coerceAtLeast(1f)
+    val bh = androidBmp?.height?.toFloat()?.coerceAtLeast(1f) ?: bitmap.height.toFloat().coerceAtLeast(1f)
 
-    drawIntoCanvas { canvas ->
-        val native = canvas.nativeCanvas
-        layerPaint.reset()
-        layerPaint.xfermode = shaderCache?.screenXfermode ?: PorterDuffXfermode(PorterDuff.Mode.SCREEN)
-        val saveCount = native.saveLayer(leftF, topF, rightF, bottomF, layerPaint)
-        layerPaint.xfermode = null
+    val composeShader = if (androidBmp != null) {
+        shaderCache?.getMaskedSpriteComposeShader(maskSlot, androidBmp, bw, bh, isMoon)
+            ?: run {
+                val stops = if (isMoon) MOON_SPRITE_MASK_STOPS else SUN_SPRITE_MASK_STOPS
+                val colors = if (isMoon) MOON_SPRITE_MASK_COLORS else SUN_SPRITE_MASK_COLORS
+                ComposeShader(
+                    BitmapShader(androidBmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP),
+                    RadialGradient(bw * 0.5f, bh * 0.5f, max(bw, bh) * 0.5f, colors, stops, Shader.TileMode.CLAMP),
+                    PorterDuff.Mode.DST_IN,
+                )
+            }
+    } else {
+        null
+    }
 
+    if (composeShader == null) {
         drawImage(
             image = bitmap,
             dstOffset = IntOffset(leftF.roundToInt(), topF.roundToInt()),
             dstSize = IntSize(sidePx.roundToInt().coerceAtLeast(1), sidePx.roundToInt().coerceAtLeast(1)),
             alpha = clamped,
             colorFilter = colorFilter,
-            blendMode = BlendMode.SrcOver,
-            filterQuality = FilterQuality.Medium,
+            blendMode = BlendMode.Screen,
+            filterQuality = FilterQuality.Low,
         )
+        return
+    }
 
+    // Zero saveLayer: aplica a máscara radial DST_IN diretamente no passe Screen.
+    drawIntoCanvas { canvas ->
+        val native = canvas.nativeCanvas
+        val saveCount = native.save()
+        native.translate(leftF, topF)
+        native.scale(sidePx / bw, sidePx / bh)
         maskPaint.reset()
         maskPaint.isAntiAlias = true
         maskPaint.isDither = true
-        maskPaint.xfermode = shaderCache?.dstInXfermode ?: PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        maskPaint.shader = if (shaderCache != null) {
-            shaderCache.getTransformedMaskShader(maskSlot, center.x, center.y, half)
-        } else {
-            val stops = if (isMoon) MOON_SPRITE_MASK_STOPS else SUN_SPRITE_MASK_STOPS
-            val colors = if (isMoon) MOON_SPRITE_MASK_COLORS else SUN_SPRITE_MASK_COLORS
-            RadialGradient(
-                center.x,
-                center.y,
-                half,
-                colors,
-                stops,
-                Shader.TileMode.CLAMP,
-            )
-        }
-        native.drawRect(leftF, topF, rightF, bottomF, maskPaint)
+        maskPaint.isFilterBitmap = true
+        maskPaint.xfermode = shaderCache?.screenXfermode ?: PorterDuffXfermode(PorterDuff.Mode.SCREEN)
+        maskPaint.shader = composeShader
+        maskPaint.colorFilter = nativeColorFilter
+        maskPaint.alpha = (clamped * 255f).roundToInt().coerceIn(0, 255)
+        native.drawRect(0f, 0f, bw, bh, maskPaint)
         maskPaint.shader = null
+        maskPaint.colorFilter = null
         maskPaint.xfermode = null
         native.restoreToCount(saveCount)
     }
@@ -1442,6 +1534,38 @@ internal class SolarCoronaShaderCache {
     private var sunDayMaskShader: RadialGradient? = null
     private var sunGoldenMaskShader: RadialGradient? = null
     private var moonMaskShader: RadialGradient? = null
+
+    private val spriteBitmapRefs = arrayOfNulls<WeakReference<Bitmap>>(CelestialMaskSlot.entries.size)
+    private val spriteComposeShaders = arrayOfNulls<ComposeShader>(CelestialMaskSlot.entries.size)
+
+    fun getMaskedSpriteComposeShader(
+        slot: CelestialMaskSlot,
+        bitmap: Bitmap,
+        bw: Float,
+        bh: Float,
+        isMoon: Boolean,
+    ): ComposeShader {
+        val idx = slot.ordinal
+        val existing = spriteComposeShaders[idx]
+        if (existing != null && spriteBitmapRefs[idx]?.get() === bitmap) {
+            return existing
+        }
+        val stops = if (isMoon) MOON_SPRITE_MASK_STOPS else SUN_SPRITE_MASK_STOPS
+        val colors = if (isMoon) MOON_SPRITE_MASK_COLORS else SUN_SPRITE_MASK_COLORS
+        val created = ComposeShader(
+            BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP),
+            RadialGradient(bw * 0.5f, bh * 0.5f, max(bw, bh) * 0.5f, colors, stops, Shader.TileMode.CLAMP),
+            PorterDuff.Mode.DST_IN,
+        )
+        spriteBitmapRefs[idx] = WeakReference(bitmap)
+        spriteComposeShaders[idx] = created
+        return created
+    }
+
+    fun clearBitmapShaders() {
+        spriteBitmapRefs.fill(null)
+        spriteComposeShaders.fill(null)
+    }
 
     fun getTransformedInnerCoronaShader(
         color: Color,
@@ -1699,9 +1823,15 @@ internal class WeatherDrawScratch {
     private var lastTintH: Float = -1f
     private var cachedTintShader: LinearGradient? = null
 
-    // Cache por slot de ColorFilter.tint(..., BlendMode.Modulate)
+    // Cache por slot de ColorFilter.tint(..., BlendMode.Modulate) e PorterDuffColorFilter nativo
     private val filterArgbs = IntArray(TintFilterSlot.entries.size) { Int.MIN_VALUE }
     private val filterCache = arrayOfNulls<ColorFilter>(TintFilterSlot.entries.size)
+    private val nativeFilterArgbs = IntArray(TintFilterSlot.entries.size) { Int.MIN_VALUE }
+    private val nativeFilterCache = arrayOfNulls<PorterDuffColorFilter>(TintFilterSlot.entries.size)
+
+    // Cache de ComposeShader (BitmapShader + máscara horizontal DST_IN) por slot (zero saveLayer/frame)
+    private val conveyorBitmapRefs = arrayOfNulls<WeakReference<Bitmap>>(TintFilterSlot.entries.size)
+    private val conveyorShaders = arrayOfNulls<ComposeShader>(TintFilterSlot.entries.size)
 
     // Shaders radiais unitários reutilizados via setLocalMatrix + paint.alpha (isDither = true)
     private var horizonColorA: Int = 0
@@ -1754,6 +1884,48 @@ internal class WeatherDrawScratch {
         filterArgbs[idx] = argb
         filterCache[idx] = created
         return created
+    }
+
+    fun getNativeMultiplyColorFilter(slot: TintFilterSlot, color: Color): PorterDuffColorFilter {
+        val idx = slot.ordinal
+        val argb = color.toArgb()
+        val existing = nativeFilterCache[idx]
+        if (existing != null && nativeFilterArgbs[idx] == argb) {
+            return existing
+        }
+        val created = PorterDuffColorFilter(argb, PorterDuff.Mode.MULTIPLY)
+        nativeFilterArgbs[idx] = argb
+        nativeFilterCache[idx] = created
+        return created
+    }
+
+    fun getFeatheredConveyorShader(slot: TintFilterSlot, bitmap: Bitmap, bitmapWidthPx: Float): ComposeShader {
+        val idx = slot.ordinal
+        val existing = conveyorShaders[idx]
+        if (existing != null && conveyorBitmapRefs[idx]?.get() === bitmap) {
+            return existing
+        }
+        val created = ComposeShader(
+            BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP),
+            LinearGradient(
+                0f,
+                0f,
+                bitmapWidthPx.coerceAtLeast(1f),
+                0f,
+                CONVEYOR_PANE_MASK_COLORS,
+                CONVEYOR_PANE_MASK_STOPS,
+                Shader.TileMode.CLAMP,
+            ),
+            PorterDuff.Mode.DST_IN,
+        )
+        conveyorBitmapRefs[idx] = WeakReference(bitmap)
+        conveyorShaders[idx] = created
+        return created
+    }
+
+    fun clearBitmapShaders() {
+        conveyorBitmapRefs.fill(null)
+        conveyorShaders.fill(null)
     }
 
     fun getTransformedFeatheredPaneMaskShader(left: Float, width: Float): LinearGradient {

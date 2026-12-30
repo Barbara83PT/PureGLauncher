@@ -60,7 +60,7 @@ import io.pureg.launcher.ui.components.verticalFadingEdges
 import io.pureg.launcher.ui.navigation.SettingsSection
 import io.pureg.launcher.ui.theme.LocalPureGVisualScheme
 
-private const val MATERIAL_SETTINGS_CATEGORY_DEBOUNCE_MS = 140L
+private const val MATERIAL_SETTINGS_CATEGORY_DEBOUNCE_MS = 350L
 
 private data class MaterialSettingsCategoryMeta(
     @StringRes val labelRes: Int,
@@ -113,6 +113,7 @@ fun MaterialSettingsSplitView(
     onFocusCategory: (SettingsSection) -> Unit = onSelectCategory,
     onRightPanelFocusChange: (Boolean) -> Unit,
     onOpenAndroidSettings: () -> Unit = {},
+    isInlineSubpaneOpen: Boolean = false,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -157,6 +158,9 @@ fun MaterialSettingsSplitView(
                     )
                     .verticalScroll(railScrollState)
                     .padding(horizontal = 10.dp, vertical = if (isCompactHeight) 10.dp else 14.dp)
+                    .focusProperties {
+                        canFocus = !isInlineSubpaneOpen
+                    }
                     .focusGroup(),
                 verticalArrangement = Arrangement.spacedBy(
                     if (isCompactHeight) 4.dp else 6.dp,
@@ -185,29 +189,41 @@ fun MaterialSettingsSplitView(
 
                     Surface(
                         selected = isSelected,
-                        onClick = { onSelectCategory(category) },
+                        onClick = { categoryDebouncer.confirmNow { onSelectCategory(category) } },
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp)
                             .focusRequester(categoryFocusRequesters.getValue(category))
-                            .onFocusChanged { catFocused = it.isFocused }
+                            .onFocusChanged {
+                                catFocused = it.isFocused
+                                if (it.isFocused) onRightPanelFocusChange(false)
+                            }
                             .autoSelectOnFocus(
                                 debouncer = categoryDebouncer,
                                 key = category.name,
                                 isSelected = isSelected,
-                                onSelect = { onFocusCategory(category) },
+                                onSelect = {
+                                    if (!isInlineSubpaneOpen) onFocusCategory(category)
+                                },
                             )
                             .focusProperties {
-                                up = if (index == 0) {
+                                canFocus = !isInlineSubpaneOpen
+                                up = if (isInlineSubpaneOpen) {
+                                    FocusRequester.Cancel
+                                } else if (index == 0) {
                                     topBarSettingsFocusRequester ?: FocusRequester.Cancel
                                 } else {
                                     prevRequester ?: FocusRequester.Cancel
                                 }
-                                down = nextRequester ?: androidSettingsRequester
+                                down = if (isInlineSubpaneOpen) {
+                                    FocusRequester.Cancel
+                                } else {
+                                    nextRequester ?: androidSettingsRequester
+                                }
                                 applyHorizontalFocus(
                                     layoutDirection = layoutDirection,
                                     start = FocusRequester.Cancel,
-                                    end = if (firstDetailItemPlaced) {
+                                    end = if (!isInlineSubpaneOpen && firstDetailItemPlaced) {
                                         rightPanelFirstItemRequester
                                     } else {
                                         FocusRequester.Cancel
@@ -285,9 +301,17 @@ fun MaterialSettingsSplitView(
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
                         .focusRequester(androidSettingsRequester)
-                        .onFocusChanged { androidFocused = it.isFocused }
+                        .onFocusChanged {
+                            androidFocused = it.isFocused
+                            if (it.isFocused) onRightPanelFocusChange(false)
+                        }
                         .focusProperties {
-                            up = lastCatRequester ?: FocusRequester.Cancel
+                            canFocus = !isInlineSubpaneOpen
+                            up = if (isInlineSubpaneOpen) {
+                                FocusRequester.Cancel
+                            } else {
+                                lastCatRequester ?: FocusRequester.Cancel
+                            }
                             down = FocusRequester.Cancel
                             applyHorizontalFocus(
                                 layoutDirection = layoutDirection,

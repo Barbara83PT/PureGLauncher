@@ -122,6 +122,7 @@ fun DynamicMediaIsland(
     leftFocusRequester: FocusRequester? = null,
     rightFocusRequester: FocusRequester? = null,
     downFocusRequester: FocusRequester? = null,
+    onExpandedChanged: (Boolean) -> Unit = {},
 ) {
     val ultraLight = LocalPerformanceProfile.current.ultraLightActive
     var isExpanded by remember { mutableStateOf(false) }
@@ -135,6 +136,7 @@ fun DynamicMediaIsland(
     val openAppFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(isExpanded) {
+        onExpandedChanged(isExpanded)
         if (isExpanded) {
             initialExpandFocusAttempted = false
             // Aguarda um frame para garantir que os controlos expandidos estão anexados antes de pedir foco.
@@ -210,13 +212,38 @@ fun DynamicMediaIsland(
     }
 
     val scheme = LocalPureGVisualScheme.current
-    val outerShape = topBarCapsuleShapeForTheme(
-        when {
-            scheme.profile.isNothing -> MenuThemeMode.NOTHING_OS
-            scheme.profile.isGlass -> MenuThemeMode.LIQUID_GLASS
-            else -> MenuThemeMode.GOOGLE_TV
-        },
-    )
+    val isMaterial = scheme.profile.isMaterial
+    val isNothing = scheme.profile.isNothing
+    // Material (ideia1): pílula tonal contínua 999dp; Nothing (ideia2): bloco técnico mate 8dp com borda 1dp;
+    // Glass: preservado intacto com a Cápsula Única tvOS.
+    val outerShape = if (isNothing) {
+        RoundedCornerShape(8.dp)
+    } else {
+        topBarCapsuleShapeForTheme(
+            when {
+                scheme.profile.isGlass -> MenuThemeMode.LIQUID_GLASS
+                else -> MenuThemeMode.GOOGLE_TV
+            },
+        )
+    }
+    val collapsedContainerColor = when {
+        isMaterial -> scheme.surfaceContainerLow.copy(alpha = 0.88f)
+        isNothing -> scheme.surfaceContainerLow
+        else -> scheme.hudSurface
+    }
+    val collapsedBorder = if (isNothing) {
+        Border(
+            border = BorderStroke(1.dp, scheme.outline),
+            shape = outerShape,
+        )
+    } else {
+        Border.None
+    }
+    val collapsedHeight = when {
+        isMaterial -> 48.dp
+        isNothing -> 38.dp
+        else -> 40.dp
+    }
     val springSpec = spring<androidx.compose.ui.unit.IntSize>(
         dampingRatio = 0.82f,
         stiffness = Spring.StiffnessMediumLow,
@@ -261,8 +288,8 @@ fun DynamicMediaIsland(
             Surface(
                 onClick = { isExpanded = true },
                 modifier = Modifier
-                    .height(40.dp)
-                    .widthIn(min = 160.dp, max = 220.dp)
+                    .height(collapsedHeight)
+                    .widthIn(min = 156.dp, max = 220.dp)
                     .focusRequester(collapsedFocusRequester)
                     .onFocusChanged { collapsedFocused = it.isFocused }
                     .focusProperties {
@@ -275,7 +302,7 @@ fun DynamicMediaIsland(
                     },
                 shape = ClickableSurfaceDefaults.shape(shape = outerShape),
                 colors = ClickableSurfaceDefaults.colors(
-                    containerColor = scheme.hudSurface,
+                    containerColor = collapsedContainerColor,
                     contentColor = scheme.onSurface,
                     focusedContainerColor = scheme.hudSurfaceFocused,
                     focusedContentColor = focusSurfaceTitleColor,
@@ -283,18 +310,18 @@ fun DynamicMediaIsland(
                     pressedContentColor = focusSurfaceTitleColor,
                 ),
                 border = ClickableSurfaceDefaults.border(
-                    border = Border.None,
+                    border = collapsedBorder,
                     focusedBorder = Border(
-                        border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                        border = BorderStroke(if (isNothing) 1.5.dp else scheme.focusBorderWidth, scheme.itemFocusedBorder),
                         shape = outerShape,
                     ),
                     pressedBorder = Border(
-                        border = BorderStroke(scheme.focusBorderWidth, scheme.itemFocusedBorder),
+                        border = BorderStroke(if (isNothing) 1.5.dp else scheme.focusBorderWidth, scheme.itemFocusedBorder),
                         shape = outerShape,
                     ),
                 ),
                 scale = ClickableSurfaceDefaults.scale(
-                    focusedScale = if (ultraLight) 1.0f else scheme.focusScaleLine,
+                    focusedScale = if (ultraLight || isNothing) 1.0f else scheme.focusScaleLine,
                 ),
             ) {
                 Row(

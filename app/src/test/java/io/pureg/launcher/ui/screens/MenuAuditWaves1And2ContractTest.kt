@@ -78,10 +78,15 @@ class MenuAuditWaves1And2ContractTest {
         assertTrue(nothingOnboarding.contains("verticalScroll(leftColumnScrollState)"))
 
         val glassSettings = appFile("src/main/java/io/pureg/launcher/ui/themes/glass/GlassSettingsScreen.kt").readText()
-        assertTrue(glassSettings.contains("if (isCompactWidth) 340.dp else 410.dp"))
-        assertTrue(glassSettings.contains("isInlineSubpaneOpen"))
-        assertTrue(glassSettings.contains("else 500.dp"))
+        assertTrue(glassSettings.contains("val railWidth = if (isCompactWidth) 220.dp else 244.dp"))
+        assertTrue(glassSettings.contains("val paneGap = 16.dp"))
+        assertTrue(glassSettings.contains("val panelRadius = 26.dp"))
+        assertTrue(glassSettings.contains("LocalSettingsCategoryTabsOnTop provides false"))
+        assertTrue(glassSettings.contains("LocalSettingsInlineSubpaneOpen provides isInlineSubpaneOpen"))
+        assertTrue(glassSettings.contains("canFocus = !isInlineSubpaneOpen"))
         assertTrue(glassSettings.contains("canScrollBackward"))
+        assertFalse(glassSettings.contains("settingsPreviewCard"))
+        assertFalse(glassSettings.contains("Pré-visualização"))
 
         val materialSettings = appFile("src/main/java/io/pureg/launcher/ui/themes/material/MaterialSettingsScreen.kt").readText()
         assertTrue(materialSettings.contains("val railWidth = if (isCompactWidth) 188.dp else 272.dp"))

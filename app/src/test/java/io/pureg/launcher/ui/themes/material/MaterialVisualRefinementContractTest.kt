@@ -121,12 +121,11 @@ class MaterialVisualRefinementContractTest {
     }
 
     @Test
-    fun `MaterialWatchNext aplica Palco Expressivo Hero Tonal 58_42 com CTA Retomar`() {
+    fun `MaterialWatchNext aplica Hero Tonal sem botao Retomar e seletor de servicos no topo`() {
         val src = appFile("src/main/java/io/pureg/launcher/ui/themes/material/MaterialWatchNext.kt").readText()
-        assertTrue(src.contains("weight(0.58f)"))
-        assertTrue(src.contains("weight(0.42f)"))
         assertTrue(src.contains("RoundedCornerShape(28.dp)"))
-        assertTrue(src.contains("R.string.watch_next_resume_button"))
+        assertTrue(src.contains("aspectRatio(16f / 9f)"))
+        assertFalse(src.contains("R.string.watch_next_resume_button"))
     }
 
     @Test
@@ -134,7 +133,8 @@ class MaterialVisualRefinementContractTest {
         val homeSrc = appFile("src/main/java/io/pureg/launcher/ui/screens/HomeScreen.kt").readText()
         assertTrue(homeSrc.contains(".wrapContentWidth(Alignment.Start)"))
         assertTrue(homeSrc.contains("resolveMaterialAppLabelStyle("))
-        assertTrue(homeSrc.contains("Color.White.copy(alpha = 0.60f)"))
+        assertTrue(homeSrc.contains("fontSize = 46.sp"))
+        assertTrue(homeSrc.contains("containerColor = Color.Transparent"))
 
         val favSrc = appFile("src/main/java/io/pureg/launcher/ui/themes/material/MaterialHomeFavorites.kt").readText()
         assertTrue(favSrc.contains("useDarkTonalOverBackdrop"))

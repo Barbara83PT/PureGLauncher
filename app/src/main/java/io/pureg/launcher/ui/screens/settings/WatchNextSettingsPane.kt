@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import io.pureg.launcher.R
 import io.pureg.launcher.feature.watchnext.WatchNextCardFormat
@@ -54,6 +55,7 @@ internal fun WatchNextSettingsPane(
     onWatchNextServiceToggle: (String, Boolean) -> Unit,
     onOpenTmdbTokenDialog: () -> Unit,
     onTmdbEnrichmentEnabled: (Boolean) -> Unit,
+    tmdbAnchorFocusRequester: FocusRequester? = null,
 ) {
     val scheme = LocalPureGVisualScheme.current
     val dummyFirstRequester = remember { FocusRequester() }
@@ -208,6 +210,11 @@ internal fun WatchNextSettingsPane(
                 },
                 showChevron = true,
                 onClick = onOpenTmdbTokenDialog,
+                modifier = if (tmdbAnchorFocusRequester != null) {
+                    Modifier.focusRequester(tmdbAnchorFocusRequester)
+                } else {
+                    Modifier
+                },
             )
             SettingsToggleCard(
                 title = stringResource(R.string.settings_tmdb_enrichment_title),

@@ -61,7 +61,8 @@ class SettingsInitialStateAndStitchContractTest {
         assertTrue(componentsSrc.contains("up = FocusRequester.Cancel"))
         assertTrue(settingsSrc.contains("topBarSettingsFocusRequester"))
         assertTrue(settingsSrc.contains("LocalSettingsTopBarFocusRequester provides topBarSettingsFocusRequester"))
-        assertTrue(componentsSrc.contains("start = if (isFirstHorizontalChip) activeCategoryRequester else prevSiblingFocusRequester"))
+        assertTrue(componentsSrc.contains("if (isInlineSubpaneOpen) FocusRequester.Cancel else activeCategoryRequester"))
+        assertTrue(componentsSrc.contains("prevSiblingFocusRequester"))
         assertTrue(settingsSrc.contains("bridgeAnchorFocusRequester"))
         assertTrue(settingsSrc.contains("updaterAnchorFocusRequester"))
         assertTrue(settingsSrc.contains("showInlineUpdaterPane"))
@@ -73,9 +74,11 @@ class SettingsInitialStateAndStitchContractTest {
 
         val topBarSrc = readSource("ui/navigation/TopNavigationBar.kt")
         assertTrue(
-            "Selected tab without focus must follow Quiet Until Focused (Border.None) and never focus border",
+            "Material segue Quiet Until Focused (Border.None) e Nothing ideia2 usa borda seca 1dp forte no cartão ativo",
             topBarSrc.contains("selectedBorder = if (suppressSelectedPill) normalBorder else selectedBorder") &&
-                topBarSrc.contains("val selectedBorder = Border.None") &&
+                topBarSrc.contains("val selectedBorder = if (isNothing)") &&
+                topBarSrc.contains("BorderStroke(1.dp, scheme.onSurface)") &&
+                topBarSrc.contains("} else {\n        Border.None\n    }") &&
                 topBarSrc.contains("scheme.focusBorderWidth"),
         )
         assertFalse(settingsSrc.contains("material-preview-strip"))

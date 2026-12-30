@@ -44,7 +44,7 @@ class GlassVisualRefinementContractTest {
         assertTrue(heroSrc.contains("scheme.surface.copy(alpha = 0.42f)"))
 
         val watchNextSrc = appFile("src/main/java/io/pureg/launcher/ui/themes/glass/GlassWatchNext.kt").readText()
-        assertTrue(watchNextSrc.contains(".width(if (isPosterMode) 138.dp else 186.dp)"))
+        assertTrue(watchNextSrc.contains(".width(if (isPosterMode) 138.dp else 206.dp)"))
         assertTrue(watchNextSrc.contains("canScrollForward"))
         assertTrue(watchNextSrc.contains("endWidth = if (canScrollForward) 44.dp else 8.dp"))
     }

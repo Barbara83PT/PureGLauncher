@@ -154,21 +154,31 @@ internal fun NothingSettingsScreen(
 
                     Surface(
                         selected = isSelected,
-                        onClick = { onSelectCategory(category) },
+                        onClick = { categoryDebouncer.confirmNow { onSelectCategory(category) } },
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 42.dp)
                             .focusRequester(categoryFocusRequesters.getValue(category))
-                            .onFocusChanged { catFocused = it.isFocused }
+                            .onFocusChanged {
+                                catFocused = it.isFocused
+                                if (it.isFocused) onRightPanelFocusChange(false)
+                            }
                             .autoSelectOnFocus(
                                 debouncer = categoryDebouncer,
                                 key = category.name,
                                 isSelected = isSelected,
-                                onSelect = { onFocusCategory(category) },
+                                onSelect = {
+                                    if (!isInlineSubpaneOpen) onFocusCategory(category)
+                                },
                             )
                             .focusProperties {
-                                up = topBarSettingsFocusRequester ?: FocusRequester.Cancel
-                                down = if (firstDetailItemPlaced) {
+                                canFocus = !isInlineSubpaneOpen
+                                up = if (isInlineSubpaneOpen) {
+                                    FocusRequester.Cancel
+                                } else {
+                                    topBarSettingsFocusRequester ?: FocusRequester.Cancel
+                                }
+                                down = if (!isInlineSubpaneOpen && firstDetailItemPlaced) {
                                     rightPanelFirstItemRequester
                                 } else {
                                     FocusRequester.Cancel
@@ -209,19 +219,19 @@ internal fun NothingSettingsScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 7.dp),
+                                .padding(horizontal = 4.dp, vertical = 7.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(
                                     text = "0${index + 1}",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = scheme.labelFont,
-                                        fontSize = 11.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         fontFeatureSettings = "tnum",
                                     ),
@@ -231,9 +241,9 @@ internal fun NothingSettingsScreen(
                                     text = stringResource(nothingSettingsCategoryLabelRes(category)).uppercase(),
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         fontFamily = scheme.headlineFont,
-                                        fontSize = 11.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.4.sp,
+                                        letterSpacing = 0.sp,
                                     ),
                                     color = when {
                                         catFocused -> tokens.focusContent
@@ -241,7 +251,7 @@ internal fun NothingSettingsScreen(
                                         else -> scheme.onSurfaceVariant
                                     },
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                             // Hairline 2.dp #D71921 sob a tab ativa
@@ -269,10 +279,18 @@ internal fun NothingSettingsScreen(
                     modifier = Modifier
                         .heightIn(min = 42.dp)
                         .focusRequester(androidSettingsRequester)
-                        .onFocusChanged { androidFocused = it.isFocused }
+                        .onFocusChanged {
+                            androidFocused = it.isFocused
+                            if (it.isFocused) onRightPanelFocusChange(false)
+                        }
                         .focusProperties {
-                            up = topBarSettingsFocusRequester ?: FocusRequester.Cancel
-                            down = if (firstDetailItemPlaced) {
+                            canFocus = !isInlineSubpaneOpen
+                            up = if (isInlineSubpaneOpen) {
+                                FocusRequester.Cancel
+                            } else {
+                                topBarSettingsFocusRequester ?: FocusRequester.Cancel
+                            }
+                            down = if (!isInlineSubpaneOpen && firstDetailItemPlaced) {
                                 rightPanelFirstItemRequester
                             } else {
                                 FocusRequester.Cancel
@@ -299,9 +317,9 @@ internal fun NothingSettingsScreen(
                     scale = TvFocusDefaults.cardScale(isListRow = true),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
                             text = "06",
